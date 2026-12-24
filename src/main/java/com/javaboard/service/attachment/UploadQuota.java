@@ -10,6 +10,7 @@ import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -22,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Each member's daily upload limits (site settings {@value #COUNT_KEY}, default {@value #DEFAULT_COUNT} files, and
@@ -39,11 +39,12 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
     public static final String MEGABYTES_KEY = "attachment.daily_upload_mb";
     static final int DEFAULT_COUNT = 100;
     static final int DEFAULT_MEGABYTES = 200;
-    static final int MAX_COUNT = 100_000;
-    static final int MAX_MEGABYTES = 1_000_000;
     /** How many days of usage are kept for the administrators' screen. */
     public static final int KEEP_DAYS = 30;
     private static final long MEGABYTE = 1024L * 1024;
+    private static final NumberSetting COUNT = new NumberSetting(COUNT_KEY, DEFAULT_COUNT, 0, 100_000);
+    private static final NumberSetting MEGABYTES = new NumberSetting(MEGABYTES_KEY, DEFAULT_MEGABYTES,
+            0, 1_000_000);
 
     private final UploadUsageRepository usage;
     private final UpdateOrInsert updateOrInsert;
@@ -58,12 +59,8 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
         this.updateOrInsert = updateOrInsert;
         this.transaction = transaction;
         this.storageTimeZone = storageTimeZone;
-        this.maxCount = settings.of(COUNT_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COUNT, DEFAULT_COUNT)),
-                DEFAULT_COUNT);
-        this.maxMegabytes = settings.of(MEGABYTES_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_MEGABYTES, DEFAULT_MEGABYTES)),
-                DEFAULT_MEGABYTES);
+        this.maxCount = settings.number(COUNT);
+        this.maxMegabytes = settings.number(MEGABYTES);
     }
 
     @Override
@@ -74,10 +71,10 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.number(COUNT_KEY, DEFAULT_COUNT, 0, MAX_COUNT,
+                COUNT.definition(
                         "회원 한 명이 하루에 올릴 수 있는 파일 수 (편집기 이미지·첨부 파일 합계, 0이면 제한 없음)",
                         "하루 업로드 수는 0~100000 사이의 정수로 입력하세요."),
-                SiteSettingDefinition.number(MEGABYTES_KEY, DEFAULT_MEGABYTES, 0, MAX_MEGABYTES,
+                MEGABYTES.definition(
                         "회원 한 명이 하루에 올릴 수 있는 용량(MB) (편집기 이미지·첨부 파일 합계, 0이면 제한 없음)",
                         "하루 업로드 용량은 0~1000000 사이의 정수(MB)로 입력하세요."));
     }

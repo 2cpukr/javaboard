@@ -6,6 +6,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.AttachmentDownloadRepository;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -17,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * How many attachments (downloads and "원본 보기") each member, or each address for visitors, may take a day: site
@@ -31,9 +31,9 @@ public class DownloadQuota implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String COUNT_KEY = "attachment.daily_download_count";
     public static final String MEGABYTES_KEY = "attachment.daily_download_mb";
-    static final int MAX_COUNT = 100_000;
-    static final int MAX_MEGABYTES = 1_000_000;
     private static final long MEGABYTE = 1024L * 1024;
+    private static final NumberSetting COUNT = new NumberSetting(COUNT_KEY, 0, 0, 100_000);
+    private static final NumberSetting MEGABYTES = new NumberSetting(MEGABYTES_KEY, 0, 0, 1_000_000);
 
     private final AttachmentDownloadRepository downloads;
     private final StorageTimeZone storageTimeZone;
@@ -44,10 +44,8 @@ public class DownloadQuota implements SiteSettingDefinitions, AppliedLimits {
                          SettingCache settings) {
         this.downloads = downloads;
         this.storageTimeZone = storageTimeZone;
-        this.maxCount = settings.of(COUNT_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COUNT, 0)), 0);
-        this.maxMegabytes = settings.of(MEGABYTES_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_MEGABYTES, 0)), 0);
+        this.maxCount = settings.number(COUNT);
+        this.maxMegabytes = settings.number(MEGABYTES);
     }
 
     @Override
@@ -58,10 +56,10 @@ public class DownloadQuota implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.number(COUNT_KEY, 0, 0, MAX_COUNT,
+                COUNT.definition(
                         "회원 한 명(비회원은 IP 하나)이 하루에 받을 수 있는 첨부 파일 수 (받기·원본 보기 합계, 0이면 제한 없음)",
                         "하루 다운로드 수는 0~100000 사이의 정수로 입력하세요."),
-                SiteSettingDefinition.number(MEGABYTES_KEY, 0, 0, MAX_MEGABYTES,
+                MEGABYTES.definition(
                         "회원 한 명(비회원은 IP 하나)이 하루에 받을 수 있는 첨부 파일 용량(MB) (받기·원본 보기 합계, 0이면 제한 없음)",
                         "하루 다운로드 용량은 0~1000000 사이의 정수(MB)로 입력하세요."));
     }

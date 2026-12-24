@@ -3,6 +3,7 @@ package com.javaboard.service.message;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -24,28 +25,26 @@ import java.util.Optional;
 public class MessageSettings implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String DAILY_LIMIT_KEY = "message.daily_send_limit";
-    static final int DEFAULT_DAILY_LIMIT = 100;
     static final int MIN_DAILY_LIMIT = 1;
     static final int MAX_DAILY_LIMIT = 10_000;
     public static final String PAGE_SIZE_KEY = "message.page_size";
-    static final int DEFAULT_PAGE_SIZE = 10;
     static final int MIN_PAGE_SIZE = 5;
     static final int MAX_PAGE_SIZE = 50;
     public static final String NOTICE_KEY = "message.compose_notice";
     public static final String DEFAULT_NOTICE =
             "쪽지 내용은 암호화되어 저장되지 않습니다. 주민등록번호·계좌·비밀번호 같은 민감한 정보는 쓰지 마세요.";
+    private static final NumberSetting DAILY_LIMIT = new NumberSetting(DAILY_LIMIT_KEY, 100,
+            MIN_DAILY_LIMIT, MAX_DAILY_LIMIT);
+    private static final NumberSetting PAGE_SIZE = new NumberSetting(PAGE_SIZE_KEY, 10,
+            MIN_PAGE_SIZE, MAX_PAGE_SIZE);
 
     private final CachedSetting<Integer> dailyLimit;
     private final CachedSetting<Integer> pageSize;
     private final CachedSetting<String> notice;
 
     public MessageSettings(SettingCache cache) {
-        this.dailyLimit = cache.of(DAILY_LIMIT_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_DAILY_LIMIT, MAX_DAILY_LIMIT,
-                        DEFAULT_DAILY_LIMIT)), DEFAULT_DAILY_LIMIT);
-        this.pageSize = cache.of(PAGE_SIZE_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_PAGE_SIZE, MAX_PAGE_SIZE,
-                        DEFAULT_PAGE_SIZE)), DEFAULT_PAGE_SIZE);
+        this.dailyLimit = cache.number(DAILY_LIMIT);
+        this.pageSize = cache.number(PAGE_SIZE);
         // Unlike most texts, a saved blank value is kept: it is how an administrator hides the notice.
         this.notice = cache.of(NOTICE_KEY,
                 value -> Optional.of(value == null ? "" : value.strip()), DEFAULT_NOTICE);
@@ -65,10 +64,10 @@ public class MessageSettings implements SiteSettingDefinitions, AppliedLimits {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(DAILY_LIMIT_KEY, DEFAULT_DAILY_LIMIT, MIN_DAILY_LIMIT, MAX_DAILY_LIMIT,
+        return List.of(DAILY_LIMIT.definition(
                 "회원 한 명이 24시간 동안 보낼 수 있는 쪽지 수(받는 사람마다 1통, " + MIN_DAILY_LIMIT + "~" + MAX_DAILY_LIMIT + ")",
                 "쪽지 하루 발송 한도는 " + MIN_DAILY_LIMIT + "~" + MAX_DAILY_LIMIT + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(PAGE_SIZE_KEY, DEFAULT_PAGE_SIZE, MIN_PAGE_SIZE, MAX_PAGE_SIZE,
+                PAGE_SIZE.definition(
                         "쪽지함 한 페이지에 보이는 쪽지 수(" + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + ")",
                         "쪽지함 목록 수는 " + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + " 사이의 정수여야 합니다."),
                 SiteSettingDefinition.text(NOTICE_KEY, DEFAULT_NOTICE,

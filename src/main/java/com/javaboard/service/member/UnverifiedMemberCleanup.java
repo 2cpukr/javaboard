@@ -3,6 +3,7 @@ package com.javaboard.service.member;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.settings.CachedSetting;
@@ -34,11 +35,9 @@ import java.util.Optional;
 public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
 
     public static final String DAYS_KEY = "member.unverified_purge_days";
-    static final int DEFAULT_DAYS = 30;
-    static final int MIN_DAYS = 0;
-    static final int MAX_DAYS = 3650;
     private static final int BATCH = 100;
     private static final Logger log = LoggerFactory.getLogger(UnverifiedMemberCleanup.class);
+    private static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 30, 0, 3650);
 
     private final UserRepository users;
     private final UserProfileRepository profiles;
@@ -52,8 +51,7 @@ public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
         this.profiles = profiles;
         this.purges = purges;
         this.verification = verification;
-        this.days = settings.of(DAYS_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS);
+        this.days = settings.number(DAYS);
     }
 
     @Override
@@ -69,7 +67,7 @@ public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(DAYS_KEY, DEFAULT_DAYS, MIN_DAYS, MAX_DAYS,
+        return List.of(DAYS.definition(
                 "가입 이메일 인증을 이 날 수가 지나도록 하지 않은 새 회원은 가입 취소(완전 삭제, 닉네임도 풀림). "
                         + "0이면 지우지 않음. 가입 이메일 인증이 켜져 있을 때만 (0~3650, 기본 30)",
                 "인증 안 한 회원 정리 기간은 0~3650일 사이의 정수로 입력하세요."));

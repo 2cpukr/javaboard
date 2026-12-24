@@ -2,6 +2,7 @@ package com.javaboard.service.message;
 
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.message.MessageRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
@@ -13,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * A member keeping messages past the retention period ({@link MessageRetention}): each side keeps its own copy (the
@@ -27,15 +27,14 @@ public class MessageKeeping implements SiteSettingDefinitions {
     static final int DEFAULT_LIMIT = 300;
     static final int MIN_LIMIT = 10;
     static final int MAX_LIMIT = 10_000;
+    private static final NumberSetting LIMIT = new NumberSetting(LIMIT_KEY, DEFAULT_LIMIT, MIN_LIMIT, MAX_LIMIT);
 
     private final MessageRepository messages;
     private final CachedSetting<Integer> limit;
 
     public MessageKeeping(MessageRepository messages, SettingCache settings) {
         this.messages = messages;
-        this.limit = settings.of(LIMIT_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT)),
-                DEFAULT_LIMIT);
+        this.limit = settings.number(LIMIT);
     }
 
     @Override
@@ -45,7 +44,7 @@ public class MessageKeeping implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(LIMIT_KEY, DEFAULT_LIMIT, MIN_LIMIT, MAX_LIMIT,
+        return List.of(LIMIT.definition(
                 "회원 한 명이 보관할 수 있는 쪽지 수(보관한 쪽지는 보관 기간이 지나도 지우지 않음, " + MIN_LIMIT + "~" + MAX_LIMIT + ")",
                 "쪽지 보관 한도는 " + MIN_LIMIT + "~" + MAX_LIMIT + " 사이의 정수여야 합니다."));
     }

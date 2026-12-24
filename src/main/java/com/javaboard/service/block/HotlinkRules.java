@@ -24,13 +24,15 @@ public class HotlinkRules implements SiteSettingDefinitions {
     public static final String ALLOWED_KEY = "image.hotlink_allowed_hosts";
     static final String INVALID = "허용할 사이트는 한 줄에 하나씩 example.com처럼 주소(호스트)만 " + HostList.MAX_HOSTS
             + "개까지 입력하세요.";
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
+            "외부 사이트 이미지 차단: 다른 사이트가 이 사이트의 이미지를 자기 화면에 붙여 쓰는 것(핫링크)을 막음. "
+                    + "주소를 직접 열기, 링크 미리보기(카카오톡 등), 앱은 막지 않음");
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<List<String>> allowed;
 
     public HotlinkRules(SettingCache repository) {
-        this.enabled = repository.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)),
-                true);
+        this.enabled = repository.flag(ENABLED);
         this.allowed = repository.of(ALLOWED_KEY, HotlinkRules::parse, List.of());
     }
 
@@ -47,9 +49,7 @@ public class HotlinkRules implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.bool(ENABLED_KEY, true,
-                        "외부 사이트 이미지 차단: 다른 사이트가 이 사이트의 이미지를 자기 화면에 붙여 쓰는 것(핫링크)을 막음. "
-                                + "주소를 직접 열기, 링크 미리보기(카카오톡 등), 앱은 막지 않음"),
+                ENABLED,
                 new SiteSettingDefinition(ALLOWED_KEY, "STRING", "",
                         "외부 사이트 이미지 차단의 예외: 이미지를 붙여 써도 되는 사이트 (한 줄에 하나, 예: example.com — 하위 도메인 포함)",
                         value -> parse(value).map(SettingLines::join), INVALID));

@@ -3,6 +3,7 @@ package com.javaboard.service.member;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -17,7 +18,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Purges withdrawn members {@value #DAYS_KEY} days after they withdrew (개인정보처리방침: "탈퇴 후 30일 안에 파기"),
@@ -30,11 +30,9 @@ import java.util.Optional;
 public class MemberAutoPurge implements SiteSettingDefinitions {
 
     public static final String DAYS_KEY = "member.purge_after_days";
-    static final int DEFAULT_DAYS = 30;
-    static final int MIN_DAYS = 0;
-    static final int MAX_DAYS = 3650;
     private static final int BATCH = 100;
     private static final Logger log = LoggerFactory.getLogger(MemberAutoPurge.class);
+    private static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 30, 0, 3650);
 
     private final UserRepository users;
     private final MemberPurgeService purges;
@@ -43,8 +41,7 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
     public MemberAutoPurge(UserRepository users, MemberPurgeService purges, SettingCache settings) {
         this.users = users;
         this.purges = purges;
-        this.days = settings.of(DAYS_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS);
+        this.days = settings.number(DAYS);
     }
 
     @Override
@@ -60,7 +57,7 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(DAYS_KEY, DEFAULT_DAYS, MIN_DAYS, MAX_DAYS,
+        return List.of(DAYS.definition(
                 "탈퇴한 회원을 완전 삭제하기까지의 날짜 수 (0~3650, 0은 자동 삭제 안 함). 글·댓글의 닉네임은 남음",
                 "탈퇴 회원 완전 삭제 기간은 0~3650일 사이의 정수로 입력하세요."));
     }

@@ -2,6 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.dto.common.HiddenCharacters;
 import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -12,7 +13,6 @@ import org.springframework.stereotype.Component;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * How few characters a post's title, its text and a comment may have (user decision 2026-12-20, default
@@ -60,9 +60,12 @@ public class MinimumLengths implements SiteSettingDefinitions {
                           @Value("${javaboard.board.minimum-lengths-on-by-default:true}") boolean onByDefault) {
         this.fallback = onByDefault ? DEFAULT : 0;
         for (var kind : Kind.values()) {
-            settings.put(kind, cache.of(kind.key,
-                    value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, fallback)), fallback));
+            settings.put(kind, cache.number(setting(kind)));
         }
+    }
+
+    private NumberSetting setting(Kind kind) {
+        return new NumberSetting(kind.key, fallback, 0, MAX);
     }
 
     /** The characters of {@code text} that show (not spaces, line breaks or invisible characters). */
@@ -89,7 +92,7 @@ public class MinimumLengths implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return java.util.Arrays.stream(Kind.values())
-                .map(kind -> SiteSettingDefinition.number(kind.key, fallback, 0, MAX,
+                .map(kind -> setting(kind).definition(
                         kind.label + " (0~" + MAX + ", 기본 " + DEFAULT + ", 0이면 제한 없음). 공백·줄바꿈·보이지 않는 글자는 세지 않음",
                         kind.label + "는 0~" + MAX + " 사이의 정수로 입력하세요."))
                 .toList();

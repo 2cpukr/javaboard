@@ -1,6 +1,7 @@
 package com.javaboard.security.turnstile;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
@@ -39,7 +40,6 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     public static final String FAIL_OPEN_MINUTES_KEY = "turnstile.fail_open_minutes";
     public static final int MIN_HOURS = 1;
     public static final int MAX_HOURS = 720;
-    public static final int DEFAULT_HOURS = 24;
     public static final int MIN_FAIL_OPEN_MINUTES = 1;
     public static final int MAX_FAIL_OPEN_MINUTES = 180;
     public static final int DEFAULT_FAIL_OPEN_MINUTES = 10;
@@ -56,6 +56,12 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     public static final String INVALID_AGENTS = "확인 없이 통과할 User-Agent는 한 줄에 하나씩, " + MAX_AGENT_LENGTH + "자 이내로 "
             + MAX_AGENTS + "개까지 입력하세요.";
     public static final String INVALID_KEY = "키는 " + MAX_KEY_LENGTH + "자 이내의 영문·숫자·기호여야 합니다.";
+    private static final NumberSetting PASS_HOURS = new NumberSetting(PASS_HOURS_KEY, 24,
+            MIN_HOURS, MAX_HOURS);
+    private static final NumberSetting FAIL_OPEN_MINUTES = new NumberSetting(FAIL_OPEN_MINUTES_KEY, DEFAULT_FAIL_OPEN_MINUTES,
+            MIN_FAIL_OPEN_MINUTES, MAX_FAIL_OPEN_MINUTES);
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
+            "Cloudflare Turnstile 사용 (관리자 > 봇 차단 화면에서 수정)");
 
     private final boolean disabledOnServer;
     private final CachedSetting<Boolean> enabled;
@@ -70,21 +76,17 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     public TurnstileSettings(SettingCache cache,
                              @Value("${javaboard.turnstile.disabled:false}") boolean disabledOnServer) {
         this.disabledOnServer = disabledOnServer;
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
+        this.enabled = cache.flag(ENABLED);
         this.siteKey = cache.of(SITE_KEY_KEY, TurnstileSettings::key, "");
         this.secretKey = cache.of(SECRET_KEY_KEY, TurnstileSettings::key, "");
         this.places = cache.of(PLACES_KEY, value -> Optional.of(parsePlaces(value)),
                 parsePlaces(DEFAULT_PLACES));
-        this.passHours = cache.of(PASS_HOURS_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_HOURS, MAX_HOURS, DEFAULT_HOURS)),
-                DEFAULT_HOURS);
+        this.passHours = cache.number(PASS_HOURS);
         this.exemptAgents = cache.of(EXEMPT_AGENTS_KEY, TurnstileSettings::parseAgents,
                 parseAgents(DEFAULT_AGENTS).orElseThrow());
         this.failOpenPlaces = cache.of(FAIL_OPEN_PLACES_KEY, value -> Optional.of(parsePlaces(value)),
                 parsePlaces(DEFAULT_FAIL_OPEN_PLACES));
-        this.failOpenMinutes = cache.of(FAIL_OPEN_MINUTES_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_FAIL_OPEN_MINUTES, MAX_FAIL_OPEN_MINUTES,
-                        DEFAULT_FAIL_OPEN_MINUTES)), DEFAULT_FAIL_OPEN_MINUTES);
+        this.failOpenMinutes = cache.number(FAIL_OPEN_MINUTES);
     }
 
     @Override
@@ -100,7 +102,7 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.bool(ENABLED_KEY, false, "Cloudflare Turnstile 사용 (관리자 > 봇 차단 화면에서 수정)"),
+                ENABLED,
                 new SiteSettingDefinition(SITE_KEY_KEY, "STRING", "", "Cloudflare Turnstile 사이트 키",
                         TurnstileSettings::key, INVALID_KEY),
                 SiteSettingDefinition.secret(SECRET_KEY_KEY, "Cloudflare Turnstile 비밀 키 (저장 후 다시 보이지 않음)",
@@ -108,7 +110,7 @@ public class TurnstileSettings implements SiteSettingDefinitions {
                 new SiteSettingDefinition(PLACES_KEY, "STRING", DEFAULT_PLACES,
                         "Cloudflare Turnstile로 확인할 곳 (SITE, REGISTER, LOGIN, ADMIN_LOGIN, WRITE를 쉼표로)",
                         value -> Optional.of(joinPlaces(parsePlaces(value))), null),
-                SiteSettingDefinition.number(PASS_HOURS_KEY, DEFAULT_HOURS, MIN_HOURS, MAX_HOURS,
+                PASS_HOURS.definition(
                         "Cloudflare Turnstile을 통과한 IP+브라우저를 다시 확인할 시간(시간)", INVALID_HOURS),
                 new SiteSettingDefinition(EXEMPT_AGENTS_KEY, "STRING", DEFAULT_AGENTS,
                         "사이트 첫 방문 확인 없이 통과할 User-Agent (한 줄에 하나, 포함되면 통과, 검색 엔진용)",
@@ -116,8 +118,7 @@ public class TurnstileSettings implements SiteSettingDefinitions {
                 new SiteSettingDefinition(FAIL_OPEN_PLACES_KEY, "STRING", DEFAULT_FAIL_OPEN_PLACES,
                         "Cloudflare가 응답하지 않을 때 짧게 통과시킬 곳 (나머지는 잠시 후 다시 시도 안내, 쉼표로)",
                         value -> Optional.of(joinPlaces(parsePlaces(value))), null),
-                SiteSettingDefinition.number(FAIL_OPEN_MINUTES_KEY, DEFAULT_FAIL_OPEN_MINUTES, MIN_FAIL_OPEN_MINUTES,
-                        MAX_FAIL_OPEN_MINUTES, "Cloudflare 장애 때 준 통과를 다시 확인할 시간(분)", INVALID_FAIL_OPEN_MINUTES));
+                FAIL_OPEN_MINUTES.definition("Cloudflare 장애 때 준 통과를 다시 확인할 시간(분)", INVALID_FAIL_OPEN_MINUTES));
     }
 
     /** Switched on with both keys, and not turned off on the server. */

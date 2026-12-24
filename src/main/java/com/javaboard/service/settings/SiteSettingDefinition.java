@@ -111,19 +111,6 @@ public record SiteSettingDefinition(String key, String valueType, String default
         }
     }
 
-    /**
-     * Reads a stored number for use: a missing or non-numeric value gives {@code fallback}, one outside
-     * {@code min}..{@code max} is clamped.
-     */
-    public static int clampedNumber(String value, int min, int max, int fallback) {
-        try {
-            long number = Long.parseLong(value == null ? "" : value.strip());
-            return (int) Math.clamp(number, min, max);
-        } catch (NumberFormatException exception) {
-            return fallback;
-        }
-    }
-
     public Optional<String> normalize(String value) {
         return normalizer.apply(value);
     }

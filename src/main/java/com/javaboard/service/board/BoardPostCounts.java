@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -13,7 +14,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
@@ -29,16 +29,14 @@ import java.util.function.LongSupplier;
 public class BoardPostCounts implements SiteSettingDefinitions {
 
     public static final String KEY = "board.count_cache_minutes";
-    static final int DEFAULT = 60;
-    static final int MAX = 1440;
     private static final int MAX_BOARDS = 10_000;
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 60, 0, 1440);
 
     private final CachedSetting<Integer> minutes;
     private final RecentCache<Long, AtomicLong> counts = new RecentCache<>(MAX_BOARDS, RecentCache.FOREVER);
 
     public BoardPostCounts(SettingCache settings) {
-        this.minutes = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
+        this.minutes = settings.number(SETTING);
     }
 
     @Override
@@ -48,7 +46,7 @@ public class BoardPostCounts implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
+        return List.of(SETTING.definition(
                 "게시판 목록의 전체 글 수를 몇 분마다 다시 셀지 (0이면 목록마다 셈, 0~1440; 그사이 새 글은 더하고 지운 글은 뺌)",
                 "글 수 다시 세기 간격은 0~1440 사이의 정수(분)로 입력하세요."));
     }

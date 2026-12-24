@@ -6,6 +6,7 @@ import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.message.MessageRepository;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -35,6 +36,7 @@ public class MessageRetention implements SiteSettingDefinitions {
     static final int MIN_MONTHS = 1;
     static final int MAX_MONTHS = 120;
     static final int BATCH = 500;
+    private static final NumberSetting MONTHS = new NumberSetting(KEY, DEFAULT_MONTHS, MIN_MONTHS, MAX_MONTHS);
 
     private final MessageRepository messages;
     private final StoredSettings settings;
@@ -67,7 +69,7 @@ public class MessageRetention implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT_MONTHS, MIN_MONTHS, MAX_MONTHS,
+        return List.of(MONTHS.definition(
                 "쪽지 보관 기간(개월, " + MIN_MONTHS + "~" + MAX_MONTHS + ", 기본 " + DEFAULT_MONTHS
                         + "): 지나면 쪽지함에서 지움, 회원이 보관한 쪽지는 남김",
                 "쪽지 보관 기간은 " + MIN_MONTHS + "~" + MAX_MONTHS + " 사이의 정수여야 합니다."));
@@ -76,9 +78,7 @@ public class MessageRetention implements SiteSettingDefinitions {
     /** The period in months. */
     @Transactional(readOnly = true)
     public int months() {
-        return settings.value(KEY)
-                .map(value -> SiteSettingDefinition.clampedNumber(value, MIN_MONTHS, MAX_MONTHS, DEFAULT_MONTHS))
-                .orElse(DEFAULT_MONTHS);
+        return settings.number(MONTHS);
     }
 
     /** The period as members read it: "2년", "18개월". */

@@ -14,7 +14,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Whether two-letter search words are allowed. Search finds each word with {@code LIKE '%word%'}; the default
@@ -34,6 +33,9 @@ public class BigramSearch implements SiteSettingDefinitions {
     static final int CHECK_MINUTES = 10;
     static final List<String> INDEXES = List.of("idx_articles_title_bigm", "idx_articles_content_bigm",
             "idx_article_comments_content_bigm");
+    private static final SiteSettingDefinition SETTING = SiteSettingDefinition.bool(KEY, false,
+            "두 글자 검색 사용 (DB에 pg_bigm을 설치한 경우만 켬. 서버가 설치를 확인해야 쓰이고, 아니면 검색어는 낱말마다 3글자 이상."
+                    + " 확인 결과는 시스템 상태 화면)");
 
     /** What the check found. */
     public enum Found {
@@ -57,8 +59,7 @@ public class BigramSearch implements SiteSettingDefinitions {
 
     public BigramSearch(JdbcTemplate jdbc, SettingCache settings) {
         this.jdbc = jdbc;
-        this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                false);
+        this.enabled = settings.flag(SETTING);
     }
 
     @Override
@@ -68,9 +69,7 @@ public class BigramSearch implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(KEY, false,
-                "두 글자 검색 사용 (DB에 pg_bigm을 설치한 경우만 켬. 서버가 설치를 확인해야 쓰이고, 아니면 검색어는 낱말마다 3글자 이상."
-                        + " 확인 결과는 시스템 상태 화면)"));
+        return List.of(SETTING);
     }
 
     public boolean enabled() {

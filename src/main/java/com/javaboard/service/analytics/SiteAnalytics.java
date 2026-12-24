@@ -26,6 +26,10 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     public static final String KEY = "analytics.script";
     public static final String PUBLIC_TITLES_KEY = "analytics.public_titles";
     public static final String MEMBER_TITLES_KEY = "analytics.member_titles";
+    private static final SiteSettingDefinition PUBLIC_TITLES = SiteSettingDefinition.bool(PUBLIC_TITLES_KEY, true,
+            "구글 애널리틱스에 공개 게시판(비회원도 읽음) 글의 제목을 보냄. 끄면 글 제목 대신 게시판 이름");
+    private static final SiteSettingDefinition MEMBER_TITLES = SiteSettingDefinition.bool(MEMBER_TITLES_KEY, false,
+            "구글 애널리틱스에 회원 전용 게시판(비회원은 못 읽음) 글의 제목을 보냄. 끄면 글 제목 대신 게시판 이름(비밀글 제목은 늘 안 보냄)");
 
     /** Whose post a post page shows, for {@link #sendsTitle}. */
     public enum PostKind {
@@ -45,10 +49,8 @@ public class SiteAnalytics implements SiteSettingDefinitions {
 
     public SiteAnalytics(SettingCache cache) {
         this.id = cache.of(KEY, SiteAnalytics::measurementId, "");
-        this.publicTitles = cache.of(PUBLIC_TITLES_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), true);
-        this.memberTitles = cache.of(MEMBER_TITLES_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), false);
+        this.publicTitles = cache.flag(PUBLIC_TITLES);
+        this.memberTitles = cache.flag(MEMBER_TITLES);
     }
 
     @Override
@@ -67,10 +69,8 @@ public class SiteAnalytics implements SiteSettingDefinitions {
                 "구글 애널리틱스(GA4): 구글이 준 코드를 그대로 붙이거나 측정 ID(G-로 시작)만 입력 (측정 ID만 저장, 첫 화면·게시판·약관 같은 공개 화면에만 들어감, 비우면 끔)",
                 SiteAnalytics::measurementId,
                 "구글 애널리틱스 측정 ID(G-로 시작)를 찾을 수 없습니다. 코드를 그대로 붙이거나 측정 ID만 입력하세요."),
-                SiteSettingDefinition.bool(PUBLIC_TITLES_KEY, true,
-                        "구글 애널리틱스에 공개 게시판(비회원도 읽음) 글의 제목을 보냄. 끄면 글 제목 대신 게시판 이름"),
-                SiteSettingDefinition.bool(MEMBER_TITLES_KEY, false,
-                        "구글 애널리틱스에 회원 전용 게시판(비회원은 못 읽음) 글의 제목을 보냄. 끄면 글 제목 대신 게시판 이름(비밀글 제목은 늘 안 보냄)"));
+                PUBLIC_TITLES,
+                MEMBER_TITLES);
     }
 
     /** The measurement ID in a pasted value ({@code ""} for an empty one); empty when there is text but no ID. */

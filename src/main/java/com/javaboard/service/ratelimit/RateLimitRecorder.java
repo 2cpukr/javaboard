@@ -7,6 +7,7 @@ import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.partition.RetainedLogs;
 import com.javaboard.service.settings.CachedSetting;
@@ -24,7 +25,6 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Records a client going over a request limit (스로틀링) in its own log ({@code rate_limit_logs}, apart from the
@@ -41,8 +41,9 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     public static final String ALERT_KIND = "RATE_LIMIT";
     public static final String ALERT_MINUTES_KEY = "security.rate_limit_alert_minutes";
     public static final String RETENTION_KEY = "log.rate_limit_retention_months";
-    static final int DEFAULT_ALERT_MINUTES = 10;
     private static final Logger log = LoggerFactory.getLogger(RateLimitRecorder.class);
+    private static final NumberSetting ALERT_MINUTES = new NumberSetting(ALERT_MINUTES_KEY, 10,
+            0, 1440);
 
     /** When a limit was last alerted about, and how many times one went over it since. */
     private record Alerted(Instant at, int since) {
@@ -69,8 +70,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
         this.transaction = transaction;
         this.alerts = alerts;
         this.clock = clock;
-        this.alertMinutes = settings.of(ALERT_MINUTES_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_ALERT_MINUTES)), DEFAULT_ALERT_MINUTES);
+        this.alertMinutes = settings.number(ALERT_MINUTES);
     }
 
     @Override
@@ -80,7 +80,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(ALERT_MINUTES_KEY, DEFAULT_ALERT_MINUTES, 0, 1440,
+        return List.of(ALERT_MINUTES.definition(
                 "스로틀링 조건(웹·앱·MCP, 보안 실패 기록)을 넘은 접속이 있다고 관리자에게 다시 알리기까지의 분 (0~1440). 조건 종류마다 처음 넘으면 바로 알리고, "
                         + "이 시간 안에 또 넘으면 횟수만 모아 다음 알림에 붙임. 0이면 넘을 때마다 알림",
                 "다시 알리는 간격은 0~1440 사이의 정수로 입력하세요."));

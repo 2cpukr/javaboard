@@ -34,14 +34,15 @@ public class UserAgentRules implements SiteSettingDefinitions {
     public static final String INVALID = "차단할 User-Agent는 한 줄에 하나씩, " + MIN_LENGTH + "~" + MAX_LENGTH + "자로 "
             + MAX_RULES + "개까지 입력하세요.";
     private static final Logger log = LoggerFactory.getLogger(UserAgentRules.class);
+    private static final SiteSettingDefinition BLOCK_EMPTY = SiteSettingDefinition.bool(BLOCK_EMPTY_KEY, false,
+            "User-Agent가 없는 요청 차단 (관리자 > 봇 차단 화면에서 수정)");
 
     private final CachedSetting<List<String>> rules;
     private final CachedSetting<Boolean> blockEmpty;
 
     public UserAgentRules(SettingCache repository) {
         this.rules = repository.of(RULES_KEY, UserAgentRules::parse, List.of());
-        this.blockEmpty = repository.of(BLOCK_EMPTY_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), false);
+        this.blockEmpty = repository.flag(BLOCK_EMPTY);
     }
 
     /** The rules of a typed list: trimmed, in order, repeats (ignoring case) merged; empty when one is too short or long. */
@@ -66,7 +67,7 @@ public class UserAgentRules implements SiteSettingDefinitions {
                 new SiteSettingDefinition(RULES_KEY, "STRING", "",
                         "차단할 User-Agent (한 줄에 하나, 포함되면 차단, 대소문자 무시, 관리자 > 봇 차단 화면에서 수정)",
                         value -> parse(value).map(SettingLines::join), INVALID),
-                SiteSettingDefinition.bool(BLOCK_EMPTY_KEY, false, "User-Agent가 없는 요청 차단 (관리자 > 봇 차단 화면에서 수정)"));
+                BLOCK_EMPTY);
     }
 
     public List<String> rules() {

@@ -2,6 +2,7 @@ package com.javaboard.service.banner;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -12,7 +13,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * How often the impressions and clicks counted in memory are written to {@code banner_daily_stats}
@@ -23,9 +23,10 @@ import java.util.Optional;
 public class BannerSettings implements SiteSettingDefinitions {
 
     public static final String FLUSH_KEY = "banner.stats_flush_seconds";
-    public static final int DEFAULT_FLUSH_SECONDS = 60;
     public static final int MIN_FLUSH_SECONDS = 5;
     public static final int MAX_FLUSH_SECONDS = 3600;
+    private static final NumberSetting FLUSH = new NumberSetting(FLUSH_KEY, 60,
+            MIN_FLUSH_SECONDS, MAX_FLUSH_SECONDS);
 
     private final CachedSetting<Integer> flushSeconds;
     /** Asked for only when saving: the service itself collects every module's settings, these included. */
@@ -33,9 +34,7 @@ public class BannerSettings implements SiteSettingDefinitions {
 
     public BannerSettings(SettingCache cache, ObjectProvider<SiteSettingService> settings) {
         this.settings = settings;
-        this.flushSeconds = cache.of(FLUSH_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_FLUSH_SECONDS, MAX_FLUSH_SECONDS,
-                        DEFAULT_FLUSH_SECONDS)), DEFAULT_FLUSH_SECONDS);
+        this.flushSeconds = cache.number(FLUSH);
     }
 
     @Override
@@ -50,7 +49,7 @@ public class BannerSettings implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(FLUSH_KEY, DEFAULT_FLUSH_SECONDS, MIN_FLUSH_SECONDS, MAX_FLUSH_SECONDS,
+        return List.of(FLUSH.definition(
                 "배너 노출·클릭 수를 메모리에 모았다가 DB에 반영하는 주기(초, " + MIN_FLUSH_SECONDS + "~" + MAX_FLUSH_SECONDS + ")",
                 "통계 반영 주기는 " + MIN_FLUSH_SECONDS + "~" + MAX_FLUSH_SECONDS + "초 사이의 정수여야 합니다."));
     }

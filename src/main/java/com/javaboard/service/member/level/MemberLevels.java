@@ -14,7 +14,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * The member levels in use (V32 {@code member_levels}, 1 to the highest), kept in memory for
@@ -34,6 +33,8 @@ public class MemberLevels implements SiteSettingDefinitions {
     public static final int DEFAULT_HIGHEST = 10;
     /** The most levels there may be (V32 CHECK). */
     public static final int LIMIT = 100;
+    private static final SiteSettingDefinition SHOW = SiteSettingDefinition.bool(SHOW_KEY, true,
+            "닉네임 옆에 회원 레벨(이름·아이콘)을 보여 줌");
 
     /** One level as shown: its number, name and icon address ({@code null} for none). */
     public record Level(int level, String name, String iconUrl) {
@@ -48,8 +49,7 @@ public class MemberLevels implements SiteSettingDefinitions {
                         @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
         this.repository = repository;
         this.icons = icons;
-        this.shown = settings.of(SHOW_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                true);
+        this.shown = settings.flag(SHOW);
         this.kept = new KeptValue<>(ttl);
     }
 
@@ -60,7 +60,7 @@ public class MemberLevels implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(SHOW_KEY, true, "닉네임 옆에 회원 레벨(이름·아이콘)을 보여 줌"));
+        return List.of(SHOW);
     }
 
     /** Every level in use, lowest first. */

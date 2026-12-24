@@ -1,6 +1,7 @@
 package com.javaboard.service.point;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -12,7 +13,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * The point system's site settings: whether it is on ({@value #ENABLED_KEY}; off, nothing is earned, charged or
@@ -33,26 +33,27 @@ public class PointSettings implements SiteSettingDefinitions {
     static final int MAX_POINTS = 100_000;
     static final int MAX_DAILY_LIMIT = 1_000;
     static final int MAX_EXPIRE_DAYS = 3_650;
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
+            "포인트 시스템 사용 여부");
+
+    private static final NumberSetting LOGIN = new NumberSetting(LOGIN_KEY, 10, -MAX_POINTS, MAX_POINTS);
+    private static final NumberSetting MESSAGE = new NumberSetting(MESSAGE_KEY, 1, -MAX_POINTS, MAX_POINTS);
+    private static final NumberSetting MESSAGE_DAILY_LIMIT = new NumberSetting(MESSAGE_DAILY_LIMIT_KEY, 10, 0, MAX_DAILY_LIMIT);
+    private static final NumberSetting EXPIRE_DAYS = new NumberSetting(EXPIRE_DAYS_KEY, 0, 0, MAX_EXPIRE_DAYS);
+    private static final NumberSetting COMMENT_ARTICLE_DAYS = new NumberSetting(COMMENT_ARTICLE_DAYS_KEY,
+            DEFAULT_COMMENT_ARTICLE_DAYS, 0, MAX_EXPIRE_DAYS);
 
     private final CachedSetting<Boolean> enabled;
     private final Map<String, CachedSetting<Integer>> numbers;
 
     public PointSettings(SettingCache cache) {
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                false);
+        this.enabled = cache.flag(ENABLED);
         this.numbers = Map.of(
-                LOGIN_KEY, number(cache, LOGIN_KEY, -MAX_POINTS, MAX_POINTS, 10),
-                MESSAGE_KEY, number(cache, MESSAGE_KEY, -MAX_POINTS, MAX_POINTS, 1),
-                MESSAGE_DAILY_LIMIT_KEY, number(cache, MESSAGE_DAILY_LIMIT_KEY, 0, MAX_DAILY_LIMIT, 10),
-                EXPIRE_DAYS_KEY, number(cache, EXPIRE_DAYS_KEY, 0, MAX_EXPIRE_DAYS, 0),
-                COMMENT_ARTICLE_DAYS_KEY, number(cache, COMMENT_ARTICLE_DAYS_KEY, 0, MAX_EXPIRE_DAYS,
-                        DEFAULT_COMMENT_ARTICLE_DAYS));
-    }
-
-    private static CachedSetting<Integer> number(SettingCache cache, String key, int min, int max,
-                                                 int fallback) {
-        return cache.of(key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, fallback)), fallback);
+                LOGIN_KEY, cache.number(LOGIN),
+                MESSAGE_KEY, cache.number(MESSAGE),
+                MESSAGE_DAILY_LIMIT_KEY, cache.number(MESSAGE_DAILY_LIMIT),
+                EXPIRE_DAYS_KEY, cache.number(EXPIRE_DAYS),
+                COMMENT_ARTICLE_DAYS_KEY, cache.number(COMMENT_ARTICLE_DAYS));
     }
 
     @Override
@@ -63,18 +64,18 @@ public class PointSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.bool(ENABLED_KEY, false, "포인트 시스템 사용 여부"),
-                SiteSettingDefinition.number(LOGIN_KEY, 10, -MAX_POINTS, MAX_POINTS, "로그인 포인트(하루 한 번)",
+                ENABLED,
+                LOGIN.definition("로그인 포인트(하루 한 번)",
                         "로그인 포인트는 " + -MAX_POINTS + "~" + MAX_POINTS + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(MESSAGE_KEY, 1, -MAX_POINTS, MAX_POINTS, "쪽지 보내기 포인트(받는 사람마다)",
+                MESSAGE.definition("쪽지 보내기 포인트(받는 사람마다)",
                         "쪽지 보내기 포인트는 " + -MAX_POINTS + "~" + MAX_POINTS + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(MESSAGE_DAILY_LIMIT_KEY, 10, 0, MAX_DAILY_LIMIT,
+                MESSAGE_DAILY_LIMIT.definition(
                         "쪽지 포인트를 받는 하루 쪽지 수(0~" + MAX_DAILY_LIMIT + ")",
                         "쪽지 포인트 하루 한도는 0~" + MAX_DAILY_LIMIT + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(EXPIRE_DAYS_KEY, 0, 0, MAX_EXPIRE_DAYS,
+                EXPIRE_DAYS.definition(
                         "포인트 유효기간(일, 0이면 무기한)",
                         "포인트 유효기간은 0~" + MAX_EXPIRE_DAYS + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(COMMENT_ARTICLE_DAYS_KEY, DEFAULT_COMMENT_ARTICLE_DAYS, 0, MAX_EXPIRE_DAYS,
+                COMMENT_ARTICLE_DAYS.definition(
                         "이 일수보다 오래된 글에 단 댓글은 포인트를 주지 않음(일, 0이면 제한 없음)",
                         "오래된 글 댓글 포인트 기준은 0~" + MAX_EXPIRE_DAYS + " 사이의 정수여야 합니다."));
     }
