@@ -200,6 +200,7 @@ cd javaboard   # 여기서 AI 도구를 켭니다
 | 게시판 검색 기록 | `log.search_retention_months`(로그 보관) | 24개월(최소 3개월) | 매월 15일 |
 | 날짜별 검색어 집계(검색 통계) | `log.search_stats_retention_months`(로그 보관) | 24개월(최소 3개월) | 매일 새벽 4시 40분 |
 | 첨부 다운로드 기록 | `log.download_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
+| 회원별 하루 업로드 사용량 | `log.upload_usage_retention_months`(로그 보관) | 12개월(최소 3개월) | 매일 새벽 4시 45분 |
 | AI 연결(MCP) 호출 통계 | `log.mcp_usage_retention_months`(로그 보관) | 24개월(최소 3개월) | 매월 15일 |
 | 오류 기록(500·404) | `log.error_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
 | 포인트 내역(남은 포인트는 그때 소멸) | `log.point_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
@@ -301,7 +302,7 @@ DB가 아니라 서버 디스크의 폴더에 저장됩니다. DB에는 원래 �
 
 - 한도는 관리자 화면 사이트 설정의 `attachment.daily_upload_count`, `attachment.daily_upload_mb`에서 바꿉니다(0이면 그 한도 없음).
 - 받는 쪽(받기·원본 보기)도 회원마다(비회원은 IP마다) 하루 파일 수·용량을 `attachment.daily_download_count`, `attachment.daily_download_mb`로 제한할 수 있습니다(기본 0 = 제한 없음).
-- 회원별로 하루에 얼마나 올렸는지는 관리자 **업로드 사용량** 화면에서 봅니다(최근 30일).
+- 회원별로 얼마나 올렸는지는 관리자 **업로드 사용량** 화면에서 기간을 골라 봅니다(기록은 기본 12개월 보관, 사이트 설정 `log.upload_usage_retention_months`).
 - 파일 하나의 크기와 글 하나의 첨부 개수는 게시판 설정에서 따로 정합니다.
 
 ### 게시글에 아주 긴 글을 붙여넣으면 어떻게 되나요?

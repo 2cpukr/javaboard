@@ -1,7 +1,8 @@
 package com.javaboard.service.attachment;
 
-import com.javaboard.domain.attachment.UploadUsage;
+import com.javaboard.dto.attachment.UploadUsageTotal;
 import com.javaboard.dto.attachment.UploadUsageView;
+import com.javaboard.dto.common.DateRange;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.attachment.UploadUsageRepository;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -12,43 +13,40 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 
 /**
- * Members' daily uploads for administrators (menu {@value #MENU}): one day of the last {@value UploadQuota#KEEP_DAYS},
- * members who uploaded the most bytes first; a page costs two queries (usage, names).
+ * Members' daily uploads for administrators (menu {@value #MENU}): each member's files and bytes
+ * in a period, most bytes first; a page costs three queries (usage, how many members, names).
  */
 @Service
 public class UploadUsageQueryService {
 
     public static final String MENU = "upload-usage";
+    static final int DEFAULT_DAYS = 7;
+    static final int MAX_DAYS = 366;
 
     private final UploadUsageRepository usage;
     private final UploadQuota quota;
+    private final UploadUsageRetention retention;
     private final MemberDisplayNames names;
     private final AdminListSettings listSettings;
 
-    public UploadUsageQueryService(UploadUsageRepository usage, UploadQuota quota, MemberDisplayNames names,
-                                   AdminListSettings listSettings) {
+    public UploadUsageQueryService(UploadUsageRepository usage, UploadQuota quota, UploadUsageRetention retention,
+                                   MemberDisplayNames names, AdminListSettings listSettings) {
         this.usage = usage;
         this.quota = quota;
+        this.retention = retention;
         this.names = names;
         this.listSettings = listSettings;
     }
 
-    /** The day asked for ({@code yyyy-MM-dd}), or today when it is missing, malformed or in the future. */
-    public LocalDate day(String value) {
-        var today = quota.today();
-        try {
-            var day = value == null || value.isBlank() ? today : LocalDate.parse(value.strip());
-            return day.isAfter(today) ? today : day;
-        } catch (DateTimeParseException e) {
-            return today;
-        }
+    /** The period asked for, as {@link DateRange#of}: the last {@value #DEFAULT_DAYS} days unless given. */
+    public DateRange period(LocalDate from, LocalDate to) {
+        return DateRange.of(from, to, quota.today(), DEFAULT_DAYS, MAX_DAYS);
     }
 
-    public LocalDate today() {
-        return quota.today();
+    public int retentionMonths() {
+        return retention.months();
     }
 
     public int countLimit() {
@@ -59,13 +57,12 @@ public class UploadUsageQueryService {
         return quota.megabytesLimit();
     }
 
-    /** One page (1-based) of the day's usage. */
+    /** One page (1-based) of the members who uploaded in the period. */
     @Transactional(readOnly = true)
-    public Page<UploadUsageView> page(LocalDate day, int page) {
-        var rows = usage.findByUsageDateOrderByUploadBytesDescIdAsc(day,
-                PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
-        var people = names.of(rows.getContent().stream().map(UploadUsage::getUserId).toList());
-        return rows.map(row -> new UploadUsageView(MemberDisplayNames.nameOf(people, row.getUserId()),
-                row.getUploadCount(), row.getUploadBytes(), AttachmentNames.size(row.getUploadBytes())));
+    public Page<UploadUsageView> page(DateRange period, int page) {
+        var rows = usage.totals(period.from(), period.to(), PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
+        var people = names.of(rows.getContent().stream().map(UploadUsageTotal::userId).toList());
+        return rows.map(row -> new UploadUsageView(MemberDisplayNames.nameOf(people, row.userId()), row.count(),
+                AttachmentNames.size(row.bytes())));
     }
 }

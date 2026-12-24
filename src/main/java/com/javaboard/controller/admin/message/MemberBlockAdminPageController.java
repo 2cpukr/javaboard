@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /** 차단 내역: members by how many members blocked them, and one member's blocks with the reasons given. */
-@AdminMenu(value = MemberBlockAdminService.MENU, label = "차단 내역", group = "회원", order = 38,
+@AdminMenu(value = MemberBlockAdminService.MENU, label = "차단 내역", group = "회원", order = 33,
         icon = "M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636")
 @AdminPage
 public class MemberBlockAdminPageController {

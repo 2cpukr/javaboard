@@ -31,6 +31,7 @@
   - 지우기 전에 `RetainedLogs.beforeDrop(표, 파티션)`을 트랜잭션 밖에서 부르고(모듈이 자기 트랜잭션), 예외면 그 파티션을 남기고 `JOB_FAILED` 알림.
   - `PointRetention.beforeDrop`은 그 달 항목 중 `remaining_points > 0`인 것을 회원마다 한 트랜잭션에 `PointLedger.retire`로 끝냄(남은 포인트는 `EXPIRE` 항목 "보관 기간이 지나 소멸"로 잔액에서 빠짐, 사용자 결정 "기간이 지나면 삭제되고 그만큼 포인트가 줄어야") — 그래서 `PointHistoryPartitionGuard`가 막지 않음.
   - 날짜별 검색어 집계(`daily_search_stats`)는 파티션이 없어 따로 `log.search_stats_retention_months`(기본 24, "Search statistics" 절)가 매일 행 단위로 지웁니다.
+  - 업로드 사용량(`upload_usage`)도 파티션이 없어 `log.upload_usage_retention_months`(기본 12, `UploadUsageRetention`)가 매일 행 단위로 지웁니다.
   - 다른 모듈은 `RetainedLogs` 빈(`Period` 목록)으로 표를 더합니다(`LogRetention`을 고치지 않음).
   - 예전 일 단위 설정 `search.log_retention_days`·`attachment.download_log_retention_days`와 6시간마다 행 단위 삭제는 없앴습니다(남은 설정 행은 V86이 지움).
   - 매일 04:30(저장 시간대, `javaboard.log.retention-cron`)과 기동 때 돌지만 한 달은 15일부터 차례가 됩니다(`dueMonth`: 15일부터는 이번 달, 그 전은 지난달).

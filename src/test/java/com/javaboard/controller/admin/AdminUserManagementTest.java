@@ -490,7 +490,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
 
             // Sidebar: order, the renamed audit menu, and the active item.
             assertThat(html).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/settings\"",
-                    "href=\"/admin/members\"", "href=\"/admin/member-groups\"", "href=\"/admin/users\"", "관리자 관리", "href=\"/admin/audit-logs\"", "관리자 감사 로그"));
+                    "href=\"/admin/member-groups\"", "href=\"/admin/members\"", "href=\"/admin/users\"", "관리자 관리", "href=\"/admin/audit-logs\"", "관리자 감사 로그"));
             assertThat(html).containsPattern("<a href=\"/admin/users\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
 
             String superRow = row(html, "users-super");
