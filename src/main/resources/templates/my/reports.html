@@ -17,10 +17,10 @@
             <li th:each="row : ${reports.content}" class="my-report">
                 <div class="min-w-0 flex-1">
                 <div class="flex items-baseline justify-between gap-x-3">
-                    <a th:if="${row.href()}" th:href="@{${row.href()}}" class="my-report-summary min-w-0 truncate font-medium text-slate-900 hover:underline">
+                    <a th:if="${row.href()}" th:href="@{${row.href()}}" class="my-report-summary min-w-0 truncate text-slate-900 hover:underline">
                         <span class="text-xs text-slate-500" th:text="|[${row.kind()}]|">[게시글]</span>
                         <span th:text="${row.summary()}">신고한 글</span></a>
-                    <span th:unless="${row.href()}" class="my-report-summary min-w-0 truncate font-medium text-slate-900">
+                    <span th:unless="${row.href()}" class="my-report-summary min-w-0 truncate text-slate-900">
                         <span class="text-xs text-slate-500" th:text="|[${row.kind()}]|">[게시글]</span>
                         <span th:text="${row.summary()}">신고한 글</span></span>
                     <span class="my-report-status shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset"

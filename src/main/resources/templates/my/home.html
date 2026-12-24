@@ -42,7 +42,7 @@
                      class="inline-block h-5 w-auto align-middle">
                 <span th:unless="${profile.iconUrl() != null}" th:text="${profile.nickname}">닉네임</span></dd></div>
             <div class="my-line"><dt>이메일</dt><dd th:text="${profile.email}">member@example.com</dd></div>
-            <div class="my-line"><dt>가입</dt><dd class="tabular-nums" th:text="${#strings.substring(profile.joinedAt, 0, 10)}">2026-01-01</dd></div>
+            <div class="my-line"><dt>가입일</dt><dd class="tabular-nums" th:text="${#strings.substring(profile.joinedAt, 0, 10)}">2026-01-01</dd></div>
         </dl>
     </section>
 

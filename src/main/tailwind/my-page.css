@@ -5,7 +5,7 @@
 .my-page > * { min-width: 0; }
 .my-tabs { display: flex; flex-wrap: wrap; gap: 0.125rem; margin-bottom: -0.5rem; }
 /* The chosen tab is as bold as the others: a bolder one would push those after it sideways. */
-.my-tabs > a { padding: 0.375rem 0.75rem; border-radius: var(--rounded-btn, 0.5rem); font-weight: 500; line-height: 1.5; white-space: nowrap; color: var(--jb-slate-600); }
+.my-tabs > a { padding: 0.375rem 0.75rem; border-radius: var(--rounded-btn, 0.5rem); font-size: 0.875rem; font-weight: 500; line-height: 1.5rem; white-space: nowrap; color: var(--jb-slate-600); }
 .my-tabs > a:hover { background: var(--jb-slate-100); }
 .my-tabs > a[aria-current] { background: var(--brand-50); color: var(--brand-700); }
 .my-tabs > a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
@@ -13,8 +13,10 @@
 .my-section { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 1rem; padding: 1.125rem 1.25rem; }
 .my-section:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
 .my-section > * { min-width: 0; }
-.my-label { color: var(--jb-slate-500); line-height: 1.875rem; }
-.my-line { display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
+/* Names and lines are as large as the text of the other pages (0.875rem); titles in the lists stay 1rem, as on a board. */
+.my-label { font-size: 0.875rem; color: var(--jb-slate-500); line-height: 1.875rem; }
+.my-section p { word-break: keep-all; overflow-wrap: anywhere; }
+.my-line { font-size: 0.875rem; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
 .my-line > dt { width: 4rem; flex: none; color: var(--jb-slate-500); }
 .my-line > dd { min-width: 0; overflow-wrap: anywhere; }
 .my-line > .my-end { margin-left: auto; flex: none; }
@@ -48,7 +50,7 @@
 /* Phones: every tab is in sight, four to a line, and a section's name stands above its content. */
 @media (max-width: 639px) {
     .my-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .my-tabs > a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0; font-size: 0.875rem; }
+    .my-tabs > a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0; }
     .my-section { grid-template-columns: minmax(0, 1fr); padding: 0.875rem 1rem; }
     .my-head { padding: 0.75rem 1rem 0.25rem; }
     .my-rows > li { padding-left: 1rem; padding-right: 1rem; }

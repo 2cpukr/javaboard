@@ -21,7 +21,8 @@ import static org.assertj.core.api.Assertions.within;
 
 /**
  * 마이페이지: going from one page to another, the tabs and the first card under them stay at the same place, on a
- * laptop and on a phone, with every tab showing. Screenshots go to build/browser-screenshots.
+ * laptop and on a phone, with every tab showing, and their text is as large as the text of the other pages
+ * (0.875rem). Screenshots go to build/browser-screenshots.
  */
 @BrowserTest
 class MyPagesBrowserTest extends CollectionBrowserTestSupport {
@@ -77,6 +78,11 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             assertThat(place.y()).as(path + ": top").isCloseTo(first.y(), within(0.5));
             assertThat(place.height()).as(path + ": height").isCloseTo(first.height(), within(0.5));
             assertThat(place.card()).as(path + ": the card").isCloseTo(first.card(), within(0.5));
+            assertThat((List<?>) page.evaluate("""
+                    [...document.querySelectorAll('.my-tabs > a, .my-label, .my-line')]
+                        .filter(text => Math.abs(parseFloat(getComputedStyle(text).fontSize)
+                            - 0.875 * parseFloat(getComputedStyle(document.documentElement).fontSize)) > 0.1)
+                        .map(text => text.textContent.trim())""")).as(path + ": text of another size").isEmpty();
             expectNoSidewaysScroll(path);
             screenshot("my-pages-" + screen + path.substring(3).replace('/', '-'));
         }
