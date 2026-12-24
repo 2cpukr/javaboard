@@ -1,5 +1,6 @@
 package com.javaboard.service.analytics;
 
+import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
@@ -56,9 +57,8 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     private final DailyVisitStatRepository stats;
     private final StorageTimeZone storageTimeZone;
     private final CachedSetting<Boolean> showInSidebar;
-    private final Duration countCache;
+    private final KeptValue<SidebarCounts> sidebarCounts;
     private final SeenToday counted = new SeenToday(MAX_REMEMBERED);
-    private volatile CachedCounts cachedCounts = new CachedCounts(Instant.EPOCH, null);
     private final QueueActivity activity = new QueueActivity();
     private final PendingCounts<LocalDate, Visitors> pending = new PendingCounts<>("days of visitors", 1,
             PendingCounts.AfterFailure.GO_ON, Visitors::plus, activity, this::write);
@@ -72,9 +72,6 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
         }
     }
 
-    private record CachedCounts(Instant readAt, SidebarCounts counts) {
-    }
-
     /** Today's and this month's visitors, as the sidebar shows them. */
     public record SidebarCounts(long today, long month) {
     }
@@ -86,7 +83,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
         this.recorder = recorder;
         this.updateOrInsert = updateOrInsert;
         this.scheduled = scheduled;
-        this.countCache = countCache;
+        this.sidebarCounts = new KeptValue<>(countCache);
         this.stats = stats;
         this.storageTimeZone = storageTimeZone;
         this.showInSidebar = settings.of(SIDEBAR_KEY, value -> Optional.of("true".equals(value)),
@@ -142,20 +139,14 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
      */
     @Transactional(readOnly = true)
     public Optional<SidebarCounts> sidebarCounts() {
-        if (!shownInSidebar()) {
-            return Optional.empty();
-        }
-        var now = Instant.now();
-        var cached = cachedCounts;
-        if (cached.counts() != null && cached.readAt().plus(countCache).isAfter(now)) {
-            return Optional.of(cached.counts());
-        }
+        return shownInSidebar() ? Optional.of(sidebarCounts.get(this::readCounts)) : Optional.empty();
+    }
+
+    private SidebarCounts readCounts() {
         var today = today();
         var monthStart = today.withDayOfMonth(1);
-        var counts = new SidebarCounts(stats.sumBetween(today, today) + pendingBetween(today, today),
+        return new SidebarCounts(stats.sumBetween(today, today) + pendingBetween(today, today),
                 stats.sumBetween(monthStart, today) + pendingBetween(monthStart, today));
-        cachedCounts = new CachedCounts(now, counts);
-        return Optional.of(counts);
     }
 
     /** This server's visitors of the days from {@code from} to {@code to} not yet written. */

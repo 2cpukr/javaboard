@@ -4,14 +4,13 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.giveaway.Giveaway;
 import com.javaboard.repository.common.EntityChanges;
 import com.javaboard.repository.giveaway.GiveawayRepository;
+import com.javaboard.service.common.KeptValue;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Which boards' posts may carry a giveaway: those that allow giveaways now, and those that have any (made before the
@@ -22,18 +21,13 @@ import java.util.concurrent.atomic.AtomicLong;
 @Component
 public class GiveawayBoards {
 
-    private record Kept(Set<Long> boardIds, Instant until) {
-    }
-
     private final GiveawayRepository giveaways;
-    private final Duration ttl;
-    private final AtomicLong changes = new AtomicLong();
-    private volatile Kept kept;
+    private final KeptValue<Set<Long>> kept;
 
     public GiveawayBoards(GiveawayRepository giveaways, EntityChanges entityChanges,
                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
         this.giveaways = giveaways;
-        this.ttl = ttl;
+        this.kept = new KeptValue<>(ttl);
         entityChanges.onChange(List.of(Giveaway.class), this::forget);
     }
 
@@ -43,21 +37,10 @@ public class GiveawayBoards {
     }
 
     public void forget() {
-        changes.incrementAndGet();
-        kept = null;
+        kept.clear();
     }
 
     private Set<Long> boardIds() {
-        var now = Instant.now();
-        var current = kept;
-        if (current != null && now.isBefore(current.until())) {
-            return current.boardIds();
-        }
-        long before = changes.get();
-        var ids = Set.copyOf(giveaways.findBoardIds());
-        if (changes.get() == before && !ttl.isZero()) {
-            kept = new Kept(ids, now.plus(ttl));
-        }
-        return ids;
+        return kept.get(() -> Set.copyOf(giveaways.findBoardIds()));
     }
 }

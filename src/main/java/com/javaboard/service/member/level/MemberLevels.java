@@ -3,6 +3,7 @@ package com.javaboard.service.member.level;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.member.MemberLevel;
 import com.javaboard.repository.member.MemberLevelRepository;
+import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -12,7 +13,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,14 +39,10 @@ public class MemberLevels implements SiteSettingDefinitions {
     public record Level(int level, String name, String iconUrl) {
     }
 
-    private record Cached(List<Level> levels, Instant until) {
-    }
-
     private final MemberLevelRepository repository;
     private final LevelIconStore icons;
     private final CachedSetting<Boolean> shown;
-    private final Duration ttl;
-    private volatile Cached cached;
+    private final KeptValue<List<Level>> kept;
 
     public MemberLevels(MemberLevelRepository repository, LevelIconStore icons, SettingCache settings,
                         @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
@@ -54,7 +50,7 @@ public class MemberLevels implements SiteSettingDefinitions {
         this.icons = icons;
         this.shown = settings.of(SHOW_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 true);
-        this.ttl = ttl;
+        this.kept = new KeptValue<>(ttl);
     }
 
     @Override
@@ -69,16 +65,7 @@ public class MemberLevels implements SiteSettingDefinitions {
 
     /** Every level in use, lowest first. */
     public List<Level> all() {
-        var now = Instant.now();
-        var current = cached;
-        if (current != null && now.isBefore(current.until())) {
-            return current.levels();
-        }
-        var levels = repository.findAllByOrderByLevelNoAsc().stream().map(this::view).toList();
-        if (!ttl.isZero()) {
-            cached = new Cached(levels, now.plus(ttl));
-        }
-        return levels;
+        return kept.get(() -> repository.findAllByOrderByLevelNoAsc().stream().map(this::view).toList());
     }
 
     /** The highest level in use. */
@@ -118,6 +105,6 @@ public class MemberLevels implements SiteSettingDefinitions {
 
     @TransactionalEventListener
     public void onChanged(MemberLevelsChangedEvent event) {
-        cached = null;
+        kept.clear();
     }
 }

@@ -5,6 +5,7 @@ import com.javaboard.repository.analytics.VisitLogRepository;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.member.UserProfileRepository;
+import com.javaboard.service.common.KeptValue;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +37,7 @@ public class SiteActivity {
     private final VisitLogRepository visits;
     private final StorageTimeZone storageTimeZone;
 
-    private volatile Summary summary;
+    private final KeptValue<Summary> kept = new KeptValue<>(REFRESH);
 
     public SiteActivity(UserProfileRepository profiles, ArticleRepository articles, ArticleCommentRepository comments,
                         VisitLogRepository visits, StorageTimeZone storageTimeZone) {
@@ -50,18 +51,13 @@ public class SiteActivity {
     /** The counts, at most {@link #REFRESH} old. */
     @Transactional(readOnly = true)
     public Summary now() {
-        var current = summary;
         var now = Instant.now();
-        if (current == null || current.countedAt().plus(REFRESH).isBefore(now)) {
-            current = count(now);
-            summary = current;
-        }
-        return current;
+        return kept.get(now, () -> count(now));
     }
 
     /** Forgets the counts, so the next {@link #now()} counts again (tests). */
     public void forget() {
-        summary = null;
+        kept.clear();
     }
 
     private Summary count(Instant now) {

@@ -12,6 +12,7 @@ import com.javaboard.repository.audit.AuditLogRepository;
 import com.javaboard.repository.common.TextMatch;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.block.IpRange;
+import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.member.FormerMemberAlias;
 import com.javaboard.service.member.MemberMask;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -55,16 +56,14 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     /** The actor's username at the start of the details ({@code AuditRecorder}). */
     private static final Pattern ACTOR = Pattern.compile("^username=([^,]*)");
 
-    private record CachedTotal(long total, Instant until) {
-    }
-
     private final AuditLogRepository<E> repository;
     private final AuditLogPaging paging;
-    private volatile CachedTotal cachedTotal;
+    private final KeptValue<Long> total;
 
     protected AuditLogReader(AuditLogRepository<E> repository, AuditLogPaging paging) {
         this.repository = repository;
         this.paging = paging;
+        this.total = new KeptValue<>(paging.totalCacheTtl);
     }
 
     /** One page (1-based, below 1 means 1) newest first; rows per page come from {@code admin.page_size}. */
@@ -98,16 +97,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     /** Number of rows, reused for {@code audit-total-cache-ttl}. */
     @Transactional(readOnly = true)
     public long countAll() {
-        var now = Instant.now();
-        var current = cachedTotal;
-        if (current != null && now.isBefore(current.until())) {
-            return current.total();
-        }
-        long total = repository.count();
-        if (!paging.totalCacheTtl.equals(Duration.ZERO)) {
-            cachedTotal = new CachedTotal(total, now.plus(paging.totalCacheTtl));
-        }
-        return total;
+        return total.get(repository::count);
     }
 
     /**
