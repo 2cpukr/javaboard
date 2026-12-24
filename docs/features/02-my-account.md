@@ -3,7 +3,7 @@
 - 마이페이지 배치(사용자 결정 2026-12-24): `/my`의 모든 화면이 사이드바가 있는 기본 틀(`layouts/default`)의 `<main class="my-page">`에 메뉴 한 줄(`fragments/my :: tabs(current)`)과 그 아래 상자를 두고, 화면을 오가도 메뉴와 상자의 자리가 움직이지 않습니다(`MyPagesBrowserTest`가 잼).
   - 메뉴: 내 정보·내 글·내 댓글·스크랩·내 글 모음·사이트 모음·포인트·차단·신고(쓰는 기능만). 휴대폰은 한 줄에 네 개씩 모두 보입니다. 로그인 기록·회원 정보 수정·본인 확인·탈퇴는 "내 정보", 포인트 선물하기는 "포인트"가 골라져 있습니다.
   - 메뉴 이름과 겹치는 화면 제목은 낭독기에만 두고(`sr-only`), 메뉴와 상자 사이에는 결과 알림 말고는 두지 않습니다. 모양은 `src/main/tailwind/my-page.css`.
-- 내 정보(`/my/profile`, `my/home.html`): 상자 하나에 왼쪽 이름, 오른쪽 내용으로 회원 정보(아이디·닉네임·이메일·가입일, **회원 정보 수정** `/my/profile/edit`)·로그인 기록·AI 앱. 이메일 인증 안내는 상자 위, **회원 탈퇴**(`/my/withdraw`)는 상자 아래 링크.
+- 내 정보(`/my/profile`, `my/home.html`): 상자 하나에 왼쪽 이름, 오른쪽 내용으로 회원 정보(아이디·닉네임·이메일·가입일, **회원 정보 수정** `/my/profile/edit`)·로그인 기록·AI 앱. 글자는 다른 화면과 같은 0.875rem(목록의 글 제목만 글 목록처럼 1rem). 이메일 인증 안내는 상자 위, **회원 탈퇴**(`/my/withdraw`)는 상자 아래 링크.
   - 수정·탈퇴 화면은 들어가기 전에 본인 확인을 한 번 더 합니다(`MyReauthPage`, 확인 전에는 `my/confirm.html`): 비밀번호가 있으면 비밀번호(`POST /my/reauth/password`, `PasswordReauth`; 로그인과 같은 실패 횟수 잠금 `LoginAttemptLimiter`, 틀리면 보안 로그 로그인 실패).
   - 회원 정보 수정의 현재 비밀번호·탈퇴 비밀번호·SNS 연결 확인도 같은 규칙(`service/member/PasswordAttempts`, 보안 로그 경로 `/my/profile/edit`·`/my/withdraw`·`/login/social/link`), 없으면 아래 "본인 재확인"의 SNS·메일 코드.
   - 확인은 그 세션에 10분(`ReauthSession`), 확인 뒤 어느 화면으로 돌아갈지는 `target`(`ReauthTarget`: `edit`·`withdraw`).

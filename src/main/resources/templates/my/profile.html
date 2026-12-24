@@ -68,7 +68,7 @@
             </th:block>
             <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
             <th:block th:if="${profile.hasPassword}">
-                <div th:replace="~{fragments/form :: field('newPassword', '새 비밀번호', 'password', 'new-password', false, '바꿀 때만. 8~72자, 영문·숫자·특수문자 포함')}"></div>
+                <div th:replace="~{fragments/form :: field('newPassword', '새 비밀번호', 'password', 'new-password', false, '8~72자, 영문·숫자·특수문자 포함')}"></div>
                 <div th:replace="~{fragments/form :: field('newPasswordConfirm', '새 비밀번호 확인', 'password', 'new-password', false, null)}"></div>
                 <div th:replace="~{fragments/form :: field('currentPassword', '현재 비밀번호', 'password', 'current-password', true, null)}"></div>
             </th:block>
