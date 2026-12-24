@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -51,5 +52,10 @@ class GroupSubjectSource implements AclSubjectSource {
             rows.put(group.getCode(), Boolean.TRUE.equals(group.getIsActive()) ? group.getName() : group.getName() + " (비활성)");
         }
         return rows;
+    }
+
+    @Override
+    public List<Long> membersOf(Collection<String> keys, int most) {
+        return activeGroups.members(keys, most);
     }
 }

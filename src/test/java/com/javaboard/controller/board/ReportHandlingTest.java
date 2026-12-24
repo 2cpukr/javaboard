@@ -18,15 +18,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.net.http.HttpClient;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Handling reports (신고 처리): the status (미처리, 처리 완료, 조치 불필요, 보류) with who set it and when, for every
- * report of the same post or comment at once; administrators on the admin screen (filtered by status, 미처리 first),
- * a board's managers on their own board only. Usernames start with "rph-".
+ * Handling reports (신고 처리): each reported post or comment once with everyone who reported it; the status (미처리,
+ * 처리 완료, 조치 불필요, 보류) with who set it and when, for every report of it at once; administrators on the admin
+ * screen (filtered by status, 미처리 first), a board's managers on their own board only, who may delete it from the list.
+ * A manager's deletion finishes the reports, the author's own does not. Usernames start with "rph-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ReportHandlingTest extends BoardWebTest {
@@ -59,9 +60,26 @@ class ReportHandlingTest extends BoardWebTest {
         return "/boards/" + board.getCode() + "/" + id;
     }
 
+    private static String reports(Board board) {
+        return "/boards/" + board.getCode() + "/reports";
+    }
+
     private void report(String username, Board board, long article) throws Exception {
-        HttpClient client = member(username);
-        submitForm(client, post(board, article), post(board, article) + "/report", Map.of("reason", "도배"));
+        report(username, board, article, "도배");
+    }
+
+    private void report(String username, Board board, long article, String reason) throws Exception {
+        submitForm(member(username), post(board, article), post(board, article) + "/report", Map.of("reason", reason));
+    }
+
+    /** Writes a comment, has another member report it, and returns the report's id. */
+    private long reportedComment(Board board, long article, String content) throws Exception {
+        var path = post(board, article);
+        submitForm(member("rph-writer"), path, path + "/comments", Map.of("content", content));
+        long comment = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?", Long.class, article);
+        submitForm(member("rph-one"), path, path + "/comments/" + comment + "/report", Map.of("reason", "욕설·비방"));
+        return jdbcTemplate.queryForObject("SELECT id FROM board_reports WHERE target_type = 'COMMENT' AND target_id = ?",
+                Long.class, comment);
     }
 
     private long reportId(String username, long article) {
@@ -132,7 +150,7 @@ class ReportHandlingTest extends BoardWebTest {
         var done = submitForm(manager, path, path + "/" + reportId + "/status",
                 Map.of("status", "ON_HOLD", "list", "open", "page", "1"));
         assertThat(location(done)).endsWith(path + "?status=open");
-        assertThat(page(manager, location(done))).contains("신고 1건을 ", "(으)로 바꿨습니다.").doesNotContain("게시판지기 처리 글");
+        assertThat(page(manager, location(done))).contains("보류로 바꿨습니다.").doesNotContain("게시판지기 처리 글");
         assertThat(row(reportId)).containsEntry("STATUS", "ON_HOLD").containsEntry("HANDLED_BY", Long.valueOf(userId("rph-manager")));
         assertThat(lastAudit("REPORT_HANDLE")).containsEntry("target_id", String.valueOf(reportId))
                 .containsEntry("board_id", mine.getId());
@@ -151,6 +169,120 @@ class ReportHandlingTest extends BoardWebTest {
         assertThat(page(plain, "/boards/" + mine.getCode())).doesNotContain("board-reports-link");
         assertThat(get(plain, path).statusCode()).isEqualTo(403);
         assertThat(location(get(browser(), path))).contains("/login");
+    }
+
+    @Test
+    void whatWasReportedIsListedOnceWithEveryoneWhoReportedIt() throws Exception {
+        long article = write(member("rph-writer"), mine, "여럿이 신고한 글", "본문");
+        report("rph-one", mine, article, "도배");
+        report("rph-two", mine, article, "스팸·광고");
+
+        var list = page(member("rph-manager"), reports(mine));
+        assertThat(list).containsOnlyOnce(">여럿이 신고한 글</a>").contains("신고 2건", "신고자 ")
+                .satisfies(inOrder(">여럿이 신고한 글</a>", "처리신고2, 처리신고1", "스팸·광고", "도배", "삭제", "보류", "조치 불필요", "처리 완료"));
+
+        var admin = browser();
+        login(admin, "rph-admin", PASSWORD);
+        var table = page(admin, "/admin/reports?board=" + mine.getId());
+        assertThat(table).containsOnlyOnce(">여럿이 신고한 글</a>").contains("신고 2건",
+                "data-id=\"" + reportId("rph-one", article) + "\"", "data-id=\"" + reportId("rph-two", article) + "\"");
+        assertThat(table.substring(table.indexOf("id=\"report-status-tabs\""))).as("the tab counts posts, not reports")
+                .containsPattern("미처리</span>\\s*<span class=\"tabular-nums\">" + openTargets(mine) + "</span>");
+    }
+
+    private long openTargets(Board board) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(DISTINCT target_type || target_id) FROM board_reports "
+                + "WHERE board_id = ? AND status = 'OPEN'", Long.class, board.getId());
+    }
+
+    @Test
+    void deletingFromTheListFinishesEveryReportOfThePost() throws Exception {
+        long article = write(member("rph-writer"), mine, "목록에서 지울 글", "본문");
+        report("rph-one", mine, article);
+        report("rph-two", mine, article);
+        long commentReport = reportedComment(mine, article, "함께 신고된 댓글");
+        long first = reportId("rph-one", article);
+        long second = reportId("rph-two", article);
+
+        var manager = member("rph-manager");
+        var deleted = submitForm(manager, reports(mine), reports(mine) + "/" + second + "/delete",
+                Map.of("list", "open", "page", "1"));
+        assertThat(location(deleted)).endsWith(reports(mine) + "?status=open");
+        assertThat(page(manager, location(deleted))).contains("게시글을 삭제하고 처리 완료로 바꿨습니다.")
+                .doesNotContain("목록에서 지울 글", "함께 신고된 댓글");
+        assertThat(get(manager, post(mine, article)).statusCode()).isEqualTo(404);
+        var managerId = Long.valueOf(userId("rph-manager"));
+        for (long report : new long[] {first, second, commentReport}) {
+            assertThat(row(report)).containsEntry("STATUS", "DONE").containsEntry("HANDLED_BY", managerId);
+        }
+        assertThat(lastAudit("REPORT_HANDLE")).containsEntry("target_id", String.valueOf(first))
+                .containsEntry("board_id", mine.getId());
+        assertThat(lastAudit("REPORT_HANDLE").get("detail").toString()).contains("reports=3", "deleted=true");
+        assertThat(lastAudit("ARTICLE_DELETE")).containsEntry("target_id", String.valueOf(article));
+        assertThat(page(manager, reports(mine) + "?status=done")).contains("목록에서 지울 글", "(삭제됨)", "함께 신고된 댓글");
+    }
+
+    @Test
+    void aReportedCommentIsDeletedInPlaceAndThePostStays() throws Exception {
+        long article = write(member("rph-writer"), mine, "댓글만 지울 글", "본문");
+        report("rph-two", mine, article);
+        long report = reportedComment(mine, article, "목록에서 지울 댓글");
+
+        var manager = member("rph-manager");
+        var answer = submitInPlace(manager, reports(mine), reports(mine) + "/" + report + "/delete", Map.of());
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        assertThat(JsonPath.parse(answer.body()).read("$.message", String.class)).isEqualTo("댓글을 삭제하고 처리 완료로 바꿨습니다.");
+        assertThat(row(report)).containsEntry("STATUS", "DONE");
+        assertThat(row(reportId("rph-two", article))).as("the post's own report waits").containsEntry("STATUS", "OPEN");
+        assertThat(page(manager, post(mine, article))).contains("댓글만 지울 글").doesNotContain("목록에서 지울 댓글");
+
+        var set = submitInPlace(manager, reports(mine), reports(mine) + "/" + reportId("rph-two", article) + "/status",
+                Map.of("status", "NO_ACTION"));
+        assertThat(JsonPath.parse(set.body()).read("$.message", String.class)).isEqualTo("조치 불필요로 바꿨습니다.");
+    }
+
+    @Test
+    void aPostThatCannotBeDeletedKeepsItsReport() throws Exception {
+        long article = write(member("rph-writer"), mine, "답글이 달린 신고 글", "본문");
+        reply(member("rph-plain"), mine, article, "답글");
+        report("rph-one", mine, article);
+        long report = reportId("rph-one", article);
+
+        var manager = member("rph-manager");
+        var refused = submitInPlace(manager, reports(mine), reports(mine) + "/" + report + "/delete", Map.of());
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(JsonPath.parse(refused.body()).read("$.error", String.class)).isEqualTo("답글이 달린 글은 삭제할 수 없습니다.");
+        assertThat(row(report)).containsEntry("STATUS", "OPEN");
+        assertThat(page(manager, reports(mine))).contains("답글이 달린 신고 글");
+    }
+
+    @Test
+    void deletingOnThePostOrMovingItFinishesItsReportsTooButTheAuthorsOwnDeletionDoesNot() throws Exception {
+        var manager = member("rph-manager");
+        long onPage = write(member("rph-writer"), mine, "글에서 지울 글", "본문");
+        report("rph-one", mine, onPage);
+        long onPageReport = reportId("rph-one", onPage);
+        submitForm(manager, post(mine, onPage), post(mine, onPage) + "/delete", Map.of());
+        assertThat(row(onPageReport)).containsEntry("STATUS", "DONE").containsEntry("HANDLED_BY", Long.valueOf(userId("rph-manager")));
+
+        var next = board(groupRepository.findById(mine.getGroup().getId()).orElseThrow(), "rph_next", "처리 옮길 곳", true);
+        grantDefaults("BOARD", next.getId());
+        allow("BOARD", next.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("rph-manager"));
+        long moved = write(member("rph-writer"), mine, "옮겨서 끝낼 글", "본문");
+        report("rph-one", mine, moved);
+        long movedReport = reportId("rph-one", moved);
+        var copy = post(mine, moved) + "/copy";
+        postId(submitForm(manager, copy, copy, Map.of("target", "rph_next", "move", "true")));
+        assertThat(row(movedReport)).containsEntry("STATUS", "DONE");
+
+        long own = write(member("rph-writer"), mine, "글쓴이가 지운 글", "본문");
+        report("rph-one", mine, own);
+        long ownReport = reportId("rph-one", own);
+        submitForm(member("rph-writer"), post(mine, own), post(mine, own) + "/delete", Map.of());
+        assertThat(row(ownReport)).as("a manager still sees what was reported").containsEntry("STATUS", "OPEN");
+        assertThat(page(manager, reports(mine))).satisfies(inOrder("(삭제됨)", "글쓴이가 지운 글"));
+        var gone = submitInPlace(manager, reports(mine), reports(mine) + "/" + ownReport + "/delete", Map.of());
+        assertThat(gone.statusCode()).as("nothing left to delete").isEqualTo(404);
     }
 
     @Test

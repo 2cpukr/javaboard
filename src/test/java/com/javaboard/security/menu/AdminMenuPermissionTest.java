@@ -124,6 +124,11 @@ class AdminMenuPermissionTest extends WebIntegrationTest {
         assertThat(sendJson("PUT", "/api/admin/settings", "menu-reader", PASSWORD, SETTING).statusCode()).isEqualTo(403);
         assertThat(dashboardOf("menu-reader")).contains("href=\"/admin/settings\"")
                 .doesNotContain("href=\"/admin/members\"", "id=\"visit-chart\"", "id=\"recent-logs\"", "id=\"no-menus\"");
+        // Any menu is one, also one that has nothing on the dashboard.
+        assertThat(sendJson("PUT", permissionsPath(reader), "menu-super", PASSWORD, """
+                {"menus":{"settings":"NONE","reports":"MANAGE"}}
+                """).statusCode()).isEqualTo(200);
+        assertThat(dashboardOf("menu-reader")).contains("href=\"/admin/reports\"").doesNotContain("id=\"no-menus\"");
 
         assertThat(sendJson("PUT", permissionsPath(reader), "menu-super", PASSWORD, """
                 {"menus":{"settings":"MANAGE"}}

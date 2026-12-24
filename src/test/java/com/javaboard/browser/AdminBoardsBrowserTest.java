@@ -541,18 +541,20 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
                 java.sql.Timestamp.from(java.time.Instant.now()), java.sql.Timestamp.from(java.time.Instant.now()));
         try {
             page.navigate("/admin/reports");
-            var row = page.locator("tr.report-row:has-text('브라우저 신고 글')").first();
-            assertThat(row.locator(".report-status")).hasText("미처리");
+            var row = page.locator("tbody.report-row:has-text('브라우저 신고 글')");
+            assertThat(row).hasCount(1);
+            assertThat(row.locator(".report-count")).hasText("신고 2건");
+            assertThat(row.locator(".report-false-toggle")).hasCount(2);
             assertThat(page.locator(".report-status-tab[data-status=OPEN]")).hasAttribute("aria-current", "page");
-            row.locator(".report-status-select").selectOption("NO_ACTION");
-            row.locator(".report-status-save").click();
-            expectNotice("신고 2건을 '조치 불필요'(으)로 바꿨습니다.");
+            row.locator(".report-status-button[data-status=NO_ACTION]").click();
+            expectNotice("조치 불필요로 바꿨습니다.");
             assertThat(page.locator("#reports")).not().containsText("브라우저 신고 글");
 
             page.locator(".report-status-tab[data-status=NO_ACTION]").click();
-            var handled = page.locator("tr.report-row:has-text('브라우저 신고 글')");
-            assertThat(handled).hasCount(2);
-            assertThat(handled.first().locator(".report-handled")).containsText(" · ");
+            var handled = page.locator("tbody.report-row:has-text('브라우저 신고 글')");
+            assertThat(handled).hasCount(1);
+            assertThat(handled.locator(".report-status")).hasText("조치 불필요");
+            assertThat(handled.locator(".report-handled")).containsText(" · ");
             screenshot("admin-reports-handled");
             expectNoSidewaysScroll("admin-reports-handled");
         } finally {

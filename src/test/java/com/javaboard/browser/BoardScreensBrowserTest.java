@@ -725,8 +725,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
         page.locator(".line-row").first().locator(".line-delete-button").click();
         agree();
-        page.waitForURL("**" + list + "?deleted");
         assertThat(page.locator(".line-row")).hasCount(0);
+        assertThat(page.locator(".site-toast")).hasText("글을 삭제했습니다.");
     }
 
     /** 한줄 게시판: a board manager makes a line a notice from its row (it moves to the top), then takes it back. */

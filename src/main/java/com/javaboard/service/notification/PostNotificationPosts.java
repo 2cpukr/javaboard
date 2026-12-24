@@ -8,7 +8,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 
-/** The post itself (a new 상담 문의, a post whose poll closed, one put in a site collection or taken down), for the notifications page. */
+/** The post itself (a new question, a post whose poll closed, one put in a site collection or taken down), for the notifications page. */
 @Component
 class PostNotificationPosts implements NotificationPosts {
 

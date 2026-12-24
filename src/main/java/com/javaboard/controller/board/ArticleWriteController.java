@@ -19,6 +19,8 @@ import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.board.text.WriteTemplates;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.function.Supplier;
 
@@ -135,6 +138,19 @@ public class ArticleWriteController {
         service.delete(board, id, principal.getUserId(), access.permissions(authentication, board));
         // A 한줄 line's delete sends the list page it was on, to stay there.
         return "redirect:/boards/" + board.getCode() + "?deleted" + (page > 1 ? "&page=" + page : "");
+    }
+
+    /** The button as the page's script sends it: a post that cannot be deleted stays open, with the reason beside it. */
+    @PostMapping(value = "/boards/{code}/{id}/delete", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<ActAnswer> deleteInPlace(@PathVariable String code, @PathVariable Long id,
+                                                   @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                   Authentication authentication) {
+        return ActAnswer.of(() -> {
+            var board = readable(code, authentication);
+            service.delete(board, id, principal.getUserId(), access.permissions(authentication, board));
+            return "글을 삭제했습니다.";
+        });
     }
 
     @PostMapping("/boards/{code}/{id}/notice")

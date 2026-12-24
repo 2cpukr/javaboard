@@ -91,6 +91,7 @@ public class AdminDashboardController {
                 return "redirect:" + elsewhere.get().href();
             }
         }
+        model.addAttribute("noMenus", first.isEmpty());
         model.addAttribute("visitorCounts", visitorList.counts());
         model.addAttribute("visitorKinds", CurrentVisitorList.Kind.values());
         model.addAttribute("visitorMinutes", visitors.window().toMinutes());
@@ -99,7 +100,6 @@ public class AdminDashboardController {
             return "admin/dashboard"; // no menu of this door: the page says there is none
         }
         model.addAttribute("todos", todos.now());
-        boolean settings = menuAccess.canRead("settings");
         boolean audit = menuAccess.canRead("audit-logs");
         boolean security = menuAccess.canRead("security-logs");
         boolean mcp = menuAccess.canRead(McpAdminService.MENU);
@@ -108,7 +108,6 @@ public class AdminDashboardController {
         if (mcp) {
             model.addAttribute("mcpStatus", mcpStatus.now());
         }
-        model.addAttribute("showSettings", settings);
         model.addAttribute("showAudit", audit);
         model.addAttribute("showSecurity", security);
         boolean visits = menuAccess.canRead("visit-stats");
