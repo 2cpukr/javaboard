@@ -7,12 +7,12 @@ import com.javaboard.security.admin.AdminEntrance;
 import com.javaboard.security.admin.AdminEntrances;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuRegistry;
+import com.javaboard.service.common.KeptValue;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -29,15 +29,12 @@ public class AdminSidebar {
 
     static final Duration TTL = Duration.ofSeconds(30);
 
-    private record Snapshot(List<AdminMenuSection> sections, Instant until) {
-    }
-
     private final AdminMenuGroupRepository groups;
     private final AdminMenuPositionRepository positions;
     private final AdminMenuRegistry registry;
     private final AdminMenuAccess access;
     private final AdminEntrances entrances;
-    private volatile Snapshot cached;
+    private final KeptValue<List<AdminMenuSection>> kept = new KeptValue<>(TTL);
 
     public AdminSidebar(AdminMenuGroupRepository groups, AdminMenuPositionRepository positions,
                         AdminMenuRegistry registry, AdminMenuAccess access, AdminEntrances entrances) {
@@ -50,14 +47,7 @@ public class AdminSidebar {
 
     /** Every section with every menu; the first is the one above the groups (it may be empty). */
     public List<AdminMenuSection> sections() {
-        var now = Instant.now();
-        var current = cached;
-        if (current != null && now.isBefore(current.until())) {
-            return current.sections();
-        }
-        var sections = load();
-        cached = new Snapshot(sections, now.plus(TTL));
-        return sections;
+        return kept.get(this::load);
     }
 
     /**
@@ -84,7 +74,7 @@ public class AdminSidebar {
     /** After the change commits (or at once when published outside a transaction). */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onChange(AdminMenuLayoutChangedEvent event) {
-        cached = null;
+        kept.clear();
     }
 
     private List<AdminMenuSection> load() {

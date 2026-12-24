@@ -1,0 +1,17 @@
+잠깐 기억해 두는 값 코드를 하나로 합치기
+
+--- 요청, 2cpukr
+javaboard를 전체적으로 보고, 약간의 변형으로 새로 만든 코드들이 있으면 하나로 합치는게 가능한지 찾아봐줘
+(찾은 3가지: 1 잠깐 기억해 두는 값 12곳, 2 사진 코드, 3 숫자·켜고 끄기 설정 읽기)
+
+사용자 결정:
+- 3번까지 모두 합치기. 번호마다 PR 하나.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 이 작업은 1번. 클래스마다 직접 쓰던 "값과 만료 시각을 메모리에 두고, 지나면 다시 읽기"를 service/common/KeptValue로 바꿈.
+- 바꾼 곳 12개: MemberLevels, GlobalNotices, AdminSidebar, GiveawayBoards, BoardDirectory(전체 목록만. 게시판 하나씩 여는 쪽은 열쇠가 있는 맵이라 그대로), SitePopups, SiteBanners, McpHiddenMembers, AuditLogReader, SiteActivity, BigramSearch, DailyVisitors.
+- 고친 것: 값을 읽는 중에 관리자가 그것을 바꾸면 바꾸기 전 값이 기억 시간(30초~10분) 동안 남을 수 있었음. GiveawayBoards와 BoardDirectory만 막고 있던 것을 KeptValue에 넣어 설정·차단 규칙까지 모두 막음. 코드를 읽고 찾은 것이고 실제로 겪은 일은 아님.
+- 함께 달라지는 것: DB가 잠깐 답하지 않으면 12곳도 이전 값을 쓰고 10초 뒤 다시 읽음. 시간이 지났을 때 여러 요청이 한꺼번에 읽지 않고 하나만 읽음.
+- 기억하는 시간, 화면, DB는 그대로.
+- 그대로 둔 것: CurrentVisitors.count, AdminAlerts.openCount(실패했을 때 규칙이 따로 있음).
+- 테스트: KeptValueTest에 3개 더함(읽는 중에 비우면 두지 않음, 실패한 읽기가 비운 값을 되살리지 않음, clearIf). 전체 테스트 1807개 중 실패 0, 건너뜀 137(브라우저·PostgreSQL 등 이 환경에서 안 도는 것).

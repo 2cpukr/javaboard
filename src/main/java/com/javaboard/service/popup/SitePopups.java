@@ -6,6 +6,7 @@ import com.javaboard.domain.popup.PopupPlacement;
 import com.javaboard.dto.popup.ShownPopup;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.visitor.VisitorAgent;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,15 +42,11 @@ public class SitePopups {
         }
     }
 
-    private record Snapshot(List<Entry> entries, Instant until) {
-    }
-
     private final PopupRepository popups;
     private final PopupImageService images;
     private final PopupBody body;
     private final PopupCounter counter;
-    private final Duration ttl;
-    private volatile Snapshot snapshot;
+    private final KeptValue<List<Entry>> kept;
 
     public SitePopups(PopupRepository popups, PopupImageService images, PopupBody body, PopupCounter counter,
                       @Value("${javaboard.popup.cache-ttl:30s}") Duration ttl) {
@@ -57,7 +54,7 @@ public class SitePopups {
         this.images = images;
         this.body = body;
         this.counter = counter;
-        this.ttl = ttl;
+        this.kept = new KeptValue<>(ttl);
     }
 
     /** The popups this page may open: every page's, plus the home page's on {@code /}, for this visitor, now. */
@@ -122,7 +119,7 @@ public class SitePopups {
 
     @TransactionalEventListener
     public void onChanged(PopupsChangedEvent event) {
-        snapshot = null;
+        kept.clear();
     }
 
     private boolean countable(Long id) {
@@ -136,20 +133,15 @@ public class SitePopups {
     }
 
     private List<Entry> live() {
-        var now = Instant.now();
-        var current = snapshot;
-        if (current != null && now.isBefore(current.until())) {
-            return current.entries();
-        }
+        return kept.get(this::read);
+    }
+
+    private List<Entry> read() {
         var loaded = popups.findLive();
         var shownImages = images.shown(loaded.stream().map(Popup::getId).toList());
-        var entries = loaded.stream().map(popup -> new Entry(popup.getPlacement(), popup.getAudience(),
+        return loaded.stream().map(popup -> new Entry(popup.getPlacement(), popup.getAudience(),
                 popup.getStartsAt(), popup.getEndsAt(), popup.getLinkUrl(),
                 toShown(popup, body.html(popup, shownImages.getOrDefault(popup.getId(), Map.of()))))).toList();
-        if (!ttl.isZero()) {
-            snapshot = new Snapshot(entries, now.plus(ttl));
-        }
-        return entries;
     }
 
     private static ShownPopup toShown(Popup popup, String html) {
