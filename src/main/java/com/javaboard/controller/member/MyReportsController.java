@@ -39,7 +39,7 @@ public class MyReportsController {
         return "my/reports";
     }
 
-    /** How many the member made; none, no line. */
+    /** How many the member made; none, no line. The name says whose they are: nobody is told of being reported. */
     @Component
     @Order(30)
     static class Line implements MyInfoLine {
@@ -54,7 +54,7 @@ public class MyReportsController {
         public Optional<MyInfoLine.Line> of(Long userId) {
             long made = reports.count(userId);
             return made == 0 ? Optional.empty()
-                    : Optional.of(new MyInfoLine.Line("my-reports-link", "신고", String.format("%,d건", made), "/my/reports"));
+                    : Optional.of(new MyInfoLine.Line("my-reports-link", "내 신고", String.format("%,d건", made), "/my/reports"));
         }
     }
 }

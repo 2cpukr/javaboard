@@ -54,7 +54,7 @@ class MyReportsTest extends BoardWebTest {
                 "href=\"" + path + "?c=" + comment + "\"");
         assertThat(mine.indexOf("[댓글]")).as("newest first").isLessThan(mine.indexOf("[게시글]"));
         // 내 정보 leads to it with how many there are, and has no line for someone who reported nothing.
-        assertThat(page(reporter, "/my/profile")).satisfies(inOrder("id=\"my-reports-link\"", "신고", "2건"));
+        assertThat(page(reporter, "/my/profile")).satisfies(inOrder("id=\"my-reports-link\"", "내 신고", "2건"));
         assertThat(page(writer, "/my/profile")).doesNotContain("my-reports-link");
 
         jdbcTemplate.update("UPDATE board_reports SET status = 'DONE' WHERE target_type = 'ARTICLE' AND target_id = ?", article);
