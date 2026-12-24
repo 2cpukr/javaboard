@@ -973,6 +973,11 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(memberRow("browser-member")).hasCount(1);
         page.locator("#open-bulk-level").click();
         var bulk = page.locator("#bulk-level-dialog");
+        assertThat(bulk.locator("select[name=from]")).hasValue("");
+        assertThat(bulk.locator("select[name=to]")).hasValue("");
+        page.locator("#bulk-level-submit").click();
+        assertThat(page.locator("#bulk-level-errors")).hasText("두 레벨을 모두 고르세요.");
+        screenshot("admin-bulk-level-empty");
         bulk.locator("select[name=from]").selectOption("4");
         bulk.locator("select[name=to]").selectOption("2");
         screenshot("admin-member-level-bulk");
