@@ -2,6 +2,8 @@ package com.javaboard.service.member;
 
 import com.javaboard.domain.member.User;
 import com.javaboard.repository.member.SessionAccount;
+import com.javaboard.dto.common.AccountRules;
+import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,8 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * How other features read member accounts: by id, username or public id, only what they need. Features outside the
@@ -22,9 +26,11 @@ import java.util.Optional;
 public class MemberRecords {
 
     private final UserRepository users;
+    private final UserProfileRepository profiles;
 
-    public MemberRecords(UserRepository users) {
+    public MemberRecords(UserRepository users, UserProfileRepository profiles) {
         this.users = users;
+        this.profiles = profiles;
     }
 
     /** The account, for a feature that links it (a post's author, a comment's writer). */
@@ -51,6 +57,30 @@ public class MemberRecords {
     @Transactional(readOnly = true)
     public Optional<Long> idOfUsername(String username) {
         return users.findIdByUsername(username);
+    }
+
+    /** The nickname of the account with this username; empty for no such account or one without a nickname. */
+    @Transactional(readOnly = true)
+    public Optional<String> nicknameOf(String username) {
+        return profiles.findNicknameByUsername(username);
+    }
+
+    /** The username of the account with this whole nickname. */
+    @Transactional(readOnly = true)
+    public Optional<String> usernameOf(String nickname) {
+        return profiles.findUsernameByNickname(AccountRules.normalizeNickname(nickname));
+    }
+
+    /**
+     * The accounts a log search means by a whole nickname (as it is now) or username: none, one, or two when one
+     * account's nickname is another's username. Records keep the account's id, so its earlier nicknames' records are found too.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> idsNamed(String name) {
+        var ids = new HashSet<Long>();
+        profiles.findIdByNickname(AccountRules.normalizeNickname(name)).ifPresent(ids::add);
+        users.findIdByUsername(AccountRules.normalizeUsername(name)).ifPresent(ids::add);
+        return ids;
     }
 
     @Transactional(readOnly = true)

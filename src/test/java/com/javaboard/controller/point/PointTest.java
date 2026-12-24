@@ -8,6 +8,7 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.board.ImagePosition;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
@@ -85,6 +86,9 @@ class PointTest extends BoardWebTest {
         setting("point.enabled", "true");
     }
 
+    @Autowired
+    private com.javaboard.repository.member.UserProfileRepository profiles;
+
     @AfterEach
     void restoreSettings() {
         setting("point.enabled", "true");
@@ -129,10 +133,20 @@ class PointTest extends BoardWebTest {
         return Long.parseLong(location.substring(location.lastIndexOf('-') + 1));
     }
 
+    /** Grants by the member's nickname; one that has none is asked for by the text given. */
     private int grant(String username, long points, String reason) throws Exception {
+        return grantTo(nickname(username), points, reason);
+    }
+
+    private String nickname(String username) {
+        return userRepository.findByUsername(username).flatMap(user -> profiles.findById(user.getId()))
+                .map(UserProfile::getNickname).orElse(username);
+    }
+
+    private int grantTo(String nickname, long points, String reason) throws Exception {
         return sendJson("POST", "/api/admin/points/grants", ADMIN, PASSWORD, """
-                {"username":"%s","points":%d,"reason":"%s"}
-                """.formatted(username, points, reason)).statusCode();
+                {"nickname":"%s","points":%d,"reason":"%s"}
+                """.formatted(nickname, points, reason)).statusCode();
     }
 
     @Test
@@ -410,25 +424,27 @@ class PointTest extends BoardWebTest {
 
         assertThat(grant("pt-gift", 0, "영")).isEqualTo(400);
         assertThat(grant("pt-nobody", 10, "없음")).isEqualTo(404);
+        assertThat(grantTo("포인트선", 10, "일부만")).as("the whole nickname").isEqualTo(404);
+        assertThat(grantTo("pt-gift", 10, "아이디로")).as("no usernames").isEqualTo(404);
         // The super administrator is no member; other administrators are (members too) and get points.
         assertThat(grant(SUPER, 10, "최고 관리자")).isEqualTo(404);
 
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
-        assertThat(get(admin, "/admin/points?member=pt-gift").body()).contains("가입 축하", "정정", "class=\"point-balance ",
+        assertThat(get(admin, "/admin/points?member=" + java.net.URLEncoder.encode("포인트선물", java.nio.charset.StandardCharsets.UTF_8)).body()).contains("가입 축하", "정정", "class=\"point-balance ",
                 "points-ui/points-", "id=\"grant-dialog\"");
         assertThat(get(admin, "/admin/points?member=pt-nobody").body()).contains("회원을 찾을 수 없습니다.");
 
         // The member list's link names the member by id: the page shows the username masked and gives points by that id.
         var id = userRepository.findByUsername("pt-gift").orElseThrow().getId();
         assertThat(get(admin, "/admin/points?memberId=" + id).body()).contains("가입 축하", "class=\"point-balance ",
-                "placeholder=\"pt*****\"", "data-member-id=\"" + id + "\"").doesNotContain("pt-gift");
+                "placeholder=\"포****\"", "data-member-id=\"" + id + "\"").doesNotContain("pt-gift");
         long held = points("pt-gift");
         var given = sendJson("POST", "/api/admin/points/grants", ADMIN, PASSWORD, """
-                {"username":"","memberId":%d,"points":1,"reason":"번호로"}
+                {"nickname":"","memberId":%d,"points":1,"reason":"번호로"}
                 """.formatted(id));
         assertThat(given.statusCode()).as(given.body()).isEqualTo(201);
-        assertThat(given.body()).contains("pt*****").doesNotContain("pt-gift");
+        assertThat(given.body()).contains("포****").doesNotContain("pt-gift");
         assertThat(grant("pt-gift", -1, "되돌림")).isEqualTo(201);
         assertThat(points("pt-gift")).isEqualTo(held);
         assertThat(grant("", 5, "누구에게")).isEqualTo(400);

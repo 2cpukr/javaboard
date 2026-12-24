@@ -5,7 +5,6 @@ import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminUser;
-import com.javaboard.dto.admin.AdminUserAppointRequest;
 import com.javaboard.dto.collection.SiteCollectionManagerView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.collection.SiteCollectionRepository;
@@ -103,7 +102,7 @@ public class SiteCollectionManagers {
         }
         if (user != null) {
             var adminId = administrator(user).map(AdminUser::getId).orElseGet(() ->
-                    adminUsers.appoint(new AdminUserAppointRequest(user.getUsername(), false)).id());
+                    adminUsers.appoint(user, false).id());
             permissions.grant(adminId, SiteCollectionDesk.MENU);
         }
         audit.recordAdminAction(AuditAction.SITE_COLLECTION_ASSIGN, String.valueOf(site.getId()),

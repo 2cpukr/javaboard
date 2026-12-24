@@ -176,13 +176,15 @@ class MailRequestLogTest extends BoardWebTest {
                 .doesNotContain("많이 요청한 IP");
 
         assertThat(search(admin, "username", "mrl-member")).contains("요청 1회", "보냄 1");
-        assertThat(search(admin, "username", "mrl-nobody")).contains("그런 아이디의 회원이 없습니다", "요청 0회");
+        assertThat(search(admin, "username", "mrl-member닉"))
+                .as("by nickname").contains("요청 1회", "보냄 1").doesNotContain("그런 닉네임");
+        assertThat(search(admin, "username", "mrl-nobody")).contains("그런 닉네임이나 아이디의 회원이 없습니다", "요청 0회");
         assertThat(search(admin, "ip", "127.0.0.1")).contains("요청 3회");
 
         // The links of the top lists name a record, not its value.
         var record = recorded().getFirst().getId();
         assertThat(get(admin, "/admin/mail-requests?field=username&same=" + record).body())
-                .contains("아이디 mr********", "요청 1회", "name=\"same\" value=\"" + record + "\"").doesNotContain("mrl-member");
+                .contains("회원 mr********", "요청 1회", "name=\"same\" value=\"" + record + "\"").doesNotContain("mrl-member");
         assertThat(get(admin, "/admin/mail-requests?field=ip&same=" + record).body())
                 .contains("IP 127.0.0.*", "요청 3회").doesNotContain("127.0.0.1");
         assertThat(get(admin, "/admin/mail-requests?field=ip&same=" + Long.MAX_VALUE).statusCode()).isEqualTo(404);

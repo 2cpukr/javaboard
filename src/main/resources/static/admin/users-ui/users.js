@@ -118,9 +118,9 @@ appointForm.addEventListener("submit", async event => {
     try {
         await request("appoint", {
             method: "POST",
-            json: { username: fields.username.value, otpExempt: fields.otpExempt.checked }
+            json: { nickname: fields.nickname.value, otpExempt: fields.otpExempt.checked }
         });
-        reloadWith(`회원 '${fields.username.value.trim().toLowerCase()}'을(를) 관리자로 지정했습니다. "메뉴 권한"에서 맡길 메뉴를 주세요.`);
+        reloadWith(`회원 '${fields.nickname.value.trim()}'을(를) 관리자로 지정했습니다. "메뉴 권한"에서 맡길 메뉴를 주세요.`);
     } catch (error) {
         showErrors(appointErrors, error);
     } finally {

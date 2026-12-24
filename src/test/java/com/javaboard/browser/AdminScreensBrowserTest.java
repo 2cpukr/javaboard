@@ -870,12 +870,12 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     @Test
     void administratorsGivePointsToOneMemberAndSeeTheHistory() {
         if (userRepository.findByUsername("browser-points").isEmpty()) {
-            userRepository.save(new User("browser-points", passwordEncoder.encode(PASSWORD)));
+            members().member("browser-points", PASSWORD, "포인트받는이");
         }
         page.navigate("/admin/points");
         page.locator("#open-grant").click();
         var grant = page.locator("#grant-dialog");
-        grant.locator("input[name=username]").fill("browser-points");
+        grant.locator("input[name=nickname]").fill("포인트받는이");
         grant.locator("input[name=points]").fill("0");
         grant.locator("input[name=reason]").fill("축하");
         page.locator("#grant-submit").click();
@@ -883,20 +883,20 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         grant.locator("input[name=points]").fill("100");
         screenshot("admin-point-grant");
         page.locator("#grant-submit").click();
-        expectNotice("browser-points: +100점 (보유 100점)");
-        page.locator("#point-member").fill("browser-points");
+        expectNotice("포인트받는이: +100점 (보유 100점)");
+        page.locator("#point-member").fill("포인트받는이");
         page.locator("form:has(#point-member) button[type=submit]").click();
         assertThat(page.locator("tr.point-row").first()).containsText("축하");
         assertThat(page.locator(".point-balance")).not().hasText("0");
 
-        // From the member list the member is meant by id: the username is only a hint, and points go to that member.
+        // From the member list the member is meant by id: the nickname is only a hint, and points go to that member.
         page.navigate("/admin/points?memberId=" + userRepository.findByUsername("browser-points").orElseThrow().getId());
-        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "br************");
+        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "포*****");
         page.locator("#open-grant").click();
         grant.locator("input[name=points]").fill("5");
         grant.locator("input[name=reason]").fill("한 번 더");
         page.locator("#grant-submit").click();
-        expectNotice("br************: +5점 (보유 105점)");
+        expectNotice("포*****: +5점 (보유 105점)");
     }
 
     @Test
@@ -918,10 +918,10 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("회원 'browser-member'을(를) 등록했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasText("브라우저기본");
 
-        // "포인트" opens that member's point history (by id; the username stays masked).
+        // "포인트" opens that member's point history (by id; the nickname stays masked).
         screenshot("admin-member-points-link");
         memberRow("browser-member").locator(".member-points").click();
-        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "br************");
+        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "브*****");
         screenshot("admin-member-points-page");
         page.navigate("/admin/members");
 
@@ -1178,16 +1178,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     @Test
     void aSuperAdminAppointsAMemberWithoutOtpAndDismissesThem() {
         if (userRepository.findByUsername("browser-appointee").isEmpty()) {
-            userRepository.save(new User("browser-appointee", passwordEncoder.encode(PASSWORD)));
+            members().member("browser-appointee", PASSWORD, "지정될회원");
         }
         page.navigate("/admin/users");
 
         page.locator("#open-appoint").click();
         var appoint = page.locator("#appoint-dialog");
-        appoint.locator("input[name=username]").fill("browser-appointee");
+        appoint.locator("input[name=nickname]").fill("지정될회원");
         appoint.locator("input[name=otpExempt]").check();
         page.locator("#appoint-submit").click();
-        expectNotice("회원 'browser-appointee'을(를) 관리자로 지정했습니다. \"메뉴 권한\"에서 맡길 메뉴를 주세요.");
+        expectNotice("회원 '지정될회원'을(를) 관리자로 지정했습니다. \"메뉴 권한\"에서 맡길 메뉴를 주세요.");
         assertThat(adminRow("browser-appointee").locator(".kind-badge")).hasText("지정");
         assertThat(adminRow("browser-appointee").locator(".otp-exempt-badge")).isVisible();
 
@@ -1195,8 +1195,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         adminRow("browser-appointee").locator(".edit-user").click();
         var edit = page.locator("#edit-dialog");
         assertThat(edit.locator("input[name=otpExempt]")).isChecked();
-        // This member has no nickname yet, so one is asked for before anything is saved.
-        assertThat(edit.locator("input[name=nickname]")).hasValue("");
+        assertThat(edit.locator("input[name=nickname]")).hasValue("지정될회원");
         edit.locator("input[name=nickname]").fill("지정된관리자");
         edit.locator("input[name=email]").fill("browser-appointee@example.com");
         edit.locator("input[name=otpExempt]").uncheck();

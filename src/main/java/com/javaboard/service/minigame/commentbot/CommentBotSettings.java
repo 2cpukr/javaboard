@@ -1,5 +1,9 @@
 package com.javaboard.service.minigame.commentbot;
 
+import com.javaboard.exception.BusinessException;
+import com.javaboard.service.member.MemberLookup;
+import com.javaboard.service.member.MemberRecords;
+import org.springframework.http.HttpStatus;
 import com.javaboard.service.minigame.MiniGameSettings;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.NumberSetting;
@@ -35,9 +39,9 @@ public class CommentBotSettings implements MiniGameSettings {
     public static final int MAX_DAILY = 1000;
 
     private static final SiteSettingDefinition ENABLED =
-            SiteSettingDefinition.bool(ENABLED_KEY, false, "댓글 봇 사용 (포인트가 켜져 있고 봇 회원 아이디가 있어야 함)");
+            SiteSettingDefinition.bool(ENABLED_KEY, false, "댓글 봇 사용 (포인트가 켜져 있고 봇 회원이 있어야 함)");
     private static final SiteSettingDefinition MEMBER = SiteSettingDefinition.text(MEMBER_KEY, "",
-            "댓글 봇 회원 아이디 (봇으로 쓸 회원을 만들고 그 아이디, 닉네임이 댓글에 보임)");
+            "댓글 봇 닉네임 (봇으로 쓸 회원의 닉네임, 댓글에 보임)");
     private static final NumberSetting PERCENT = new NumberSetting(PERCENT_KEY, 10, 0, 100);
     private static final NumberSetting MIN_POINTS = new NumberSetting(MIN_POINTS_KEY, 10, 1, MAX_POINTS);
     private static final NumberSetting MAX_POINTS_SETTING = new NumberSetting(MAX_POINTS_KEY, 100, 1, MAX_POINTS);
@@ -56,7 +60,10 @@ public class CommentBotSettings implements MiniGameSettings {
     private final CachedSetting<String> boards;
     private final CachedSetting<String> message;
 
-    public CommentBotSettings(SettingCache cache) {
+    private final MemberRecords members;
+
+    public CommentBotSettings(SettingCache cache, MemberRecords members) {
+        this.members = members;
         this.enabled = cache.flag(ENABLED);
         this.member = cache.text(MEMBER);
         this.percent = cache.number(PERCENT);
@@ -79,7 +86,19 @@ public class CommentBotSettings implements MiniGameSettings {
 
     @Override
     public String gameDescription() {
-        return "회원이 새 글을 쓰면 정한 확률로 봇 회원이 축하 댓글을 달고 포인트를 줍니다. 포인트가 켜져 있고 봇 회원 아이디가 있어야 합니다.";
+        return "회원이 새 글을 쓰면 정한 확률로 봇 회원이 축하 댓글을 달고 포인트를 줍니다. 포인트가 켜져 있고 봇 회원이 있어야 합니다.";
+    }
+
+    /** The bot is typed and shown by nickname but kept by username, so it stays the bot when its nickname changes. */
+    @Override
+    public String shown(String key, String stored) {
+        return key.equals(MEMBER_KEY) ? members.nicknameOf(stored).orElse(stored) : stored;
+    }
+
+    @Override
+    public String stored(String key, String typed) {
+        return !key.equals(MEMBER_KEY) || typed.isEmpty() ? typed : members.usernameOf(typed)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, key, MemberLookup.NOBODY));
     }
 
     @Override

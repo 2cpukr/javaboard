@@ -11,8 +11,8 @@ import jakarta.validation.constraints.Size;
 /** Points an administrator gives one member (negative: takes them), with the reason the member sees. */
 @Schema(description = "관리자 포인트 지급")
 public record PointGrantRequest(
-        @Schema(description = "회원 아이디(비우면 회원 번호로)", example = "member1") String username,
-        @Schema(description = "아이디 대신 회원 번호. 이때 결과의 아이디는 가려집니다", example = "1") Long memberId,
+        @Schema(description = "받을 회원의 닉네임(비우면 회원 번호로)", example = "홍길동") String nickname,
+        @Schema(description = "닉네임 대신 회원 번호. 이때 결과의 이름은 가려집니다", example = "1") Long memberId,
         @Schema(description = "포인트(음수는 차감)", example = "100")
         @NotNull(message = "포인트를 입력하세요.") @Min(value = -LIMIT, message = "포인트는 -1000000~1000000 사이여야 합니다.")
         @Max(value = LIMIT, message = "포인트는 -1000000~1000000 사이여야 합니다.") Long points,

@@ -29,8 +29,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.net.URLEncoder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -118,6 +120,26 @@ class LogPersonalSecurityTest extends WebIntegrationTest {
                 assertThat(page(menu, "?q=" + whole, READER)).as(menu + " " + whole).contains(row);
             }
         }
+    }
+
+    @Test
+    void aMembersNicknameFindsTheirRowsAlsoFromBeforeItChanged() throws Exception {
+        members().nickname(MEMBER, "LogMask 옛이름");
+        members().nickname(MEMBER, "LogMask 새이름");
+        // A nickname that reads as an address does not take over the search for that address.
+        members().member("logmask-other", null, VISITOR_IP);
+        for (var menu : MENUS) {
+            var row = ">" + rows.get(menu) + "</td>";
+            assertThat(page(menu, "?q=LogMask%20" + encoded("새이름"), READER)).as(menu).contains(row);
+            for (var part : List.of("LogMask", encoded("새이름"), "LogMask%20" + encoded("새이"), "LogMask%20" + encoded("옛이름"))) {
+                assertThat(page(menu, "?q=" + part, READER)).as(menu + " " + part).doesNotContain(row);
+            }
+        }
+        assertThat(page("security-logs", "?q=" + VISITOR_IP, READER)).contains(">" + refused + "</td>");
+    }
+
+    private static String encoded(String text) {
+        return URLEncoder.encode(text, StandardCharsets.UTF_8);
     }
 
     @Test

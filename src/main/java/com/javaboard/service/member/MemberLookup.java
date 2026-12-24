@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.domain.member.MemberStatus;
 
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
@@ -28,6 +29,9 @@ import java.util.stream.Collectors;
  */
 @Component
 public class MemberLookup {
+
+    /** Said on the admin forms when {@link #byNickname} finds nobody. */
+    public static final String NOBODY = "회원을 찾을 수 없습니다.";
 
     private final UserRepository userRepository;
     private final AdminAccounts adminAccounts;
@@ -80,6 +84,15 @@ public class MemberLookup {
         return userRepository.findByUsername(AccountRules.normalizeUsername(username))
                 .filter(user -> user.getStatus() == MemberStatus.ACTIVE)
                 .filter(user -> adminAccounts.of(user.getId()).map(AdminUser::memberSide).orElse(true));
+    }
+
+    /**
+     * The account with this whole nickname, in any status: how administrators name a member on a form. A username is
+     * not taken (members see nicknames, and one member's nickname may read as another's username).
+     */
+    @Transactional(readOnly = true)
+    public Optional<User> byNickname(String nickname) {
+        return profileRepository.findByNickname(AccountRules.normalizeNickname(nickname)).map(UserProfile::getUser);
     }
 
     /** The username of an account by id (username only), for admin links that carry the id rather than the username. */

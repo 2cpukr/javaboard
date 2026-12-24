@@ -162,9 +162,9 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
         // A member made an administrator who signs in without OTP (관리자 관리: 지정, OTP 제외).
         api("POST", "/api/admin/users/appoint", """
-                {"username":"seojun","otpExempt":true}""");
+                {"nickname":"이서준","otpExempt":true}""");
         api("POST", "/api/admin/points/grants", """
-                {"username":"hong01","points":500,"reason":"이벤트 당첨"}""");
+                {"nickname":"홍길동","points":500,"reason":"이벤트 당첨"}""");
         api("POST", "/api/admin/ip-blocks", """
                 {"address":"203.0.113.0/24","reason":"광고 글 반복","expiresOn":null}""");
         api("POST", "/api/admin/email-domain-blocks", """

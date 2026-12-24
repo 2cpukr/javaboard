@@ -2,6 +2,7 @@ package com.javaboard.service.member;
 
 import com.javaboard.domain.member.MemberPublicId;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.member.User;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.AdminAccounts;
@@ -166,6 +167,13 @@ public class MemberDisplayNames {
     public static String maskedNameOf(Map<Long, String> names, Long userId) {
         var name = knownNameOf(names, userId);
         return name == null ? GONE : MemberMask.nickname(name);
+    }
+
+    /** The account as admin screens name it masked: its nickname, or its username while it has none. */
+    @Transactional(readOnly = true)
+    public String masked(User user) {
+        var nickname = known(user.getId());
+        return nickname == null ? FormerMemberAlias.masked(user.getUsername()) : MemberMask.nickname(nickname);
     }
 
     /** A member found by public id: their id (for the server only) and nickname. */

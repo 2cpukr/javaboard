@@ -679,3 +679,4 @@
 - [x] 관리자 "스로틀링 기록" 메뉴·화면 이름을 "스로틀링"으로, 조건 표의 "무엇을 셈"을 "무엇을 확인"으로 (2026-12-24-throttling-screen-words.txt)
 - [x] 편집기·댓글·글 모음 사진의 같은 칸과 저장·복사·삭제 코드를 StoredPicture·StoredFiles로 합침 (2026-12-24-stored-pictures.txt)
 - [x] 숫자·켜고 끄기 설정의 기본값·범위를 선언과 읽는 쪽에 두 번 적던 것을 NumberSetting·flag로 한 번만 (2026-12-24-number-settings.txt)
+- [x] 관리자 화면에서 회원을 닉네임으로 정하고, 감사 로그·메일 요청 기록은 닉네임이나 아이디로 찾기 (2026-12-24-members-by-nickname.txt)

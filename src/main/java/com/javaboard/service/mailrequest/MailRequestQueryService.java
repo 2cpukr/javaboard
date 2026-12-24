@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Reads the mail request records for the admin screen: per day and kind, the IPs and usernames that asked most, the
@@ -46,7 +47,7 @@ public class MailRequestQueryService {
     static final int TOP = 10;
     static final int RECENT = 50;
 
-    /** What a search looks for: the parameter value and the column it compares. */
+    /** What a search looks for (a member by nickname or username): the parameter value and the column it compares. */
     enum Field {
         IP("ip", "r.ipAddress"), USERNAME("username", "r.userId"), EMAIL("email", "r.emailHash");
 
@@ -95,7 +96,7 @@ public class MailRequestQueryService {
         Long linked = null;
         if (typed.isEmpty() && same != null && (search == Field.IP || search == Field.USERNAME)) {
             var record = record(same);
-            meant = search == Field.IP ? record.getIpAddress() : record.getUserId();
+            meant = search == Field.IP ? record.getIpAddress() : idOf(record);
             shown = search == Field.IP ? MemberMask.ip(record.getIpAddress()) : username(record.getUserId());
             linked = same;
         } else if (typed.isEmpty()) {
@@ -106,13 +107,13 @@ public class MailRequestQueryService {
         var filter = new Filter(range.from().atStartOfDay(zone).toInstant(), range.to().plusDays(1).atStartOfDay(zone).toInstant(),
                 chosenKind, search, meant);
         String notice = null;
-        if (search == Field.USERNAME && filter.value() == null) {
-            notice = "그런 아이디의 회원이 없습니다. 없는 아이디로 한 요청은 회원이 없어 아이디로는 셀 수 없습니다.";
+        if (search == Field.USERNAME && nobody(filter)) {
+            notice = "그런 닉네임이나 아이디의 회원이 없습니다. 없는 아이디로 한 요청은 회원이 없어 여기서는 셀 수 없습니다.";
         }
         var kinds = Arrays.stream(MailRequestKind.values())
                 .map(each -> new MailRequestsView.Choice(each.name().toLowerCase(Locale.ROOT), each.label())).toList();
         var kindLabels = Arrays.stream(MailRequestKind.values()).map(MailRequestKind::label).toList();
-        boolean empty = search != null && filter.value() == null;
+        boolean empty = search != null && (filter.value() == null || nobody(filter));
         var counts = empty ? List.<Object[]>of() : daily(filter);
         var days = days(range, counts);
         var total = new MailRequestsView.Cell(days.stream().mapToLong(day -> day.total().requests()).sum(),
@@ -131,6 +132,16 @@ public class MailRequestQueryService {
                 tops(topUsers, row -> shown(usernames, (Long) row[0])),
                 recent.stream().map(row -> row(row, usernames)).toList(), notice,
                 retention.months(MailRequestRetention.KEY));
+    }
+
+    /** The member of the record as {@link Field#USERNAME} compares it. */
+    private static Set<Long> idOf(MailRequest record) {
+        return record.getUserId() == null ? Set.of() : Set.of(record.getUserId());
+    }
+
+    /** A member was asked for and nobody is meant. */
+    private static boolean nobody(Filter filter) {
+        return filter.field() == Field.USERNAME && ((Set<?>) filter.value()).isEmpty();
     }
 
     private MailRequest record(Long id) {
@@ -162,7 +173,7 @@ public class MailRequestQueryService {
     private Object searched(Field field, String typed) {
         return switch (field) {
             case IP -> typed;
-            case USERNAME -> members.idOfUsername(typed).orElse(null);
+            case USERNAME -> members.idsNamed(typed);
             case EMAIL -> MailRequests.emailHash(typed);
         };
     }
@@ -172,7 +183,7 @@ public class MailRequestQueryService {
 
         String where() {
             return "r.createdAt >= :start and r.createdAt < :end" + (kind == null ? "" : " and r.kind = :kind")
-                    + (field == null ? "" : " and " + field.column + " = :value");
+                    + (field == null ? "" : " and " + field.column + (field == Field.USERNAME ? " in :value" : " = :value"));
         }
 
         <T> TypedQuery<T> bind(TypedQuery<T> query) {

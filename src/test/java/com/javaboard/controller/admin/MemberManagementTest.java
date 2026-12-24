@@ -839,7 +839,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(page()).contains("href=\"/admin/points?memberId=" + id + "\"").doesNotContain("points-link");
         var points = send(request("/admin/points?memberId=" + id, "members-admin", PASSWORD).header("Accept", "text/html"));
         assertThat(points.statusCode()).isEqualTo(200);
-        assertThat(points.body()).contains("placeholder=\"po*********\"").doesNotContain("points-link");
+        assertThat(points.body()).contains("placeholder=\"p***************\"").doesNotContain("points-link");
         assertThat(send(request("/admin/points?memberId=999999", "members-admin", PASSWORD).header("Accept", "text/html"))
                 .statusCode()).isEqualTo(404);
     }

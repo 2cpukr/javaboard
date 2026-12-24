@@ -32,17 +32,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Reads one audit table for its admin screen and the dashboard: pages newest first, narrowed by an
  * {@link AuditLogFilter} (words in the account, IP, action and the table's own text, days, outcome), the most recent
- * rows, and the total (reused for a short while when nothing narrows the page). A word that is a whole username or IP
+ * rows, and the total (reused for a short while when nothing narrows the page). A word that is a whole nickname, username or IP
  * address finds that account's or address's rows by index instead of reading the whole table ({@link #wordIn}).
  * Usernames and IP addresses are masked unless the table is the administrators' own ({@link #masked}); one row's are
  * read whole with {@link #personal}. One subclass per table says how its rows are shown. Writing is {@link AuditRecorder}.
@@ -53,6 +56,9 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
 
     /** One to three whole leading numbers of an IPv4 address, which a masked address shows anyway. */
     private static final Pattern ADDRESS_START = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){0,2}\\.?");
+    /** A whole action name ({@code LOGIN_FAILURE}). */
+    private static final Pattern ACTION_NAME = Pattern.compile("[A-Z]+(_[A-Z]+)+");
+
     /** The actor's username at the start of the details ({@code AuditRecorder}). */
     private static final Pattern ACTOR = Pattern.compile("^username=([^,]*)");
 
@@ -197,9 +203,16 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
 
     private Specification<E> matching(AuditLogFilter filter) {
         var zone = paging.serviceTimeZone.zone();
-        var words = filter.words();
-        var accounts = new HashMap<String, Long>();
-        words.words().forEach(word -> paging.users.idOfUsername(word).ifPresent(id -> accounts.put(word, id)));
+        // A nickname may have spaces, and its capitals count.
+        var whole = filter.query().isEmpty() ? Set.<Long>of() : accountsNamed(filter.query());
+        var words = whole.isEmpty() ? filter.words() : new SearchWords(List.of(filter.query()));
+        var accounts = new HashMap<String, Set<Long>>();
+        if (whole.isEmpty() && words.words().size() > 1) {
+            Arrays.stream(filter.query().strip().split("\\s+")).distinct().limit(SearchWords.MAX_WORDS)
+                    .forEach(typed -> accounts.put(typed.toLowerCase(Locale.ROOT), accountsNamed(typed)));
+        } else {
+            accounts.put(filter.query(), whole);
+        }
         return (root, query, cb) -> {
             var conditions = new ArrayList<Predicate>();
             if (filter.from() != null) {
@@ -218,22 +231,29 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
                 conditions.add(cb.greaterThanOrEqualTo(root.get("createdAt"),
                         Instant.now().minus(Duration.ofHours(filter.hours()))));
             }
-            words.words().forEach(word -> conditions.add(wordIn(word, accounts.get(word), root, query, cb)));
+            words.words().forEach(word -> conditions.add(wordIn(word, accounts.getOrDefault(word, Set.of()), root, query, cb)));
             narrow(filter, root, cb, conditions);
             return cb.and(conditions.toArray(Predicate[]::new));
         };
     }
 
+    /** The accounts the word names; an IP address or an action stays one, also when a member took it as a nickname. */
+    private Set<Long> accountsNamed(String word) {
+        return IpRange.address(word).isPresent() || ACTION_NAME.matcher(word).matches() ? Set.of()
+                : paging.users.idsNamed(word);
+    }
+
     /**
-     * Rows of the word: a whole username ({@code accountId}) finds what that account did and a whole IPv4 address what
+     * Rows of the word: a whole nickname or username ({@code accountIds}) finds what that account did and a whole IPv4 address what
      * came from it, both compared as they are so an index answers; any other word is looked for anywhere in the
      * username, IP, action and the table's own text, which reads every row of the days asked for. Where usernames and
      * addresses are {@link #masked}, such a word is not looked for in them (or they could be found out letter by
      * letter), only whole leading numbers of an address ({@code 203.0.113}).
      */
-    private Predicate wordIn(String word, Long accountId, Root<E> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
-        if (accountId != null) {
-            return cb.equal(root.get("user").get("id"), accountId);
+    private Predicate wordIn(String word, Set<Long> accountIds, Root<E> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+        if (!accountIds.isEmpty()) {
+            var id = root.get("user").get("id");
+            return accountIds.size() == 1 ? cb.equal(id, accountIds.iterator().next()) : id.in(accountIds);
         }
         if (IpRange.address(word).isPresent()) {
             return cb.equal(root.get("ipAddress"), word);

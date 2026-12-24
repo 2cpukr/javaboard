@@ -2,6 +2,7 @@ package com.javaboard.service.admin;
 
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.security.AdminUser;
@@ -10,11 +11,11 @@ import com.javaboard.dto.admin.AdminUserCreateRequest;
 import com.javaboard.dto.admin.AdminUserUpdateRequest;
 import com.javaboard.dto.admin.AdminUserView;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.AccountService;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -44,12 +45,12 @@ public class AdminUserService {
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
     private final AdminPermissionService permissions;
-    private final UserRepository userRepository;
+    private final MemberLookup members;
     private final ApplicationEventPublisher events;
 
     public AdminUserService(AdminUserRepository adminUserRepository, AdminProfiles profiles,
                             AccountService accountService, CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
-                            DisplayTime displayTime, AdminPermissionService permissions, UserRepository userRepository,
+                            DisplayTime displayTime, AdminPermissionService permissions, MemberLookup members,
                             ApplicationEventPublisher events) {
         this.events = events;
         this.adminUserRepository = adminUserRepository;
@@ -59,7 +60,7 @@ public class AdminUserService {
         this.auditRecorder = auditRecorder;
         this.displayTime = displayTime;
         this.permissions = permissions;
-        this.userRepository = userRepository;
+        this.members = members;
     }
 
     /** Admin accounts that are not deleted, oldest first. */
@@ -93,18 +94,25 @@ public class AdminUserService {
     @Transactional
     public AdminUserView appoint(AdminUserAppointRequest request) {
         currentAdmin.requireSuperAdmin();
-        var user = userRepository.findByUsername(request.username())
+        return appoint(members.byNickname(request.nickname())
                 .filter(candidate -> candidate.getStatus() == MemberStatus.ACTIVE)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "username", "회원을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY)),
+                request.otpExempt());
+    }
+
+    /** {@link #appoint(AdminUserAppointRequest)} for an ACTIVE account already found. */
+    @Transactional
+    public AdminUserView appoint(User user, boolean otpExempt) {
+        currentAdmin.requireSuperAdmin();
         var existing = adminUserRepository.findByUser_Id(user.getId());
         if (existing.isPresent() && !existing.get().managedAsMember()) {
-            throw new BusinessException(HttpStatus.CONFLICT, "username", "이미 관리자인 계정입니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "nickname", "이미 관리자인 계정입니다.");
         }
         var admin = existing.orElseGet(() -> new AdminUser(user, AdminRole.ADMIN));
         admin.setAdminRole(AdminRole.ADMIN);
         admin.setAppointed(true);
         admin.setIsActive(true);
-        admin.setOtpExempt(request.otpExempt());
+        admin.setOtpExempt(otpExempt);
         admin = adminUserRepository.save(admin);
 
         auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_APPOINT, String.valueOf(admin.getId()));

@@ -8,7 +8,7 @@ import com.javaboard.dto.acl.AclOverview.Cell;
 import com.javaboard.dto.acl.AclOverview.Choice;
 import com.javaboard.dto.acl.AclOverview.Row;
 import com.javaboard.dto.acl.AclOverview.Subject;
-import com.javaboard.service.member.MemberRecords;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.security.acl.AclDecision;
 import com.javaboard.security.acl.AclSubject;
@@ -51,16 +51,16 @@ public class AclOverviewService {
     private final AclSubjectSources subjects;
     private final AdminMenuAccess menus;
     private final MemberAclService memberAcl;
-    private final MemberRecords users;
+    private final MemberLookup members;
 
     public AclOverviewService(AclPolicyRepository rules, AclResourceTypes types, AclSubjectSources subjects,
-                              AdminMenuAccess menus, MemberAclService memberAcl, MemberRecords users) {
+                              AdminMenuAccess menus, MemberAclService memberAcl, MemberLookup members) {
         this.rules = rules;
         this.types = types;
         this.subjects = subjects;
         this.menus = menus;
         this.memberAcl = memberAcl;
-        this.users = users;
+        this.members = members;
     }
 
     /** A resource of the overview with its kind. */
@@ -225,13 +225,12 @@ public class AclOverviewService {
 
     /** The subject asked for, with who it counts as; null when none is asked for. */
     private Chosen choose(String choice, String member) {
-        var username = member == null ? "" : member.strip();
+        var typed = member == null ? "" : member.strip();
         var option = choice == null ? "" : choice.strip();
-        if (!username.isEmpty()) {
-            return users.findByUsername(username)
-                    .map(user -> new Chosen(new Subject("", username, user.getUsername(), null),
-                            memberAcl.subjectsOfMember(user.getId())))
-                    .orElseGet(() -> new Chosen(new Subject("", username, null, "회원을 찾을 수 없습니다."), null));
+        if (!typed.isEmpty()) {
+            return members.byNickname(typed)
+                    .map(user -> new Chosen(new Subject("", typed, typed, null), memberAcl.subjectsOfMember(user.getId())))
+                    .orElseGet(() -> new Chosen(new Subject("", typed, null, MemberLookup.NOBODY), null));
         }
         if (option.startsWith(LEVEL)) {
             int level = level(option.substring(LEVEL.length()));

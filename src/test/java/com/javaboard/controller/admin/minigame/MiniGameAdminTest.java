@@ -63,6 +63,31 @@ class MiniGameAdminTest extends WebIntegrationTest {
     }
 
     @Test
+    void theCommentBotIsTypedByNicknameAndStaysWhenTheNicknameChanges() throws Exception {
+        members().member("minigame-bot", null, "미니봇");
+        var key = CommentBotSettings.MEMBER_KEY;
+        assertThat(saveBot("미니봇")).isEqualTo(204);
+        assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEqualTo("minigame-bot");
+        members().nickname("minigame-bot", "새미니봇");
+        assertThat(screen()).contains(">새미니봇</textarea>");
+        assertThat(saveBot("새미니봇")).isEqualTo(204);
+        assertThat(saveBot("minigame-bot")).as("no usernames").isEqualTo(400);
+        assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEqualTo("minigame-bot");
+        assertThat(saveBot("")).isEqualTo(204);
+        assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEmpty();
+    }
+
+    private int saveBot(String nickname) throws Exception {
+        return sendJson("PUT", "/api/admin/minigames/comment-bot", "minigame-admin", PASSWORD,
+                "{\"" + CommentBotSettings.MEMBER_KEY + "\":\"" + nickname + "\"}").statusCode();
+    }
+
+    private String screen() throws Exception {
+        return send(request("/admin/minigames", "minigame-admin", PASSWORD)
+                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).body();
+    }
+
+    @Test
     void aGamesSettingsAreSavedTogetherAndCheckedByTheirRules() throws Exception {
         var saved = sendJson("PUT", "/api/admin/minigames/snail", "minigame-admin", PASSWORD,
                 "{\"" + SnailSettings.ENABLED_KEY + "\":\"true\",\"" + SnailSettings.SNAILS_KEY + "\":\"7\"}");

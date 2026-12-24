@@ -5,6 +5,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +44,7 @@ class PointTotalsCacheTest {
     }
 
     private PointQueryService service(Duration keep) {
-        return new PointQueryService(histories, mock(UserRepository.class), mock(BoardDirectory.class),
+        return new PointQueryService(histories, mock(UserRepository.class), mock(MemberLookup.class), mock(BoardDirectory.class),
                 mock(MemberDisplayNames.class), mock(DisplayTime.class), listSettings, keep);
     }
 
