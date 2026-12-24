@@ -163,7 +163,7 @@ javaboard:
 | 파일 | 역할 |
 |---|---|
 | `layouts/default.html` | 머리글 + 본문(좌 3/4) + 사이드바(우 1/4) + 바닥글. 대부분의 화면 |
-| `layouts/narrow.html` | 좁은 한 칸 화면(로그인, 회원가입, 약관 등) |
+| `layouts/narrow.html` | 좁은 한 칸 화면(로그인, 회원가입, 약관 등). 머리글 아래 간격은 이 틀이 주므로 화면의 `<main>`에는 위아래 여백을 두지 않음 |
 | `fragments/head.html` | `<head>`: 제목, `site.css`, 공통 스크립트, 화면별 파일, 마지막에 `custom.css`·`custom.js`(`fragments/custom.html`) |
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
 | `fragments/header-actions.html` | 휴대폰 머리글 오른쪽 아이콘(`actions`): 로그인 또는 쪽지·알림, 메뉴 버튼(`#board-menu-toggle`). 사이트가 `header.html`을 바꿔도 이 조각을 그대로 씀(모양은 `custom.css`에서 `.header-icon`) |

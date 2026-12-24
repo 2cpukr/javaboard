@@ -16,17 +16,17 @@
        consent text the form is not offered. */-->
 <main id="content">
     <section class="mx-auto max-w-2xl rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
-        <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
+        <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <h1 id="form-title" class="box-title" th:text="${board.name}">상담 문의</h1>
         </header>
-        <p th:if="${sent}" class="inquiry-sent px-4 py-10 text-center text-base text-slate-700 sm:px-6" role="status">
+        <p th:if="${sent}" class="inquiry-sent px-4 py-10 text-center text-base text-slate-700 sm:px-5" role="status">
             문의가 접수되었습니다. 남겨 주신 연락처로 답변드리겠습니다.
             <a th:if="${visitor}" th:href="@{/boards/{code}/contact/mine(code=${board.code})}"
                class="inquiry-mine-link mt-3 block text-sm text-indigo-700 underline hover:text-indigo-600">보낸 문의 고치기·지우기</a></p>
-        <p th:if="${!sent and consent == null}" class="inquiry-closed px-4 py-10 text-center text-base text-slate-500 sm:px-6">
+        <p th:if="${!sent and consent == null}" class="inquiry-closed px-4 py-10 text-center text-base text-slate-500 sm:px-5">
             지금은 문의를 받을 수 없습니다.</p>
         <form th:if="${!sent and consent != null}" th:action="@{/boards/{code}/contact(code=${board.code})}" th:object="${form}"
-              method="post" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-6">
+              method="post" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>

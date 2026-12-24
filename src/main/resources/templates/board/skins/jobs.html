@@ -4,7 +4,7 @@
 <!--/* The 구인 skin's part of a post's page (JobBoardSkin.postFragment): whether it is open (until its closing date),
        closed or past its date, and for its author or a board manager while it is open the 마감 button (JobController,
        confirmed first, site-ui/common.js). Uses job (JobBoardSkin.Job), permissions, postUrl and jobError. */-->
-<section th:fragment="post" class="job-state flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-6"
+<section th:fragment="post" class="job-state flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-5"
          aria-label="모집 상태">
     <span class="job-status rounded-full px-2.5 py-1 text-xs font-semibold"
           th:classappend="${job.open()} ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'"

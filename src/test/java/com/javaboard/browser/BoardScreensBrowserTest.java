@@ -38,6 +38,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * A member's board journey in headless Chromium on a small phone and on a desktop: open the board from the home page,
@@ -150,6 +152,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#board-title")).hasText("브라우저 " + screen);
         assertThat(page.locator(".board-list")).containsText("게시물이 없습니다.");
         expectNoSidewaysScroll(screen + "-board-empty");
+        var listName = page.locator("#board-title").boundingBox();
+        var listBox = page.locator(".board-list-box").boundingBox();
 
         page.locator(".write-link").click();
         page.locator("#title").fill("브라우저에서 쓴 글");
@@ -160,6 +164,15 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/boards/brw_" + screen + "/*");
         assertThat(page.locator("#article-title")).containsText("브라우저에서 쓴 글");
         assertThat(page.locator(".article-content")).hasText("첫 줄\n둘째 줄");
+        // The board's name and the box under it stay where they are on the list page, and the title lines up with the name.
+        var postName = page.locator(".board-name-link").boundingBox();
+        assertThat(postName.x).as("the board's name, across").isCloseTo(listName.x, within(0.5));
+        assertThat(postName.y).as("the board's name, down").isCloseTo(listName.y, within(0.5));
+        assertThat(page.locator("main article").first().boundingBox().y).as("the box").isCloseTo(listBox.y, within(0.5));
+        // (A phone hides the name: the row of boards above shows it.)
+        if (screen.equals("desktop")) {
+            assertThat(page.locator("#article-title").boundingBox().x).as("the title").isCloseTo(postName.x, within(0.5));
+        }
 
         page.locator(".reply-link").click();
         page.locator("#article-body").fill("답글 내용");

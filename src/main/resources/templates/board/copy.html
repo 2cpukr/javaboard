@@ -6,7 +6,7 @@
 </head>
 <body>
 <!--/* A board manager copying or moving a post to a board they manage (ArticleCopyController). */-->
-<main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12"
+<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6"
       th:with="postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <a th:href="@{/boards/{code}(code=${board.code})}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
