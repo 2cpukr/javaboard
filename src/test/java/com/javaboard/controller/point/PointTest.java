@@ -286,6 +286,8 @@ class PointTest extends BoardWebTest {
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
         assertThat(get(admin, post(article)).statusCode()).isEqualTo(200);
+        assertThat(get(admin, "/my/points").body()).as("the other pages of 마이페이지 are for members only")
+                .contains("id=\"content\"").doesNotContain("my-home-link");
 
         var visitor = get(browser(), post(article));
         assertThat(visitor.statusCode()).isEqualTo(403);

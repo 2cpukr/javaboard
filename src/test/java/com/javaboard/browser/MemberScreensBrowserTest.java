@@ -239,14 +239,14 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
         expectFitsTheScreen(screen + "-profile");
-        // The latest ten sign-ins link to the full list of 90 days.
+        // The latest three sign-ins link to the full list of 90 days.
         page.locator("#sign-ins-all").click();
         page.waitForURL("**/my/sign-ins");
         assertThat(page.locator("#sign-in-list .sign-in").first()).isVisible();
         expectFitsTheScreen(screen + "-sign-ins");
         page.goBack();
         page.waitForURL("**/my/profile");
-        // The member page only summarises the account; editing and withdrawing open from its buttons.
+        // 내 정보 only summarises the account; editing and withdrawing open from its links.
         assertThat(page.locator("#account-summary")).containsText(username + "-nick");
         assertThat(page.locator("#nickname")).hasCount(0);
 
@@ -287,8 +287,8 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#profile-notice")).hasText("회원정보를 저장했습니다.");
         assertThat(page.locator("#nickname")).hasValue(username + "-new");
 
-        // 회원 탈퇴 is a button on the member page too; the confirmation just made still holds.
-        page.locator("#back-to-my-page").click();
+        // 회원 탈퇴 is a link on 내 정보, a tab away from the edit page; the confirmation just made still holds.
+        page.locator("#my-home-link").click();
         page.waitForURL("**/my/profile");
         page.locator("#withdraw-link").click();
         page.waitForURL("**/my/withdraw");

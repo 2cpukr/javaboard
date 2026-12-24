@@ -10,7 +10,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 최근 로그인 기록 on 마이페이지: the member's own sign-ins and the failed attempts on their account, nobody else's. */
+/** 로그인 기록 on 마이페이지: the member's own sign-ins and the failed attempts on their account, nobody else's. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SignInHistoryWebTest extends WebIntegrationTest {
 
@@ -44,11 +44,13 @@ class SignInHistoryWebTest extends WebIntegrationTest {
         submitForm(client, "/my/profile/edit", "/my/reauth/password", Map.of("password", "wrong-again", "target", "edit"));
 
         var page = get(client, "/my/profile").body();
-        assertThat(page).contains("최근 로그인 기록");
         var history = page.substring(page.indexOf("id=\"sign-in-history\""));
         assertThat(history.split("class=\"sign-in ")).hasSize(4);
-        assertThat(history).contains("성공", "아이디·비밀번호", "실패 · 비밀번호가 틀림", "본인 확인", "127.0.0.1");
-        assertThat(history.indexOf("본인 확인")).isLessThan(history.indexOf(">성공<"));
+        assertThat(history).contains("성공", "실패 · 비밀번호가 틀림", "127.0.0.1");
+        // How each was tried is on the full list, newest first.
+        var full = get(client, "/my/sign-ins").body();
+        assertThat(full).contains("아이디·비밀번호", "본인 확인");
+        assertThat(full.indexOf("본인 확인")).isLessThan(full.indexOf(">성공<"));
 
         var other = browser();
         loginMember(other, "history-other", PASSWORD);
@@ -73,7 +75,7 @@ class SignInHistoryWebTest extends WebIntegrationTest {
 
         var home = get(client, "/my/profile").body();
         var box = home.substring(home.indexOf("id=\"sign-in-history\""));
-        assertThat(box.split("class=\"sign-in ")).hasSize(11);
+        assertThat(box.split("class=\"sign-in ")).as("the latest three").hasSize(4);
         assertThat(box).contains("id=\"sign-ins-all\"", "href=\"/my/sign-ins\"");
 
         var first = get(client, "/my/sign-ins").body();

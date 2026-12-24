@@ -24,7 +24,8 @@
 .my-rows > li:has(> form) { padding-top: 0.125rem; padding-bottom: 0.125rem; }
 /* The form's first field starts on the line of the section's name (its hidden token takes a gap above it). */
 .my-section .form-rows { margin-top: -1rem; }
-.my-button { display: inline-flex; align-items: center; justify-content: center; flex: none; white-space: nowrap; cursor: pointer; }
+.my-button { display: inline-flex; min-height: 2.4rem; align-items: center; justify-content: center; flex: none; white-space: nowrap; cursor: pointer; }
+.my-line > label { min-height: 2.4rem; }
 
 /* A part opened by its button: the button stays on the line, what it opens comes under it. */
 .my-fold > summary { list-style: none; cursor: pointer; }
@@ -41,7 +42,7 @@
     .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: 0.875rem; }
 }
 @media (max-width: 1023px) {
-    .my-button { min-height: 2.75rem; }
+    .my-button, .my-line > label { min-height: 2.75rem; }
     .my-line:has(.my-button) { min-height: 2.75rem; }
 }
 /* Phones: every tab is in sight, four to a line, and a section's name stands above its content. */

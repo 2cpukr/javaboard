@@ -74,7 +74,7 @@
                class="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">AI 앱 연결을 끊었습니다.</p>
             <!--/* Sent when ticked (site-ui/send-when-picked.js); the button is for browsers without scripts. */-->
             <form th:action="@{/my/ai}" method="post" data-send-when-picked class="my-line">
-                <label class="flex min-h-8 cursor-pointer items-center gap-2"
+                <label class="flex cursor-pointer items-center gap-2"
                        title="AI 앱이 목록·검색·글 읽기를 해도 내 글은 빠지고, 내 댓글은 내용 없이 보입니다. 사이트 화면에는 그대로 보입니다.">
                     <input id="ai-hide" type="checkbox" name="hide" value="true" th:checked="${ai.hidden()}"
                            class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
