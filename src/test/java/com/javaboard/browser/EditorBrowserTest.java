@@ -162,6 +162,12 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(editor).isVisible();
         assertThat(page.locator("#article-body")).isHidden();
         assertThat(editor.locator(".rich-toolbar button[aria-label='굵게']")).isVisible();
+        // Marks instead of words, so more tools fit on a phone's row; each keeps its name for the pointer and a reader.
+        for (var tool : java.util.List.of("큰 제목", "번호 목록", "가운데 정렬", "링크", "표 넣기", "이미지 넣기 (PNG, JPEG, GIF, WebP)")) {
+            var button = editor.locator(".rich-toolbar button[aria-label='" + tool + "'][title='" + tool + "']");
+            assertThat(button.locator("svg path")).isVisible();
+            assertThat(button).hasText("");
+        }
         assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브 동영상 넣기'] svg path")).isVisible();
         assertThat(editor.locator(".rich-toolbar button[aria-label='틱톡 동영상 넣기'] svg path")).isVisible();
 
