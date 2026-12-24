@@ -145,22 +145,18 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         return element.boundingBox().y;
     }
 
-    /**
-     * Puts a tall picture into the comment and waits until it is there and the page has settled. {@code leaving}: the
-     * reader goes to the top in the same moment, before the browser has told the page of it.
-     */
-    private void latePicture(Locator comment, String id, boolean leaving) {
-        comment.locator(".comment-content").evaluate("""
-                (text, [id, leaving]) => new Promise(shown => {
+    /** Puts a tall picture into the comment, {@code leaving} for the top of the page just before, and waits until all is still. */
+    private void latePicture(long comment, boolean leaving) {
+        comment(comment).locator(".comment-content").first().evaluate("""
+                (text, leaving) => new Promise(still => {
                     if (leaving) {
-                        window.scrollTo(0, 0);
+                        scrollTo(0, 0);
                     }
                     const picture = new Image(60, 500);
-                    picture.id = id;
-                    picture.onload = () => requestAnimationFrame(() => requestAnimationFrame(shown));
+                    picture.onload = () => requestAnimationFrame(() => requestAnimationFrame(still));
                     picture.src = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
                     text.after(picture);
-                })""", List.of(id, leaving));
+                })""", leaving);
     }
 
     /** A picture that packs badly, so its file is as large as its size. */
@@ -230,11 +226,16 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(box.y + box.height / 2).as("in the middle of the screen").isCloseTo(height / 2, within(2.0));
         screenshot("comment-arrived-" + screen);
 
-        // A picture above it that comes late does not push it out of sight, and does not bring back a reader who has left
-        // by the browser's own button to the top (no touch or key the page knows of).
-        latePicture(comment(answered), "late", false);
+        // A picture above it that comes late does not push it out of sight. Nor does it bring back a reader who has left by
+        // the browser's own button to the top (no touch or key the page knows of), a while ago or at that moment.
+        latePicture(answered, false);
         assertThat(comment(reply)).isInViewport(WHOLE);
-        latePicture(comment(answered), "later", true);
+        page.evaluate("() => new Promise(seen => { addEventListener('scroll', seen, { once: true }); scrollTo(0, 0); })");
+        latePicture(answered, false);
+        assertThat((Integer) page.evaluate("() => window.scrollY")).isZero();
+        page.navigate(post.path() + "?c=" + answered);
+        assertThat(comment(answered)).isInViewport(WHOLE);
+        latePicture(answered - 1, true);
         assertThat((Integer) page.evaluate("() => window.scrollY")).isZero();
 
         // Answers in between: it is as low as its own comment needs.
