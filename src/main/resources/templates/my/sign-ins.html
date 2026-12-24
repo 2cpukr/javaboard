@@ -6,26 +6,24 @@
 </head>
 <body>
 <!--/* 로그인 기록 전체 보기 (MySignInsController): the last 90 days of sign-ins and failed attempts on the account,
-       newest first, SignInHistory.PAGE_SIZE a page. The member page shows the latest ten and links here. */-->
-<main id="content" class="space-y-4">
-    <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+       newest first, SignInHistory.PAGE_SIZE a page. The member page shows the latest few and links here. */-->
+<main id="content" class="my-page">
+    <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
+    <div class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <section id="sign-in-list" class="my-section">
+        <div class="my-label"><h1>로그인 기록</h1>
+            <p class="text-sm">90일 <span id="sign-in-total" th:text="${signIns.totalElements}">0</span>건</p></div>
         <div>
-            <h1 class="box-title">로그인 기록</h1>
-            <p class="mt-1 text-sm text-slate-500">최근 90일 동안의 로그인과 내 계정으로 실패한 시도입니다. 내가 아닌 기록이 보이면 비밀번호를 바꾸세요.</p>
-        </div>
-        <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
-    </section>
-    <section id="sign-in-list" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-        <p class="text-sm text-slate-500"><span id="sign-in-total" th:text="${signIns.totalElements}">0</span>건</p>
-        <p th:if="${signIns.content.isEmpty()}" class="sign-in-empty mt-4 text-sm text-slate-500">기록이 없습니다.</p>
-        <ul th:unless="${signIns.content.isEmpty()}" class="mt-2 divide-y divide-slate-100 text-sm">
-            <th:block th:each="row : ${signIns.content}"><li th:replace="~{fragments/my :: signIn(${row})}"></li></th:block>
-        </ul>
-        <div class="mt-4">
-            <nav th:replace="~{fragments/board :: pagination(${nav}, @{/my/sign-ins}, ${noSearch})}"></nav>
+            <p th:if="${signIns.content.isEmpty()}" class="sign-in-empty my-line text-sm text-slate-500">기록이 없습니다.</p>
+            <ul th:unless="${signIns.content.isEmpty()}" class="divide-y divide-slate-100 text-sm">
+                <th:block th:each="row : ${signIns.content}"><li th:replace="~{fragments/my :: signIn(${row})}"></li></th:block>
+            </ul>
+            <div th:if="${nav.total > 1}" class="mt-3">
+                <nav th:replace="~{fragments/board :: pagination(${nav}, @{/my/sign-ins}, ${noSearch})}"></nav>
+            </div>
         </div>
     </section>
-    <a th:href="@{/my/profile}" class="inline-block text-sm text-slate-500 hover:text-slate-700">← 마이페이지</a>
+    </div>
 </main>
 </body>
 </html>

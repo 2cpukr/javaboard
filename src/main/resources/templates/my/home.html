@@ -5,29 +5,16 @@
     <title th:text="'마이페이지 | ' + ${@generalSiteSettings.title()}">마이페이지 | Javaboard</title>
     <th:block th:fragment="assets">
         <script th:if="${ai != null}" defer th:src="@{/site-ui/copy-text.js}"></script>
+        <script th:if="${ai != null}" defer th:src="@{/site-ui/send-when-picked.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* 마이페이지 (MyPageController.home): the account at a glance, in the site layout with the same tabs as 내 글·내 댓글·스크랩
-       (fragments/my :: tabs); the cards sit side by side on a wide screen. Changing it (회원 정보 수정) and withdrawing
-       (회원 탈퇴, linked right under the 회원 정보 card) are pages of their own, and each asks the member to confirm who
-       they are first. */-->
-<main id="content" class="space-y-4">
-    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-        <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-            <div class="min-w-0">
-                <h1 class="box-title">마이페이지</h1>
-                <p class="break-all text-sm text-slate-500">
-                    <span th:text="${profile.username}">member01</span> · 가입 <span th:text="${profile.joinedAt}">2026-01-01 00:00:00</span>
-                </p>
-                <div class="mt-2 flex flex-wrap gap-2">
-                    <a th:replace="~{fragments/point :: link('rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm')}"></a>
-                    <a th:replace="~{fragments/notification :: link('rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium')}"></a>
-                </div>
-            </div>
-            <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
-        </header>
-    </section>
+<!--/* 마이페이지 (MyPageController.home): the account, the latest sign-ins and the AI apps in one card (my-page.css). Changing the
+       account (회원 정보 수정) and withdrawing (회원 탈퇴) are pages of their own, and each asks the member to confirm who they
+       are first. */-->
+<main id="content" class="my-page">
+    <h1 class="sr-only">내 정보</h1>
+    <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
 
     <p th:if="${param.verificationSent != null}" id="verification-sent" role="status"
        class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">인증 메일을 보냈습니다.</p>
@@ -44,96 +31,79 @@
         <button type="submit" class="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100">인증 메일 다시 보내기</button>
     </form>
 
-    <div class="grid items-start gap-4 lg:grid-cols-2">
-    <div class="space-y-2">
-    <section id="account-summary" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="box-title">회원 정보</h2>
-        <dl class="mt-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt class="text-slate-500">아이디</dt>
-            <dd class="break-all text-slate-900" th:text="${profile.username}">member01</dd>
-            <dt class="text-slate-500">닉네임</dt>
-            <dd class="break-all text-slate-900">
+    <div class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <section id="account-summary" class="my-section">
+        <h2 class="my-label">회원 정보</h2>
+        <dl>
+            <div class="my-line"><dt>아이디</dt><dd th:text="${profile.username}">member01</dd>
+                <dd class="my-end"><a id="edit-profile-link" th:href="@{/my/profile/edit}" class="my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">회원 정보 수정</a></dd></div>
+            <div class="my-line"><dt>닉네임</dt><dd>
                 <img th:if="${profile.iconUrl() != null}" th:srcset="|${profile.iconUrl()} 2x|" th:alt="${profile.nickname}"
                      class="inline-block h-5 w-auto align-middle">
-                <span th:unless="${profile.iconUrl() != null}" class="break-all" th:text="${profile.nickname}">닉네임</span>
-            </dd>
-            <dt class="text-slate-500">이메일</dt>
-            <dd class="break-all text-slate-900" th:text="${profile.email}">member@example.com</dd>
-            <dt class="text-slate-500">로그인</dt>
-            <dd class="text-slate-900" th:text="${profile.hasPassword} ? '아이디·비밀번호' : 'SNS'">아이디·비밀번호</dd>
+                <span th:unless="${profile.iconUrl() != null}" th:text="${profile.nickname}">닉네임</span></dd></div>
+            <div class="my-line"><dt>이메일</dt><dd th:text="${profile.email}">member@example.com</dd></div>
+            <div class="my-line"><dt>가입</dt><dd class="tabular-nums" th:text="${#strings.substring(profile.joinedAt, 0, 10)}">2026-01-01</dd></div>
         </dl>
-        <a id="edit-profile-link" th:href="@{/my/profile/edit}"
-           class="mt-6 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">회원 정보 수정</a>
-        <p class="mt-2 text-xs text-slate-500">들어가기 전에 본인 확인을 한 번 더 합니다.</p>
-    </section>
-    <div class="text-right">
-        <a id="withdraw-link" th:href="@{/my/withdraw}" class="text-sm text-slate-500 hover:text-rose-700 hover:underline">회원 탈퇴</a>
-    </div>
-    </div>
-
-    <section id="sign-in-history" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="box-title">최근 로그인 기록</h2>
-        <p class="mt-1 text-xs text-slate-500">최근 90일 중 10개까지 보입니다. 내가 아닌 로그인이나 실패가 보이면 비밀번호를 바꾸세요.</p>
-        <p th:if="${param.othersSignedOut != null}" id="others-signed-out" role="status" data-toast
-           class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">다른 기기를 모두 로그아웃했습니다.</p>
-        <p th:if="${#lists.isEmpty(signIns)}" class="sign-in-empty mt-4 text-sm text-slate-500">기록이 없습니다.</p>
-        <ul th:unless="${#lists.isEmpty(signIns)}" class="mt-4 divide-y divide-slate-100 text-sm">
-            <th:block th:each="row : ${signIns}"><li th:replace="~{fragments/my :: signIn(${row})}"></li></th:block>
-        </ul>
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <a th:unless="${#lists.isEmpty(signIns)}" id="sign-ins-all" th:href="@{/my/sign-ins}"
-               class="text-sm font-medium text-indigo-600 hover:text-indigo-500">전체 보기</a>
-            <form th:action="@{/my/sign-ins/end-others}" method="post"
-                  data-confirm="지금 쓰는 이 기기만 남기고 다른 컴퓨터·휴대폰·앱의 로그인을 모두 끊을까요? 연결한 AI 앱도 끊깁니다.">
-                <button type="submit" id="end-other-sign-ins"
-                        class="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">다른 기기 모두 로그아웃</button>
-            </form>
-        </div>
     </section>
 
-    </div>
-
-    <section th:if="${ai != null}" id="ai" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="box-title">AI 앱(MCP)</h2>
-        <p th:if="${param.aiSaved != null}" id="ai-saved" role="status" data-toast
-           class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">저장했습니다.</p>
-        <p th:if="${param.aiDisconnected != null}" id="ai-disconnected" role="status" data-toast
-           class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">AI 앱 연결을 끊었습니다.</p>
-        <form th:action="@{/my/ai}" method="post" class="mt-4">
-            <label class="flex items-start gap-3 text-sm text-slate-700">
-                <input id="ai-hide" type="checkbox" name="hide" value="true" th:checked="${ai.hidden()}"
-                       class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                <span>내 글·댓글을 AI 앱에 보이지 않기
-                    <span class="mt-0.5 block text-xs text-slate-500">AI 앱이 목록·검색·글 읽기를 해도 내 글은 빠지고, 내 댓글은 내용 없이 보입니다. 사이트 화면에는 그대로 보입니다.</span></span>
-            </label>
-            <button type="submit" id="ai-save"
-                    class="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button>
-        </form>
-        <div th:if="${ai.apps()}" id="ai-connect" class="mt-6">
-            <h3 class="box-title">AI 앱 연결하기</h3>
-            <p class="mt-1 text-xs text-slate-500">Claude, ChatGPT 같은 AI 앱의 커넥터(MCP 서버) 추가 화면에 아래 주소를 넣으면, 이 사이트 로그인과 허용을 거쳐 연결됩니다. 연결한 앱은 내가 읽을 수 있는 글만 읽습니다(읽기만).</p>
-            <div class="mt-2 flex items-center gap-2">
-                <code id="ai-member-url" class="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${ai.memberUrl()}">https://example.com/mcp/member</code>
-                <button type="button" id="ai-copy" th:attr="data-copy=${ai.memberUrl()}"
-                        class="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">복사</button>
+    <section id="sign-in-history" class="my-section">
+        <h2 class="my-label">로그인 기록</h2>
+        <div>
+            <p th:if="${param.othersSignedOut != null}" id="others-signed-out" role="status" data-toast
+               class="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">다른 기기를 모두 로그아웃했습니다.</p>
+            <p th:if="${#lists.isEmpty(signIns)}" class="sign-in-empty my-line text-sm text-slate-500">기록이 없습니다.</p>
+            <ul th:unless="${#lists.isEmpty(signIns)}">
+                <th:block th:each="row : ${signIns}"><li th:replace="~{fragments/my :: signInLine(${row})}"></li></th:block>
+            </ul>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <a th:unless="${#lists.isEmpty(signIns)}" id="sign-ins-all" th:href="@{/my/sign-ins}" class="my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">전체 보기</a>
+                <form th:action="@{/my/sign-ins/end-others}" method="post"
+                      data-confirm="지금 쓰는 이 기기만 남기고 다른 컴퓨터·휴대폰·앱의 로그인을 모두 끊을까요? 연결한 AI 앱도 끊깁니다.">
+                    <button type="submit" id="end-other-sign-ins" class="my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">다른 기기 모두 로그아웃</button>
+                </form>
             </div>
         </div>
-        <div th:if="${ai.apps()}" class="mt-6">
-            <h3 class="box-title">연결된 AI 앱</h3>
-            <p th:if="${#lists.isEmpty(ai.connected())}" class="ai-apps-empty mt-2 text-sm text-slate-500">연결한 AI 앱이 없습니다.</p>
-            <ul th:unless="${#lists.isEmpty(ai.connected())}" class="mt-2 divide-y divide-slate-100 text-sm">
-                <li th:each="app : ${ai.connected()}" class="ai-app flex items-center justify-between gap-3 py-2">
-                    <div class="min-w-0">
-                        <span class="ai-app-name block break-all text-slate-900" th:text="${app.name()}">AI 앱</span>
-                        <span class="block text-xs text-slate-500">연결 <span th:text="${app.connectedAt()}">2026-12-15</span> · 최근 사용 <span th:text="${app.lastUsedAt()}">2026-12-15</span></span>
-                    </div>
-                    <form th:action="@{/my/ai/apps/{id}/delete(id=${app.id()})}" method="post">
-                        <button type="submit" class="ai-app-disconnect shrink-0 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50">연결 끊기</button>
+    </section>
+
+    <section th:if="${ai != null}" id="ai" class="my-section">
+        <h2 class="my-label">AI 앱</h2>
+        <div>
+            <p th:if="${param.aiSaved != null}" id="ai-saved" role="status" data-toast
+               class="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">저장했습니다.</p>
+            <p th:if="${param.aiDisconnected != null}" id="ai-disconnected" role="status" data-toast
+               class="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">AI 앱 연결을 끊었습니다.</p>
+            <!--/* Sent when ticked (site-ui/send-when-picked.js); the button is for browsers without scripts. */-->
+            <form th:action="@{/my/ai}" method="post" data-send-when-picked class="my-line">
+                <label class="flex min-h-8 cursor-pointer items-center gap-2"
+                       title="AI 앱이 목록·검색·글 읽기를 해도 내 글은 빠지고, 내 댓글은 내용 없이 보입니다. 사이트 화면에는 그대로 보입니다.">
+                    <input id="ai-hide" type="checkbox" name="hide" value="true" th:checked="${ai.hidden()}"
+                           class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    내 글·댓글을 AI 앱에 보이지 않기</label>
+                <noscript><button type="submit" id="ai-save" class="my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
+            </form>
+            <ul th:if="${ai.apps() and !#lists.isEmpty(ai.connected())}">
+                <li th:each="app : ${ai.connected()}" class="ai-app my-line">
+                    <span class="min-w-0"><span class="ai-app-name break-all" th:text="${app.name()}">AI 앱</span>
+                        <span class="block text-xs text-slate-500">연결 <span th:text="${app.connectedAt()}">2026-12-15</span> · 최근 사용 <span th:text="${app.lastUsedAt()}">2026-12-15</span></span></span>
+                    <form th:action="@{/my/ai/apps/{id}/delete(id=${app.id()})}" method="post" class="my-end">
+                        <button type="submit" class="ai-app-disconnect my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">연결 끊기</button>
                     </form>
                 </li>
             </ul>
+            <details th:if="${ai.apps()}" id="ai-connect" class="my-fold">
+                <summary class="my-line">
+                    <span th:if="${#lists.isEmpty(ai.connected())}" class="ai-apps-empty text-sm text-slate-500">연결한 앱 없음</span>
+                    <span class="my-end my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">연결하기</span></summary>
+                <p class="mt-1 text-sm text-slate-500">AI 앱의 커넥터(MCP 서버) 추가 화면에 이 주소를 넣으세요. 연결한 앱은 내가 볼 수 있는 글을 읽기만 합니다.</p>
+                <div class="mt-2 flex items-center gap-2">
+                    <code id="ai-member-url" class="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${ai.memberUrl()}">https://example.com/mcp/member</code>
+                    <button type="button" id="ai-copy" th:attr="data-copy=${ai.memberUrl()}" class="my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">복사</button>
+                </div>
+            </details>
         </div>
     </section>
+    </div>
+    <a id="withdraw-link" th:href="@{/my/withdraw}" class="self-end text-sm text-slate-500 hover:text-rose-700 hover:underline">회원 탈퇴</a>
 </main>
 </body>
 </html>
