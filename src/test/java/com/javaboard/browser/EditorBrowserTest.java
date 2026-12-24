@@ -162,7 +162,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(editor).isVisible();
         assertThat(page.locator("#article-body")).isHidden();
         assertThat(editor.locator(".rich-toolbar button[aria-label='굵게']")).isVisible();
-        assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브 동영상 넣기']")).isVisible();
+        assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브·틱톡 동영상 넣기']")).isVisible();
 
         page.locator("#title").fill("편집기로 쓴 글");
         var surface = editor.locator(".ProseMirror");
@@ -420,7 +420,7 @@ class EditorBrowserTest extends BrowserTestSupport {
                         { type: 'image', attrs: { id: 7, alt: '사진' } }] }) })""");
         var surface = page.locator(".rich-ready .ProseMirror");
         assertThat(surface.locator("strong")).hasText("굵은 글");
-        assertThat(page.locator("button[aria-label='유튜브 동영상 넣기']")).hasCount(0);
+        assertThat(page.locator("button[aria-label='유튜브·틱톡 동영상 넣기']")).hasCount(0);
 
         // The picture of the document comes from the app, and so does a new one.
         page.waitForFunction("() => told.some((message) => message.type === 'needImage' && message.id === 7)");
@@ -471,5 +471,82 @@ class EditorBrowserTest extends BrowserTestSupport {
         var answer = (java.util.Map<?, ?>) page.evaluate("() => told.find((message) => message.type === 'value')");
         org.assertj.core.api.Assertions.assertThat((String) answer.get("doc")).contains("\"id\":8", "\"alt\":\"사진\"")
                 .doesNotContain("\"id\":7");
+    }
+
+    /** A video from a phone's TikTok share: the short address becomes the video, in the site's editor and in the app's. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aMemberPutsInATiktokVideo(String screen) {
+        openPage(screen.equals("mobile")
+                ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 800));
+        context.route("https://www.tiktok.com/**", route -> route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions().setStatus(200).setContentType("text/html").setBody("")));
+        context.route("**/editor/video?url=*", route -> route.fulfill(new com.microsoft.playwright.Route.FulfillOptions()
+                .setStatus(route.request().url().contains("ZSgood11") ? 200 : 400).setContentType("application/json")
+                .setBody(route.request().url().contains("ZSgood11") ? "{\"id\":\"7234567890123456789\"}" : "{\"detail\":\"찾지 못했습니다.\"}")));
+        page.navigate("/login");
+        page.locator("#username").fill("browser-editor-" + screen);
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+        page.navigate("/boards/bre_" + screen + "/write");
+        var editor = page.locator(".rich-editor.rich-ready");
+        page.locator("#title").fill("틱톡 영상");
+        editor.locator(".ProseMirror").click();
+        page.keyboard().type("재미있는 영상");
+        page.keyboard().press("Enter");
+
+        var frame = editor.locator(".editor-tiktok iframe");
+        putInVideo(editor, "https://vt.tiktok.com/ZSgone11/");
+        assertThat(editor.locator(".rich-notice")).hasText("찾지 못했습니다.");
+        assertThat(frame).hasCount(0);
+        putInVideo(editor, "이 영상 봐 https://vt.tiktok.com/ZSgood11/");
+        assertThat(frame).hasAttribute("src", "https://www.tiktok.com/player/v1/7234567890123456789");
+        assertThat(editor.locator(".rich-notice")).isHidden();
+        expectNoSidewaysScroll(screen + "-editor-tiktok");
+
+        page.locator("main form[method=post] button[type=submit]").last().click();
+        page.waitForURL(java.util.regex.Pattern.compile("/boards/bre_" + screen + "/\\d+$"));
+        var shown = page.locator(".rich-content .editor-tiktok iframe");
+        assertThat(shown).hasAttribute("src", "https://www.tiktok.com/player/v1/7234567890123456789");
+        var box = shown.boundingBox();
+        org.assertj.core.api.Assertions.assertThat(box.height).as("a tall video").isGreaterThan(box.width * 1.7);
+        expectNoSidewaysScroll(screen + "-view-tiktok");
+        screenshot(screen + "-view-tiktok");
+    }
+
+    /** The page's prompt answered with the address (the browser's own dialog cannot be typed into here). */
+    private void putInVideo(Locator editor, String address) {
+        page.evaluate("(address) => { window.prompt = () => address; }", address);
+        editor.locator("button[aria-label='유튜브·틱톡 동영상 넣기']").click();
+    }
+
+    /** The app asks the server itself (its token never enters the page); an app from before that is told to update. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void theAppReadsATiktokShortAddress(boolean readsVideos) {
+        openPage(new Browser.NewContextOptions().setViewportSize(390, 700).setIsMobile(true).setHasTouch(true));
+        context.route("https://www.tiktok.com/**", route -> route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions().setStatus(200).setContentType("text/html").setBody("")));
+        page.addInitScript("window.told = []; window.JavaboardApp = { postMessage: (text) => window.told.push(JSON.parse(text)) };");
+        page.navigate("/app/editor");
+        page.waitForFunction("() => told.some((message) => message.type === 'ready')");
+        page.evaluate("(readsVideos) => javaboardApp.open({ features: ['tiktok'], colors: [], uploadUrl: '', doc: '', readsVideos })", readsVideos);
+        var address = "https://vt.tiktok.com/ZSgood11/";
+        page.evaluate("(address) => { window.prompt = () => address; }", address);
+        page.locator("button[aria-label='틱톡 동영상 넣기']").click();
+        if (!readsVideos) {
+            assertThat(page.locator(".rich-notice")).containsText("앱을 새 버전으로");
+            return;
+        }
+        page.waitForFunction("(address) => told.some((message) => message.type === 'readVideo' && message.address === address)", address);
+        page.evaluate("() => javaboardApp.insertVideo('7234567890123456789')");
+        assertThat(page.locator(".editor-tiktok iframe")).hasCount(1);
+        page.evaluate("() => javaboardApp.send()");
+        var answer = (java.util.Map<?, ?>) page.evaluate("() => told.find((message) => message.type === 'value')");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("doc")).contains("\"videoId\":\"7234567890123456789\"");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("text")).isEqualTo("[동영상]");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("html")).contains("https://www.tiktok.com/player/v1/7234567890123456789");
     }
 }

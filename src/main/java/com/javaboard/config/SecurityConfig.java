@@ -110,9 +110,9 @@ import java.util.Set;
 public class SecurityConfig {
 
     /**
-     * The only outside frames a page may show: the video players the site writes itself, YouTube's for videos in
-     * editor posts ({@code YoutubeNode}) and comments, TikTok's and Instagram's for comments' video links
-     * ({@code VideoLink}).
+     * The only outside frames a page may show: the video players the site writes itself, YouTube's and TikTok's for
+     * videos in editor posts ({@code YoutubeNode}, {@code TiktokNode}) and comments, Instagram's for comments' video
+     * links ({@code VideoLink}).
      */
     public static final String VIDEO_FRAMES = "https://www.youtube-nocookie.com https://www.tiktok.com https://www.instagram.com";
 

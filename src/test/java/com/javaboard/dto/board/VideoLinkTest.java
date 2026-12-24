@@ -33,6 +33,23 @@ class VideoLinkTest {
     }
 
     @Test
+    void theShortAddressesTiktoksPhoneAppSharesAreKnownButHoldNoVideo() {
+        for (var address : new String[]{"https://vt.tiktok.com/ZSabc123/", "http://vt.tiktok.com/ZSabc123?k=1"}) {
+            assertThat(VideoLink.shortAddress(address)).hasValue(java.net.URI.create("https://vt.tiktok.com/ZSabc123/"));
+            assertThat(VideoLink.parse(address)).isEmpty();
+        }
+        assertThat(VideoLink.shortAddress("https://www.tiktok.com/t/ZTabc123/"))
+                .hasValue(java.net.URI.create("https://www.tiktok.com/t/ZTabc123/"));
+        for (var other : new String[]{null, "https://vt.tiktok.com/", "https://vt.tiktok.com/a/../b", "https://vt.tiktok.com:81/ZSabc123/",
+                "https://x@vt.tiktok.com/ZSabc123/", "https://vt.tiktok.com.evil.example/ZSabc123/", "https://evil.example/ZSabc123/"}) {
+            assertThat(VideoLink.shortAddress(other)).as(other).isEmpty();
+        }
+        // Where they lead often leaves the account out.
+        assertThat(url("https://www.tiktok.com/@/video/7234567890123456789"))
+                .isEqualTo("https://www.tiktok.com/@/video/7234567890123456789");
+    }
+
+    @Test
     void anythingElseIsRefused() {
         assertThat(VideoLink.parse(null)).isEmpty();
         assertThat(VideoLink.parse("javascript:alert(1)")).isEmpty();

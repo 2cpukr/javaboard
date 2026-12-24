@@ -68,8 +68,9 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .rich-content a { color: var(--brand-700, #4338ca); text-decoration: underline; }
 .rich-content img { display: block; max-width: 100%; height: auto; border-radius: 0.5rem; }
 .rich-content .editor-youtube { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; }
-.rich-content .editor-youtube iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+.rich-content .editor-youtube iframe, .rich-content .editor-tiktok iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
     border-radius: 0.5rem; }
+.rich-content .editor-tiktok { position: relative; width: 100%; max-width: 20rem; aspect-ratio: 9 / 16; }
 .rich-content .rich-table, .rich-content .tableWrapper { overflow-x: auto; }
 .rich-content table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
 .rich-content th, .rich-content td { border: 1px solid var(--jb-slate-300, #cbd5e1); padding: 0.45rem 0.7rem;
