@@ -23,6 +23,7 @@ javaboard 자체는 [Apache License 2.0](../LICENSE)이고, 저작권 표시는 
 | `static/site-ui/site.css` (사이트 테마) | daisyUI 4 테마, Flowbite·TailAdmin·HyperUI·Meraki UI를 본뜬 색 | MIT (README "라이선스") |
 | 템플릿 안 SVG 아이콘 | Heroicons | MIT |
 | `static/site-ui/editor.js`의 유튜브·틱톡 로고 | Simple Icons(로고는 각 회사의 상표) | CC0-1.0 |
+| `static/site-ui/editor.js`의 나머지 도구 아이콘 | Lucide(링크 아이콘은 Feather에서 온 것) | ISC(Feather는 MIT) |
 | `com.github.usefulness:webp-imageio` 안 `native/*` | libwebp (WebP 저장) | BSD-3-Clause + Google 특허 허락 |
 | `static/site-ui/icons/` (사이트 아이콘) | javaboard용으로 만든 것 | Apache-2.0 |
 
