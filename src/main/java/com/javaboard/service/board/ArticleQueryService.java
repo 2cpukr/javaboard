@@ -14,6 +14,7 @@ import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.exception.PostNotFoundException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -23,7 +24,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -159,7 +159,7 @@ public class ArticleQueryService {
 
     /** 404 "글을 찾을 수 없습니다.". */
     public static BusinessException notFound() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다.");
+        return new PostNotFoundException();
     }
 
     /**
@@ -169,7 +169,7 @@ public class ArticleQueryService {
     @Transactional(readOnly = true)
     public ArticleSummary head(Board board, Long id) {
         return summaries.findOnBoard(board.getId(), id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));
+                .orElseThrow(ArticleQueryService::notFound);
     }
 
     /**

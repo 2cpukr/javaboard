@@ -4,10 +4,8 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.function.SingletonSupplier;
@@ -145,7 +143,7 @@ public class ArticleReading {
     public ArticleHead checkHead(Board board, Long id, Long readerId, BoardPermissions permissions) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         var article = summaries.findOnBoard(board.getId(), id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));
+                .orElseThrow(ArticleQueryService::notFound);
         secretReaders.require(board, article, readerId, permissions.moderate());
         return article;
     }

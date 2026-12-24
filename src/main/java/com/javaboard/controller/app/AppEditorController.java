@@ -46,7 +46,7 @@ public class AppEditorController {
     }
 
     @GetMapping(value = PATH, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "편집기 값", description = "article: 고칠 글 번호(쓴 사람만, 아니면 403). 비우면 새 글(글쓰기 양식으로 시작)")
+    @Operation(summary = "편집기 값", description = "article: 고칠 글 번호(글쓴이만, 아니면 403). 비우면 새 글(글쓰기 양식으로 시작)")
     public AppEditorView form(@PathVariable String code, @RequestParam(required = false) Long article,
                               @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         if (article == null) {
