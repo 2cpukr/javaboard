@@ -55,7 +55,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
     @Test
     void aMemberDressesTheirCollectionAndAVisitorLooksAtIt() throws Exception {
         openPage(new Browser.NewContextOptions().setViewportSize(1280, 900));
-        signIn(MEMBER, PASSWORD);
+        signInAs(MEMBER, PASSWORD);
         page.navigate("/my/collection");
         screenshot("collection-manage-empty");
         put("brc_open", "조용한 미니 서버 만들기", picture(800, 600, new Color(0xc9d6d2), new Color(0x30363a)));

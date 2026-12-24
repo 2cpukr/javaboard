@@ -4,10 +4,10 @@
 <!--/* The basic skin's list body (BasicBoardSkin): a table on wide screens, two lines per post on phones. Uses list,
        board and base from board/list.html. */-->
 <th:block th:fragment="list">
-        <div class="hidden gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-center text-xs font-semibold text-slate-500 md:grid"
-             th:classappend="${board.voting.listed()} ? 'grid-cols-[4.5rem_1fr_7.5rem_5rem_4rem_5rem]' : 'grid-cols-[4.5rem_1fr_7.5rem_5rem_4rem]'"
+        <div class="article-columns hidden gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-center text-xs font-semibold text-slate-500 md:grid"
+             th:classappend="${board.voting.listed()} ? (${board.voting.recommend() and board.voting.disrecommend()} ? 'with-both-votes' : 'with-votes')"
              aria-hidden="true">
-            <span>번호</span><span>제목</span><span>글쓴이</span><span>날짜</span><span>조회</span>
+            <span>번호</span><span class="text-left">제목</span><span>글쓴이</span><span>날짜</span><span>조회</span>
             <span th:if="${board.voting.listed()}"
                   th:text="${board.voting.recommend() and board.voting.disrecommend()} ? '추천/비추천' : (${board.voting.recommend()} ? '추천' : '비추천')">추천</span>
         </div>
@@ -17,7 +17,7 @@
                 <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})}, ${board.voting})}"></li>
             </th:block>
             <th:block th:each="row : ${list.rows}">
-                <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})} + ${list.search.link(list.navigation.current)}, ${board.voting})}"></li>
+                <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})} + ${board.listUnderPost ? list.search.link(list.navigation.current) : ''}, ${board.voting})}"></li>
             </th:block>
             <li th:if="${#lists.isEmpty(list.rows) and #lists.isEmpty(list.notices)}" class="px-5 py-14 text-center text-slate-500">
                 <span th:text="${list.search.active()} ? '검색된 글이 없습니다.' : '게시물이 없습니다.'">게시물이 없습니다.</span>

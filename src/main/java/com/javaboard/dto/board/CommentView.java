@@ -1,6 +1,9 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.dto.common.LinkedText;
+
 import java.time.Instant;
+import java.util.List;
 
 /**
  * One comment under a post, in display order.
@@ -52,4 +55,9 @@ public record CommentView(Long id, boolean reply, boolean deleted, String author
         return mention == null || content == null ? content : content.substring(mention.length());
     }
 
+    /** {@link #afterMention()} cut at its web addresses, which the page shows as links; {@code null} when it has none. */
+    public List<LinkedText.Part> linkedText() {
+        var text = afterMention();
+        return LinkedText.hasAddress(text) ? LinkedText.of(text) : null;
+    }
 }

@@ -157,7 +157,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
 
     private void as(String member, Visit visit) throws Exception {
         openPage(new Browser.NewContextOptions().setViewportSize(1280, 900));
-        signIn(member, PASSWORD);
+        signInAs(member, PASSWORD);
         visit.run();
         closePageAndCheckTheConsole();
     }

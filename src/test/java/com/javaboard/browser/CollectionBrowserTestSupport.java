@@ -25,7 +25,7 @@ import javax.imageio.ImageIO;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-/** What the browser tests of 모음 share: two boards whose posts may be collected, writing one with a picture, signing in. */
+/** What the browser tests of 모음 share: two boards whose posts may be collected, and writing one with a picture. */
 abstract class CollectionBrowserTestSupport extends BrowserTestSupport {
 
     private static final String BODY = "창고에 두었던 24U 랙을 거실 옆 작은 방으로 옮겼습니다. 소음과 열이 걱정이라 팬 속도와 배선부터 다시 잡았고, 그 과정을 사진과 함께 남깁니다.";
@@ -70,14 +70,6 @@ abstract class CollectionBrowserTestSupport extends BrowserTestSupport {
         var file = Files.createTempFile("collection-picture", ".png");
         ImageIO.write(image, "png", file.toFile());
         return file;
-    }
-
-    void signIn(String username, String password) {
-        page.navigate("/login");
-        page.locator("#username").fill(username);
-        page.locator("#password").fill(password);
-        page.locator("#content button[type=submit]").click();
-        page.waitForURL(url -> url.endsWith(":" + port + "/"));
     }
 
     /** Writes a post, with a picture unless {@code null}, and stays on it. */

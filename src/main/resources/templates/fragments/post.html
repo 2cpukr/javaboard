@@ -28,7 +28,7 @@
 <th:block th:if="${postNotice != null and postNotice.top()}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'top')}"></div></th:block>
 <th:block th:if="${attachments.imagesAt('TOP')}"><div th:replace="~{fragments/attachment :: images(${attachments}, true)}"></div></th:block>
 <div th:if="${article.contentHtml == null}" class="article-content min-h-[8rem] whitespace-pre-wrap break-words px-4 py-6 text-base leading-relaxed text-slate-800 sm:px-5"
-     th:text="${article.content}">내용</div>
+     ><th:block th:replace="~{fragments/linked-text :: parts(${article.linkedText()})}">내용</th:block></div>
 <!--/* A web editor post: HTML written by the site (RichDocuments) from the stored document, never the browser's. */-->
 <div th:unless="${article.contentHtml == null}" class="article-content rich-content min-h-[8rem] break-words px-4 py-6 text-base leading-relaxed text-slate-800 sm:px-5"
      th:utext="${article.contentHtml}">내용</div>

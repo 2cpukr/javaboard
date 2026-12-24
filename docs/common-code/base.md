@@ -35,7 +35,7 @@
 - 설정 저장 조건: 다른 준비가 있어야 켤 수 있는 설정은 `service/settings/SiteSettingChangeCheck` 구현 빈에서 거부(`SiteSettingService`가 저장 전에 모두 호출, 예: `OtpPolicy`). 막지 않고 알리기만 하면 `SiteSettingChangeWarning` 빈(설정 창의 노란 상자, `SiteSettingWarnings`, 예: `SocialLoginOffWarning`)
 - 입력 규칙 애너테이션(공개·회원 폼과 관리자 API 요청): `@UsernameField`, `@PasswordField`(꼭 넣는 새 비밀번호), `@NewPasswordField`(비우면 그대로 두는 새 비밀번호), `@NicknameField`, `@EmailField`(`dto/common`, 한국어 메시지 포함), 사람이 입력하는 글(제목·본문·댓글 등)의 제어 문자 거부는 `@PlainText`(`multiline = true`면 줄바꿈·탭 허용), 꼭 넣는 글은 `@NotBlank` 대신 `@VisibleText`(보이지 않는 글자만이면 빈 것).
   - 보이지 않는 글자 판단은 `dto/common/HiddenCharacters`(`hidden`, `showsNothing`; 닉네임도 사용).
-  - 글자만인 글의 http·https 주소를 링크로 보일 때는 `dto/common/LinkedText.of(글)`(조각 `Part(text, href)`, 템플릿·스크립트는 글자로만 넣음; 회원 프로필에서 사용)
+  - 글자만인 글의 http·https 주소를 링크로 보일 때는 `dto/common/LinkedText.of(글)`(조각 `Part(text, href)`, 있는지만 볼 때 `hasAddress`), 템플릿은 `fragments/linked-text :: parts(조각들)`(글자 글·댓글·서명·게시판 안내), 스크립트는 글자로만 넣음(회원 프로필)
 - 관리자 화면 컨트롤러: `@AdminPage`(레이아웃 값·CSRF 쿠키 자동), 목록 화면은 `AdminListPage.show`(큰 목록의 키셋 페이징은 `KeyedPage`를 받는 `show`, `admin/pagination`이 `older`·`newer`를 붙임), 새 관리자 메뉴는 화면 컨트롤러의 `@AdminMenu(키, label, icon, group, order)`만 쓰면 사이드바에 들어감(주소는 `/admin/<키>`, 템플릿 수정 없음, 배치는 `service/admin/menu/AdminSidebar`·`AdminMenuPlacement`, 슈퍼 관리자 전용은 `superAdminOnly`)
 - 공개·회원 화면 컨트롤러: `@SitePage`(`SiteLayoutAdvice`가 로그인 카드 `siteMember`·서비스 시간대·저작권 연도 제공), 로그인 계정 카드는 `MemberCardService`. 구글 애널리틱스·애드센스를 실을 공개 화면은 `@AnalyticsPage`(메서드나 컨트롤러, 없으면 넣지 않음), 지금 화면이 그런지는 `PublicPages.isPublic(request)`
 - 감사: 기록은 `service/audit/AuditRecorder`(`recordAdminAction`, 회원 본인 작업은 `recordMemberAction`, 회원의 글·댓글 작업은 `recordBoardAction`(게시판 id·대상 id), 로그인·보안 실패는 `recordLoginSuccess`·`recordSecurityFailure`).

@@ -42,7 +42,8 @@
                 <!--/* A reply's leading "@닉네임" (CommentView.mention, filled in by the 답글 form on a reply) in the link color. */-->
                 <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
                      ><span th:if="${comment.mention != null}" class="comment-mention mr-1 text-slate-400" th:text="${comment.mention}">@닉네임</span><th:block
-                        th:text="${comment.afterMention()}">내용</th:block></div>
+                        th:with="linked=${comment.linkedText()}"><th:block th:if="${linked == null}" th:text="${comment.afterMention()}">내용</th:block><th:block
+                        th:if="${linked != null}"><th:block th:replace="~{fragments/linked-text :: parts(${linked})}"></th:block></th:block></th:block></div>
                 <th:block th:unless="${comment.hidden or blockedComment}"><div th:replace="~{fragments/board :: commentMedia(${comment}, ${postUrl})}"></div></th:block>
                 <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                 <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>

@@ -76,13 +76,13 @@
 </th:block>
 <li th:fragment="row(row, href, voting)" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
     <a th:href="${href}"
-       class="grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
-       th:classappend="${voting.listed()} ? 'md:grid-cols-[4.5rem_1fr_7.5rem_5rem_4rem_5rem]' : 'md:grid-cols-[4.5rem_1fr_7.5rem_5rem_4rem]'">
+       class="article-columns grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
+       th:classappend="${voting.listed()} ? (${voting.recommend() and voting.disrecommend()} ? 'with-both-votes' : 'with-votes')">
         <span class="hidden text-center text-sm tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
-        <span class="flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
+        <span class="title-line flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
             <th:block th:if="${row.notice}"><svg
                     th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'h-5 w-5 text-indigo-600 md:hidden' : 'h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
@@ -94,16 +94,15 @@
                 <th:block th:if="${row.depth > 0}"><span th:each="level : ${#numbers.sequence(1, row.depth)}"
                       class="inline-block w-3 shrink-0" aria-hidden="true"></span>
                 <span class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-[0.65rem] font-semibold text-slate-500">답글</span></th:block>
-                <span class="truncate" th:text="${row.title}">제목</span>
-                <!--/* After a post's title in a list or gallery card: a lock for a secret post, its comment count and "N" for a fresh post. */-->
-                <th:block th:fragment="marks(row)">
-                    <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
-                    <!--/* A post's comment count after its title, when it has any: here and on the home page's newest posts
-                           and basic widgets (there it may be home.cache_minutes late). */-->
-                    <span th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark shrink-0 text-xs font-semibold text-indigo-600"
-                          th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span>
-                    <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
-                </th:block>
+                <span class="post-title truncate" th:text="${row.title}">제목</span
+                ><!--/* After a post's title in a list or gallery card: a lock for a secret post, its comment count and "N" for a
+                       fresh post. No space before or between them: a phone's line would break there and leave them alone (site.css). */--><th:block
+                    th:fragment="marks(row)"><th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block
+                    ><!--/* A post's comment count after its title, when it has any: here and on the home page's newest posts
+                           and basic widgets (there it may be home.cache_minutes late). */--><span
+                          th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark shrink-0 text-xs font-semibold text-indigo-600"
+                          th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span
+                    ><th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></th:block>
             </span>
             <th:block th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}"><span th:if="${badge != null}"
                   class="row-badge shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
@@ -120,12 +119,14 @@
     </a>
 </li>
 
-<!--/* A post's vote counts in a list: recommendations and/or not-recommendations, whichever the board uses. */-->
+<!--/* A post's vote counts in a list: recommendations and/or not-recommendations, whichever the board uses. A wide screen
+       has their name over the column, so there it is only read out; none yet is grey. */-->
 <span th:fragment="votes(row, voting)" class="article-votes tabular-nums">
-    <span th:if="${voting.recommend()}" class="vote-up-count text-indigo-600" th:title="|추천 ${row.recommends}|" th:text="${voting.disrecommend()} ? ${row.recommends} : |추천 ${row.recommends}|">0</span><th:block
+    <span th:if="${voting.recommend()}" class="vote-up-count" th:classappend="${row.recommends > 0} ? 'text-indigo-600' : 'md:text-slate-400'"
+          th:title="|추천 ${row.recommends}|"><span th:unless="${voting.disrecommend()}" class="md:sr-only">추천 </span><th:block th:text="${row.recommends}">0</th:block></span><th:block
         th:if="${voting.recommend() and voting.disrecommend()}"><span class="text-slate-300"> / </span></th:block><span
-        th:if="${voting.disrecommend()}" class="vote-down-count text-rose-600" th:title="|비추천 ${row.disrecommends}|"
-        th:text="${voting.recommend()} ? ${row.disrecommends} : |비추천 ${row.disrecommends}|">0</span>
+        th:if="${voting.disrecommend()}" class="vote-down-count" th:classappend="${row.disrecommends > 0} ? 'text-rose-600' : 'md:text-slate-400'"
+        th:title="|비추천 ${row.disrecommends}|"><span th:unless="${voting.recommend()}" class="md:sr-only">비추천 </span><th:block th:text="${row.disrecommends}">0</th:block></span>
 </span>
 
 <!--/* Board tabs over a list from several boards (site search, 내 글·내 댓글): 전체 and each board with its count.
@@ -178,7 +179,7 @@
                   th:placeholder="${commentMin > 0} ? |댓글을 입력하세요 (${commentMin}자 이상)| : '댓글을 입력하세요'"
                   th:attr="aria-invalid=${error != null} ? 'true', aria-describedby=${error != null} ? ${formId + '-content-error'}"
                   th:classappend="${error != null} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"
-                  class="block w-full flex-1 rounded-lg border px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
+                  class="block w-full rounded-lg border px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 sm:flex-1"></textarea>
         <button type="submit" th:text="${submit}"
                 class="min-h-11 shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">등록</button>
     </div>
@@ -277,9 +278,7 @@
        text with its line breaks, web addresses as links opening in a new tab. */-->
 <aside th:fragment="postNotice(notice, where)" th:classappend="'post-notice-' + ${where}"
        class="post-notice mx-4 my-4 whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700 ring-1 ring-slate-200 sm:mx-5"
-       aria-label="게시판 안내"><th:block th:each="part : ${notice.parts()}"><a th:if="${part.href() != null}" th:href="${part.href()}"
-       target="_blank" rel="noopener nofollow ugc" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">링크</a><th:block
-       th:if="${part.href() == null}" th:text="${part.text()}">안내</th:block></th:block></aside>
+       aria-label="게시판 안내"><th:block th:replace="~{fragments/linked-text :: parts(${notice.parts()})}">안내</th:block></aside>
 <!--/* A post form's title, saying its minimum length beforehand. */-->
 <th:block th:fragment="titleField">
     <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>

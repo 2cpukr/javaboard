@@ -98,15 +98,8 @@ class BoardVoteTest extends BoardWebTest {
         assertThat(votes(article)).isEqualTo(1);
     }
 
-    /** The post page's script: the same form asking for JSON gets the outcome and the buttons as they are now. */
     private HttpResponse<String> voteInPlace(HttpClient client, Board board, long article, String type) throws Exception {
-        var token = java.util.regex.Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"").matcher(page(client, post(board, article)));
-        assertThat(token.find()).isTrue();
-        var body = "type=" + type + "&_csrf=" + java.net.URLEncoder.encode(token.group(1), java.nio.charset.StandardCharsets.UTF_8);
-        return client.send(htmlRequest(post(board, article) + "/vote")
-                .setHeader("Accept", "application/json")
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        return submitInPlace(client, post(board, article), post(board, article) + "/vote", Map.of("type", type));
     }
 
     @Test

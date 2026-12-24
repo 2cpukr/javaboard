@@ -52,6 +52,11 @@ public record ArticleView(Long id, String title, String content, String contentH
                 authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt);
     }
 
+    /** A text post's text cut at its web addresses, which the page shows as links. */
+    public List<LinkedText.Part> linkedText() {
+        return LinkedText.of(content);
+    }
+
     public record Neighbour(Long id, String title) {
     }
 }

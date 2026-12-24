@@ -65,7 +65,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
     @CsvSource({"laptop, 1215, 640, 1", "phone, 390, 844, 3"})
     void theTabsAndTheCardStayWhereTheyAre(String screen, int width, int height, int lines) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
-        signIn("brm-member", PASSWORD);
+        signInAs("brm-member", PASSWORD);
         Place first = null;
         for (var path : PATHS) {
             page.navigate(path);
