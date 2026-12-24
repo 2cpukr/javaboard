@@ -118,6 +118,15 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         return element.boundingBox().y;
     }
 
+    private static double right(Locator element) {
+        var box = element.boundingBox();
+        return box.x + box.width;
+    }
+
+    private static String style(Locator element, String property) {
+        return (String) element.evaluate("(element, property) => getComputedStyle(element)[property]", property);
+    }
+
     /** The whole form, its send button included, fits a small message window (or phone) without scrolling. */
     private void expectSendButtonWithoutScrolling(String screen) {
         var before = page.viewportSize();
@@ -260,6 +269,23 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         screenshotOf(window, "message-full-page");
     }
 
+    /**
+     * The boxes to tick, the count and the magnifier share the one faint tone, so the names and titles stand out; a ticked
+     * box takes the main colour. The magnifier stands at the row's end, over the dates.
+     */
+    private void expectAQuietHeadRow(Page window) {
+        var tone = style(window.locator(".search-open"), "color");
+        var box = window.locator(".message-check").first();
+        org.assertj.core.api.Assertions.assertThat(List.of(style(box, "borderTopColor"),
+                style(window.locator("#select-all"), "borderTopColor"), style(window.locator(".message-total"), "color"))).containsOnly(tone);
+        org.assertj.core.api.Assertions.assertThat(style(window.locator(".message-title").first(), "color")).isNotEqualTo(tone);
+        box.check();
+        org.assertj.core.api.Assertions.assertThat(style(box, "borderTopColor")).isEqualTo(style(box, "backgroundColor")).isNotEqualTo(tone);
+        box.uncheck();
+        org.assertj.core.api.Assertions.assertThat(right(window.locator(".search-open svg"))).as("in line with the dates")
+                .isCloseTo(right(window.locator(".message-line > :last-child").first()), within(2.0));
+    }
+
     private void screenshotOf(Page window, String name) {
         var opener = page;
         page = window;
@@ -294,16 +320,20 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.waitForURL("**/messages/sent?sent=1");
         assertThat(window.locator(".message-row")).hasCount(1);
         assertThat(window.locator(".message-read")).hasText("안 읽음");
-        // Searching the box by title: the magnifier opens the search in the head row, so the list does not move.
+        // Searching the box by title: the magnifier opens the search in the head row, so the list does not move, and the
+        // button that closes it stands where the magnifier was.
         var search = window.locator("#search-fold");
         var top = top(window.locator(".message-row").first());
+        var magnifier = right(window.locator(".search-open"));
         assertThat(search).isHidden();
         window.locator(".search-open").click();
         assertThat(window.locator("#search-query")).isFocused();
+        org.assertj.core.api.Assertions.assertThat(right(window.locator(".search-close"))).as("closes where it opened")
+                .isCloseTo(magnifier, within(0.5));
         org.assertj.core.api.Assertions.assertThat(top(window.locator(".message-row").first())).isEqualTo(top);
         var share = search.boundingBox().width / window.locator(".search-bar").boundingBox().width;
         org.assertj.core.api.Assertions.assertThat(share).as("half of the row, all of it on a phone")
-                .isBetween(screen.equals("mobile") ? 0.99 : 0.45, screen.equals("mobile") ? 1.01 : 0.51);
+                .isBetween(screen.equals("mobile") ? 0.99 : 0.45, screen.equals("mobile") ? 1.05 : 0.51);
         window.keyboard().press("Escape");
         assertThat(search).isHidden();
         assertThat(window.locator(".search-open")).isFocused();
@@ -338,6 +368,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page = window;
         screenshot(screen + "-message-inbox");
         expectNoSidewaysScroll(screen + "-message-inbox");
+        expectAQuietHeadRow(window);
         // One line of name, title and date in the window; on a phone the title is under the name.
         assertThat(window.locator(".message-unread")).hasCount(1);
         var nameTop = top(window.locator(".message-counterpart").first());

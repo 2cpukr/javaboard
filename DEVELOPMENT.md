@@ -15,7 +15,7 @@ git으로 javaboard를 받아 **내 사이트에 맞게 화면을 바꾸거나 �
 | 사이트 화면 동작 추가(작은 스크립트) | `custom/static/site-ui/custom.js` | 충돌 없음 |
 | 사이트 화면(HTML) 모양 바꾸기 | 기본 템플릿을 `custom/templates/`에 같은 경로로 복사해서 고침 | 충돌 없음, 기본 화면이 바뀌었는지는 직접 비교(6절) |
 | 로고·이미지·사이트 스크립트 바꾸기·추가 | `custom/static/site-ui/`에 같은 이름으로 넣음 | 충돌 없음 |
-| 브라우저 탭 아이콘(파비콘) 바꾸기 | 관리자 > 사이트 설정 맨 위 "사이트 아이콘"에서 올리기(가장 쉬움). 파일로 바꾸려면 `custom/static/site-ui/icons/`에 `favicon.ico`·`favicon-32.png`·`favicon-192.png`·`apple-touch-icon.png`를 같은 이름으로(관리자가 올린 아이콘이 있으면 그것이 먼저) | 충돌 없음 |
+| 브라우저 탭 아이콘(파비콘, 쪽지 창 머리에도 보임) 바꾸기 | 관리자 > 사이트 설정 맨 위 "사이트 아이콘"에서 올리기(가장 쉬움). 파일로 바꾸려면 `custom/static/site-ui/icons/`에 `favicon.ico`·`favicon-32.png`·`favicon-192.png`·`apple-touch-icon.png`를 같은 이름으로(관리자가 올린 아이콘이 있으면 그것이 먼저) | 충돌 없음 |
 | 사이트 이름·메뉴·배너·팝업·약관·게시판 설정 | 관리자 화면(코드 수정 아님) | 영향 없음 |
 | 내 사이트 설정 값(`application.yml`의 값) | 사이트 저장소의 `custom/application.yml`(4절, 비밀값 제외) | 충돌 없음 |
 | 새 게시판 스킨, 새 기능(쇼핑몰 등 내 사이트만의 기능) | 사이트 저장소의 Java 코드(4절·7절) — javaboard는 고치지 않음 | 충돌 없음, 확장 지점이 바뀌면 맞춰 고침 |

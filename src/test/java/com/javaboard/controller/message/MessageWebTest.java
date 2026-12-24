@@ -12,6 +12,7 @@ import com.javaboard.service.message.MessageMemberCleaner;
 import com.javaboard.service.message.MessageRetention;
 import com.javaboard.service.message.MessageSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.support.InParallel;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -623,7 +624,20 @@ class MessageWebTest extends WebIntegrationTest {
                 "쪽지는 2년이 지나면 자동으로 지워집니다. 남겨 둘 쪽지는 보관하세요.");
         assertThat(page(member("msg-dave"), "/messages/kept"))
                 .contains("선택 보관 해제", "보관은 300통까지입니다.", "보관한 쪽지가 없습니다.",
-                        "class=\"message-total whitespace-nowrap\">전체 <strong class=\"text-slate-800\">0</strong>통");
+                        "class=\"message-total whitespace-nowrap text-slate-400\">0통</span>");
+    }
+
+    /** The window's head shows the site's own icon (here an uploaded one); without one the word stands alone, not javaboard's. */
+    @Test
+    void theWindowShowsTheSitesOwnIconOrOnlyTheWord() throws Exception {
+        var dave = member("msg-dave");
+        assertThat(page(dave, "/messages/inbox")).doesNotContain("message-site-icon")
+                .containsPattern("<p class=\"flex items-center [^>]*>\\s*쪽지\\s*</p>");
+
+        siteSettings().set(SiteIcon.KEY, "0123456789abcdef0123456789abcdef.png");
+        assertThat(page(dave, "/messages/inbox"))
+                .contains("class=\"message-site-icon h-7 w-7\" src=\"/site-icons/0123456789abcdef0123456789abcdef.png\"");
+        siteSettings().set(SiteIcon.KEY, "");
     }
 
     @Test
