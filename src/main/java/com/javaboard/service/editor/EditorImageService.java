@@ -8,20 +8,18 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.editor.EditorImageRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentStore;
-import com.javaboard.service.attachment.ThumbnailQueue;
+import com.javaboard.service.attachment.StoredFiles;
 import com.javaboard.service.attachment.ThumbnailTarget;
 import com.javaboard.service.attachment.ImageUploads;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.storage.FileToSend;
-import com.javaboard.service.storage.LocalFiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.LongFunction;
 
@@ -44,13 +42,13 @@ public class EditorImageService {
     private final EditorFeatures features;
     private final ArticleReading reading;
     private final ImageUploads uploads;
-    private final ThumbnailQueue thumbnails;
+    private final StoredFiles files;
 
     public EditorImageService(EditorImageRepository images, AttachmentStore store, AttachmentLimits limits,
                               EditorFeatures features, ArticleReading reading,
-                              ImageUploads uploads, ThumbnailQueue thumbnails) {
+                              ImageUploads uploads, StoredFiles files) {
         this.uploads = uploads;
-        this.thumbnails = thumbnails;
+        this.files = files;
         this.reading = reading;
         this.images = images;
         this.store = store;
@@ -97,34 +95,24 @@ public class EditorImageService {
 
     /** A copy of a post's image (and its files) tied to the copied post; empty when its file is missing. */
     Optional<EditorImage> duplicate(EditorImage image, Board board, Long articleId) {
-        try {
-            return store.duplicate(image.storedFile()).map(file -> keep(image.copyTo(board.getId(), articleId, file), board));
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not copy an editor image", e);
-        }
+        return files.copy(image).map(file -> keep(image.copyTo(board.getId(), articleId, file), board));
     }
 
     /** Saves an image's row; its smaller copies are made once it is saved. */
     private EditorImage keep(EditorImage image, Board board) {
-        var saved = images.save(image);
-        thumbnails.later(ThumbnailTarget.EDITOR, saved.getId(), saved.storedFile(), board.getAttachments().imageWidth());
-        return saved;
+        return files.keep(images, ThumbnailTarget.EDITOR, image, board.getAttachments().imageWidth());
     }
 
     /** Deletes images and, once the transaction commits, their files. */
-    void delete(java.util.List<EditorImage> gone) {
-        if (!gone.isEmpty()) {
-            images.deleteAllInBatch(gone);
-            gone.forEach(image -> LocalFiles.deleteAfterCommit(store.paths(image.getStoredName(), image.getThumbnailName())));
-        }
+    void delete(List<EditorImage> gone) {
+        files.delete(images, gone);
     }
 
     /** An image's address and its size at most the board's width. */
     static UploadedImage view(Board board, EditorImage image) {
         int max = board.getAttachments().imageWidth();
-        int width = Math.min(image.getImageWidth(), max);
-        int height = Math.max(1, (int) Math.round((double) image.getImageHeight() * width / image.getImageWidth()));
-        return new UploadedImage(image.getId(), url(board.getCode(), image.getId()), width, height);
+        return new UploadedImage(image.getId(), url(board.getCode(), image.getId()), image.widthWithin(max),
+                image.heightWithin(max));
     }
 
     static String url(String boardCode, Long imageId) {

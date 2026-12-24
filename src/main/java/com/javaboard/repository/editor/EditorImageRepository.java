@@ -1,7 +1,7 @@
 package com.javaboard.repository.editor;
 
 import com.javaboard.domain.editor.EditorImage;
-import org.springframework.data.jpa.repository.JpaRepository;
+import com.javaboard.repository.attachment.StoredFileRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,11 +10,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
-public interface EditorImageRepository extends JpaRepository<EditorImage, Long> {
-
-    /** Of these stored names, those an editor image has (the folder cleanup's check, by the unique stored name). */
-    @Query("select i.storedName from EditorImage i where i.storedName in :names")
-    List<String> findStoredNames(Collection<String> names);
+public interface EditorImageRepository extends StoredFileRepository<EditorImage> {
 
     List<EditorImage> findByArticleId(Long articleId);
 
@@ -33,10 +29,4 @@ public interface EditorImageRepository extends JpaRepository<EditorImage, Long> 
     List<EditorImage> findLooseBefore(@Param("before") Instant before);
 
     List<EditorImage> findByBoardIdAndArticleIdIsNull(Long boardId);
-
-
-    /** Puts a smaller copy made later on a file that has none. */
-    @Modifying
-    @Query("update EditorImage i set i.thumbnailName = :name where i.id = :id and i.thumbnailName is null")
-    int attachThumbnail(@Param("id") Long id, @Param("name") String name);
 }

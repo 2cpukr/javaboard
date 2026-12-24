@@ -1,0 +1,16 @@
+첨부 폴더에 두는 사진 코드 합치기
+
+--- 요청, 2cpukr
+javaboard를 전체적으로 보고, 약간의 변형으로 새로 만든 코드들이 있으면 하나로 합치는게 가능한지 찾아봐줘
+(찾은 3가지 중 2번. 1번은 2026-12-24-kept-value.txt)
+
+사용자 결정:
+- 3번까지 모두 합치기. 번호마다 PR 하나.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 편집기 사진(editor_images), 댓글 사진(comment_images), 글 모음 그림(post_collection_images)이 저마다 쓰던 같은 칸과 코드를 하나로 합침. 표와 칸, 파일 이름, 화면은 그대로.
+- 새 공통 코드: domain/attachment/StoredPicture(같은 칸 7개와 보일 크기 계산)·HasStoredFile, repository/attachment/StoredFileRepository(저장 이름 찾기, 작은 사본 붙이기), service/attachment/StoredFileKind(작은 사본 만들기와 폴더 청소에 함께 등록), service/attachment/StoredFiles(파일까지 함께 저장·복사·삭제).
+- 없어진 클래스 8개: EditorThumbnailTarget, EditorImagesInUse, CollectionThumbnailTarget, CollectionImagesInUse, CommentThumbnailTarget, CommentImagesInUse, AttachmentThumbnailTarget, AttachmentFilesInUse. 대신 표마다 하나씩 EditorImageKind, CollectionImageKind, CommentImageKind, AttachmentKind.
+- 글 첨부(article_attachments)는 사진이 아닌 파일도 있어 엔티티 칸은 그대로 두고, 저장·복사·삭제와 등록만 함께 씀. 팝업·배너 그림은 다른 폴더를 써서 그대로 둠.
+- 함께 고친 테스트: SlowQueryTest가 가끔 실패할 수 있었음(1분마다 도는 기준 다시 읽기가 테스트가 바꾼 기준을 되돌림). 테스트 설정에서 그 간격을 1시간으로.
+- 테스트: 새 StoredFileKindTest 2개. 전체 테스트를 돌려 위 SlowQueryTest 1개만 실패했고, 따로 다시 돌려 통과. Spring AOT 처리(processAot)로 공통 쿼리가 표마다 맞게 만들어지는 것 확인.

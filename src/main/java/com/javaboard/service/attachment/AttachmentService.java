@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.HashSet;
 import java.util.List;
 
@@ -32,12 +31,12 @@ public class AttachmentService {
     private final AttachmentStore store;
     private final AttachmentLimits limits;
     private final UploadQuota quota;
-    private final ThumbnailQueue thumbnails;
+    private final StoredFiles files;
 
     public AttachmentService(ArticleAttachmentRepository attachments, AttachmentStore store, AttachmentLimits limits,
-                             UploadQuota quota, ThumbnailQueue thumbnails) {
+                             UploadQuota quota, StoredFiles files) {
         this.quota = quota;
-        this.thumbnails = thumbnails;
+        this.files = files;
         this.attachments = attachments;
         this.store = store;
         this.limits = limits;
@@ -56,9 +55,7 @@ public class AttachmentService {
             quota.use(event.memberId(), added.size(), added.stream().mapToLong(MultipartFile::getSize).sum());
         }
         var removed = current.stream().filter(file -> removing.contains(file.getId())).toList();
-        for (var file : removed) {
-            LocalFiles.deleteAfterCommit(store.paths(file.getStoredName(), file.getThumbnailName()));
-        }
+        files.deleteFiles(removed);
         attachments.deleteAll(removed);
         int position = 0;
         for (var file : kept) {
@@ -72,11 +69,9 @@ public class AttachmentService {
 
     @EventListener
     public void onArticleDeleting(ArticleDeletingEvent event) {
-        var files = attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.boardId(), event.articleId());
-        for (var file : files) {
-            LocalFiles.deleteAfterCommit(store.paths(file.getStoredName(), file.getThumbnailName()));
-        }
-        attachments.deleteAll(files);
+        var gone = attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.boardId(), event.articleId());
+        files.deleteFiles(gone);
+        attachments.deleteAll(gone);
         attachments.flush();
     }
 
@@ -84,20 +79,15 @@ public class AttachmentService {
     @EventListener
     public void onArticleCopied(ArticleCopiedEvent event) {
         for (var file : attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.sourceBoardId(), event.sourceId())) {
-            try {
-                store.duplicate(file.storedFile()).ifPresent(copy -> keep(
-                        new ArticleAttachment(event.target().getId(), event.copyId(), file.getPosition(), copy),
-                        event.target().getAttachments().imageWidth()));
-            } catch (IOException e) {
-                throw new UncheckedIOException("Could not copy an attachment", e);
-            }
+            files.copy(file).ifPresent(copy -> keep(
+                    new ArticleAttachment(event.target().getId(), event.copyId(), file.getPosition(), copy),
+                    event.target().getAttachments().imageWidth()));
         }
     }
 
     /** Saves a file's row; a picture gets its smaller copies once the post is saved. */
     private void keep(ArticleAttachment file, int imageWidth) {
-        var saved = attachments.save(file);
-        thumbnails.later(ThumbnailTarget.ATTACHMENT, saved.getId(), saved.storedFile(), imageWidth);
+        files.keep(attachments, ThumbnailTarget.ATTACHMENT, file, imageWidth);
     }
 
     /** Refuses the new files when the board takes none, too many, too big, of another extension or not images. */

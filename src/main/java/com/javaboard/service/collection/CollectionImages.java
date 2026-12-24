@@ -10,9 +10,8 @@ import com.javaboard.repository.collection.PostCollectionRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentStore;
 import com.javaboard.service.attachment.ImageUploads;
-import com.javaboard.service.attachment.ThumbnailQueue;
+import com.javaboard.service.attachment.StoredFiles;
 import com.javaboard.service.storage.FileToSend;
-import com.javaboard.service.storage.LocalFiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +29,7 @@ import java.util.Set;
 @Service
 public class CollectionImages {
 
-    /** The kind of {@link ThumbnailQueue} jobs of these pictures. */
+    /** The kind of {@code ThumbnailQueue} jobs of these pictures. */
     public static final String THUMBNAILS = "COLLECTION";
     static final long MAX_BYTES = 5L * 1024 * 1024;
     /** Footer pictures not in a saved footer a member may have at once. */
@@ -43,11 +42,11 @@ public class CollectionImages {
     private final ImageUploads uploads;
     private final AttachmentStore store;
     private final AttachmentLimits limits;
-    private final ThumbnailQueue thumbnails;
+    private final StoredFiles files;
 
     public CollectionImages(PostCollectionImageRepository images, PostCollectionRepository collections,
                             CollectionDirectory directory, CollectionEditor editor, ImageUploads uploads,
-                            AttachmentStore store, AttachmentLimits limits, ThumbnailQueue thumbnails) {
+                            AttachmentStore store, AttachmentLimits limits, StoredFiles files) {
         this.images = images;
         this.collections = collections;
         this.directory = directory;
@@ -55,7 +54,7 @@ public class CollectionImages {
         this.uploads = uploads;
         this.store = store;
         this.limits = limits;
-        this.thumbnails = thumbnails;
+        this.files = files;
     }
 
     public long maxBytes() {
@@ -117,10 +116,8 @@ public class CollectionImages {
     }
 
     private PostCollectionImage store(PostCollection collection, Long uploaderId, Kind kind, MultipartFile file) {
-        var image = images.save(new PostCollectionImage(collection.getId(), kind,
-                uploads.store(file, uploaderId, maxBytes(), "file")));
-        thumbnails.later(THUMBNAILS, image.getId(), image.storedFile(), kind.maxWidth());
-        return image;
+        var stored = uploads.store(file, uploaderId, maxBytes(), "file");
+        return files.keep(images, THUMBNAILS, new PostCollectionImage(collection.getId(), kind, stored), kind.maxWidth());
     }
 
     /** Keeps the footer's pictures {@code shown} and deletes the others. */
@@ -155,9 +152,6 @@ public class CollectionImages {
 
     /** Deletes pictures and, once the transaction commits, their files. */
     void delete(List<PostCollectionImage> gone) {
-        if (!gone.isEmpty()) {
-            images.deleteAllInBatch(gone);
-            gone.forEach(image -> LocalFiles.deleteAfterCommit(store.paths(image.getStoredName(), image.getThumbnailName())));
-        }
+        files.delete(images, gone);
     }
 }
