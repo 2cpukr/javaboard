@@ -707,3 +707,4 @@
 - [x] 없어진 글의 안내 문구를 "없는 글입니다"로 (2026-12-24-missing-post-wording.txt)
 - [x] 댓글 주소를 번호 한 번만 쓰게(`?c=34`) 줄이기 (2026-12-24-short-comment-address.txt)
 - [x] 메일 요청 기록을 보관 기간 전체까지 한 번에 조회 (2026-12-24-mail-requests-whole-period.txt)
+- [x] 첫 화면과 공통 틀의 상자 간격을 한 가지(15px)로 맞추기 (2026-12-24-home-box-gap.txt)
