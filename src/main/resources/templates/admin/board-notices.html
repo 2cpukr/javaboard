@@ -30,7 +30,7 @@
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">
                     글 <span class="notice-total text-sm font-normal text-slate-500" th:text="|${list.totalLabel()}건|">0건</span>
                 </h2>
-                <form method="get" th:action="@{${base}}" role="search" class="flex flex-wrap items-end gap-2">
+                <form method="get" th:action="@{${base}}" role="search" class="admin-filter">
                     <label class="text-sm"><span class="sr-only">검색 대상</span>
                         <select name="field" class="block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                             <option th:each="choice : ${list.search.fields()}" th:value="${choice.name()}" th:text="${choice.label()}"

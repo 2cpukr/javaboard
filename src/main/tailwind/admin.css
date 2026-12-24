@@ -19,6 +19,21 @@
         @apply mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500;
     }
 
+    /* A row of search conditions (dates, selects, then the text box, then its button): every control has one height,
+       whatever its type or the browser, so the labels above them line up too. */
+    .admin-filter {
+        @apply flex flex-wrap items-end gap-3;
+    }
+
+    .admin-filter :is(input:not([type="hidden"]), select, button, .admin-filter-text) {
+        @apply h-10;
+    }
+
+    /* A note or link in the row, level with the text in its controls. */
+    .admin-filter-text {
+        @apply inline-flex items-center;
+    }
+
     /* The header row group of an admin table. */
     .admin-table-head {
         @apply bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500;

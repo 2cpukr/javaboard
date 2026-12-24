@@ -16,7 +16,7 @@
                 <span th:text="${retentionMonths}">12</span>개월 동안 남습니다(사이트 설정 <code>log.upload_usage_retention_months</code>).</p>
         </header>
 
-        <form th:replace="~{admin/stats :: periodForm('/admin/upload-usage', ${period.from()}, ${period.to()}, null, null)}"></form>
+        <form th:replace="~{admin/stats :: periodForm('/admin/upload-usage', ${period.from()}, ${period.to()})}"></form>
 
         <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">

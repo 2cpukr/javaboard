@@ -59,6 +59,26 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
                 .map(element => element.outerHTML.slice(0, 160));
             }""";
 
+    /**
+     * Text boxes, selects and buttons side by side in an admin screen's forms whose heights differ: the row looks uneven
+     * (search rows use the class {@code admin-filter}, which gives them one height). Boxes to tick are left out.
+     */
+    private static final String UNEVEN = """
+            () => {
+              const uneven = [];
+              for (const form of document.querySelectorAll('#content form')) {
+                const boxes = [...form.querySelectorAll('input:not([type=hidden], [type=checkbox], [type=radio], [type=file], [type=color]), select, button')]
+                  .filter(element => element.getClientRects().length > 0)
+                  .map(element => ({ element, box: element.getBoundingClientRect() }));
+                if (!boxes.some(({ element }) => element.matches('input, select'))) continue;
+                const first = boxes.find((one, i) => boxes.slice(i + 1).some(other => Math.abs(one.box.height - other.box.height) > 1
+                  && one.box.top < other.box.bottom - 4 && other.box.top < one.box.bottom - 4
+                  && one.element.matches('input, select') ));
+                if (first) uneven.push(boxes.map(({ element, box }) => `${element.name || element.id || element.textContent.trim()}=${Math.round(box.height)}`).join(' ').slice(0, 200));
+              }
+              return uneven;
+            }""";
+
     @Autowired
     private ApplicationContext application;
 
@@ -100,6 +120,9 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
             }
             for (var cutOff : (List<?>) page.evaluate(CUT_OFF)) {
                 problems.add(path + ": cut off: " + cutOff);
+            }
+            for (var uneven : who.equals("admin") ? (List<?>) page.evaluate(UNEVEN) : List.of()) {
+                problems.add(path + ": uneven heights: " + uneven);
             }
             for (var nameless : (List<?>) page.evaluate(NAMELESS)) {
                 problems.add(path + ": no name: " + nameless);

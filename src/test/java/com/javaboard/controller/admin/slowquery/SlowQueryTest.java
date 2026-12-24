@@ -9,6 +9,7 @@ import com.javaboard.domain.slowquery.SlowQueryKind;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.slowquery.SlowQueryRepository;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.slowquery.SlowQueryLog;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
@@ -17,8 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +51,9 @@ class SlowQueryTest extends WebIntegrationTest {
 
     @Autowired
     private AdminUserRepository adminUsers;
+
+    @Autowired
+    private DisplayTime displayTime;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -141,5 +148,38 @@ class SlowQueryTest extends WebIntegrationTest {
         var other = browser();
         login(other, "slowq-admin", PASSWORD);
         assertThat(get(other, "/admin/slow-queries").statusCode()).as("super administrators only").isEqualTo(403);
+    }
+
+    @Test
+    void theRecordsAreFoundByDayAndByPartOfWhereTheyRan() throws Exception {
+        adminUsers.save(new AdminUser(users.save(new User("slowq-find", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
+        record(SlowQueryKind.SLOW, 4100, "GET /search", "2026-03-10");
+        record(SlowQueryKind.STATEMENT_TIMEOUT, 30200, "GET /boards/free", "2026-03-10");
+        record(SlowQueryKind.SLOW, 6300, "정기 작업: 회원 순위", "2026-03-11");
+        record(SlowQueryKind.SLOW, 7400, "GET /search", "2026-03-12");
+        var admin = browser();
+        login(admin, "slowq-find", PASSWORD);
+
+        for (var written : List.of("search", "/search", "GET%20/SEARCH")) {
+            assertThat(get(admin, "/admin/slow-queries?origin=" + written).body()).as(written)
+                    .contains("전체 (2)", "취소됨 (0)", "느림 (2)", "4.1초", "7.4초").doesNotContain("30.2초", "6.3초");
+        }
+        assertThat(get(admin, "/admin/slow-queries?origin=" + URLEncoder.encode("순위", StandardCharsets.UTF_8)).body())
+                .contains("전체 (1)", "6.3초");
+        assertThat(get(admin, "/admin/slow-queries?origin=" + URLEncoder.encode("%", StandardCharsets.UTF_8)).body())
+                .as("no wildcards").contains("전체 (0)", "찾은 쿼리가 없습니다.");
+
+        assertThat(get(admin, "/admin/slow-queries?from=2026-03-10&to=2026-03-11").body())
+                .contains("전체 (3)", "취소됨 (1)", "느림 (2)", "4.1초", "30.2초", "6.3초",
+                        "view=cancelled&amp;from=2026-03-10&amp;to=2026-03-11").doesNotContain("7.4초");
+        assertThat(get(admin, "/admin/slow-queries?from=2026-03-12").body()).contains("전체 (1)", "7.4초");
+        assertThat(get(admin, "/admin/slow-queries?view=cancelled&from=2026-03-10&to=2026-03-10&origin=boards").body())
+                .contains("전체 (1)", "30.2초", "name=\"view\" value=\"cancelled\"").doesNotContain("4.1초");
+    }
+
+    /** A record of noon that day in the service time zone. */
+    private void record(SlowQueryKind kind, long millis, String origin, String day) {
+        queries.save(new SlowQuery(kind, millis, origin, "select 1", null,
+                displayTime.toInstant(LocalDate.parse(day).atTime(12, 0))));
     }
 }

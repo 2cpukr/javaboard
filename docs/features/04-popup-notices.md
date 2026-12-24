@@ -9,5 +9,5 @@
   - TOP_BAR는 `<dialog>`가 아니라 숨긴 띠(`fragments/popup :: topBar`, `.site-popup-top`)이고, `popup.js`가 숨김이 없으면 순서대로 `body` 맨 앞으로 옮겨 보여 머리글과 본문을 아래로 밀어냄(가로 가득, 높이는 내용만큼, 크기·위치 칸은 안 씀; 닫으면 없앰).
   - 레이아웃을 바꾼 사이트에도 그대로 붙습니다.
 - 통계: 팝업별·날짜별 노출·클릭·클릭률·다시 보지 않기 수. 노출은 실제로 열렸을 때만, 클릭·숨김은 같은 IP·팝업·날에 한 번, 로봇과 미리보기(`/admin/popups/{id}/preview`)는 세지 않음. `PopupCounter`(배너와 같은 `service/system/DailyCounter`)가 `javaboard.popup.stats-flush-seconds`(60)마다 씁니다.
-- 지우면 이미지도 지우지만 통계는 남습니다: `deleted_popups`(V135), 월 파티션(V136), 보관 `log.popup_stats_retention_months`(기본 12, `PopupStatsRetention`), 화면은 배너 통계와 같음. 감사 `POPUP_CREATE`/`UPDATE`/`DELETE`(상세 `type=`), 같은 트랜잭션.
+- 지우면 이미지도 지우지만 통계는 남습니다: `deleted_popups`(V135), 월 파티션(V136), 보관 `log.popup_stats_retention_months`(기본 12, `PopupStatsRetention`), 화면은 배너 통계와 같고 이름 일부(`q`)로 찾음. 감사 `POPUP_CREATE`/`UPDATE`/`DELETE`(상세 `type=`), 같은 트랜잭션.
 - 구성: 팝업(`domain/popup`, `repository/popup`, `service/popup`, `controller/admin/popup`, 공개 `controller/popup`): 관리는 `PopupAdminService`(본문 검사·HTML은 `PopupBody`가 `RichDocuments`로), 편집기 이미지는 `PopupImageService`(`popup_images`), 이미지 파일은 `PopupImageStore`(배너 이미지 폴더 공유), 화면 표시·보고는 `SitePopups`(빈 이름 `sitePopups`, 템플릿 `fragments/popup :: popups`를 두 사이트 레이아웃이 넣음, 여닫기·위치·다시 보지 않기는 `site-ui/popup.js`), 집계 `PopupCounter`(공용 `service/system/DailyCounter`), 통계 조회 `PopupStatsQueryService`

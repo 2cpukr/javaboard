@@ -52,7 +52,7 @@
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="test-title" class="text-base font-semibold text-slate-900">테스트 메일</h2>
             </div>
-            <div class="flex flex-wrap items-end gap-3 px-5 py-5">
+            <div class="admin-filter px-5 py-5">
                 <label class="block min-w-[16rem] flex-1 text-sm"><span class="font-medium text-slate-700">받을 주소<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="to" type="email" maxlength="320" autocomplete="email" required th:class="${input}"></label>
                 <button type="submit" th:class="${button}" th:disabled="${!mail.configured()}">보내기</button>

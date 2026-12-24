@@ -37,26 +37,26 @@
                     </p>
                 </div>
                 <form id="member-filter" method="get" th:action="@{/admin/members}" role="search"
-                      class="flex flex-wrap items-center justify-end gap-2">
-                        <input type="search" name="q" th:value="${search.text()}" maxlength="120"
-                               placeholder="정확한 닉네임·아이디·이메일" aria-label="정확한 닉네임·아이디·이메일로 검색"
-                               class="w-56 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <button type="submit"
-                                class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">검색</button>
+                      class="admin-filter justify-end">
                         <select name="status" aria-label="상태"
-                                class="rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                             <option value="">전체 상태</option>
                             <option value="ACTIVE" th:selected="${search.status() != null and search.status().name() == 'ACTIVE'}">정상</option>
                             <option value="BLOCKED" th:selected="${search.status() != null and search.status().name() == 'BLOCKED'}">차단</option>
                         </select>
                         <select name="level" aria-label="레벨"
-                                class="rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                             <option value="">전체 레벨</option>
                             <option th:each="item : ${levels}" th:value="${item.level()}" th:selected="${level == item.level()}"
                                     th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                         </select>
+                        <input type="search" name="q" th:value="${search.text()}" maxlength="120"
+                               placeholder="정확한 닉네임·아이디·이메일" aria-label="정확한 닉네임·아이디·이메일로 검색"
+                               class="w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <button type="submit"
+                                class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">검색</button>
                         <button data-manage type="button" id="open-bulk-level"
-                                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
+                                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
                 </form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원 목록 표">
