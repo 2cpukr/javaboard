@@ -1,0 +1,15 @@
+웹편집기 Tiptap을 3.35.3으로 올리기
+
+--- 요청, 2cpukr
+최신으로 올려줘. 편집기 테스트 하고 오류나면 알려주고
+
+사용자 결정:
+- 최신(3.35.3)으로 올림. 테스트가 모두 통과하면 머지.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- src/main/editor의 @tiptap/* 7개를 3.35.1에서 3.35.3으로 올리고 scripts/build-editor.sh로 static/site-ui/editor.js를 다시 만듦. ProseMirror·linkifyjs·esbuild는 그대로라 라이선스 고지(BUNDLED-NOTICES.txt)는 Tiptap 버전만 고침.
+- 올리기 전 버전으로 다시 만든 번들이 커밋된 것과 똑같은 것을 먼저 확인함.
+- 두 버전의 npm 소스를 비교한 바뀐 점(모두 버그 수정): 목록 항목 나누기가 안 될 때 고른 글자만 지워지던 것, 이어진 명령 안의 잘라 옮기기·커서 옮기기·목록 글자 모양이 바로 앞 명령의 결과를 보지 않던 것, 접기를 여닫을 때 다른 속성이 빠지던 것, 표 너비의 잘못된 값 거르기, 마크다운의 링크 제목·빈 번호 항목.
+- 편집기 코드(editor.js 원본), 저장 형식, 화면 모양은 바꾸지 않음.
+- 테스트(Java 25): 편집기를 쓰는 서버 테스트 12개 클래스 69 PASS(EditorTest 9, RichDocumentsTest 11 등), 브라우저 테스트 6개 클래스 94 PASS(EditorBrowserTest 9, AdminScreensBrowserTest 51, BoardScreensBrowserTest 18, BoardFeaturesBrowserTest 13, GalleryBrowserTest 2, PostCollectionBrowserTest 1). npm audit 0건.
+- 남은 일: 없음.
