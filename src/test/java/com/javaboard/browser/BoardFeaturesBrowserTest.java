@@ -518,7 +518,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         expectStatus(403);
         var refused = page.navigate(post);
         org.assertj.core.api.Assertions.assertThat(refused.status()).isEqualTo(403);
-        assertThat(page.locator("main")).containsText("비밀글입니다. 쓴 사람과 관리자만 볼 수 있습니다.");
+        assertThat(page.locator("main")).containsText("비밀글입니다. 글쓴이와 관리자만 볼 수 있습니다.");
         org.assertj.core.api.Assertions.assertThat(page.content()).doesNotContain("나만 보는 글 본문");
         screenshot("secret-refused");
     }

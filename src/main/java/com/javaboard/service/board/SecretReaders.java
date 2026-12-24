@@ -24,7 +24,7 @@ import java.util.List;
 @Component
 public class SecretReaders {
 
-    static final String OWN_ONLY = "쓴 사람과 관리자만 볼 수 있는 글입니다.";
+    static final String OWN_ONLY = "글쓴이와 관리자만 볼 수 있는 글입니다.";
 
     private final BoardSkins skins;
     private final ArticleSummaryRepository summaries;

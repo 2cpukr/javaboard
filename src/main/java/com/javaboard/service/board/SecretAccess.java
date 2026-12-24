@@ -14,7 +14,7 @@ public final class SecretAccess {
 
     public static final String HIDDEN_ARTICLE = "비밀글입니다.";
     public static final String HIDDEN_COMMENT = "비밀 댓글입니다.";
-    public static final String REFUSED = "비밀글입니다. 쓴 사람과 관리자만 볼 수 있습니다.";
+    public static final String REFUSED = "비밀글입니다. 글쓴이와 관리자만 볼 수 있습니다.";
 
     private SecretAccess() {
     }
