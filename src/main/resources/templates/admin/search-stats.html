@@ -15,13 +15,13 @@
 
         <form method="get" th:action="@{/admin/search-stats}"
               class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <th:block th:replace="~{admin/stats :: period(${stats.from()}, ${stats.to()})}"></th:block>
             <select name="board" id="search-board" aria-label="게시판"
                     class="block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 <option value="">전체 게시판</option>
                 <option th:each="board : ${stats.boards()}" th:value="${board.id()}" th:text="|${board.group()} › ${board.name()}|"
                         th:selected="${board.id() == stats.boardId()}">게시판</option>
             </select>
+            <th:block th:replace="~{admin/stats :: period(${stats.from()}, ${stats.to()})}"></th:block>
             <button type="submit"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
             <span class="pb-2 text-xs text-slate-500">최대 366일</span>
