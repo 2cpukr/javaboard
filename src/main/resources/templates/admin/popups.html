@@ -81,7 +81,7 @@
             class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">팝업 삭제</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 팝업과 그 통계, 이미지를 삭제할까요? 되돌릴 수 없습니다.</p>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 팝업과 이미지를 삭제할까요? 되돌릴 수 없습니다. 통계는 남습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
         </div>

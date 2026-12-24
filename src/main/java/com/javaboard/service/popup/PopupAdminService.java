@@ -2,12 +2,13 @@ package com.javaboard.service.popup;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.common.ShowingStatus;
+import com.javaboard.domain.popup.DeletedPopup;
 import com.javaboard.domain.popup.Popup;
 import com.javaboard.dto.popup.PopupAdminView;
 import com.javaboard.dto.popup.PopupEditView;
 import com.javaboard.dto.popup.PopupRequest;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.popup.PopupDailyStatRepository;
+import com.javaboard.repository.popup.DeletedPopupRepository;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.common.LinkUrls;
@@ -24,7 +25,7 @@ import java.util.Objects;
 /**
  * Popup notices ({@code popups}) on the admin menu {@value #MENU}. The period is entered in the service time zone; a
  * background image must be one uploaded to {@link PopupImageStore}; the body is checked by {@link PopupBody}. Deleting
- * a popup deletes its statistics and images. Every change is audited in the same transaction and refreshes the popups
+ * a popup deletes its images; its statistics stay ({@link DeletedPopup}). Every change is audited in the same transaction and refreshes the popups
  * of the site pages.
  */
 @Service
@@ -33,7 +34,7 @@ public class PopupAdminService {
     public static final String MENU = "popups";
 
     private final PopupRepository popups;
-    private final PopupDailyStatRepository stats;
+    private final DeletedPopupRepository deletedPopups;
     private final PopupImageStore store;
     private final PopupImageService images;
     private final PopupBody body;
@@ -41,11 +42,11 @@ public class PopupAdminService {
     private final DisplayTime displayTime;
     private final ApplicationEventPublisher events;
 
-    public PopupAdminService(PopupRepository popups, PopupDailyStatRepository stats, PopupImageStore store,
+    public PopupAdminService(PopupRepository popups, DeletedPopupRepository deletedPopups, PopupImageStore store,
                              PopupImageService images, PopupBody body, AuditRecorder auditRecorder,
                              DisplayTime displayTime, ApplicationEventPublisher events) {
         this.popups = popups;
-        this.stats = stats;
+        this.deletedPopups = deletedPopups;
         this.store = store;
         this.images = images;
         this.body = body;
@@ -106,7 +107,7 @@ public class PopupAdminService {
     @Transactional
     public void delete(Long id) {
         var popup = find(id);
-        stats.deleteByPopup(id);
+        deletedPopups.save(new DeletedPopup(popup, Instant.now()));
         images.deleteAll(id);
         popups.delete(popup);
         store.deleteAfterCommit(popup.getBackgroundImage());

@@ -1,6 +1,9 @@
 package com.javaboard.dto.banner;
 
-/** Impressions and clicks of one banner (or one day) with the click-through rate in percent ("0.00"). */
-public record BannerStatsRow(Long bannerId, String label, String groupName, String typeLabel, long impressions,
-                             long clicks, String clickRate) {
+/**
+ * Impressions and clicks of one banner (or one day) with the click-through rate in percent ("0.00"); {@code deletedOn}
+ * is the day a deleted banner was deleted, else null.
+ */
+public record BannerStatsRow(Long bannerId, String label, String groupName, String typeLabel, String deletedOn,
+                             long impressions, long clicks, String clickRate) {
 }

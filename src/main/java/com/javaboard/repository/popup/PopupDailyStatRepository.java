@@ -25,8 +25,4 @@ public interface PopupDailyStatRepository extends JpaRepository<PopupDailyStat, 
     @Query("select s from PopupDailyStat s where s.id.popupId = :popupId and s.id.statDate between :from and :to "
             + "order by s.id.statDate")
     List<PopupDailyStat> daily(Long popupId, LocalDate from, LocalDate to);
-
-    @Modifying
-    @Query("delete from PopupDailyStat s where s.id.popupId = :popupId")
-    void deleteByPopup(Long popupId);
 }

@@ -3,7 +3,9 @@ package com.javaboard.controller.admin.popup;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.popup.PopupStatsQueryService;
+import com.javaboard.service.popup.PopupStatsRetention;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,9 +22,11 @@ import java.time.LocalDate;
 public class PopupStatsPageController {
 
     private final PopupStatsQueryService stats;
+    private final LogRetention retention;
 
-    public PopupStatsPageController(PopupStatsQueryService stats) {
+    public PopupStatsPageController(PopupStatsQueryService stats, LogRetention retention) {
         this.stats = stats;
+        this.retention = retention;
     }
 
     @GetMapping(value = "/admin/popup-stats", produces = MediaType.TEXT_HTML_VALUE)
@@ -30,6 +34,7 @@ public class PopupStatsPageController {
                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                              @RequestParam(required = false) Long popup, Model model) {
         model.addAttribute("stats", stats.stats(from, to, popup));
+        model.addAttribute("retentionMonths", retention.months(PopupStatsRetention.KEY));
         return "admin/popup-stats";
     }
 }

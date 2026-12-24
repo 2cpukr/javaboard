@@ -18,7 +18,7 @@
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
 - 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10), 카테고리 `board_categories`·`boards.category_mode`·`articles.category_id`(V119), 사진 글만 보기 `boards.photo_filter`·`articles.has_photo`(V132)
-- 배너(V12): `banner_groups`, `banners`, `banner_daily_stats`
+- 배너(V12): `banner_groups`, `banners`, `banner_daily_stats`(V135 PostgreSQL 파티션), 지운 배너 `deleted_banners`(V134)
 - 쪽지(V13): `messages`, `message_blocks`
 - 현재 접속자(V14): `current_visitors`
 - 검색어 통계(V15, V42 결과 건수): `search_logs`, `daily_search_stats`
@@ -44,7 +44,7 @@
 - 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
 - 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
-- 팝업(V41): `popups`, `popup_images`, `popup_daily_stats`
+- 팝업(V41): `popups`, `popup_images`, `popup_daily_stats`(V135 PostgreSQL 파티션), 지운 팝업 `deleted_popups`(V134)
 - 인기글(V43): `popular_articles`, `boards.popular_enabled`·`popular_min_recommends`·`popular_min_views`
 - 스킨 여분 칸(V44): `articles.extra_1`~`extra_5`·`extra_num_1`·`extra_num_2`·`extra_date_1`, `boards.skin_options`
 - 글쓰기 양식·안내문(V45): `boards.write_template`·`write_template_enabled`·`post_notice`·`post_notice_position`
@@ -155,6 +155,8 @@
 - V131: 레벨 변경 되돌리기(테이블 3개 추가). `member_level_changes`(`kind` BULK·HIGHEST, `from_level`, `to_level`, `members`, `changed_by`, `created_at`; 많아야 한 행), `member_level_change_items`(없앤 레벨, 권한 규칙, 발송, 설정: `item_key`, `menu`, `label`, `from_level`, `to_level`, `state` TEXT), `member_levels_before`(`user_id` PK·FK `users`, `old_level`, `new_level`, `signup_pending`, `email_change_pending`).
 - V132: 사진 글만 보기. `boards.photo_filter` BOOLEAN NOT NULL DEFAULT FALSE, `articles.has_photo` BOOLEAN NOT NULL DEFAULT FALSE(이미지 첨부나 웹편집기 이미지가 있는 글, 이미 있던 글도 채움), 인덱스 `idx_articles_photo`(`board_id`, `has_photo`, `thread_no`, `reply_path`).
 - V133(Java): 저장된 웹편집기 허용 기능(`site_settings`의 `editor.features`)에 `tiktok`을 한 번 더함. 표는 바뀌지 않음
+- V134: 지운 배너·팝업의 통계 남기기. 외래 키 `fk_banner_daily_stats_banner`·`fk_popup_daily_stats_popup`을 없애고, 통계 화면에 보일 것을 `deleted_banners`(`banner_id` PK(지운 배너의 id, IDENTITY 아님), `name`, `group_name`, `banner_type`, `deleted_at`)와 `deleted_popups`(`popup_id` PK, `name`, `popup_type`, `deleted_at`)에 남김.
+- V135(`db/vendor/postgresql`, PostgreSQL만): `banner_daily_stats`·`popup_daily_stats`를 월별 파티션(RANGE `stat_date`, 가장 오래된 행의 달이나 지난 달부터 12개월 뒤까지)으로 다시 만듦. 있던 행은 옮김.
 - V129: 사이트 모음. `site_collections`(`collection_id` 유일 FK `post_collections`, `title` VARCHAR(60), `intro` VARCHAR(200), `manager_id` 유일 FK `users`(NULL = 담당자 없음), `sort_order`). `site_collection_takedowns`(`site_collection_id` FK(모음을 없애면 NULL), `article_id`·`board_id`(FK 없음), `is_seen`, `requested_at`, `allowed_at` NULL = 내린 채). `post_collections.member_id`를 NULL 허용(사이트 모음), `post_collection_items`의 유일 조건을 `article_id`에서 (`collection_id`, `article_id`)로. `ck_notifications_type`에 `COLLECTION_PICKED`·`COLLECTION_TAKEDOWN`.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
@@ -189,7 +191,7 @@
   - 게시판을 만들 때 같은 트랜잭션에서 만들고(`BoardCreatedEvent`), 지울 때 떼어 내고 삭제(`BoardDeletingEvent`, 글이 있는 게시판은 지울 수 없어 비어 있음). 서버 시작 때 기존 게시판 파티션 확인(`service/partition/BoardPartitions`)
   - 조회 규칙: 이 테이블들을 읽고 고치는 쿼리는 글·댓글 id와 함께 `board_id`를 조건에 넣음. 그래야 PostgreSQL이 한 게시판 파티션만 읽음(파티션 프루닝; 게시판 50개에서 글의 댓글 수 세기가 50곳 → 1곳, EXPLAIN에서 "Subplans Removed: 49"). 댓글·추천·첨부 저장소의 글 단위 쿼리는 모두 게시판을 받음. 추천 엔티티(`ArticleVote.boardId`)는 Hibernate `@PartitionKey`로 저장·삭제에도 넣음(댓글·첨부는 자기 참조·다른 테이블 외래 키 때문에 `@PartitionKey`를 쓸 수 없어 삭제는 `board_id`를 넣은 JPQL로). 글 하나는 `ArticleRepository.findOnBoard(게시판 id, 글 id)`로 찾음(`ArticleQueryService.find`, 편집기 그림; 게시판 3개에서 읽는 블록 13 → 4). 아직 id만으로 찾는 곳: 글 저장 직후 같은 트랜잭션의 `findById`(이미 메모리에 있어 쿼리 없음), 조회수·추천 수 갱신, 신고 목록의 댓글, 알림의 댓글 제목, 엔티티 변경 감지의 UPDATE
   - 월별로 더 나누지 않음: 글 주소에 작성 월이 없어 글 보기·최신순 목록이 여러 파티션을 읽게 되고 파티션 수만 늘어남
-- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`), `slow_query_logs`(V110), `mail_request_logs`(V123)
+- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`), `slow_query_logs`(V110), `mail_request_logs`(V123), `banner_daily_stats`·`popup_daily_stats`(V135, RANGE `stat_date`)
   - 달마다 `<테이블>_pYYYYMM`. 서버가 시작할 때와 매일 03시(저장 시간대)에 이번 달부터 12개월 뒤까지 없는 달만 만듦(`service/partition/MonthlyPartitions`). 기록하는 코드는 파티션을 모름
   - 기본 파티션은 두지 않음(기본 파티션에 그달 행이 들어가면 그달 파티션을 만들 수 없음)
   - 지난 달 파티션은 슈퍼 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달). 감사 로그 네 테이블·`search_logs`·`attachment_downloads`는 매월 15일(못 돌면 다음 날)에 관리자 설정 보관 기간(개월)이 지난 달을 자동으로 같은 방법으로 지움(`LogRetention`, 행 단위 DELETE 없음)

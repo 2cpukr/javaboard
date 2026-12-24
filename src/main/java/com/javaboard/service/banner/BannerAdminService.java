@@ -3,11 +3,12 @@ package com.javaboard.service.banner;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerType;
+import com.javaboard.domain.banner.DeletedBanner;
 import com.javaboard.domain.common.ShowingStatus;
 import com.javaboard.dto.banner.BannerAdminView;
 import com.javaboard.dto.banner.BannerRequest;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.banner.BannerDailyStatRepository;
+import com.javaboard.repository.banner.DeletedBannerRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.common.LinkUrls;
@@ -24,8 +25,8 @@ import java.util.Objects;
 /**
  * Banners ({@code banners}), on the admin menu {@value #MENU}. An image banner needs an uploaded image
  * ({@link BannerImageStore}) and may link to an http(s) address; an AdSense banner needs its publisher and slot ids.
- * The period is entered in the service time zone. Deleting a banner deletes its statistics and image. Every change is
- * audited in the same transaction and refreshes the banners of the site pages.
+ * The period is entered in the service time zone. Deleting a banner deletes its image; its statistics stay
+ * ({@link DeletedBanner}). Every change is audited in the same transaction and refreshes the banners of the site pages.
  */
 @Service
 public class BannerAdminService {
@@ -33,18 +34,18 @@ public class BannerAdminService {
     public static final String MENU = "banners";
 
     private final BannerRepository banners;
-    private final BannerDailyStatRepository stats;
+    private final DeletedBannerRepository deletedBanners;
     private final BannerGroupAdminService groups;
     private final BannerImageStore images;
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
     private final ApplicationEventPublisher events;
 
-    public BannerAdminService(BannerRepository banners, BannerDailyStatRepository stats, BannerGroupAdminService groups,
+    public BannerAdminService(BannerRepository banners, DeletedBannerRepository deletedBanners, BannerGroupAdminService groups,
                               BannerImageStore images, AuditRecorder auditRecorder, DisplayTime displayTime,
                               ApplicationEventPublisher events) {
         this.banners = banners;
-        this.stats = stats;
+        this.deletedBanners = deletedBanners;
         this.groups = groups;
         this.images = images;
         this.auditRecorder = auditRecorder;
@@ -86,7 +87,7 @@ public class BannerAdminService {
     @Transactional
     public void delete(Long id) {
         var banner = find(id);
-        stats.deleteByBanner(id);
+        deletedBanners.save(new DeletedBanner(banner, Instant.now()));
         banners.delete(banner);
         images.deleteAfterCommit(banner.getImageFile());
         auditRecorder.recordAdminAction(AuditAction.BANNER_DELETE, String.valueOf(id));

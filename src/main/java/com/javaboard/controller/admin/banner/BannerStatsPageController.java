@@ -5,6 +5,8 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerSettings;
 import com.javaboard.service.banner.BannerStatsQueryService;
+import com.javaboard.service.banner.BannerStatsRetention;
+import com.javaboard.service.partition.LogRetention;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,10 +24,12 @@ public class BannerStatsPageController {
 
     private final BannerStatsQueryService stats;
     private final BannerSettings settings;
+    private final LogRetention retention;
 
-    public BannerStatsPageController(BannerStatsQueryService stats, BannerSettings settings) {
+    public BannerStatsPageController(BannerStatsQueryService stats, BannerSettings settings, LogRetention retention) {
         this.stats = stats;
         this.settings = settings;
+        this.retention = retention;
     }
 
     @GetMapping(value = "/admin/banner-stats", produces = MediaType.TEXT_HTML_VALUE)
@@ -34,6 +38,7 @@ public class BannerStatsPageController {
                               @RequestParam(required = false) Long banner, Model model) {
         model.addAttribute("stats", stats.stats(from, to, banner));
         model.addAttribute("flushSeconds", settings.flushSeconds());
+        model.addAttribute("retentionMonths", retention.months(BannerStatsRetention.KEY));
         return "admin/banner-stats";
     }
 }
