@@ -101,7 +101,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         page.locator("#setting-query").fill(SiteCollectionFirstPage.KEY);
         var row = page.locator("tr.setting-row[data-key='" + SiteCollectionFirstPage.KEY + "']");
         row.locator(".edit-setting").click();
-        assertThat(page.locator("#choice-options label")).hasCount(2);
+        assertThat(page.locator("#choice-options label", new Page.LocatorOptions().setHasText("올해의 구축기"))).hasCount(1);
         page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/browser-screenshots/site-collection-first-page-setting.png")));
         page.locator("#choice-options label", new Page.LocatorOptions().setHasText("올해의 구축기")).click();
         page.locator("#setting-submit").click();

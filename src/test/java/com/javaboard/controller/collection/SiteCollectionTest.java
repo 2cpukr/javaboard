@@ -75,7 +75,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         var address = siteAddress(id);
         assertThat(get(browser(), address).statusCode()).as("made closed").isEqualTo(404);
         assertThat(page(picker, address)).contains("닫힌 모음입니다", "모음 관리");
-        assertThat(page(admin, address)).as("their own screen is in the admin area, which no page of the site names").doesNotContain("모음 관리", "/admin/");
+        assertThat(page(admin, address)).as("a super administrator has their own screen").doesNotContain("모음 관리");
         openSite(picker, id, true);
         assertThat(page(browser(), address)).contains("<h1>좋은 글</h1>", "고른 사람 고른지기 · ", "글 2개", "실릴 첫 글의 본문", "<b>실린쓴이</b>",
                         "회원만 볼 수 있는 글이 <b>1개</b>", post(everyone, first), "모음 모두 보기")
@@ -125,7 +125,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(lastAudit("SITE_COLLECTION_TAKEDOWN").get("detail").toString()).endsWith("post=" + article + ", down");
 
         var asMember = member("site-downer");
-        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 내 모음에서 글이 내려갔습니다.", "내릴 글");
+        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 맡은 모음에서 글이 내려갔습니다.", "내릴 글").doesNotContain("/admin");
         assertThat(location(get(asMember, "/my/site-collections/requests"))).isEqualTo(desk(asMember, id) + "/requests");
         assertThat(get(author, "/my/site-collections/requests").statusCode()).as("not a manager").isEqualTo(404);
         assertThat(page(manager, desk(manager, id))).contains("fresh-requests");

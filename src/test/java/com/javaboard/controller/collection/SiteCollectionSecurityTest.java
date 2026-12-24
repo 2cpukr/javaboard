@@ -90,8 +90,8 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
     @Test
     void anAdministratorManagesOneOnTheSite() throws Exception {
         long id = make(admin, "보안 관리자의 모음", null);
-        assertThat(api(admin, "GET", API + "/managers?q=sites-super", null).body()).contains("최고 관리자는 회원 로그인이 없어", "\"allowed\":false");
-        assertThat(api(admin, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-super\"}").statusCode()).isEqualTo(409);
+        assertThat(api(admin, "GET", API + "/managers?q=sites-super", null).body()).isEqualTo("[]");
+        assertThat(api(admin, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-super\"}").statusCode()).isEqualTo(404);
         assertThat(api(admin, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-plain\"}").statusCode()).isEqualTo(204);
         var onTheSite = member("sites-plain");
         openSite(onTheSite, id, true);
