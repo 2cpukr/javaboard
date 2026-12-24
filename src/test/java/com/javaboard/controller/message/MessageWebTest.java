@@ -544,7 +544,7 @@ class MessageWebTest extends WebIntegrationTest {
                 "쪽지는 2년이 지나면 자동으로 지워집니다. 남겨 둘 쪽지는 보관하세요.");
         assertThat(page(member("msg-dave"), "/messages/kept"))
                 .contains("선택 보관 해제", "보관은 300통까지입니다.", "보관한 쪽지가 없습니다.",
-                        "class=\"message-total\">전체 <strong class=\"text-slate-800\">0</strong>통");
+                        "class=\"message-total whitespace-nowrap\">전체 <strong class=\"text-slate-800\">0</strong>통");
     }
 
     @Test

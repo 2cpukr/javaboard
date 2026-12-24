@@ -153,13 +153,16 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.waitForURL("**/messages/sent?sent=1");
         assertThat(window.locator(".message-row")).hasCount(1);
         assertThat(window.locator(".message-read")).hasText("읽지 않음");
-        // Searching the box by title: the magnifier puts the search in the head row's place, so the list does not move.
+        // Searching the box by title: the magnifier opens the search in the head row, so the list does not move.
         var search = window.locator("#search-fold");
         var top = top(window.locator(".message-row").first());
         assertThat(search).isHidden();
         window.locator(".search-open").click();
         assertThat(window.locator("#search-query")).isFocused();
         org.assertj.core.api.Assertions.assertThat(top(window.locator(".message-row").first())).isEqualTo(top);
+        var share = search.boundingBox().width / window.locator(".search-bar").boundingBox().width;
+        org.assertj.core.api.Assertions.assertThat(share).as("half of the row, all of it on a phone")
+                .isBetween(screen.equals("mobile") ? 0.99 : 0.45, screen.equals("mobile") ? 1.01 : 0.51);
         window.keyboard().press("Escape");
         assertThat(search).isHidden();
         assertThat(window.locator(".search-open")).isFocused();
