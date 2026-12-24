@@ -1,0 +1,19 @@
+postgres를 19.0으로 업그레이드 했어
+README의 개발환경 정보를 업데이트 해줘. postgres 19.0이라고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+결과
+- PostgreSQL 19.0에서 고칠 코드는 없었음. 19의 호환 안 되는 변경 가운데 우리 SQL·설정에 걸리는 것 없음.
+- 켤 때 Flyway 12.11이 "19는 아직 확인하지 않은 버전(확인한 최신은 18)"이라는 경고 한 줄을 남기지만 마이그레이션은 모두 적용됨.
+
+변경 내용
+- README 기술 스택: 개발 환경 PostgreSQL 19.0. 틀린 Flyway 버전(11 → 12)도 고침. 최소 13 이상, Ubuntu 26.04 기본 18은 그대로.
+- PR 검사의 데이터 분류: PostgreSQL 19에서 돌리고, 이어서 Postgres* 테스트를 18에서 한 번 더(설치 안내 기준 버전이 깨지는지 보려고).
+- INSTALL 복원 순서: pg_bigm을 쓰는 사이트는 넣기 전에 확장을 먼저 만들기(빼먹으면 검색 색인 없이 복원되는 것을 확인함. PostgreSQL 버전과는 상관없음).
+
+확인(소스로 빌드한 PostgreSQL 19.0)
+- 데이터 분류 테스트 142 PASS(PostgresFlywayMigrationTest 15, PostgresFeaturesTest 7, PostgresDatabaseTimeoutsTest 4 포함).
+- jar를 빈 DB에 켜서 마이그레이션 136개 적용, 첫 화면과 검색 화면 열림.
+- pg_bigm 1.2(2026-11-18) 빌드와 두 글자 색인 3개, INSTALL 3.2 추천 설정, pg_dump·pg_restore.
+- 옛 pg_dump(16)는 19 서버를 백업하지 못하고 멈춤. INSTALL 8.0과 update-switch.sh의 안내가 이미 이 경우를 말함.

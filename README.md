@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.4.03-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.4.04-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -29,7 +29,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 
 - Java 25, Spring Boot 4.2.0, Spring Security 7, Spring Data JPA (Hibernate 7.4)
 - Thymeleaf 3.1 (서버 렌더링 화면), Tailwind CSS 3.4 (빌드한 CSS를 저장소에 포함), 웹편집기 Tiptap 3 (빌드한 스크립트를 저장소에 포함)
-- PostgreSQL 13 이상(Ubuntu 26.04 기본 18), Flyway 11 마이그레이션, Spring Session JDBC (세션은 DB `SPRING_SESSION` 테이블)
+- PostgreSQL 13 이상(개발 환경은 19.0, Ubuntu 26.04 기본은 18), Flyway 12 마이그레이션, Spring Session JDBC (세션은 DB `SPRING_SESSION` 테이블)
 - Gradle (저장소의 `gradlew`), 테스트는 H2 메모리 DB·Playwright(브라우저 테스트, 선택)
 - 선택: Redis(현재 접속자, 서버 여러 대), Cloudflare Turnstile, SMTP 메일
 
@@ -267,7 +267,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 실패 �
   - [ ] Dependabot security updates, Grouped security updates(보안 업데이트 PR을 하나로 묶음)
   - [ ] Secret Protection, Push protection(토큰·키가 섞인 push를 막음)
   - 켜지 않음: CodeQL(쓰지 않기로 함), AI Scan(AI 크레딧을 씀), 아래 필수 검사 규칙
-- **PR마다 전체 테스트**(`.github/workflows/tests.yml`): 모든 PR과 main에서 모든 테스트를 다섯 검사(**기능·성능·화면·보안·데이터**)로 나눠 돌립니다. 데이터는 실제 PostgreSQL도 씁니다. 같은 PR에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트도 돌려(`site` 작업), 코어 변경이 사이트를 깨는지 머지 전에 봅니다. 화면·스크립트를 바꾼 PR과 매일 한 번은 화면 검사가 브라우저 테스트도 돌립니다. 분류의 뜻과 분류마다 살필 것은 [테스트 시나리오](docs/TEST_SCENARIOS.md#다섯-분류)에 있습니다. 실행 요약(느린 테스트, Spring 기동 수)은 Actions 실행 화면의 Summary에 나옵니다.
+- **PR마다 전체 테스트**(`.github/workflows/tests.yml`): 모든 PR과 main에서 모든 테스트를 다섯 검사(**기능·성능·화면·보안·데이터**)로 나눠 돌립니다. 데이터는 실제 PostgreSQL(19와 18)도 씁니다. 같은 PR에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트도 돌려(`site` 작업), 코어 변경이 사이트를 깨는지 머지 전에 봅니다. 화면·스크립트를 바꾼 PR과 매일 한 번은 화면 검사가 브라우저 테스트도 돌립니다. 분류의 뜻과 분류마다 살필 것은 [테스트 시나리오](docs/TEST_SCENARIOS.md#다섯-분류)에 있습니다. 실행 요약(느린 테스트, Spring 기동 수)은 Actions 실행 화면의 Summary에 나옵니다.
 - **검사를 통과해야 머지**: Settings → Rules → Rulesets에서 `main` 규칙을 만들고 "Require status checks to pass"에 검사 이름(기능, 성능, 화면, 보안, 데이터)을 더하면, 테스트가 실패한 PR은 머지 버튼이 막힙니다. 다만 문서만 바꾼 PR(`docs/`, `manual/`, `src/` 밖의 `*.md`, `build.gradle`의 `version` 줄)은 테스트를 건너뛰어 이 이름의 검사가 생기지 않으므로, 필수로 두면 그런 PR은 관리자가 직접 머지해야 합니다.
 
 ## 문서 안내
