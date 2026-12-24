@@ -5,16 +5,18 @@ import com.javaboard.domain.popup.PopupDailyStat;
 import com.javaboard.dto.common.DateRange;
 import com.javaboard.dto.popup.PopupStatsRow;
 import com.javaboard.dto.popup.PopupStatsView;
+import com.javaboard.repository.popup.DeletedPopupRepository;
 import com.javaboard.repository.popup.PopupDailyStatRepository;
-import com.javaboard.repository.popup.PopupLabel;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.service.common.Rates;
+import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -23,7 +25,8 @@ import java.util.stream.Collectors;
 /**
  * Daily popup statistics for the admin menu {@value #MENU}: impressions, link clicks and "다시 보지 않기" presses per
  * popup in a period (at most {@value #MAX_DAYS} days, default the last {@value #DEFAULT_DAYS}), and one popup's days.
- * Days are dates of the storage time zone; counts still in memory ({@link PopupCounter}) are not included yet.
+ * Deleted popups follow the others when they have counts in the period (or are the chosen one). Days are dates
+ * of the storage time zone; counts still in memory ({@link PopupCounter}) are not included yet.
  */
 @Service
 public class PopupStatsQueryService {
@@ -34,13 +37,18 @@ public class PopupStatsQueryService {
 
     private final PopupDailyStatRepository stats;
     private final PopupRepository popups;
+    private final DeletedPopupRepository deletedPopups;
     private final StorageTimeZone storageTimeZone;
+    private final DisplayTime displayTime;
 
     public PopupStatsQueryService(PopupDailyStatRepository stats, PopupRepository popups,
-                                  StorageTimeZone storageTimeZone) {
+                                  DeletedPopupRepository deletedPopups, StorageTimeZone storageTimeZone,
+                                  DisplayTime displayTime) {
         this.stats = stats;
         this.popups = popups;
+        this.deletedPopups = deletedPopups;
         this.storageTimeZone = storageTimeZone;
+        this.displayTime = displayTime;
     }
 
     /** {@code from}/{@code to} may be missing (last 30 days) or swapped; a longer period is cut to its last 366 days. */
@@ -54,36 +62,52 @@ public class PopupStatsQueryService {
             totals.put((Long) row[0], new long[]{((Number) row[1]).longValue(), ((Number) row[2]).longValue(),
                     ((Number) row[3]).longValue()});
         }
-        var all = popups.findLabelsInOrder();
-        var rows = all.stream().map(popup -> {
-            var counts = totals.getOrDefault(popup.id(), new long[3]);
-            return row(popup.id(), popup.name(), popup.type().label(), counts[0], counts[1], counts[2]);
-        }).toList();
-        var total = row(null, "합계", null, rows.stream().mapToLong(PopupStatsRow::impressions).sum(),
+        var rows = new ArrayList<PopupStatsRow>();
+        var others = new HashSet<>(totals.keySet());
+        if (popupId != null) {
+            others.add(popupId);
+        }
+        for (var popup : popups.findLabelsInOrder()) {
+            others.remove(popup.id());
+            rows.add(row(popup.id(), popup.name(), popup.type().label(), null,
+                    totals.getOrDefault(popup.id(), new long[3])));
+        }
+        if (!others.isEmpty()) {
+            for (var popup : deletedPopups.findByIdInOrderByDeletedAtDescIdDesc(others)) {
+                rows.add(row(popup.getId(), popup.getName(), popup.getType().label(),
+                        displayTime.formatDate(popup.getDeletedAt()), totals.getOrDefault(popup.getId(), new long[3])));
+            }
+        }
+        var total = row(null, "합계", null, null, rows.stream().mapToLong(PopupStatsRow::impressions).sum(),
                 rows.stream().mapToLong(PopupStatsRow::clicks).sum(), rows.stream().mapToLong(PopupStatsRow::hides).sum());
         var selected = popupId == null ? null
-                : all.stream().filter(popup -> popup.id().equals(popupId)).findFirst().orElse(null);
-        var daily = selected == null ? List.<PopupStatsRow>of() : daily(selected, start, end);
+                : rows.stream().filter(row -> row.popupId().equals(popupId)).findFirst().orElse(null);
+        var daily = selected == null ? List.<PopupStatsRow>of() : daily(popupId, start, end);
         long max = daily.stream().mapToLong(PopupStatsRow::impressions).max().orElse(0);
-        return new PopupStatsView(start, end, rows, total, selected == null ? null : selected.id(),
-                selected == null ? null : selected.name(), daily, max);
+        return new PopupStatsView(start, end, rows, total, selected == null ? null : selected.popupId(),
+                selected == null ? null : selected.label(), daily, max);
     }
 
     /** Every day of the period, newest first, days without counts as zeros. */
-    private List<PopupStatsRow> daily(PopupLabel popup, LocalDate start, LocalDate end) {
-        var byDay = stats.daily(popup.id(), start, end).stream()
+    private List<PopupStatsRow> daily(Long popupId, LocalDate start, LocalDate end) {
+        var byDay = stats.daily(popupId, start, end).stream()
                 .collect(Collectors.toMap(PopupDailyStat::getStatDate, Function.identity()));
         var days = new ArrayList<PopupStatsRow>();
         for (var day = end; !day.isBefore(start); day = day.minusDays(1)) {
             var stat = byDay.get(day);
-            days.add(stat == null ? row(popup.id(), day.toString(), null, 0, 0, 0)
-                    : row(popup.id(), day.toString(), null, stat.getImpressions(), stat.getClicks(), stat.getHides()));
+            days.add(stat == null ? row(popupId, day.toString(), null, null, 0, 0, 0)
+                    : row(popupId, day.toString(), null, null, stat.getImpressions(), stat.getClicks(), stat.getHides()));
         }
         return days;
     }
 
-    private static PopupStatsRow row(Long id, String label, String type, long impressions, long clicks, long hides) {
-        return new PopupStatsRow(id, label, type, impressions, clicks, hides, Rates.percent(clicks, impressions),
+    private static PopupStatsRow row(Long id, String label, String type, String deletedOn, long[] counts) {
+        return row(id, label, type, deletedOn, counts[0], counts[1], counts[2]);
+    }
+
+    private static PopupStatsRow row(Long id, String label, String type, String deletedOn, long impressions,
+                                     long clicks, long hides) {
+        return new PopupStatsRow(id, label, type, deletedOn, impressions, clicks, hides, Rates.percent(clicks, impressions),
                 Rates.percent(hides, impressions));
     }
 }

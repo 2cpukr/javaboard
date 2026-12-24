@@ -160,7 +160,7 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(call("DELETE", BANNERS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("BANNER_DELETE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM banner_daily_stats WHERE banner_id = ?", Integer.class, id))
-                .isZero();
+                .as("the counts stay").isEqualTo(1);
         assertThat(image("/site-images/" + third).statusCode()).isEqualTo(404);
         assertThat(call("DELETE", BANNERS + "/" + id, "").statusCode()).isEqualTo(404);
     }
@@ -251,7 +251,20 @@ class BannerAdminTest extends BannerTestSupport {
 
             // Swapped dates are put in order; a missing period is the last 30 days.
             assertThat(get(client, "/admin/banner-stats?from=2026-11-03&to=2026-11-01").body()).contains("1,200");
-            assertThat(get(client, "/admin/banner-stats").statusCode()).isEqualTo(200);
+            assertThat(get(client, "/admin/banner-stats").body()).contains("통계는 12개월 동안 보관합니다")
+                    .doesNotContain(" 삭제</span>");
+
+            // A deleted banner follows the others with its day of deletion, still in the total, even without its group.
+            assertThat(call("DELETE", BANNERS + "/" + image, "").statusCode()).isEqualTo(204);
+            var after = get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03&banner=" + image);
+            assertThat(after.body()).contains("1,200", "1,500", "1.87%", "통계 배너&#39; 일별", "그룹 stats_main")
+                    .satisfies(inOrder(">통계 광고<", ">통계 배너<", " 삭제</span>"));
+            assertThat(call("DELETE", BANNERS + "/" + ads, "").statusCode()).isEqualTo(204);
+            assertThat(call("DELETE", "/api/admin/banner-groups/" + group, "").statusCode()).isEqualTo(204);
+            assertThat(get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03").body())
+                    .contains(">통계 배너<", ">통계 광고<", "그룹 stats_main", "1,500");
+            assertThat(get(client, "/admin/banner-stats?from=2026-09-01&to=2026-09-03").body())
+                    .as("no counts in the period").contains("등록된 배너가 없습니다.").doesNotContain("통계 배너");
         }
     }
 }

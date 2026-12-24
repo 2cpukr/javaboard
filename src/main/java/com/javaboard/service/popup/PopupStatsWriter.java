@@ -19,7 +19,7 @@ class PopupStatsWriter {
         this.updateOrInsert = updateOrInsert;
     }
 
-    /** False when the counts could not be kept because the popup no longer exists. */
+    /** False when the counts could not be kept. */
     boolean add(Long popupId, LocalDate day, long impressions, long clicks, long hides) {
         return updateOrInsert.apply(() -> stats.addCounts(popupId, day, impressions, clicks, hides),
                 () -> new PopupDailyStat(popupId, day, impressions, clicks, hides));

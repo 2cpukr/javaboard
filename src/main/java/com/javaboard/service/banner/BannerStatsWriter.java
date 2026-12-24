@@ -19,7 +19,7 @@ class BannerStatsWriter {
         this.updateOrInsert = updateOrInsert;
     }
 
-    /** False when the counts could not be kept because the banner no longer exists. */
+    /** False when the counts could not be kept. */
     boolean add(Long bannerId, LocalDate day, long impressions, long clicks) {
         return updateOrInsert.apply(() -> stats.addCounts(bannerId, day, impressions, clicks),
                 () -> new BannerDailyStat(bannerId, day, impressions, clicks));

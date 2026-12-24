@@ -25,8 +25,4 @@ public interface BannerDailyStatRepository extends JpaRepository<BannerDailyStat
     @Query("select s from BannerDailyStat s where s.id.bannerId = :bannerId and s.id.statDate between :from and :to "
             + "order by s.id.statDate")
     List<BannerDailyStat> daily(Long bannerId, LocalDate from, LocalDate to);
-
-    @Modifying
-    @Query("delete from BannerDailyStat s where s.id.bannerId = :bannerId")
-    void deleteByBanner(Long bannerId);
 }
