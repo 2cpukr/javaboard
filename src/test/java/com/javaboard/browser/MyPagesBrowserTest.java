@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * 마이페이지: going from one page to another, the words over them and the first card stay at the same place, on a laptop
+ * 마이페이지: going from one page to another, all the words over them and the first card stay at the same place, on a laptop
  * and on a phone, in one line, and their text is as large as the text of the other pages (0.875rem). The first page
  * shows the newest of each list, 내 정보 changes a thing in its row, and the search of the scraps opens without moving
  * the list. Screenshots go to build/browser-screenshots.
@@ -70,8 +70,8 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         siteSettings().put("point.enabled", "false");
     }
 
-    /** The words' x, y and height, and the y of what follows them. */
-    private record Place(double x, double y, double height, double card) {
+    /** The line's x, y and height, the x of each word in sight, and the y of what follows them. */
+    private record Place(double x, double y, double height, List<?> words, double card) {
     }
 
     @ParameterizedTest(name = "{0}")
@@ -82,14 +82,19 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         Place first = null;
         for (var path : PATHS) {
             page.navigate(path);
-            assertThat(page.locator(".my-tabs > a").count()).as(path + ": every word").isEqualTo(5);
             assertThat(page.locator(".my-tabs > a[aria-current=page]").count()).as(path + ": one chosen").isEqualTo(1);
+            assertThat(((Number) page.evaluate("new Set([...document.querySelectorAll('.my-tabs > a:not([aria-current])')]"
+                    + ".map(word => getComputedStyle(word).color)).size")).intValue()).as(path + ": tones of the others").isEqualTo(1);
             var tabs = page.locator(".my-tabs").boundingBox();
-            var place = new Place(tabs.x, tabs.y, tabs.height, page.locator(".my-tabs + *").boundingBox().y);
+            var place = new Place(tabs.x, tabs.y, tabs.height, (List<?>) page.evaluate("""
+                    [...document.querySelectorAll('.my-tabs > a')].filter(word => word.getClientRects().length)
+                        .map(word => Math.round(word.getBoundingClientRect().x))"""), page.locator(".my-tabs + *").boundingBox().y);
+            assertThat(place.words()).as(path + ": every word").hasSize(5);
             first = first == null ? place : first;
             assertThat(place.x()).as(path + ": left").isCloseTo(first.x(), within(0.5));
             assertThat(place.y()).as(path + ": top").isCloseTo(first.y(), within(0.5));
             assertThat(place.height()).as(path + ": height").isCloseTo(first.height(), within(0.5));
+            assertThat(place.words()).as(path + ": each word").isEqualTo(first.words());
             assertThat(place.card()).as(path + ": the card").isCloseTo(first.card(), within(0.5));
             assertThat((List<?>) page.evaluate("""
                     [...document.querySelectorAll('.my-tabs > a, .my-fact, .my-row-form, .my-label, .my-line')]
@@ -110,7 +115,8 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
                 .as("lines of words").isEqualTo(1);
     }
 
-    /** A phone shows three rows of a list, so that every box is a flick away; a laptop shows the four boxes two by two. */
+    /** A phone shows three rows of a list, so that every box is a flick away; a laptop shows the four boxes two by two. The
+        name of a box opens its page, where a board's name and its count stay apart. */
     @ParameterizedTest(name = "{0}")
     @CsvSource({"laptop, 1215, 640, 4, 2", "phone, 390, 844, 3, 1"})
     void theFirstPageShowsTheNewestOfEachListInItsBox(String screen, int width, int height, int rows, int columns) {
@@ -124,7 +130,16 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(page.locator("#my-info .my-fact:visible")).hasCount(page.locator("#my-info .my-fact").count());
         assertThat(((Number) page.evaluate("new Set([...document.querySelectorAll('.my-boxes > section')]"
                 + ".map(box => Math.round(box.getBoundingClientRect().x))).size")).intValue()).as("columns").isEqualTo(columns);
-        assertThat(page.locator("#my-articles-link").isVisible()).as("the words lead to what is out of sight").isEqualTo(columns == 1);
+        page.locator("#my-articles-title a").click();
+        page.waitForURL("**/my/articles");
+        assertThat(((Number) page.evaluate("""
+                Math.min(...[...document.querySelectorAll('.search-tabs > a')].map(tab => {
+                    const count = tab.lastElementChild, name = count.previousElementSibling?.firstChild ?? tab.firstChild;
+                    const word = document.createRange();
+                    word.setStart(name, 0);
+                    word.setEnd(name, name.data.trimEnd().length);
+                    return count.getBoundingClientRect().left - word.getBoundingClientRect().right;
+                }))""")).doubleValue()).as("between a board's name and its count").isGreaterThan(2);
     }
 
     /** A press puts the row's form in its place, one at a time, and 취소 puts back what is stored and the row. */
