@@ -36,11 +36,11 @@
        공지 해제, 삭제; a notice stays at the top of every page); the
        edit form under it stays closed unless it came back refused. page keeps the list page after a change. */-->
 <li th:fragment="line(row, page)" th:id="'line-' + ${row.id}" class="line-row px-4 py-3 sm:px-5"
-    th:classappend="${row.notice} ? 'notice-row bg-amber-50/60'"
+    th:classappend="${row.notice} ? 'notice-row bg-indigo-50/60'"
     th:with="editing=${lineError != null and lineEditing == row.id},postUrl=@{/boards/{code}/{id}(code=${board.code},id=${row.id})}">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p class="line-text w-full min-w-0 break-words sm:w-auto sm:flex-1 text-base leading-7 text-slate-900">
-            <span th:if="${row.notice}" class="mr-1 rounded bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">공지</span>
+            <th:block th:if="${row.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-5 w-5 align-text-bottom text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
             <span class="line-words" th:text="${row.authorKey != null and blockedKeys != null and blockedKeys.contains(row.authorKey)} ? '차단한 회원의 글입니다.' : ${row.title}">한 줄</span>
             <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>

@@ -7,6 +7,7 @@
   - 파일을 보내는 새 화면도 이것을 씁니다.
 - 상자(카드) 제목: 사이트 화면의 화면·상자 제목(h1~h3)은 모두 `box-title`(작은 옅은 회색, 보통 굵기, `src/main/tailwind/site.css`). 글 제목·쪽지 제목 등 내용 제목은 쓰지 않음. 글 보기·게시판 목록의 게시판 이름은 상자 밖 위
 - 관리자(게시판 "관리" 권한)만 보는 버튼 표시: 버튼 글자 앞에 `fragments/board :: adminMark`(작은 방패, 툴팁·화면 낭독 "관리자 전용"). 조건(`th:if`)은 감싸는 `th:block`에 둠(같은 요소의 `th:replace`가 먼저 돎). 댓글 메뉴는 이름·날짜 줄 오른쪽 끝 아이콘 버튼 `fragments/comment-actions :: actions`
+- 공지 표시(i 아이콘, 관리자 화면도 함께 씀): `fragments/notice-mark :: icon(classes, label)`. 크기·색·자리는 `classes`로(예: `h-5 w-5 text-indigo-600`)
 - 파일 크기 글자(사이트 JS): `site-ui/byte-size.js`의 `window.javaboardByteSize(bytes)`(서버 `ByteSizes`와 같은 글자, 올리는 중처럼 계속 바뀌는 수는 `(bytes, true)`)
 
 

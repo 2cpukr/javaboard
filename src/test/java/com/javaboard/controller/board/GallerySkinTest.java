@@ -81,7 +81,7 @@ class GallerySkinTest extends BoardWebTest {
         assertThat(page).contains("gallery-list", "갤러리쓴이")
                 .contains("src=\"/boards/gal_board/" + withFile + "/files/" + file + "/image?size=small\"")
                 .contains("src=\"/boards/gal_board/images/" + image + "?size=small\"");
-        assertThat(page).satisfies(inOrder("notice-row", "갤러리 공지", "gallery-list",
+        assertThat(page).satisfies(inOrder("notice-row", "notice-mark", "갤러리 공지", "gallery-list",
                 "gallery-placeholder", "사진 없는 글", "gallery-image", "편집기 사진 글", "gallery-image", "첨부 사진 글"));
         assertThat(page).doesNotContain("<span>번호</span>");
         assertThat(page.split("class=\"gallery-card").length - 1).isEqualTo(3);

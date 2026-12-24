@@ -63,7 +63,7 @@
       aria-label="글쓴이" title="글쓴이"></span>
 
 <!--/* One line of a board list (ArticleRow) linking to href: a table row on wide screens, two lines on phones (title,
-       then author · date · views). Notices are highlighted and marked "공지" instead of a number. voting (BoardVoting)
+       then author · date · views). Notices are highlighted and marked with fragments/notice-mark instead of a number. voting (BoardVoting)
        adds the vote counts the board shows in its list; rowBadges (RowBadge by post id, from the skin's rowBadges) a
        mark after the title. The parts category, title, marks and commentMark are used on their own elsewhere, but they are
        written inside the row they belong to: finding a fragment took about 15% of a list's CPU, once per part and row. */-->
@@ -74,17 +74,17 @@
         <li th:replace="~{fragments/board :: row(${notice.article}, @{/boards/{code}/{id}(code=${notice.boardCode},id=${notice.article.id})}, ${voting})}"></li>
     </th:block>
 </th:block>
-<li th:fragment="row(row, href, voting)" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-amber-50/60'">
+<li th:fragment="row(row, href, voting)" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
     <a th:href="${href}"
        class="grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
        th:classappend="${voting.listed()} ? 'md:grid-cols-[4.5rem_1fr_7.5rem_5rem_4rem_5rem]' : 'md:grid-cols-[4.5rem_1fr_7.5rem_5rem_4rem]'">
         <span class="hidden text-center text-sm tabular-nums text-slate-400 md:block">
-            <span th:if="${row.number == null}" class="rounded bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">공지</span>
+            <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
         <span class="flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
-            <span th:if="${row.notice}" class="shrink-0 rounded bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white"
-                  th:classappend="${row.number == null} ? 'md:hidden'">공지</span>
+            <th:block th:if="${row.notice}"><svg
+                    th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'h-5 w-5 text-indigo-600 md:hidden' : 'h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
             <th:block th:if="${categoryNames != null}"><th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
                     th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"

@@ -72,7 +72,7 @@ class AdminNoticeTest extends BoardWebTest {
         assertThat(JsonPath.<Boolean>read(marked.body(), "$.notice")).isTrue();
         assertThat(lastAudit("BOARD_NOTICE_UPDATE").get("detail").toString())
                 .isEqualTo("username=" + ADMIN + ", board=ntc_board, notice=true");
-        assertThat(page(browser(), "/boards/ntc_board")).satisfies(inOrder("notice-row", "알릴 글"));
+        assertThat(page(browser(), "/boards/ntc_board")).satisfies(inOrder("notice-row", "notice-mark", "aria-label=\"공지\"", "알릴 글"));
         assertThat(page(admin, "/admin/boards/" + board.getId() + "/notices")).contains("공지 해제");
 
         assertThat(sendJson("PUT", path(post), ADMIN, PASSWORD, "{\"notice\":false}").statusCode()).isEqualTo(200);
