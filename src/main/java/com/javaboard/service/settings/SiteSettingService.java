@@ -60,11 +60,6 @@ public class SiteSettingService {
                 .toList();
     }
 
-    /** How many settings there are (the declared ones). */
-    public long count() {
-        return registry.all().size();
-    }
-
     /** Whether the stored row is a setting the code declares (only those are shown and saved). */
     public boolean defined(SiteSetting setting) {
         return registry.isSystem(setting.getSettingKey());

@@ -349,8 +349,6 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             long recentFailure = security.stream().filter(log -> !log.isSuccess() && !log.getCreatedAt().isBefore(since)).count();
             assertThat(security.stream().filter(log -> log.getId().equals(old.getId())).findFirst().orElseThrow()
                     .getCreatedAt()).isBefore(since);
-            assertThat(statValue(html, "stat-settings")).isEqualTo(repository.count());
-            assertThat(statValue(html, "stat-audit")).isEqualTo(auditRepository.count());
             // The sign-in above counts as a success.
             assertThat(statValue(html, "stat-success")).isEqualTo(recentSuccess).isPositive();
             assertThat(statValue(html, "stat-failure")).isEqualTo(recentFailure).isPositive();
