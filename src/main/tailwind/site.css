@@ -198,6 +198,11 @@ html {
     .box-title {
         @apply text-sm font-normal text-slate-400;
     }
+    /* A small icon button without a box that stays in the background (a comment's actions, a post's URL copy): the one
+       faint tone the pages use, dark under the mouse or the keyboard focus. */
+    .faint-icon {
+        @apply text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:text-slate-700;
+    }
     /* The level in the sidebar's profile card is plain text, without the grey tag it has beside names elsewhere. */
     #profile-card .level-mark > span {
         @apply bg-transparent px-0 text-xs;

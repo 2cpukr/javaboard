@@ -4,7 +4,7 @@
 - 로그인 화면 분리: 관리자 `/admin/login`·회원 `/login`은 `security/AccountKind`(화면 주소·로그아웃·감사 작업)와 `security/SignInForms`(폼 로그인·로그아웃·로그인 화면 이동 설정)로 두 보안 체인에 같은 방식으로 연결.
   - 아이디·비밀번호 입력칸은 `fragments/form :: credentials`.
   - 로그인 실패 차단(비밀번호 대입 방어)은 `security/LoginAttemptLimiter`(IP·아이디별·IP별·계정별, 설정 `LoginLimitSettings`·`LoginLimits`, 계정 DB 기록 `AccountLockService`, 메모리 차단 `FailureLock`), 차단 안내 문구는 `LockPeriod.message` + `fragments/form :: loginLocked`, 막히기 전 예고는 `LoginAttemptLimiter.warning` + `LockPeriod.warning`, 새 비밀번호를 정한 회원의 차단 풀기는 `LoginAttemptLimiter.forget`
-  - 브라우저가 보던 화면(이 사이트의 Referer만)은 `security/PageBefore.of`, 로그아웃 뒤 갈 곳은 `security/MemberSignOut`, 로그인 뒤 갈 곳은 `LandingPageSuccessHandler.returnAfterSignIn`·`goOnTo`
+  - 브라우저가 보던 화면(이 사이트의 Referer만)은 `security/PageBefore.of`, 로그아웃 뒤 갈 곳은 `security/MemberSignOut`(홈, 비회원도 보는 화면이라고 `security/PagesForEveryone` 빈이 답하면 그대로; 게시판은 `BoardPagesForEveryone`), 로그인 뒤 갈 곳은 `LandingPageSuccessHandler.returnAfterSignIn`·`goOnTo`
 - 로그인 2단계(OTP): 비밀번호 다음 단계는 `security/otp/OtpSignIn.gate(kind, 완료 처리)`(대기 중 로그인을 세션에 두고 `kind.otpPage()`로, 코드가 맞으면 `complete`), 누구에게 묻는지는 `OtpPolicy.asksFor`, 코드 확인과 저장은 `OtpCredentials`, 등록 화면 데이터는 `OtpEnrollment`, 틀린 코드 처리는 `OtpSignInAttempts`, 비밀값 암호화는 `OtpSecretCipher`.
   - 로그인 완료 뒤 감사 세부(`LastLoginSuccessHandler.DETAIL_ATTRIBUTE`)·도착 화면(`LandingPageSuccessHandler.NEXT_ATTRIBUTE`)은 요청 속성으로 넘김.
   - 관리자 로그인 화면 틀은 `admin/sign-in :: page(title, content)`, OTP 화면 조각은 `admin/sign-in-parts`

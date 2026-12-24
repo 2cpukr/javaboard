@@ -83,6 +83,18 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
         page.locator(".ask-box-yes").click();
     }
 
+    /**
+     * Whether the page hides itself, to be opened anew, when the browser shows it again from what it kept for Back
+     * (site-ui/kept-page.js). The headless browser keeps no page, so the page is told so as a browser would.
+     */
+    protected static boolean hidesWhenShownAgain(Page tab) {
+        return (Boolean) tab.evaluate("""
+                () => {
+                    dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}));
+                    return document.documentElement.hidden;
+                }""");
+    }
+
     /** Saves a full-page screenshot as build/browser-screenshots/{@code name}.png. */
     protected void screenshot(String name) {
         page.screenshot(new Page.ScreenshotOptions().setPath(SCREENSHOTS.resolve(name + ".png")).setFullPage(true));
