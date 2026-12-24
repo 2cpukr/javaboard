@@ -290,3 +290,10 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .search-bar > #search-fold { width: 100%; min-width: 0; }
     .search-bar:has(> #search-fold:not([hidden])) > :not(#search-fold) { display: none; }
 }
+
+/* The message window fits its height to the page, so it keeps no empty strip for a scrollbar (html above). When a long list does
+   scroll, the scrollbar goes into the right margin and the boxes stay as wide as on the other tabs. */
+@media (max-width: 800px) {
+    html:has(> .message-window) { scrollbar-gutter: auto; }
+    .message-window > div, .message-window > header > div { padding-right: max(0px, calc(1rem - (100vw - 100%))); }
+}
