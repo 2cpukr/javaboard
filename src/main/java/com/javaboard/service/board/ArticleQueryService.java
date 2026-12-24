@@ -72,10 +72,11 @@ public class ArticleQueryService {
     }
 
     /**
-     * One page of the board. Without a search, notices are listed above the posts (on every page) and left out
-     * of them; a search looks through every post, notices included, but not others' secret posts unless
-     * {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs besides
-     * notices; moderators see all. Narrowed to posts with a picture it has no notices above. A search is {@link #searched}, best called there.
+     * One page of the board. Without a search, notices are listed above the posts of the first page, not again on the
+     * next ones, and left out of the posts; a search looks through every post, notices included, but not others' secret
+     * posts unless {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs
+     * besides notices; moderators see all. Narrowed to posts with a picture it has no notices above. A search is
+     * {@link #searched}, best called there.
      */
     @Transactional(readOnly = true)
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
@@ -84,10 +85,20 @@ public class ArticleQueryService {
         }
         if (viewerId == null && !moderator) {
             // The same for every visitor: kept a few seconds (VisitorCache).
-            return visitorCache.get("list", () -> read(board, page, search, null, false), board.getId(), page,
+            return visitorCache.get("list", () -> read(board, page, search, null, false, false), board.getId(), page,
                     String.valueOf(search.category()), search.photos());
         }
-        return read(board, page, search, viewerId, moderator);
+        return read(board, page, search, viewerId, moderator, false);
+    }
+
+    /**
+     * {@link #list} for the administrators' notice screen (공지): the notices stand above every page, so a post made a
+     * notice stays in sight wherever the administrator is.
+     */
+    @Transactional(readOnly = true)
+    public ArticleListView listWithNotices(Board board, int page, ArticleSearch search, boolean moderator) {
+        return search.active() ? searched(board, page, search, null, moderator)
+                : read(board, page, search, null, moderator, true);
     }
 
     /**
@@ -102,8 +113,8 @@ public class ArticleQueryService {
         return view(board, List.of(), result, viewerId, search).counted(found.total(), found.capped());
     }
 
-    private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
-        var notices = search.photos() ? List.<ArticleSummary>of() : summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
+    private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator,
+                                 boolean noticesOnEveryPage) {
         Specification<Article> where = (root, query, cb) -> cb.and(cb.equal(root.get("board"), board), cb.isFalse(root.get("notice")));
         if (board.getListScope().ownOnly(moderator)) {
             where = where.and((root, query, cb) -> viewerId == null ? cb.disjunction()
@@ -120,6 +131,9 @@ public class ArticleQueryService {
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
             result = page(board, where, search, viewerId, moderator, result.getTotalPages() - 1);
         }
+        boolean noticesHere = noticesOnEveryPage || result.getNumber() == 0 || result.getTotalPages() == 0;
+        var notices = noticesHere && !search.photos() ? summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board)
+                : List.<ArticleSummary>of();
         return view(board, notices, result, viewerId, search);
     }
 
@@ -217,7 +231,12 @@ public class ArticleQueryService {
 
     /** Rows with their boards, made without a viewer (also for other modules' lists over several boards). */
     public List<RecentArticle> withBoards(List<ArticleSummary> found) {
-        var shown = new Shown(found, null);
+        return withBoards(found, null);
+    }
+
+    /** {@link #withBoards(List)} for this viewer, their own posts marked ({@code null}: nobody in particular). */
+    public List<RecentArticle> withBoards(List<ArticleSummary> found, Long viewerId) {
+        var shown = new Shown(found, viewerId);
         return found.stream().map(article -> withBoard(article, shown)).toList();
     }
 

@@ -28,7 +28,7 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
 
     /** Every board's id, code, name and group in display order (by group, then its own order), without settings. */
     @Query("select new com.javaboard.repository.board.BoardEntry(b.id, b.code, b.name, b.listScope, b.active, g.id, "
-            + "g.name, g.active, b.mcpOpen, b.useReport, b.skin, b.useCollection) from Board b join b.group g order by g.sortOrder, g.id, b.sortOrder, b.id")
+            + "g.name, g.active, b.mcpOpen, b.useReport, b.skin, b.useCollection, b.useRecommend, b.showVotesInList) from Board b join b.group g order by g.sortOrder, g.id, b.sortOrder, b.id")
     List<BoardEntry> findEntries();
 
     /** A group's boards in their order there (for the ▲▼ on the 게시판 그룹 screen). */

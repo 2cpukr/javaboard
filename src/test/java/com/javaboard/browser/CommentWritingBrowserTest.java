@@ -145,16 +145,22 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         return element.boundingBox().y;
     }
 
-    /** Puts a tall picture into the comment and waits until it is there and the page has settled. */
-    private void latePicture(Locator comment, String id) {
+    /**
+     * Puts a tall picture into the comment and waits until it is there and the page has settled. {@code leaving}: the
+     * reader goes to the top in the same moment, before the browser has told the page of it.
+     */
+    private void latePicture(Locator comment, String id, boolean leaving) {
         comment.locator(".comment-content").evaluate("""
-                (text, id) => new Promise(shown => {
+                (text, [id, leaving]) => new Promise(shown => {
+                    if (leaving) {
+                        window.scrollTo(0, 0);
+                    }
                     const picture = new Image(60, 500);
                     picture.id = id;
                     picture.onload = () => requestAnimationFrame(() => requestAnimationFrame(shown));
                     picture.src = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
                     text.after(picture);
-                })""", id);
+                })""", List.of(id, leaving));
     }
 
     /** A picture that packs badly, so its file is as large as its size. */
@@ -226,11 +232,9 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
         // A picture above it that comes late does not push it out of sight, and does not bring back a reader who has left
         // by the browser's own button to the top (no touch or key the page knows of).
-        latePicture(comment(answered), "late");
+        latePicture(comment(answered), "late", false);
         assertThat(comment(reply)).isInViewport(WHOLE);
-        page.evaluate("() => window.scrollTo(0, 0)");
-        page.waitForFunction("() => window.scrollY === 0");
-        latePicture(comment(answered), "later");
+        latePicture(comment(answered), "later", true);
         assertThat((Integer) page.evaluate("() => window.scrollY")).isZero();
 
         // Answers in between: it is as low as its own comment needs.

@@ -33,7 +33,7 @@
 </th:block>
 
 <!--/* One line: its text, then author and date, and the buttons of its author (수정, 삭제) or a board manager (공지로 or
-       공지 해제, 삭제; a notice stays at the top of every page); the
+       공지 해제, 삭제; a notice stands at the top of the first page); the
        edit form under it stays closed unless it came back refused. page keeps the list page after a change. */-->
 <li th:fragment="line(row, page)" th:id="'line-' + ${row.id}" class="line-row px-4 py-3 sm:px-5"
     th:classappend="${row.notice} ? 'notice-row bg-indigo-50/60'"

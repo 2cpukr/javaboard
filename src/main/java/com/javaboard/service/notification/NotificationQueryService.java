@@ -14,6 +14,7 @@ import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.message.BlockedMembers;
 import com.javaboard.service.settings.DisplayTime;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -165,6 +167,16 @@ public class NotificationQueryService {
         }
         return byBlocked(notification, actors) ? BlockedMembers.NAME
                 : MemberDisplayNames.nameOf(actors.names(), notification.getActorId());
+    }
+
+    /**
+     * The member's unread notifications about what a post's page shows: these comments of it, and the post itself where
+     * it is a reply to theirs.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> unreadAbout(Long memberId, Long articleId, Collection<Long> commentIds) {
+        return notifications.findUnreadAbout(memberId, NotificationType.aboutComments(), commentIds,
+                NotificationType.ARTICLE_REPLY, articleId, Limit.of(NotificationService.READ_AT_ONCE));
     }
 
     /** The member's unread count as kept on their account (not counted). */

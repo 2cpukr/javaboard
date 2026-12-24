@@ -9,10 +9,12 @@ import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.search.SearchQueries;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
@@ -35,6 +37,13 @@ public class BoardListModel {
         this.skins = skins;
     }
 
+    /** {@link #add} for the list's own page, which records the search that ran ({@link PostLister#record}). */
+    public void addPage(Model model, Board board, BoardPermissions permissions, int page, ArticleSearch.Field field,
+                        String q, Long category, boolean photos, Long viewerId, Authentication authentication, HttpServletRequest request) {
+        lister.record(board, add(model, board, permissions, page, field, q, category, photos, viewerId, authentication),
+                page, request, authentication);
+    }
+
     /** Adds the list at this page, search and category ({@code null}: all), posts with a picture only or all, to the model and returns it. */
     public PostLister.Listed add(Model model, Board board, BoardPermissions permissions, int page,
                                  ArticleSearch.Field field, String q, Long category, boolean photos, Long viewerId, Authentication authentication) {
@@ -47,7 +56,10 @@ public class BoardListModel {
         model.addAttribute("categories", listed.categories());
         model.addAttribute("categoryNames", listed.categories().stream()
                 .collect(Collectors.toMap(CategoryView::id, CategoryView::name)));
-        model.addAttribute("globalNotices", globalNotices.on(board, authentication, list.search().active() || list.search().photos()));
+        // Like the board's own notices (ArticleQueryService.list): above the first page of the list, not of a search.
+        boolean narrowed = list.search().active() || list.search().photos();
+        model.addAttribute("globalNotices", list.navigation().hasPrevious() ? List.of()
+                : globalNotices.on(board, authentication, narrowed));
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));

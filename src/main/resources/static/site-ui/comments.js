@@ -23,23 +23,24 @@
             show();
             last = where();
         };
+        // The browser's own ways to move (a phone's button to the top) are none of the reader's events below: the place then
+        // moves on the screen against the page, while what comes late only pushes it.
+        const left = () => {
+            const now = where();
+            const against = (now.top - last.top) * (now.scrolled - last.scrolled) < -1;
+            last = now;
+            return against;
+        };
+        // A picture may come before the browser tells of the scrolling, so it asks too.
+        const goAgain = () => left() ? moved.abort() : go();
         go();
-        window.addEventListener("load", go, { once: true, signal });
+        window.addEventListener("load", goAgain, { once: true, signal });
         // A picture's own event only goes down to it.
-        document.addEventListener("load", go, { capture: true, signal });
+        document.addEventListener("load", goAgain, { capture: true, signal });
+        window.addEventListener("scroll", () => left() && moved.abort(), { passive: true, signal });
         for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
             window.addEventListener(type, () => moved.abort(), { once: true, passive: true, signal });
         }
-        // The browser's own ways (a phone's button to the top) are no such event: the place then moves on the screen as
-        // far as the page is scrolled, unlike one a picture has pushed.
-        window.addEventListener("scroll", () => {
-            const now = where();
-            const onScreen = now.top - last.top;
-            if (Math.abs(onScreen) > 1 && Math.abs(onScreen + now.scrolled - last.scrolled) <= 1) {
-                moved.abort();
-            }
-            last = now;
-        }, { passive: true, signal });
     }
 
     /** The keyboard and a screen reader go on from this comment. */
@@ -76,6 +77,16 @@
             tint();
         }
     }
+
+    // "새 댓글 3" at the post's head (read-posts.js), when the first of them is on this page: shown the same way. "뒤로"
+    // still goes to the page before the post.
+    document.querySelector("[data-new-comments] a")?.addEventListener("click", event => {
+        const comment = document.getElementById(event.currentTarget.hash.slice(1));
+        if (comment?.matches(".comment") && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault();
+            comeTo(comment);
+        }
+    });
 
     // Signed in from the line under the comments (its link says data-return-to), or passed the check: on to the text box.
     function comeToWrite(place) {

@@ -24,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Notifications: made for a received message, a comment on one's post, a reply to one's comment and a reply post,
- * never for one's own doings; read when opened (or when the message is read); deleted one by one or all; counted in
- * the sidebar card and on the member page; announced once after signing in unless switched off. Usernames start with
+ * never for one's own doings; read when opened (or when the message is read, or its post's page shows it); deleted one
+ * by one or all; counted in the sidebar card and on the member page; announced once after signing in unless switched off. Usernames start with
  * "ntf-" (one pair per test so counts do not mix).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -41,7 +41,7 @@ class NotificationTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         var members = new LinkedHashMap<String, String>();
-        for (var name : List.of("msg", "cmt", "rep", "art", "page", "unr", "alert", "off", "gone", "quote")) {
+        for (var name : List.of("msg", "cmt", "rep", "art", "page", "unr", "alert", "off", "gone", "quote", "seen")) {
             members.put("ntf-" + name + "-a", "알림" + name + "가");
             members.put("ntf-" + name + "-b", "알림" + name + "나");
         }
@@ -184,6 +184,48 @@ class NotificationTest extends BoardWebTest {
                 .satisfies(row -> assertThat(row).containsEntry("TARGET_ID", kept));
         assertThat(jdbcTemplate.queryForObject("SELECT unread_notifications FROM users WHERE id = ?", Integer.class,
                 userIdOf("ntf-quote-a"))).as("the kept unread count").isEqualTo(1);
+    }
+
+    /** The page of a post is drawn with what it shows read already, and says so to the site once it is really shown. */
+    @Test
+    void whatAPostsPageShowsIsReadWithoutOpeningEachOne() throws Exception {
+        var author = member("ntf-seen-a");
+        var other = member("ntf-seen-b");
+        long article = write(author, board, "댓글을 다 본 글", "본문");
+        long unopened = write(author, board, "열지 않은 글", "본문");
+        comment(other, article, "본 댓글 하나", null);
+        comment(other, article, "본 댓글 둘", null);
+        comment(other, unopened, "아직 못 본 댓글", null);
+        long reply = reply(other, board, article, "답글 글");
+        var post = "/boards/ntf_board/" + article;
+
+        var justSignedIn = page(member("ntf-seen-a"), post);
+        assertThat(justSignedIn).contains("안 읽은 알림 2개").containsPattern("login-alert-count[^>]*>2<");
+        assertThat(unread("ntf-seen-a")).as("the page may only have been fetched ahead of a click").isEqualTo(4);
+        var shown = shownNotifications(justSignedIn);
+        assertThat(postForm(author, shown, Map.of()).statusCode()).as("no CSRF token").isEqualTo(403);
+        assertThat(postForm(other, shown, filledIn(other, post, Map.of())).statusCode()).isEqualTo(204);
+        assertThat(unread("ntf-seen-a")).as("someone else's stay").isEqualTo(4);
+
+        for (int i = 0; i < 2; i++) {
+            assertThat(postForm(author, shown, filledIn(author, post, Map.of())).statusCode()).isEqualTo(204);
+        }
+        assertThat(unread("ntf-seen-a")).isEqualTo(2);
+        assertThat(page(author, post)).as("once").doesNotContain("data-notifications").contains("안 읽은 알림 2개");
+
+        var replyPage = page(author, "/boards/ntf_board/" + reply);
+        postForm(author, shownNotifications(replyPage), filledIn(author, post, Map.of()));
+        assertThat(notifications("ntf-seen-a").stream().filter(row -> row.get("READ_AT") == null)).singleElement()
+                .satisfies(row -> assertThat(row).containsEntry("SUMMARY", "아직 못 본 댓글"));
+        assertThat(page(author, "/")).contains("안 읽은 알림 1개");
+        assertThat(page(browser(), post)).doesNotContain("data-notifications");
+    }
+
+    /** Where a post's page reports the notifications it showed (site-ui/read-posts.js). */
+    private static String shownNotifications(String page) {
+        var matcher = Pattern.compile("data-notifications=\"([^\"]+)\"").matcher(page);
+        assertThat(matcher.find()).as("the page shows unread ones").isTrue();
+        return matcher.group(1);
     }
 
     /** The post titles shown on a notifications page, top to bottom. */

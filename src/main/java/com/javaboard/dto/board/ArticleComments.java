@@ -1,6 +1,7 @@
 package com.javaboard.dto.board;
 
 import com.javaboard.dto.common.PageNavigation;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
@@ -12,16 +13,19 @@ import java.util.List;
  * @param count comments that are not deleted, on every page
  * @param pages the comment pages ({@code current}, {@code total})
  * @param membersOnly there are comments, but this visitor must sign in to see them ({@code items} is empty)
+ * @param last  the id of the last comment written, on whichever page (0: none yet), {@code null} where it was not read:
+ *              for the web page only, whose browser remembers what its reader has seen (site-ui/read-posts.js)
  */
-public record ArticleComments(List<CommentView> items, int count, PageNavigation pages, boolean membersOnly) {
+public record ArticleComments(List<CommentView> items, int count, PageNavigation pages, boolean membersOnly,
+                              @JsonIgnore Long last) {
 
     public ArticleComments(List<CommentView> items, int count, PageNavigation pages) {
-        this(items, count, pages, false);
+        this(items, count, pages, false, null);
     }
 
     /** What a visitor gets where comments are for members: how many there are. */
     public static ArticleComments forMembers(int count) {
-        return new ArticleComments(List.of(), count, PageNavigation.of(1, 1), count > 0);
+        return new ArticleComments(List.of(), count, PageNavigation.of(1, 1), count > 0, null);
     }
 
     /** The page, 1 first: the same name as the app's other lists. */

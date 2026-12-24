@@ -138,6 +138,16 @@ class HomeQueriesTest extends BoardWebTest {
     }
 
     @Test
+    void thePageBehindMoreReadsItsPostsInOneQueryWhateverTheBoards() throws Exception {
+        var reader = member("homeq-writer");
+        page(reader, "/recent");
+        var statements = SqlLog.during(() -> assertThat(page(reader, "/recent")).contains("class=\"article-row\""));
+        assertThat(newestReads(statements)).as(String.join("\n", statements)).isEqualTo(1);
+        assertThat(statements.stream().filter(sql -> sql.contains(" from articles "))).as("and at most their number")
+                .hasSizeLessThanOrEqualTo(2);
+    }
+
+    @Test
     void theDefaultHomePageKeepsTheFirstTwelveWidgets() throws Exception {
         var home = content(page(browser(), "/"));
         assertThat(home).contains("id=\"recent-posts\"", "/boards/homeq_l\"").doesNotContain("/boards/homeq_m\"");

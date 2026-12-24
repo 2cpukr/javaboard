@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/read-posts.js}"></script>
+    </th:block>
 </head>
 <body>
 <!--/* The home page's content only; the frame comes from layouts/default.html. The newest posts of every board the
@@ -20,7 +23,7 @@
             <th:block th:each="cell : ${column}">
                 <th:block th:if="${cell.recent() != null}" th:insert="~{index :: recentPosts(${cell.recent()})}"></th:block>
                 <th:block th:if="${cell.banner() != null}" th:insert="~{fragments/banner :: group(${cell.banner()})}"></th:block>
-                <th:block th:if="${cell.popular() != null}" th:insert="~{index :: postList('popular-posts', '인기글', ${cell.popular()}, '아직 인기글이 없습니다.', '추천이나 조회가 많은 글이 여기에 표시됩니다.')}"></th:block>
+                <th:block th:if="${cell.popular() != null}" th:insert="~{index :: postList('popular-posts', '인기글', ${cell.popular()}, null, '아직 인기글이 없습니다.', '추천이나 조회가 많은 글이 여기에 표시됩니다.')}"></th:block>
                 <th:block th:if="${cell.widget() != null}" th:with="widget=${cell.widget()}" th:insert="~{index :: boardWidget}"></th:block>
             </th:block>
         </div>
@@ -37,25 +40,30 @@
     </th:block>
     <!--/* The newest posts and a board widget, used above (not drawn here). */-->
     <th:block th:if="false">
-    <section th:fragment="recentPosts(posts)" th:replace="~{index :: postList('recent-posts', '최근 게시글', ${posts}, '아직 게시글이 없습니다.', '새 글이 올라오면 여기에 표시됩니다.')}"></section>
+    <section th:fragment="recentPosts(posts)" th:replace="~{index :: postList('recent-posts', '최근 게시글', ${posts}, '/recent', '아직 게시글이 없습니다.', '새 글이 올라오면 여기에 표시됩니다.')}"></section>
     <!--/* A list of posts over several boards (최근 게시글, 인기글): title, comment count, "N", the board's name faint, author
-         (no member level, user decision 2026-12-20), date. */-->
-    <section th:fragment="postList(listId, title, posts, emptyTitle, emptyText)" th:id="${listId}" th:aria-labelledby="${listId + '-title'}"
+         (no member level, user decision 2026-12-20), date. On a phone a long title goes on to the next line, as in a
+         board's list, and the board, author and date stand under it. more: the page "더보기" opens, null for none. */-->
+    <section th:fragment="postList(listId, title, posts, more, emptyTitle, emptyText)" th:id="${listId}" th:aria-labelledby="${listId + '-title'}"
              class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-        <h2 th:id="${listId + '-title'}" class="box-title" th:text="${title}">최근 게시글</h2>
+        <div class="flex items-center justify-between">
+            <h2 th:id="${listId + '-title'}" class="box-title" th:text="${title}">최근 게시글</h2>
+            <a th:if="${more != null and !#lists.isEmpty(posts)}" th:href="@{${more}}" class="text-xs text-slate-500 hover:text-indigo-700"
+               th:attr="aria-label=|${title} 더보기|">더보기</a>
+        </div>
         <ul th:unless="${#lists.isEmpty(posts)}" class="recent-list mt-3 divide-y divide-slate-100">
             <li th:each="recent : ${posts}">
                 <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
-                   class="flex items-center gap-2 py-2.5 hover:text-indigo-700">
+                   class="grid grid-cols-1 gap-1 py-3 hover:text-indigo-700 md:flex md:items-center md:gap-2 md:py-2.5">
                     <!--/* The title first, then its comment count and "N", then the board's name, faint, so the titles line up. */-->
-                    <span class="flex min-w-0 flex-1 items-center gap-1">
-                        <span class="truncate text-slate-800" th:text="${recent.article.title}">제목</span>
-                        <th:block th:replace="~{fragments/board :: commentMark(${recent.article})}"></th:block>
-                        <th:block th:if="${recent.article.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
-                        <span class="recent-board ml-1 shrink-0 text-xs text-slate-400" th:text="${recent.boardName}">게시판</span>
-                    </span>
-                    <span class="hidden shrink-0 items-center gap-1 text-sm text-slate-500 sm:inline-flex"><span><th:block th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block></span></span>
-                    <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${recent.article.date}">날짜</span>
+                    <span class="title-line flex min-w-0 items-center gap-1"><span class="post-title truncate text-slate-800" th:text="${recent.article.title}">제목</span><th:block
+                            th:replace="~{fragments/board :: commentMark(${recent.article})}"></th:block><th:block
+                            th:if="${recent.article.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></span>
+                    <span class="recent-board hidden shrink-0 text-xs text-slate-400 md:block" th:text="${recent.boardName}">게시판</span>
+                    <span class="truncate text-sm text-slate-500 md:ml-auto md:shrink-0"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
+                            th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block><span
+                            class="md:hidden"> · <th:block th:text="${recent.article.date}">날짜</th:block></span></span>
+                    <span class="hidden shrink-0 text-xs tabular-nums text-slate-400 md:block" th:text="${recent.article.date}">날짜</span>
                 </a>
             </li>
         </ul>

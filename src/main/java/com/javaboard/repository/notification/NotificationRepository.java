@@ -36,6 +36,18 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     int markRead(@Param("userId") Long userId, @Param("type") NotificationType type, @Param("targetId") Long targetId,
                  @Param("now") Instant now);
 
+    /** The member's unread notifications of these kinds about these comments, or of {@code postType} about this post. */
+    @Query("select n.id from Notification n where n.userId = :userId and n.readAt is null "
+            + "and (n.type in :commentTypes and n.targetId in :commentIds or n.type = :postType and n.targetId = :articleId)")
+    List<Long> findUnreadAbout(@Param("userId") Long userId, @Param("commentTypes") Collection<NotificationType> commentTypes,
+                               @Param("commentIds") Collection<Long> commentIds, @Param("postType") NotificationType postType,
+                               @Param("articleId") Long articleId, Limit limit);
+
+    /** Marks read those of these notifications that are the member's and unread. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Notification n set n.readAt = :now where n.id in :ids and n.userId = :userId and n.readAt is null")
+    int markRead(@Param("userId") Long userId, @Param("ids") Collection<Long> ids, @Param("now") Instant now);
+
     /** Per member, how many of their notifications made before {@code before} are unread (removing old ones). */
     @Query("select n.userId, count(n) from Notification n where n.createdAt < :before and n.readAt is null group by n.userId")
     List<Object[]> countUnreadBefore(@Param("before") Instant before);

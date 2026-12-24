@@ -180,47 +180,43 @@ function showPressed(button, pressed) {
     });
 })();
 
-/** Runs at once, or once a page drawn ahead of the click is really shown. */
-function whenShown(run) {
-    if (document.prerendering) {
-        document.addEventListener("prerenderingchange", run, {once: true});
-    } else {
-        run();
-    }
-}
-
 // A post page the browser fetched before the click (PrefetchRules) was drawn without counting its view: it says so
 // with data-seen, the address told once the page is really shown (scripts run only then; a prerendered page waits).
 (() => {
     const address = document.querySelector("script[data-seen]")?.dataset.seen;
     if (address && navigator.sendBeacon) {
-        whenShown(() => navigator.sendBeacon(address));
+        window.javaboardWhenShown(() => navigator.sendBeacon(address));
     }
 })();
 
-// "목록" on a post opens the list as the reader left it: its page, category and search. A post has one address wherever
-// it is opened from (so the browser knows a read one, and one copy is kept), so this tab remembers the list while the
-// reader goes on to the previous or next post, writes a comment or signs in. From anywhere else it is the first page.
-whenShown(() => {
+// "목록" on a post opens the list as the reader left it: the board's list at its page, category and search, or 최근 게시글
+// (/recent) at its page. A post has one address wherever it is opened from (so the browser knows a read one, and one copy
+// is kept), so this tab remembers the list while the reader goes on to the previous or next post, writes a comment or
+// signs in. From anywhere else it is the first page. A board with its list under the post ("under") has the page and
+// search in the post's address: there only 최근 게시글 is remembered, until the reader opens another post of that list.
+window.javaboardWhenShown(() => {
     const buttons = document.querySelectorAll("a[data-list-button]");
     if (buttons.length === 0) {
         return;
     }
     const KEY = "javaboard-list";
+    const under = buttons[0].dataset.listButton === "under";
     const list = buttons[0].pathname;
+    const [login, recent] = ["/login", "/recent"].map(page => list.replace(/\/boards\/.*/, page));
+    const lists = under ? [recent] : [list, recent];
     const came = new URL(document.referrer || "about:blank");
     const path = came.origin === location.origin ? came.pathname : "";
-    const goingOn = path === list.replace(/\/boards\/.*/, "/login")
-        || path.startsWith(list) && /^\/\d/.test(path.slice(list.length));
+    const post = path.match(/.*\/boards\/[^/]+\/\d+/)?.[0] ?? "";
+    const goingOn = path === login || (under ? post === location.pathname : post.startsWith(`${list}/`));
     try {
-        if (path === list) {
+        if (lists.includes(path)) {
             came.searchParams.delete("deleted");
-            sessionStorage.setItem(KEY, list + came.search);
+            sessionStorage.setItem(KEY, path + came.search);
         } else if (!goingOn) {
             sessionStorage.removeItem(KEY);
         }
         const kept = sessionStorage.getItem(KEY);
-        if (kept?.split("?")[0] === list) {
+        if (lists.includes(kept?.split("?")[0])) {
             buttons.forEach(button => {
                 button.href = kept;
             });

@@ -8,9 +8,10 @@
        or is left out (board setting); its replies stay. After a refused form the typed text comes back in it with the
        reason under the box; a reason without a form on the page (choosing an answer, a reply that may no longer be
        written) stands above the comments. data-deleted: the comment just deleted here, whose place site-ui/comments.js
-       keeps in sight. */-->
+       keeps in sight. The browser knows which are new to its reader (data-post, data-count, data-last:
+       site-ui/read-posts.js): not their own and not a deleted one (data-known). */-->
 <section th:fragment="section(pageUrl)" id="comments" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="comments-title"
-         th:attr="data-deleted=${commentDeleted}"
+         th:attr="data-deleted=${commentDeleted}" th:data-post="${article.id}" th:data-count="${comments.count}" th:data-last="${comments.last}"
          th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},
                   errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>
@@ -20,6 +21,7 @@
        th:text="${commentError}">오류</p>
     <ol th:unless="${#lists.isEmpty(comments.items)}" class="comment-list divide-y divide-slate-100">
         <li th:each="comment : ${comments.items}" th:id="${'comment-' + comment.id}" class="comment px-4 py-3 sm:px-5"
+            th:data-known="${comment.mine or comment.deleted} ? 'true'"
             th:classappend="${comment.reply} ? 'comment-reply bg-slate-50 pl-8 sm:pl-12'">
             <p th:if="${comment.deleted}" class="comment-deleted py-1 text-sm text-slate-400">삭제된 댓글입니다.</p>
             <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.mine and !comment.hidden and (visitor or (siteMember != null and !siteMember.admin))},
@@ -32,7 +34,7 @@
                         <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author font-semibold text-slate-800"><th:block
                             th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone})}"></th:block><th:block
                             th:if="${comment.byWriter and !blockedComment}"><span th:replace="~{fragments/board :: writerMark}"></span></th:block></strong>
-                        <span class="text-xs tabular-nums text-slate-400" th:text="${comment.writtenAt}">10:00</span>
+                        <span class="comment-time text-xs tabular-nums text-slate-400" th:text="${comment.writtenAt}">10:00</span>
                         <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
                         <span th:if="${comment.edited}" class="text-xs text-slate-400">수정됨</span>
                         <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
