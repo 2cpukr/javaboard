@@ -90,8 +90,13 @@ public class MarketingConsentNotice implements SiteSettingDefinitions {
     /** The reminder for a member who agreed on {@code agreedOn} and receives marketing by {@code channels}. */
     @Transactional(readOnly = true)
     public Text fill(String agreedOn, String channels) {
+        return fill(new Text(subject(), body()), agreedOn, channels);
+    }
+
+    /** The same with these words instead of the saved ones. */
+    Text fill(Text words, String agreedOn, String channels) {
         var values = Map.of(SITE_NAME, site.title(), AGREED_ON, agreedOn, CHANNELS, channels, WHERE_TO_STOP, STOP_PLACE);
-        return new Text(Placeholders.fill(subject(), values), Placeholders.fill(body(), values));
+        return new Text(Placeholders.fill(words.subject(), values), Placeholders.fill(words.body(), values));
     }
 
     private Optional<String> saved(String key) {
