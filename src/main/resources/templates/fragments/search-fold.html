@@ -2,11 +2,11 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A list search folded behind a magnifier in the list's head row (쪽지함): open is the magnifier, words the form that
-       takes the row's place, no taller than it (site-ui/messages.js opens and closes it). In a file of its own: "fragments/search :: form" would take every <form> there. */-->
+       opens in its place: half of the row (.search-bar), the whole row on a phone, no taller than it (site-ui/messages.js, site.css). In a file of its own: "fragments/search :: form" would take every <form> there. */-->
 <button th:fragment="open" type="button" class="search-open -my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
         aria-label="검색" title="검색" aria-expanded="false" aria-controls="search-fold"><svg th:replace="~{fragments/search-fold :: glass}"></svg></button>
 <form th:fragment="words(action, search, classes)" id="search-fold" hidden th:action="${action}" method="get" role="search"
-      th:class="|flex items-center gap-1 ${classes}|">
+      th:class="|flex min-w-0 items-center gap-1 ${classes}|">
     <div class="flex h-[34px] min-w-0 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
         <label for="search-field" class="sr-only">검색 대상</label>
         <select id="search-field" name="field" class="h-full shrink-0 rounded-l-full border-0 bg-transparent pl-3 pr-1 text-sm text-slate-700 focus:outline-none">

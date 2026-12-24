@@ -281,3 +281,12 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .message-write .message-text { grid-template-rows: minmax(10rem, 1fr); }
     .message-send { flex-wrap: nowrap; padding-left: 5.75rem; }
 }
+
+/* An opened search of a list's head row (fragments/search-fold.html) takes half of the row where the magnifier was; on a phone,
+   where half is too narrow to type in, it takes the whole row.
+   Beside a search result, the box gives way before the words searched for do. */
+.search-bar > #search-fold { width: 50%; min-width: 16rem; flex-shrink: 100; margin-right: auto; }
+@media (max-width: 639px) {
+    .search-bar > #search-fold { width: 100%; min-width: 0; }
+    .search-bar:has(> #search-fold:not([hidden])) > :not(#search-fold) { display: none; }
+}

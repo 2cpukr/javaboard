@@ -12,16 +12,15 @@ if (selectAll) {
     });
 }
 
-// The search is folded behind the magnifier of the head row and takes the row's place while open
-// (fragments/search-fold.html). Escape or its ✕ gives the row back.
+// The search is folded behind the magnifier of the head row and opens in its place: half of the row, or the whole row on a phone (site.css)
+// (fragments/search-fold.html). Escape or its ✕ closes it.
 const searchOpen = document.querySelector(".search-open");
 if (searchOpen) {
-    const bar = document.querySelector(".search-bar");
     const fold = document.querySelector("#search-fold");
     const words = fold.querySelector("input[type=search]");
     const showSearch = open => {
         fold.hidden = !open;
-        bar.hidden = open;
+        searchOpen.hidden = open;
         searchOpen.setAttribute("aria-expanded", String(open));
         if (open) {
             words.focus();
