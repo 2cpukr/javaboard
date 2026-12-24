@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* SNS sign-in buttons under a divider, one per enabled provider (SocialProviders); nothing at all when none is
-       enabled. verb completes the texts ("로그인", "가입"). Used on the login and sign-up pages;
-       a page wide enough on a PC sets wideSocial=true to put them side by side there.
+<!--/* SNS sign-in buttons, one per enabled provider (SocialProviders); nothing at all when none is enabled. verb completes
+       the texts ("로그인", "가입"). buttons (the login page) puts them under a divider; list is the buttons alone (the
+       sign-up page, above its form), side by side on a PC.
        Each button starts the provider's sign-in; a new SNS account signs up, a linked one signs in. Brand colors are
        .social-<id> in src/main/tailwind/site.css. */-->
 <th:block th:fragment="buttons(verb)" th:with="providers=${@socialProviders.enabled()}">
@@ -13,17 +13,22 @@
             <h2 id="social-login-title" class="shrink-0 font-medium" th:text="|또는 SNS 계정으로 ${verb}|">또는 SNS 계정으로 로그인</h2>
             <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
         </div>
-        <ul class="mt-4 grid grid-cols-1 gap-2" th:classappend="${wideSocial} ? 'lg:grid-cols-4'">
-            <li th:each="provider : ${providers}">
-                <a th:href="@{/oauth2/authorization/{id}(id=${provider.id()})}" class="social-button"
-                   th:classappend="|social-${provider.id()}|"
-                   th:attr="aria-label=|${provider.label()}로 ${verb}|">
-                    <span class="social-mark" aria-hidden="true" th:text="${provider.mark()}">N</span>
-                    <span th:text="|${provider.label()}로 ${verb}|">네이버로 로그인</span>
-                </a>
-            </li>
+        <ul class="mt-4 grid grid-cols-1 gap-2">
+            <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: button(${provider}, ${verb})}"></a></li>
         </ul>
     </section>
 </th:block>
+
+<ul th:fragment="list(providers, verb)" th:attr="aria-label=|SNS 계정으로 ${verb}|"
+    class="social-login grid grid-cols-1 gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+    <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: button(${provider}, ${verb})}"></a></li>
+</ul>
+
+<a th:fragment="button(provider, verb)" th:href="@{/oauth2/authorization/{id}(id=${provider.id()})}" class="social-button"
+   th:classappend="|social-${provider.id()}|"
+   th:attr="aria-label=|${provider.label()}로 ${verb}|">
+    <span class="social-mark" aria-hidden="true" th:text="${provider.mark()}">N</span>
+    <span th:text="|${provider.label()}로 ${verb}|">네이버로 로그인</span>
+</a>
 </body>
 </html>

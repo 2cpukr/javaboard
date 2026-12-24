@@ -10,10 +10,18 @@
 <body>
 <main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12 lg:max-w-4xl lg:py-4">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 lg:py-5">
-        <div class="flex items-baseline gap-3">
-            <h1 class="box-title">회원가입</h1>
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
-        </div>
+        <!--/* SNS sign-up comes first, as the quickest way in; the form follows under its own heading. */-->
+        <th:block th:with="providers=${@socialProviders.enabled()}">
+            <div th:unless="${providers.isEmpty()}" class="mb-6 border-b border-slate-200 pb-6 lg:mb-4 lg:pb-4">
+                <h1 class="box-title mb-4 lg:mb-3">회원가입</h1>
+                <ul th:replace="~{fragments/social :: list(${providers}, '가입')}"></ul>
+            </div>
+            <div class="flex items-baseline gap-3">
+                <h1 th:if="${providers.isEmpty()}" class="box-title">회원가입</h1>
+                <h2 th:unless="${providers.isEmpty()}" class="box-title">아이디로 가입</h2>
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+            </div>
+        </th:block>
 
         <form th:action="@{/register}" th:object="${form}" method="post" novalidate class="form-rows mt-6 space-y-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
@@ -27,10 +35,6 @@
             <fieldset th:replace="~{fragments/form :: policyConsent}"></fieldset>
             <button th:replace="~{fragments/form :: submit('가입하기')}"></button>
         </form>
-
-        <th:block th:with="wideSocial=true">
-            <div th:replace="~{fragments/social :: buttons('가입')}"></div>
-        </th:block>
 
         <p class="mt-6 text-center text-sm text-slate-600">
             이미 계정이 있나요? <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>
