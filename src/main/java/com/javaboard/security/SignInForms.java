@@ -10,20 +10,18 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.FormLoginConfigurer;
 import org.springframework.security.config.annotation.web.configurers.LogoutConfigurer;
 import org.springframework.security.web.AuthenticationEntryPoint;
-import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
+import org.springframework.security.web.DefaultRedirectStrategy;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.stereotype.Component;
 
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.AuthenticationException;
 
-import java.io.IOException;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 /**
  * The sign-in form, logout and login redirect of each {@link AccountKind}'s security chain (admin pages and the
@@ -40,11 +38,15 @@ public class SignInForms {
     private final SessionAccountGuard sessionAccountGuard;
     private final OtpSignIn otpSignIn;
     private final KeepSignedIn keepSignedIn;
+    private final LoginAttemptLimiter limiter;
+    private final MemberSignOut memberSignOut;
 
     public SignInForms(SecurityFailureAuditor auditor, LastLoginService lastLoginService, AuditRecorder auditRecorder,
                        SessionAccountGuard sessionAccountGuard, OtpSignIn otpSignIn,
-                       KeepSignedIn keepSignedIn) {
+                       KeepSignedIn keepSignedIn, LoginAttemptLimiter limiter, MemberSignOut memberSignOut) {
         this.keepSignedIn = keepSignedIn;
+        this.limiter = limiter;
+        this.memberSignOut = memberSignOut;
         this.auditor = auditor;
         this.lastLoginService = lastLoginService;
         this.auditRecorder = auditRecorder;
@@ -53,11 +55,7 @@ public class SignInForms {
     }
 
     public Customizer<FormLoginConfigurer<HttpSecurity>> form(AccountKind kind) {
-        // Refused attempts (too many failures) get their own message on the login page, with the time left.
-        var failureRedirect = new LockAwareFailureHandler(kind);
-        failureRedirect.setDefaultFailureUrl(kind.failureUrl());
-        failureRedirect.setExceptionMappings(Map.of(LockedException.class.getName(), kind.lockedUrl()));
-        var failure = auditor.formLogin(kind.loginPage(), failureRedirect);
+        var failure = auditor.formLogin(kind.loginPage(), backToLoginPage(kind));
         // A sign-in whose session cannot remember the password fingerprint fails like a bad password.
         // Accounts that must use OTP stop at the OTP page; the rest of the sign-in runs after the code.
         var signedIn = sessionAccountGuard.rememberOnLogin(otpSignIn.gate(kind, new LastLoginSuccessHandler(lastLoginService,
@@ -72,29 +70,50 @@ public class SignInForms {
                 .permitAll();
     }
 
-    /** Adds the lock's remaining minutes to the locked page address; other failures map as configured. */
-    private static final class LockAwareFailureHandler extends ExceptionMappingAuthenticationFailureHandler {
+    /** Back to the kind's login page, whose address says what to tell: refused attempts (too many failures) with the time left. */
+    private AuthenticationFailureHandler backToLoginPage(AccountKind kind) {
+        var redirects = new DefaultRedirectStrategy();
+        return (request, response, exception) -> {
+            var page = switch (exception) {
+                case SignInLockedException locked -> kind.lockedUrl(locked.minutesLeft());
+                case LockedException _ -> kind.lockedUrl();
+                default -> kind == AccountKind.MEMBER ? memberFailurePage(request) : kind.failureUrl();
+            };
+            redirects.sendRedirect(request, response, kind == AccountKind.MEMBER ? withReturn(request, page) : page);
+        };
+    }
 
-        private final AccountKind kind;
-
-        LockAwareFailureHandler(AccountKind kind) {
-            this.kind = kind;
+    /**
+     * On the member login page nobody runs into the lock unwarned: the last failures before it say how many are left
+     * ({@link LockPeriod#warning}), and the one that locks says so at once.
+     */
+    private String memberFailurePage(HttpServletRequest request) {
+        var username = request.getParameter(UsernamePasswordAuthenticationFilter.SPRING_SECURITY_FORM_USERNAME_KEY);
+        var address = request.getRemoteAddr();
+        var locked = limiter.lockRemaining(username, address);
+        if (locked.isPresent()) {
+            return AccountKind.MEMBER.lockedUrl(LockPeriod.minutes(locked.get()));
         }
+        var warning = limiter.warning(username, address);
+        return warning.triesLeft() > LockPeriod.WARN_AT ? AccountKind.MEMBER.failureUrl()
+                : AccountKind.MEMBER.failureUrl(warning.triesLeft(), LockPeriod.minutes(warning.nextLock()));
+    }
 
-        @Override
-        public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
-                                            AuthenticationException exception) throws IOException, ServletException {
-            if (exception instanceof SignInLockedException locked) {
-                saveException(request, exception);
-                getRedirectStrategy().sendRedirect(request, response, kind.lockedUrl(locked.minutesLeft()));
-                return;
-            }
-            super.onAuthenticationFailure(request, response, exception);
-        }
+    /** The page to come back to stays in the address, so going back in the browser once signed in leads there, not home. */
+    private static String withReturn(HttpServletRequest request, String page) {
+        return LandingPageSuccessHandler.pendingReturn(request)
+                .map(next -> page + "&next=" + URLEncoder.encode(next, StandardCharsets.UTF_8)).orElse(page);
     }
 
     public Customizer<LogoutConfigurer<HttpSecurity>> logout(AccountKind kind) {
-        return logout -> logout.logoutUrl(kind.logoutUrl()).logoutSuccessUrl(kind.logoutSuccessUrl());
+        return logout -> {
+            logout.logoutUrl(kind.logoutUrl());
+            if (kind == AccountKind.MEMBER) {
+                logout.logoutSuccessHandler(memberSignOut);
+            } else {
+                logout.logoutSuccessUrl(kind.loginPage() + "?logout");
+            }
+        };
     }
 
     /** Sends a browser that is not signed in to the kind's login page (audited as a refused request). */
@@ -117,7 +136,7 @@ public class SignInForms {
         @Override
         protected String determineUrlToUseForThisRequest(HttpServletRequest request, HttpServletResponse response,
                                                          AuthenticationException exception) {
-            var next = "GET".equals(request.getMethod()) ? asked(request) : cameFrom(request);
+            var next = "GET".equals(request.getMethod()) ? asked(request) : PageBefore.of(request).orElse(null);
             return next == null ? getLoginFormUrl()
                     : getLoginFormUrl() + "?next=" + URLEncoder.encode(next, StandardCharsets.UTF_8);
         }
@@ -125,25 +144,6 @@ public class SignInForms {
         private static String asked(HttpServletRequest request) {
             var path = request.getRequestURI().substring(request.getContextPath().length());
             return request.getQueryString() == null ? path : path + "?" + request.getQueryString();
-        }
-
-        /** The path of the Referer when it is a page of this site (same host), otherwise nothing. */
-        private static String cameFrom(HttpServletRequest request) {
-            var referer = request.getHeader("Referer");
-            if (referer == null || referer.length() > 2000) {
-                return null;
-            }
-            try {
-                var uri = URI.create(referer);
-                if (uri.getHost() == null || !uri.getHost().equalsIgnoreCase(request.getServerName())
-                        || uri.getRawPath() == null || !uri.getRawPath().startsWith(request.getContextPath() + "/")) {
-                    return null;
-                }
-                var path = uri.getRawPath().substring(request.getContextPath().length());
-                return uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery();
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
         }
     }
 }

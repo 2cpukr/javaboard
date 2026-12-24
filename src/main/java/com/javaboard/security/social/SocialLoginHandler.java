@@ -143,10 +143,11 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
             return appHandoff.route(request, UNAVAILABLE);
         }
         var forApp = appHandoff.active(request);
+        // First: it gives the session its usual length back, which signing in may make longer ("로그인 유지").
+        SocialSession.clearPending(request);
         if (!forApp) {
             sessionSignIn.signIn(request, response, principal);
         }
-        SocialSession.clearPending(request);
         try {
             memberSocialService.recordSignIn(profile);
         } catch (RuntimeException e) {

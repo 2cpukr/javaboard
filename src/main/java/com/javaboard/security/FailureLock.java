@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -60,9 +61,26 @@ final class FailureLock {
         locks.put(key, until);
     }
 
+    /** How many more failures lock the key when the {@code max}-th does (0 while it is locked). */
+    int triesLeft(String key, int max) {
+        return lockedUntil(key).isPresent() ? 0 : Math.max(1, max - failures.count(key));
+    }
+
+    /** How long the key's next lock lasts. */
+    Duration nextLock(String key, LoginLimits limits) {
+        return limits.lockFor(strikes.count(key) + 1);
+    }
+
     /** Forgets the key's failures after a successful sign-in (a lock and its strikes stay). */
     void reset(String key) {
         failures.reset(key);
+    }
+
+    /** Forgets everything about every key that {@code matches}, locks included. */
+    void resetAll(Predicate<String> matches) {
+        failures.resetAll(matches);
+        strikes.resetAll(matches);
+        locks.keySet().removeIf(matches);
     }
 
     void clear() {

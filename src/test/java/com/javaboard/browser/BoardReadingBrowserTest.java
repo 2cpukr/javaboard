@@ -13,6 +13,7 @@ import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,7 +35,7 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * Reading a board in headless Chromium: "목록" opens the list as the reader left it, a title too long for the line of a
  * phone or tablet goes on to the next with its comment count and "N" beside the last word, the comment box grows with
- * what is written, and 스크랩 leaves the page where it is. Usernames start with "browser-read-".
+ * what is written, and 스크랩 and 로그아웃 leave the page where it is. Usernames start with "browser-read-".
  */
 @BrowserTest
 class BoardReadingBrowserTest extends BrowserTestSupport {
@@ -50,6 +52,8 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
 
     /** The posts of {@link #LIST}, oldest first: the first two are on its second page. */
     private final List<Long> posts = new ArrayList<>();
+    /** A post only members may read. */
+    private long membersPost;
 
     @BeforeAll
     void seed() {
@@ -66,6 +70,12 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
             for (int i = 1; i <= 7; i++) {
                 posts.add(post(pages, writer, i + "번째 글"));
             }
+            var members = board(group, "brr_members", 5);
+            for (var permission : List.of(AclPermission.LIST, AclPermission.READ)) {
+                entityManager.persist(AclPolicy.allow("BOARD", String.valueOf(members.getId()), permission,
+                        AclSubjectType.LEVEL, "2"));
+            }
+            membersPost = post(members, writer, "회원만 보는 글");
             // The last word one letter longer each time: in some titles it just fits the line, in some no longer.
             var titles = board(group, "brr_titles", 15);
             for (int letters = 1; letters <= 14; letters++) {
@@ -127,6 +137,64 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
 
         page.navigate(LIST + "/" + posts.getFirst());
         expectListButtons(LIST);
+    }
+
+    @Test
+    void signingOutLeavesTheReaderOnThePostUnlessOnlyMembersMayReadIt() {
+        openDesktop();
+        var post = LIST + "/" + posts.getLast();
+        signInFrom(post);
+        signOut(page);
+        page.waitForURL("**" + post);
+        assertThat(page.locator(".site-toast")).hasText("로그아웃되었습니다.");
+        assertThat(page.locator("#login-card")).isVisible();
+        screenshot("reading-signed-out");
+        page.reload();
+        assertThat(page.locator("#login-card")).isVisible();
+        assertThat(page.locator(".site-toast")).hasCount(0);
+
+        // Signed in in another tab meanwhile: 로그인 here opens the post again without asking.
+        var other = context.newPage();
+        other.navigate("/login");
+        signIn(other);
+        page.locator("#login-card a[href^='/login']").click();
+        assertThat(page.locator("#profile-card")).isVisible();
+        assertThat(page).hasURL(Pattern.compile(post + "$"));
+
+        // Signed in anew in the other tab: the button here is refused, so nothing says the member is signed out.
+        signOut(other);
+        assertThat(other.locator(".site-toast")).hasText("로그아웃되었습니다.");
+        other.navigate("/login");
+        signIn(other);
+        expectStatus(403);
+        signOut(page);
+        page.waitForURL("**/logout");
+        page.navigate(post);
+        assertThat(page.locator("#profile-card")).isVisible();
+        assertThat(page.locator(".site-toast")).hasCount(0);
+
+        page.navigate("/boards/brr_members/" + membersPost);
+        signOut(page);
+        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+        assertThat(page.locator(".site-toast")).hasText("로그아웃되었습니다.");
+    }
+
+    private void signInFrom(String address) {
+        page.navigate(address);
+        page.locator("#login-card a[href^='/login']").click();
+        signIn(page);
+        page.waitForURL("**" + address);
+    }
+
+    private static void signIn(Page tab) {
+        tab.locator("#username").fill(READER);
+        tab.locator("#password").fill(PASSWORD);
+        tab.locator("#content button[type=submit]").click();
+        assertThat(tab.locator("#profile-card")).isVisible();
+    }
+
+    private static void signOut(Page tab) {
+        tab.locator("#profile-card form[action='/logout'] button").click();
     }
 
     /** Both buttons, under the post and beside the posts before and after it, lead there. */

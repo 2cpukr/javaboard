@@ -4,8 +4,8 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.EmailVerification;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
+import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.service.audit.AuditRecorder;
-import com.javaboard.service.member.AccountLockService;
 import com.javaboard.service.member.AccountService;
 import com.javaboard.service.member.EmailTokens;
 import org.springframework.http.HttpStatus;
@@ -16,9 +16,9 @@ import java.util.Optional;
 
 /**
  * Sets a new password through a mailed reset link ({@link AccountRecoveryService}). The link works while it is unused
- * and unexpired, the account is still a recoverable member and its email is still the one the link went to and still verified. A reset
- * ends the account's other sessions (as any password change does), clears a sign-in lock and is recorded as
- * {@code MEMBER_PASSWORD_RESET}.
+ * and unexpired, the account is still a recoverable member and its email is still the one the link went to and still
+ * verified. A reset ends the account's other sessions (as any password change does), lifts the refusal of sign-ins
+ * after wrong passwords (which is often what brought the member here) and is recorded as {@code MEMBER_PASSWORD_RESET}.
  */
 @Service
 public class PasswordResetService {
@@ -29,18 +29,18 @@ public class PasswordResetService {
     private final UserProfileRepository profileRepository;
     private final AccountRecoveryService recovery;
     private final AccountService accountService;
-    private final AccountLockService lockService;
+    private final LoginAttemptLimiter signInLimits;
     private final AuditRecorder auditRecorder;
 
     public PasswordResetService(EmailTokens tokens,
                                 UserProfileRepository profileRepository, AccountRecoveryService recovery,
-                                AccountService accountService, AccountLockService lockService,
+                                AccountService accountService, LoginAttemptLimiter signInLimits,
                                 AuditRecorder auditRecorder) {
         this.tokens = tokens;
         this.profileRepository = profileRepository;
         this.recovery = recovery;
         this.accountService = accountService;
-        this.lockService = lockService;
+        this.signInLimits = signInLimits;
         this.auditRecorder = auditRecorder;
     }
 
@@ -56,8 +56,8 @@ public class PasswordResetService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, LINK_INVALID));
         var user = row.getUser();
         accountService.changePassword(user, newPassword);
-        lockService.recordSuccess(user.getUsername());
         auditRecorder.recordMemberAction(AuditAction.MEMBER_PASSWORD_RESET, user);
+        signInLimits.forget(user.getUsername());
     }
 
     private Optional<EmailVerification> usable(String token) {

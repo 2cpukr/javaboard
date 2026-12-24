@@ -18,6 +18,7 @@ import com.javaboard.security.SignInForms;
 import com.javaboard.security.SignedInAlreadyHandler;
 import com.javaboard.security.SitePublicPages;
 import com.javaboard.security.DatabaseAdminAuthorizationManager;
+import com.javaboard.security.KeepSignedIn;
 import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.security.MemberAuthorizationManager;
 import com.javaboard.security.MessageAuthorizationManager;
@@ -321,6 +322,7 @@ public class SecurityConfig {
                                             MessageAuthorizationManager messageAuthorization, SocialProviders socialProviders,
                                             SocialCalls socialCalls,
                                             SocialLoginHandler socialLoginHandler, SignInForms signInForms,
+                                            KeepSignedIn keepSignedIn,
                                             TurnstileGate turnstile, UnknownAddresses unknownAddresses,
                                             WebRateLimit webRateLimit, List<SitePublicPages> sitePublicPages)
             throws Exception {
@@ -430,7 +432,7 @@ public class SecurityConfig {
                         .clientRegistrationRepository(socialProviders)
                         .authorizedClientRepository(new NoStoredClients())
                         .authorizationEndpoint(authorization -> authorization
-                                .authorizationRequestResolver(authorizationRequests(socialProviders)))
+                                .authorizationRequestResolver(authorizationRequests(socialProviders, keepSignedIn)))
                         .tokenEndpoint(token -> token.accessTokenResponseClient(socialCalls.tokens()))
                         .userInfoEndpoint(user -> user.userService(socialCalls.users())
                                 .oidcUserService(socialCalls.oidcUsers()))
@@ -465,9 +467,11 @@ public class SecurityConfig {
 
     /**
      * Authorization requests with each provider's extra parameters (Apple's {@code response_mode=form_post}). A provider
-     * that is not configured gets no request: the address is then like any other unknown page instead of a 500.
+     * that is not configured gets no request: the address is then like any other unknown page instead of a 500. "로그인 유지"
+     * ticked on the login page comes with the start of the sign-in ({@link KeepSignedIn#onSocialStart}).
      */
-    private static OAuth2AuthorizationRequestResolver authorizationRequests(SocialProviders providers) {
+    private static OAuth2AuthorizationRequestResolver authorizationRequests(SocialProviders providers,
+                                                                             KeepSignedIn keepSignedIn) {
         var resolver = new DefaultOAuth2AuthorizationRequestResolver(providers,
                 OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI);
         resolver.setAuthorizationRequestCustomizer(request -> request.attributes(attributes -> {
@@ -479,7 +483,11 @@ public class SecurityConfig {
             @Override
             public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
                 try {
-                    return resolver.resolve(request);
+                    var start = resolver.resolve(request);
+                    if (start != null) {
+                        keepSignedIn.onSocialStart(request);
+                    }
+                    return start;
                 } catch (IllegalArgumentException unknownProvider) {
                     return null;
                 }

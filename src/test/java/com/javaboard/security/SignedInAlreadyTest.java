@@ -3,6 +3,7 @@ package com.javaboard.security;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 
 import java.net.http.HttpClient;
 import java.util.Map;
@@ -11,8 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * A sign-in form sent once more after it signed its browser in (the button pressed twice, the page open in two tabs)
- * leads to the home page, not to an error page; what else fails the CSRF check is refused as before. Usernames start
- * with "again-".
+ * leads on to the page the member came from or the home page, not to an error page; what else fails the CSRF check is
+ * refused as before. Usernames start with "again-".
  */
 class SignedInAlreadyTest extends WebIntegrationTest {
 
@@ -37,6 +38,20 @@ class SignedInAlreadyTest extends WebIntegrationTest {
 
         sentAgain(MEMBER_LOGIN, "again-member", "/", "/my/articles");
         sentAgain(ADMIN_LOGIN, "again-admin", "/admin/dashboard", "/admin/dashboard");
+    }
+
+    /** The sign-in page left open in one tab, used after signing in in another: on to the page it was opened from. */
+    @Test
+    void aFormLeftOpenGoesOnToThePageItWasOpenedFrom() throws Exception {
+        members().member("again-tabs", PASSWORD, "다시두탭");
+        var client = browser();
+        var page = MEMBER_LOGIN + "?next=%2Fboards%2Ffree%2F12";
+        var form = form(client, page, "again-tabs");
+        submitLogin(client, "again-tabs", PASSWORD);
+
+        var left = postForm(client, MEMBER_LOGIN, form, page);
+        assertThat(left.headers().firstValue(HttpHeaders.LOCATION).orElseThrow()).endsWith(page);
+        assertThat(location(get(client, page))).isEqualTo("/boards/free/12");
     }
 
     @Test

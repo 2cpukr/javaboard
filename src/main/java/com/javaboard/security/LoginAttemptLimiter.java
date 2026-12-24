@@ -109,6 +109,40 @@ public class LoginAttemptLimiter {
         }
     }
 
+    /**
+     * What the sign-in page tells after a failure. Both counts per address go up for any typed name, so this shows nobody
+     * whether the username exists; the count per account, which only an existing one has, is left out for that reason.
+     */
+    public Warning warning(String username, String ipAddress) {
+        var limits = limits();
+        var pair = pair(username, ipAddress);
+        int here = byIp.triesLeft(ipAddress, limits.perIp());
+        int onAccount = byAccountAndIp.triesLeft(pair, limits.perAccountAndIp());
+        return new Warning(Math.min(here, onAccount), here < onAccount ? byIp.nextLock(ipAddress, limits)
+                : byAccountAndIp.nextLock(pair, limits));
+    }
+
+    /**
+     * How close an address is to being refused.
+     *
+     * @param triesLeft how many more failures refuse it, 0 when it already is
+     * @param nextLock  how long the next refusal would last
+     */
+    public record Warning(int triesLeft, Duration nextLock) {
+    }
+
+    /**
+     * The username's password was set again through a mailed link: wrong guesses at the old one no longer count, from any
+     * address, so the new password signs in at once. Limits of an address as a whole stay.
+     */
+    public void forget(String username) {
+        var name = normalized(username);
+        // Keys are "address|username" (pair); an address holds no "|".
+        byAccountAndIp.resetAll(key -> key.substring(key.indexOf('|') + 1).equals(name));
+        accountStrikes.reset(name);
+        accountLocks.recordSuccess(username);
+    }
+
     /** Forgets the in-memory counts and locks, e.g. between tests. Account locks stay in the database. */
     public void clear() {
         byIp.clear();

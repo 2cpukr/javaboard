@@ -69,6 +69,18 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void theKeepSignedInBoxGoesAlongWithTheSnsButtons() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/login");
+        var naver = page.locator("a.social-naver");
+        assertThat(naver).hasAttribute("href", "/oauth2/authorization/naver");
+        page.locator("#keep-signed-in input").check();
+        assertThat(naver).hasAttribute("href", "/oauth2/authorization/naver?keep=true");
+        page.locator("#keep-signed-in input").uncheck();
+        assertThat(naver).hasAttribute("href", "/oauth2/authorization/naver");
+    }
+
+    @Test
     void theSignUpPagePutsTheProvidersAboveTheFormSideBySideOnADesktop() {
         openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
         page.navigate("/register");

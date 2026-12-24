@@ -6,9 +6,11 @@
 </head>
 <body>
 <!--/* Why a board page cannot be used (BoardErrorAdvice), with a way on: sign in (visitors refused for lack of
-       permission), the home page, or the previous page. */-->
+       permission), the home page, or the previous page. data-signed-out-home: a member who signed out on a page only
+       members may read goes to the home page instead of being told this (site-ui/common.js). */-->
 <main id="content">
-    <section class="rounded-2xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200" role="alert">
+    <section class="rounded-2xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200" role="alert"
+             th:attr="data-signed-out-home=${offerSignIn} ? @{/} : null">
         <p class="board-message text-lg font-semibold text-slate-900" th:text="${message}">권한이 없습니다.</p>
         <p th:if="${offerSignIn}" class="mt-2 text-sm text-slate-500">회원이라면 로그인한 뒤 다시 시도해 주세요.</p>
         <div class="mt-6 flex flex-wrap justify-center gap-2">

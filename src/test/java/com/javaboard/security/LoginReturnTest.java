@@ -1,6 +1,7 @@
 package com.javaboard.security;
 
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AdminRole;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Signing in from a page (the login links add {@code ?next=}, site-ui/common.js) comes back to that page; only a page
- * of this site, never another site or the sign-in pages. Usernames start with "back-" (contexts are shared).
+ * of this site, never another site or the sign-in pages. Signing out stays on the page, when visitors may open it.
+ * Usernames start with "back-" (contexts are shared).
  */
 class LoginReturnTest extends WebIntegrationTest {
 
@@ -70,6 +72,58 @@ class LoginReturnTest extends WebIntegrationTest {
         assertThat(location(post(client, "/boards/free/12/scrap", page))).isEqualTo("/login?next=/boards/free/12?page=2");
         assertThat(location(post(client, "/boards/free/12/scrap", "https://evil.example/boards/free/12"))).isEqualTo("/login");
         assertThat(location(post(client, "/boards/free/12/scrap", null))).isEqualTo("/login");
+    }
+
+    @Test
+    void aWrongPasswordKeepsThePageToComeBackTo() throws Exception {
+        members().member("back-typo", PASSWORD, "돌아온오타");
+        var client = browser();
+        var refused = submitLogin(client, "/login?next=%2Fboards%2Ffree%3Fpage%3D2", "back-typo", "Wrong!pass1");
+        var address = refused.headers().firstValue(HttpHeaders.LOCATION).orElseThrow();
+        assertThat(address).as("so the browser's Back leads there too").endsWith("/login?error=true&next=%2Fboards%2Ffree%3Fpage%3D2");
+        assertThat(location(submitLogin(client, address.substring(address.indexOf("/login")), "back-typo", PASSWORD)))
+                .isEqualTo("/boards/free?page=2");
+    }
+
+    /** Signed in in another tab, or gone back in the browser. */
+    @Test
+    void aMemberSignedInAlreadyIsNotAskedAgain() throws Exception {
+        members().member("back-already", PASSWORD, "이미들어온");
+        members().admin("back-admin", PASSWORD, AdminRole.SUPER_ADMIN);
+        var member = browser();
+        loginMember(member, "back-already", PASSWORD);
+        assertThat(location(get(member, "/login?next=%2Fboards%2Ffree%2F12%3Fpage%3D2"))).isEqualTo("/boards/free/12?page=2");
+        assertThat(location(get(member, "/login?error=true&next=%2Fmy"))).isEqualTo("/my");
+        for (var elsewhere : new String[]{"", "?next=", "?next=%2F%2Fevil.example", "?next=https%3A%2F%2Fevil.example",
+                "?next=%2Flogin", "?next=%2Flogout"}) {
+            assertThat(location(get(member, "/login" + elsewhere))).as(elsewhere).isEqualTo("/");
+        }
+        // An administrator has no member sign-in in this browser yet: the form.
+        var admin = browser();
+        login(admin, "back-admin", PASSWORD);
+        assertThat(get(admin, "/login").body()).contains("id=\"username\"");
+    }
+
+    @Test
+    void signingOutStaysOnThePageVisitorsMayOpen() throws Exception {
+        members().member("back-leaver", PASSWORD, "나가는회원");
+        var site = "http://localhost:" + port;
+        assertThat(signOutFrom(site + "/boards/free/12?page=2")).isEqualTo("/boards/free/12?page=2");
+        assertThat(signOutFrom(site + "/")).isEqualTo("/");
+        for (var closed : new String[]{site + "/my", site + "/my/articles?page=2", site + "/messages", site + "/notifications",
+                site + "/boards/free/write", site + "/admin/dashboard", "https://evil.example/boards/free/12", null}) {
+            assertThat(signOutFrom(closed)).as(closed).isEqualTo("/");
+        }
+    }
+
+    /** Where 로그아웃 on this page leads. */
+    private String signOutFrom(String page) throws Exception {
+        var client = browser();
+        loginMember(client, "back-leaver", PASSWORD);
+        get(client, "/");
+        var left = location(post(client, "/logout", page));
+        assertThat(get(client, "/").body()).as("signed out").contains("id=\"login-card\"");
+        return left;
     }
 
     private HttpResponse<String> post(HttpClient client, String path, String referer) throws Exception {

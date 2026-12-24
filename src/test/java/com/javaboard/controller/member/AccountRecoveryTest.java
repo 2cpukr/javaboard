@@ -45,7 +45,7 @@ class AccountRecoveryTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
-            for (var name : List.of("rcv-member", "rcv-reset", "rcv-blocked", "rcv-unverified", "rcv-daily")) {
+            for (var name : List.of("rcv-member", "rcv-reset", "rcv-blocked", "rcv-unverified", "rcv-daily", "rcv-locked")) {
                 var profile = new UserProfile(userRepository.save(new User(name, passwordEncoder.encode(PASSWORD))), name + "닉");
                 profile.setEmail(name + "@example.test");
                 profile.setEmailVerified(!name.equals("rcv-unverified"));
@@ -164,6 +164,24 @@ class AccountRecoveryTest extends BoardWebTest {
         assertThat(loginRedirect(browser(), "rcv-reset", PASSWORD)).contains("error");
         assertThat(loginRedirect(browser(), "rcv-reset", NEW_PASSWORD)).isEqualTo("/");
         assertThat(page(visitor, path)).as("used once").contains("reset-invalid").doesNotContain("name=\"passwordConfirm\"");
+    }
+
+    /** Too many wrong passwords is why most members come here: the new one must work at once, not after the lock. */
+    @Test
+    void aNewPasswordSignsInAtOnceAfterTooManyWrongOnes() throws Exception {
+        siteSettings().set("login.max_failures_per_account_ip", 3);
+        for (int i = 0; i < 3; i++) {
+            loginRedirect(browser(), "rcv-locked", "Wrong!pass" + i);
+        }
+        jdbcTemplate.update("UPDATE users SET locked_until = ? WHERE username = 'rcv-locked'",
+                java.sql.Timestamp.from(java.time.Instant.now().plusSeconds(900)));
+        assertThat(loginRedirect(browser(), "rcv-locked", PASSWORD)).startsWith("/login?error=locked");
+
+        assertThat(findPassword("rcv-locked", "rcv-locked@example.test")).isEqualTo("/find-password?sent");
+        var path = resetPath(RecordingMail.SENT.getFirst());
+        assertThat(location(submitForm(browser(), path, "/reset-password", Map.of("token", token(path),
+                "password", NEW_PASSWORD, "passwordConfirm", NEW_PASSWORD)))).isEqualTo("/login?reset");
+        assertThat(loginRedirect(browser(), "rcv-locked", NEW_PASSWORD)).isEqualTo("/");
     }
 
     @Test

@@ -15,8 +15,8 @@ import java.util.Optional;
 /**
  * Signs a browser in as an account without a password check, for sign-ins proven another way (an SNS provider), and
  * refreshes the signed-in account after it changed (a new username). The session ends up exactly like after a form
- * login: a {@link DatabaseUserPrincipal}, a new session id and the password fingerprint {@link SessionAccountGuard}
- * checks.
+ * login: a {@link DatabaseUserPrincipal}, a new session id, the password fingerprint {@link SessionAccountGuard}
+ * checks, and kept for long when the member ticked "로그인 유지" ({@link KeepSignedIn}).
  */
 @Component
 public class SessionSignIn {
@@ -24,14 +24,16 @@ public class SessionSignIn {
     private final UserRepository userRepository;
     private final DatabaseUserDetailsService userDetailsService;
     private final SessionAccountGuard sessionAccountGuard;
+    private final KeepSignedIn keepSignedIn;
     private final SecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
     private final SecurityContextHolderStrategy holder = SecurityContextHolder.getContextHolderStrategy();
 
     public SessionSignIn(UserRepository userRepository, DatabaseUserDetailsService userDetailsService,
-                         SessionAccountGuard sessionAccountGuard) {
+                         SessionAccountGuard sessionAccountGuard, KeepSignedIn keepSignedIn) {
         this.userRepository = userRepository;
         this.userDetailsService = userDetailsService;
         this.sessionAccountGuard = sessionAccountGuard;
+        this.keepSignedIn = keepSignedIn;
     }
 
     /** The account as it would sign in now, or empty when it no longer exists. Check {@code isEnabled()} (ACTIVE). */
@@ -46,6 +48,7 @@ public class SessionSignIn {
         request.changeSessionId();
         save(request, response, principal);
         sessionAccountGuard.remember(request, principal.getUserId());
+        keepSignedIn.onSocialSignIn(request);
     }
 
     /** {@link #principal} as it signs in on the member side ({@link DatabaseUserPrincipal#forMemberSide}). */

@@ -7,6 +7,7 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,9 @@ import java.util.List;
  * "로그인 유지" on the member login page: a member who ticks it stays signed in on that browser for
  * {@value #DAYS_KEY} days after their last visit (30), instead of the usual session that ends 30 minutes after the
  * last request or when the browser closes. Site setting {@value #ENABLED_KEY} (on by default) shows or hides the box;
- * while it is off the parameter is ignored. Members only: the administrators' login never offers it.
+ * while it is off the parameter is ignored. Members only: the administrators' login never offers it. The box counts for
+ * the SNS buttons too: their links carry it (site-ui/sign-in.js) and it waits in the session while the browser is at the
+ * provider ({@link #onSocialStart}, {@link #onSocialSignIn}).
  * <p>
  * It is the same session, only kept longer (its row's idle time, and a session cookie that outlives the browser,
  * which Spring Session writes for a request carrying its remember-me attribute): no second token is stored, and
@@ -30,8 +33,10 @@ public class KeepSignedIn implements SiteSettingDefinitions {
 
     public static final String ENABLED_KEY = "login.keep_enabled";
     public static final String DAYS_KEY = "login.keep_days";
-    /** The login form's check box. */
+    /** The login form's check box, and the same choice on an SNS button's link. */
     public static final String PARAMETER = "keep";
+    /** Session attribute (its name must not change, sessions are in the database): the box was ticked for the SNS sign-in under way. */
+    private static final String SOCIAL_ATTRIBUTE = "javaboard.login.KEEP";
     static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 30, 1, 365);
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
             "회원 로그인 화면에 \"로그인 유지\" 선택 표시 — 선택하고 로그인하면 그 브라우저에서 정한 기간(login.keep_days) 동안 로그인이 유지됩니다(끄면 "
@@ -71,9 +76,33 @@ public class KeepSignedIn implements SiteSettingDefinitions {
         };
     }
 
+    /** An SNS sign-in starts: remembers whether the box was ticked, until {@link #onSocialSignIn}. */
+    public void onSocialStart(HttpServletRequest request) {
+        if (request.getParameter(PARAMETER) != null) {
+            request.getSession().setAttribute(SOCIAL_ATTRIBUTE, true);
+        } else if (request.getSession(false) != null) {
+            request.getSession(false).removeAttribute(SOCIAL_ATTRIBUTE);
+        }
+    }
+
+    /** The browser was signed in through an SNS account: keeps the new session when the box was ticked at the start. */
+    void onSocialSignIn(HttpServletRequest request) {
+        var session = request.getSession(false);
+        if (session != null && session.getAttribute(SOCIAL_ATTRIBUTE) != null) {
+            session.removeAttribute(SOCIAL_ATTRIBUTE);
+            keep(request, session);
+        }
+    }
+
     void keep(HttpServletRequest request) {
         var session = request.getSession(false);
-        if (session != null && request.getParameter(PARAMETER) != null && enabled()) {
+        if (session != null && request.getParameter(PARAMETER) != null) {
+            keep(request, session);
+        }
+    }
+
+    private void keep(HttpServletRequest request, HttpSession session) {
+        if (enabled()) {
             session.setMaxInactiveInterval((int) Duration.ofDays(days.get()).toSeconds());
             signInDay.signedIn(session);
             request.setAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR, true);

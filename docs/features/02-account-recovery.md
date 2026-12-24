@@ -5,4 +5,4 @@
 - 찾기 메일은 **인증한 이메일**(`user_profiles.email_verified`)로만 보내고, 재설정 링크도 쓸 때 그 주소가 아직 프로필 주소이고 인증 상태인지 다시 봅니다(`AccountRecoveryService.recoversWith`). 잘못 쓴 주소·남의 주소로 계정을 가져가지 못하게 하려는 것입니다. 미인증이면 화면은 똑같이 "보냈다"이고 메일만 안 갑니다.
 - `/find-id`(이메일)는 아이디를, `/find-password`(같은 계정의 아이디+이메일)는 재설정 링크를 그 이메일로 보냅니다. 활동 중인 회원에게만(관리자·차단·탈퇴 제외), 화면은 무엇을 넣어도 "보냈다"이고 메일은 백그라운드로 보내 응답 시간도 같습니다. 계정마다 종류별로 기본 1분에 한 통, 하루 10통(`MemberMailSettings`; 넘어도 화면은 같음. 남이 대신 눌러도 본인이 받을 여유를 둔 값).
 - 링크 `/reset-password?token=`(무작위 32바이트, SHA-256만 저장, `Referrer-Policy: no-referrer`, `noindex`): 기본 1시간(`mail.password_reset_hours`) 동안 한 번, 가장 최근 것만, 그 계정이 아직 같은 이메일의 회원일 때만.
-- 새 비밀번호(`PasswordResetService`)를 정하면 다른 세션이 끊기고 로그인 잠금이 풀리며 `MEMBER_PASSWORD_RESET`을 기록하고 `/login?reset`으로 갑니다. Turnstile 위치 `FIND_ACCOUNT`가 두 화면을 확인합니다.
+- 새 비밀번호(`PasswordResetService`)를 정하면 다른 세션이 끊기고, 틀린 비밀번호로 막힌 로그인이 모든 IP에서 풀려 새 비밀번호로 바로 로그인되며(`LoginAttemptLimiter.forget`), `MEMBER_PASSWORD_RESET`을 기록하고 `/login?reset`으로 갑니다. Turnstile 위치 `FIND_ACCOUNT`가 두 화면을 확인합니다.
