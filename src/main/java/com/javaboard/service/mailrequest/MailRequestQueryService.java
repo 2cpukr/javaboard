@@ -43,7 +43,6 @@ public class MailRequestQueryService {
 
     public static final String MENU = "mail-requests";
     static final int DEFAULT_DAYS = 7;
-    static final int MAX_DAYS = 366;
     static final int TOP = 10;
     static final int RECENT = 50;
 
@@ -80,13 +79,14 @@ public class MailRequestQueryService {
     }
 
     /**
-     * {@code from}/{@code to} as {@link DateRange#of} (last 7 days by default); {@code kind}, {@code field}, {@code value} may
+     * {@code from}/{@code to} as {@link DateRange#within} (last 7 days by default, up to all that is kept); {@code kind}, {@code field}, {@code value} may
      * be empty; without a {@code value}, {@code same} is a record whose IP or member ({@code field}) is meant (404 for none).
      */
     @Transactional(readOnly = true)
     public MailRequestsView view(LocalDate from, LocalDate to, String kind, String field, String value, Long same) {
         var zone = storageTimeZone.zone();
-        var range = DateRange.of(from, to, LocalDate.now(zone), DEFAULT_DAYS, MAX_DAYS);
+        var today = LocalDate.now(zone);
+        var range = DateRange.within(retention.oldestKept(MailRequestRetention.KEY, today), today, from, to, DEFAULT_DAYS);
         var chosenKind = Arrays.stream(MailRequestKind.values()).filter(each -> each.name().equalsIgnoreCase(kind))
                 .findFirst().orElse(null);
         var search = Field.of(field);

@@ -1,0 +1,15 @@
+메일 요청기록의 최소 보관 24개월인데, 이거는 뭐임? 366일?
+
+기간 제한을 왜 둬야 해?
+
+(보관 기간 전체를 한 번에 조회할 수 있게 하고 "한 번에 최대 366일" 글은 빼자는 제안에) ㅇㅇ. 그렇게 바꿔저
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 관리자 "메일 요청 기록"을 보관 기간(log.mail_request_retention_months, 기본 24개월) 전체까지 한 번에 조회함. "한 번에 최대 366일" 글을 뺌.
+- 기록은 매월 15일에 달 단위로 지우므로, 보관 개월보다 조금 더 남아 있는 날도 조회됨(LogRetention.oldestKept).
+- 이미 지운 날과 오지 않은 날은 빼고 보여 주어, 연도를 잘못 넣어도(예: 0026년) 표가 끝없이 길어지지 않음(DateRange.within).
+
+테스트
+- DateRangeTest, LogRetentionTest, MailRequestLogTest에 검사를 더함.

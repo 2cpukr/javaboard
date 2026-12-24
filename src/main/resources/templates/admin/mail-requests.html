@@ -48,7 +48,6 @@
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
             <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}"
                class="admin-filter-text text-sm font-medium text-indigo-600 hover:underline">전체 보기</a>
-            <span class="admin-filter-text text-xs text-slate-500">한 번에 최대 366일</span>
         </form>
 
         <p th:if="${view.notice() != null}" id="mail-requests-notice" class="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-700" th:text="${view.notice()}">안내</p>
