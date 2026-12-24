@@ -41,7 +41,7 @@ public class CommentBotSettings implements MiniGameSettings {
     private static final SiteSettingDefinition ENABLED =
             SiteSettingDefinition.bool(ENABLED_KEY, false, "댓글 봇 사용 (포인트가 켜져 있고 봇 회원이 있어야 함)");
     private static final SiteSettingDefinition MEMBER = SiteSettingDefinition.text(MEMBER_KEY, "",
-            "댓글 봇 닉네임 (봇으로 쓸 회원을 만들고 그 닉네임, 댓글에 보임)");
+            "댓글 봇 닉네임 (봇으로 쓸 회원의 닉네임, 댓글에 보임)");
     private static final NumberSetting PERCENT = new NumberSetting(PERCENT_KEY, 10, 0, 100);
     private static final NumberSetting MIN_POINTS = new NumberSetting(MIN_POINTS_KEY, 10, 1, MAX_POINTS);
     private static final NumberSetting MAX_POINTS_SETTING = new NumberSetting(MAX_POINTS_KEY, 100, 1, MAX_POINTS);
