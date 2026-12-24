@@ -15,9 +15,9 @@
 --- 답변, Claude Opus 5.6 (Claude Code)
 
 변경 내용
-- 배너·팝업을 지워도 날짜별 통계를 남김. 이름·그룹·유형·지운 때는 deleted_banners, deleted_popups에 남기고(V134), 그 기간에 센 수가 있으면 통계 표 아래쪽에 삭제한 날짜와 함께 보이고 합계에도 넣음.
-- banner_daily_stats, popup_daily_stats를 PostgreSQL에서 월 파티션으로 바꿈(V135, 있던 행은 옮김). 보관 기간 설정 log.banner_stats_retention_months, log.popup_stats_retention_months(기본 12개월, 3~120), 매월 15일에 지난 달 파티션을 drop.
+- 배너·팝업을 지워도 날짜별 통계를 남김. 이름·그룹·유형·지운 때는 deleted_banners, deleted_popups에 남기고(V135), 그 기간에 센 수가 있으면 통계 표 아래쪽에 삭제한 날짜와 함께 보이고 합계에도 넣음.
+- banner_daily_stats, popup_daily_stats를 PostgreSQL에서 월 파티션으로 바꿈(V136, 있던 행은 옮김). 보관 기간 설정 log.banner_stats_retention_months, log.popup_stats_retention_months(기본 12개월, 3~120), 매월 15일에 지난 달 파티션을 drop.
 - 통계 화면에 보관 기간을 적고, 조회 기간 안내 "최대 366일"을 "한 번에 최대 366일"로 바꿈.
 
 테스트
-- BannerAdminTest, PopupTest에 지운 배너·팝업의 통계 확인을 더함. PostgresFlywayMigrationTest(실제 PostgreSQL 16)에 두 파티션 확인을 더하고, 행이 있는 표에서 V134·V135가 행을 옮기는지 따로 확인.
+- BannerAdminTest, PopupTest에 지운 배너·팝업의 통계 확인을 더함. PostgresFlywayMigrationTest(실제 PostgreSQL 16)에 두 파티션 확인을 더하고, 행이 있는 표에서 V135·V136가 행을 옮기는지 따로 확인.

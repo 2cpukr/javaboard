@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The parts that dress a collection, shared by a member's own (my/collection.html) and the site's (admin/my-collection.html).
+<!--/* The parts that dress a collection, shared by a member's own (my/collection.html) and the site's (my/site-collection.html, admin/site-collection.html).
        base: the address its changes are sent under. In the admin stylesheet too (tailwind.config.js). */-->
 <div th:fragment="styles(styles, chosen)" class="pc-picks" role="radiogroup" aria-label="스타일">
     <label th:each="style : ${styles}">

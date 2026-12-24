@@ -67,6 +67,7 @@ public class SiteCollectionScreen {
         model.addAttribute("pageTheme", look.theme());
         model.addAttribute("pagePalette", look.palette());
         model.addAttribute("previewed", false);
+        model.addAttribute("manages", managesOnTheSite(site, authentication));
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));
         model.addAttribute("collectionFooter", footers.html(site.getCollection()));
         model.addAttribute("siteUrl", address.current());
@@ -94,6 +95,12 @@ public class SiteCollectionScreen {
             tabs.add(new SiteCollectionTab("모음 모두 보기", ALL, ALL.equals(current)));
         }
         model.addAttribute("siteCollectionTabs", List.copyOf(tabs));
+    }
+
+    /** Its manager, signed in as the member they are: 마이페이지 opens for them. */
+    private static boolean managesOnTheSite(SiteCollection site, Authentication authentication) {
+        return authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal
+                && principal.getAdminUserId() == null && site.isManagedBy(principal.getUserId());
     }
 
     static Long viewerId(Authentication authentication) {

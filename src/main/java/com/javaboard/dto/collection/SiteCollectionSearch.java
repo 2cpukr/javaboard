@@ -58,6 +58,11 @@ public record SiteCollectionSearch(String q, String board, Order order, Period p
         return TextSearch.normalize(q);
     }
 
+    /** What the list's address takes to show this page of the search (fragments/board :: pagination). */
+    public String link(int page) {
+        return at("") + (page > 1 ? "&page=" + page : "");
+    }
+
     /** The list's address with this search, for the page links and to come back to. */
     public String at(String path) {
         var url = UriComponentsBuilder.fromPath(path).queryParam("order", order).queryParam("period", period);
