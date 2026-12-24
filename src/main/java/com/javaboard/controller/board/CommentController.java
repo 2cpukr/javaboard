@@ -31,8 +31,10 @@ public class CommentController {
 
     private final BoardAccess access;
     private final CommentService service;
+    private final CommentMedia media;
 
-    public CommentController(BoardAccess access, CommentService service) {
+    public CommentController(BoardAccess access, CommentService service, CommentMedia media) {
+        this.media = media;
         this.access = access;
         this.service = service;
     }
@@ -45,8 +47,10 @@ public class CommentController {
         var permissions = access.permissions(authentication, board);
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         return save(result, flash, code, id, form, null,
-                () -> service.write(board, id, principal.getUserId(), form, permissions,
-                        permissions.manage()));
+                () -> {
+                    media.readShortLink(board, form);
+                    return service.write(board, id, principal.getUserId(), form, permissions, permissions.manage());
+                });
     }
 
     @PostMapping("/boards/{code}/{id}/comments/{commentId}/edit")

@@ -25,7 +25,8 @@
     - 화면은 작은 사본(누르면 게시판 너비 사본), 주소 `/boards/{code}/{id}/comment-images/{imageId}[?size=small]`(앱은 `/api/v1` 앞붙임, `CommentImageController`): 글을 열 수 있고 그 댓글을 볼 수 있는 사람만(비밀 댓글은 글쓴이·관리자만, 삭제된 댓글은 404).
     - 댓글을 지우면(답글 때문에 행이 남아도) 사진도 지우고, 글을 지우면 댓글 사진을 먼저 지웁니다(`CommentMedia.onArticleDeleting`), 글 복사·이동은 사진 파일도 복사합니다(`ArticleRowsCopier`).
     - 차단한 회원의 댓글은 사진·동영상도 보이지 않습니다.
-  - 동영상 링크: 유튜브(일반·쇼츠·라이브, `youtu.be`), 틱톡(`/@계정/video/번호`, 짧은 주소 `vm.tiktok.com`은 안 됨), 인스타그램 릴스(`/reel/`·`/reels/`·`/p/`)만(`dto/board/VideoLink`, 그 밖은 400 필드 `videoUrl`).
+  - 동영상 링크: 유튜브(일반·쇼츠·라이브, `youtu.be`), 틱톡(`/@계정/video/번호`, 틱톡 앱에서 공유한 짧은 주소 `vt.tiktok.com`·`vm.tiktok.com`·`tiktok.com/t/`도), 인스타그램 릴스(`/reel/`·`/reels/`·`/p/`)만(`dto/board/VideoLink`, 그 밖은 400 필드 `videoUrl`).
+    - 틱톡의 짧은 주소에는 영상 번호가 없어 서버가 틱톡에 어디로 가는 주소인지 물어 찾습니다(`service/video/TiktokShortLinks`: 틱톡 주소에만, 회원 정보 없이, 답의 `Location`만 읽음, 한 번에 4초·세 번까지). 동영상 링크를 받는 게시판에서만, 댓글을 저장하는 트랜잭션 밖에서 묻습니다(`CommentMedia.readShortLink`). 못 찾으면 400 필드 `videoUrl`.
     - 영상 번호만 읽어 한 가지 모양의 주소로 저장하므로(`article_comments.video_url`) 추적 값 같은 나머지는 남지 않습니다.
     - 댓글 안에서 그 사이트의 플레이어로 재생하고(유튜브 `youtube-nocookie.com/embed`, 틱톡 `tiktok.com/player/v1`, 인스타그램 `/reel/…/embed/`, sandbox iframe, 세로 영상은 9:16) 아래에 "○○에서 보기 ↗" 원래 주소 링크를 둡니다.
     - 그래서 페이지 CSP `frame-src`에 `https://www.tiktok.com`·`https://www.instagram.com`이 더해졌습니다(`SecurityConfig.VIDEO_FRAMES`): 그 영상이 있는 글을 열면 보는 사람의 IP 등이 그 회사로 갑니다(사용자 승인 2026-12-21, "어쩔 수 없는 것").

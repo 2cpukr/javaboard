@@ -34,12 +34,17 @@ public class CommentForm {
 
     @AssertTrue(message = "사진과 동영상 링크는 함께 넣을 수 없습니다. 하나만 넣어 주세요.")
     public boolean isOneMedia() {
-        return !hasPhoto() || video().isEmpty();
+        return !hasPhoto() || !hasKnownVideo();
     }
 
     @AssertTrue(message = "유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스 동영상 주소만 넣을 수 있습니다.")
     public boolean isKnownVideo() {
-        return videoUrl == null || VideoLink.parse(videoUrl).isPresent();
+        return videoUrl == null || hasKnownVideo();
+    }
+
+    /** A video's address, or TikTok's short one (which {@code CommentMedia.readShortLink} turns into the video's). */
+    private boolean hasKnownVideo() {
+        return VideoLink.parse(videoUrl).isPresent() || VideoLink.shortAddress(videoUrl).isPresent();
     }
 
     public boolean hasPhoto() { return photo != null && !photo.isEmpty(); }

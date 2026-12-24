@@ -7,7 +7,9 @@ const videoSites = [
     [/^(?:www\.|m\.)?youtube\.com$/, (url) => /^\/shorts\//.test(url.pathname) ? "유튜브 쇼츠" : "유튜브 동영상",
         (url) => /^\/(?:shorts|live|embed)\/[\w-]{11}\/?$/.test(url.pathname) || (url.pathname === "/watch" && /^[\w-]{11}$/.test(url.searchParams.get("v") ?? ""))],
     [/^youtu\.be$/, () => "유튜브 동영상", (url) => /^\/[\w-]{11}\/?$/.test(url.pathname)],
-    [/^(?:www\.|m\.)?tiktok\.com$/, () => "틱톡 동영상", (url) => /^\/@[\w.]{1,40}\/video\/\d+\/?$/.test(url.pathname)],
+    [/^(?:www\.|m\.)?tiktok\.com$/, () => "틱톡 동영상", (url) => /^\/@[\w.]{0,40}\/video\/\d+\/?$/.test(url.pathname) || /^\/t\/[A-Za-z0-9]{5,20}\/?$/.test(url.pathname)],
+    // What TikTok's phone app shares: the server finds the video behind it (TiktokShortLinks).
+    [/^v[mt]\.tiktok\.com$/, () => "틱톡 동영상", (url) => /^\/[A-Za-z0-9]{5,20}\/?$/.test(url.pathname)],
     [/^(?:www\.)?instagram\.com$/, () => "인스타그램 릴스", (url) => /^\/(?:[\w.]{1,40}\/)?(?:reels?|p)\/[\w-]{5,40}\/?$/.test(url.pathname)]
 ];
 
