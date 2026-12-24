@@ -277,7 +277,7 @@
 <!--/* A board's post notice (PostNotice) above or under a post's text (where: top or bottom): administrators' plain
        text with its line breaks, web addresses as links opening in a new tab. */-->
 <aside th:fragment="postNotice(notice, where)" th:classappend="'post-notice-' + ${where}"
-       class="post-notice mx-4 my-4 whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700 ring-1 ring-slate-200 sm:mx-6"
+       class="post-notice mx-4 my-4 whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700 ring-1 ring-slate-200 sm:mx-5"
        aria-label="게시판 안내"><th:block th:each="part : ${notice.parts()}"><a th:if="${part.href() != null}" th:href="${part.href()}"
        target="_blank" rel="noopener nofollow ugc" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">링크</a><th:block
        th:if="${part.href() == null}" th:text="${part.text()}">안내</th:block></th:block></aside>

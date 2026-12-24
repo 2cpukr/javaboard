@@ -20,14 +20,15 @@
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
 
-    <!--/* The board's name above the post's card, faint, lined up with the title (the header's padding); a link back to its list. */-->
-    <a th:href="${base}" class="board-name-link box-title ml-4 inline-block hover:text-indigo-700 hover:underline sm:ml-6"
+    <!--/* The board's name above the post's card, faint, a link back to its list. At the very place
+           of the list page's name (board/list.html), lined up with the title, so nothing moves between the two pages. */-->
+    <a th:href="${base}" class="board-name-link box-title ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
        th:text="${board.name}">게시판</a>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
              th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
         <header th:replace="~{fragments/post :: header}"></header>
         <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
-        <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-6">차단한 회원의 글입니다.</p>
+        <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-5">차단한 회원의 글입니다.</p>
         <th:block th:unless="${blockedPost}">
         <dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl>
         <th:block th:if="${skinPost != null}"><th:block th:replace="~{__${skinPost}__}"></th:block></th:block>
@@ -36,15 +37,15 @@
 
         <th:block th:if="${poll != null}"><section th:replace="~{fragments/poll :: panel(${poll}, ${postUrl}, ${visitor})}"></section></th:block>
         <p th:if="${poll == null and pollMessage != null}" id="poll" role="status"
-           class="poll-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-6" th:text="${pollMessage}">투표를 삭제했습니다.</p>
+           class="poll-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${pollMessage}">투표를 삭제했습니다.</p>
         <th:block th:if="${giveaway != null}"><section th:replace="~{fragments/giveaway :: panel(${giveaway}, ${postUrl}, ${visitor})}"></section></th:block>
         <p th:if="${giveaway == null and giveawayMessage != null}" id="giveaway" role="status"
-           class="giveaway-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-6" th:text="${giveawayMessage}">나눔을 취소했습니다.</p>
+           class="giveaway-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${giveawayMessage}">나눔을 취소했습니다.</p>
 
         <!--/* The author's signature (MemberBioService, read only when they have one); addresses are links. Their
                profile text is not here: it opens from their name ("프로필 보기"). */-->
         <section th:if="${article.authorSignature != null}" id="author-signature" aria-label="글쓴이 서명"
-                 class="mx-4 mb-6 border-t border-dashed border-slate-200 pt-3 sm:mx-6">
+                 class="mx-4 mb-6 border-t border-dashed border-slate-200 pt-3 sm:mx-5">
             <p class="author-signature whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-500"><th:block
                     th:each="part : ${article.authorSignature}"><a th:if="${part.href() != null}" th:href="${part.href()}" th:text="${part.text()}"
                     target="_blank" rel="nofollow ugc noopener noreferrer" class="text-indigo-700 underline">주소</a><th:block
@@ -57,7 +58,7 @@
         <!--/* A member's vote is sent by site-ui/board.js without loading the page again (data-in-place): it swaps each
                button between the pressed and unpressed classes below (data-on / data-off), sets the counts and shows the
                message as a toast or the error under the buttons. Visitors post the form and are sent to sign in. */-->
-        <section th:if="${votes != null}" id="votes" aria-label="추천" class="flex flex-col items-center gap-2 px-4 pb-6 sm:px-6"
+        <section th:if="${votes != null}" id="votes" aria-label="추천" class="flex flex-col items-center gap-2 px-4 pb-6 sm:px-5"
                  th:with="voteBlocked=${!votes.canVote() and !visitor},
                           upOn='border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-500',
                           upOff='border-indigo-300 text-indigo-700 hover:bg-indigo-50',
@@ -88,18 +89,18 @@
             <p role="alert" class="vote-error text-sm text-rose-700" th:hidden="${voteError == null}" th:text="${voteError}">오류</p>
         </section>
 
-        <p th:if="${scrapError}" role="alert" class="scrap-error border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-6"
+        <p th:if="${scrapError}" role="alert" class="scrap-error border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
            th:text="${scrapError}">오류</p>
         <p th:if="${reportMessage != null and reportedComment == null}" role="status" data-toast
-           class="report-message border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-6" th:text="${reportMessage}">신고했습니다.</p>
+           class="report-message border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5" th:text="${reportMessage}">신고했습니다.</p>
         <!--/* 내 글 모음 (CollectionPostController): the answer to "모음에 넣기" says who can read the post there. */-->
-        <div th:if="${collectionScope != null}" role="status" class="collection-added flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:px-6">
+        <div th:if="${collectionScope != null}" role="status" class="collection-added flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:px-5">
             <p>모음에 넣었습니다. 이 글은 <b th:text="${collectionScope.label()}">모두 공개</b><span th:text="${collectionScope.rest()}">라서 로그인하지 않은 사람도 봅니다.</span><span
                     th:unless="${collectionOpen}"> 지금은 모음이 닫혀 있어, 모음을 열면 그때부터 보입니다.</span></p>
             <a th:href="@{${collectionPath}}" class="shrink-0 font-semibold underline">모음 보기</a>
         </div>
-        <p th:if="${collectionRemoved}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-6">모음에서 뺐습니다. 글은 그대로 있습니다.</p>
-        <p th:if="${collectionProblem}" role="alert" class="collection-problem border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-6"
+        <p th:if="${collectionRemoved}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5">모음에서 뺐습니다. 글은 그대로 있습니다.</p>
+        <p th:if="${collectionProblem}" role="alert" class="collection-problem border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
            th:text="${collectionProblem}">오류</p>
         <!--/* The author's own post in a 사이트 모음, or taken down from them (SiteCollectionNote, SiteCollectionAuthorController). */-->
         <th:block th:if="${article.mine and siteMember != null and !siteMember.admin}" th:with="note=${@siteCollectionNote.of(board.code, article.id)}">
@@ -116,8 +117,8 @@
             </div>
         </div>
         </th:block>
-        <p th:if="${siteCollectionAllowed}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-6">다시 허용했습니다. 모음 담당자가 이 글을 다시 실을 수 있습니다.</p>
-        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
+        <p th:if="${siteCollectionAllowed}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5">다시 허용했습니다. 모음 담당자가 이 글을 다시 실을 수 있습니다.</p>
+        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-5">
             <div class="flex flex-wrap items-center gap-2">
                 <a th:href="${base + back}"
                    class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
@@ -173,7 +174,7 @@
         </footer>
         <!--/* 그룹·전체 공지 (GlobalNoticeController): the scopes the visitor may give (noticeScopes) and the period. */-->
         <details th:if="${!noticeScopes.isEmpty() and article.firstPost}" id="wide-notice"
-                 class="border-t border-slate-200 px-4 py-3 sm:px-6" th:open="${article.noticeScope != null}">
+                 class="border-t border-slate-200 px-4 py-3 sm:px-5" th:open="${article.noticeScope != null}">
             <summary class="cursor-pointer text-sm font-medium text-amber-800"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>
                 <span th:text="${article.noticeScope == null} ? '그룹·전체 공지로 올리기' : |${article.noticeScope.label()} 중 (바꾸기·내리기)|">그룹·전체 공지로 올리기</span></summary>
             <form th:action="${postUrl + '/global-notice'}" method="post" class="mt-3 space-y-3 text-sm">
@@ -218,12 +219,12 @@
     <!--/* With the board's list under the post (below) the list stands for the previous and next posts. */-->
     <nav th:if="${list == null}" class="divide-y divide-slate-100 rounded-2xl bg-white text-sm shadow-sm ring-1 ring-slate-200" aria-label="이전 글과 다음 글">
         <a th:if="${article.previous}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.previous.id})}"
-           class="previous-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-6">
+           class="previous-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
             <span class="shrink-0 font-medium text-slate-500">이전 글</span><span class="truncate text-slate-800" th:text="${article.previous.title}">제목</span></a>
         <a th:if="${article.next}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.next.id})}"
-           class="next-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-6">
+           class="next-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
             <span class="shrink-0 font-medium text-slate-500">다음 글</span><span class="truncate text-slate-800" th:text="${article.next.title}">제목</span></a>
-        <p th:if="${article.previous == null and article.next == null}" class="px-4 py-3 text-slate-400 sm:px-6">이 게시판의 다른 글이 없습니다.</p>
+        <p th:if="${article.previous == null and article.next == null}" class="px-4 py-3 text-slate-400 sm:px-5">이 게시판의 다른 글이 없습니다.</p>
     </nav>
 
     <!--/* The board's list under the post, on boards that ask for it (게시판 설정 "글 아래 목록"), at the page and search

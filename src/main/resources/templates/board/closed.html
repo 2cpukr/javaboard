@@ -12,7 +12,7 @@
 <main id="content" class="space-y-4" th:with="base=@{/boards/{code}(code=${board.code})}">
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title">
-        <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
+        <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <a th:href="${base}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
             <h1 id="article-title" class="mt-1 break-words text-xl font-bold text-slate-900" th:text="${post.title()}">제목</h1>
             <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
@@ -21,8 +21,8 @@
                 <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${post.writtenAt()}">2026-01-01 00:00:00</dd></div>
             </dl>
         </header>
-        <p class="closed-notice px-4 py-14 text-center text-base text-slate-600 sm:px-6" th:text="${post.notice()}">마감된 공고입니다.</p>
-        <footer class="border-t border-slate-200 px-4 py-3 sm:px-6">
+        <p class="closed-notice px-4 py-14 text-center text-base text-slate-600 sm:px-5" th:text="${post.notice()}">마감된 공고입니다.</p>
+        <footer class="border-t border-slate-200 px-4 py-3 sm:px-5">
             <a th:href="${base}" class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
         </footer>
     </article>

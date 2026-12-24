@@ -8,7 +8,7 @@
 <!--/* Reporting a post, a comment or a received message: one of the administrators' reasons or "기타", and what is
        wrong (required for "기타"). A member reports each once, and only as the report rules allow (never told until
        when). The controller gives where it is (placeName, placeUrl), the form's action and the way back. */-->
-<main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12">
+<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <a th:href="${placeUrl}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${placeName}">게시판</a>
         <h1 class="box-title mt-1" th:text="|${target.type().label()} 신고|">게시글 신고</h1>

@@ -4,7 +4,7 @@
 <!--/* A post's images (PostAttachments.images) above or below its text, at most the board's width (the server sends the
        smaller copy of wider images; above the text the first is fetched at once with high priority, the others when they come into view; small screens may take the 400px copy, ?size=small); "원본 보기" when the board
        offers it. Sizes are width/height attributes, not styles (CSP). */-->
-<div th:fragment="images(attachments, top)" class="attachment-images space-y-3 px-4 pt-6 sm:px-6">
+<div th:fragment="images(attachments, top)" class="attachment-images space-y-3 px-4 pt-6 sm:px-5">
     <figure th:each="image, at : ${attachments.images()}" class="attachment-image">
         <img th:src="@{${image.imageUrl()}}" th:alt="${image.name()}" th:width="${image.displayWidth()}"
              th:srcset="${image.displayWidth() != null and image.displayWidth() > 400} ? |@{${image.imageUrl()}(size='small')} 400w, @{${image.imageUrl()}} ${image.displayWidth()}w|"
@@ -20,7 +20,7 @@
 
 <!--/* The post's files: name, size and downloads; the name downloads the file when the viewer may. */-->
 <section th:fragment="list(attachments, visitor)" aria-labelledby="files-title"
-         class="attachment-files mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:mx-6">
+         class="attachment-files mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:mx-5">
     <h2 id="files-title" class="box-title">첨부 파일 <span class="tabular-nums text-indigo-600" th:text="${#lists.size(attachments.files())}">1</span></h2>
     <ul class="mt-2 space-y-1.5 text-sm">
         <li th:each="file : ${attachments.files()}" class="attachment-file flex flex-wrap items-center gap-x-2 gap-y-1">

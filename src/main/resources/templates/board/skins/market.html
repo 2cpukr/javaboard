@@ -5,7 +5,7 @@
        a board manager while it is open, the buttons that switch it (MarketController). 완료 and 미판매 close it for
        good, confirmed first (site-ui/common.js) with the points given back. Uses trade (MarketBoardSkin.Trade),
        permissions, postUrl and marketError. */-->
-<section th:fragment="post" class="market-trade flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-6"
+<section th:fragment="post" class="market-trade flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-5"
          aria-label="거래 상태" th:with="status=${trade.status()}">
     <span class="market-status rounded-full px-2.5 py-1 text-xs font-semibold"
           th:classappend="${status.closed()} ? 'bg-slate-200 text-slate-700' : (${status.name() == 'HOLD'} ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')"

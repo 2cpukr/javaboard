@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(title, assets, content)">
-<!--/* A single narrow column for forms (sign-up, member page): header, the page's <main>, footer; no sidebar. */-->
+<!--/* A single narrow column for forms (sign-up, member page): header, the page's <main>, footer; no sidebar.
+       The gap under the header is the same as in layouts/default.html, so a page's <main> has no space of its own above it. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
 <header th:replace="~{fragments/header :: header}"></header>
-<div class="flex-1 lg:pt-6">
+<div class="flex-1 py-4">
     <main id="content" th:replace="${content}"></main>
 </div>
 <footer th:replace="~{fragments/footer :: footer}"></footer>

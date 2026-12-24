@@ -59,6 +59,23 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
     }
 
     @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void theFormPagesStartAsCloseToTheHeaderAsTheHomePage(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
+        page.navigate("/");
+        var gap = spaceUnderTheHeader("#site-columns");
+        for (var path : new String[]{"/register", "/login"}) {
+            page.navigate(path);
+            assertThat(spaceUnderTheHeader("main > :first-child")).as(path).isCloseTo(gap, within(1.0));
+        }
+    }
+
+    private double spaceUnderTheHeader(String selector) {
+        var header = page.locator("#site-header").boundingBox();
+        return page.locator(selector).boundingBox().y - header.y - header.height;
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void aMemberSignsUpEditsTheProfileAndWithdraws(String screen) {
         boolean mobile = screen.equals("mobile");

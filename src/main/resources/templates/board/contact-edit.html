@@ -12,11 +12,11 @@
        name and contact stay as they were sent. */-->
 <main id="content">
     <section class="mx-auto max-w-2xl rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="edit-title">
-        <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
+        <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <h1 id="edit-title" class="box-title">문의 고치기</h1>
         </header>
         <form th:action="@{/boards/{code}/contact/mine/{id}/edit(code=${board.code},id=${articleId})}" th:object="${form}"
-              method="post" novalidate class="space-y-5 px-4 py-5 sm:px-6">
+              method="post" novalidate class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             <div th:replace="~{fragments/board :: contentBox(null)}"></div>

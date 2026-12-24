@@ -10,11 +10,11 @@
        their questions (rows), each changeable until answered and deletable at any time. */-->
 <main id="content">
     <section class="mx-auto max-w-2xl rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="mine-title">
-        <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
+        <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <h1 id="mine-title" class="box-title" th:text="${rows == null} ? '보낸 문의 고치기·지우기' : '보낸 문의'">보낸 문의</h1>
         </header>
         <form th:if="${rows == null}" th:action="@{/boards/{code}/contact/mine(code=${board.code})}" th:object="${lookup}"
-              method="post" novalidate class="inquiry-lookup space-y-5 px-4 py-5 sm:px-6">
+              method="post" novalidate class="inquiry-lookup space-y-5 px-4 py-5 sm:px-5">
             <p class="text-sm text-slate-600">문의할 때 쓴 연락처와 비밀번호를 넣으면 보낸 문의가 보입니다.</p>
             <p th:if="${notFound}" role="alert" class="inquiry-not-found rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
                 연락처나 비밀번호가 맞지 않습니다.</p>
@@ -29,10 +29,10 @@
             </div>
         </form>
         <th:block th:if="${rows != null}">
-            <p th:if="${saved}" role="status" data-toast class="inquiry-saved px-4 pt-4 text-sm text-emerald-700 sm:px-6">문의를 고쳤습니다.</p>
-            <p th:if="${deleted}" role="status" data-toast class="inquiry-deleted px-4 pt-4 text-sm text-emerald-700 sm:px-6">문의를 지웠습니다.</p>
+            <p th:if="${saved}" role="status" data-toast class="inquiry-saved px-4 pt-4 text-sm text-emerald-700 sm:px-5">문의를 고쳤습니다.</p>
+            <p th:if="${deleted}" role="status" data-toast class="inquiry-deleted px-4 pt-4 text-sm text-emerald-700 sm:px-5">문의를 지웠습니다.</p>
             <ul class="inquiry-mine divide-y divide-slate-100">
-                <li th:each="row : ${rows}" class="inquiry-mine-row px-4 py-4 sm:px-6">
+                <li th:each="row : ${rows}" class="inquiry-mine-row px-4 py-4 sm:px-5">
                     <div class="flex items-baseline justify-between gap-3">
                         <p class="min-w-0 break-words font-medium text-slate-900" th:text="${row.title}">제목</p>
                         <span class="shrink-0 text-sm text-slate-500" th:text="${row.date}">날짜</span>
@@ -48,9 +48,9 @@
                         </form>
                     </div>
                 </li>
-                <li th:if="${#lists.isEmpty(rows)}" class="px-4 py-10 text-center text-slate-500 sm:px-6">남은 문의가 없습니다.</li>
+                <li th:if="${#lists.isEmpty(rows)}" class="px-4 py-10 text-center text-slate-500 sm:px-5">남은 문의가 없습니다.</li>
             </ul>
-            <div class="border-t border-slate-100 px-4 py-4 sm:px-6">
+            <div class="border-t border-slate-100 px-4 py-4 sm:px-5">
                 <a th:href="@{/boards/{code}/contact(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">새로 문의하기</a>
             </div>
         </th:block>

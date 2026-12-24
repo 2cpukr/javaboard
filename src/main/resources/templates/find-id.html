@@ -7,7 +7,7 @@
 <body>
 <!--/* Username recovery (AccountRecoveryController): the username goes to the member's email. "Sent" whatever was
        typed, so the page never tells who is a member. */-->
-<main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12">
+<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <nav th:replace="~{fragments/recovery :: tabs('id')}"></nav>
         <p th:if="${param.sent != null}" class="recovery-sent mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">가입하고 인증한 이메일이면 아이디를 보냈습니다.</p>
