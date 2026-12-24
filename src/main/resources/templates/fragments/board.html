@@ -282,8 +282,8 @@
        target="_blank" rel="noopener nofollow ugc" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">링크</a><th:block
        th:if="${part.href() == null}" th:text="${part.text()}">안내</th:block></th:block></aside>
 <!--/* A post form's title, saying its minimum length beforehand. */-->
-<th:block th:fragment="titleField" th:with="titleMin=${@minimumLengths.of('TITLE')}">
-    <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, ${titleMin > 0 ? titleMin + '자 이상 입력하세요.' : null})}"></div>
+<th:block th:fragment="titleField">
+    <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
     <span th:replace="~{fragments/form :: minLength('TITLE', '#title', '제목을 입력하세요.')}"></span>
 </th:block>
 </body>

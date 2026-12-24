@@ -16,6 +16,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.board.MinimumLengths;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -395,6 +396,44 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.locator("#title").click();
         editor.locator("select.rich-color").focus();
         assertThat(editor.locator("select.rich-color")).isFocused();
+    }
+
+    /** Nothing stands between the title and the text until a title too short is left; an empty one says nothing. */
+    @Test
+    void aTitleTooShortIsToldOnLeavingIt() {
+        siteSettings().set(MinimumLengths.Kind.TITLE.key(), "5");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+            page.navigate("/login");
+            page.locator("#username").fill("browser-editor-extras");
+            page.locator("#password").fill(PASSWORD);
+            page.locator("#content button[type=submit]").click();
+            page.waitForURL(url -> url.endsWith(":" + port + "/"));
+
+            page.navigate("/boards/bre_desktop/write");
+            var surface = page.locator(".rich-editor.rich-ready .ProseMirror");
+            assertThat(surface).isVisible();
+            var title = page.locator("#title");
+            var error = page.locator("#title-error");
+            assertThat(page.locator("#title-hint")).hasCount(0);
+            title.click();
+            page.keyboard().press("Tab");
+            assertThat(surface).isFocused();
+            assertThat(error).hasCount(0);
+
+            title.click();
+            page.keyboard().type("가 나 다 라");
+            assertThat(error).hasCount(0);
+            page.keyboard().press("Tab");
+            assertThat(surface).isFocused();
+            assertThat(error).hasText("제목은 5자 이상 입력하세요.");
+            assertThat(page.locator(".site-toast")).hasText("제목은 5자 이상 입력하세요.");
+            screenshot("desktop-title-too-short");
+            title.fill("가나다라마");
+            assertThat(error).hasCount(0);
+        } finally {
+            siteSettings().set(MinimumLengths.Kind.TITLE.key(), "0");
+        }
     }
 
     @org.junit.jupiter.api.Test
