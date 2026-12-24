@@ -4,13 +4,14 @@
 <!--/* The member's notifications (unreadNotifications from NotificationAdvice; members only). */-->
 
 <!--/* The link to /notifications with the unread count in a badge (hidden at zero): sidebar card and member page.
-       With the class icon-only or header-icon (site.css) only the icon and the badge show. */-->
+       With the class icon-only or header-icon (site.css) only the icon and the badge show. Reading a message in the message
+       window lowers the badge (site-ui/common.js). */-->
 <a th:fragment="link(linkClass)" th:if="${unreadNotifications != null}" th:href="@{/notifications}" title="알림"
    th:class="${linkClass} + ' notification-link inline-flex items-center gap-1.5 text-slate-700 hover:bg-slate-100'"
    th:aria-label="${unreadNotifications > 0} ? |알림 (안 읽은 알림 ${unreadNotifications}개)| : '알림'">
     <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></svg>
     <span>알림</span>
-    <span th:hidden="${unreadNotifications == 0}" th:text="${unreadNotifications > 99} ? '99+' : ${unreadNotifications}"
+    <span data-notification-badge th:hidden="${unreadNotifications == 0}" th:text="${unreadNotifications > 99} ? '99+' : ${unreadNotifications}"
           class="notification-badge inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-bold leading-5 text-white">0</span>
 </a>
 

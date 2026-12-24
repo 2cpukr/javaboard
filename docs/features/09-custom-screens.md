@@ -15,7 +15,7 @@
   - 색: 사이트 CSS의 `slate`·`gray`·`indigo`·`emerald`·`green`·`rose`·`red`·`amber`·`blue`·`sky` 클래스는 CSS 변수(`--jb-slate-*`, `--brand-*`, `--jb-success-*` 등, 아무 CSS 색)를 `color-mix`로 읽고(`tailwind.site.config.js`), 그 변수는 daisyUI 테마 변수(`--b1`~`--b3`, `--bc`, `--p`, `--su` 등, `src/main/tailwind/daisyui-themes.css`, `scripts/build-site-themes.sh`로 생성)에서 만듭니다(`site.css`의 `:where(:root, [data-theme])`, 0 특이성이라 `custom.css`가 이김).
   - `bg-white`는 테마의 `--jb-page`, `text-white`는 흰색 그대로.
   - 모서리 `rounded-md`~`2xl`은 테마의 `--rounded-btn`·`--rounded-box`.
-  - Flowbite·TailAdmin·HyperUI·Meraki UI 부품 모양은 `src/main/tailwind/themes.css`(카드 `.rounded-2xl.ring-1`, `.board-pagination`, `.article-row`, `#board-menu`, 입력칸 `.border-slate-300`).
+  - Flowbite·TailAdmin·HyperUI·Meraki UI 부품 모양은 `src/main/tailwind/themes.css`(카드 `.rounded-2xl.ring-1`, `.board-pagination`, `.article-row`, `#board-menu`, 입력칸 `.border-slate-300`·`.field-box`).
   - daisyUI 컴포넌트 클래스는 만들지 않음(`styled`·`utils` 끔).
   - `rich.css`도 같은 변수(관리자 화면에서는 기본색).
   - 관리자 화면 CSS는 따로라 바뀌지 않습니다.

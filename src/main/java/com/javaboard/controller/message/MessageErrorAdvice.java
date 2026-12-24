@@ -3,6 +3,7 @@ package com.javaboard.controller.message;
 import com.javaboard.exception.BusinessException;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -16,7 +17,8 @@ class MessageErrorAdvice {
         return show(error.getStatus().value(), error.getMessage(), response, model);
     }
 
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    /** An address with a value of the wrong kind (a message id, or a page or search field: {@code MessagePlace}). */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, BindException.class})
     String malformed(HttpServletResponse response, Model model) {
         return show(404, "쪽지를 찾을 수 없습니다.", response, model);
     }

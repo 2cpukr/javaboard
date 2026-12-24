@@ -30,6 +30,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -320,11 +321,11 @@ class MessageWebTest extends WebIntegrationTest {
         var home = page(bob, "/");
         assertThat(home).contains("data-unread-badge", "안 읽은 쪽지 1통");
         var inbox = page(bob, "/messages/inbox");
-        assertThat(inbox).contains("읽기 확인", "data-unread-count=\"1\"", "class=\"message-row");
+        assertThat(inbox).contains("읽기 확인", "data-unread-count=\"1\"", "data-unread-notifications=\"1\"", "class=\"message-row");
 
         var view = page(bob, "/messages/" + messageId);
         assertThat(view).contains("class=\"message-content", "안녕하세요\n두 번째 줄", "data-unread-count=\"0\"",
-                "class=\"message-answer", "class=\"message-block");
+                "data-unread-notifications=\"0\"", "class=\"message-answer", "class=\"message-block");
         assertThat(view).satisfies(inOrder("class=\"message-delete", "class=\"message-block", "class=\"message-keep", "class=\"message-answer"));
         assertThat(count("id = ? AND read_at IS NOT NULL", messageId)).isEqualTo(1);
         assertThat(page(bob, "/")).doesNotContain("안 읽은 쪽지");
@@ -440,6 +441,82 @@ class MessageWebTest extends WebIntegrationTest {
 
         submitForm(alice, "/messages/sent", "/messages/delete", Map.of("ids", String.valueOf(messageId), "box", "sent"));
         assertThat(count("id = ?", messageId)).isZero();
+    }
+
+    /** Removing or keeping messages leaves the member on the page and in the search they were at. */
+    @Test
+    void removingOrKeepingMessagesGoesBackToTheSamePageAndSearch() throws Exception {
+        var alice = member("msg-alice");
+        for (int i = 1; i <= 11; i++) {
+            send(alice, List.of("밥"), "자리" + i);
+        }
+        var bob = member("msg-bob");
+        try {
+            pageSize(5);
+            assertThat(page(bob, "/messages/inbox?page=2")).contains("action=\"/messages/delete?page=2\"",
+                    "formaction=\"/messages/keep?page=2\"", "href=\"/messages/" + messageTo("msg-bob", "자리6") + "?page=2\"");
+            var kept = submitForm(bob, "/messages/inbox?page=2", "/messages/keep?page=2",
+                    Map.of("ids", String.valueOf(messageTo("msg-bob", "자리6")), "box", "inbox", "keep", "true"));
+            assertThat(location(kept)).isEqualTo("/messages/inbox?page=2&kept=1");
+            assertThat(location(remove(bob, "?page=2", "inbox", "자리6"))).isEqualTo("/messages/inbox?page=2&deleted=1");
+            // The last message of the last page: the page before it shows, and is the place from there on.
+            assertThat(location(remove(bob, "?page=2", "inbox", "자리5", "자리4", "자리3", "자리2", "자리1")))
+                    .isEqualTo("/messages/inbox?page=2&deleted=5");
+            assertThat(page(bob, "/messages/inbox?page=2&deleted=5")).contains("쪽지 5통을 삭제했습니다.", "자리11",
+                    "action=\"/messages/delete\"");
+
+            var search = "?field=TITLE&q=" + q("자리");
+            assertThat(location(remove(bob, search, "inbox", "자리7"))).isEqualTo("/messages/inbox?field=TITLE&q=자리&deleted=1");
+            assertThat(location(submitForm(bob, "/messages/inbox", "/messages/delete?q=" + q("{자리}&50%"), Map.of("box", "sent"))))
+                    .as("the words stay whole").isEqualTo("/messages/sent?field=TITLE_CONTENT&q={자리}&50%&deleted=0");
+            // From the message's own page as well.
+            long opened = messageTo("msg-bob", "자리8");
+            var view = page(bob, "/messages/" + opened + search);
+            var written = search.replace("&", "&amp;");
+            assertThat(view).contains("action=\"/messages/delete" + written + "\"", "action=\"/messages/keep" + written + "\"");
+            assertThat(location(submitForm(bob, "/messages/" + opened, "/messages/keep" + search,
+                    Map.of("ids", String.valueOf(opened), "keep", "true", "back", String.valueOf(opened)))))
+                    .isEqualTo("/messages/" + opened + "?field=TITLE&q=자리&kept=1");
+        } finally {
+            pageSize(10);
+        }
+    }
+
+    /** Sends the delete form of a list (or a message's page) opened with {@code place}. */
+    private HttpResponse<String> remove(HttpClient client, String place, String box, String... titles) throws Exception {
+        var ids = Arrays.stream(titles).map(title -> String.valueOf(messageTo("msg-bob", title))).toList();
+        return submitForm(client, "/messages/inbox", "/messages/delete" + place, Map.of("ids", ids, "box", box));
+    }
+
+    @Test
+    void aMessageOpenedFromTheKeptBoxLeadsBackToIt() throws Exception {
+        send(member("msg-alice"), List.of("밥"), "보관함에서 연 쪽지");
+        long id = messageTo("msg-bob", "보관함에서 연 쪽지");
+        transactionTemplate.executeWithoutResult(status -> keeping.keep(id("msg-bob"), List.of(id), true));
+        var bob = member("msg-bob");
+
+        assertThat(page(bob, "/messages/kept")).contains("href=\"/messages/" + id + "?box=kept\"");
+        var view = page(bob, "/messages/" + id + "?box=kept");
+        assertThat(view).contains("href=\"/messages/kept\" class=\"message-list", "name=\"box\" value=\"kept\"",
+                "action=\"/messages/keep?box=kept\"").containsPattern("href=\"/messages/kept\"[^>]*aria-current=\"page\"");
+        assertThat(location(remove(bob, "", "kept", "보관함에서 연 쪽지"))).isEqualTo("/messages/kept?deleted=1");
+    }
+
+    /** The place comes from the address: it never leads out of the message boxes. */
+    @Test
+    void anUnknownBoxIsTheInbox() throws Exception {
+        send(member("msg-alice"), List.of("밥"), "엉뚱한 상자");
+        var bob = member("msg-bob");
+        for (var box : List.of("//evil.example", "https://evil.example/", "../../admin", "")) {
+            assertThat(location(submitForm(bob, "/messages/inbox", "/messages/delete", Map.of("ids", "0", "box", box))))
+                    .as(box).isEqualTo("/messages/inbox?deleted=0");
+        }
+        var view = page(bob, "/messages/" + messageTo("msg-bob", "엉뚱한 상자") + "?box=" + q("//evil.example"));
+        assertThat(view).contains("href=\"/messages/inbox\" class=\"message-list").doesNotContain("evil.example");
+        for (var place : List.of("page=x", "field=AUTHOR")) {
+            assertThat(get(bob, "/messages/inbox?" + place).statusCode()).as(place).isEqualTo(404);
+            assertThat(get(bob, WRITE + "?" + place).statusCode()).as(place).isEqualTo(404);
+        }
     }
 
     @Test
@@ -671,9 +748,18 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(page).contains("name=\"reply\" value=\"" + id + "\"").doesNotContain("id=\"recipient-recent\"")
                 .containsPattern("<textarea[^>]*></textarea>");
 
+        // Whom it goes to is only a name; 취소 leads back to the message, as it was opened.
+        assertThat(page).containsPattern("class=\"message-to-name[^>]*>앨리스</p>").contains("href=\"/messages/" + id + "\"")
+                .doesNotContain("id=\"recipient-input\"");
+        assertThat(page(bob, "/messages/" + id + "?page=2&box=kept"))
+                .contains("href=\"/messages/write?page=2&amp;box=kept&amp;to=" + q("앨리스") + "&amp;reply=" + id + "\"");
+
         // A refused answer comes back with the button; the answer's own quote is not quoted again.
-        var refused = submitForm(bob, form, WRITE, Map.of("recipients", "앨리스", "title", "", "content", "답", "reply", String.valueOf(id)));
+        var refused = submitForm(bob, form, WRITE + "?page=2&box=kept",
+                Map.of("recipients", "앨리스", "title", "", "content", "답", "reply", String.valueOf(id)));
         assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("class=\"message-to-name", "action=\"/messages/write?page=2&amp;box=kept\"",
+                "href=\"/messages/" + id + "?page=2&amp;box=kept\"");
         assertThat(quote(refused.body())).isEqualTo(quote(page));
         sendText(bob, "앨리스", "Re: 인용", "내 답" + quote(page));
         assertThat(quote(page(alice, WRITE + "?reply=" + messageTo("msg-alice", "Re: 인용")))).isEqualTo("\n\n----- 이전 쪽지 -----\n내 답");

@@ -2,9 +2,12 @@ package com.javaboard.browser;
 
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
+import com.javaboard.dto.message.MessageForm;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.message.MessageService;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
+import com.google.gson.JsonObject;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -17,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -24,9 +28,9 @@ import static org.assertj.core.api.Assertions.within;
 
 /**
  * Messages in headless Chromium on a small phone and on a desktop: the ✉ link opens the message window (a popup on
- * desktops, a tab on phones), receivers are added as checked names (site-ui/messages.js), and reading a message in
- * the window clears the ✉ badge of the page that opened it (site-ui/common.js). Nothing scrolls sideways.
- * Screenshots go to build/browser-screenshots.
+ * desktops, a tab on phones), typed receivers become checked names, leaving with text not sent yet asks first
+ * (site-ui/messages.js), and reading a message in the window clears the ✉ and 알림 badges of the page that opened it
+ * (site-ui/common.js). Nothing scrolls sideways. Screenshots go to build/browser-screenshots.
  */
 @BrowserTest
 class MessageScreensBrowserTest extends BrowserTestSupport {
@@ -45,6 +49,9 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     @Autowired
     private EntityManager entityManager;
 
+    @Autowired
+    private MessageService messages;
+
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
@@ -56,6 +63,10 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
                     var user = userRepository.save(new User("browser-msg-" + role + "-" + screen, passwordEncoder.encode(PASSWORD)));
                     entityManager.persist(new UserProfile(user, "쪽지" + role + screen));
                 }
+            }
+            for (var member : new String[]{"full", "sender"}) {
+                var user = userRepository.save(new User("browser-msg-" + member, passwordEncoder.encode(PASSWORD)));
+                entityManager.persist(new UserProfile(user, "쪽지" + member));
             }
         });
     }
@@ -89,7 +100,17 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     /** Clicks the ✉ link (the sidebar card's, on a phone the header's) and returns the message window it opens. */
     private Page openMessages() {
         var window = page.waitForPopup(() -> page.locator(".message-link:visible").click());
-        window.waitForLoadState();
+        window.waitForURL("**/messages/inbox");
+        return window;
+    }
+
+    /** The message window at the message form: the cursor is at its start, but not on a phone (it would open the keyboard). */
+    private Page openMessageForm(String screen) {
+        var window = openMessages();
+        window.locator(".message-tab[href='/messages/write']").click();
+        window.waitForURL("**/messages/write");
+        var receiver = assertThat(window.locator("#recipient-input"));
+        (screen.equals("mobile") ? receiver.not() : receiver).isFocused();
         return window;
     }
 
@@ -152,18 +173,112 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         org.assertj.core.api.Assertions.assertThat((String) page.evaluate("window.messageWindowFeatures")).isEqualTo(features);
     }
 
+    /** Pressing elsewhere never loses a message being written without asking, in the window or on the page behind it. */
+    @Test
+    void whatIsWrittenStaysUntilTheMemberLetsItGo() {
+        signIn("desktop", "browser-msg-sender");
+        var window = openMessageForm("desktop");
+        window.keyboard().type("쪽지full");
+        window.keyboard().press("Tab");
+        assertThat(window.locator(".recipient-chip")).containsText("쪽지full");
+        assertThat(window.locator("#title")).isFocused();
+        var body = window.locator("#message-body");
+        body.fill("쓰던 글");
+
+        // ✉ only brings the window back, also from the next page of the site.
+        page.locator(".message-link:visible").click();
+        page.navigate("/");
+        page.locator(".message-link:visible").click();
+        org.assertj.core.api.Assertions.assertThat(context.pages()).as("one message window").hasSize(2);
+        assertThat(body).hasValue("쓰던 글");
+        var asked = window.locator(".ask-box");
+        assertThat(asked).hasCount(0);
+
+        // The window's own ways out ask, and 취소 goes on writing.
+        for (var way : new String[]{".message-tab[href='/messages/inbox']", ".message-send a", "#popup-close"}) {
+            window.locator(way).click();
+            assertThat(asked).containsText("쓰던 쪽지를 지우고 나갈까요?");
+            screenshotOf(window, "message-leaving");
+            window.locator(".ask-box-no").click();
+            assertThat(asked).hasCount(0);
+            assertThat(body).isFocused();
+        }
+
+        // So does another member's "쪽지 보내기" on the page behind.
+        page.evaluate("document.querySelectorAll('.message-link').forEach(link => link.href = '/messages/write?to=' + encodeURIComponent('쪽지todesktop'))");
+        page.locator(".message-link:visible").click();
+        assertThat(asked).hasCount(1);
+        assertThat(body).hasValue("쓰던 글");
+        window.locator(".ask-box-yes").click();
+        window.waitForURL("**/messages/write?to=*");
+        assertThat(window.locator(".recipient-chip")).containsText("쪽지todesktop");
+        assertThat(body).hasValue("");
+
+        // Nothing written, nothing asked.
+        window.locator(".message-tab[href='/messages/inbox']").click();
+        window.waitForURL("**/messages/inbox");
+    }
+
+    /** Leaving the box while a Korean syllable is still being put together adds the name once, whole. */
+    @Test
+    void aKoreanNicknameStillBeingTypedIsAddedWhole() {
+        signIn("desktop", "browser-msg-sender");
+        var window = openMessageForm("desktop");
+        var keyboard = context.newCDPSession(window);
+        keyboard.send("Input.insertText", composed("쪽지ful", 0));
+        keyboard.send("Input.imeSetComposition", composed("l", 1));
+        window.locator("#title").click();
+        assertThat(window.locator(".recipient-chip span")).hasText("쪽지full");
+        assertThat(window.locator("#recipient-input")).hasValue("");
+    }
+
+    private static JsonObject composed(String text, int cursor) {
+        var typed = new JsonObject();
+        typed.addProperty("text", text);
+        typed.addProperty("selectionStart", cursor);
+        typed.addProperty("selectionEnd", cursor);
+        return typed;
+    }
+
+    /** Ten messages, the page links and the note under them fit the window as it opens. */
+    @Test
+    void aFullPageOfMessagesFitsTheMessageWindow() {
+        var sender = userRepository.findByUsername("browser-msg-sender").orElseThrow().getId();
+        for (int i = 1; i <= 11; i++) {
+            var form = new MessageForm(List.of("쪽지full"), "목록 " + i);
+            form.setContent("내용");
+            messages.send(sender, form);
+        }
+        signIn("desktop", "browser-msg-full");
+        page.locator("#login-alert button[type=submit]").click();
+        var window = openMessages();
+        window.setViewportSize(760, 600);
+        assertThat(window.locator(".message-row")).hasCount(10);
+        assertThat(window.locator(".message-pages")).isVisible();
+        org.assertj.core.api.Assertions.assertThat(window.evaluate("document.documentElement.scrollHeight - window.innerHeight"))
+                .as("nothing to scroll").isEqualTo(0);
+        screenshotOf(window, "message-full-page");
+    }
+
+    private void screenshotOf(Page window, String name) {
+        var opener = page;
+        page = window;
+        screenshot(name);
+        page = opener;
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void aMemberSendsAndTheReceiverReadsInTheMessageWindow(String screen) {
         signIn(screen, "browser-msg-from-" + screen);
-        var window = openMessages();
-        window.locator(".message-tab[href='/messages/write']").click();
-        window.waitForURL("**/messages/write");
-
+        var window = openMessageForm(screen);
+        // A nickname nobody has comes back to be corrected.
         var input = window.locator("#recipient-input");
         input.fill("없는닉네임");
-        window.locator("#recipient-add").click();
+        input.press("Enter");
         assertThat(window.locator("#recipient-status")).containsText("쪽지를 받을 수 없는 회원입니다");
+        assertThat(window.locator(".recipient-chip")).hasCount(0);
+        assertThat(input).hasValue("없는닉네임");
         input.fill("쪽지to" + screen);
         input.press("Enter");
         assertThat(window.locator(".recipient-chip")).hasCount(1);
@@ -234,8 +349,10 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         assertThat(window.locator(".message-content")).hasText("첫 줄\n둘째 줄");
         screenshot(screen + "-message-view");
         expectNoSidewaysScroll(screen + "-message-view");
-        // Reading it in the window clears the opener's badge.
+        // Reading it in the window clears the opener's badges: the message's and its notification's.
         assertThat(opener.locator("[data-unread-badge]:visible")).hasCount(0);
+        assertThat(opener.locator(".notification-badge:visible")).hasCount(0);
+        assertThat(opener.locator(".message-link:visible")).hasAttribute("aria-label", "쪽지");
         assertThat(window.locator("#popup-close")).isVisible();
 
         // Keeping it from its page; the kept box lists it. All four tabs fit a phone's width.
@@ -271,7 +388,12 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.navigate("/messages/inbox");
         window.locator(".message-row a").first().click();
         window.locator(".message-answer").click();
+        assertThat(window.locator(".message-to-name")).hasText("쪽지from" + screen);
+        assertThat(window.locator("#recipient-input")).hasCount(0);
         var body = window.locator("#message-body");
+        if (screen.equals("desktop")) {
+            assertThat(body).isFocused();
+        }
         var quote = window.locator("#message-quote");
         assertThat(quote).hasText("이전 내용 가져오기");
         body.fill("답장입니다");
