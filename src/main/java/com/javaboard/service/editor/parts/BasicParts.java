@@ -18,6 +18,8 @@ import tools.jackson.databind.JsonNode;
 @Configuration(proxyBeanMethods = false)
 public class BasicParts {
 
+    public static final String BLOCKQUOTE = "blockquote";
+
     @Bean
     @Order(10)
     DocumentMark bold() {
@@ -64,7 +66,7 @@ public class BasicParts {
     @Bean
     @Order(33)
     DocumentNode blockquote() {
-        return new SimpleNode("blockquote", new EditorFeature("blockquote", "인용", "인용한 글 묶음", "<blockquote>"),
+        return new SimpleNode(BLOCKQUOTE, new EditorFeature("blockquote", "인용", "인용한 글 묶음", "<blockquote>"),
                 Content.BLOCKS, "blockquote");
     }
 

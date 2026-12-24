@@ -292,7 +292,7 @@ class PointTest extends BoardWebTest {
         assertThat(visitor.body()).contains("로그인한 회원만 이 글을 볼 수 있습니다.");
     }
 
-    /** The reply form has a post's text (원글 내용 넣기) only for who has paid for it, and takes nothing itself. */
+    /** The reply form has a post's text (원글 내용 가져오기) only for who has paid for it, and takes nothing itself. */
     @Test
     void theReplyFormShowsAPaidPostOnlyOnceItWasRead() throws Exception {
         boardRules(rules(true, 0, -5, 0, 0, 0));

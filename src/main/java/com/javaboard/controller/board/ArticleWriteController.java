@@ -156,7 +156,7 @@ public class ArticleWriteController {
     }
 
     /**
-     * The post a reply is for, named on the form page with its text to put in; refused (403) when the viewer may not
+     * The post a reply is for, its text on the form page to put in; refused (403) when the viewer may not
      * open it or answer it.
      */
     private Article answerable(Board board, Long id, DatabaseUserPrincipal principal, BoardPermissions permissions,
@@ -164,7 +164,6 @@ public class ArticleWriteController {
         BoardAccess.require(permissions.reply(), "이 게시판에 답글을 쓸 권한이 없습니다.");
         var parent = articles.findVisible(board, id, BoardPages.userId(principal), permissions.manage());
         BoardAccess.require(ArticleQueryService.canReply(board, parent, permissions), "이 글에는 답글을 쓸 수 없습니다.");
-        model.addAttribute("parentTitle", parent.getTitle());
         model.addAttribute("quote", quotes.of(board, parent, BoardPages.userId(principal), permissions));
         return parent;
     }
