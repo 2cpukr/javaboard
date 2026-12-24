@@ -3,7 +3,7 @@
 <body>
 <!--/* SNS sign-in buttons, one per enabled provider (SocialProviders); nothing at all when none is enabled. verb completes
        the texts ("로그인", "가입"). buttons (the login page) puts them under a divider; list is the buttons alone (the
-       sign-up page, above its form), side by side on a PC.
+       sign-up page, above its form), side by side on a PC (.social-list in site.css).
        Each button starts the provider's sign-in; a new SNS account signs up, a linked one signs in. Brand colors are
        .social-<id> in src/main/tailwind/site.css. */-->
 <th:block th:fragment="buttons(verb)" th:with="providers=${@socialProviders.enabled()}">
@@ -23,7 +23,7 @@
 </div>
 
 <ul th:fragment="list(providers, verb)" th:attr="aria-label=|SNS 계정으로 ${verb}|"
-    class="social-login grid grid-cols-1 gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+    class="social-login social-list grid grid-cols-1 gap-2 lg:flex-1 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
     <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: button(${provider}, ${verb})}"></a></li>
 </ul>
 

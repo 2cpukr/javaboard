@@ -77,6 +77,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         var first = buttons.nth(0).boundingBox();
         var last = buttons.nth(3).boundingBox();
         assertThat(last.y).as("one line").isCloseTo(first.y, within(1.0));
+        assertThat(first.x).as("lined up with the inputs").isCloseTo(page.locator("#username").boundingBox().x, within(1.0));
         assertThat(first.y + first.height).as("above the form").isLessThan(page.locator("#username").boundingBox().y);
         expectNoSidewaysScroll(page.url());
 
@@ -84,6 +85,36 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(buttons.nth(3).boundingBox().y).as("one under another on a phone").isGreaterThan(buttons.nth(0).boundingBox().y);
         assertThat(buttons.nth(0).boundingBox().height).as("touch target").isGreaterThanOrEqualTo(44);
         expectNoSidewaysScroll(page.url());
+    }
+
+    @Test
+    void theSignUpPageFitsALaptopWithTheProvidersAndTheMarketingConsent() {
+        siteSettings().set("policy.marketing.enabled", "true");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
+            page.navigate("/register");
+            var ways = page.locator("#marketing-channels");
+            assertThat(ways).isHidden();
+            expectTheButtonShows();
+            page.locator("#consent-marketing").check();
+            assertThat(ways).isVisible();
+            expectTheButtonShows();
+            screenshot("register-laptop-marketing");
+            page.locator("#consent-marketing").uncheck();
+            assertThat(ways).isHidden();
+            // "전체 동의" ticks the ways too, so they show.
+            page.locator("#agreeAll").check();
+            assertThat(ways).isVisible();
+            assertThat(ways.locator("input[type=checkbox]").first()).isChecked();
+        } finally {
+            siteSettings().set("policy.marketing.enabled", "false");
+        }
+    }
+
+    private void expectTheButtonShows() {
+        var button = page.locator("form.form-rows > button[type=submit]").boundingBox();
+        assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(640);
+        assertThat(button.height).isGreaterThanOrEqualTo(36);
     }
 
     @Test

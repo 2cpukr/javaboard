@@ -14,7 +14,7 @@
 - 화면: 조각 `fragments/form :: policyConsent`(항목 `consentItem`/`optionalConsent`, "보기"는 같은 본문을 대화상자로 — `policyView`가 `fragments/policy :: document`를 보여 주고 닫기·Esc·바깥 누르기로 닫음, 스크립트가 없으면 `/legal/{id}`로 이동; 선택 항목까지 체크하는 "전체 동의"는 서버로 보내지 않는 도우미, `site-ui/consent.js`).
 - 저장(`MemberConsentService.recordSignup`): 이용약관은 `users.terms_agreed_at`(`User.agreeToTerms`), 수집·이용과 체크한 선택 항목은 `user_consents` 행(`consent_type` = 문서 id, 동의 여부·시각). `users.privacy_agreed_at`은 더 이상 쓰지 않습니다(이전 가입 회원 기록으로만 남음). 관리자가 등록한 회원은 비어 있습니다.
 - 회원은 `/my/profile/edit` "선택 동의"에서 비밀번호 없이 사용 중인 선택 항목을 바꿉니다(`POST /my/consents`; 철회하면 `agreed=false`, 시각 비움; 사용 중지된 항목은 그대로). 바뀐 것만 `MEMBER_CONSENT_UPDATE`(예: `marketing=agreed, third_party=withdrawn`).
-- 마케팅 수신 방법(`MarketingChannel`: 이메일 `email`·SMS `sms`·알림 `notification`·쪽지 `message`): 마케팅 동의 아래에서 받을 방법을 고릅니다.
+- 마케팅 수신 방법(`MarketingChannel`: 이메일 `email`·SMS `sms`·알림 `notification`·쪽지 `message`): 마케팅 동의 아래에서 받을 방법을 고릅니다(가입 화면에서는 마케팅 동의를 켠 동안에만 보임, `site.css`).
   - 회원 가입에서도 동의와 함께 고릅니다(사용자 결정: 방법을 마이페이지에서만 고르게 하는 것은 다크 패턴).
   - 동의하면 하나 이상, 아니면 "마케팅 정보를 받을 방법을 하나 이상 고르세요."(`PolicyConsentForm.channelsChosen`, 앱 가입 API도 `channels`를 보내야 함).
   - 보이는 방법은 관리자가 약관·방침 화면의 마케팅 동의 아래에서 체크합니다(설정 `marketing.channels`, 쉼표로 이은 id, 기본 `notification,message`, 하나 이상, `MarketingChannelSettings`; 저장 `PUT /api/admin/policies/marketing/channels`, 감사 `SITE_SETTING_UPDATE`).
