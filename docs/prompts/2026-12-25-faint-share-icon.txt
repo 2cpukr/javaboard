@@ -1,0 +1,25 @@
+링크의 ux톤이 다른 것과 같아서 눈에 너무 잘 띄어. 흐릿하고 살짝 숨겨진 ux로 해줘
+
+(시안 A·B·C를 보여 드리고 물음: 링크 아이콘을 얼마나 흐리게 할까요?) → A. 댓글 아이콘만큼 흐리게
+
+흐린 톤을 여러개 만들면 더 헷가림. 흐린톤도 일관되게 1개로 해줘
+
+사용자 결정:
+- 글 보기의 주소 복사(링크) 아이콘은 댓글의 날짜·아이콘과 같은 흐린 회색. 더 흐리게(B), 더 흐리고 작게(C)는 고르지 않음.
+- 흐린 톤은 하나로만. 아이콘마다 새 회색을 만들지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 흐린 아이콘의 톤을 클래스 faint-icon 하나로 모음: 평소 흐린 회색, 마우스를 올리거나 키보드로 고르면 또렷함. 글의 주소 복사 아이콘과 댓글 아이콘(답글·수정·비밀·신고·삭제)이 함께 씀. 댓글 아이콘의 색, 크기·자리는 그대로.
+- 2cpu-custom의 custom.css: 2cpu 테마가 이 아이콘을 보조 버튼처럼 검은 글자색으로 덮던 것을 뺌(눈에 띄던 까닭). 함께 가야 2cpu에서 흐려짐.
+- site.css를 다시 만듦.
+
+재사용한 공통 코드: 없음.
+새로 분리한 공통 코드: faint-icon(src/main/tailwind/site.css).
+
+변경 파일: fragments/share.html, fragments/comment-actions.html, src/main/tailwind/site.css, docs/common-code/screens.md, static/site-ui/site.css, docs/features/05-posts.md, build.gradle·README.md(0.4.16-beta)
+
+테스트: PostShareTest, TemplateContentSecurityPolicyTest 통과. 2cpu와 합쳐 켠 화면에서 색을 확인.
+
+남은 일·확인하지 못한 것: 없음.
