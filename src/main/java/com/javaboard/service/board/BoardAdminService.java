@@ -84,6 +84,7 @@ public class BoardAdminService {
         board.changeShowGlobalNotices(request.showGlobalNotices());
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
+        board.changePhotoFilter(request.photoFilter());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
         board.changeCollection(request.useCollection());
         board = boards.save(board);
@@ -106,6 +107,7 @@ public class BoardAdminService {
         board.changeShowGlobalNotices(request.showGlobalNotices());
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
+        board.changePhotoFilter(request.photoFilter());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
         board.changeCollection(request.useCollection());
         categories.save(board, request.categoryMode(), request.categories());
@@ -152,7 +154,7 @@ public class BoardAdminService {
                 board.getVoting().showInList(), board.isReportable(), board.allowsPolls(), board.allowsScraps(), board.getSecretMode(), board.getListScope(), board.getAttachments(), board.getEditor(), board.getNewMark(),
                 board.getSkin(), board.getLatestSkin(), board.getPopular(), withOwnRules.contains(String.valueOf(board.getId())),
                 displayTime.format(board.getCreatedAt()), board.showsGlobalNotices(),
-                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos(), board.allowsCollection(),
+                board.allowsGiveaways(), board.listsUnderPost(), board.offersPhotoFilter(), board.allowsCommentPhotos(), board.allowsCommentVideos(), board.allowsCollection(),
                 board.getCategoryMode(), byBoard.getOrDefault(board.getId(), List.of()));
     }
 }

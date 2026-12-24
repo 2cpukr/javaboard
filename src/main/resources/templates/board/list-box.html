@@ -10,7 +10,10 @@
     <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
         <div class="min-w-0 text-sm text-slate-500">
             <p th:if="${board.description}" class="board-description" th:text="${board.description}">설명</p>
-            <span class="board-total">전체 <strong class="text-slate-800" th:text="${list.totalLabel()}">0</strong>건</span>
+            <div class="flex items-center gap-3">
+                <span class="board-total">전체 <strong class="text-slate-800" th:text="${list.totalLabel()}">0</strong>건</span>
+                <th:block th:if="${photoFilter}"><a th:replace="~{fragments/board :: photoFilter(${base}, ${list.search})}"></a></th:block>
+            </div>
         </div>
         <div class="flex items-center gap-3 text-sm text-slate-500">
             <!--/* Board managers (MANAGE) handle this board's reports; the count is what nobody has handled yet. */-->

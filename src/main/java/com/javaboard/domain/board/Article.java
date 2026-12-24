@@ -78,6 +78,11 @@ public class Article implements ArticleHead {
     @Column(name = "category_id")
     private Long categoryId;
 
+    /** Has a picture in its text or its files (V132, {@code ArticlePhotos}). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "has_photo", nullable = false)
+    private Boolean photo = false;
+
     @Column(name = "view_count", nullable = false)
     private Integer viewCount = 0;
 
@@ -135,6 +140,7 @@ public class Article implements ArticleHead {
         article.recommendCount = source.recommendCount;
         article.disrecommendCount = source.disrecommendCount;
         article.secret = source.secret;
+        article.photo = source.photo;
         article.extras = source.board.getSkin().equals(board.getSkin()) ? source.getExtras() : ArticleExtras.empty();
         article.createdAt = source.createdAt;
         article.updatedAt = source.updatedAt;
@@ -199,6 +205,11 @@ public class Article implements ArticleHead {
     }
 
     public Long getCategoryId() { return categoryId; }
+
+    /** Keeps whether it has a picture, for its board's "사진 글만" list. */
+    public void markPhoto(boolean photo) {
+        this.photo = photo;
+    }
 
     public void markNotice(boolean notice) {
         this.notice = notice && isFirstPost();

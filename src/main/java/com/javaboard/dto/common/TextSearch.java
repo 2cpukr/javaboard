@@ -26,6 +26,11 @@ public interface TextSearch {
         return null;
     }
 
+    /** Whether a board's list is narrowed to posts with a picture, kept like {@link #category}. */
+    default boolean photos() {
+        return false;
+    }
+
     default boolean active() {
         return !query().isEmpty();
     }
@@ -37,7 +42,7 @@ public interface TextSearch {
 
     /**
      * The query string that keeps this search on another page of the list, e.g. {@code ?page=2&field=TITLE&q=...};
-     * empty for the first page without a search or category.
+     * empty for the first page without a search, category or photo filter.
      */
     default String link(int page) {
         var parts = new ArrayList<String>();
@@ -46,6 +51,9 @@ public interface TextSearch {
         }
         if (category() != null) {
             parts.add("category=" + category());
+        }
+        if (photos()) {
+            parts.add("photos=true");
         }
         if (active()) {
             parts.add("field=" + field().name());

@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
  * @param showGlobalNotices lists the site-wide notices (전체 공지) above its own
  * @param useGiveaway authors may add a giveaway (나눔 신청) to their posts
  * @param listUnderPost a post's page shows the board's list under it
+ * @param photoFilter the list offers "사진 글만"
  * @param commentPhotos members may put a photo in a comment
  * @param commentVideos members may put a video link in a comment
  * @param useCollection members may put their posts here in their 내 글 모음
@@ -31,7 +32,7 @@ public record BoardAdminView(Long id, Long groupId, String groupName, String cod
                              boolean useRecommend, boolean useDisrecommend, boolean showVotesInList, boolean useReport,
                              boolean usePoll, boolean useScrap, SecretMode secretMode, ListScope listScope, BoardAttachments attachments, BoardEditor editor, NewMark newMark,
                              String skin, String latestSkin, BoardPopular popular, boolean ownRules, String createdAt,
-                             boolean showGlobalNotices, boolean useGiveaway, boolean listUnderPost,
+                             boolean showGlobalNotices, boolean useGiveaway, boolean listUnderPost, boolean photoFilter,
                              boolean commentPhotos, boolean commentVideos, boolean useCollection,
                              CategoryMode categoryMode, List<CategoryView> categories) {
 

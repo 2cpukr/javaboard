@@ -6,7 +6,7 @@
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`(목차, 기능마다 `docs/features/` 파일), 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~07(모두 구현 끝남) `docs/review/README.md`.
 
 - 테스트: PR마다 전체 테스트 CI(`.github/workflows/tests.yml`), 작업 중에는 `scripts/test-changed.py`([설계 검토 07](../review/2026-12-20-test-groups.md)). [테스트 시나리오](../TEST_SCENARIOS.md)에 영역별 명령과 판정 기준을 정리했습니다.
-- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V131, PostgreSQL 전용 `db/vendor/postgresql` V110까지.
+- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V132, PostgreSQL 전용 `db/vendor/postgresql` V110까지.
 - Total Quality Gate (2026-12-20, 설계 검토 07 개선, main 0.1.87 합친 뒤): 전체 테스트 실패 0 (`./gradlew test`, 기본 힙 1g·JVM 2개, 약 200초). 브라우저 테스트 88개 실패 0
 
 ## 2. 다음 진행 작업 (Next Step Prompt)
@@ -29,7 +29,7 @@
 - 메일 요청 기록: 실제 SMTP 서버(지메일·네이버 등)가 돌려주는 거절에서 실패 이유가 맞게 나뉘는지(2026-12-23-mail-request-records.txt)
 
 ### 2.4 하지 않기로 한 것 (다시 제안하지 않음)
-- 글 목록의 글마다 사진 있음 아이콘 붙이기(2026-12-24, 필요 없음). 사진 글만 골라 보는 기능은 이것과 별개이고 여기에 들지 않음.
+- 글 목록의 글마다 사진 있음 아이콘 붙이기(2026-12-24, 필요 없음). 사진 글만 골라 보는 기능은 이것과 별개이고 만들었음(docs/features/05-photo-posts.md).
 - AI 안내(2026-12-21): llms.txt, DeepWiki 배지.
 - 라이선스·배포(2026-12-21): DCO·CLA, SBOM, 허용 라이선스 목록 검사·PR 라이선스 검사, jar로 `.env` 만드는 `--setup`, PostgreSQL 없이 켜는 체험판(만들었다가 없앰, 2026-12-22-remove-trial.txt).
 - 가입·메일(2026-12-20): 메일이 끊긴 동안 가입한 회원 따로 처리(인증 안 한 가입은 30일 뒤 자동 취소로 충분), 개발용 가짜 메일함(개발 때 메일 서버 설정으로 확인)

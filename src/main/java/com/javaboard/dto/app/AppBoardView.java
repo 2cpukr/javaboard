@@ -21,6 +21,7 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
                            List<Field> fields,
                            @Schema(description = "카테고리(글 목록의 category로 고름, 글의 categoryId). 안 쓰는 게시판은 빈 목록")
                            List<CategoryView> categories,
+                           @Schema(description = "목록에 \"사진 글만\" 단추를 둠(글 목록의 photos=true)") boolean photoFilter,
                            @Schema(description = "새 글(답글 아님)의 본문에 미리 넣을 글쓰기 양식(일반 텍스트). 없으면 빈 글자. "
                                    + "양식 그대로 올리면 409(칸 content)") String writeTemplate,
                            @Schema(description = "웹편집기로 쓰는 게시판(GET /api/v1/boards/{code}/editor, 화면 /app/editor)") boolean editor) {

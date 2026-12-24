@@ -63,7 +63,7 @@ class CollectionPostPage {
         model.addAttribute("share", shares.of(board, article, files));
         model.addAttribute("comments", comments.of(board, id, opened.post().head().getAuthorId(), viewerId,
                 permissions.moderate(), permissions, commentPage));
-        model.addAttribute("commentLinks", new CommentPageLinks(new ArticleSearch(null, null, null), 1));
+        model.addAttribute("commentLinks", new CommentPageLinks(ArticleSearch.NONE, 1));
         model.addAttribute("skinComment", skins.of(board.getSkin()).commentFragment());
         model.addAttribute("canLock", viewerId != null && permissions.moderate());
         model.addAttribute("footer", footers.html(collection));
