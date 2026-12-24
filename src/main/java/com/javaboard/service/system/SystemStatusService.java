@@ -35,6 +35,8 @@ import java.util.Optional;
 public class SystemStatusService {
 
     public static final String MENU = "system-status";
+    /** The scheduled jobs with how each last run ended. */
+    static final String JOBS_PATH = "/admin/system-status#scheduled-jobs";
 
     private final List<MemoryQueue> queues;
     private final List<StatusGauge> gauges;

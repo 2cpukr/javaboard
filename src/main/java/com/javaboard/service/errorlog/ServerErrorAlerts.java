@@ -1,5 +1,7 @@
 package com.javaboard.service.errorlog;
 
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.ErrorPlace;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +11,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -19,7 +22,7 @@ import java.util.Map;
  * Telegram): the full error is in 오류 기록.
  */
 @Component
-public class ServerErrorAlerts {
+public class ServerErrorAlerts implements AdminAlertLinkSource {
 
     public static final String KIND = "SERVER_ERROR";
     static final Duration GAP = Duration.ofMinutes(10);
@@ -51,7 +54,7 @@ public class ServerErrorAlerts {
             return;
         }
         alerts.raise(KIND, key, "서버 오류: " + error.getClass().getSimpleName(),
-                status + " " + method + " " + path + "\n" + key + "\n관리자 화면 '오류 기록'에서 자세히 확인하세요.");
+                status + " " + method + " " + path + "\n" + key);
     }
 
     /** The same for an error that a missing database connection caused: told by its title once the database is back. */
@@ -67,5 +70,10 @@ public class ServerErrorAlerts {
         }
         lastRaised.put(key, now);
         return true;
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(KIND, ErrorLogQueryService.MENU, "/admin/error-logs", "오류 기록 보기"));
     }
 }

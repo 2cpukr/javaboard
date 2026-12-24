@@ -3,6 +3,8 @@ package com.javaboard.service.member.signin;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.service.modulelog.ModuleLogRouter;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.OperationsAlertSettings;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Raises the admin alert {@value #KIND} when at least the site setting
@@ -20,7 +23,7 @@ import java.time.Instant;
  * no address or account is in the alert.
  */
 @Component
-public class SignInFailureWatch {
+public class SignInFailureWatch implements AdminAlertLinkSource {
 
     public static final String KIND = "SIGN_IN_FAILURES";
     static final Duration WINDOW = Duration.ofMinutes(10);
@@ -61,5 +64,10 @@ public class SignInFailureWatch {
         alerts.raise(KIND, "sign-in", "로그인 실패 급증", "최근 " + WINDOW.toMinutes() + "분 동안 로그인이 " + failures
                 + "번 실패했습니다(기준 " + limit + "번). 여러 IP로 비밀번호를 알아내려는 것일 수 있습니다. '보안 로그'에서 IP와 계정을 "
                 + "확인하고, 필요하면 IP 차단이나 로그인 화면의 봇 확인(Turnstile)을 켜세요.");
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(KIND, "security-logs", "/admin/security-logs?outcome=failure&hours=24", "보안 로그 보기"));
     }
 }

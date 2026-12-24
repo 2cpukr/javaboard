@@ -12,6 +12,7 @@ import org.springframework.scheduling.support.ScheduledTaskObservationContext;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Watches every {@code @Scheduled} method, so a new scheduled job is watched without code of its own: Spring observes
@@ -23,7 +24,8 @@ import java.time.Instant;
  * observed. A job of a module that keeps its own records is told to the module instead ({@link ModuleLogRouter}).
  */
 @Component
-public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandler<ScheduledTaskObservationContext> {
+public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandler<ScheduledTaskObservationContext>,
+        AdminAlertLinkSource {
 
     private static final String STARTED = ScheduledJobWatch.class.getName() + ".started";
 
@@ -69,12 +71,11 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
             return;
         }
         if (error != null) {
-            var title = "예약 작업 실패: " + label;
+            var title = AdminAlerts.JOB_FAILED_TITLE + label;
             if (DatabaseErrors.noConnection(error)) {
                 alerts.missed(title);
             } else {
-                alerts.raise(AdminAlerts.JOB_FAILED, key, title, ErrorPlace.of(error)
-                        + "\n자세한 내용은 '시스템 상태'의 예약 작업과 앱 로그에서 확인하세요.");
+                alerts.raise(AdminAlerts.JOB_FAILED, key, title, ErrorPlace.of(error));
             }
         }
         if (onCalendar) {
@@ -95,5 +96,13 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
     @Override
     public boolean supportsContext(Observation.Context context) {
         return context instanceof ScheduledTaskObservationContext;
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(AdminAlerts.JOB_FAILED, SystemStatusService.MENU,
+                        SystemStatusService.JOBS_PATH, "예약 작업 보기"),
+                new AdminAlertLink(AdminAlerts.JOB_MISSED, JobRunQueryService.MENU,
+                        "/admin/job-runs", "정기 작업 결과 보기"));
     }
 }

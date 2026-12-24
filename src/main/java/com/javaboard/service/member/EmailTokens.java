@@ -32,7 +32,7 @@ public class EmailTokens {
 
     /** Rows are kept this long after they expire (for counting sends), then dropped ({@link EmailTokenCleanup} every night). */
     static final Duration KEPT_AFTER_EXPIRY = Duration.ofDays(1);
-    static final String DAILY_ALERT = "MAIL_DAILY";
+    public static final String DAILY_ALERT = "MAIL_DAILY";
     private static final int MAX_TOKEN_LENGTH = 100;
     private static final SecureRandom RANDOM = new SecureRandom();
     static final int CODE_LENGTH = 8;

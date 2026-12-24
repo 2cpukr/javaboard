@@ -8,7 +8,8 @@
 - 관리자 알림(V80 `admin_alerts`, `service/system/AdminAlerts`, 사용자 결정 "15일 작업 같은 것이 안 돌면 중대한 사고"): `raise(kind, key, title, message)`는 자기 트랜잭션에 쓰고 예외를 던지지 않습니다.
   - 같은 kind·key의 확인 안 된 알림이 있으면 새 행 대신 `occurrences`+1, `last_at`·`message`만 바꿉니다.
   - kind는 문자열(종류를 더해도 마이그레이션 없음): `JOB_MISSED`(예정일에 안 돎, 예: `LogRetention`이 15일 뒤 따라잡을 때), `JOB_FAILED`(예약 작업 실패), `SERVER_ERROR`(요청이 5xx로 끝남, `service/errorlog/ServerErrorAlerts`: `ServerErrorLog.record`가 부름, 키는 `ErrorPlace.of(오류)`(예외 종류, 사이트 코드의 첫 자리 `클래스.메서드:줄`, 화면 틀, 맨 안쪽 원인과 SQLSTATE), 같은 키는 서버마다 10분에 한 번만 raise하고 확인 전 반복은 `occurrences`에 셈, 제목 "서버 오류: <예외 이름>", 내용은 상태·메서드·경로와 키만 — 예외 메시지는 개인정보가 있을 수 있어 넣지 않고 오류 기록에서 봄; 사용자 요청 2026-12-20).
-  - 시스템 상태 메뉴 READ가 있는 관리자에게 모든 관리자 화면 머리글 아래 빨간 줄 "확인하지 않은 관리자 알림 N건"(`AdminLayoutAdvice.openAdminAlerts`, 수는 30초 캐시)과 시스템 상태 맨 위 "관리자 알림" 표(열린 것, 확인한 최근 20개).
+  - 시스템 상태 메뉴 READ가 있는 관리자에게 모든 관리자 화면 머리글 아래 빨간 줄 "확인하지 않은 관리자 알림 N건"(`AdminLayoutAdvice.openAdminAlerts`, 수는 30초 캐시)과 시스템 상태 맨 위 "관리자 알림" 표(열린 것, 이어서 확인한 최근 20개: 단추 자리에 "확인함"과 확인한 시각; 사용자 결정 2026-12-24 시안 B).
+  - 알림마다 볼 화면 링크: 알림을 내는 쪽(패키지가 서로 물리면 그 화면 쪽)이 `AdminAlertLinkSource`로 종류(필요하면 키 앞부분)와 메뉴·주소·이름을 알리고 `AdminAlertLinks`가 고릅니다. 그 메뉴를 못 여는 관리자에게는 링크가 없습니다. 볼 화면이 없는 알림(디스크, 파일 청소, DB 응답 없음)도 링크가 없습니다. 링크가 있으니 내용에 "어디에서 확인하세요"를 되풀이하지 않습니다.
   - "확인"은 `POST /api/admin/system-status/alerts/{id}/confirm`(MANAGE, 감사 `ADMIN_ALERT_CONFIRM` 대상 id·`kind=`).
   - 확인한 알림은 90일 뒤 새 알림이 열릴 때 지움. 스로틀링 알림에는 IP·회원 번호를 넣지 않음(스로틀링 기록에만).
   - 텔레그램에 다시 알릴지는 `AdminAlertRaised.tell`: 새로 열림, 2시간 넘게 조용하다 다시 생김, 처음 생긴 뒤 하루가 더 지나도 이어짐(하루 한 번).
@@ -28,5 +29,5 @@
 - DB 장애(설계 검토 14): `service/system/DatabaseWatch`가 20초마다(`javaboard.monitor.db-interval`) 확인합니다. 다른 예약 작업은 모두 DB를 기다리며 멈추므로 자기 스레드 하나(`SchedulingConfig.DATABASE_WATCH`)에서 돕니다.
   - 답하지 않음(`HealthCheck.database()`의 `NO_ANSWER`)·쓰기 거부(`READ_ONLY`, 행을 고치지 않는 `UPDATE ... WHERE 1 = 0`이 거부됨)는 30초, 연결 부족(차례나 HikariCP 연결을 기다리는 요청, 남겨 둔 몫 말고 모두 쓰이는 중이라 확인도 연결을 못 얻을 때 포함)은 사이트 설정 `alert.db_pool_wait_seconds`(1분) 넘게 이어지면 한 번, 끝나면 "DB 다시 정상" 한 번. 같은 종류는 10분에 한 번까지.
   - 알리기는 `UrgentNotice` 이벤트 → `OperationsAlert` → `EmergencyAlerts.sendWithoutDatabase`: DB를 건드리지 않고 메모리에 읽어 둔 받는 사람(1분마다, `javaboard.emergency.recipient-refresh`)에게 보냄. `emergency_alert_sends`에는 남지 않고 서버가 여러 대면 서버마다 보냄. 관리자 알림 `DB_TROUBLE`도 raise하고, 그때 쓰지 못했으면 끝난 뒤에 씀.
-  - DB에 쓰지 못한 관리자 알림은 제목만 메모리에 모았다가(`AdminAlerts.missed`, 100가지) DB가 정상이 되면 한 번에 알림. DB 연결을 못 얻어 난 오류(`DatabaseErrors.noConnection`)는 오류 기록·예약 작업 실패 알림을 쓰려고 또 기다리지 않고 앱 로그와 이 목록에만 남김.
+  - DB에 쓰지 못한 관리자 알림은 제목만 메모리에 모았다가(`AdminAlerts.missed`, 100가지) DB가 정상이 되면 한 번에 알림: 예약 작업은 "DB가 잠깐 끊겨 실패한 작업", 나머지는 "DB가 잠깐 끊긴 동안 생긴 알림". DB 연결을 못 얻어 난 오류(`DatabaseErrors.noConnection`)는 오류 기록·예약 작업 실패 알림을 쓰려고 또 기다리지 않고 앱 로그와 이 목록에만 남김.
   - 기다리는 시간: 연결 대기 5초(`spring.datasource.hikari.connection-timeout`, 예전 30초). 요청마다 읽는 설정·차단 규칙은 `service/common/KeptValue`가 못 읽으면 이전 값을 쓰고 10초 뒤에 다시 읽음.

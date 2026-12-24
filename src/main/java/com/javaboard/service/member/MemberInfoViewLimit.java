@@ -6,6 +6,8 @@ import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -22,7 +24,7 @@ import java.util.List;
  * administrator's account could loosen a site setting first.
  */
 @Component
-public class MemberInfoViewLimit implements AppliedLimits {
+public class MemberInfoViewLimit implements AppliedLimits, AdminAlertLinkSource {
 
     private static final List<String> ACTIONS =
             List.of(AuditAction.MEMBER_INFO_VIEW.name(), AuditAction.WITHDRAWN_MEMBER_INFO_VIEW.name(),
@@ -61,5 +63,10 @@ public class MemberInfoViewLimit implements AppliedLimits {
     public List<AppliedLimit> appliedLimits() {
         return List.of(AppliedLimit.server(220, "관리자 화면", "정보를 조회한 회원 수(탈퇴 회원, 로그 화면 포함)", AppliedLimit.PER_ADMIN,
                 most.texts(SUBJECT), "회원 정보 조회만 거절, 시간이 지나면 풀림"));
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(PersonalViewPace.KIND, "audit-logs", "/admin/audit-logs", "관리자 감사 로그 보기"));
     }
 }
