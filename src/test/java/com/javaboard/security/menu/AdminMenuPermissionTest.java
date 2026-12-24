@@ -101,15 +101,10 @@ class AdminMenuPermissionTest extends WebIntegrationTest {
     void withoutRulesAnAdministratorGetsOnlyTheDashboard() throws Exception {
         var dashboard = dashboardOf("menu-plain");
         assertThat(dashboard).contains("href=\"/admin/dashboard\"", "id=\"no-menus\"")
-                .doesNotContain("href=\"/admin/settings\"", "href=\"/admin/members\"", "href=\"/admin/audit-logs\"",
-                        "id=\"recent-logs\"");
-
-        assertThat(getStatus("menu-plain", "/api/admin/settings")).isEqualTo(403);
-        var client = browser();
-        login(client, "menu-plain", PASSWORD);
-        assertThat(get(client, "/admin/settings").statusCode()).isEqualTo(403);
-        assertThat(get(client, "/admin/members").statusCode()).isEqualTo(403);
-        assertThat(get(client, "/admin/dashboard").statusCode()).isEqualTo(200);
+                .doesNotContain("id=\"recent-logs\"");
+        // The addresses themselves are refused too (AdminRefusalTest).
+        assertThat(registry.grantable()).hasSizeGreaterThan(20)
+                .allSatisfy(menu -> assertThat(dashboard).doesNotContain("href=\"/admin/" + menu.key() + "\""));
     }
 
     @Test

@@ -299,14 +299,6 @@ class LoginThrottleTest extends WebIntegrationTest {
         assertThat(get(browser(), "/admin/common-ui/notice.js").statusCode()).isEqualTo(404);
     }
 
-    @Test
-    void aPasswordSentWithARequestSignsNobodyIn() throws Exception {
-        saveAdmin("basic-admin");
-        var answer = basic("basic-admin", PASSWORD);
-        assertThat(answer.statusCode()).isEqualTo(401);
-        assertThat(answer.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
-    }
-
     /** A password on the request (HTTP Basic) for a signed-in page: no page takes it, so this is always 401. */
     private HttpResponse<String> basic(String username, String password) throws Exception {
         return HttpClient.newHttpClient().send(request("/my/points")

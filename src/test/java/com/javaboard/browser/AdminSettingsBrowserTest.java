@@ -1,0 +1,397 @@
+package com.javaboard.browser;
+
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.repository.board.BoardGroupRepository;
+import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.repository.settings.SiteSettingGroupRepository;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.options.SelectOption;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Site settings, the features' own settings screens and the policy documents. */
+@BrowserTest
+class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
+
+    @Autowired
+    private SiteSettingRepository settingRepository;
+
+    @Autowired
+    private SiteSettingGroupRepository settingGroupRepository;
+
+    @Autowired
+    private BoardGroupRepository boardGroupRepository;
+
+    @Autowired
+    private BoardRepository boardRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Test
+    void theDashboardAndTheMcpScreenShowWhoIsOnNowAndBoardsAreClosedToAiApps() {
+        if (boardRepository.findByCode("browser_mcp").isEmpty()) {
+            transactionTemplate.executeWithoutResult(status -> {
+                var group = boardGroupRepository.save(new com.javaboard.domain.board.BoardGroup("browser_mcp_group", "AI 그룹", 0, true));
+                boardRepository.save(new com.javaboard.domain.board.Board(group, "browser_mcp",
+                        new com.javaboard.domain.board.BoardSettings("브라우저 AI", null, 15,
+                                com.javaboard.domain.board.DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+            });
+        }
+        assertThat(page.locator("#stat-online .stat-value")).isVisible();
+        assertThat(page.locator("#stat-mcp")).isVisible();
+        assertThat(page.locator("#stat-mcp-members-state")).hasText("닫힘");
+        assertThat(page.locator("#stat-mcp-visitors-state")).hasText("닫힘");
+        assertThat(((Number) page.locator("#stat-mcp").evaluate("card => card.getBoundingClientRect().height")).doubleValue())
+                .as("as tall as the card beside it").isEqualTo(((Number) page.locator("#stat-online")
+                        .evaluate("card => card.getBoundingClientRect().height")).doubleValue());
+        page.locator("#stat-online").click();
+        page.waitForURL("**/admin/current-visitors");
+        assertThat(page.locator("h1")).hasText("현재 접속자");
+        page.goBack();
+        page.locator("#stat-mcp").click();
+        page.waitForURL("**/admin/mcp");
+        assertThat(page.locator("#mcp-active-members")).hasText("닫힘");
+        var box = page.locator("#mcp-boards-form tr:has-text('browser_mcp') input[name=open]");
+        assertThat(box).isChecked();
+        box.uncheck();
+        page.locator("#mcp-boards-form button[type=submit]").click();
+        assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
+        page.reload();
+        assertThat(box).not().isChecked();
+        box.check();
+        page.locator("#mcp-boards-form button[type=submit]").click();
+        assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
+        screenshot("admin-mcp");
+        page.locator(".mcp-settings-link").first().click();
+        page.waitForURL("**/admin/settings#tab-*");
+        assertThat(page.locator("#setting-tabs .setting-tab[aria-pressed=true]")).containsText("MCP");
+    }
+
+    @Test
+    void cloudflareTurnstileKeysAreSavedAndTheSecretIsNeverShown() {
+        page.navigate("/admin/bot-block");
+        var form = page.locator("#turnstile-form");
+        form.locator("#turnstile-enabled").check();
+        form.locator("button[type=submit]").click();
+        assertThat(page.locator("#turnstile-errors")).containsText("사용하려면 사이트 키와 비밀 키를 입력하세요.");
+        form.locator("#turnstile-enabled").uncheck();
+        form.locator("#turnstile-site-key").fill("1x00000000000000000000AA");
+        form.locator("#turnstile-secret-key").fill("browser-turnstile-secret");
+        form.locator("#turnstile-pass-hours").fill("12");
+        screenshot("admin-turnstile");
+        form.locator("button[type=submit]").click();
+        expectNotice("Cloudflare Turnstile 설정을 저장했습니다.");
+        assertThat(page.locator("#turnstile-secret-key")).hasValue("");
+        assertThat(page.locator("#turnstile-secret-key")).hasAttribute("placeholder", "저장됨");
+        assertThat(page.locator("#turnstile-pass-hours")).hasValue("12");
+        assertThat(page.locator(".turnstile-state")).hasText("꺼짐");
+        org.assertj.core.api.Assertions.assertThat(page.content()).doesNotContain("browser-turnstile-secret");
+    }
+
+    @Test
+    void attendanceSettingsAreSavedFromTheirScreen() {
+        page.navigate("/admin/attendance");
+        var form = page.locator("#attendance-settings");
+        form.locator("#attendance-min-points").fill("20");
+        form.locator("#attendance-max-points").fill("10");
+        form.locator("button[type=submit]").click();
+        assertThat(page.locator("#attendance-errors")).containsText("최소 포인트가 최대 포인트보다 클 수 없습니다.");
+        form.locator("#attendance-min-points").fill("1");
+        form.locator("#attendance-arrival-bonuses").fill("30, 20, 10");
+        screenshot("admin-attendance");
+        form.locator("button[type=submit]").click();
+        expectNotice("출석체크 설정을 저장했습니다.");
+        assertThat(page.locator("#attendance-arrival-bonuses")).hasValue("30,20,10");
+    }
+
+    @Test
+    void miniGameSettingsAreSavedFromTheirOwnMenu() {
+        page.navigate("/admin/minigames");
+        var snail = page.locator("form.game-form[data-game=snail]");
+        snail.locator("input[name='minigame.snail.snails']").fill("6");
+        snail.locator("button[type=submit]").click();
+        expectNotice("달팽이 경주 설정을 저장했습니다.");
+        assertThat(page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']")).hasValue("6");
+
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("30");
+        page.locator("form.game-form[data-game=snail] button[type=submit]").click();
+        assertThat(page.locator("#game-snail-errors")).containsText("달팽이 수는");
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("5");
+        page.locator("form.game-form[data-game=snail] button[type=submit]").click();
+        expectNotice("달팽이 경주 설정을 저장했습니다.");
+    }
+
+    @Test
+    void aSuperAdminChoosesWhoGetsWhichEmergencyAlertsAndTheThrottlingRules() {
+        page.navigate("/admin/emergency-alerts");
+        assertThat(page.locator("#token-missing")).isVisible();
+
+        page.locator("#open-create").click();
+        var dialog = page.locator("#recipient-dialog");
+        dialog.locator("input[name=name]").fill("브라우저 운영자");
+        dialog.locator("input[name=chatId]").fill("987654321");
+        dialog.locator("input[name=kinds][value=RATE_LIMIT_BURST]").check();
+        page.locator("#recipient-submit").click();
+        expectNotice("브라우저 운영자을(를) 추가했습니다.");
+        var row = page.locator("tr.recipient-row:has(.recipient-name:text-is('브라우저 운영자'))");
+        assertThat(row.locator(".recipient-kinds")).containsText("스로틀링 급증");
+        assertThat(row.locator(".recipient-kinds")).not().containsText("정기 작업 실패");
+
+        row.locator(".edit-recipient").click();
+        assertThat(dialog.locator("input[name=kinds][value=RATE_LIMIT_BURST]")).isChecked();
+        dialog.locator("input[name=kinds][value=JOB_FAILED]").check();
+        page.locator("#recipient-submit").click();
+        expectNotice("브라우저 운영자을(를) 수정했습니다.");
+        assertThat(row.locator(".recipient-kinds")).containsText("정기 작업 실패");
+
+        var rules = page.locator("#rules-form");
+        rules.locator("textarea[name=rules]").fill("1분 7");
+        rules.locator("button[type=submit]").click();
+        expectNotice("스로틀링 급증 조건을 저장했습니다.");
+        assertThat(page.locator("#rules-form textarea[name=rules]")).hasValue("1분 7");
+        page.locator("#rules-form textarea[name=rules]").fill("1분 5\n10분 20");
+        page.locator("#rules-form button[type=submit]").click();
+        expectNotice("스로틀링 급증 조건을 저장했습니다.");
+
+        row.locator(".delete-recipient").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("브라우저 운영자을(를) 삭제했습니다.");
+        assertThat(row).hasCount(0);
+    }
+
+    @Test
+    void settingsAreFoundByWordsInAnyGroup() {
+        page.navigate("/admin/settings");
+        var groups = page.locator("section.setting-group:visible");
+        var query = page.locator("#setting-query");
+        query.fill("쪽지");
+        // The tabs stay, none chosen while the settings of every group are searched.
+        var tabs = page.locator("#setting-tabs .setting-tab");
+        assertThat(tabs.first()).isVisible();
+        assertThat(page.locator("#setting-tabs [aria-pressed='true']")).hasCount(0);
+        assertThat(page.locator("tr.setting-row[data-key='message.page_size']")).isVisible();
+        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isHidden();
+        var found = page.locator("tr.setting-row:visible").count();
+        assertThat(page.locator("#setting-found")).hasText(found + "개를 찾았습니다.");
+        // Arranging is for the whole list; a setting found is still changed.
+        assertThat(page.locator(".move-item:visible, .move-group:visible, .delete-group:visible")).hasCount(0);
+        assertThat(page.locator("tr.setting-row[data-key='message.page_size'] .edit-setting")).isVisible();
+        screenshot("admin-settings-found");
+        expectNoSidewaysScroll("admin-settings-found");
+
+        query.fill("MESSAGE page_SIZE");
+        assertThat(page.locator("tr.setting-row:visible")).hasCount(1);
+        assertThat(groups).hasCount(1);
+        page.locator("tr.setting-row[data-key='message.page_size'] .edit-setting").click();
+        assertThat(page.locator("#settingKey")).hasValue("message.page_size");
+        page.keyboard().press("Escape");
+
+        query.fill("없는설정이름");
+        assertThat(page.locator("#setting-found")).hasText("찾는 설정이 없습니다.");
+        assertThat(groups).hasCount(0);
+        query.fill("");
+        assertThat(page.locator("#setting-found")).isHidden();
+        assertThat(tabs.first()).hasAttribute("aria-pressed", "true");
+        assertThat(groups).hasCount(1);
+        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isVisible();
+        assertThat(page.locator("section.setting-group:visible .move-group").first()).isVisible();
+
+        // A tab chosen while searching ends the search.
+        query.fill("쪽지");
+        tabs.filter(new Locator.FilterOptions().setHasText("포인트")).click();
+        assertThat(query).hasValue("");
+        assertThat(groups).hasCount(1);
+        assertThat(groups).hasAttribute("data-group-name", "포인트");
+        assertThat(page.locator("tr.setting-row[data-key='point.enabled']")).isVisible();
+    }
+
+    @Test
+    void settingsAreEditedAndMovedBetweenGroups() {
+        var signature = settingRepository.findById("member.signature_enabled").orElseThrow();
+        var robots = settingRepository.findById("seo.robots_txt").orElseThrow();
+        try {
+            page.navigate("/admin/settings");
+            // Group tabs: the first group (사이트 기본) shows alone until another tab is chosen.
+            var tabs = page.locator("#setting-tabs .setting-tab");
+            assertThat(tabs.first()).hasAttribute("aria-pressed", "true");
+            assertThat(page.locator("section.setting-group:visible")).hasCount(1);
+            // 미분류 gets a tab only when it holds settings.
+            assertThat(tabs.filter(new Locator.FilterOptions().setHasText("미분류"))).hasCount(0);
+            // The site icon is a row of that group: it shows the picture, and 수정 opens the upload dialog.
+            var iconRow = page.locator("tr.setting-row[data-key='site.icon']");
+            assertThat(iconRow.locator(".setting-value img")).isVisible();
+            iconRow.locator(".setting-page").click();
+            assertThat(page.locator("#site-icon")).isVisible();
+            assertThat(page.locator("#site-icon-preview")).isVisible();
+            page.locator("#site-icon [data-close]").click();
+            assertThat(page.locator("#site-icon")).isHidden();
+            var messageTab = tabs.filter(new Locator.FilterOptions().setHasText("쪽지"));
+            messageTab.click();
+            assertThat(messageTab).hasAttribute("aria-pressed", "true");
+            assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "쪽지");
+            screenshot("admin-settings-tabs");
+            page.reload();
+            assertThat(messageTab).hasAttribute("aria-pressed", "true");
+            assertThat(page.locator("section.setting-group[data-group-name='쪽지'] tr.setting-row[data-key='message.page_size']")).isVisible();
+
+            page.locator("#new-group").click();
+            page.locator("#group-form input[name=name]").fill("브라우저 그룹");
+            page.locator("#group-submit").click();
+            expectNotice("그룹 '브라우저 그룹'을(를) 추가했습니다.");
+
+            // A setting's value is edited in the dialog (no type or description to change), and it may change group.
+            var key = "member.signature_enabled";
+            var group = page.locator("tr.setting-row[data-key='" + key + "']").locator("xpath=ancestor::section").getAttribute("data-group-name");
+            tabs.filter(new Locator.FilterOptions().setHasText(group)).click();
+            page.locator("tr.setting-row[data-key='" + key + "'] .edit-setting").click();
+            assertThat(page.locator("#setting-dialog")).isVisible();
+            assertThat(page.locator("#settingKey")).hasValue(key);
+            assertThat(page.locator("#settingKey")).hasAttribute("readonly", "");
+            assertThat(page.locator("#valueType")).hasCount(0);
+            assertThat(page.locator("#description")).hasCount(0);
+            // A BOOLEAN value shows true/false radios instead of the text area.
+            assertThat(page.locator("#text-value")).isHidden();
+            page.locator("#groupId").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 그룹"));
+            page.locator("#boolean-value input[value=true]").check();
+            page.locator("#setting-submit").click();
+            expectNotice("설정 '" + key + "'을(를) 저장했습니다.");
+            // The page comes back on the setting's new group.
+            var row = page.locator("section[data-group-name='브라우저 그룹'] tr.setting-row[data-key='" + key + "']");
+            assertThat(row).isVisible();
+            assertThat(row).containsText("true");
+            assertThat(settingRepository.findById(key)).hasValueSatisfying(setting ->
+                    assertThat(setting.getSettingValue()).isEqualTo("true"));
+
+            // A setting changed on another screen (수정 is a link there) moves with 그룹: the dialog without the value.
+            tabs.filter(new Locator.FilterOptions().setHasText("봇 차단")).click();
+            page.locator("tr.setting-row[data-key='seo.robots_txt'] .move-setting").click();
+            assertThat(page.locator("#setting-title")).hasText("그룹 옮기기");
+            assertThat(page.locator("#settingKey")).hasValue("seo.robots_txt");
+            assertThat(page.locator("#text-value")).isHidden();
+            assertThat(page.locator("#boolean-value")).isHidden();
+            assertThat(page.locator("#choice-value")).isHidden();
+            screenshot("admin-settings-move-group");
+            page.locator("#groupId").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 그룹"));
+            page.locator("#setting-submit").click();
+            expectNotice("설정 'seo.robots_txt'을(를) '브라우저 그룹' 그룹으로 옮겼습니다.");
+            assertThat(page.locator("section[data-group-name='브라우저 그룹'] tr.setting-row[data-key='seo.robots_txt']")).isVisible();
+            assertThat(settingRepository.findById("seo.robots_txt")).hasValueSatisfying(setting ->
+                    assertThat(setting.getSettingValue()).isEqualTo(robots.getSettingValue()));
+
+            page.locator("section[data-group-name='브라우저 그룹'] .delete-group").click();
+            expectNotice("그룹 '브라우저 그룹'을(를) 삭제했습니다.");
+        } finally {
+            settingRepository.findById("seo.robots_txt").ifPresent(setting -> {
+                setting.placeIn(robots.getGroupId(), robots.getSortOrder());
+                settingRepository.save(setting);
+            });
+            // Other test classes in this context read the setting and its place.
+            settingRepository.findById("member.signature_enabled").ifPresent(setting -> {
+                setting.setSettingValue(signature.getSettingValue());
+                setting.placeIn(signature.getGroupId(), signature.getSortOrder());
+                settingRepository.save(setting);
+            });
+            settingGroupRepository.findByName("브라우저 그룹").ifPresent(settingGroupRepository::delete);
+        }
+    }
+
+    @Test
+    void thePolicyTextIsSavedAsADraftPublishedAndShownOnThePublicPageWithItsLineBreaks() {
+        try {
+            page.navigate("/admin/dashboard");
+            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/policies']").click();
+            page.waitForURL("**/admin/policies");
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/policies']")).hasAttribute("aria-current", "page");
+            assertThat(page.locator("#policy-terms-updated")).hasText("아직 게시되지 않음");
+
+            var terms = page.locator("#policy-terms-content");
+            terms.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
+            assertThat(page.locator("#policy-terms .policy-count")).hasText("38");
+            page.locator("#policy-terms button[type=submit]").click();
+
+            expectNotice("이용약관 초안을 저장했습니다. 공개 화면은 게시해야 바뀝니다.");
+            assertThat(page.locator("#policy-terms-updated")).hasText("아직 게시되지 않음");
+            assertThat(page.locator("#policy-terms .policy-pending")).containsText("게시 안 된 초안 있음");
+
+            page.locator("#policy-terms .policy-publish").click();
+            assertThat(page.locator("#publish-dialog")).isVisible();
+            assertThat(page.locator("#publish-help")).hasText("초안이 바로 공식 문서가 되어 공개 화면에 나와요.");
+            page.locator("#publish-confirm").click();
+
+            expectNotice("이용약관을(를) 게시했습니다.");
+            assertThat(page.locator("#policy-terms-updated")).hasText(java.util.regex.Pattern.compile("^\\s*공식본 \\d{4}-\\d{2}-\\d{2}부터 시행\\s+·\\s+공개 화면 보기 ↗\\s*$"));
+            assertThat(page.locator("#policy-terms .policy-public")).hasAttribute("href", "/legal/terms");
+            assertThat(page.locator("#policy-terms .policy-pending")).hasCount(0);
+            page.locator("#policy-terms .policy-versions summary").click();
+            assertThat(page.locator("#policy-terms .policy-version-current")).containsText("현재");
+            assertThat(page.locator("#policy-terms .policy-version-current .policy-version-page")).hasAttribute("href", "/legal/terms");
+
+            // A typo is fixed in the official text opened below the current row; the draft above stays.
+            terms.fill("제2조 크게 고치는 중");
+            page.locator("#policy-terms .policy-typo").click();
+            var typo = page.locator("#policy-terms-typo-content");
+            assertThat(page.locator("#policy-terms .policy-version-current + .policy-typo-form")).isVisible(); // right below the current row
+            assertThat(typo).hasValue("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
+            screenshot("admin-policies");
+            typo.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
+            page.locator("#policy-terms-typo .policy-typo-save").click();
+            expectNotice("이용약관의 오타를 고쳤습니다. 초안은 그대로입니다.");
+            assertThat(terms).hasValue("제2조 크게 고치는 중"); // typed but not saved: kept over the reload
+
+            page.navigate("/legal/terms");
+            var content = page.locator(".policy-content");
+            assertThat(content).hasText("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
+            assertThat(content.locator("b")).hasCount(0);
+            assertThat(((Number) content.evaluate("element => element.getBoundingClientRect().height")).doubleValue())
+                    .as("two lines").isGreaterThan(40);
+            assertThat(page.locator("#site-footer a[href='/legal/privacy']")).hasText("개인정보처리방침");
+        } finally {
+            jdbcTemplate.update("DELETE FROM policy_versions");
+            jdbcTemplate.update("DELETE FROM policy_drafts");
+            var terms = settingRepository.findById("policy.terms").orElseThrow();
+            terms.setSettingValue("");
+            settingRepository.save(terms);
+        }
+    }
+
+    /** One document shows at a time; text typed in one stays while another is saved and the page reloads. */
+    @Test
+    void policyTabsKeepUnsavedTextOfOtherDocuments() {
+        try {
+            page.navigate("/admin/policies");
+            var documents = page.locator(".policy-document:visible");
+            assertThat(documents).hasCount(1);
+            assertThat(documents).hasId("policy-terms");
+            var termsTab = page.locator("#policy-tabs [data-tab=terms]");
+            var marketingTab = page.locator("#policy-tabs [data-tab=marketing]");
+            assertThat(termsTab.locator(".policy-tab-unsaved")).isHidden();
+            // The marks show only for a document that has a draft or a scheduled version.
+            assertThat(page.locator("#policy-tabs")).not().containsText("초안");
+            assertThat(page.locator("#policy-tabs")).not().containsText("예약");
+
+            page.locator("#policy-terms-content").fill("쓰다 만 약관");
+            assertThat(termsTab.locator(".policy-tab-unsaved")).isVisible();
+            marketingTab.click();
+            assertThat(documents).hasId("policy-marketing");
+            page.locator("#policy-marketing-content").fill("마케팅 동의 초안");
+            page.locator("#policy-marketing .policy-save").click();
+
+            expectNotice("마케팅 정보 수신 동의 초안을 저장했습니다. 공개 화면은 게시해야 바뀝니다.");
+            assertThat(documents).hasId("policy-marketing"); // the reload stays on the saved document
+            assertThat(marketingTab).containsText("초안");
+            assertThat(marketingTab.locator(".policy-tab-unsaved")).isHidden();
+            assertThat(termsTab.locator(".policy-tab-unsaved")).isVisible();
+            termsTab.click();
+            assertThat(page.locator("#policy-terms-content")).hasValue("쓰다 만 약관");
+        } finally {
+            jdbcTemplate.update("DELETE FROM policy_drafts");
+        }
+    }
+}

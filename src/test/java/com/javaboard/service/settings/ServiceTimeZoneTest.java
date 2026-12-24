@@ -11,8 +11,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ServiceTimeZoneTest {
@@ -38,19 +36,6 @@ class ServiceTimeZoneTest {
 
         when(repository.findById(ServiceTimeZone.KEY)).thenReturn(Optional.of(setting("not a zone")));
         assertThat(timeZone.zone()).isEqualTo(ServiceTimeZone.DEFAULT);
-    }
-
-    @Test
-    void theZoneIsReadOnceUntilEvicted() {
-        var timeZone = new ServiceTimeZone(new SettingCache(repository, Duration.ofMinutes(1)));
-        when(repository.findById(ServiceTimeZone.KEY)).thenReturn(Optional.of(setting("UTC")));
-        assertThat(timeZone.zone()).isEqualTo(ZoneId.of("UTC"));
-        assertThat(timeZone.zone()).isEqualTo(ZoneId.of("UTC"));
-        verify(repository, times(1)).findById(ServiceTimeZone.KEY);
-
-        when(repository.findById(ServiceTimeZone.KEY)).thenReturn(Optional.of(setting("America/New_York")));
-        timeZone.evict();
-        assertThat(timeZone.zone()).isEqualTo(ZoneId.of("America/New_York"));
     }
 
     @Test

@@ -53,8 +53,6 @@ class SearchStatsTest extends BoardWebTest {
         dogs = board(group, "search_dogs", "강아지 게시판", true);
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("search-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
-        adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("search-plain-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
     }
 
     @BeforeEach
@@ -160,11 +158,6 @@ class SearchStatsTest extends BoardWebTest {
         assertThat(dogsOnly).contains("산책줄", "이 기간 검색 1회").doesNotContain(">츄르간식<");
         var past = get(admin, "/admin/search-stats?from=2020-01-01&to=2020-01-31").body();
         assertThat(past).contains("이 기간에 검색한 내역이 없습니다.", "value=\"2020-01-01\"");
-
-        var plain = browser();
-        login(plain, "search-plain-admin", PASSWORD);
-        assertThat(get(plain, "/admin/search-stats").statusCode()).isEqualTo(403);
-        assertThat(get(plain, "/admin/dashboard").body()).doesNotContain("/admin/search-stats");
     }
 
     @Test

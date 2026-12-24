@@ -798,16 +798,6 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
-    void membersPageRequiresAnAdministrator() throws Exception {
-        try (var client = browser()) {
-            var anonymous = client.send(htmlRequest(PAGE).build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(anonymous.statusCode()).isEqualTo(302);
-        }
-        assertThat(send(request(PAGE, "members-plain", PASSWORD)
-                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).statusCode()).isEqualTo(403);
-    }
-
-    @Test
     void deactivatedGroupsStayOnMembersButCannotBeAssigned() throws Exception {
         var group = createGroup("SPRING_EVENT", "봄 이벤트");
         Long id = createMember("event-member");

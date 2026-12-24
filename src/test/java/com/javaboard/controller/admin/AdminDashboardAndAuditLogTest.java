@@ -18,18 +18,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -41,9 +36,8 @@ import java.util.regex.Pattern;
 import static com.javaboard.support.TextOrder.inOrder;
 import static com.javaboard.support.TestHtml.unversioned;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** The dashboard, the audit log pages (one per audit table), the shared admin layout and signing out. */
+/** The dashboard, the audit log pages (one per audit table) and the shared admin layout. */
 class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
 
     /** A board id no test class sharing this database creates, so the log shows "게시판 #id" instead of a board's name. */
@@ -87,32 +81,6 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
                 }
                 assertThat(highlighted).containsExactly(entry.getValue());
             }
-        }
-    }
-
-    @Test
-    void logoutFormSendsCsrfTokenAndEndsTheSession() throws Exception {
-        var cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
-        try (var client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
-            login(client, "test-admin");
-            var page = client.send(htmlRequest(PAGE).build(), HttpResponse.BodyHandlers.ofString());
-            var form = Pattern.compile("<form class=\"logout\" method=\"post\" action=\"/admin/logout\">\\s*"
-                    + "<input type=\"hidden\" name=\"_csrf\" value=\"([^\"]+)\"").matcher(page.body());
-            assertThat(form.find()).isTrue();
-
-            var logout = client.send(htmlRequest("/admin/logout")
-                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-                    .POST(HttpRequest.BodyPublishers.ofString(
-                            "_csrf=" + URLEncoder.encode(form.group(1), StandardCharsets.UTF_8)))
-                    .build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(logout.statusCode()).isEqualTo(302);
-            assertThat(logout.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
-                    assertThat(value).endsWith("/admin/login?logout"));
-
-            var afterLogout = client.send(htmlRequest(PAGE).build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(afterLogout.statusCode()).isEqualTo(302);
-            assertThat(afterLogout.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
-                    assertThat(value).endsWith("/admin/login"));
         }
     }
 
@@ -446,53 +414,6 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             assertThat(home.statusCode()).isEqualTo(302);
             assertThat(home.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
                     assertThat(value).endsWith("/admin/dashboard"));
-        }
-    }
-
-    @Test
-    void dashboardRequiresAnActiveAdministrator() throws Exception {
-        var anonymous = send(htmlRequest(DASHBOARD));
-        assertThat(anonymous.statusCode()).isEqualTo(302);
-        assertThat(anonymous.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
-                assertThat(value).endsWith("/admin/login"));
-        for (String username : List.of("test-member", "test-inactive-admin")) {
-            var denied = send(request(DASHBOARD, username).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE));
-            assertThat(denied.statusCode()).isEqualTo(403);
-        }
-        var member = org.springframework.security.core.userdetails.User.withUsername("test-member")
-                .password("unused").roles("USER").build();
-        var context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(member, null, member.getAuthorities()));
-        SecurityContextHolder.setContext(context);
-        try {
-            assertThatThrownBy(() -> dashboardController.dashboard(new org.springframework.ui.ExtendedModelMap()))
-                    .isInstanceOf(AccessDeniedException.class);
-        } finally {
-            SecurityContextHolder.clearContext();
-        }
-    }
-
-    @Test
-    void auditLogPageRequiresAnActiveAdministrator() throws Exception {
-        var anonymous = send(htmlRequest("/admin/audit-logs"));
-        assertThat(anonymous.statusCode()).isEqualTo(302);
-        assertThat(anonymous.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
-                assertThat(value).endsWith("/admin/login"));
-        for (String username : List.of("test-member", "test-inactive-admin")) {
-            var denied = send(request("/admin/audit-logs", username).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE));
-            assertThat(denied.statusCode()).isEqualTo(403);
-        }
-
-        var member = org.springframework.security.core.userdetails.User.withUsername("test-member")
-                .password("unused").roles("USER").build();
-        var context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(member, null, member.getAuthorities()));
-        SecurityContextHolder.setContext(context);
-        try {
-            assertThatThrownBy(() -> auditLogController.list(1, null, null, null, null, null, null, null, new org.springframework.ui.ExtendedModelMap()))
-                    .isInstanceOf(AccessDeniedException.class);
-        } finally {
-            SecurityContextHolder.clearContext();
         }
     }
 }

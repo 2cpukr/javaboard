@@ -1,0 +1,314 @@
+package com.javaboard.browser;
+
+import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FilePayload;
+import org.junit.jupiter.api.Test;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Mail, marketing mailings, banners and popup notices. */
+@BrowserTest
+class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
+
+    private static final byte[] ONE_PIXEL_PNG = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    @Test
+    void aMailIsPreviewedAsItsBoxesStandWithoutSaving() {
+        page.navigate("/admin/mail");
+        var form = page.locator("#template-password-reset");
+        var saved = form.locator("textarea[name=body]").inputValue();
+        form.locator("textarea[name=body]").fill("링크 없는 본문");
+        form.locator("[data-preview]").click();
+        assertThat(form.locator("[role=alert]")).containsText("{재설정링크}");
+        assertThat(page.locator("#preview-dialog")).isHidden();
+
+        form.locator("textarea[name=body]").fill("첫 줄\n{재설정링크}");
+        form.locator("[data-preview]").click();
+        assertThat(page.locator("#preview-title")).hasText("비밀번호 재설정 메일 미리보기");
+        assertThat(page.locator("#preview-body")).hasText("첫 줄 https://example.com/reset-password?token=example");
+        assertThat(form.locator("[role=alert]")).isHidden();
+        screenshot("admin-mail-preview");
+        page.locator("#preview-dialog [data-close]").click();
+        assertThat(page.locator("#preview-dialog")).isHidden();
+
+        page.locator("#verification-form [data-preview]").click();
+        assertThat(page.locator("#preview-title")).hasText("가입 이메일 인증 메일 미리보기");
+        assertThat(page.locator("#preview-body")).containsText("https://example.com/verify-email?token=example");
+        page.reload();
+        assertThat(form.locator("textarea[name=body]")).hasValue(saved);
+    }
+
+    /**
+     * 메일 설정: verification cannot be switched on before a mail server is set, a test mail shows what the server
+     * answered (nothing listens on the saved port), and verification is switched on once the server is saved.
+     */
+    @Test
+    void theMailServerIsSavedTestedAndVerificationSwitchedOn() {
+        try {
+            page.navigate("/admin/dashboard");
+            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/mail']").click();
+            page.waitForURL("**/admin/mail");
+            assertThat(page.locator("#mail-state")).hasText("발송 안 됨");
+            var verification = page.locator("#verification-form");
+            verification.locator("input[name=enabled]").check();
+            verification.locator("button[type=submit]").click();
+            assertThat(page.locator("#verification-errors")).containsText("메일 서버");
+
+            var server = page.locator("#server-form");
+            server.locator("input[name=host]").fill("127.0.0.1");
+            server.locator("input[name=port]").fill("1");
+            server.locator("input[name=security][value=NONE]").check();
+            server.locator("input[name=from]").fill("Javaboard <no-reply@example.test>");
+            server.locator("input[name=siteUrl]").fill("https://board.example.test");
+            server.locator("button[type=submit]").click();
+            expectNotice("메일 서버 설정을 저장했습니다.");
+            assertThat(page.locator("#mail-state")).hasText("발송 가능");
+
+            var test = page.locator("#test-form");
+            test.locator("input[name=to]").fill("admin@example.test");
+            test.locator("button[type=submit]").click();
+            assertThat(page.locator("#test-errors")).containsText("메일을 보내지 못했습니다");
+
+            verification.locator("input[name=enabled]").check();
+            verification.locator("button[type=submit]").click();
+            expectNotice("가입 이메일 인증 설정을 저장했습니다.");
+            assertThat(verification.locator("input[name=enabled]")).isChecked();
+            screenshot("admin-mail");
+            expectNoSidewaysScroll("admin-mail");
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = 'member.email_verification'");
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '' WHERE setting_key IN "
+                    + "('mail.host', 'mail.security', 'mail.from', 'mail.site_url')");
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = 'mail.port'");
+        }
+    }
+
+    @Test
+    void bannersAreSetUpWithAnUploadedImageAndShownOnTheHomePage() {
+        page.navigate("/admin/banner-groups");
+        page.locator("#open-create").click();
+        var group = page.locator("#group-dialog");
+        group.locator("select[name=slot]").selectOption("HOME_TOP");
+        group.locator("input[name=code]").fill("browser_banner");
+        group.locator("input[name=name]").fill("브라우저 배너 그룹");
+        page.locator("#group-submit").click();
+        expectNotice("배너 그룹 '브라우저 배너 그룹'을(를) 등록했습니다.");
+
+        page.navigate("/admin/banners");
+        page.locator("#open-create").click();
+        var dialog = page.locator("#banner-dialog");
+        assertThat(dialog.locator("#image-fields")).isVisible();
+        assertThat(dialog.locator("#adsense-fields")).isHidden();
+        // Choosing AdSense shows only its two ids, and back.
+        dialog.locator("input[name=type][value=ADSENSE]").check();
+        assertThat(dialog.locator("#image-fields")).isHidden();
+        assertThat(dialog.locator("input[name=adsenseClient]")).isVisible();
+        dialog.locator("input[name=type][value=IMAGE]").check();
+
+        dialog.locator("input[name=name]").fill("브라우저 배너");
+        dialog.locator("input[name=imageUpload]").setInputFiles(new FilePayload("not-image.png", "image/png",
+                "<svg/>".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertThat(page.locator("#banner-errors")).containsText("PNG, JPEG, GIF, WebP 이미지만 올릴 수 있습니다.");
+        dialog.locator("input[name=imageUpload]").setInputFiles(new FilePayload("banner.png", "image/png", ONE_PIXEL_PNG));
+        assertThat(dialog.locator("#image-preview")).isVisible();
+        assertThat(dialog.locator("input[name=imageFile]")).hasValue(java.util.regex.Pattern.compile("[0-9a-f]{32}\\.png"));
+        dialog.locator("input[name=imageAlt]").fill("브라우저 배너 안내");
+        dialog.locator("input[name=linkUrl]").fill("https://example.com/browser");
+        screenshot("admin-banner-create");
+        page.locator("#banner-submit").click();
+        expectNotice("배너 '브라우저 배너'을(를) 등록했습니다.");
+        var row = page.locator("tr.banner-row:has-text('브라우저 배너')");
+        assertThat(row.locator(".showing-status")).hasText("게시 중");
+
+        // Editing keeps the uploaded image.
+        row.locator(".edit-banner").click();
+        assertThat(dialog.locator("#image-preview")).isVisible();
+        dialog.locator("input[name=sortOrder]").fill("3");
+        page.locator("#banner-submit").click();
+        expectNotice("배너 '브라우저 배너'을(를) 수정했습니다.");
+
+        page.locator("#settings-form input[name=flushSeconds]").fill("2");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText("통계 반영 주기는 5~3600초");
+        page.locator("#settings-form input[name=flushSeconds]").fill("60");
+        page.locator("#settings-submit").click();
+        expectNotice("통계 반영 주기를 60초로 저장했습니다.");
+
+        page.navigate("/");
+        assertThat(page.locator(".site-slot[data-slot=HOME_TOP] img[alt='브라우저 배너 안내']")).isVisible();
+
+        // The slot's mouse effect: chosen on the slots screen, it raises the banner under the mouse, and not for
+        // people who ask for less motion.
+        page.navigate("/admin/banner-slots");
+        var effect = page.locator(".slot-hover[data-slot=HOME_TOP]");
+        effect.selectOption("lift");
+        expectNotice("홈 상단의 마우스 효과를 '떠오르기'(으)로 바꿨습니다.");
+        page.navigate("/");
+        var banner = page.locator(".site-slot[data-slot=HOME_TOP] a.slot-item");
+        assertThat(banner).hasCSS("transform", "none");
+        banner.hover();
+        assertThat(banner).hasCSS("transform", "matrix(1, 0, 0, 1, 0, -4)");
+        page.emulateMedia(new Page.EmulateMediaOptions().setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE));
+        assertThat(banner).hasCSS("transform", "none");
+        page.emulateMedia(new Page.EmulateMediaOptions().setReducedMotion(com.microsoft.playwright.options.ReducedMotion.NO_PREFERENCE));
+        page.navigate("/admin/banner-slots");
+        effect.selectOption("none");
+        expectNotice("홈 상단의 마우스 효과를 '없음'(으)로 바꿨습니다.");
+        page.navigate("/admin/banner-stats");
+        assertThat(page.locator("#banner-totals")).containsText("브라우저 배너");
+
+        page.navigate("/admin/banners");
+        page.locator("tr.banner-row:has-text('브라우저 배너') .delete-banner").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("배너 '브라우저 배너'을(를) 삭제했습니다.");
+        page.navigate("/admin/banner-groups");
+        page.locator("tr.banner-group-row:has-text('browser_banner') .delete-group").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("배너 그룹 '브라우저 배너 그룹'을(를) 삭제했습니다.");
+    }
+
+    @Test
+    void aPopupIsWrittenWithTheEditorAndOpensAsALayerUntilHiddenForToday() {
+        page.navigate("/admin/popups");
+        page.locator("#open-create").click();
+        var form = page.locator("#popup-form");
+        form.locator("input[name=name]").fill("브라우저 팝업");
+        assertThat(page.locator("#rich-fields")).isHidden();
+        form.locator("input[name=contentFormat][value=RICH]").check();
+        assertThat(page.locator("#text-fields")).isHidden();
+        page.locator("#rich-fields .ProseMirror").click();
+        page.keyboard().type("브라우저 팝업 본문");
+        form.locator("input[name=positionTop]").fill("30");
+        form.locator("input[name=positionLeft]").fill("40");
+        form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("bg.png", "image/png", ONE_PIXEL_PNG));
+        assertThat(page.locator("#background-preview")).isVisible();
+        screenshot("admin-popup-create");
+        page.locator("#popup-submit").click();
+        expectNotice("팝업 '브라우저 팝업'을(를) 등록했습니다.");
+        assertThat(page.locator("tr.popup-row:has-text('브라우저 팝업') .showing-status")).hasText("게시 중");
+
+        page.navigate("/");
+        var layer = page.locator("dialog.site-popup:has-text('브라우저 팝업 본문')");
+        assertThat(layer).isVisible();
+        assertThat(layer).hasCSS("top", "30px");
+        assertThat(layer).hasCSS("left", "40px");
+        assertThat(layer).hasCSS("width", "400px");
+        assertThat(layer.locator(".popup-close")).isFocused();
+        screenshot("site-popup-layer");
+        layer.locator(".popup-hide").check();
+        layer.locator(".popup-close").click();
+        assertThat(layer).isHidden();
+        page.reload();
+        assertThat(page.locator("dialog.site-popup:has-text('브라우저 팝업 본문')")).isHidden();
+
+        page.navigate("/admin/popups");
+        page.locator("tr.popup-row:has-text('브라우저 팝업') .delete-popup").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");
+    }
+
+    @Test
+    void theMarketingConsentReminderIsPreviewedBeforeItIsSaved() {
+        page.navigate("/admin/marketing");
+        var form = page.locator("#notice-form");
+        form.locator("input[name=subject]").fill("미리 보는 제목");
+        page.locator("#notice-preview").click();
+        var preview = page.locator("#notice-preview-dialog");
+        assertThat(preview).containsText("사이트에서 보낸 안내입니다.");
+        assertThat(preview.locator(".notice-preview-subject")).hasText(new String[]{"미리 보는 제목", "미리 보는 제목"});
+        assertThat(page.locator("#notice-preview-body")).containsText("받는 방법: 알림, 쪽지");
+        screenshot("admin-consent-notice-preview");
+        preview.locator("[data-close]").click();
+        assertThat(preview).isHidden();
+
+        form.locator("textarea[name=body]").fill("날짜 없는 본문");
+        page.locator("#notice-preview").click();
+        assertThat(page.locator("#notice-errors")).containsText("{동의날짜}");
+        assertThat(preview).isHidden();
+        page.reload();
+        assertThat(form.locator("input[name=subject]")).not().hasValue("미리 보는 제목");
+    }
+
+    @Test
+    void aMarketingMailingIsWrittenWithTheEditorQueuedAndCanceled() {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'policy.marketing.enabled'");
+        page.navigate("/admin/marketing/new");
+        var form = page.locator("#marketing-form");
+        assertThat(form.locator("input[name=channel][value=EMAIL]")).isDisabled();
+        assertThat(form.locator("input[name=channel][value=SMS]")).isDisabled();
+        assertThat(page.locator("#sender-field")).isVisible();
+        assertThat(page.locator("#sender-field")).containsText("사이트 이름");
+        form.locator("input[name=channel][value=NOTIFICATION]").check();
+        assertThat(page.locator("#sender-field")).isHidden();
+        assertThat(page.locator("#level-field")).isHidden();
+        form.locator("input[name=audience][value=LEVEL]").check();
+        assertThat(page.locator("#level-field")).isVisible();
+        form.locator("input[name=title]").fill("브라우저 소식");
+        page.locator("#marketing-form .ProseMirror").click();
+        page.keyboard().type("브라우저 소식 본문");
+        form.locator("input[name=sendAt]").fill("2099-01-01T09:00");
+        screenshot("admin-marketing-create");
+        page.locator("#marketing-submit").click();
+        expectNotice("'브라우저 소식' 발송을 예약했습니다.");
+        var row = page.locator("tr.campaign-row:has-text('브라우저 소식')");
+        assertThat(row.locator(".campaign-status")).hasText("예약");
+
+        page.locator("#footer-form textarea[name=footer]").fill("브라우저 공통 문구");
+        page.locator("#footer-submit").click();
+        expectNotice("공통 아래 문구를 저장했습니다.");
+        assertThat(page.locator("#footer-form textarea[name=footer]")).hasValue("브라우저 공통 문구");
+        screenshot("admin-marketing");
+
+        var notice = page.locator("#notice-form");
+        notice.locator("textarea[name=body]").fill("날짜 없는 안내");
+        page.locator("#notice-submit").click();
+        assertThat(page.locator("#notice-errors")).isVisible();
+        notice.locator("textarea[name=body]").fill(com.javaboard.service.marketing.MarketingConsentNotice.DEFAULT_BODY);
+        page.locator("#notice-submit").click();
+        expectNotice("마케팅 동의 2년 안내를 저장했습니다.");
+        notice.scrollIntoViewIfNeeded();
+        screenshot("admin-marketing-consent-notice");
+
+        row.locator(".cancel-campaign").click();
+        page.locator("#cancel-confirm").click();
+        expectNotice("'브라우저 소식' 발송을 취소했습니다.");
+        assertThat(row.locator(".campaign-status")).hasText("취소");
+        page.locator("#footer-form textarea[name=footer]").fill(com.javaboard.service.marketing.MarketingFooter.DEFAULT);
+        page.locator("#footer-submit").click();
+        expectNotice("공통 아래 문구를 저장했습니다.");
+    }
+
+    @Test
+    void aNoticeShowsOnlyItsWaysAndALastDay() {
+        page.navigate("/admin/marketing/new");
+        var form = page.locator("#marketing-form");
+        assertThat(page.locator("#expires-field")).isHidden();
+        assertThat(page.locator("#notice-hint")).isHidden();
+        assertThat(page.locator("#footer-note")).isVisible();
+        form.locator("input[name=kind][value=NOTICE]").check();
+        assertThat(page.locator("#expires-field")).isVisible();
+        assertThat(page.locator("#notice-hint")).isVisible();
+        assertThat(page.locator("#footer-note")).isHidden();
+        assertThat(form.locator("input[name=channel][value=EMAIL]")).isHidden();
+        assertThat(form.locator("input[name=channel][value=MESSAGE]")).isVisible();
+        assertThat(form.locator("input[name=channel][value=NOTIFICATION]")).isVisible();
+        form.locator("input[name=title]").fill("[공지] 1월 5일 새벽 2시~4시 서버 점검 안내");
+        page.locator("#marketing-form .ProseMirror").click();
+        page.keyboard().type("서버 점검으로 1월 5일 새벽 2시부터 4시까지 사이트를 쓸 수 없습니다.");
+        form.locator("input[name=sendAt]").fill("2099-01-01T09:00");
+        form.locator("input[name=expiresOn]").fill("2099-01-30");
+        screenshot("admin-notice-create");
+        page.locator("#marketing-submit").click();
+        expectNotice("'[공지] 1월 5일 새벽 2시~4시 서버 점검 안내' 발송을 예약했습니다.");
+        var row = page.locator("tr.campaign-row:has-text('서버 점검 안내')");
+        assertThat(row.locator(".campaign-kind")).hasText("공지");
+        assertThat(row.locator(".campaign-expires")).hasText("~ 2099-01-30까지");
+        screenshot("admin-notice-list");
+        row.locator(".cancel-campaign").click();
+        page.locator("#cancel-confirm").click();
+        assertThat(row.locator(".campaign-status")).hasText("취소");
+    }
+}
