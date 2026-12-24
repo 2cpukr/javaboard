@@ -2,6 +2,7 @@ package com.javaboard.service.search;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.search.DailySearchStatRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -28,6 +29,7 @@ public class SearchStatsRetention implements SiteSettingDefinitions {
     static final int DEFAULT_MONTHS = 24;
     static final int MIN_MONTHS = 3;
     static final int MAX_MONTHS = 120;
+    private static final NumberSetting MONTHS = new NumberSetting(KEY, DEFAULT_MONTHS, MIN_MONTHS, MAX_MONTHS);
 
     private final DailySearchStatRepository stats;
     private final StoredSettings settings;
@@ -47,7 +49,7 @@ public class SearchStatsRetention implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT_MONTHS, MIN_MONTHS, MAX_MONTHS,
+        return List.of(MONTHS.definition(
                 "날짜별 검색어 집계(검색 통계)를 보관할 개월 수 (" + MIN_MONTHS + "~" + MAX_MONTHS + ", 기본 " + DEFAULT_MONTHS + ")",
                 "검색어 집계 보관 기간은 " + MIN_MONTHS + "~" + MAX_MONTHS + " 사이의 정수여야 합니다."));
     }
@@ -66,8 +68,6 @@ public class SearchStatsRetention implements SiteSettingDefinitions {
     }
 
     int months() {
-        return settings.value(KEY)
-                .map(value -> SiteSettingDefinition.clampedNumber(value, MIN_MONTHS, MAX_MONTHS, DEFAULT_MONTHS))
-                .orElse(DEFAULT_MONTHS);
+        return settings.number(MONTHS);
     }
 }

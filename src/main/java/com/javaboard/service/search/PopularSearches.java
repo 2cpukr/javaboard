@@ -2,6 +2,7 @@ package com.javaboard.service.search;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.search.DailySearchStatRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -20,7 +21,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -34,7 +34,6 @@ import java.util.Set;
 public class PopularSearches implements SiteSettingDefinitions {
 
     public static final String KEY = "search.popular_size";
-    static final int DEFAULT = 0;
     static final int MAX = 30;
     static final int DAYS = 7;
     static final int MIN_PEOPLE = 3;
@@ -42,6 +41,7 @@ public class PopularSearches implements SiteSettingDefinitions {
     private static final int READ_FACTOR = 5;
     private static final Set<String> WATCHED = Set.of(KEY, WordFilterList.POPULAR_HIDDEN.settingKey(),
             WordFilterList.SEARCH.settingKey(), WordFilterList.ALLOWED.settingKey());
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 0, 0, MAX);
 
     private final DailySearchStatRepository stats;
     private final WordFilter wordFilter;
@@ -55,8 +55,7 @@ public class PopularSearches implements SiteSettingDefinitions {
         this.stats = stats;
         this.wordFilter = wordFilter;
         this.storageTimeZone = storageTimeZone;
-        this.size = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
+        this.size = settings.number(SETTING);
         this.cache = new RecentCache<>(1, cacheTtl);
     }
 
@@ -67,7 +66,7 @@ public class PopularSearches implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
+        return List.of(SETTING.definition(
                 "검색 화면에 보일 인기 검색어 수 (기본 0 = 꺼짐, 관리자가 켜야 보임; 최근 " + DAYS + "일, " + MIN_PEOPLE + "명 이상 찾은 검색어, 0~" + MAX + ", 켤 때 10 권장)",
                 "인기 검색어 수는 0~" + MAX + " 사이의 정수로 입력하세요."));
     }

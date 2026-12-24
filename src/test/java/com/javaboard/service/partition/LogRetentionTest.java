@@ -84,6 +84,7 @@ class LogRetentionTest {
 
     LogRetentionTest() {
         when(settings.value(anyString())).thenReturn(Optional.empty());
+        when(settings.number(any())).thenCallRealMethod();
         when(guard.refusal(any(), anyString())).thenReturn(Optional.empty());
         when(tables.exists(anyString())).thenReturn(true);
         doAnswer(invocation -> {

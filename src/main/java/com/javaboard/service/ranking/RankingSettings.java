@@ -1,6 +1,7 @@
 package com.javaboard.service.ranking;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -8,7 +9,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * How many places the member rankings show (site setting {@value #SIZE_KEY}, group "회원", default {@value #DEFAULT_SIZE},
@@ -21,13 +21,12 @@ public class RankingSettings implements SiteSettingDefinitions {
     public static final String SIZE_KEY = "ranking.size";
     public static final int DEFAULT_SIZE = 30;
     public static final int MAX_SIZE = 100;
+    private static final NumberSetting SIZE = new NumberSetting(SIZE_KEY, DEFAULT_SIZE, 0, MAX_SIZE);
 
     private final CachedSetting<Integer> size;
 
     public RankingSettings(SettingCache settings) {
-        this.size = settings.of(SIZE_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_SIZE, DEFAULT_SIZE)),
-                DEFAULT_SIZE);
+        this.size = settings.number(SIZE);
     }
 
     @Override
@@ -37,7 +36,7 @@ public class RankingSettings implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(SIZE_KEY, DEFAULT_SIZE, 0, MAX_SIZE,
+        return List.of(SIZE.definition(
                 "회원 순위에 보일 인원 (지난주·지난달의 포인트·게시글·댓글 순위, 0이면 순위 끔, 0~" + MAX_SIZE + ", 기본 "
                         + DEFAULT_SIZE + ")",
                 "회원 순위 인원은 0~" + MAX_SIZE + " 사이의 정수로 입력하세요."));

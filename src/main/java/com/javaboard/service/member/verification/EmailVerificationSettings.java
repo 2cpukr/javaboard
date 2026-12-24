@@ -1,6 +1,7 @@
 package com.javaboard.service.member.verification;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -28,7 +29,6 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     public static final String HOURS = "{유효시간}";
     public static final int MIN_HOURS = 1;
     public static final int MAX_HOURS = 168;
-    public static final int DEFAULT_HOURS = 24;
     public static final int MAX_SUBJECT_LENGTH = 150;
     public static final int MAX_BODY_LENGTH = 5000;
     static final String DEFAULT_SUBJECT = "[" + SITE_NAME + "] 이메일 인증";
@@ -37,6 +37,10 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     public static final String INVALID_HOURS = "인증 링크 유효 시간은 " + MIN_HOURS + "~" + MAX_HOURS + "시간이어야 합니다.";
     public static final String INVALID_SUBJECT = "제목은 " + MAX_SUBJECT_LENGTH + "자 이내 한 줄로 입력하세요.";
     public static final String INVALID_BODY = invalidText(LINK);
+    private static final NumberSetting HOURS_SETTING = new NumberSetting(HOURS_KEY, 24,
+            MIN_HOURS, MAX_HOURS);
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
+            "가입 이메일 인증: 가입하면 레벨 1, 인증하면 레벨 2. 켜야 아이디·비밀번호 찾기를 씀(인증한 이메일로만) (관리자 > 메일 설정 화면에서 수정)");
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> hours;
@@ -45,10 +49,8 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> siteTitle;
 
     public EmailVerificationSettings(SettingCache cache) {
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
-        this.hours = cache.of(HOURS_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_HOURS, MAX_HOURS, DEFAULT_HOURS)),
-                DEFAULT_HOURS);
+        this.enabled = cache.flag(ENABLED);
+        this.hours = cache.number(HOURS_SETTING);
         this.subject = cache.of(SUBJECT_KEY, EmailVerificationSettings::subject, DEFAULT_SUBJECT);
         this.body = cache.of(BODY_KEY, EmailVerificationSettings::body, DEFAULT_BODY);
         this.siteTitle = cache.of(SITE_TITLE_KEY,
@@ -68,9 +70,8 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.bool(ENABLED_KEY, false,
-                        "가입 이메일 인증: 가입하면 레벨 1, 인증하면 레벨 2. 켜야 아이디·비밀번호 찾기를 씀(인증한 이메일로만) (관리자 > 메일 설정 화면에서 수정)"),
-                SiteSettingDefinition.number(HOURS_KEY, DEFAULT_HOURS, MIN_HOURS, MAX_HOURS, "인증 링크 유효 시간(시간)", INVALID_HOURS),
+                ENABLED,
+                HOURS_SETTING.definition("인증 링크 유효 시간(시간)", INVALID_HOURS),
                 new SiteSettingDefinition(SUBJECT_KEY, "STRING", DEFAULT_SUBJECT, "인증 메일 제목",
                         EmailVerificationSettings::subject, INVALID_SUBJECT),
                 new SiteSettingDefinition(BODY_KEY, "STRING", DEFAULT_BODY, "인증 메일 본문 (텍스트, " + LINK + " 필수)",

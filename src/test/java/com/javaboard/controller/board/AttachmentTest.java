@@ -460,6 +460,8 @@ class AttachmentTest extends BoardWebTest {
      * keep theirs here too, some without their rows any more, so only what a test adds can be told.
      */
     private Set<String> storedNames() throws java.io.IOException {
+        // The folder comes with the first upload, which may be this test's.
+        Files.createDirectories(uploadDir);
         try (var folders = Files.list(uploadDir)) {
             return folders.filter(Files::isDirectory).flatMap(AttachmentTest::list)
                     .map(path -> path.getFileName().toString().replaceAll("-[ts]$", "")).collect(Collectors.toSet());

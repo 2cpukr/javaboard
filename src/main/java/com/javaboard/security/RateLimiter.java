@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.posting.RateRule;
 import com.javaboard.service.settings.CachedSetting;
@@ -88,9 +89,7 @@ public final class RateLimiter {
     public RateLimiter(SettingCache cache, String blockKey, int defaultBlockMinutes, Clock clock) {
         this.cache = cache;
         this.clock = clock;
-        this.blockMinutes = cache.of(blockKey,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 1440, defaultBlockMinutes)),
-                defaultBlockMinutes);
+        this.blockMinutes = cache.number(blockNumber(blockKey, defaultBlockMinutes));
     }
 
     /** A limit read from the setting {@code key}. */
@@ -112,10 +111,13 @@ public final class RateLimiter {
                 value -> RateRule.parse(value).map(RateRule::join), RateRule.INVALID);
     }
 
+    private static NumberSetting blockNumber(String key, int defaultMinutes) {
+        return new NumberSetting(key, defaultMinutes, 0, 1440);
+    }
+
     /** The setting of the block minutes. */
     public static SiteSettingDefinition blockSetting(String key, int defaultMinutes, String description) {
-        return SiteSettingDefinition.number(key, defaultMinutes, 0, 1440, description,
-                "막는 시간은 0~1440 사이의 정수여야 합니다.");
+        return blockNumber(key, defaultMinutes).definition(description, "막는 시간은 0~1440 사이의 정수여야 합니다.");
     }
 
     /**

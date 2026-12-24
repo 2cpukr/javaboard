@@ -3,6 +3,7 @@ package com.javaboard.service.searchlimit;
 import com.javaboard.exception.SearchBusyException;
 import com.javaboard.service.common.SharedReads;
 import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -28,10 +29,9 @@ import java.util.function.Supplier;
 public class SearchRuns implements SiteSettingDefinitions {
 
     public static final String KEY = "search.concurrent_limit";
-    static final int DEFAULT = 5;
-    static final int MAX = 100;
     /** How long a request waits for another's answer to the same search. */
     private static final Duration SAME_SEARCH_WAIT = Duration.ofSeconds(10);
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 5, 0, 100);
 
     private final CachedSetting<Integer> limit;
     private final Duration turnWait;
@@ -42,8 +42,7 @@ public class SearchRuns implements SiteSettingDefinitions {
 
     public SearchRuns(SettingCache settings, @Value("${javaboard.search.turn-wait:3s}") Duration turnWait) {
         this.turnWait = turnWait;
-        this.limit = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
+        this.limit = settings.number(SETTING);
     }
 
     @Override
@@ -53,7 +52,7 @@ public class SearchRuns implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
+        return List.of(SETTING.definition(
                 "게시판 검색과 사이트 검색을 동시에 몇 개까지 돌릴지 (넘으면 3초까지 차례를 기다리고, 그래도 안 되면 잠시 뒤 다시 검색하라고 안내, "
                         + "0이면 제한 없음, 0~100)",
                 "동시 검색 수는 0~100 사이의 정수로 입력하세요."));

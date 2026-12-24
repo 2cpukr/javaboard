@@ -1,6 +1,7 @@
 package com.javaboard.service.attendance;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -29,6 +30,8 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     public static final String STREAK_DAYS_KEY = "attendance.streak_days";
     public static final String STREAK_BONUS_KEY = "attendance.streak_bonus";
     public static final String PAGE_SIZE_KEY = "attendance.page_size";
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
+            "출석체크 사용 (관리자 > 출석체크 화면에서 수정)");
 
     public static final int MAX_POINTS = 100_000;
     public static final int MAX_GREETING_LENGTH = 200;
@@ -47,6 +50,14 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     public static final String INVALID_STREAK_DAYS = "연속 출석 일수는 0~" + MAX_STREAK_DAYS + "일이어야 합니다(0은 보너스 없음).";
     public static final String INVALID_PAGE_SIZE = "목록 수는 1~" + MAX_PAGE_SIZE + " 사이의 정수여야 합니다.";
 
+    private static final NumberSetting MIN_POINTS = new NumberSetting(MIN_POINTS_KEY, 1, 0, MAX_POINTS);
+    private static final NumberSetting MAX_POINTS_SETTING = new NumberSetting(MAX_POINTS_KEY, 10, 0, MAX_POINTS);
+    private static final NumberSetting GREETING_LENGTH = new NumberSetting(GREETING_LENGTH_KEY, 20, 1, MAX_GREETING_LENGTH);
+    private static final NumberSetting MULTIPLIER = new NumberSetting(MULTIPLIER_KEY, 5, 1, MAX_MULTIPLIER);
+    private static final NumberSetting STREAK_DAYS = new NumberSetting(STREAK_DAYS_KEY, 7, 0, MAX_STREAK_DAYS);
+    private static final NumberSetting STREAK_BONUS = new NumberSetting(STREAK_BONUS_KEY, 50, 0, MAX_POINTS);
+    private static final NumberSetting PAGE_SIZE = new NumberSetting(PAGE_SIZE_KEY, 20, 1, MAX_PAGE_SIZE);
+
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> minPoints;
     private final CachedSetting<Integer> maxPoints;
@@ -58,16 +69,16 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> pageSize;
 
     public AttendanceSettings(SettingCache cache) {
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), true);
-        this.minPoints = number(cache, MIN_POINTS_KEY, 0, MAX_POINTS, 1);
-        this.maxPoints = number(cache, MAX_POINTS_KEY, 0, MAX_POINTS, 10);
-        this.greetingLength = number(cache, GREETING_LENGTH_KEY, 1, MAX_GREETING_LENGTH, 20);
-        this.multiplier = number(cache, MULTIPLIER_KEY, 1, MAX_MULTIPLIER, 5);
+        this.enabled = cache.flag(ENABLED);
+        this.minPoints = cache.number(MIN_POINTS);
+        this.maxPoints = cache.number(MAX_POINTS_SETTING);
+        this.greetingLength = cache.number(GREETING_LENGTH);
+        this.multiplier = cache.number(MULTIPLIER);
         this.arrivalBonuses = cache.of(ARRIVAL_BONUSES_KEY, AttendanceSettings::parseBonuses,
                 parseBonuses(DEFAULT_ARRIVAL_BONUSES).orElseThrow());
-        this.streakDays = number(cache, STREAK_DAYS_KEY, 0, MAX_STREAK_DAYS, 7);
-        this.streakBonus = number(cache, STREAK_BONUS_KEY, 0, MAX_POINTS, 50);
-        this.pageSize = number(cache, PAGE_SIZE_KEY, 1, MAX_PAGE_SIZE, 20);
+        this.streakDays = cache.number(STREAK_DAYS);
+        this.streakBonus = cache.number(STREAK_BONUS);
+        this.pageSize = cache.number(PAGE_SIZE);
     }
 
     @Override
@@ -83,20 +94,20 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.bool(ENABLED_KEY, true, "출석체크 사용 (관리자 > 출석체크 화면에서 수정)"),
-                SiteSettingDefinition.number(MIN_POINTS_KEY, 1, 0, MAX_POINTS, "출석 랜덤 포인트 최소", INVALID_POINTS),
-                SiteSettingDefinition.number(MAX_POINTS_KEY, 10, 0, MAX_POINTS, "출석 랜덤 포인트 최대", INVALID_POINTS),
-                SiteSettingDefinition.number(GREETING_LENGTH_KEY, 20, 1, MAX_GREETING_LENGTH,
+                ENABLED,
+                MIN_POINTS.definition("출석 랜덤 포인트 최소", INVALID_POINTS),
+                MAX_POINTS_SETTING.definition("출석 랜덤 포인트 최대", INVALID_POINTS),
+                GREETING_LENGTH.definition(
                         "덕담 최대 글자수 (예상 글자수는 1~이 값에서 뽑음)", INVALID_GREETING_LENGTH),
-                SiteSettingDefinition.number(MULTIPLIER_KEY, 5, 1, MAX_MULTIPLIER,
+                MULTIPLIER.definition(
                         "덕담 글자수가 예상 글자수와 같을 때 랜덤 포인트에 곱하는 배수", INVALID_MULTIPLIER),
                 new SiteSettingDefinition(ARRIVAL_BONUSES_KEY, "STRING", DEFAULT_ARRIVAL_BONUSES,
                         "선착순 보너스 (1등부터 쉼표로, 개수가 인원)",
                         value -> parseBonuses(value).map(AttendanceSettings::joinBonuses), INVALID_ARRIVAL_BONUSES),
-                SiteSettingDefinition.number(STREAK_DAYS_KEY, 7, 0, MAX_STREAK_DAYS,
+                STREAK_DAYS.definition(
                         "연속 출석 보너스를 주는 일수 (이 일수마다, 0은 없음)", INVALID_STREAK_DAYS),
-                SiteSettingDefinition.number(STREAK_BONUS_KEY, 50, 0, MAX_POINTS, "연속 출석 보너스 포인트", INVALID_POINTS),
-                SiteSettingDefinition.number(PAGE_SIZE_KEY, 20, 1, MAX_PAGE_SIZE, "덕담 목록 수", INVALID_PAGE_SIZE));
+                STREAK_BONUS.definition("연속 출석 보너스 포인트", INVALID_POINTS),
+                PAGE_SIZE.definition("덕담 목록 수", INVALID_PAGE_SIZE));
     }
 
     public boolean enabled() {
@@ -172,9 +183,4 @@ public class AttendanceSettings implements SiteSettingDefinitions {
         return bonuses.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
-    private static CachedSetting<Integer> number(SettingCache cache, String key, int min, int max,
-                                                 int defaultValue) {
-        return cache.of(key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue);
-    }
 }

@@ -3,6 +3,7 @@ package com.javaboard.service.report;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -14,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * The rules against abusing reports (신고 남용 방지), site settings kept by administrators and shown on the report
@@ -37,6 +37,8 @@ public class ReportRules implements SiteSettingDefinitions, AppliedLimits {
     static final int MAX_DAYS = 3_650;
     static final int MAX_COUNT = 1_000;
     static final int MAX_POINTS = 10_000_000;
+    private static final SiteSettingDefinition MESSAGES = SiteSettingDefinition.bool(MESSAGES_KEY, true,
+            "받은 쪽지 신고 허용");
 
     private record Rule(String key, int fallback, int max, String label) {
     }
@@ -61,19 +63,16 @@ public class ReportRules implements SiteSettingDefinitions, AppliedLimits {
     public ReportRules(SettingCache cache,
                        @Value("${javaboard.report.rules-on-by-default:true}") boolean defaultsOn) {
         this.defaultsOn = defaultsOn;
-        this.messages = cache.of(MESSAGES_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value.trim())), true);
+        this.messages = cache.flag(MESSAGES);
         for (var rule : RULES) {
-            int fallback = fallback(rule);
-            numbers.put(rule.key(), cache.of(rule.key(),
-                    value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, rule.max(), fallback)),
-                    fallback));
+            numbers.put(rule.key(), cache.number(setting(rule)));
         }
     }
 
-    private int fallback(Rule rule) {
+    private NumberSetting setting(Rule rule) {
         // The period of false reports is not a rule by itself; it stays set.
-        return defaultsOn || rule.key().equals(FALSE_DAYS_KEY) ? rule.fallback() : 0;
+        int fallback = defaultsOn || rule.key().equals(FALSE_DAYS_KEY) ? rule.fallback() : 0;
+        return new NumberSetting(rule.key(), fallback, 0, rule.max());
     }
 
     @Override
@@ -84,9 +83,9 @@ public class ReportRules implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var list = new java.util.ArrayList<SiteSettingDefinition>();
-        list.add(SiteSettingDefinition.bool(MESSAGES_KEY, true, "받은 쪽지 신고 허용"));
+        list.add(MESSAGES);
         for (var rule : RULES) {
-            list.add(SiteSettingDefinition.number(rule.key(), fallback(rule), 0, rule.max(), rule.label(),
+            list.add(setting(rule).definition(rule.label(),
                     "0~" + rule.max() + " 사이의 정수여야 합니다."));
         }
         return List.copyOf(list);

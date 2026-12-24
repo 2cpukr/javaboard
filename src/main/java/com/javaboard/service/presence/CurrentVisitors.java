@@ -2,6 +2,7 @@ package com.javaboard.service.presence;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -21,7 +22,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -35,13 +35,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CurrentVisitors implements SiteSettingDefinitions {
 
     public static final String WINDOW_KEY = "presence.window_minutes";
-    static final int DEFAULT_WINDOW = 5;
     static final int MIN_WINDOW = 1;
     static final int MAX_WINDOW = 60;
     private static final Duration MAX_WRITE_INTERVAL = Duration.ofMinutes(1);
     /** Beyond this many visitors in the window, new ones are written on every request instead of remembered. */
     private static final int MAX_REMEMBERED = 100_000;
     private static final Logger log = LoggerFactory.getLogger(CurrentVisitors.class);
+    private static final NumberSetting WINDOW = new NumberSetting(WINDOW_KEY, 5, MIN_WINDOW, MAX_WINDOW);
 
     private final PresenceStore store;
     private final CachedSetting<Integer> window;
@@ -57,8 +57,7 @@ public class CurrentVisitors implements SiteSettingDefinitions {
                            @Value("${javaboard.presence.count-cache:5s}") Duration countCache) {
         this.store = store;
         this.countCache = countCache;
-        this.window = settings.of(WINDOW_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, MIN_WINDOW, MAX_WINDOW, DEFAULT_WINDOW)), DEFAULT_WINDOW);
+        this.window = settings.number(WINDOW);
     }
 
     @Override
@@ -68,7 +67,7 @@ public class CurrentVisitors implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(WINDOW_KEY, DEFAULT_WINDOW, MIN_WINDOW, MAX_WINDOW,
+        return List.of(WINDOW.definition(
                 "현재 접속자로 셀 시간(분): 마지막으로 페이지를 연 뒤 이 시간 안이면 접속 중 (" + MIN_WINDOW + "~" + MAX_WINDOW + ")",
                 "현재 접속자 기준 시간은 " + MIN_WINDOW + "~" + MAX_WINDOW + " 사이의 분(정수)이어야 합니다."));
     }

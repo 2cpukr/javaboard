@@ -1,6 +1,7 @@
 package com.javaboard.service.searchlimit;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -8,7 +9,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * How far a board search and the site search count their results on each board (site setting {@value #KEY}, 500; 0:
@@ -20,14 +20,13 @@ import java.util.Optional;
 public class SearchCountLimit implements SiteSettingDefinitions {
 
     public static final String KEY = "search.count_limit";
-    static final int DEFAULT = 500;
     static final int MAX = 100_000;
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 500, 0, MAX);
 
     private final CachedSetting<Integer> limit;
 
     public SearchCountLimit(SettingCache settings) {
-        this.limit = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
+        this.limit = settings.number(SETTING);
     }
 
     @Override
@@ -37,7 +36,7 @@ public class SearchCountLimit implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
+        return List.of(SETTING.definition(
                 "게시판 검색과 사이트 검색에서 게시판마다 결과를 몇 개까지 셀지 (넘으면 \"500+\"처럼 표시하고 마지막 쪽의 \"더 찾기\"로 이어 찾음, 0이면 모두 셈, 0~100000)",
                 "검색 결과 수 상한은 0~100000 사이의 정수로 입력하세요."));
     }

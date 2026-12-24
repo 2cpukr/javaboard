@@ -7,6 +7,7 @@ import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardDeletingEvent;
 import com.javaboard.service.board.BoardUpdatedEvent;
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.board.ArticleQueryService.RecentPost;
 import com.javaboard.service.common.RecentCache;
@@ -47,11 +48,10 @@ import java.util.function.Function;
 public class HomeCache implements SiteSettingDefinitions {
 
     public static final String KEY = "home.cache_minutes";
-    static final int DEFAULT = 10;
-    static final int MAX = 1440;
     private static final int MAX_ENTRIES = 2_000;
     /** How long a home page waits for another's read of a board before reading it itself. */
     static final Duration WAIT = Duration.ofSeconds(5);
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 10, 0, 1440);
 
     /**
      * A board's newest posts for the home page, newest first, with what the page needs of the board: whether it lists
@@ -74,8 +74,7 @@ public class HomeCache implements SiteSettingDefinitions {
     private long generation;
 
     public HomeCache(SettingCache settings) {
-        this.minutes = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
+        this.minutes = settings.number(SETTING);
     }
 
     @Override
@@ -85,7 +84,7 @@ public class HomeCache implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
+        return List.of(SETTING.definition(
                 "홈 화면 최근 글·게시판 최신글을 서버 메모리에 몇 분 둘지 (0이면 매번 읽음, 0~1440; 글이 바뀐 게시판은 바로 새로 읽고, 댓글 수·조회수는 이 시간만큼 늦게 바뀜)",
                 "홈 화면 캐시 시간은 0~1440 사이의 정수(분)로 입력하세요."));
     }

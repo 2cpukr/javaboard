@@ -3,6 +3,7 @@ package com.javaboard.security;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.DurationText;
@@ -16,7 +17,6 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * The sign-in failure limits ({@link LoginLimits}) as site settings {@code login.*}, edited on the generic settings
@@ -32,11 +32,16 @@ public class LoginLimitSettings implements SiteSettingDefinitions, AppliedLimits
     public static final String PER_IP_KEY = "login.max_failures_per_ip";
     public static final String PER_ACCOUNT_KEY = "login.max_failures_per_account";
 
-    private record Limit(String key, int defaultValue, int min, int max, String description, String name) {
+    private record Limit(NumberSetting number, String description, String name) {
+
+        /** The default comes from the server's settings, so one outside the range is brought into it. */
+        Limit(String key, int defaultValue, int min, int max, String description, String name) {
+            this(new NumberSetting(key, Math.clamp(defaultValue, min, max), min, max), description, name);
+        }
 
         SiteSettingDefinition definition() {
-            return SiteSettingDefinition.number(key, defaultValue, min, max,
-                    description + " (" + min + "~" + max + ")", name + " 값은 " + min + "~" + max + " 사이의 정수여야 합니다.");
+            var range = number.min() + "~" + number.max();
+            return number.definition(description + " (" + range + ")", name + " 값은 " + range + " 사이의 정수여야 합니다.");
         }
     }
 
@@ -61,9 +66,7 @@ public class LoginLimitSettings implements SiteSettingDefinitions, AppliedLimits
                 new Limit(PER_ACCOUNT_KEY, perAccount, 5, 100000,
                         "여러 IP에서 한 아이디로 실패할 수 있는 횟수(분산 공격): 넘으면 그 아이디의 로그인 차단", "아이디별 실패 횟수"));
         for (var limit : limits) {
-            values.put(limit.key(), cache.of(limit.key(),
-                    value -> Optional.of(SiteSettingDefinition.clampedNumber(value, limit.min(), limit.max(), limit.defaultValue())),
-                    limit.defaultValue()));
+            values.put(limit.number().key(), cache.number(limit.number()));
         }
     }
 

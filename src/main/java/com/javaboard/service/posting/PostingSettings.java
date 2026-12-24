@@ -3,6 +3,7 @@ package com.javaboard.service.posting;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.DurationText;
@@ -18,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Limits on writing, against spam (group "작성 제한"): for posts and comments, rules of several time windows for members,
@@ -59,9 +59,11 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
             "posting.comment_new_member_limits", "1분 3\n1일 30",
             "posting.comment_visitor_limits", "1분 2\n1일 20",
             "posting.comment_visitor_total_limits", "1시간 100");
+    private static final NumberSetting NEW_MEMBER_MESSAGES = new NumberSetting(NEW_MEMBER_MESSAGES_KEY, 5,
+            1, MAX_MESSAGES);
 
     private final Map<String, String> defaultRules = new HashMap<>();
-    private final int defaultNewMemberDays;
+    private final NumberSetting newMemberDaysSetting;
     private final Map<String, CachedSetting<List<RateRule>>> rules = new HashMap<>();
     private final Map<String, CachedSetting<Duration>> waits = new HashMap<>();
     private final CachedSetting<Integer> newMemberDays;
@@ -69,7 +71,7 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
 
     public PostingSettings(SettingCache cache,
                            @Value("${javaboard.posting.default-limits:true}") boolean defaultLimits) {
-        defaultNewMemberDays = defaultLimits ? 3 : 0;
+        newMemberDaysSetting = new NumberSetting(NEW_MEMBER_DAYS_KEY, defaultLimits ? 3 : 0, 0, MAX_NEW_MEMBER_DAYS);
         for (var entry : SEEDED_RULES.entrySet()) {
             defaultRules.put(entry.getKey(), defaultLimits ? entry.getValue() : "");
             rules.put(entry.getKey(), cache.of(entry.getKey(), RateRule::parse,
@@ -78,11 +80,8 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
         for (var kind : PostingKind.values()) {
             waits.put(waitKey(kind), cache.of(waitKey(kind), DurationText::parse, Duration.ZERO));
         }
-        newMemberDays = cache.of(NEW_MEMBER_DAYS_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_NEW_MEMBER_DAYS, defaultNewMemberDays)),
-                defaultNewMemberDays);
-        newMemberMessages = cache.of(NEW_MEMBER_MESSAGES_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, MAX_MESSAGES, 5)), 5);
+        newMemberDays = cache.number(newMemberDaysSetting);
+        newMemberMessages = cache.number(NEW_MEMBER_MESSAGES);
     }
 
     public static String rulesKey(PostingKind kind, Audience audience) {
@@ -101,7 +100,7 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var definitions = new ArrayList<SiteSettingDefinition>();
-        definitions.add(SiteSettingDefinition.number(NEW_MEMBER_DAYS_KEY, defaultNewMemberDays, 0, MAX_NEW_MEMBER_DAYS,
+        definitions.add(newMemberDaysSetting.definition(
                 "새 회원 기간(가입 후 일, 0이면 새 회원 제한 없음)",
                 "새 회원 기간은 0~" + MAX_NEW_MEMBER_DAYS + " 사이의 정수여야 합니다."));
         for (var kind : PostingKind.values()) {
@@ -116,7 +115,7 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
                         value -> RateRule.parse(value).map(RateRule::join), RateRule.INVALID));
             }
         }
-        definitions.add(SiteSettingDefinition.number(NEW_MEMBER_MESSAGES_KEY, 5, 1, MAX_MESSAGES,
+        definitions.add(NEW_MEMBER_MESSAGES.definition(
                 "새 회원이 24시간 동안 보낼 수 있는 쪽지 수(쪽지 하루 한도보다 크면 그 한도)",
                 "새 회원 쪽지 한도는 1~" + MAX_MESSAGES + " 사이의 정수여야 합니다."));
         return definitions;

@@ -1,6 +1,7 @@
 package com.javaboard.service.emergency;
 
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.posting.RateRule;
 import com.javaboard.service.settings.CachedSetting;
@@ -33,7 +34,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
     public static final String REPEAT_KEY = "alert.rate_limit_repeat_minutes";
     static final String DEFAULT_RULES = "1분 5\n10분 20";
     static final int DEFAULT_REPEAT = 30;
-    static final int MAX_REPEAT = 1440;
+    private static final NumberSetting REPEAT = new NumberSetting(REPEAT_KEY, DEFAULT_REPEAT, 1, 1440);
 
     private final EmergencyAlerts alerts;
     private final RateLimitLogRepository logs;
@@ -47,8 +48,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
         this.logs = logs;
         this.scheduled = scheduled;
         this.rules = settings.of(RULES_KEY, RateRule::parse, RateRule.parse(DEFAULT_RULES).orElseThrow());
-        this.repeat = settings.of(REPEAT_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, 1, MAX_REPEAT, DEFAULT_REPEAT)), DEFAULT_REPEAT);
+        this.repeat = settings.number(REPEAT);
     }
 
     @Override
@@ -88,7 +88,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
                         "스로틀링 급증 긴급 알림 조건: 한 줄에 '기간 횟수'(예: 1분 5, 10분 20), 그 기간 안에 스로틀링 조건 초과가 그 횟수 이상이면 알림. 비우면 보내지 않음",
                         value -> value == null || value.isBlank() ? Optional.of("") : RateRule.parse(value).map(RateRule::join),
                         RateRule.INVALID),
-                SiteSettingDefinition.number(REPEAT_KEY, DEFAULT_REPEAT, 1, MAX_REPEAT,
+                REPEAT.definition(
                         "스로틀링 급증 알림을 같은 조건으로 다시 보내기까지의 분 (1~1440, 조건의 기간이 더 길면 그 기간)",
                         "다시 보내는 간격은 1~1440 사이의 정수(분)로 입력하세요."));
     }

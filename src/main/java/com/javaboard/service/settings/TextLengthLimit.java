@@ -1,7 +1,6 @@
 package com.javaboard.service.settings;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * How many characters a text a member writes may have (post, comment, message): one number site setting per kind,
@@ -16,24 +15,17 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
 
     private static final String CUT = "\n…(뒷부분 줄임)";
 
-    private final String key;
-    private final int defaultValue;
-    private final int min;
-    private final int max;
+    private final NumberSetting number;
     private final String group;
     private final String description;
     private final CachedSetting<Integer> setting;
 
     protected TextLengthLimit(SettingCache settings, String key, int defaultValue, int min,
                               int max, String group, String description) {
-        this.key = key;
-        this.defaultValue = defaultValue;
-        this.min = min;
-        this.max = max;
+        this.number = new NumberSetting(key, defaultValue, min, max);
         this.group = group;
         this.description = description;
-        this.setting = settings.of(key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue);
+        this.setting = settings.number(number);
     }
 
     /** The characters of {@code text} as the page counts them: each line break is one. */
@@ -56,9 +48,9 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(key, defaultValue, min, max,
-                description + " (" + min + "~" + max + ", 기본 " + defaultValue + ")",
-                description + "는 " + min + "~" + max + " 사이의 정수로 입력하세요."));
+        var range = number.min() + "~" + number.max();
+        return List.of(number.definition(description + " (" + range + ", 기본 " + number.defaultValue() + ")",
+                description + "는 " + range + " 사이의 정수로 입력하세요."));
     }
 
     /** The most characters the text may have. */

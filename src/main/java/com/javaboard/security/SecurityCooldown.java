@@ -1,6 +1,7 @@
 package com.javaboard.security;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -25,8 +26,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SecurityCooldown implements SiteSettingDefinitions {
 
     public static final String MINUTES_KEY = "security.failure_cooldown_minutes";
-    static final int DEFAULT_MINUTES = 10;
     private static final int MAX_TRACKED = 50_000;
+    private static final NumberSetting MINUTES = new NumberSetting(MINUTES_KEY, 10, 0, 1440);
 
     private final CachedSetting<Integer> minutes;
     private final Clock clock;
@@ -39,8 +40,7 @@ public class SecurityCooldown implements SiteSettingDefinitions {
 
     SecurityCooldown(SettingCache settings, Clock clock) {
         this.clock = clock;
-        this.minutes = settings.of(MINUTES_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_MINUTES)), DEFAULT_MINUTES);
+        this.minutes = settings.number(MINUTES);
     }
 
     @Override
@@ -50,7 +50,7 @@ public class SecurityCooldown implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(MINUTES_KEY, DEFAULT_MINUTES, 0, 1440,
+        return List.of(MINUTES.definition(
                 "보안 실패(로그인 실패, 권한 없는 접근, 잘못된 링크, 봇 확인 실패)가 한 IP에서 1분 한도를 넘으면 그 IP의 요청을 "
                         + "모두 거절하는 분 (0~1440, 관리자 화면은 빼고). 시간이 지나면 저절로 풀림. 0이면 기록만 멈추고 막지 않음",
                 "쿨링 타임은 0~1440 사이의 정수로 입력하세요."));
