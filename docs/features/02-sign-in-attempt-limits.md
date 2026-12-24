@@ -10,6 +10,9 @@
   - 마지막 접속 시각은 적힌 것보다 1분 넘게 지났을 때만 씁니다(`LightSession`; 유지 시간이 30분보다 짧은 세션은 그 1/30). 그래서 세션이 최대 1분 일찍 끝날 수 있고, 늦게 끝나지는 않습니다.
   - Spring Session은 응답을 보낼 때와 요청이 끝날 때 두 번 저장하면서 세션을 다시 읽는데, 읽은 결과를 쓰지 않습니다. 같은 요청 안에서는 방금 저장한 세션으로 답합니다.
   - 요청마다 처음에는 늘 DB에서 읽으므로 로그아웃·"다른 기기 모두 로그아웃"·비밀번호 변경은 전처럼 다음 요청에서 바로 끊깁니다.
+- 로그인 버튼을 두 번 누르거나 로그인 직후 화면 둘을 동시에 열어도 오류 화면이 나오지 않습니다.
+  - 같은 세션의 요청 둘이 같은 새 값을 동시에 더하면 나중 값을 남깁니다(`LightSessionsAutoConfiguration.valuesAddedTwice`). 문장은 Spring Session이 DB마다 주는 것(PostgreSQL, MySQL·MariaDB)이라 직접 쓴 방언이 없습니다. 테스트 DB인 H2에는 없어서 늦은 쪽이 409이므로, 확인은 실제 PostgreSQL에서 합니다(`PostgresFeaturesTest`).
+  - 이미 로그인한 브라우저가 같은 계정의 로그인 폼을 또 보내면(먼저 간 로그인이 폼 토큰을 바꿔 CSRF 거부) 403 대신 첫 화면으로, 관리자는 대시보드로 갑니다(`security/SignedInAlreadyHandler`, 다른 탭에 남은 로그인 화면도 같음). 다른 계정을 적은 폼은 그대로 403입니다. 감사 `ACCESS_DENIED`/`CSRF_REJECTED`는 그대로 남습니다.
 - 마지막 로그인(`users.last_login_at`/`last_login_ip`)은 폼·SNS 로그인 성공 때만 바뀝니다(기록 실패가 로그인을 막지 않음, `updated_at`은 그대로). 전체 이력은 감사 로그가 맡습니다.
 - 관리자 회원·탈퇴 회원 목록은 닉네임·아이디·이메일·마지막 로그인 IP를 가립니다(`service/member/MemberMask`: 닉네임 첫 글자, 아이디 두 글자, 이메일 `@` 앞 두 글자+도메인, IP 앞 세 칸, 나머지 `*` 둘 이상; `MemberViews`가 만드는 `MemberView`·`WithdrawnMemberView`, 관리자 API 응답도 같음).
   - 전체 값은 "정보 조회" `POST /api/admin/members/{id}/info`·`/api/admin/withdrawn-members/{id}/info`(`MemberInfoViewService` → `MemberPrivateInfo`)로만 주고, 부를 때마다 관리자 감사 로그 `MEMBER_INFO_VIEW`·`WITHDRAWN_MEMBER_INFO_VIEW`(대상 회원 번호만, 값은 안 남김)를 남깁니다.

@@ -354,13 +354,22 @@ public abstract class WebIntegrationTest {
      */
     protected HttpResponse<String> submitForm(HttpClient client, String pagePath, String actionPath,
                                               Map<String, ?> fields) throws IOException, InterruptedException {
+        return postForm(client, actionPath, filledIn(client, pagePath, fields));
+    }
+
+    /**
+     * Opens {@code pagePath} like a browser and returns the fields with its form's CSRF token, to send with
+     * {@link #postForm} later or more than once.
+     */
+    protected Map<String, Object> filledIn(HttpClient client, String pagePath, Map<String, ?> fields)
+            throws IOException, InterruptedException {
         var page = get(client, pagePath);
         assertThat(page.statusCode()).as(pagePath).isEqualTo(200);
         var csrf = FORM_CSRF.matcher(page.body());
         assertThat(csrf.find()).as("CSRF field on " + pagePath).isTrue();
-        var withToken = new java.util.LinkedHashMap<String, Object>(fields);
+        var withToken = new LinkedHashMap<String, Object>(fields);
         withToken.put("_csrf", csrf.group(1));
-        return postForm(client, actionPath, withToken);
+        return withToken;
     }
 
     /**
