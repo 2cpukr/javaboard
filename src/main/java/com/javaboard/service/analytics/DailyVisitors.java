@@ -52,6 +52,8 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     /** Beyond this many visitors a day, this server stops remembering them and lets the database tell. */
     private static final int MAX_REMEMBERED = 200_000;
     private static final Logger log = LoggerFactory.getLogger(DailyVisitors.class);
+    private static final SiteSettingDefinition SIDEBAR = SiteSettingDefinition.bool(SIDEBAR_KEY, false,
+            "공개 화면 사이드바에 오늘·이번 달 방문자 수를 보여 줄지 (관리자 > 방문자 통계 화면에서 변경)");
 
     private final VisitRecorder recorder;
     private final DailyVisitStatRepository stats;
@@ -86,8 +88,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
         this.sidebarCounts = new KeptValue<>(countCache);
         this.stats = stats;
         this.storageTimeZone = storageTimeZone;
-        this.showInSidebar = settings.of(SIDEBAR_KEY, value -> Optional.of("true".equals(value)),
-                false);
+        this.showInSidebar = settings.flag(SIDEBAR);
     }
 
     @Override
@@ -102,8 +103,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(SIDEBAR_KEY, false,
-                "공개 화면 사이드바에 오늘·이번 달 방문자 수를 보여 줄지 (관리자 > 방문자 통계 화면에서 변경)"));
+        return List.of(SIDEBAR);
     }
 
     public LocalDate today() {

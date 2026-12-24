@@ -19,6 +19,10 @@ public record NumberSetting(String key, int defaultValue, int min, int max) {
 
     /** A stored value for use: missing or non-numeric gives the default, outside the range is clamped. */
     public int read(String value) {
-        return SiteSettingDefinition.clampedNumber(value, min, max, defaultValue);
+        try {
+            return (int) Math.clamp(Long.parseLong(value == null ? "" : value.strip()), min, max);
+        } catch (NumberFormatException exception) {
+            return defaultValue;
+        }
     }
 }

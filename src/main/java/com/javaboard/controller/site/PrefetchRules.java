@@ -33,6 +33,8 @@ public class PrefetchRules implements SitePublicPages, SiteSettingDefinitions {
     public static final String KEY = "site.prefetch_posts";
     static final String WIDE = "/prefetch-rules/pointer.json";
     static final String PHONE = "/prefetch-rules/touch.json";
+    private static final SiteSettingDefinition SETTING = SiteSettingDefinition.bool(KEY, true,
+            "글 미리 받기: 글 링크에 마우스를 올리면(휴대폰은 누르는 순간) 브라우저가 글을 미리 받아 바로 열림. 크롬·엣지만 해당하고, 누르지 않은 글도 받으므로 서버 요청이 조금 늘어남");
 
     private static final MediaType TYPE = MediaType.parseMediaType("application/speculationrules+json");
     /** One path segment after the board: posts, and the board's own pages, of which the write form is left out. */
@@ -44,7 +46,7 @@ public class PrefetchRules implements SitePublicPages, SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
 
     public PrefetchRules(SettingCache settings) {
-        this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())), true);
+        this.enabled = settings.flag(SETTING);
     }
 
     @Override
@@ -54,8 +56,7 @@ public class PrefetchRules implements SitePublicPages, SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(KEY, true,
-                "글 미리 받기: 글 링크에 마우스를 올리면(휴대폰은 누르는 순간) 브라우저가 글을 미리 받아 바로 열림. 크롬·엣지만 해당하고, 누르지 않은 글도 받으므로 서버 요청이 조금 늘어남"));
+        return List.of(SETTING);
     }
 
     /** The value of the {@code Speculation-Rules} header for this visitor's pages; empty while it is off. */

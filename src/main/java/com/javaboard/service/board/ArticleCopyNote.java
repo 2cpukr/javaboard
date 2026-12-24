@@ -13,7 +13,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * The comment left on a copied or moved post by the board manager who did it, saying where it came from, while the
@@ -24,14 +23,15 @@ import java.util.Optional;
 public class ArticleCopyNote implements SiteSettingDefinitions {
 
     public static final String KEY = "board.copy_move_comment";
+    private static final SiteSettingDefinition SETTING = SiteSettingDefinition.bool(KEY, true,
+            "게시글을 복사·이동하면 옮긴 관리자 이름으로 댓글을 남김");
 
     private final ArticleCommentRepository comments;
     private final CachedSetting<Boolean> enabled;
 
     public ArticleCopyNote(ArticleCommentRepository comments, SettingCache cache) {
         this.comments = comments;
-        this.enabled = cache.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                true);
+        this.enabled = cache.flag(SETTING);
     }
 
     @Override
@@ -41,7 +41,7 @@ public class ArticleCopyNote implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(KEY, true, "게시글을 복사·이동하면 옮긴 관리자 이름으로 댓글을 남김"));
+        return List.of(SETTING);
     }
 
     /** Leaves the comment on {@code copy} when the setting is on. */

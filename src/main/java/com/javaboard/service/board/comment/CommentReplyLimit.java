@@ -3,6 +3,7 @@ package com.javaboard.service.board.comment;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
@@ -12,7 +13,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * How many replies one comment may have, site-wide (site setting {@value #KEY}, not per board: user decision
@@ -23,17 +23,14 @@ import java.util.Optional;
 public class CommentReplyLimit implements SiteSettingDefinitions {
 
     public static final String KEY = "comment.max_replies";
-    static final int DEFAULT = 30;
-    static final int MIN = 1;
-    static final int MAX = 1000;
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 30, 1, 1000);
 
     private final ArticleCommentRepository comments;
     private final CachedSetting<Integer> setting;
 
     public CommentReplyLimit(ArticleCommentRepository comments, SettingCache settings) {
         this.comments = comments;
-        this.setting = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN, MAX, DEFAULT)), DEFAULT);
+        this.setting = settings.number(SETTING);
     }
 
     @Override
@@ -43,7 +40,7 @@ public class CommentReplyLimit implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, MIN, MAX,
+        return List.of(SETTING.definition(
                 "댓글 하나에 달 수 있는 답글 수 (모든 게시판 공통, 다 차면 새 댓글로 쓰도록 안내, 1~1000)",
                 "댓글 하나의 답글 수는 1~1000 사이의 정수로 입력하세요."));
     }

@@ -2,6 +2,7 @@ package com.javaboard.service.attendance;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.attendance.RpsResult;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -40,6 +41,12 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     public static final String MAX_LENGTH_KEY = "attendance.rps.max_length";
     public static final String IP_ONCE_KEY = "attendance.ip_once";
     public static final String HOURS_KEY = "attendance.hours";
+    private static final NumberSetting MIN_LENGTH = new NumberSetting(MIN_LENGTH_KEY, 10,
+            1, AttendanceSettings.MAX_GREETING_LENGTH);
+    private static final NumberSetting MAX_LENGTH = new NumberSetting(MAX_LENGTH_KEY, 100,
+            1, AttendanceSettings.MAX_GREETING_LENGTH);
+    private static final SiteSettingDefinition IP_ONCE = SiteSettingDefinition.bool(IP_ONCE_KEY, false,
+            "한 IP에서 하루 한 번만 출석 (IP는 저장하지 않고 그날의 해시만 두었다가 다음 날 지움)");
 
     public static final int MAX_PHRASES = 10;
     static final String DEFAULT_POINTS = "1-2";
@@ -83,11 +90,9 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
                     parseBonus(DEFAULT_BONUS).orElseThrow()));
         }
         this.phrases = cache.of(PHRASES_KEY, value -> Optional.of(lines(value)), List.of());
-        this.minLength = cache.of(MIN_LENGTH_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 10)), 10);
-        this.maxLength = cache.of(MAX_LENGTH_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 100)), 100);
-        this.ipOnce = cache.of(IP_ONCE_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
+        this.minLength = cache.number(MIN_LENGTH);
+        this.maxLength = cache.number(MAX_LENGTH);
+        this.ipOnce = cache.flag(IP_ONCE);
         this.hours = cache.of(HOURS_KEY, value -> parseHours(value).map(Optional::of)
                 .or(() -> Optional.of(Optional.empty())), Optional.empty());
     }
@@ -116,12 +121,11 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
                 "가위바위보 출석 한마디 보기 (한 줄에 하나, " + MAX_PHRASES + "개까지, 회원은 고르거나 직접 씀)",
                 value -> lines(value).size() <= MAX_PHRASES ? Optional.of(String.join("\n", lines(value))) : Optional.empty(),
                 "한마디 보기는 " + MAX_PHRASES + "개까지 쓸 수 있습니다."));
-        definitions.add(SiteSettingDefinition.number(MIN_LENGTH_KEY, 10, 1, AttendanceSettings.MAX_GREETING_LENGTH,
+        definitions.add(MIN_LENGTH.definition(
                 "가위바위보 출석 한마디 최소 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
-        definitions.add(SiteSettingDefinition.number(MAX_LENGTH_KEY, 100, 1, AttendanceSettings.MAX_GREETING_LENGTH,
+        definitions.add(MAX_LENGTH.definition(
                 "가위바위보 출석 한마디 최대 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
-        definitions.add(SiteSettingDefinition.bool(IP_ONCE_KEY, false,
-                "한 IP에서 하루 한 번만 출석 (IP는 저장하지 않고 그날의 해시만 두었다가 다음 날 지움)"));
+        definitions.add(IP_ONCE);
         definitions.add(new SiteSettingDefinition(HOURS_KEY, "STRING", "",
                 "출석할 수 있는 시간 (예: 00:00-23:59, 서비스 시간대, 비우면 하루 종일)",
                 value -> value == null || value.isBlank() ? Optional.of("")

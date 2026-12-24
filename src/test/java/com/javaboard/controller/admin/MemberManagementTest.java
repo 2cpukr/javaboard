@@ -744,7 +744,7 @@ class MemberManagementTest extends WebIntegrationTest {
     @Test
     void membersPageIsPagedByTheAdminPageSizeSetting() throws Exception {
         Long newest = null;
-        for (int i = 1; i <= 3; i++) {
+        for (int i = 1; i <= 5; i++) {
             newest = createMember("paged-member-" + i);
         }
         jdbcTemplate.update("update site_settings set setting_value = '2' where setting_key = ?", AdminListSettings.PAGE_SIZE_KEY);

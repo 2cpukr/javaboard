@@ -30,6 +30,12 @@ public class StoredSettings {
         return repository.findById(key).map(SiteSetting::getSettingValue);
     }
 
+    /** A whole number as stored now, read like {@link NumberSetting#read}; its default when it was never saved. */
+    @Transactional(readOnly = true)
+    public int number(NumberSetting setting) {
+        return setting.read(value(setting.key()).orElse(null));
+    }
+
     /** These settings as stored (value and when it was saved) in one query, by key; one never saved is left out. */
     @Transactional(readOnly = true)
     public Map<String, SiteSetting> rows(Collection<String> keys) {

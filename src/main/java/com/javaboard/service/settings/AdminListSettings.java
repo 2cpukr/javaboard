@@ -4,7 +4,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Reads admin list options from {@code site_settings}.
@@ -20,11 +19,13 @@ public class AdminListSettings implements SiteSettingDefinitions {
     public static final int MIN_PAGE_SIZE = 1;
     public static final int MAX_PAGE_SIZE = 100;
 
+    private static final NumberSetting PAGE_SIZE =
+            new NumberSetting(PAGE_SIZE_KEY, DEFAULT_PAGE_SIZE, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
+
     private final CachedSetting<Integer> setting;
 
     public AdminListSettings(SettingCache cache) {
-        this.setting = cache.of(PAGE_SIZE_KEY,
-                value -> Optional.of(parsePageSize(value)), DEFAULT_PAGE_SIZE);
+        this.setting = cache.number(PAGE_SIZE);
     }
 
     @Override
@@ -34,7 +35,7 @@ public class AdminListSettings implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(PAGE_SIZE_KEY, DEFAULT_PAGE_SIZE, MIN_PAGE_SIZE, MAX_PAGE_SIZE,
+        return List.of(PAGE_SIZE.definition(
                 "관리자 화면 목록 한 페이지당 건수 (" + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + ")",
                 "목록 건수는 " + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + " 사이의 정수여야 합니다."));
     }
@@ -54,6 +55,6 @@ public class AdminListSettings implements SiteSettingDefinitions {
     }
 
     static int parsePageSize(String value) {
-        return SiteSettingDefinition.clampedNumber(value, MIN_PAGE_SIZE, MAX_PAGE_SIZE, DEFAULT_PAGE_SIZE);
+        return PAGE_SIZE.read(value);
     }
 }

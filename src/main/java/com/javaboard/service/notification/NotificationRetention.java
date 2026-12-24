@@ -4,6 +4,7 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.notification.NotificationRepository;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
@@ -16,7 +17,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Removes notifications older than {@value #RETENTION_KEY} days (read or not), lowering the members' kept unread
@@ -26,9 +26,8 @@ import java.util.Optional;
 public class NotificationRetention implements SiteSettingDefinitions {
 
     public static final String RETENTION_KEY = "notification.retention_days";
-    static final int DEFAULT_RETENTION_DAYS = 90;
-    static final int MIN_RETENTION_DAYS = 1;
-    static final int MAX_RETENTION_DAYS = 3650;
+    private static final NumberSetting RETENTION = new NumberSetting(RETENTION_KEY, 90,
+            1, 3650);
 
     private final NotificationRepository notifications;
     private final UnreadCounters counters;
@@ -40,9 +39,7 @@ public class NotificationRetention implements SiteSettingDefinitions {
         this.notifications = notifications;
         this.counters = counters;
         this.transaction = transaction;
-        this.retentionDays = settings.of(RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
-                DEFAULT_RETENTION_DAYS);
+        this.retentionDays = settings.number(RETENTION);
     }
 
     @Override
@@ -52,8 +49,7 @@ public class NotificationRetention implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(RETENTION_KEY, DEFAULT_RETENTION_DAYS, MIN_RETENTION_DAYS,
-                MAX_RETENTION_DAYS, "알림을 보관할 날짜 수 (1~3650). 지난 알림은 읽지 않았어도 지움",
+        return List.of(RETENTION.definition("알림을 보관할 날짜 수 (1~3650). 지난 알림은 읽지 않았어도 지움",
                 "알림 보관 기간은 1~3650일 사이의 정수로 입력하세요."));
     }
 

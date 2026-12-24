@@ -8,7 +8,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Whether members' profile text and signature are used at all: site settings {@value #KEY} and {@value #SIGNATURE_KEY}
@@ -21,15 +20,17 @@ public class MemberBioSwitch implements SiteSettingDefinitions {
 
     public static final String KEY = "member.bio_enabled";
     public static final String SIGNATURE_KEY = "member.signature_enabled";
+    private static final SiteSettingDefinition SETTING = SiteSettingDefinition.bool(KEY, false,
+            "회원 자기소개 사용 (마이페이지에서 쓰고, 닉네임을 누르면 나오는 \"프로필 보기\"에 보임)");
+    private static final SiteSettingDefinition SIGNATURE = SiteSettingDefinition.bool(SIGNATURE_KEY, false,
+            "회원 서명 사용 (마이페이지에서 쓰고, 그 회원의 글 아래에 보임)");
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Boolean> signatures;
 
     public MemberBioSwitch(SettingCache settings) {
-        this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                false);
-        this.signatures = settings.of(SIGNATURE_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value.trim())), false);
+        this.enabled = settings.flag(SETTING);
+        this.signatures = settings.flag(SIGNATURE);
     }
 
     @Override
@@ -39,10 +40,8 @@ public class MemberBioSwitch implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(KEY, false,
-                        "회원 자기소개 사용 (마이페이지에서 쓰고, 닉네임을 누르면 나오는 \"프로필 보기\"에 보임)"),
-                SiteSettingDefinition.bool(SIGNATURE_KEY, false,
-                        "회원 서명 사용 (마이페이지에서 쓰고, 그 회원의 글 아래에 보임)"));
+        return List.of(SETTING,
+                SIGNATURE);
     }
 
     public boolean enabled() {

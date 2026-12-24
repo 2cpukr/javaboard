@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -10,7 +11,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Whether a post or comment shows that it was edited (the post's edit time, the comment's "수정됨"), web and app: it
@@ -22,14 +22,12 @@ import java.util.Optional;
 public class EditedMark implements SiteSettingDefinitions {
 
     public static final String KEY = "board.edited_mark_days";
-    static final int DEFAULT = 3;
-    static final int MAX = 3650;
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 3, 0, 3650);
 
     private final CachedSetting<Integer> days;
 
     public EditedMark(SettingCache settings) {
-        this.days = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
+        this.days = settings.number(SETTING);
     }
 
     @Override
@@ -39,7 +37,7 @@ public class EditedMark implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
+        return List.of(SETTING.definition(
                 "글·댓글의 \"수정됨\"(글은 수정 시각)을 수정한 뒤 며칠 동안 보일지 (0이면 보이지 않음, 0~3650)",
                 "\"수정됨\" 표시 기간은 0~3650 사이의 정수(일)로 입력하세요."));
     }

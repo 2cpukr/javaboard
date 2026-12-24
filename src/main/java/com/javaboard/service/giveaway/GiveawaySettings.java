@@ -1,6 +1,7 @@
 package com.javaboard.service.giveaway;
 
 import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -8,7 +9,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * What an applicant who does not win a giveaway pays, as a percent of what a winner pays (site setting
@@ -26,17 +26,15 @@ public class GiveawaySettings implements SiteSettingDefinitions {
     public static final String MAX_COST_KEY = "giveaway.max_cost_points";
     public static final int DEFAULT_MAX_COST = 10_000;
     public static final int MAX_COST_LIMIT = 1_000_000;
+    private static final NumberSetting FEE = new NumberSetting(FEE_KEY, DEFAULT_FEE_PERCENT, 0, 100);
+    private static final NumberSetting MAX_COST = new NumberSetting(MAX_COST_KEY, DEFAULT_MAX_COST, 0, MAX_COST_LIMIT);
 
     private final CachedSetting<Integer> feePercent;
     private final CachedSetting<Integer> maxCost;
 
     public GiveawaySettings(SettingCache settings) {
-        this.feePercent = settings.of(FEE_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 100, DEFAULT_FEE_PERCENT)),
-                DEFAULT_FEE_PERCENT);
-        this.maxCost = settings.of(MAX_COST_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COST_LIMIT, DEFAULT_MAX_COST)),
-                DEFAULT_MAX_COST);
+        this.feePercent = settings.number(FEE);
+        this.maxCost = settings.number(MAX_COST);
     }
 
     @Override
@@ -46,11 +44,11 @@ public class GiveawaySettings implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(FEE_KEY, DEFAULT_FEE_PERCENT, 0, 100,
+        return List.of(FEE.definition(
                 "나눔에 당첨되지 않은 신청자가 내는 포인트 (당첨자 차감 포인트의 %, 글쓴이에게 감, 기본 "
                         + DEFAULT_FEE_PERCENT + ")",
                 "나눔 미당첨 비율은 0~100 사이의 정수로 입력하세요."),
-                SiteSettingDefinition.number(MAX_COST_KEY, DEFAULT_MAX_COST, 0, MAX_COST_LIMIT,
+                MAX_COST.definition(
                         "나눔 차감 포인트 상한 (글쓴이가 정할 수 있는 당첨자 차감 포인트 최대, 0이면 차감 포인트 없이만, 기본 "
                                 + DEFAULT_MAX_COST + ")",
                         "나눔 차감 포인트 상한은 0~" + MAX_COST_LIMIT + " 사이의 정수로 입력하세요."));

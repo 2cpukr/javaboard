@@ -8,7 +8,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Whether password fields have an eye button that shows what was typed: site setting {@value #KEY} (group "로그인",
@@ -19,12 +18,13 @@ import java.util.Optional;
 public class PasswordRevealSetting implements SiteSettingDefinitions {
 
     public static final String KEY = "login.password_reveal";
+    private static final SiteSettingDefinition SETTING = SiteSettingDefinition.bool(KEY, true,
+            "비밀번호 칸에 눈 아이콘(입력한 비밀번호 보기) 표시 — 웹 로그인·가입·변경과 관리자 화면, 앱");
 
     private final CachedSetting<Boolean> enabled;
 
     public PasswordRevealSetting(SettingCache settings) {
-        this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                true);
+        this.enabled = settings.flag(SETTING);
     }
 
     @Override
@@ -34,8 +34,7 @@ public class PasswordRevealSetting implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(KEY, true,
-                "비밀번호 칸에 눈 아이콘(입력한 비밀번호 보기) 표시 — 웹 로그인·가입·변경과 관리자 화면, 앱"));
+        return List.of(SETTING);
     }
 
     public boolean enabled() {

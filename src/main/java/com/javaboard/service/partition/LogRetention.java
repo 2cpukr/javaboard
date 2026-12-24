@@ -1,5 +1,6 @@
 package com.javaboard.service.partition;
 
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.common.NewTransaction;
@@ -100,9 +101,13 @@ public class LogRetention implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return periods().stream().map(period -> SiteSettingDefinition.number(period.key(), period.defaultMonths(),
-                period.minMonths(), MAX_MONTHS, period.description() + ". 매월 15일에 기간이 지난 달을 통째로 지움",
+        return periods().stream().map(period -> setting(period).definition(
+                period.description() + ". 매월 15일에 기간이 지난 달을 통째로 지움",
                 "보관 기간은 " + period.minMonths() + "~" + MAX_MONTHS + " 사이의 개월 수로 입력하세요.")).toList();
+    }
+
+    private static NumberSetting setting(Period period) {
+        return new NumberSetting(period.key(), period.defaultMonths(), period.minMonths(), MAX_MONTHS);
     }
 
     /** Every kept log: the core's and those of {@link RetainedLogs} beans. */
@@ -115,10 +120,7 @@ public class LogRetention implements SiteSettingDefinitions {
     /** The months kept for a setting ({@link #ADMIN_KEY} and so on). */
     public int months(String key) {
         var period = periods().stream().filter(candidate -> candidate.key().equals(key)).findFirst().orElseThrow();
-        return settings.value(key)
-                .map(value -> SiteSettingDefinition.clampedNumber(value, period.minMonths(), MAX_MONTHS,
-                        period.defaultMonths()))
-                .orElse(period.defaultMonths());
+        return settings.number(setting(period));
     }
 
     /** The months the table's rows are kept; empty for a table without a period here. */

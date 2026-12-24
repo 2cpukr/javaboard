@@ -12,6 +12,7 @@ import com.javaboard.domain.analytics.UserAgentDailyStat;
 import com.javaboard.domain.common.Sha256;
 import com.javaboard.repository.analytics.UserAgentDailyStatRepository;
 import com.javaboard.repository.common.UpdateOrInsert;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -25,7 +26,6 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Counts site requests per User-Agent and day (storage time zone) in memory, blocked ones too, and adds them to
@@ -44,9 +44,8 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     public static final String OTHERS = "(그 밖의 User-Agent)";
     static final int MAX_LENGTH = 300;
     static final int MAX_PENDING = 10_000;
-    static final int DEFAULT_RETENTION_DAYS = 400;
-    static final int MIN_RETENTION_DAYS = 31;
-    static final int MAX_RETENTION_DAYS = 3650;
+    private static final NumberSetting RETENTION = new NumberSetting(RETENTION_KEY, 400,
+            31, 3650);
 
     private record Key(LocalDate day, String userAgent) {
     }
@@ -79,9 +78,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
         this.updateOrInsert = updateOrInsert;
         this.storageTimeZone = storageTimeZone;
         this.transaction = transaction;
-        this.retentionDays = settings.of(RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
-                DEFAULT_RETENTION_DAYS);
+        this.retentionDays = settings.number(RETENTION);
         this.scheduled = scheduled;
         this.pending = new PendingCounts<>("User-Agent statistics", batchSize, PendingCounts.AfterFailure.GO_ON, Counts::plus,
                 activity, this::write);
@@ -94,8 +91,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(RETENTION_KEY, DEFAULT_RETENTION_DAYS, MIN_RETENTION_DAYS,
-                MAX_RETENTION_DAYS, "User-Agent 통계(user_agent_daily_stats)를 보관할 날짜 수 (31~3650)",
+        return List.of(RETENTION.definition("User-Agent 통계(user_agent_daily_stats)를 보관할 날짜 수 (31~3650)",
                 "User-Agent 통계 보관 기간은 31~3650일 사이의 정수로 입력하세요."));
     }
 

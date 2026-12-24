@@ -33,8 +33,7 @@ public class SocialLoginSettings implements SiteSettingDefinitions {
                 provider -> SiteSettingDefinition.bool(key(provider.id()), DEFAULT,
                         provider.label() + " 로그인·가입 사용 여부 (.env에 키가 있어야 버튼이 나옴)")));
         this.settings = definitions.values().stream().collect(Collectors.toUnmodifiableMap(SiteSettingDefinition::key,
-                definition -> cache.of(definition.key(),
-                        value -> definition.normalize(value).map(Boolean::parseBoolean), DEFAULT)));
+                cache::flag));
     }
 
     /** The setting key for a provider id, e.g. {@code social.naver.enabled}. */

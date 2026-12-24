@@ -67,7 +67,7 @@ public class SettingCache {
 
     /** A true/false setting ({@link SiteSettingDefinition#bool}); a missing value gives its declared default. */
     public CachedSetting<Boolean> flag(SiteSettingDefinition definition, Duration ttl) {
-        return of(definition.key(), value -> Optional.of(Boolean.parseBoolean(value)),
+        return of(definition.key(), value -> Optional.of(Boolean.parseBoolean(value.strip())),
                 Boolean.parseBoolean(definition.defaultValue()), ttl);
     }
 

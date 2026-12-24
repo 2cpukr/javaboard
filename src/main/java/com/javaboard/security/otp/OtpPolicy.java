@@ -22,7 +22,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Who must enter an OTP code at sign-in. Site setting {@value #ADMIN_REQUIRED_KEY} (group 로그인, off on a new install)
@@ -38,6 +37,9 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
     public static final String NO_KEY = "서버에 OTP 암호화 키(JAVABOARD_OTP_ENCRYPTION_KEY)가 없습니다.";
     public static final String ENROLL_FIRST = "먼저 본인 2단계 인증(OTP나 GitHub)을 등록하세요.";
     private static final Logger log = LoggerFactory.getLogger(OtpPolicy.class);
+    private static final SiteSettingDefinition ADMIN_REQUIRED = SiteSettingDefinition.bool(ADMIN_REQUIRED_KEY, false,
+            "관리자 2단계 인증 필수: 모든 관리자 계정이 로그인할 때 OTP 코드나 GitHub 계정으로 한 번 더 확인 (관리자 관리에서 "
+                    + "\"OTP 없이 로그인\"으로 뺀 관리자는 제외, 켜려면 본인 2단계 인증 등록 필요, 최고 관리자만 바꿈)");
 
     private final CachedSetting<Boolean> adminRequired;
     private final UserRepository users;
@@ -48,8 +50,7 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
 
     public OtpPolicy(SettingCache cache, UserRepository users, AdminUserRepository admins, OtpSecretCipher cipher,
                      CurrentAdmin currentAdmin, @Value("${javaboard.otp.disabled:false}") boolean disabledOnServer) {
-        this.adminRequired = cache.of(ADMIN_REQUIRED_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), false);
+        this.adminRequired = cache.flag(ADMIN_REQUIRED);
         this.users = users;
         this.admins = admins;
         this.cipher = cipher;
@@ -71,9 +72,7 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.bool(ADMIN_REQUIRED_KEY, false,
-                "관리자 2단계 인증 필수: 모든 관리자 계정이 로그인할 때 OTP 코드나 GitHub 계정으로 한 번 더 확인 (관리자 관리에서 "
-                        + "\"OTP 없이 로그인\"으로 뺀 관리자는 제외, 켜려면 본인 2단계 인증 등록 필요, 최고 관리자만 바꿈)"));
+        return List.of(ADMIN_REQUIRED);
     }
 
     /** Whether every administrator must use OTP now. */

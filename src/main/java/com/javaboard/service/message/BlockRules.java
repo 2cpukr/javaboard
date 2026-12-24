@@ -4,6 +4,7 @@ import com.javaboard.service.member.level.MemberLevels;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -16,7 +17,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Whether members may block at all (off by default; turned off, blocks already made stay and may be lifted, only new
@@ -58,7 +58,7 @@ public class BlockRules implements SiteSettingDefinitions, AppliedLimits {
     private final Map<String, CachedSetting<Integer>> numbers = new LinkedHashMap<>();
     private final CachedSetting<Boolean> enabled;
     private final boolean defaultsOn;
-    private final boolean enabledByDefault;
+    private final SiteSettingDefinition enabledSetting;
 
     /**
      * @param defaultsOn whether a new database starts with the rules on (their defaults) or off; tests start them off
@@ -67,18 +67,16 @@ public class BlockRules implements SiteSettingDefinitions, AppliedLimits {
     public BlockRules(SettingCache cache, @Value("${javaboard.block.rules-on-by-default:true}") boolean defaultsOn,
                       @Value("${javaboard.block.enabled-by-default:false}") boolean enabledByDefault) {
         this.defaultsOn = defaultsOn;
-        this.enabledByDefault = enabledByDefault;
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())), enabledByDefault);
+        this.enabledSetting = SiteSettingDefinition.bool(ENABLED_KEY, enabledByDefault,
+                "회원 차단 사용(끄면 새로 차단할 수 없고, 이미 한 차단은 그대로 두며 풀 수는 있음)");
+        this.enabled = cache.flag(enabledSetting);
         for (var rule : RULES) {
-            int fallback = fallback(rule);
-            numbers.put(rule.key(), cache.of(rule.key(),
-                    value -> Optional.of(SiteSettingDefinition.clampedNumber(value, rule.min(), rule.max(), fallback)),
-                    fallback));
+            numbers.put(rule.key(), cache.number(setting(rule)));
         }
     }
 
-    private int fallback(Rule rule) {
-        return defaultsOn ? rule.fallback() : rule.off();
+    private NumberSetting setting(Rule rule) {
+        return new NumberSetting(rule.key(), defaultsOn ? rule.fallback() : rule.off(), rule.min(), rule.max());
     }
 
     @Override
@@ -89,10 +87,9 @@ public class BlockRules implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var list = new ArrayList<SiteSettingDefinition>();
-        list.add(SiteSettingDefinition.bool(ENABLED_KEY, enabledByDefault,
-                "회원 차단 사용(끄면 새로 차단할 수 없고, 이미 한 차단은 그대로 두며 풀 수는 있음)"));
+        list.add(enabledSetting);
         for (var rule : RULES) {
-            list.add(SiteSettingDefinition.number(rule.key(), fallback(rule), rule.min(), rule.max(), rule.label(),
+            list.add(setting(rule).definition(rule.label(),
                     rule.min() + "~" + rule.max() + " 사이의 정수여야 합니다."));
         }
         return List.copyOf(list);

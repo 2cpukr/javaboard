@@ -2,6 +2,7 @@ package com.javaboard.service.attachment;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.StatusGauge;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -26,8 +27,7 @@ import java.util.function.Supplier;
 public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     public static final String KEY = "attachment.thumbnail_concurrency";
-    static final int DEFAULT = 0;
-    static final int MAX = 64;
+    private static final NumberSetting SETTING = new NumberSetting(KEY, 0, 0, 64);
 
     private record Slots(int limit, Semaphore semaphore) {
     }
@@ -38,8 +38,7 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     public ThumbnailSlots(SettingCache settings,
                           @Value("${javaboard.attachment.thumbnail-wait:5s}") Duration wait) {
-        this.setting = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
+        this.setting = settings.number(SETTING);
         this.wait = wait;
     }
 
@@ -50,7 +49,7 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
+        return List.of(SETTING.definition(
                 "이미지 작은 사본(썸네일)을 동시에 몇 개까지 만들지 (0이면 CPU 수, 0~64)",
                 "썸네일 동시 생성 수는 0~64 사이의 정수로 입력하세요."));
     }
