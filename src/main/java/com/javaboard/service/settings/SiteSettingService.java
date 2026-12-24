@@ -120,13 +120,19 @@ public class SiteSettingService {
         return value == null || value.isBlank() || value.equals(SiteSettingDefinition.SECRET_MASK);
     }
 
-    /** A {@link SiteSettingDefinition#SECRET} value goes out as the mask (or empty when none is saved), never as itself. */
+    /**
+     * The description is the code's, not the one stored when the row was seeded: administrators cannot change it, so
+     * an old one would stay for good. A {@link SiteSettingDefinition#SECRET} value goes out as the mask (or
+     * empty when none is saved), never as itself.
+     */
     public SiteSettingResponse toResponse(SiteSetting setting) {
         var value = SiteSettingDefinition.SECRET.equals(setting.getValueType())
                 ? (setting.getSettingValue() == null || setting.getSettingValue().isEmpty() ? "" : SiteSettingDefinition.SECRET_MASK)
                 : setting.getSettingValue();
+        var description = registry.find(setting.getSettingKey()).map(SiteSettingDefinition::description)
+                .orElseGet(setting::getDescription);
         return new SiteSettingResponse(setting.getSettingKey(), value,
-                setting.getValueType(), setting.getDescription(), setting.getUpdatedAt(), setting.getGroupId(),
+                setting.getValueType(), description, setting.getUpdatedAt(), setting.getGroupId(),
                 setting.getSortOrder(), registry.page(setting.getSettingKey()).orElse(null), registry.choices(setting.getSettingKey()));
     }
 }
