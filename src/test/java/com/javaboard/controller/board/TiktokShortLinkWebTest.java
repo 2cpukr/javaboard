@@ -69,7 +69,7 @@ class TiktokShortLinkWebTest extends BoardWebTest {
 
         assertThat(comments.findByArticle(videos.getId(), article)).hasSize(2)
                 .allSatisfy(c -> assertThat(c.getVideoUrl()).isEqualTo("https://www.tiktok.com/@/video/" + FakeTiktok.VIDEO));
-        assertThat(page(browser(), path)).contains("src=\"https://www.tiktok.com/player/v1/" + FakeTiktok.VIDEO + "\"")
+        assertThat(page(browser(), path)).contains("src=\"https://www.tiktok.com/player/v1/" + FakeTiktok.VIDEO + "?loop=1\"")
                 .doesNotContain("who-shared-it", "vt.tiktok.com");
 
         var gone = submitMultipart(writer, path, path + "/comments",

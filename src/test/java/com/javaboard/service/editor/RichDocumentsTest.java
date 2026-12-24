@@ -118,7 +118,7 @@ class RichDocumentsTest {
         var html = documents.render(json.json(), new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 300, 200))));
         assertThat(html).contains("<img src=\"/boards/b/images/7\" alt=\"고양이\" width=\"300\" height=\"200\"")
                 .contains("src=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\"", "sandbox=\"allow-scripts",
-                        "class=\"editor-tiktok\"", "src=\"https://www.tiktok.com/player/v1/7234567890123456789\"")
+                        "class=\"editor-tiktok\"", "src=\"https://www.tiktok.com/player/v1/7234567890123456789?loop=1\"")
                 .doesNotContain("evil", "images/8", "onload");
         assertThat(html.split("<iframe", -1)).hasSize(3);
     }

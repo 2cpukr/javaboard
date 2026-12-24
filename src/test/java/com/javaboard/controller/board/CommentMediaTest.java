@@ -179,7 +179,7 @@ class CommentMediaTest extends BoardWebTest {
         assertThat(response.body()).contains(
                 "src=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\"",
                 "href=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"", "유튜브에서 보기",
-                "src=\"https://www.tiktok.com/player/v1/7234567890123456789\"",
+                "src=\"https://www.tiktok.com/player/v1/7234567890123456789?loop=1\"",
                 "href=\"https://www.tiktok.com/@some.user/video/7234567890123456789\"", "틱톡에서 보기",
                 "src=\"https://www.instagram.com/reel/C9xAbCdEf12/embed/\"", "인스타그램에서 보기")
                 .doesNotContain("zzq9track", "igsh=");
