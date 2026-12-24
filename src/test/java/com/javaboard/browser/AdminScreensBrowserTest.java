@@ -918,10 +918,10 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("회원 'browser-member'을(를) 등록했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasText("브라우저기본");
 
-        // "포인트" opens that member's point history (by id; the username stays masked).
+        // "포인트" opens that member's point history (by id; the nickname stays masked).
         screenshot("admin-member-points-link");
         memberRow("browser-member").locator(".member-points").click();
-        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "br************");
+        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "브*****");
         screenshot("admin-member-points-page");
         page.navigate("/admin/members");
 
