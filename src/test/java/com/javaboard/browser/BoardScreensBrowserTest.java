@@ -35,6 +35,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -312,6 +313,23 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator(".delete-all-button").click();
         page.waitForURL("**/notifications?cleared");
         assertThat(page.locator(".notification-list")).containsText("알림이 없습니다.");
+    }
+
+    /** A board's name is a link to its list's first page everywhere; on the post form it asks before losing what was written. */
+    @Test
+    void theBoardsNameLeadsToTheFirstPageOfItsList() {
+        signIn("desktop", "browser-board-desktop");
+        page.navigate("/boards/brw_keep?field=TITLE&q=%EC%97%86%EB%8A%94%EA%B8%80&page=2");
+        page.locator("#board-title a").click();
+        page.waitForURL(url -> url.endsWith("/boards/brw_keep"));
+
+        page.navigate("/boards/brw_keep/write");
+        page.locator("#title").fill("쓰다 만 글");
+        var asked = new ArrayList<String>();
+        page.onDialog(dialog -> asked.add(dialog.type()));
+        page.locator("main header a[href='/boards/brw_keep']").click();
+        page.waitForURL(url -> url.endsWith("/boards/brw_keep"));
+        assertThat(asked).containsExactly("beforeunload");
     }
 
     /**

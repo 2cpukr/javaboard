@@ -5,6 +5,8 @@
     <title th:text="'회원가입 | ' + ${@generalSiteSettings.title()}">회원가입 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/consent.js}"></script>
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
+        <script defer th:src="@{/site-ui/password-match.js}"></script>
     </th:block>
 </head>
 <body>
