@@ -58,7 +58,7 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 
 | 번호 | 실행 순서 | 통과 기준 | 자동 테스트 | 남는 수동 확인 |
 |---|---|---|---|---|
-| S01 가입과 로그인 | A가 가입하고 로그인한 뒤 로그아웃한다. 다시 `/my`를 연다. | 가입은 302로 끝나고, 같은 아이디를 동시에 보내도 계정은 하나(나머지는 가입 화면과 거절 문구). 로그아웃 뒤 `/my`는 로그인 화면으로 302, 회원 이름이 HTML에 없다. | `MemberSelfServiceWebTest`, `SessionAccountGuardTest`, `EmailVerificationTest` | 실제 메일 도착(스팸함 포함) |
+| S01 가입과 로그인 | A가 가입하고 로그인한 뒤 로그아웃한다. 다시 `/my`를 연다. | 가입은 302로 끝나고, 같은 아이디를 동시에 보내도 계정은 하나(나머지는 가입 화면과 거절 문구). 로그인 버튼을 두 번 눌러도 오류 화면이 없다. 로그아웃 뒤 `/my`는 로그인 화면으로 302, 회원 이름이 HTML에 없다. | `MemberSelfServiceWebTest`, `SessionAccountGuardTest`, `SignedInAlreadyTest`, `EmailVerificationTest` | 실제 메일 도착(스팸함 포함) |
 | S02 관리자 권한 | 관리자 로그인 화면에서 2단계 인증을 마친다. 담당 메뉴와 권한 밖 메뉴를 연다. 같은 계정으로 회원 로그인한다. | 권한 밖 메뉴는 403. 회원 화면에서 관리자 계정은 비밀번호가 틀린 것과 같은 문구로 거부, 관리자 겸 회원은 회원 권한만. | `AdminRefusalTest`, `AdminMenuPermissionTest`, `AdminReadOnlyMenuTest`, `AdminSecurityFailureTest`, `GithubSecondFactorBrowserTest` | 실제 OTP 앱 등록 한 번 |
 | S03 글과 댓글 | A가 공개 글을 쓰고 B가 댓글을 단다. A가 글을 고치는 동안 추천이 들어온다. 목록과 상세를 다시 연다. | 목록·상세의 글쓴이·댓글 수가 같고, 수정 뒤에도 댓글·추천·조회수가 그대로다. | `BoardCommentTest`, `CommentCountTest`, `ConcurrentEditTest` | 없음 |
 | S04 검색과 공개 범위 | 같은 검색어를 공개 글과 회원 전용 글에 넣고 비회원과 회원으로 각각 검색한다. | 비회원 결과에 회원 전용 글의 제목·본문이 없고, 게시판별 건수가 읽을 수 있는 글 수와 같다. | `SiteSearchTest`, `SearchHidingTest`, `SiteSearchCacheTest`, `BoardSearchCacheTest` | pg_bigm 두 글자 검색(실제 PostgreSQL) |

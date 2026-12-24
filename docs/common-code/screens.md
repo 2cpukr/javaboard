@@ -14,7 +14,7 @@
 - 관리자 폼 부품 클래스(`src/main/tailwind/admin.css`의 `@layer components`): 입력칸 `admin-input`, 체크박스·라디오 `admin-checkbox`, 표 머리 `thead`에 `admin-table-head`, 폼의 주 버튼 `admin-button`, 흰 상자 `admin-card`, 화면 제목 `admin-title`, 목록 표 `admin-table`, 찾기·저장 줄 `admin-filter`(칸·고르기·단추의 높이를 모두 같게, 칸 옆 글자는 `admin-filter-text`; 고르는 칸이 앞, 입력칸은 단추 바로 앞. 높이가 다르면 `AllScreensBrowserTest`가 실패), 대화상자 `admin-dialog`(너비 `max-w-*`는 요소에).
   - 회원·관리자 계정 입력칸(아이디·닉네임·이메일·비밀번호)은 `admin/account-fields :: username|nickname(안내 문구 여부)|email|password`.
   - 같은 유틸리티 줄을 화면마다 적지 않고 이 클래스를 쓰며, 다르게 할 것만 유틸리티로 더함(예: `admin-checkbox mt-0.5`).
-- 관리자 화면 폭: `<main>` 바로 안의 `div`에 `admin-page`(표가 있는 화면, 왼쪽 정렬 최대 1400px, 표는 `min-w-full`로 꽉 참) 또는 `admin-page-form`(입력 폼만 있는 화면, 같은 자리에서 최대 900px).
+- 관리자 화면 폭: `<main>` 바로 안의 `div`에 늘 `admin-page`(왼쪽 정렬 최대 1200px, 표는 `min-w-full`로 꽉 참). 입력만 있는 상자는 `admin-form`을 더함(상자는 같은 폭, 머리를 뺀 안쪽 내용만 최대 900px).
   - 최소 폭은 `admin/layout.html`의 `body.admin-body`(md 이상 1264px, 넘치면 가로 스크롤).
   - `mx-auto`·`max-w-*`를 따로 쓰지 않음(`src/main/tailwind/admin.css`, `AdminPageWidthTest`)
 - 공통 레이아웃: `admin/layout.html`(관리자), `layouts/default.html`(공개 화면: 헤더·본문·우측 사이드바·푸터), `layouts/narrow.html`(폼 화면: 사이드바 없음), `layouts/popup.html`(쪽지 창: 탭과 본문만); 회원 내 활동 탭(마이페이지·내 글·내 댓글·스크랩)은 `fragments/my :: tabs(current)`(`home`·`articles`·`comments`·`scraps`), 로그인 기록 한 줄은 `fragments/my :: signIn(entry)`(마이페이지·전체 보기)

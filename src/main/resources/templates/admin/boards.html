@@ -62,7 +62,7 @@
                             th:text="${board.deletedCommentDisplay.name() == 'HIDE'} ? '숨김' : '문구 표시'">문구 표시</td>
                         <!--/* Only the features the board uses; one it does not use is not listed. */-->
                         <td class="vote-settings px-3 py-3 text-xs">
-                            <div class="flex min-w-[11rem] flex-wrap gap-x-2.5 gap-y-1 font-medium">
+                            <div class="flex min-w-[10rem] flex-wrap gap-x-2.5 gap-y-1 font-medium">
                                 <span th:if="${board.useRecommend or board.useDisrecommend}" class="text-slate-700"
                                       th:text="${board.useRecommend and board.useDisrecommend ? '추천·비추천' : (board.useRecommend ? '추천' : '비추천')} + ${board.showVotesInList ? '(목록에 표시)' : ''}">추천</span>
                                 <span th:if="${board.categoryMode.name() != 'OFF'}" class="category-setting text-slate-800"
