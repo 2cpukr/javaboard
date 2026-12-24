@@ -61,7 +61,8 @@ function startCommentMedia(box) {
     const chosen = box.querySelector(".comment-media-chosen");
     const thumb = chosen.querySelector(".comment-media-thumb");
     const name = chosen.querySelector(".comment-media-name");
-    const maxBytes = Number(box.dataset.maxBytes);
+    // Not told (a site's older copy of the form): the server says.
+    const maxBytes = Number(box.dataset.maxBytes) || Infinity;
     // The photo taken, and the wait until it can be sent.
     let photo = null;
     let ready = Promise.resolve();

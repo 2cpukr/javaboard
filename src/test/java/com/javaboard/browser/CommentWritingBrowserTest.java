@@ -13,6 +13,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions;
@@ -429,6 +430,24 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.waitForURL("**" + post.path());
         next.click();
         page.waitForURL("**cpage=2*");
+    }
+
+    /** The browser's own buttons are asked about by the browser; a page opened anew after a sign-out is not. */
+    @Test
+    void theBrowserAsksForItsOwnButtonsButNotAfterASignOut() {
+        openAsWriter("desktop");
+        var asked = new ArrayList<String>();
+        page.onDialog(dialog -> asked.add(dialog.type()));
+        page.navigate(post("브라우저가 묻는 댓글", 1).path());
+        newComment().fill("쓰다가 새로 고칩니다.");
+        page.reload();
+        assertThat(asked).containsExactly("beforeunload");
+
+        newComment().fill("쓰다가 다른 탭에서 로그아웃합니다.");
+        page.context().clearCookies(new BrowserContext.ClearCookiesOptions().setName("XSRF-TOKEN"));
+        assertThat(hidesWhenShownAgain(page)).isTrue();
+        assertThat(page.locator("html")).not().hasAttribute("hidden", "");
+        assertThat(asked).hasSize(1);
     }
 
     @ParameterizedTest

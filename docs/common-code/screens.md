@@ -1,8 +1,8 @@
 # 화면 (템플릿·CSS·스크립트)
 
 ## 사이트 화면 스크립트·표시
-- 짧은 알림(복사함·저장함 등): 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소)(요소를 주면 그 바로 아래, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
-- 파일 올리기 진행 표시: `site-ui/upload-progress.js`의 `window.javaboardUpload(주소, FormData, 가까이 둘 요소, 헤더)`(XMLHttpRequest로 보내며 막대가 있는 토스트 `window.javaboardProgressToast(요소)`(`toast.js`, `.site-toast-bar`)에 "파일 올리는 중 45% · 5.4MB / 12.0MB"를 보임, `{status, url, text}`를 돌려줌).
+- 짧은 알림(복사함·저장함 등): 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소)(요소를 주면 그 바로 아래, 요소가 화면 밖이면 그쪽 가장자리, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
+- 파일 올리기 진행 표시: `site-ui/upload-progress.js`의 `window.javaboardUpload(주소, FormData, 가까이 둘 요소, 헤더, 이름)`(XMLHttpRequest로 보내며 막대가 있는 토스트 `window.javaboardProgressToast(요소)`(`toast.js`, `.site-toast-bar`)에 "파일 올리는 중 45% · 5.4MB / 12.0MB"를 보임, 이름은 "파일" 대신 쓸 말(댓글은 "사진"), `{status, url, text}`를 돌려줌).
   - 글쓰기 폼의 첨부와 웹편집기 이미지가 씁니다.
   - 파일을 보내는 새 화면도 이것을 씁니다.
 - 상자(카드) 제목: 사이트 화면의 화면·상자 제목(h1~h3)은 모두 `box-title`(작은 옅은 회색, 보통 굵기, `src/main/tailwind/site.css`). 글 제목·쪽지 제목 등 내용 제목은 쓰지 않음. 글 보기·게시판 목록의 게시판 이름은 상자 밖 위
@@ -33,13 +33,15 @@
 - 사용자 화면 덮어쓰기: `config/custom/CustomFiles`(custom 폴더 위치와 jar 안 `custom/`(`packagedTemplates`·`packagedSiteAssets`), `isProtected`·`isProtectedAsset`, 사이트 관리자 화면 `isNewAdmin`, `hasStyle`·`hasScript`), 모든 사이트 화면 머리의 `custom.css`·`custom.js`는 `fragments/custom :: assets`(head를 직접 쓰는 화면도 이것을 넣음)
 - 테마 색 공유: Tailwind 색·모서리 대응 `tailwind.theme.js`(사이트·관리자 두 빌드가 함께 씀), 변수 `src/main/tailwind/theme-variables.css`, 사이트 테마 변수만 관리자에 전하는 `config/custom/AdminThemeVariables`.
 - 웹편집기 스타일: `static/site-ui/rich.css`(한 곳에만 둠: `site.css`가 가져오고, 관리자 팝업 폼은 직접 불러옴)
-- 글 화면의 버튼을 새로고침 없이 처리하기(추천, 스크랩, 개인정보 보기): 폼에 `data-in-place`를 붙이고 `site-ui/board.js`의 `sendInPlace(폼)`(같은 주소를 `Accept: application/json`으로, 뜻밖의 답이면 `null` → 폼을 그냥 보냄)와 `showPressed(버튼, 눌림)`(`data-on`·`data-off` 모양, `aria-pressed`)를 씀. 서버는 같은 주소에 `produces = application/json`인 처리를 하나 더 둠. 테스트는 `WebIntegrationTest.submitInPlace`
+- 글 화면의 버튼을 새로고침 없이 처리하기(추천, 스크랩, 개인정보 보기): 폼에 `data-in-place`를 붙이고 `site-ui/board.js`의 `sendInPlace(폼)`(같은 주소를 `Accept: application/json`으로, 뜻밖의 답이면 `null` → 폼을 그냥 보냄; 다른 방법으로 보낸 답은 `inPlaceAnswer(글자)`로 읽음, 서버의 오류 화면은 JSON이어도 `null`)와 `showPressed(버튼, 눌림)`(`data-on`·`data-off` 모양, `aria-pressed`)를 씀. 서버는 같은 주소에 `produces = application/json`인 처리를 하나 더 둠. 테스트는 `WebIntegrationTest.submitInPlace`
 - 예·아니오로 묻기(공개·관리자 화면 공통, 사용자 결정 2026-12-24): `window.confirm` 대신 `await window.askBox(누른 단추, "물음")`(`static/site-ui/ask-box.js`, 모양은 편집기 주소 상자와 함께 `src/main/tailwind/ask-box.css`). 누른 단추 바로 옆에 뜨고 열린 관리자 창 위에도 보임. 브라우저 테스트에서는 `BrowserTestSupport.agree()`가 "확인".
 - 공개·회원 화면 스크립트: `static/site-ui/common.js`(모든 공개 화면이 불러옴: `form[data-confirm]`은 `askBox`로 묻고 보냄, `a[data-popup]`을 쪽지 창으로 열기, 쪽지 창에서 원래 화면 ✉·알림 뱃지 갱신, 로그아웃 뒤 토스트), 로그아웃한 뒤 "뒤로"로 나온 옛 화면을 새로 열기는 `static/site-ui/kept-page.js`(사이트·관리자 공통, 브라우저 테스트는 `BrowserTestSupport.hidesWhenShownAgain(탭)`), 회원 로그인 화면(커서, 틀렸을 때 아이디·"로그인 유지" 그대로, SNS 버튼에 "로그인 유지")은 `static/site-ui/sign-in.js`, 등록하지 못한 글 지키기는 `static/site-ui/post-keep.js`(모든 공개 화면, 폼에 `data-keep-post`를 붙이면 보낼 때 이 탭에 보관하고 돌아오면 되살림),
   - 폼 뒤 다른 사이트로 넘어가기(CSP form-action 때문에 리다이렉트 대신 같은 사이트 화면의 `a[data-follow-link]`를 바로 따라감)는 `static/site-ui/follow-link.js`(AI 앱으로 돌아가기 `oauth/return.html`, SNS로 가기 `social/continue.html` — Java 쪽은 `security/social/SocialStart.page`),
   - 고르면 바로 보내는 폼은 `static/site-ui/send-when-picked.js`(폼에 `data-send-when-picked`, 스크립트가 없을 때의 버튼은 `<noscript>`에; 모음 꾸미기·AI 앱에 보이지 않기),
   - 비밀번호 칸 눈 버튼은 `static/site-ui/password-reveal.js`(사이트·관리자 공통, 설정 `@passwordReveal.enabled()`일 때만 불러옴; 새 비밀번호 칸은 `type="password"`면 자동), 글자 복사(클립보드, 안 되면 선택 후 복사)는 `static/site-ui/copy-text.js`(`window.javaboardCopy(글자)`, 버튼에 `data-copy`·`data-copy-status`; 글 공유 `share.js`·마이페이지 AI 연결 주소),
-  - 글·댓글 폼의 거절 이유를 그 칸에 보이기는 `static/site-ui/form-errors.js`(보내기 전 최소 글자 수 확인은 `fragments/form :: minLength(종류, 칸 선택자, 비었을 때 문구)`를 폼 가까이에; 서버가 돌려보낸 폼의 오류를 지금 화면에 옮기기는 `window.javaboardFormErrors.take(form, html)`, 칸 하나에 보이고 지우기는 `show(칸, 문구)`·`clear(칸)`),
+  - 글·댓글 폼의 거절 이유를 그 칸에 보이기는 `static/site-ui/form-errors.js`(보내기 전 최소 글자 수 확인은 `fragments/form :: minLength(종류, 칸 선택자, 비었을 때 문구)`를 폼 가까이에; 서버가 돌려보낸 폼의 오류를 지금 화면에 옮기기는 `window.javaboardFormErrors.take(form, html)`, 칸 하나에 보이고 지우기는 `show(칸, 문구)`·`clear(칸)`, 화면에 들어오게 옮기고 커서를 두기는 `reveal(오류, 칸)`),
+  - 쓰던 글을 지우고 떠나기 전에 묻기(댓글, 쪽지 창)는 `static/site-ui/unsent-text.js`의 `window.javaboardUnsentText({boxes, unsent, question, note})`: 떠나는 링크와 폼을 누른 자리에서 묻고, `data-confirm` 폼은 그 물음에 `note`를 붙이고, 새로 고침·닫기는 브라우저가 물음. 화면만의 다른 길은 돌려받은 `ask(누른 것, 떠나기)`로 물음,
+  - 로그인 링크를 누른 그 자리로 돌아오게 하려면 링크에 `data-return-to="#자리"`(`common.js`가 `next=`에 붙임),
   - 칸에서 나갈 때 잘못된 것을 토스트와 칸 옆 안내로 알리기는 `static/site-ui/box-check.js`(`form-errors.js` 뒤에 불러옴). 칸의 규칙은 폼 가까이의 `fragments/form :: boxRules(종류, 칸 id)`(종류 `username`·`password`·`nickname`·`email`, `AccountBoxRules`; 서버 규칙 `AccountRules`를 바꾸면 함께, `AccountBoxRulesTest`가 비교), 비밀번호 확인은 id가 `<이름>`과 `<이름>Confirm`인 두 칸을 저절로 찾음, 한 줄 칸의 `minLength`도 저절로 알림(글 제목). 빈 칸과 그대로 둔 칸은 알리지 않음,
   - 글 상자에 준비한 글(답하는 쪽지 등)을 넣는 버튼: `site-ui/quote-button.js`, `button[data-quote-for="글 상자 id"]`에 `data-quote`(넣을 글), 넣은 글이 그대로 있는 동안 안 눌림, 처음에는 `hidden`. 웹편집기 위에서는 편집기가 넣음(글 상자의 `javaboardQuote`, `src/main/editor/editor.js`). 넣을 글을 한도에 맞춰 자르기는 `TextLengthLimit.quoted(머리, 글)`
   - 돋보기로 여닫는 목록 검색은 `static/site-ui/search-fold.js`(`fragments/search-fold`의 폼, 쪽지함·스크랩),

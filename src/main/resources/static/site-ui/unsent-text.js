@@ -85,7 +85,8 @@ window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
         });
     }
     window.addEventListener("beforeunload", event => {
-        if (losing(null)) {
+        // Not when a page that is kept for Back opens itself anew after a sign-out (kept-page.js hides it first).
+        if (losing(null) && !document.documentElement.hidden) {
             event.preventDefault();
             event.returnValue = "";
         }

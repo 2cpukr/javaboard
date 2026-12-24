@@ -6,7 +6,7 @@
     <th:block th:fragment="assets">
         <th:block th:replace="~{collection/parts :: assets}"></th:block>
         <script defer th:src="@{/site-ui/board.js}"></script>
-        <th:block th:replace="~{fragments/comments :: assets}"></th:block>
+        <th:block th:replace="~{fragments/comment-scripts :: scripts}"></th:block>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>
 </head>
