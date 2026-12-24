@@ -710,3 +710,4 @@
 - [x] 첫 화면과 공통 틀의 상자 간격을 한 가지(15px)로 맞추기 (2026-12-24-home-box-gap.txt)
 - [x] 대시보드에 최근 14일 방문자 그래프, 카드와 상자 다시 배치 (2026-12-24-dashboard-visitors-chart.txt)
 - [x] 틱톡 영상이 끝나면 멈추지 않고 되풀이(loop=1) (2026-12-24-tiktok-repeat.txt)
+- [x] 사이트 저장소의 탭 아이콘(파비콘) 파일이 쓰이지 않던 것 고침 (2026-12-24-site-tab-icon-files.txt)

@@ -14,6 +14,7 @@ import java.io.UncheckedIOException;
 import java.net.http.HttpClient;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,6 +63,8 @@ class CustomFilesTest extends WebIntegrationTest {
             write(root.resolve("static/site-ui/custom.css"), ".custom-marker{color:red}");
             write(root.resolve("static/site-ui/extra.txt"), "CUSTOM-EXTRA");
             write(root.resolve("static/site-ui/editor.js"), "CUSTOM-EDITOR");
+            write(root.resolve("static/site-ui/icons/favicon.ico"), "CUSTOM-ICON");
+            write(root.resolve("templates/fragments/site-icon.html"), "<th:block th:fragment=\"links\">CUSTOM-ICON-LINKS</th:block>");
             return root;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -125,6 +128,21 @@ class CustomFilesTest extends WebIntegrationTest {
             assertThat(rich.statusCode()).isEqualTo(200);
             assertThat(rich.body()).doesNotContain("PACKAGED-RICH");
         }
+    }
+
+    /** The tab icons are pictures: a site may replace them though admin pages show them too, but nothing else there. */
+    @Test
+    void theTabIconsCanBeReplacedButNotTheFragmentThatLinksThem() throws Exception {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            assertThat(get(client, "/site-ui/icons/favicon.ico").body()).isEqualTo("CUSTOM-ICON");
+            assertThat(get(client, "/site-ui/icons/favicon-32.png").statusCode()).as("the shipped one").isEqualTo(200);
+            assertThat(get(client, ADMIN_LOGIN).body()).contains("/site-ui/icons/favicon").doesNotContain("CUSTOM-ICON-LINKS");
+        }
+        var files = new CustomFiles(CUSTOM.toString(), PACKAGED);
+        for (var icon : List.of("favicon.ico", "favicon-32.png", "favicon-192.png", "apple-touch-icon.png")) {
+            assertThat(files.isProtectedAsset("icons/" + icon)).as(icon).isFalse();
+        }
+        assertThat(files.isProtected("fragments/site-icon")).isTrue();
     }
 
     @Test
