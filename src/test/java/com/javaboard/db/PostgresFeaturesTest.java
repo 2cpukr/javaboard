@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
@@ -36,8 +38,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The features whose SQL the H2 tests cannot show, on a real PostgreSQL with the real migrations: writing, listing
  * and searching posts through the web (the search indexes and the list queries as PostgreSQL plans them), the
- * monthly partitions made at startup and dropped with their rows, and counter rows written from many requests at
- * once ({@code UpdateOrInsert}, {@code RequestKeys}: a lost insert aborts a PostgreSQL transaction). Opt-in like
+ * monthly partitions made at startup and dropped with their rows, counter rows written from many requests at once
+ * ({@code UpdateOrInsert}, {@code RequestKeys}: a lost insert aborts a PostgreSQL transaction), and a value two
+ * requests add to their session at once ({@code LightSessionsAutoConfiguration}). Opt-in like
  * {@link PostgresFlywayMigrationTest} ({@code JAVABOARD_PG_TEST_URL}), in its own schema. Usernames start with
  * "pgf-".
  */
@@ -66,6 +69,9 @@ class PostgresFeaturesTest extends BoardWebTest {
 
     @Autowired
     private NotFoundLogRepository notFoundLogs;
+
+    @Autowired
+    private FindByIndexNameSessionRepository<? extends Session> sessions;
 
     @Autowired
     private TransactionTemplate transactions;
@@ -206,5 +212,37 @@ class PostgresFeaturesTest extends BoardWebTest {
         assertThat(answers).containsOnly(1);
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM article_scraps WHERE user_id = ?", Integer.class, member))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void theLaterOfTwoSameNewSessionValuesIsKept() {
+        keepsTheLaterValue(sessions);
+    }
+
+    /** Both requests read the session before either adds the value. */
+    private static <S extends Session> void keepsTheLaterValue(FindByIndexNameSessionRepository<S> sessions) {
+        var session = sessions.createSession();
+        var id = session.getId();
+        sessions.save(session);
+        var first = sessions.findById(id);
+        var later = sessions.findById(id);
+        first.setAttribute("pgf-value", "first");
+        later.setAttribute("pgf-value", "later");
+        sessions.save(first);
+        sessions.save(later);
+        assertThat((String) sessions.findById(id).getAttribute("pgf-value")).isEqualTo("later");
+        sessions.deleteById(id);
+    }
+
+    @Test
+    void aSignInAndItsFirstPagesInParallelShowNoErrorPage() throws Exception {
+        // A login link brings the page to come back to, so the browser has a session before it signs in.
+        var client = browser();
+        var form = filledIn(client, MEMBER_LOGIN + "?next=/boards/pgf_board", Map.of("username", "pgf-writer", "password", PASSWORD));
+        assertThat(InParallel.run(2, n -> location(postForm(client, MEMBER_LOGIN, form)))).as("the button pressed twice")
+                .isSubsetOf("/boards/pgf_board", "/");
+
+        var signedIn = member("pgf-writer");
+        assertThat(InParallel.run(2, n -> get(signedIn, "/").statusCode())).as("two pages at once").containsOnly(200);
     }
 }

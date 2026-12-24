@@ -15,6 +15,7 @@ import com.javaboard.security.UnknownAddresses;
 import com.javaboard.security.WebRateLimit;
 import com.javaboard.security.SessionAccountGuard;
 import com.javaboard.security.SignInForms;
+import com.javaboard.security.SignedInAlreadyHandler;
 import com.javaboard.security.SitePublicPages;
 import com.javaboard.security.DatabaseAdminAuthorizationManager;
 import com.javaboard.security.LoginAttemptLimiter;
@@ -297,7 +298,8 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .defaultAuthenticationEntryPointFor(signInForms.loginPage(AccountKind.ADMINISTRATOR), htmlRequests())
                         .defaultAuthenticationEntryPointFor(auditedUnauthorized, AnyRequestMatcher.INSTANCE)
-                        .accessDeniedHandler(auditor.accessDenied(new AccessDeniedHandlerImpl())))
+                        .accessDeniedHandler(auditor.accessDenied(new SignedInAlreadyHandler(AccountKind.ADMINISTRATOR,
+                                new AccessDeniedHandlerImpl()))))
                 // Cloudflare Turnstile on the admin sign-in form, when administrators chose it.
                 .addFilterBefore(turnstile.loginFilter(TurnstilePlace.ADMIN_LOGIN, AccountKind.ADMINISTRATOR.loginPage()),
                         UsernamePasswordAuthenticationFilter.class)
@@ -413,7 +415,8 @@ public class SecurityConfig {
                         // Other pages go to the login form too (formLogin's own entry point, registered after these).
                         .defaultAuthenticationEntryPointFor(auditedUnauthorized, new NegatedRequestMatcher(htmlRequests()))
                         .accessDeniedHandler(auditor.accessDenied(new ExpiredSignInFormHandler(
-                                AccountKind.MEMBER.loginPage(), htmlRequests(), new AccessDeniedHandlerImpl()))))
+                                AccountKind.MEMBER.loginPage(), htmlRequests(),
+                                new SignedInAlreadyHandler(AccountKind.MEMBER, new AccessDeniedHandlerImpl())))))
                 // Cloudflare Turnstile on the member sign-in form, when administrators chose it.
                 .addFilterBefore(turnstile.loginFilter(TurnstilePlace.LOGIN, AccountKind.MEMBER.loginPage()),
                         UsernamePasswordAuthenticationFilter.class)
