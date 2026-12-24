@@ -319,6 +319,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForURL(java.util.regex.Pattern.compile("/boards/bre_" + screen + "/\\d+$"));
         page.navigate(page.url() + "/reply");
 
+        assertThat(page.locator("section[aria-labelledby=form-title] header h1#form-title")).isVisible();
         var button = page.locator("#article-quote");
         var quote = surface.locator("blockquote");
         assertThat(button).hasText("원글 내용 넣기");
@@ -371,7 +372,15 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.locator("#content button[type=submit]").click();
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
 
+        // The board's name stands over the form as over the list (which has the row of boards above it as well).
+        page.navigate("/boards/bre_desktop");
+        var onList = page.locator("#board-title").boundingBox();
+        var listBox = page.locator("main > section").boundingBox();
         page.navigate("/boards/bre_desktop/write");
+        var onForm = page.locator(".board-name-link").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(onForm.x).isCloseTo(onList.x, org.assertj.core.api.Assertions.within(1.0));
+        org.assertj.core.api.Assertions.assertThat(page.locator("main > section").boundingBox().y - onForm.y)
+                .isCloseTo(listBox.y - onList.y, org.assertj.core.api.Assertions.within(1.0));
         var editor = page.locator(".rich-editor.rich-ready");
         var surface = editor.locator(".ProseMirror");
         assertThat(surface).isVisible();

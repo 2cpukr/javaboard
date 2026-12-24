@@ -327,7 +327,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator("#title").fill("쓰다 만 글");
         var asked = new ArrayList<String>();
         page.onDialog(dialog -> asked.add(dialog.type()));
-        page.locator("main header a[href='/boards/brw_keep']").click();
+        page.locator("main > a.board-name-link[href='/boards/brw_keep']").click();
         page.waitForURL(url -> url.endsWith("/boards/brw_keep"));
         assertThat(asked).containsExactly("beforeunload");
     }
