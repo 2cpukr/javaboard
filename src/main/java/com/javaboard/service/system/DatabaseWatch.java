@@ -1,6 +1,7 @@
 package com.javaboard.service.system;
 
 import com.javaboard.config.SchedulingConfig;
+import com.javaboard.service.slowquery.SlowQueryQueryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,9 +12,11 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Tells administrators when the database is in trouble: it does not answer, refuses writes, or requests have been
@@ -27,7 +30,7 @@ import java.util.function.Supplier;
  * alerts that could not be written meanwhile ({@link AdminAlerts#takeMissed}) are listed when the database is back.
  */
 @Component
-public class DatabaseWatch {
+public class DatabaseWatch implements AdminAlertLinkSource {
 
     public static final String KIND = "DB_TROUBLE";
     private static final Logger log = LoggerFactory.getLogger(DatabaseWatch.class);
@@ -38,8 +41,9 @@ public class DatabaseWatch {
     private static final String NO_ANSWER = "DB 응답 없음";
     private static final String READ_ONLY = "DB에 쓸 수 없음";
     private static final String POOL_SHORT = "DB 연결 부족";
-    private static final String MISSED = "적지 못한 관리자 알림";
-    private static final Set<String> OWN_TITLES = Set.of(NO_ANSWER, READ_ONLY, POOL_SHORT, MISSED);
+    private static final String MISSED_JOBS = "DB가 잠깐 끊겨 실패한 작업";
+    private static final String MISSED_ALERTS = "DB가 잠깐 끊긴 동안 생긴 알림";
+    private static final Set<String> OWN_TITLES = Set.of(NO_ANSWER, READ_ONLY, POOL_SHORT, MISSED_JOBS, MISSED_ALERTS);
     private static final int MISSED_SHOWN = 5;
 
     private record Trouble(String key, String title, String message, Duration limit) {
@@ -146,11 +150,29 @@ public class DatabaseWatch {
             return;
         }
         lastMissedTold = now;
-        var shown = missed.stream().limit(MISSED_SHOWN).toList();
-        var message = "DB에 적지 못한 관리자 알림: " + String.join(", ", shown)
-                + (missed.size() > shown.size() ? " 외 " + (missed.size() - shown.size()) + "가지" : "")
-                + ". 자세한 내용은 앱 로그에 있습니다.";
-        events.publishEvent(new UrgentNotice(MISSED, message));
-        alerts.raise(KIND, "missed-alerts", MISSED, message);
+        var jobs = missed.stream().filter(title -> title.startsWith(AdminAlerts.JOB_FAILED_TITLE))
+                .map(title -> title.substring(AdminAlerts.JOB_FAILED_TITLE.length())).toList();
+        tell("missed-jobs", MISSED_JOBS, jobs);
+        tell("missed-alerts", MISSED_ALERTS,
+                missed.stream().filter(title -> !title.startsWith(AdminAlerts.JOB_FAILED_TITLE)).toList());
+    }
+
+    private void tell(String key, String title, List<String> names) {
+        if (names.isEmpty()) {
+            return;
+        }
+        var message = names.stream().limit(MISSED_SHOWN).collect(Collectors.joining(", "))
+                + (names.size() > MISSED_SHOWN ? " 외 " + (names.size() - MISSED_SHOWN) + "가지" : "")
+                + ". DB는 다시 정상입니다.";
+        events.publishEvent(new UrgentNotice(title, message));
+        alerts.raise(KIND, key, title, message);
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(KIND, "missed-jobs", SystemStatusService.MENU,
+                        SystemStatusService.JOBS_PATH, "예약 작업 보기"),
+                new AdminAlertLink(KIND, "db-pool", SlowQueryQueryService.MENU,
+                        "/admin/slow-queries", "느린 쿼리 보기"));
     }
 }

@@ -37,6 +37,8 @@ public class AdminAlerts {
     public static final String JOB_MISSED = "JOB_MISSED";
     /** A scheduled job ran and failed. */
     public static final String JOB_FAILED = "JOB_FAILED";
+    /** What the title of a {@link #JOB_FAILED} alert starts with, before the job's label. */
+    public static final String JOB_FAILED_TITLE = "예약 작업 실패: ";
     static final long COUNT_CACHE_SECONDS = 30;
     private static final int CONFIRMED_SHOWN = 20;
     private static final int MISSED_KEPT = 100;

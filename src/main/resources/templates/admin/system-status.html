@@ -21,9 +21,10 @@
         <section id="admin-alerts" class="admin-card" aria-labelledby="alerts-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="alerts-title" class="text-base font-semibold text-slate-900">관리자 알림</h2>
-                <p class="mt-0.5 text-sm text-slate-500">예약 작업이 제때 돌지 않았거나 실패한 것처럼 관리자가 봐야 할 일입니다. 확인할 때까지 모든 관리자 화면 위에 알림이 보이고, 같은 일이 다시 생기면 횟수가 늘어납니다.</p>
+                <p class="mt-0.5 text-sm text-slate-500">확인을 누를 때까지 모든 관리자 화면 위에 보입니다.</p>
             </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="관리자 알림 표">
+            <p th:if="${openAlerts.isEmpty() and confirmedAlerts.isEmpty()}" class="px-5 py-6 text-sm text-slate-500">확인할 알림이 없습니다.</p>
+            <div th:unless="${openAlerts.isEmpty() and confirmedAlerts.isEmpty()}" class="overflow-x-auto" tabindex="0" role="region" aria-label="관리자 알림 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
@@ -31,36 +32,42 @@
                         <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">횟수</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">처음</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">마지막</th>
-                        <th scope="col" class="px-4 py-3"><span class="sr-only">확인</span></th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">확인</th>
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                     <tr th:each="alert : ${openAlerts}" class="admin-alert bg-rose-50">
-                        <td class="px-4 py-3">
+                        <td class="min-w-[16rem] px-4 py-3">
                             <span class="admin-alert-title font-medium text-slate-900" th:text="${alert.title}">예약 작업 실패</span>
-                            <span th:if="${alert.message}" class="admin-alert-message block break-all text-xs text-rose-700" th:text="${alert.message}">내용</span>
+                            <span class="admin-alert-message block break-all text-xs text-rose-700">
+                                <th:block th:text="${alert.message}">내용</th:block>
+                                <th:block th:replace="~{admin/system-status :: alertLink(${alert})}"></th:block>
+                            </span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${alert.occurrences}">1</td>
                         <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${@displayTime.format(alert.firstAt)}">-</td>
                         <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${@displayTime.format(alert.lastAt)}">-</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right">
+                        <td class="whitespace-nowrap px-4 py-3">
                             <button data-manage type="button"
                                     class="confirm-alert inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${alert.id},data-name=${alert.title}">확인</button>
                         </td>
                     </tr>
-                    <tr th:if="${openAlerts.isEmpty()}">
-                        <td colspan="5" class="px-5 py-6 text-center text-sm text-slate-500">확인할 알림이 없습니다.</td>
-                    </tr>
                     <tr th:each="alert : ${confirmedAlerts}" class="admin-alert-confirmed text-slate-500">
-                        <td class="px-4 py-3">
-                            <span th:text="${alert.title}">예약 작업 안 돎</span>
-                            <span th:if="${alert.message}" class="block break-all text-xs" th:text="${alert.message}">내용</span>
+                        <td class="min-w-[16rem] px-4 py-3">
+                            <span class="font-medium text-slate-700" th:text="${alert.title}">예약 작업 안 돎</span>
+                            <span class="block break-all text-xs">
+                                <th:block th:text="${alert.message}">내용</th:block>
+                                <th:block th:replace="~{admin/system-status :: alertLink(${alert})}"></th:block>
+                            </span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums" th:text="${alert.occurrences}">1</td>
                         <td class="whitespace-nowrap px-4 py-3 tabular-nums" th:text="${@displayTime.format(alert.firstAt)}">-</td>
                         <td class="whitespace-nowrap px-4 py-3 tabular-nums" th:text="${@displayTime.format(alert.lastAt)}">-</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-right text-xs" th:text="|${@displayTime.format(alert.confirmedAt)} 확인|">확인함</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">확인함</span>
+                            <span class="admin-alert-confirmed-at mt-1 block text-xs tabular-nums" th:text="${@displayTime.formatMinutes(alert.confirmedAt)}">-</span>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -120,7 +127,7 @@
             </div>
         </section>
 
-        <section class="admin-card" aria-labelledby="jobs-title">
+        <section id="scheduled-jobs" class="admin-card" aria-labelledby="jobs-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="jobs-title" class="text-base font-semibold text-slate-900">예약 작업</h2>
                 <p class="mt-0.5 text-sm text-slate-500">마지막 실행이 실패하면 오류를 보여 주고, 다음 예정 시각에 다시 실행합니다. 자세한 내용은 서버 로그에 있습니다.</p>
@@ -155,6 +162,14 @@
             </div>
         </section>
     </div>
+
+    <!--/* The page to open about an alert (AdminAlertLinks); nothing when there is none. */-->
+    <th:block th:if="false">
+        <th:block th:fragment="alertLink(alert)" th:with="link=${@adminAlertLinks.of(alert)}">
+            <a th:if="${link != null}" class="admin-alert-link text-xs font-semibold text-indigo-600 underline"
+               th:href="@{${link.path()}}" th:text="${link.label()}">예약 작업 보기</a>
+        </th:block>
+    </th:block>
 
     <dialog id="alert-dialog" aria-labelledby="alert-dialog-title"
             class="w-full max-w-sm admin-dialog">

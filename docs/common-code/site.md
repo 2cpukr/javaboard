@@ -7,7 +7,7 @@
   - 보관 기간이 지난 로그(감사·검색·다운로드) 달 자동 삭제는 `LogRetention`, 다른 모듈의 로그 표는 `RetainedLogs` 빈 추가(지우기 전에 행이 가진 것을 정리해야 하면 `beforeDrop`, 예: `PointRetention`이 남은 포인트 소멸).
   - 대시보드 "할 일"에 기다리는 일을 더하려면 `AdminTodoSource` 빈(`service/admin/dashboard`, 볼 수 있는 관리자에게만 이름·수·주소).
   - 사이트 저장소의 감사 작업 종류는 `AuditActionType` enum + `AuditActionSource` 빈(기록은 코어와 같은 `AuditRecorder`).
-  - 관리자가 봐야 할 일(작업 실패, 스로틀링 등) 알리기는 `service/system/AdminAlerts.raise(kind, key, title, message)`(머리글 알림·시스템 상태에서 확인). DB 연결이 없어 난 오류인지는 `service/system/DatabaseErrors.noConnection(오류)`(그때는 쓰지 말고 `AdminAlerts.missed(제목)`), 오류를 알림에 적을 때는 메시지 대신 `service/system/ErrorPlace.of(오류)`.
+  - 관리자가 봐야 할 일(작업 실패, 스로틀링 등) 알리기는 `service/system/AdminAlerts.raise(kind, key, title, message)`, 볼 화면 링크는 `AdminAlertLinkSource`(머리글 알림·시스템 상태에서 확인). DB 연결이 없어 난 오류인지는 `service/system/DatabaseErrors.noConnection(오류)`(그때는 쓰지 말고 `AdminAlerts.missed(제목)`), 오류를 알림에 적을 때는 메시지 대신 `service/system/ErrorPlace.of(오류)`.
   - DB에 없는 업로드 파일을 지우는 작업은 지우기 전에 `service/system/FileCleanupGuard.allows(이름, 지울 수, 본 수)`로 묻기(너무 많으면 멈추고 알림).
   - 예약 작업 실패 알림과 달력 작업 실행 기록은 `ScheduledJobWatch`가 모든 `@Scheduled`에 자동 새 파티션 테이블은 마이그레이션만 추가
 - 배너: 화면 자리는 `fragments/banner :: slot('위치')` 한 줄(새 위치는 `domain/banner/BannerSlot` 상수 + 템플릿 한 줄), 표시·클릭은 `service/banner/SiteBanners`, 집계는 `BannerCounter`(메모리 → 주기 반영), 업로드 이미지는 `BannerImageStore`(공용 `service/storage/PublicImageStore` 상속 — 내용으로 형식 확인·무작위 이름·공개 주소, 보내기는 `controller/support/PublicImageResponses`, 회원 레벨 아이콘·닉네임 아이콘 `LevelIconStore`도 같음, 서버가 만든 그림은 `store(bytes, 형식)`; 배너 폴더를 함께 쓰는 새 이미지는 `BannerFolderUse` 빈을 더해야 밤 정리 `BannerImageCleanup`이 지우지 않음), 배너가 바뀌면 `BannersChangedEvent`

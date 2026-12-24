@@ -8,7 +8,10 @@ import com.javaboard.domain.system.AdminAlert;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.system.AdminAlertRepository;
+import com.javaboard.security.menu.AdminMenuRegistry;
 import com.javaboard.service.partition.LogRetention;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.JobRuns;
 import com.javaboard.service.system.ScheduledJobWatch;
@@ -24,6 +27,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -60,10 +64,18 @@ class AdminAlertsTest extends WebIntegrationTest {
     @Autowired
     private JobRuns runs;
 
+    @Autowired
+    private List<AdminAlertLinkSource> sources;
+
+    @Autowired
+    private AdminMenuRegistry menus;
+
     @BeforeAll
     void seed() {
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("alert-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        adminUserRepository.save(new AdminUser(
+                userRepository.save(new User("alert-super", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
         adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("alert-plain-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
     }
@@ -91,6 +103,39 @@ class AdminAlertsTest extends WebIntegrationTest {
         alerts.raise("TEST", "test:repeat", "시험 알림 반복", "확인 뒤 다시");
         assertThat(repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull("TEST", "test:repeat").orElseThrow()
                 .getOccurrences()).isEqualTo(1);
+    }
+
+    @Test
+    void anAlertLinksToThePageAboutItWhileOpenAndOnceConfirmed() throws Exception {
+        alerts.raise(AdminAlerts.JOB_FAILED, "test:link", "예약 작업 실패: 링크 시험", "IllegalStateException at LinkTest:1");
+        alerts.raise("TEST", "test:no-link", "시험 알림 링크 없음", "볼 화면이 없는 알림");
+        assertThat(row("예약 작업 실패: 링크 시험")).contains("/admin/system-status#scheduled-jobs", "예약 작업 보기", "confirm-alert");
+        assertThat(row("시험 알림 링크 없음")).doesNotContain("admin-alert-link");
+
+        var id = repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(AdminAlerts.JOB_FAILED, "test:link").orElseThrow().getId();
+        sendJson("POST", "/api/admin/system-status/alerts/" + id + "/confirm", "alert-admin", PASSWORD, "{}");
+        assertThat(row("예약 작업 실패: 링크 시험")).contains("예약 작업 보기", ">확인함<").doesNotContain("confirm-alert");
+        assertThat(html("/admin/system-status", "alert-admin")).contains("id=\"scheduled-jobs\"").doesNotContain("확인할 알림이 없습니다.");
+    }
+
+    /** Each link a source declares opens for a super administrator's menus: its menu exists and its page answers. */
+    @Test
+    void everyDeclaredLinkOpensItsPage() throws Exception {
+        var links = sources.stream().flatMap(source -> source.adminAlertLinks().stream()).toList();
+        assertThat(links).extracting(AdminAlertLink::kind).contains(AdminAlerts.JOB_MISSED, "SERVER_ERROR", "RATE_LIMIT",
+                "SIGN_IN_FAILURES", "MEMBER_INFO_VIEW_LIMIT", "MAIL_DAILY", "SEND_DROPPED", "TURNSTILE_DOWN", "DB_TROUBLE");
+        for (var link : links) {
+            menus.require(link.menu());
+            html(link.path().replaceAll("#.*", ""), "alert-super");
+        }
+    }
+
+    /** The system status screen's table row of the alert with the title. */
+    private String row(String title) throws Exception {
+        var page = html("/admin/system-status", "alert-admin");
+        var from = page.indexOf(">" + title + "<");
+        assertThat(from).as(title).isPositive();
+        return page.substring(from, page.indexOf("</tr>", from));
     }
 
     @Test

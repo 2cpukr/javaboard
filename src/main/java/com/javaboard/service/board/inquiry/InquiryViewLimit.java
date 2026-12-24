@@ -13,6 +13,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +28,7 @@ import java.util.List;
  * that is told by an emergency alert (service/emergency/SuperAdminChangeAlert).
  */
 @Component
-public class InquiryViewLimit implements SiteSettingDefinitions, AppliedLimits {
+public class InquiryViewLimit implements SiteSettingDefinitions, AppliedLimits, AdminAlertLinkSource {
 
     public static final String HOUR_KEY = "board.inquiry_views_per_hour";
     public static final String DAY_KEY = "board.inquiry_views_per_day";
@@ -90,5 +92,11 @@ public class InquiryViewLimit implements SiteSettingDefinitions, AppliedLimits {
 
     private PersonalViewPace.Most most() {
         return new PersonalViewPace.Most(perHour.get(), perDay.get());
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(PersonalViewPace.KIND, "inquiry-", "board-audit-logs",
+                "/admin/board-audit-logs", "게시판 감사 로그 보기"));
     }
 }

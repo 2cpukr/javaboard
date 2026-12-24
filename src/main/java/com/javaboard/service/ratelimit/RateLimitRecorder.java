@@ -13,6 +13,8 @@ import com.javaboard.service.partition.RetainedLogs;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +38,7 @@ import java.util.Map;
  * own records instead ({@link ModuleLogRouter}).
  */
 @Component
-public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
+public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, AdminAlertLinkSource {
 
     public static final String ALERT_KIND = "RATE_LIMIT";
     public static final String ALERT_MINUTES_KEY = "security.rate_limit_alert_minutes";
@@ -127,5 +129,10 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
         alerts.raise(ALERT_KIND, "area:" + area.name(), "스로틀링 조건 초과: " + area.label(),
                 area.label() + " 한도를 넘은 접속이 있습니다" + (between > 0 ? "(지난 알림 뒤 " + between + "번 더)" : "")
                         + ". 어떤 IP인지는 '스로틀링'에서 확인하세요.");
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(ALERT_KIND, RateLimitLogQueryService.MENU, "/admin/rate-limits", "스로틀링 보기"));
     }
 }

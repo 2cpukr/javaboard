@@ -198,7 +198,7 @@ public class LogRetention implements SiteSettingDefinitions {
                     continue;
                 }
                 log.error("Log partition {} not dropped", partition.name(), e);
-                alerts.raise(AdminAlerts.JOB_FAILED, JOB_KEY, "예약 작업 실패: " + JOB_LABEL, partition.name() + " 파티션을 지우지 못했습니다: " + ErrorPlace.of(e));
+                alerts.raise(AdminAlerts.JOB_FAILED, JOB_KEY, AdminAlerts.JOB_FAILED_TITLE + JOB_LABEL, partition.name() + " 파티션을 지우지 못했습니다: " + ErrorPlace.of(e));
             }
         }
         return dropped;

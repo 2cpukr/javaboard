@@ -52,13 +52,15 @@ class DatabaseWatchTest {
         assertThat(notices).extracting(UrgentNotice::title).containsExactly("DB 응답 없음");
 
         when(alerts.takeMissed()).thenReturn(new LinkedHashSet<>(List.of("DB 응답 없음", "예약 작업 실패: 가",
-                "예약 작업 실패: 나", "예약 작업 실패: 다", "예약 작업 실패: 라", "예약 작업 실패: 마", "예약 작업 실패: 바")));
+                "예약 작업 실패: 나", "예약 작업 실패: 다", "예약 작업 실패: 라", "예약 작업 실패: 마", "예약 작업 실패: 바", "서버 오류: 가짜")));
         now(Database.OK, 1, 0);
         check(300);
         assertThat(notices).extracting(UrgentNotice::title)
-                .containsExactly("DB 응답 없음", "DB 다시 정상", "적지 못한 관리자 알림");
+                .containsExactly("DB 응답 없음", "DB 다시 정상", "DB가 잠깐 끊겨 실패한 작업",
+                        "DB가 잠깐 끊긴 동안 생긴 알림");
         assertThat(notices.get(1).message()).contains("'DB 응답 없음'", "약 5분 만에");
-        assertThat(notices.get(2).message()).contains("예약 작업 실패: 가", "외 1가지").doesNotContain("DB 응답 없음");
+        assertThat(notices.get(2).message()).isEqualTo("가, 나, 다, 라, 마 외 1가지. DB는 다시 정상입니다.");
+        assertThat(notices.get(3).message()).isEqualTo("서버 오류: 가짜. DB는 다시 정상입니다.");
         verify(alerts, times(2)).raise(eq(DatabaseWatch.KIND), eq("db-no-answer"), eq("DB 응답 없음"), anyString());
         verify(alerts).raise(eq(DatabaseWatch.KIND), eq("db-no-answer"), any(), contains("약 5분 만에"));
     }

@@ -3,6 +3,9 @@ package com.javaboard.service.outbox;
 import com.javaboard.domain.outbox.OutboxJob;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.outbox.OutboxJobRepository;
+import com.javaboard.service.mail.MailAdminService;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.StatusGauge;
@@ -40,7 +43,7 @@ import java.util.stream.Collectors;
  * sends in the committing thread (tests).
  */
 @Component
-public class OutboxQueue implements StatusGauge, DisposableBean {
+public class OutboxQueue implements StatusGauge, DisposableBean, AdminAlertLinkSource {
 
     static final int MAX_ATTEMPTS = 5;
     /** The admin alert raised when a message is dropped. */
@@ -222,5 +225,10 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
         if (known != null) {
             known.values().forEach(Lane::close);
         }
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(DROPPED_ALERT, "outbox:MAIL", MailAdminService.MENU, "/admin/mail", "메일 설정 보기"));
     }
 }
