@@ -2,18 +2,114 @@
 
 // Shared by every site page (fragments/head.html).
 
-// Forms marked data-confirm (deleting a post, removing messages, blocking a member) ask before they are sent; a button
-// marked data-no-confirm sends the same form elsewhere without asking (keeping the checked messages of a box).
-for (const form of document.querySelectorAll("form[data-confirm]")) {
-    form.addEventListener("submit", event => {
-        if (event.submitter?.hasAttribute("data-no-confirm")) {
+// Forms marked data-confirm (deleting a post, removing messages, blocking a member) ask before they are sent, in a small
+// box by the pressed button that looks like the editor's address box (rich.css, .rich-ask); a button marked
+// data-no-confirm sends the same form elsewhere without asking (keeping the checked messages of a box). Escape, 취소 and
+// a press elsewhere close the box and send nothing.
+(() => {
+    const GAP = 8;
+    const EDGE = 8;
+    let asking = null;
+    let agreed = null;
+    const ask = (anchor, message, onAgree) => {
+        const again = asking?.anchor === anchor;
+        asking?.close();
+        if (again) {
             return;
         }
-        if (!window.confirm(form.dataset.confirm)) {
-            event.preventDefault();
+        const box = document.createElement("div");
+        box.className = "rich-ask confirm-ask";
+        box.setAttribute("role", "alertdialog");
+        box.setAttribute("aria-labelledby", "confirm-ask-text");
+        const text = document.createElement("p");
+        text.id = "confirm-ask-text";
+        text.className = "confirm-ask-text";
+        text.textContent = message;
+        const row = document.createElement("div");
+        row.className = "rich-ask-buttons";
+        const button = (label, className, run) => {
+            const element = document.createElement("button");
+            element.type = "button";
+            element.className = `rich-ask-button ${className}`;
+            element.textContent = label;
+            element.addEventListener("click", run);
+            row.append(element);
+            return element;
+        };
+        const back = () => {
+            close();
+            anchor.focus();
+        };
+        const no = button("취소", "confirm-ask-no", back);
+        const yes = button("확인", "rich-ask-put confirm-ask-yes", () => {
+            back();
+            onAgree();
+        });
+        box.append(text, row);
+
+        // Under the button, or above it when it would run past the bottom of the window, its point at the button. The
+        // box lies on the page (not the window), so it moves with the button when the page scrolls.
+        const place = () => {
+            const at = anchor.getBoundingClientRect();
+            const width = document.documentElement.clientWidth;
+            const middle = at.left + at.width / 2;
+            const left = Math.max(EDGE, Math.min(middle - box.offsetWidth / 2, width - box.offsetWidth - EDGE));
+            const above = at.bottom + GAP + box.offsetHeight > window.innerHeight && at.top - GAP - box.offsetHeight >= 0;
+            const top = above ? at.top - GAP - box.offsetHeight : at.bottom + GAP;
+            box.classList.toggle("is-above", above);
+            box.style.setProperty("--ask-top", `${top + window.scrollY}px`);
+            box.style.setProperty("--ask-left", `${left + window.scrollX}px`);
+            box.style.setProperty("--ask-point", `${Math.max(14, Math.min(middle - left, box.offsetWidth - 14))}px`);
+        };
+        const outside = event => {
+            if (!box.contains(event.target) && !anchor.contains(event.target)) {
+                close();
+            }
+        };
+        function close() {
+            box.remove();
+            document.removeEventListener("pointerdown", outside, true);
+            window.removeEventListener("resize", place);
+            asking = null;
         }
-    });
-}
+        box.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                back();
+            } else if (event.key === "Tab") {
+                event.preventDefault();
+                (document.activeElement === yes ? no : yes).focus();
+            } else if (event.repeat) {
+                // Enter still held down from pressing the button itself is not an answer.
+                event.preventDefault();
+            }
+        });
+        document.body.append(box);
+        place();
+        document.addEventListener("pointerdown", outside, true);
+        window.addEventListener("resize", place);
+        asking = {anchor, close};
+        yes.focus({preventScroll: true});
+        box.scrollIntoView({block: "nearest"});
+    };
+    for (const form of document.querySelectorAll("form[data-confirm]")) {
+        form.addEventListener("submit", event => {
+            const pressed = event.submitter;
+            if (agreed === form || pressed?.hasAttribute("data-no-confirm")) {
+                return;
+            }
+            event.preventDefault();
+            ask(pressed ?? form, form.dataset.confirm, () => {
+                agreed = form;
+                try {
+                    form.requestSubmit(pressed);
+                } finally {
+                    agreed = null;
+                }
+            });
+        });
+    }
+})();
 
 // The sidebar menu (fragments/sidebar-parts :: menu) starts folded on phones (hidden, lg:block on wide screens); its
 // 메뉴 button, hidden until this script runs, opens and closes it. Only the "hidden" class changes, so a menu closed

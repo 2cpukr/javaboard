@@ -66,6 +66,10 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .rich-ask-put { border-color: var(--brand-600, #4f46e5); background-color: var(--brand-600, #4f46e5); color: #fff; }
 .rich-ask-put:disabled { opacity: 0.6; }
 .rich-ask-remove { margin-right: auto; color: var(--jb-error-800, #9f1239); }
+/* The same box asking before a form is sent (common.js, data-confirm): on the page, by the pressed button. */
+.confirm-ask { z-index: 50; width: max-content; max-width: min(20rem, calc(100vw - 1rem)); }
+.confirm-ask.is-above::before { top: auto; bottom: -0.375rem; border-width: 0 1px 1px 0; }
+.confirm-ask-text { font-size: 0.875rem; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; color: var(--jb-slate-900, #0f172a); }
 .rich-input { min-height: 18rem; padding: 0.75rem; outline: none; white-space: pre-wrap; word-wrap: break-word; }
 .rich-notice { margin: 0.5rem; border-radius: 0.375rem; background-color: var(--jb-error-50, #fef2f2); padding: 0.5rem 0.75rem;
     font-size: 0.875rem; color: var(--jb-error-800, #9f1239); }
