@@ -67,6 +67,26 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void theSignUpPagePutsTheProvidersAboveTheFormSideBySideOnADesktop() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
+        page.navigate("/register");
+        screenshot("register-social-desktop");
+
+        var buttons = page.locator(".social-login a.social-button");
+        assertThat(buttons).hasCount(4);
+        var first = buttons.nth(0).boundingBox();
+        var last = buttons.nth(3).boundingBox();
+        assertThat(last.y).as("one line").isCloseTo(first.y, within(1.0));
+        assertThat(first.y + first.height).as("above the form").isLessThan(page.locator("#username").boundingBox().y);
+        expectNoSidewaysScroll(page.url());
+
+        page.setViewportSize(360, 740);
+        assertThat(buttons.nth(3).boundingBox().y).as("one under another on a phone").isGreaterThan(buttons.nth(0).boundingBox().y);
+        assertThat(buttons.nth(0).boundingBox().height).as("touch target").isGreaterThanOrEqualTo(44);
+        expectNoSidewaysScroll(page.url());
+    }
+
+    @Test
     void aNaverSignUpClickedThroughAgreesAndEndsOnTheHomePageAndShowsTheLinkOnTheMembersPage() {
         PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-browser-1", "naver.browser@example.com", "브라우저회원"));
         openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));

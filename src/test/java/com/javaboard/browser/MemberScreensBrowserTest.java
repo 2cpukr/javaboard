@@ -5,13 +5,16 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * The member journey in headless Chromium on a small phone (360px, touch) and on a desktop screen: sign up, sign in
@@ -27,6 +30,33 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
     private static final String NEW_PASSWORD = "Br0wser!new2";
     @Autowired
     private UserRepository userRepository;
+
+    @Test
+    void theSignUpFormHasOneFieldALineAndFitsALaptopWithoutScrolling() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
+        page.navigate("/register");
+        screenshot("register-laptop");
+        double inputs = page.locator("#username").boundingBox().x;
+        double above = 0;
+        for (var id : List.of("username", "password", "passwordConfirm", "nickname", "email")) {
+            var input = page.locator("#" + id).boundingBox();
+            var label = page.locator("label[for='" + id + "']").boundingBox();
+            assertThat(input.x).as(id + " lines up").isCloseTo(inputs, within(1.0));
+            assertThat(input.y).as(id + " on its own line").isGreaterThan(above);
+            assertThat(label.x + label.width).as(id + " label before the input").isLessThanOrEqualTo(input.x);
+            assertThat(label.y + label.height / 2).as(id + " label beside the input").isCloseTo(input.y + input.height / 2, within(3.0));
+            above = input.y + input.height;
+        }
+        assertThat(page.locator(".form-rows-title p").boundingBox().x).as("the note of the *").isCloseTo(inputs, within(1.0));
+        var button = page.locator("form.form-rows > button[type=submit]").boundingBox();
+        assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(640);
+
+        // On a phone the label stays above its input.
+        page.setViewportSize(360, 740);
+        var label = page.locator("label[for='username']").boundingBox();
+        assertThat(label.y + label.height).isLessThanOrEqualTo(page.locator("#username").boundingBox().y);
+        expectNoSidewaysScroll(page.url());
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})

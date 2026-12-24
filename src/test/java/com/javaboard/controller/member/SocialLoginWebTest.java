@@ -31,6 +31,7 @@ import com.javaboard.domain.member.UserProfile;
 import jakarta.persistence.EntityManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -176,12 +177,14 @@ class SocialLoginWebTest extends SocialWebTest {
     void theLoginAndSignUpPagesOfferTheConfiguredProvidersButTheSidebarCardDoesNot() throws Exception {
         for (var path : new String[] {"/login", "/register"}) {
             var html = get(browser(), path).body();
-            assertThat(html).as(path).contains("또는 SNS 계정으로", "href=\"/oauth2/authorization/naver\"",
+            assertThat(html).as(path).contains("href=\"/oauth2/authorization/naver\"",
                     "href=\"/oauth2/authorization/kakao\"", "href=\"/oauth2/authorization/google\"",
                     "href=\"/oauth2/authorization/apple\"", "social-naver", "social-kakao", "social-google", "social-apple");
         }
-        assertThat(get(browser(), "/login").body()).contains("네이버로 로그인", "애플로 로그인");
-        assertThat(get(browser(), "/register").body()).contains("또는 SNS 계정으로 가입", "카카오로 가입");
+        assertThat(get(browser(), "/login").body()).contains("또는 SNS 계정으로 로그인", "네이버로 로그인", "애플로 로그인");
+        // Signing up with an SNS account comes first, then the form.
+        assertThat(get(browser(), "/register").body())
+                .satisfies(inOrder("카카오로 가입", ">또는<", "아이디로 가입", "id=\"username\""));
         // The sidebar login card only links to the login page, where the SNS buttons are.
         var home = get(browser(), "/").body();
         assertThat(home).contains("id=\"login-card\"", "href=\"/login\"")

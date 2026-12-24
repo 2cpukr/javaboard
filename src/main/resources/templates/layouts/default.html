@@ -6,14 +6,15 @@
        this layout and pass their title, extra assets and <main>. The ids #site-columns, #site-main-column and
        #site-sidebar-column stay the same, so a site's CSS can size the columns without relying on the tags inside
        (for example a fixed sidebar width, DEVELOPMENT.md "4").
+       One gap (gap-4, space-y-4) under the header, between the columns and between the boxes, the same on every page.
        A page in its own colours (a site collection's) gives pageTheme and pagePalette. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
 <header th:replace="~{fragments/header :: header}"></header>
-<div class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
-    <div id="site-columns" class="grid grid-cols-1 gap-6 lg:grid-cols-4">
+<div class="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6">
+    <div id="site-columns" class="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <div id="site-main-column" class="min-w-0 lg:col-span-3">
             <main id="content" th:replace="${content}"></main>
         </div>

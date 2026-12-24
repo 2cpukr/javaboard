@@ -54,7 +54,6 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
    fields under 16px make iOS zoom, and tall controls are easier to tap. */
 @media (min-width: 1024px) {
     html { font-size: 15px; }
-    #site-header + div { padding-top: 1.5rem; }
     #content a.rounded-lg.py-2\.5, #content button.rounded-lg.py-2\.5,
     #content input.rounded-lg.py-2\.5, #content select.rounded-lg.py-2\.5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
     main input.rounded-lg.py-3, main button.rounded-lg.py-3, main a.rounded-lg.py-3 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
@@ -219,7 +218,7 @@ html {
     .form-rows .form-field > :not([hidden]) ~ ul:not([hidden]) { grid-column: 2 / -1; margin-top: 0.25rem; }
     .form-rows > .policy-consent { position: relative; padding: 0.25rem 1rem; }
     .form-rows > .policy-consent > legend { position: absolute; left: calc(-1rem - var(--form-label) - 1px); top: 0.625rem; padding: 0; }
-    .form-rows > .policy-consent .min-h-11 { min-height: 2.25rem; }
+    .form-rows > .policy-consent .min-h-11 { min-height: 36px; }
     .form-rows > .policy-consent > label { padding-bottom: 0; }
     .form-rows > .policy-consent > div { margin-top: 0; padding-top: 0; }
     .form-rows > .policy-consent, .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }

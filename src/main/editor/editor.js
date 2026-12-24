@@ -127,7 +127,7 @@ function editorImage(addressOf) {
 }
 
 /** A site's video, kept as its id and played in that site's own player in a sandboxed frame. */
-const videoNode = (name, idPattern, player, frame) => Node.create({
+const videoNode = (name, idPattern, player, frame, options = '') => Node.create({
     name,
     group: 'block',
     atom: true,
@@ -141,7 +141,7 @@ const videoNode = (name, idPattern, player, frame) => Node.create({
     renderHTML({ HTMLAttributes }) {
         const id = idPattern.test(HTMLAttributes.videoId || '') ? HTMLAttributes.videoId : '';
         return ['div', { class: 'editor-' + name, ['data-' + name + '-video']: id },
-            ['iframe', { src: player + id, ...frame, sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups',
+            ['iframe', { src: player + id + options, ...frame, sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups',
                 allow: 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen',
                 referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: 'true' }]];
     },
@@ -149,7 +149,7 @@ const videoNode = (name, idPattern, player, frame) => Node.create({
 const Youtube = videoNode('youtube', YOUTUBE_ID, 'https://www.youtube-nocookie.com/embed/',
     { title: 'YouTube 동영상', width: '560', height: '315' });
 const Tiktok = videoNode('tiktok', TIKTOK_ID, 'https://www.tiktok.com/player/v1/',
-    { title: 'TikTok 동영상', width: '320', height: '569' });
+    { title: 'TikTok 동영상', width: '320', height: '569' }, '?loop=1');
 
 /** A mark for a button; the button's name says what it does. */
 function mark(shape, className) {

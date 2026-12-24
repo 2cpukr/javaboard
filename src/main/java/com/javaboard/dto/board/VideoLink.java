@@ -114,9 +114,14 @@ public record VideoLink(Site site, String id, String owner, boolean vertical) {
     public String embedUrl() {
         return switch (site) {
             case YOUTUBE -> "https://www.youtube-nocookie.com/embed/" + id;
-            case TIKTOK -> "https://www.tiktok.com/player/v1/" + id;
+            case TIKTOK -> tiktokPlayer(id);
             case INSTAGRAM -> "https://www.instagram.com/reel/" + id + "/embed/";
         };
+    }
+
+    /** TikTok's player for a video number. The video repeats: at its end the player would cover it with "watch on TikTok". */
+    public static String tiktokPlayer(String id) {
+        return "https://www.tiktok.com/player/v1/" + id + "?loop=1";
     }
 
     /** "유튜브에서 보기" and the like, on the link under the video. */

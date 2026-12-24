@@ -12,9 +12,10 @@
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 lg:py-5">
         <!--/* SNS sign-up comes first, as the quickest way in; the form follows under its own heading. */-->
         <th:block th:with="providers=${@socialProviders.enabled()}">
-            <div th:unless="${providers.isEmpty()}" class="mb-6 border-b border-slate-200 pb-6 lg:mb-4 lg:pb-4">
+            <div th:unless="${providers.isEmpty()}" class="mb-6 lg:mb-4">
                 <h1 class="box-title mb-4 lg:mb-3">회원가입</h1>
                 <ul th:replace="~{fragments/social :: list(${providers}, '가입')}"></ul>
+                <div class="mt-6 lg:mt-4"><div th:replace="~{fragments/social :: divider('또는')}"></div></div>
             </div>
             <div class="form-rows-title flex items-baseline gap-3">
                 <h1 th:if="${providers.isEmpty()}" class="box-title">회원가입</h1>

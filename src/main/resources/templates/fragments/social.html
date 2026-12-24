@@ -7,17 +7,20 @@
        Each button starts the provider's sign-in; a new SNS account signs up, a linked one signs in. Brand colors are
        .social-<id> in src/main/tailwind/site.css. */-->
 <th:block th:fragment="buttons(verb)" th:with="providers=${@socialProviders.enabled()}">
-    <section th:if="${!providers.isEmpty()}" class="social-login mt-6" aria-labelledby="social-login-title">
-        <div class="flex items-center gap-3 text-xs text-slate-500">
-            <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
-            <h2 id="social-login-title" class="shrink-0 font-medium" th:text="|또는 SNS 계정으로 ${verb}|">또는 SNS 계정으로 로그인</h2>
-            <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
-        </div>
+    <section th:if="${!providers.isEmpty()}" class="social-login mt-6" th:attr="aria-label=|SNS 계정으로 ${verb}|">
+        <div th:replace="~{fragments/social :: divider(|또는 SNS 계정으로 ${verb}|)}"></div>
         <ul class="mt-4 grid grid-cols-1 gap-2">
             <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: button(${provider}, ${verb})}"></a></li>
         </ul>
     </section>
 </th:block>
+
+<!--/* A line with a word in its middle, between the SNS buttons and the username form. */-->
+<div th:fragment="divider(text)" class="flex items-center gap-3 text-xs text-slate-500">
+    <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
+    <p class="shrink-0 font-medium" th:text="${text}">또는</p>
+    <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
+</div>
 
 <ul th:fragment="list(providers, verb)" th:attr="aria-label=|SNS 계정으로 ${verb}|"
     class="social-login grid grid-cols-1 gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
