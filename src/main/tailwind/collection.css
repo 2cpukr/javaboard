@@ -1,4 +1,4 @@
-/* 내 글 모음 and 사이트 모음 (templates/collection/*, my/collection.html, admin/my-collection.html, the notes about them on a post's page): members' pages in the
+/* 내 글 모음 and 사이트 모음 (templates/collection/*, my/collection.html, my/site-collection.html, admin/site-collection.html, the notes about them on a post's page): members' pages in the
    colours they chose. Every colour is a theme variable, so a site theme or an imported one (/collections/theme) is
    enough to change them all. */
 .pc { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem 2.5rem; }
@@ -127,7 +127,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 /* On an author's own post. */
 .sc-say { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; border-top: 1px solid var(--jb-slate-200); background: var(--brand-50); color: var(--jb-slate-800); padding: 0.8rem 1.5rem; font-size: 0.9rem; line-height: 1.5; }
 
-/* The manager's screen (admin/my-collection.html) */
+/* A super administrator's screen of one (admin/site-collection.html) */
 .sc-desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .sc-row { display: flex; align-items: center; gap: 0.8rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--jb-slate-100); scroll-margin-top: 5rem; }
 .sc-row-picture { flex: none; width: 4rem; height: 3rem; border-radius: 0.4rem; object-fit: cover; }

@@ -18,7 +18,7 @@
     </th:block>
 </head>
 <body>
-<!--/* 맡은 모음: the site collection the member looks after, in four tabs. Every button is a form of its own and works without
+<!--/* 맡은 모음 (MySiteCollectionController): the site collection the member manages, in four tabs. Every button is a form of its own and works without
        scripts. The dressing boxes are those of 내 글 모음 (collection/dressing.html). */-->
 <main id="content" class="space-y-4"
       th:with="input='min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'">
@@ -70,7 +70,8 @@
                     <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
                     <p class="pc-facts"><span th:text="|${row.board()} · ${row.author()} · ${row.date()}|">구축기 · 서버하는곰</span>
                         <span th:if="${row.shown()}" class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span>
-                        <span th:unless="${row.shown()}" class="pc-scope pc-scope-few">지금은 안 보임</span></p>
+                        <span th:unless="${row.shown()}" class="pc-scope pc-scope-few">지금은 안 보임</span>
+                        <span th:if="${rowStat.first and look.style().name() == 'MAGAZINE'}" class="pc-scope bg-indigo-50 text-indigo-700">크게 보임</span></p>
                 </div>
                 <form class="pc-moves" th:action="@{${base + '/posts/' + row.articleId() + '/move'}}" method="post">
                     <button type="submit" name="to" value="TOP" class="sc-top" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 맨 위로|">맨 위</button>
@@ -83,7 +84,7 @@
         </ol>
     </section>
 
-    <section th:if="${tab == 'FIND'}" class="pc-card" aria-labelledby="find-title">
+    <section th:if="${tab == 'FIND'}" class="pc-card" aria-labelledby="find-title" th:with="here=${listUrl + (nav.current > 1 ? '&page=' + nav.current : '')}">
         <h2 id="find-title" class="box-title">글 찾아 넣기</h2>
         <p class="pc-help">모음을 허용한 게시판의 글만 나옵니다. 비밀글은 나오지 않습니다. 처음 실린 글은 글쓴이에게 알림이 갑니다.</p>
         <form id="find-form" th:action="@{${base + '/find'}}" method="get">
@@ -115,7 +116,7 @@
                     <p class="pc-facts"><span th:text="|${row.board()} · ${row.author()} · ${row.date()} · 추천 ${#numbers.formatInteger(row.recommends(), 1, 'COMMA')} · 조회 ${#numbers.formatInteger(row.views(), 1, 'COMMA')}|">구축기</span>
                         <span class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span></p>
                 </div>
-                <form th:if="${row.state().name() == 'FREE'}" th:action="@{${base + '/posts'}}" method="post">
+                <form th:if="${row.state().name() == 'FREE'}" th:action="@{${base + '/posts?' + #strings.substringAfter(here, '?')}}" method="post">
                     <input type="hidden" name="code" th:value="${row.boardCode()}"><input type="hidden" name="articleId" th:value="${row.articleId()}">
                     <button type="submit" class="pc-button pc-button-main" th:aria-label="|${row.title()} 모음에 넣기|">넣기</button>
                 </form>
@@ -123,6 +124,8 @@
                 <span th:if="${row.state().name() == 'DOWN'}" class="whitespace-nowrap text-sm text-slate-500">글쓴이가 내림</span>
             </li>
         </ul>
+        <div th:if="${nav.total > 1}" class="border-t border-slate-100 pt-4">
+            <nav th:replace="~{fragments/board :: pagination(${nav}, @{${base + '/find'}}, ${search})}"></nav></div>
     </section>
 
     <th:block th:if="${tab == 'LOOK'}">

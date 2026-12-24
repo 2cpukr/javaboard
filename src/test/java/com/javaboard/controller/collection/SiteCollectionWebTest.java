@@ -13,11 +13,17 @@ import org.springframework.http.MediaType;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** What the tests of 사이트 모음 share: a super administrator who makes them, managers who sign in and what they press. */
+/**
+ * What the tests of 사이트 모음 share: a super administrator who makes them and changes any in the admin area, managers who sign
+ * in to the site and change their own there, and what both press.
+ */
 abstract class SiteCollectionWebTest extends CollectionWebTest {
 
     static final String API = "/api/admin/site-collections";
@@ -25,6 +31,9 @@ abstract class SiteCollectionWebTest extends CollectionWebTest {
 
     @Autowired
     AdminUserRepository adminUsers;
+
+    /** Who is signed in to the admin area: their screen of a collection is there. */
+    private final Set<HttpClient> administrators = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /** A super administrator, signed in to the admin area. */
     HttpClient superAdministrator(String username) throws Exception {
@@ -38,6 +47,7 @@ abstract class SiteCollectionWebTest extends CollectionWebTest {
     HttpClient administrator(String username) throws Exception {
         var client = browser();
         login(client, username, passwordOf(username));
+        administrators.add(client);
         return client;
     }
 
@@ -61,13 +71,14 @@ abstract class SiteCollectionWebTest extends CollectionWebTest {
         return JsonPath.<Number>read(made.body(), "$.id").longValue();
     }
 
-    static String desk(long id) {
-        return "/admin/my-collection/" + id;
+    /** The screen a collection is changed on, for its manager on the site or for a super administrator. */
+    String desk(HttpClient client, long id) {
+        return (administrators.contains(client) ? "/admin/site-collections/" : "/my/site-collections/") + id;
     }
 
     /** Presses a button of the collection's screen and gives the page it comes back to. */
     String press(HttpClient client, long id, String action, Map<String, String> fields) throws Exception {
-        var sent = submitForm(client, desk(id), desk(id) + action, fields);
+        var sent = submitForm(client, desk(client, id), desk(client, id) + action, fields);
         return page(client, location(sent).replaceFirst("#.*", ""));
     }
 

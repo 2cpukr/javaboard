@@ -1,4 +1,4 @@
-package com.javaboard.controller.admin.collection;
+package com.javaboard.controller.collection;
 
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.domain.collection.CollectionStyle;
@@ -20,11 +20,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 
-/** What the three tabs of a site collection's screen show: picking posts, dressing it and the authors' requests. */
+/** What the tabs of a site collection's screen show: its posts, finding more, its dress and the authors' requests. */
 @Component
-class SiteCollectionDeskPage {
+public class SiteCollectionDeskPage {
 
-    enum Tab { POSTS, LOOK, REQUESTS }
+    enum Tab { POSTS, FIND, LOOK, REQUESTS }
 
     private final SiteCollectionDesk desk;
     private final SiteCollectionPicks picks;
@@ -52,25 +52,37 @@ class SiteCollectionDeskPage {
         this.address = address;
     }
 
-    static String base(Long id) {
-        return "/admin/" + SiteCollectionDesk.MENU + "/" + id;
+    /** The posts in it, with the search beside them unless that has a tab of its own. */
+    String posts(SiteCollectionDeskPlace place, Long id, SiteCollectionSearch search, int page, Authentication authentication,
+                 Model model) {
+        var site = frame(place, id, Tab.POSTS, model);
+        model.addAttribute("rows", picks.rows(site));
+        if (!place.findsApart()) {
+            addFound(place, site, search, page, authentication, model);
+        }
+        return place.view();
     }
 
-    String posts(Long id, SiteCollectionSearch search, int page, Authentication authentication, Model model) {
-        var site = frame(id, Tab.POSTS, model);
-        model.addAttribute("rows", picks.rows(site));
+    String find(SiteCollectionDeskPlace place, Long id, SiteCollectionSearch search, int page, Authentication authentication,
+                Model model) {
+        addFound(place, frame(place, id, Tab.FIND, model), search, page, authentication, model);
+        return place.view();
+    }
+
+    private void addFound(SiteCollectionDeskPlace place, SiteCollection site, SiteCollectionSearch search, int page,
+                          Authentication authentication, Model model) {
         model.addAttribute("search", search);
         model.addAttribute("boards", finder.boards(authentication));
         model.addAttribute("orders", SiteCollectionSearch.Order.values());
         model.addAttribute("periods", SiteCollectionSearch.Period.values());
-        model.addAttribute("listUrl", search.at(base(id)));
+        model.addAttribute("listUrl", search.at(place.find(site.getId())));
         AdminListPage.show(model, "found", page, number -> finder.find(site, search, number, authentication));
-        return "admin/my-collection";
     }
 
     /** {@code refused}: a form sent and refused stays as typed; {@code null} for what is saved. */
-    String look(Long id, SiteCollectionNameForm refusedName, CollectionFooterForm refusedFooter, Model model) {
-        var site = frame(id, Tab.LOOK, model);
+    String look(SiteCollectionDeskPlace place, Long id, SiteCollectionNameForm refusedName, CollectionFooterForm refusedFooter,
+                Model model) {
+        var site = frame(place, id, Tab.LOOK, model);
         var collection = site.getCollection();
         model.addAttribute("nameForm", refusedName != null ? refusedName
                 : new SiteCollectionNameForm(site.getTitle(), site.getIntro()));
@@ -83,33 +95,33 @@ class SiteCollectionDeskPage {
         var footer = refusedFooter != null ? refusedFooter : footers.form(collection);
         model.addAttribute("footerForm", footer);
         model.addAttribute("footerMax", CollectionFooterForm.MAX);
-        model.addAttribute("editor", footers.editor(footer, base(id) + "/footer/images"));
-        return "admin/my-collection";
+        model.addAttribute("editor", footers.editor(footer, place.base(id) + "/footer/images"));
+        return place.view();
     }
 
     /** The requests; looking at them marks the new ones seen when it is the manager who looks. */
-    String requests(Long id, Model model) {
-        var site = frame(id, Tab.REQUESTS, model);
+    String requests(SiteCollectionDeskPlace place, Long id, Model model) {
+        var site = frame(place, id, Tab.REQUESTS, model);
         model.addAttribute("requestTotal", takedowns.count(site));
         model.addAttribute("requests", takedowns.rows(site));
-        if (desk.mine().filter(own -> own.getId().equals(id)).isPresent()) {
+        if (desk.managing()) {
             takedowns.see(site);
         }
-        return "admin/my-collection";
+        return place.view();
     }
 
-    private SiteCollection frame(Long id, Tab tab, Model model) {
+    private SiteCollection frame(SiteCollectionDeskPlace place, Long id, Tab tab, Model model) {
         var site = desk.require(id);
         var look = directory.siteLook(site, true);
         model.addAttribute("tab", tab.name());
-        model.addAttribute("base", base(id));
+        model.addAttribute("base", place.base(id));
         model.addAttribute("site", site);
         model.addAttribute("look", look);
-        model.addAttribute("mine", desk.mine().filter(own -> own.getId().equals(id)).isPresent());
         model.addAttribute("siteOff", !siteSwitch.enabled());
         model.addAttribute("firstPage", firstPage.isPicked(site));
         model.addAttribute("firstPageForEveryone", firstPage.forEveryone());
         model.addAttribute("collectionUrl", address.current() + look.path());
+        model.addAttribute("postCount", picks.count(site));
         model.addAttribute("freshRequests", takedowns.fresh(site));
         return site;
     }

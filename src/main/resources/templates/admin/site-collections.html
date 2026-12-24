@@ -9,14 +9,14 @@
 </head>
 <body>
 <!--/* "사이트 모음" (SiteCollectionAdminController): every collection of the site with its manager; what is in each is changed on
-       its own screen (admin/my-collection.html). */-->
+       its own screen (admin/site-collection.html). */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="button='inline-flex items-center justify-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40'">
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="admin-title">사이트 모음</h1>
-                <p class="mt-1 text-sm text-slate-500">모음 하나에 담당자 한 명입니다. 담당자는 자기 모음만 고칠 수 있습니다.</p>
+                <p class="mt-1 text-sm text-slate-500">모음 하나에 담당자 한 명입니다. 담당자는 사이트에 로그인해 마이페이지 "맡은 모음"에서 자기 모음만 고칩니다.</p>
             </div>
             <button data-manage type="button" id="new-collection" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">모음 만들기</button>
         </header>
@@ -40,7 +40,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
                             <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
-                            <a th:href="@{/admin/my-collection/{id}(id=${row.id()})}" th:class="${button}" th:aria-label="|${row.title()} 고치기|">고치기</a>
+                            <a th:href="@{/admin/site-collections/{id}(id=${row.id()})}" th:class="${button}" th:aria-label="|${row.title()} 고치기|">고치기</a>
                             <button data-manage type="button" th:class="${button} + ' change-manager'" th:aria-label="|${row.title()} 담당자|">담당자</button>
                             <button data-manage type="button" class="delete-collection rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
                                     th:attr="data-id=${row.id()},data-name=${row.title()}" th:aria-label="|${row.title()} 없애기|">없애기</button>
@@ -73,7 +73,7 @@
                 <div id="no-manager" hidden><label class="mt-3 flex items-center gap-2 text-sm text-slate-700"><input type="radio" name="manager" value="" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"> 담당자 없이 두기</label></div>
             </fieldset>
             <p id="new-help" class="mt-3 text-sm text-slate-500">담당자는 나중에 정해도 됩니다. 새 모음은 닫힌 채로 만들어집니다.</p>
-            <p id="manager-help" class="mt-3 text-sm text-slate-500" hidden>바꾸면 지금 담당자는 이 모음을 더 고칠 수 없고, 다른 관리자 메뉴가 없으면 일반 회원으로 돌아갑니다.</p>
+            <p id="manager-help" class="mt-3 text-sm text-slate-500" hidden>바꾸면 지금 담당자는 이 모음을 더 고칠 수 없습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('collection-errors')}"></div>
             <div th:replace="~{admin/dialogs :: formActions('collection-submit', '만들기')}"></div>
         </form>

@@ -51,7 +51,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
             write("brs_open", "조용한 미니 서버 만들기", picture(800, 600, new Color(0xc9d6d2), new Color(0x30363a)));
         });
         asAdministrator("brs-super", this::makesIt);
-        asAdministrator("brs-picker", this::fillsIt);
+        as("brs-picker", this::fillsIt);
         for (int width : new int[]{1280, 390}) {
             openPage(new Browser.NewContextOptions().setViewportSize(width, 900));
             page.navigate("/");
@@ -74,10 +74,10 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
             assertThat(page.locator("#site-collection-note")).containsText("바로 내렸고");
             screenshot("site-collection-taken-down");
         });
-        asAdministrator("brs-picker", () -> {
-            page.navigate("/admin/my-collection");
+        as("brs-picker", () -> {
+            page.navigate("/my/site-collections");
             assertThat(page.locator(".fresh-requests")).hasText("1");
-            page.navigate("/admin/my-collection?tab=requests");
+            page.navigate("/my/site-collections/requests");
             assertThat(page.locator("#content")).containsText("집에서 쓰는 24U 랙 구축기");
             screenshot("site-collection-requests");
             phone("requests");
@@ -110,18 +110,23 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
     }
 
     private void fillsIt() {
-        page.navigate("/admin/my-collection");
+        page.navigate("/my/site-collections");
         for (var title : new String[]{"24U 랙", "백업은", "배선 정리", "조용한 미니"}) {
+            page.locator("nav[aria-label='모음 관리'] a", new Page.LocatorOptions().setHasText("글 찾아 넣기")).click();
             page.locator("#content input[name=q]").fill(title);
-            page.locator("#content form[method=get] button[type=submit]").click();
+            page.locator("#find-form button[type=submit]").click();
             page.locator("button[aria-label*='모음에 넣기']", new Page.LocatorOptions().setHasText("넣기")).first().click();
-            assertThat(page.locator("#picked-posts")).containsText(title);
+            assertThat(page.locator(".found-post", new Page.LocatorOptions().setHasText(title))).containsText("실림");
         }
-        page.navigate("/admin/my-collection");
+        page.navigate("/my/site-collections");
         page.locator("#collection-open").click();
         assertThat(page.locator("#collection-state")).containsText("첫 화면으로 쓰고 있습니다");
         screenshot("site-collection-posts");
         phone("posts");
+        page.navigate("/my/site-collections");
+        page.locator("nav[aria-label='모음 관리'] a", new Page.LocatorOptions().setHasText("글 찾아 넣기")).click();
+        screenshot("site-collection-find");
+        phone("find");
         page.locator("nav[aria-label='모음 관리'] a", new Page.LocatorOptions().setHasText("꾸미기")).click();
         page.locator("input[name=intro]").fill("서버를 만들고 굴리며 적어 둔 기록 가운데 골라 모았습니다.");
         page.locator("form[action$='/dress'] button[type=submit]").first().click();

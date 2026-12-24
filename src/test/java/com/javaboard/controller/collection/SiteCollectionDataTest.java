@@ -1,5 +1,6 @@
 package com.javaboard.controller.collection;
 
+import com.jayway.jsonpath.JsonPath;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.service.collection.SiteCollectionSwitch;
@@ -84,7 +85,7 @@ class SiteCollectionDataTest extends SiteCollectionWebTest {
         pick(admin, next, board, stays);
         submitForm(writer, post(board, stays), post(board, stays) + "/delete", Map.of());
         assertThat(count("post_collection_items WHERE article_id = ?", stays)).isZero();
-        assertThat(page(admin, desk(next))).contains("실린 글 0개");
+        assertThat(page(admin, desk(admin, next))).contains("실린 글 0개");
     }
 
     @Test
@@ -101,14 +102,16 @@ class SiteCollectionDataTest extends SiteCollectionWebTest {
         assertThat(purge.purgeWithdrawnBefore(gone, Instant.now())).isTrue();
         assertThat(count("site_collections WHERE id = ? AND manager_id IS NULL", purged)).isEqualTo(1);
 
-        var adminId = adminUsers.findByUser_Id(Long.valueOf(userId("sited-dismissed"))).orElseThrow().getId();
+        var adminId = JsonPath.<Number>read(api(admin, "POST", "/api/admin/users/appoint",
+                "{\"nickname\":\"사이트해제지기\",\"otpExempt\":false}").body(), "$.id");
         assertThat(api(admin, "DELETE", "/api/admin/users/" + adminId, null).statusCode()).isEqualTo(204);
-        assertThat(count("site_collections WHERE id = ? AND manager_id IS NULL", dismissed)).isEqualTo(1);
+        assertThat(count("site_collections WHERE id = ? AND manager_id IS NOT NULL", dismissed))
+                .as("no administrator any more, still a member who manages it").isEqualTo(1);
 
         long to = make(admin, "옮길 모음", "sited-moved");
         assertThat(api(admin, "DELETE", API + "/" + to, null).statusCode()).isEqualTo(204);
-        assertThat(adminUsers.findByUser_Id(Long.valueOf(userId("sited-moved"))).orElseThrow().getIsActive()).as("a plain member again").isFalse();
-        make(admin, "다시 준 모음", "sited-moved");
-        login(browser(), "sited-moved", PASSWORD);
+        long again = make(admin, "다시 준 모음", "sited-moved");
+        var moved = member("sited-moved");
+        assertThat(location(get(moved, "/my/site-collections"))).isEqualTo(desk(moved, again));
     }
 }
