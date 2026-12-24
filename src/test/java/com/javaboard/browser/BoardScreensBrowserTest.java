@@ -645,6 +645,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.contains("#line-"));
         var first = page.locator(".line-row").first();
         assertThat(first).hasClass(java.util.regex.Pattern.compile("notice-row"));
+        assertThat(first.locator(".notice-mark")).isVisible();
         assertThat(first.locator(".line-words")).hasText("공지로 올릴 한 줄");
         assertThat(first.locator(".line-notice-button")).containsText("공지 해제");
         screenshot(screen + "-oneline-notice");
