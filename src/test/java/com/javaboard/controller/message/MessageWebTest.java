@@ -361,7 +361,7 @@ class MessageWebTest extends WebIntegrationTest {
 
         var title = page(bob, "/messages/inbox?field=TITLE&q=" + q("고양이"));
         assertThat(rows(title)).isEqualTo(1);
-        assertThat(title).contains("고양이 사진", "검색 결과 <span>1</span>건", "전체 목록").doesNotContain("점심 약속", "고양이 분양");
+        assertThat(title).contains("고양이 사진", "검색 결과</span> <span>1</span>건", "전체 목록").doesNotContain("점심 약속", "고양이 분양");
         // The open message's "목록" comes back to the search.
         long found = messageTo("msg-bob", "고양이 사진");
         var searched = "?field=TITLE&amp;q=" + q("고양이");
