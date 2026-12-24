@@ -6,7 +6,7 @@
 // - window.javaboardFormErrors.take(form, html) shows the errors of the form the server sent back in the form on the
 //   page (site-ui/upload-progress.js, which sent the files itself); false when there are none in it.
 // - window.javaboardFormErrors.show(input, message) and clear(input) put an error at one box and take it away
-//   (site-ui/password-match.js).
+//   (site-ui/box-check.js).
 // - A comment form that came back with its error is brought into sight with the cursor in it.
 // Loaded after the web editor, whose submit handler fills the text box first; it listens on the body, so a submit held
 // back here is seen as such by the listeners on the document (post-keep.js, upload-progress.js).

@@ -6,7 +6,7 @@
     <th:block th:fragment="assets">
         <script th:if="${!consents.isEmpty()}" defer th:src="@{/site-ui/consent.js}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
-        <script defer th:src="@{/site-ui/password-match.js}"></script>
+        <script defer th:src="@{/site-ui/box-check.js}"></script>
     </th:block>
 </head>
 <body>
@@ -49,6 +49,7 @@
              class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 class="box-title">아이디 변경</h2>
         <p class="mt-2 text-sm text-slate-600">SNS로 가입할 때 자동으로 만들어진 아이디입니다. 원하는 아이디로 <strong>한 번</strong> 바꿀 수 있습니다.</p>
+        <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
         <form th:action="@{/my/username}" th:object="${usernameForm}" method="post" novalidate class="mt-5 space-y-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div th:replace="~{fragments/form :: field('username', '새 아이디', 'text', 'username', true, '영문 소문자·숫자·점·밑줄·하이픈, 4~50자')}"></div>
@@ -58,6 +59,9 @@
 
     <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 class="box-title">회원정보 수정</h2>
+        <th:block th:replace="~{fragments/form :: boxRules('nickname', 'nickname')}"></th:block>
+        <th:block th:replace="~{fragments/form :: boxRules('email', 'email')}"></th:block>
+        <th:block th:replace="~{fragments/form :: boxRules('password', 'newPassword')}"></th:block>
         <form th:action="@{/my/profile}" th:object="${form}" method="post" novalidate class="mt-5 space-y-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <!--/* While the wait after the last nickname change runs (NicknameChangeLimit), the hint says from when. */-->

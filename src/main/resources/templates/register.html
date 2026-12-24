@@ -6,7 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/consent.js}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
-        <script defer th:src="@{/site-ui/password-match.js}"></script>
+        <script defer th:src="@{/site-ui/box-check.js}"></script>
     </th:block>
 </head>
 <body>
@@ -28,6 +28,10 @@
             </div>
         </th:block>
 
+        <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
+        <th:block th:replace="~{fragments/form :: boxRules('password', 'password')}"></th:block>
+        <th:block th:replace="~{fragments/form :: boxRules('nickname', 'nickname')}"></th:block>
+        <th:block th:replace="~{fragments/form :: boxRules('email', 'email')}"></th:block>
         <form th:action="@{/register}" th:object="${form}" method="post" novalidate class="form-rows mt-6 space-y-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div th:replace="~{fragments/form :: field('username', '아이디', 'text', 'username', true, '영문 소문자·숫자·점·밑줄·하이픈, 4~50자')}"></div>
