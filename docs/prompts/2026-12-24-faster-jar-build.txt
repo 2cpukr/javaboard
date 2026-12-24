@@ -1,0 +1,16 @@
+jar 빌드 빠르게 하기
+
+--- 요청, 2cpukr
+jar build 속도를 더 높일 방법으 없어?
+
+사용자 결정:
+- 재어 본 결과(60초에서 37초쯤)를 보고 javaboard에 넣기.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 원인: 빌드에서 가장 긴 processAot(35~41초)의 절반이, Spring Data가 리포지토리 106개마다 com.javaboard의 모든 클래스를 다시 읽어 같은 엔티티를 찾는 일이었음.
+- 고친 것: config/SharedEntityScan이 첫 리포지토리가 찾은 것을 나머지가 나눠 쓰게 함. JavaboardApplication이 빌드할 때만 Spring Data의 것 대신 끼움. 켜진 사이트와 테스트의 기동에서는 쓰지 않음. 사이트 저장소(2cpu-custom, javashop) 빌드도 그대로 빨라짐.
+- 시간(클라우드 4코어, Java 25, 2cpu와 합친 bootJar, Gradle이 꺼진 상태에서): 처음부터 66초에서 49초. 자바 한 곳을 고친 뒤는 같은 방식의 시험 코드로 60~63초에서 37~38초.
+- 결과가 같은지: main으로 만든 것과 견주어 processAot가 만든 파일 2142개의 이름, 빈 1671개, 힌트가 같음. 만든 2cpu jar를 scripts/check-jar.sh로 켜 봄(통과).
+- 효과가 없어 넣지 않은 것: Gradle 병렬 실행, C1 컴파일러만 쓰기(더 느려짐), 메모리 늘리기와 ParallelGC.
+- 테스트: SharedEntityScanTest 3, PreparedStartTest 4, DatabaseSettingsTest 2, TestGroupsTest 2 PASS.
+- 남은 일: 사용자 노트북(WSL)에서의 시간은 재지 못함.

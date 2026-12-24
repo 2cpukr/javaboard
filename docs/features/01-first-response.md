@@ -32,5 +32,6 @@
 - Spring Boot 자체의 조건 가운데 기본값이 아닌 것을 서버에서 켜려면(예: `SERVER_FORWARD_HEADERS_STRATEGY=framework`; `native`는 상관없음) `-Dspring.aot.enabled=false`로 켭니다.
 - 테스트는 이 코드를 거치지 않으므로, CI는 만든 jar를 그대로 켜 봅니다(`scripts/check-jar.sh <jar>`: 기본 설정, 그리고 `prod`+Redis 설정으로 켜서 주요 화면을 엶).
 - 효과: 기동 캐시와 함께 11초에서 8초로.
+- Spring Data는 이 준비에서 리포지토리마다 엔티티를 찾으려고 앱의 모든 클래스를 다시 읽습니다. `config/SharedEntityScan`이 첫 리포지토리가 찾은 것을 나눠 쓰게 해 빌드를 줄입니다(합친 2cpu jar를 고친 뒤 다시 빌드할 때 약 60초에서 37초로). 빌드할 때만 쓰고 켜진 사이트에서는 쓰지 않습니다. Spring Boot를 올릴 때 Spring Data의 그 클래스가 바뀌면 컴파일이나 `SharedEntityScanTest`가 실패합니다.
 
 - 테스트: `StartScriptTest`, `UpdateScriptsTest`, `CheckSourceTest`, `PostPrefetchTest`, `PostPrefetchBrowserTest`, `WarmUpTest`, `PreparedStartTest`, `scripts/check-jar.sh`.

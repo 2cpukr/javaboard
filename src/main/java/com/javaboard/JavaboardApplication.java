@@ -2,6 +2,7 @@ package com.javaboard;
 
 import com.javaboard.config.DatabaseSettings;
 import com.javaboard.config.PreparedStart;
+import com.javaboard.config.SharedEntityScan;
 import com.javaboard.initializer.admin.FirstAdminCommand;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -26,7 +27,7 @@ public class JavaboardApplication {
     /** The site, which does not start without a database set ({@link DatabaseSettings}). */
     public static SpringApplication application() {
         var app = new SpringApplication(JavaboardApplication.class);
-        app.addInitializers(new DatabaseSettings());
+        app.addInitializers(new DatabaseSettings(), new SharedEntityScan.AtTheBuild());
         app.setDefaultProperties(PreparedStart.buildSettings());
         return app;
     }
