@@ -131,18 +131,26 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page.evaluate("""
                 () => { const open = window.open;
                         window.open = (...args) => { window.messageWindowFeatures = args[2]; return open.apply(window, args); }; }""");
+        // Asks for a change of size are counted: opening at the right height, the window needs none.
+        context.addInitScript("window.resizes = 0; window.resizeTo = () => { window.resizes++; };");
         openMessages().close();
         var features = (String) page.evaluate("window.messageWindowFeatures");
         var left = ((Number) page.evaluate("Math.round(window.screenX + 40)")).intValue();
         var top = ((Number) page.evaluate("Math.round(window.screenY + 40)")).intValue();
         org.assertj.core.api.Assertions.assertThat(features).contains("left=" + left + ",top=" + top);
-        // It opens at the height the window last fitted itself to, so it does not open big and shrink.
-        var fitted = (String) page.evaluate("localStorage.getItem('javaboard.messageWindowHeight')");
-        org.assertj.core.api.Assertions.assertThat(fitted).isNotBlank();
-        openMessages().close();
-        var expected = Math.min(((Number) page.evaluate("screen.availHeight")).intValue(), Math.max(480, Integer.parseInt(fitted)));
+        // It opens at the height the received messages last fitted the window to, whatever its other pages need, and
+        // stays so: it does not open big and shrink, nor the other way.
+        var fitted = ((Number) page.evaluate("JSON.parse(localStorage.getItem('javaboard.messageWindowHeights'))['/messages/inbox']")).intValue();
+        org.assertj.core.api.Assertions.assertThat(fitted).isGreaterThanOrEqualTo(480);
+        page.evaluate("""
+                height => { const heights = JSON.parse(localStorage.getItem('javaboard.messageWindowHeights'));
+                            heights['/messages/sent'] = height + 100;
+                            localStorage.setItem('javaboard.messageWindowHeights', JSON.stringify(heights)); }""", fitted);
+        var window = openMessages();
         org.assertj.core.api.Assertions.assertThat((String) page.evaluate("window.messageWindowFeatures"))
-                .contains("height=" + expected + ",");
+                .contains("height=" + Math.min(((Number) page.evaluate("screen.availHeight")).intValue(), fitted) + ",");
+        org.assertj.core.api.Assertions.assertThat(((Number) window.evaluate("window.resizes")).intValue()).as("changes of size after opening").isZero();
+        window.close();
     }
 
     @ParameterizedTest

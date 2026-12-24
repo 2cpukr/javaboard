@@ -73,18 +73,22 @@ document.querySelector("dialog[data-auto-open]")?.showModal();
 // the whole screen), a little inside it.
 const MESSAGE_WINDOW = "javaboard-messages";
 const MESSAGE_WINDOW_INSET = 40;
-// The window opens at the height it last fitted itself to (below), so it does not open big and then shrink. The first
-// time, before any height is known, it opens at a height that suits a short list.
-const MESSAGE_WINDOW_HEIGHT = "javaboard.messageWindowHeight";
+// The window opens at the height this page last fitted itself to (below), so it does not open and then change its size: window.open's
+// height is that of the page inside, without the title bar, so that is what is kept, for each page of the window (by its
+// address, numbers left out). The first time, before any height is known, it opens at a height that suits a short list.
+const MESSAGE_WINDOW_HEIGHTS = "javaboard.messageWindowHeights";
 const MESSAGE_WINDOW_MIN_HEIGHT = 480;
-const messageWindowHeight = () => {
-    let stored = NaN;
+const messageWindowHeights = () => {
     try {
-        stored = Number(localStorage.getItem(MESSAGE_WINDOW_HEIGHT));
+        return JSON.parse(localStorage.getItem(MESSAGE_WINDOW_HEIGHTS)) ?? {};
     } catch (error) {
         // Storage can be switched off; the first-time height is used.
+        return {};
     }
-    const height = Number.isFinite(stored) && stored > 0 ? stored : 600;
+};
+const messageWindowPage = address => new URL(address, window.location.href).pathname.replace(/\d+/g, "0");
+const messageWindowHeight = address => {
+    const height = Number(messageWindowHeights()[messageWindowPage(address)]) || 600;
     return Math.round(Math.min(screen.availHeight, Math.max(MESSAGE_WINDOW_MIN_HEIGHT, height)));
 };
 const narrow = window.matchMedia("(max-width: 640px)");
@@ -95,7 +99,7 @@ const openInMessageWindow = (link, event) => {
     const left = Math.round(window.screenX + MESSAGE_WINDOW_INSET);
     const top = Math.round(window.screenY + MESSAGE_WINDOW_INSET);
     const popup = window.open(link.href, MESSAGE_WINDOW,
-        `width=760,height=${messageWindowHeight()},left=${left},top=${top},scrollbars=yes,resizable=yes`);
+        `width=760,height=${messageWindowHeight(link.href)},left=${left},top=${top},scrollbars=yes,resizable=yes`);
     if (popup) {
         event.preventDefault();
         popup.focus();
@@ -295,12 +299,15 @@ if (unread !== undefined && window.name === MESSAGE_WINDOW && window.opener) {
     window.addEventListener("load", () => {
         const content = [...document.body.children].reduce((sum, element) => sum + element.offsetHeight, 0);
         const frame = window.outerHeight - window.innerHeight;
-        const wanted = Math.min(screen.availHeight, Math.max(MESSAGE_WINDOW_MIN_HEIGHT, content + frame));
-        if (Math.abs(wanted - window.outerHeight) > 8) {
-            window.resizeTo(window.outerWidth, wanted);
+        const wanted = Math.min(screen.availHeight - frame, Math.max(MESSAGE_WINDOW_MIN_HEIGHT, content));
+        const change = wanted - window.innerHeight;
+        // The page the window opens with never makes it smaller under the reader's eyes; the next opening is right.
+        if (change > 8 || (change < -8 && history.length > 1)) {
+            window.resizeTo(window.outerWidth, wanted + frame);
         }
         try {
-            localStorage.setItem(MESSAGE_WINDOW_HEIGHT, String(wanted));
+            localStorage.setItem(MESSAGE_WINDOW_HEIGHTS,
+                JSON.stringify({ ...messageWindowHeights(), [messageWindowPage(window.location.href)]: wanted }));
         } catch (error) {
             // Without storage the next window opens at the first-time height.
         }
