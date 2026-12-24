@@ -251,3 +251,33 @@ html {
     .form-rows > .policy-consent > .policy-note > a { display: inline; padding: 0; font-size: inherit; }
     .form-rows > .policy-consent, .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }
 }
+
+/* Writing a message (messages/write.html): the form fills the message window and the text box takes the height that is left, so
+   the send button shows without scrolling (MessageScreensBrowserTest). Label before the box, over it on a phone. */
+body:has(.message-write) { display: flex; flex-direction: column; min-height: 100dvh; }
+body:has(.message-write) > div:has(.message-write), main:has(> .message-write), .message-write { display: flex; flex: 1 0 auto; flex-direction: column; }
+.message-write { row-gap: 0.625rem; }
+.message-write > *, .message-write .form-field > * { margin: 0; }
+.message-write .form-field { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.message-write #title { margin: 0; }
+.message-write .form-field > label { padding-bottom: 0.25rem; }
+.message-write .form-field > ul:has(li), .message-write #recipient-recent, .message-write #recipient-status:not(:empty), .message-write .message-text > div { margin-top: 0.375rem; }
+.message-write .form-field input.rounded-lg, .message-write #recipient-add, .message-send a, .message-send button { height: 44px; padding-top: 0; padding-bottom: 0; }
+.message-write .message-text { flex: 1 0 auto; grid-template-rows: auto minmax(7rem, 1fr); align-content: stretch; }
+.message-write textarea { height: 0; min-height: 100%; padding-top: 0.5rem; padding-bottom: 0.5rem; resize: none; }
+.message-send { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.message-send > p { word-break: keep-all; }
+@media (max-width: 639px) {
+    .message-pages nav > * { min-width: 2.25rem; }
+    .message-send > div { width: 100%; }
+    .message-send > div > * { flex: 1; }
+}
+@media (min-width: 640px) {
+    .message-write .form-field { grid-template-columns: 5rem minmax(0, 1fr); column-gap: 0.75rem; }
+    .message-write .form-field > :not(label) { grid-column: 2; }
+    .message-write .form-field > label { padding: 0; line-height: 36px; }
+    .message-write .form-field input.rounded-lg, .message-write textarea { font-size: 0.875rem; }
+    .message-write .form-field input.rounded-lg, .message-write #recipient-add, .message-send a, .message-send button { height: 36px; }
+    .message-write .message-text { grid-template-rows: minmax(10rem, 1fr); }
+    .message-send { flex-wrap: nowrap; padding-left: 5.75rem; }
+}

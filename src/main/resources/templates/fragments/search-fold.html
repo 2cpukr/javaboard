@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* A list search folded behind a magnifier in the list's head row (쪽지함): open is the magnifier, words the form that
+       takes the row's place, no taller than it (site-ui/messages.js opens and closes it). In a file of its own: "fragments/search :: form" would take every <form> there. */-->
+<button th:fragment="open" type="button" class="search-open -my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+        aria-label="검색" title="검색" aria-expanded="false" aria-controls="search-fold"><svg th:replace="~{fragments/search-fold :: glass}"></svg></button>
+<form th:fragment="words(action, search, classes)" id="search-fold" hidden th:action="${action}" method="get" role="search"
+      th:class="|flex items-center gap-1 ${classes}|">
+    <div class="flex h-[34px] min-w-0 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
+        <label for="search-field" class="sr-only">검색 대상</label>
+        <select id="search-field" name="field" class="h-full shrink-0 rounded-l-full border-0 bg-transparent pl-3 pr-1 text-sm text-slate-700 focus:outline-none">
+            <option th:each="choice : ${search.fields()}" th:value="${choice.name()}" th:text="${choice.label()}"
+                    th:selected="${choice == search.field()}">제목+내용</option>
+        </select>
+        <span aria-hidden="true" class="mx-1 h-4 w-px shrink-0 bg-slate-300"></span>
+        <label for="search-query" class="sr-only">검색어</label>
+        <input id="search-query" name="q" type="search" maxlength="50" th:value="${search.query()}" placeholder="검색어"
+               class="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-sm focus:outline-none">
+        <button type="submit" aria-label="검색" title="검색"
+                class="flex h-full w-10 shrink-0 items-center justify-center rounded-r-full text-slate-600 hover:text-indigo-700"><svg th:replace="~{fragments/search-fold :: glass}"></svg></button>
+    </div>
+    <button type="button" class="search-close -my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+            aria-label="검색 닫기" title="검색 닫기"><svg class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button>
+</form>
+<!--/* Heroicons (MIT) magnifying-glass. */-->
+<svg th:fragment="glass" class="h-[18px] w-[18px]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+</body>
+</html>
