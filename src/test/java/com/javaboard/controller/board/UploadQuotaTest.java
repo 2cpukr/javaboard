@@ -1,6 +1,6 @@
 package com.javaboard.controller.board;
 
-import com.javaboard.service.settings.SettingCache;
+import com.javaboard.domain.attachment.UploadUsage;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
@@ -12,8 +12,11 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.attachment.UploadUsageRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attachment.UploadQuota;
+import com.javaboard.service.attachment.UploadUsageRetention;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -50,6 +53,12 @@ class UploadQuotaTest extends BoardWebTest {
 
     @Autowired
     private UploadQuota quota;
+
+    @Autowired
+    private UploadUsageRepository usage;
+
+    @Autowired
+    private UploadUsageRetention retention;
 
     private Board rich;
 
@@ -126,7 +135,7 @@ class UploadQuotaTest extends BoardWebTest {
     }
 
     @Test
-    void administratorsSeeEachMembersUploadsOfADay() throws Exception {
+    void administratorsSeeEachMembersUploadsOfAPeriod() throws Exception {
         quota.use(id("uq-writer"), 3, 2048);
         quota.use(id("uq-big"), 1, 5 * 1024 * 1024);
         var html = send(request("/admin/upload-usage", ADMIN, PASSWORD)
@@ -134,10 +143,32 @@ class UploadQuotaTest extends BoardWebTest {
         assertThat(html).contains("업로드 사용량", "100개", "200MB", "큰올림이", "올림이", "5MB", "2KB");
         assertThat(html.indexOf("큰올림이")).isLessThan(html.indexOf(">올림이<"));
 
-        var earlier = send(request("/admin/upload-usage?day=" + quota.today().minusDays(1), ADMIN, PASSWORD)
+        usage.save(new UploadUsage(id("uq-writer"), quota.today().minusDays(10), 4, 6 * 1024 * 1024));
+        var month = send(request("/admin/upload-usage?from=" + quota.today().minusDays(10) + "&to=" + quota.today(), ADMIN, PASSWORD)
                 .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).body();
-        assertThat(earlier).contains("이 날 업로드한 회원이 없습니다.");
+        assertThat(month).as("a member's days are one row").contains("<span class=\"usage-total\">2</span>명", ">7</td>", "6MB");
+        assertThat(month.indexOf(">올림이<")).isLessThan(month.indexOf("큰올림이"));
+
+        var earlier = send(request("/admin/upload-usage?from=" + quota.today().minusDays(5) + "&to="
+                + quota.today().minusDays(1), ADMIN, PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).body();
+        assertThat(earlier).contains("이 기간에 업로드한 회원이 없습니다.");
         assertThat(send(request("/admin/upload-usage", "uq-writer", PASSWORD)
                 .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET()).statusCode()).isNotEqualTo(200);
+    }
+
+    @Test
+    void usageIsKeptForAsManyMonthsAsTheAdministratorSets() {
+        var member = id("uq-writer");
+        for (var day : List.of(quota.today(), quota.today().minusMonths(12), quota.today().minusMonths(12).minusDays(1))) {
+            usage.save(new UploadUsage(member, day, 1, 1));
+        }
+        assertThat(retention.removeOld()).as("12 months by default").isEqualTo(1);
+        siteSettings().set(UploadUsageRetention.KEY, "3");
+        try {
+            assertThat(retention.removeOld()).isEqualTo(1);
+            assertThat(usage.findByUserIdAndUsageDate(member, quota.today())).isPresent();
+        } finally {
+            siteSettings().set(UploadUsageRetention.KEY, "12");
+        }
     }
 }

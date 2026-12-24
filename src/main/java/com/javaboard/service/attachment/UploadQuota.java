@@ -1,7 +1,6 @@
 package com.javaboard.service.attachment;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.system.JobLabel;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.attachment.UploadUsage;
 import com.javaboard.exception.BusinessException;
@@ -16,7 +15,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +27,8 @@ import java.util.List;
  * {@value #MEGABYTES_KEY}, default {@value #DEFAULT_MEGABYTES} MB; 0 turns one off): web editor images and post
  * attachments, from the web and the app, all count, whether or not they stay in a post. The day is the storage time
  * zone's. Usage is added in a transaction of its own before the files are written, so a refused or failed save still
- * counts what was sent. Visitors' uploads (no member) are not counted. Usage older than {@value #KEEP_DAYS} days is
- * deleted.
+ * counts what was sent. Visitors' uploads (no member) are not counted. Past days are kept for the
+ * administrators' screen ({@link UploadUsageRetention}).
  */
 @Component
 public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
@@ -39,8 +37,6 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
     public static final String MEGABYTES_KEY = "attachment.daily_upload_mb";
     static final int DEFAULT_COUNT = 100;
     static final int DEFAULT_MEGABYTES = 200;
-    /** How many days of usage are kept for the administrators' screen. */
-    public static final int KEEP_DAYS = 30;
     private static final long MEGABYTE = 1024L * 1024;
     private static final NumberSetting COUNT = new NumberSetting(COUNT_KEY, DEFAULT_COUNT, 0, 100_000);
     private static final NumberSetting MEGABYTES = new NumberSetting(MEGABYTES_KEY, DEFAULT_MEGABYTES,
@@ -146,14 +142,5 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
                     + AttachmentNames.size(bytesLeft) + "입니다.";
         }
         return new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "files", message);
-    }
-
-    /** Deletes usage older than {@value #KEEP_DAYS} days; returns how many rows. */
-    @JobLabel("오래된 업로드 사용량 지우기")
-    @Scheduled(fixedDelayString = "${javaboard.attachment.usage-cleanup-interval:6h}")
-    public int removeOld() {
-        var before = today().minusDays(KEEP_DAYS);
-        Integer removed = transaction.get(() -> usage.deleteBefore(before));
-        return removed == null ? 0 : removed;
     }
 }

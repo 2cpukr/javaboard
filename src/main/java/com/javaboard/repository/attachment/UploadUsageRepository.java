@@ -1,6 +1,7 @@
 package com.javaboard.repository.attachment;
 
 import com.javaboard.domain.attachment.UploadUsage;
+import com.javaboard.dto.attachment.UploadUsageTotal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,6 +31,10 @@ public interface UploadUsageRepository extends JpaRepository<UploadUsage, Long> 
     @Query("delete from UploadUsage u where u.usageDate < :before")
     int deleteBefore(@Param("before") LocalDate before);
 
-    /** One day's usage, most bytes first (administrators' screen). */
-    Page<UploadUsage> findByUsageDateOrderByUploadBytesDescIdAsc(LocalDate day, Pageable page);
+    /** Each member's usage from {@code from} to {@code to} (both included), most bytes first (administrators' screen). */
+    @Query(value = "select new com.javaboard.dto.attachment.UploadUsageTotal(u.userId, sum(u.uploadCount), sum(u.uploadBytes)) "
+            + "from UploadUsage u where u.usageDate between :from and :to group by u.userId "
+            + "order by sum(u.uploadBytes) desc, u.userId",
+            countQuery = "select count(distinct u.userId) from UploadUsage u where u.usageDate between :from and :to")
+    Page<UploadUsageTotal> totals(@Param("from") LocalDate from, @Param("to") LocalDate to, Pageable page);
 }
