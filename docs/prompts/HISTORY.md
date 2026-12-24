@@ -706,3 +706,4 @@
 - [x] 삭제된 글을 열었을 때의 안내 화면(404 그림, 목록으로), "쓴 사람"을 "글쓴이"로 (2026-12-24-deleted-post-page.txt)
 - [x] 없어진 글의 안내 문구를 "없는 글입니다"로 (2026-12-24-missing-post-wording.txt)
 - [x] 댓글 주소를 번호 한 번만 쓰게(`?c=34`) 줄이기 (2026-12-24-short-comment-address.txt)
+- [x] 메일 요청 기록을 보관 기간 전체까지 한 번에 조회 (2026-12-24-mail-requests-whole-period.txt)

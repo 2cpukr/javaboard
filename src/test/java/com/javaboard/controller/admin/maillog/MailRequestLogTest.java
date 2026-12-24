@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin.maillog;
 
+import com.javaboard.config.StorageTimeZone;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.mail.MailFailure;
 import com.javaboard.domain.maillog.MailRequest;
@@ -27,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
 import java.util.Comparator;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -54,6 +56,9 @@ class MailRequestLogTest extends BoardWebTest {
 
     @Autowired
     private OutboxQueue outbox;
+
+    @Autowired
+    private StorageTimeZone storageTimeZone;
 
     @BeforeAll
     void seed() {
@@ -190,6 +195,22 @@ class MailRequestLogTest extends BoardWebTest {
         assertThat(get(admin, "/admin/mail-requests?field=ip&same=" + Long.MAX_VALUE).statusCode()).isEqualTo(404);
         assertThat(get(admin, "/admin/mail-requests?field=email&value=stranger@example.test").body())
                 .as("a value in a link is not searched: the form posts it").contains("이 기간 요청 3회");
+    }
+
+    @Test
+    void allThatIsKeptIsShownAtOnceAndAMistypedYearShowsNoMore() throws Exception {
+        findPassword("mrl-nobody", "stranger@example.test");
+        var today = LocalDate.now(storageTimeZone.zone());
+        jdbcTemplate.update("UPDATE mail_request_logs SET created_at = ?", today.minusMonths(23).atTime(12, 0));
+
+        var admin = browser();
+        login(admin, "mrl-admin", PASSWORD);
+        assertThat(get(admin, "/admin/mail-requests").body()).contains("이 기간 요청 0회").doesNotContain("최대 366일");
+        for (var from : List.of(today.minusMonths(24).toString(), "0026-01-01")) {
+            var whole = get(admin, "/admin/mail-requests?from=" + from).body();
+            assertThat(whole).as(from).contains("이 기간 요청 1회");
+            assertThat(whole.split("class=\"mail-day-row\"", -1)).as(from).hasSizeBetween(730, 800);
+        }
     }
 
     private String search(HttpClient admin, String field, String value) throws Exception {

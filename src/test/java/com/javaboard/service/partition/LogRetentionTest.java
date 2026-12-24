@@ -147,6 +147,12 @@ class LogRetentionTest {
     }
 
     @Test
+    void theOldestKeptDayIsTheFirstOfTheOldestMonthNotYetDropped() {
+        assertThat(retention.oldestKept(LogRetention.ACCESS_KEY, LocalDate.of(2026, 12, 14))).isEqualTo("2024-11-01");
+        assertThat(retention.oldestKept(LogRetention.ACCESS_KEY, DUE)).isEqualTo("2024-12-01");
+    }
+
+    @Test
     void aGuardKeepsAMonth() {
         when(tables.byMonth()).thenReturn(List.of(SECURITY));
         when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202401"));

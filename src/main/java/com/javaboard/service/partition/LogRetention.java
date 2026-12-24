@@ -123,6 +123,11 @@ public class LogRetention implements SiteSettingDefinitions {
         return settings.number(setting(period));
     }
 
+    /** The first day whose records are kept for a setting: the day after the last month that {@link #removeExpired()} drops. */
+    public LocalDate oldestKept(String key, LocalDate today) {
+        return dueMonth(today).minusMonths(months(key)).atDay(1);
+    }
+
     /** The months the table's rows are kept; empty for a table without a period here. */
     OptionalInt monthsOf(PartitionedTable table) {
         return periods().stream().filter(period -> period.tables().contains(table.name()))

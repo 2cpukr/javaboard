@@ -24,4 +24,19 @@ public record DateRange(LocalDate from, LocalDate to) {
         }
         return new DateRange(start, end);
     }
+
+    /**
+     * The period asked for of records kept since {@code oldest}, however long: a missing {@code to} is {@code today}, a
+     * missing {@code from} makes it the last {@code defaultDays} days, swapped ends are put in order, and days before
+     * {@code oldest} or after {@code today}, which have no records, are left out.
+     */
+    public static DateRange within(LocalDate oldest, LocalDate today, LocalDate from, LocalDate to, int defaultDays) {
+        var end = clamp(to != null ? to : today, oldest, today);
+        var start = clamp(from != null ? from : end.minusDays(defaultDays - 1), oldest, today);
+        return start.isAfter(end) ? new DateRange(end, start) : new DateRange(start, end);
+    }
+
+    private static LocalDate clamp(LocalDate day, LocalDate oldest, LocalDate today) {
+        return day.isBefore(oldest) ? oldest : day.isAfter(today) ? today : day;
+    }
 }
