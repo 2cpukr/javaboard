@@ -66,19 +66,20 @@ class MyBoardActivityTest extends BoardWebTest {
     void theFirstPageHasTheNewestOfEachListAndTheAccountInFourBoxes() throws Exception {
         var writer = member("myact-writer");
         var home = page(writer, "/my");
-        assertThat(home).satisfies(inOrder("id=\"my-articles\"", "id=\"my-comments\"", "id=\"my-scraps\"", "id=\"my-info\""));
-        assertThat(box(home, "articles")).contains("href=\"/my/articles\"", "더보기")
+        assertThat(home).satisfies(inOrder("id=\"my-articles\"", "id=\"my-comments\"", "id=\"my-scraps\"", "id=\"my-info\""))
+                .as("the menu always shows the same names").doesNotContain("더보기");
+        assertThat(box(home, "articles")).contains("href=\"/my/articles\"")
                 .satisfies(inOrder("둘째 게시판 글", "나중에 쓴 글", "먼저 쓴 글"))
                 .doesNotContain("남이 쓴 글", "닫힐 게시판 글", "쓴 글이 없습니다.");
         assertThat(box(home, "comments")).contains("/boards/myact_first/" + othersPost + "?c=" + commentId("남의 글에 단 댓글") + "\"",
-                "남의 글에 단 댓글", "더보기").doesNotContain("지울 댓글", "남이 단 댓글", "닫힐 게시판 댓글");
-        assertThat(box(home, "scraps")).contains("스크랩한 글이 없습니다.").doesNotContain("더보기");
+                "href=\"/my/comments\"", "남의 글에 단 댓글").doesNotContain("지울 댓글", "남이 단 댓글", "닫힐 게시판 댓글");
+        assertThat(box(home, "scraps")).contains("href=\"/my/scraps\"", "스크랩한 글이 없습니다.");
         assertThat(box(home, "info")).contains("내활동쓴이", "href=\"/my/profile?edit=nickname\"",
                 "href=\"/my/profile?edit=email\"", "href=\"/my/profile?edit=password\"", "id=\"my-sign-ins-link\"");
 
         var fresh = page(member("myact-new"), "/my");
-        assertThat(box(fresh, "articles")).contains("쓴 글이 없습니다.").doesNotContain("더보기");
-        assertThat(box(fresh, "comments")).contains("쓴 댓글이 없습니다.").doesNotContain("더보기");
+        assertThat(box(fresh, "articles")).contains("href=\"/my/articles\"", "쓴 글이 없습니다.");
+        assertThat(box(fresh, "comments")).contains("href=\"/my/comments\"", "쓴 댓글이 없습니다.");
         assertThat(location(get(browser(), "/my"))).isEqualTo("/login?next=/my");
     }
 
