@@ -11,13 +11,13 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
-    <div class="admin-page-form space-y-6">
+    <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">미니 게임</h1>
             <p class="mt-1 text-sm text-slate-500">미니 게임 설정을 한곳에서 고칩니다. 게임마다 저장합니다.</p>
         </header>
 
-        <form th:each="game : ${games}" class="game-form admin-card"
+        <form th:each="game : ${games}" class="game-form admin-card admin-form"
               th:attr="data-game=${game.key()},data-label=${game.label()},aria-labelledby=|game-${game.key()}-title|">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>

@@ -20,11 +20,15 @@
                 <h1 class="admin-title">회원 관리</h1>
                 <p class="mt-1 text-sm text-slate-500">회원을 등록하고 회원그룹과 상태를 관리합니다. 삭제한 회원은 탈퇴 회원 메뉴로 옮겨지고, 관리자 계정은 관리자 관리 메뉴에서 다룹니다.</p>
             </div>
-            <button data-manage type="button" id="open-create"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                신규 회원 등록
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <button data-manage type="button" id="open-create"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    신규 회원 등록
+                </button>
+                <button data-manage type="button" id="open-bulk-level"
+                        class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
+            </div>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -55,8 +59,6 @@
                                class="w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                         <button type="submit"
                                 class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">검색</button>
-                        <button data-manage type="button" id="open-bulk-level"
-                                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
                 </form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원 목록 표">

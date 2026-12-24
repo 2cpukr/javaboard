@@ -323,6 +323,9 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=name]").fill("레벨 3");
         page.locator("#level-submit").click();
         expectNotice("레벨 3 '레벨 3'을(를) 저장했습니다.");
+        // Other classes share this database and count the members of level 9.
+        jdbcTemplate.update("UPDATE users SET member_level = 2 WHERE id = ?", member);
+        siteSettings().set("block.min_level", "2");
     }
 
     private java.util.stream.Stream<String> groupCodes() {
