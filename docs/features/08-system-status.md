@@ -9,7 +9,7 @@
   - 같은 kind·key의 확인 안 된 알림이 있으면 새 행 대신 `occurrences`+1, `last_at`·`message`만 바꿉니다.
   - kind는 문자열(종류를 더해도 마이그레이션 없음): `JOB_MISSED`(예정일에 안 돎, 예: `LogRetention`이 15일 뒤 따라잡을 때), `JOB_FAILED`(예약 작업 실패), `SERVER_ERROR`(요청이 5xx로 끝남, `service/errorlog/ServerErrorAlerts`: `ServerErrorLog.record`가 부름, 키는 `ErrorPlace.of(오류)`(예외 종류, 사이트 코드의 첫 자리 `클래스.메서드:줄`, 화면 틀, 맨 안쪽 원인과 SQLSTATE), 같은 키는 서버마다 10분에 한 번만 raise하고 확인 전 반복은 `occurrences`에 셈, 제목 "서버 오류: <예외 이름>", 내용은 상태·메서드·경로와 키만 — 예외 메시지는 개인정보가 있을 수 있어 넣지 않고 오류 기록에서 봄; 사용자 요청 2026-12-20).
   - 시스템 상태 메뉴 READ가 있는 관리자에게 모든 관리자 화면 머리글 아래 빨간 줄 "확인하지 않은 관리자 알림 N건"(`AdminLayoutAdvice.openAdminAlerts`, 수는 30초 캐시)과 시스템 상태 맨 위 "관리자 알림" 표(열린 것, 이어서 확인한 최근 20개: 단추 자리에 "확인함"과 확인한 시각; 사용자 결정 2026-12-24 시안 B).
-  - 알림마다 볼 화면 링크: 알림을 내는 쪽이 `AdminAlertLinkSource`로 종류(필요하면 키 앞부분)와 메뉴·주소·이름을 알리고 `AdminAlertLinks`가 고릅니다. 그 메뉴를 못 여는 관리자에게는 링크가 없습니다. 볼 화면이 없는 알림(디스크, 파일 청소, DB 응답 없음)도 링크가 없습니다. 링크가 있으니 내용에 "어디에서 확인하세요"를 되풀이하지 않습니다.
+  - 알림마다 볼 화면 링크: 알림을 내는 쪽(패키지가 서로 물리면 그 화면 쪽)이 `AdminAlertLinkSource`로 종류(필요하면 키 앞부분)와 메뉴·주소·이름을 알리고 `AdminAlertLinks`가 고릅니다. 그 메뉴를 못 여는 관리자에게는 링크가 없습니다. 볼 화면이 없는 알림(디스크, 파일 청소, DB 응답 없음)도 링크가 없습니다. 링크가 있으니 내용에 "어디에서 확인하세요"를 되풀이하지 않습니다.
   - "확인"은 `POST /api/admin/system-status/alerts/{id}/confirm`(MANAGE, 감사 `ADMIN_ALERT_CONFIRM` 대상 id·`kind=`).
   - 확인한 알림은 90일 뒤 새 알림이 열릴 때 지움. 스로틀링 알림에는 IP·회원 번호를 넣지 않음(스로틀링 기록에만).
   - 텔레그램에 다시 알릴지는 `AdminAlertRaised.tell`: 새로 열림, 2시간 넘게 조용하다 다시 생김, 처음 생긴 뒤 하루가 더 지나도 이어짐(하루 한 번).

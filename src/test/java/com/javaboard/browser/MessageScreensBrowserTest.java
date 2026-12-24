@@ -6,6 +6,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
@@ -16,7 +17,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.regex.Pattern;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * Messages in headless Chromium on a small phone and on a desktop: the ✉ link opens the message window (a popup on
@@ -65,6 +69,21 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page.locator("#password").fill(PASSWORD);
         page.locator("#content button[type=submit]").click();
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
+    }
+
+    /** 쪽지, 알림, 마이페이지 and 로그아웃 on the profile card: one even 2×2 of icons, also with unread counts on two of them. */
+    private void expectOneSizeOfProfileButtons() {
+        var buttons = page.locator("#profile-card :is(.message-link, .notification-link, .member-actions a, .member-actions button)");
+        assertThat(buttons).hasCount(4);
+        var first = buttons.first().boundingBox();
+        for (var button : buttons.all()) {
+            var box = button.boundingBox();
+            org.assertj.core.api.Assertions.assertThat(box.width).as("width").isCloseTo(first.width, within(0.5));
+            org.assertj.core.api.Assertions.assertThat(box.height).as("height").isCloseTo(first.height, within(0.5));
+            assertThat(button).hasAttribute("title", Pattern.compile(".+"));
+        }
+        assertThat(page.locator("#profile-card").getByText("쪽지", new Locator.GetByTextOptions().setExact(true))).isHidden();
+        assertThat(page.locator("#profile-card").getByText("알림", new Locator.GetByTextOptions().setExact(true))).isHidden();
     }
 
     /** Clicks the ✉ link (the sidebar card's, on a phone the header's) and returns the message window it opens. */
@@ -186,6 +205,9 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         var badge = page.locator("[data-unread-badge]:visible");
         assertThat(badge).isVisible();
         assertThat(badge).hasText("1");
+        if (screen.equals("desktop")) {
+            expectOneSizeOfProfileButtons();
+        }
         var opener = page;
         window = openMessages();
         page = window;

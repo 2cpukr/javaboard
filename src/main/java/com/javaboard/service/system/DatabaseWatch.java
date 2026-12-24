@@ -1,7 +1,6 @@
 package com.javaboard.service.system;
 
 import com.javaboard.config.SchedulingConfig;
-import com.javaboard.service.slowquery.SlowQueryQueryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +32,8 @@ import java.util.stream.Collectors;
 public class DatabaseWatch implements AdminAlertLinkSource {
 
     public static final String KIND = "DB_TROUBLE";
+    /** The alert's key while requests wait for a connection. */
+    public static final String POOL_KEY = "db-pool";
     private static final Logger log = LoggerFactory.getLogger(DatabaseWatch.class);
     /** How long no answer or no writes lasts before it is told: a restart of the database is over by then. */
     static final Duration SETTLE = Duration.ofSeconds(30);
@@ -118,7 +119,7 @@ public class DatabaseWatch implements AdminAlertLinkSource {
             return new Trouble("db-no-answer", NO_ANSWER, "DB가 " + SETTLE.toSeconds() + "초 넘게 답하지 않습니다. 사이트 화면이 "
                     + "열리지 않을 수 있습니다. DB 서버가 켜져 있는지, 디스크가 찼는지, DB까지의 네트워크를 확인하세요.", SETTLE);
         }
-        return new Trouble("db-pool", POOL_SHORT, "요청이 " + poolWait.toSeconds() + "초 넘게 DB 연결을 기다리고 있습니다(사용 "
+        return new Trouble(POOL_KEY, POOL_SHORT, "요청이 " + poolWait.toSeconds() + "초 넘게 DB 연결을 기다리고 있습니다(사용 "
                 + pool.active() + " / " + pool.max() + ", 대기 " + pool.waiting() + "). 시스템 상태와 느린 쿼리를 확인하세요.",
                 poolWait);
     }
@@ -171,8 +172,6 @@ public class DatabaseWatch implements AdminAlertLinkSource {
     @Override
     public List<AdminAlertLink> adminAlertLinks() {
         return List.of(new AdminAlertLink(KIND, "missed-jobs", SystemStatusService.MENU,
-                        SystemStatusService.JOBS_PATH, "예약 작업 보기"),
-                new AdminAlertLink(KIND, "db-pool", SlowQueryQueryService.MENU,
-                        "/admin/slow-queries", "느린 쿼리 보기"));
+                        SystemStatusService.JOBS_PATH, "예약 작업 보기"));
     }
 }

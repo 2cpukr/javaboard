@@ -5,9 +5,6 @@ import com.javaboard.domain.member.EmailVerification;
 import com.javaboard.domain.member.User;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.EmailVerificationRepository;
-import com.javaboard.service.mailrequest.MailRequestQueryService;
-import com.javaboard.service.system.AdminAlertLink;
-import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,7 +15,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -32,11 +28,11 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@link MemberMailSettings#dailyAlert()} ({@link AdminAlerts}), and the mails keep going out.
  */
 @Component
-public class EmailTokens implements AdminAlertLinkSource {
+public class EmailTokens {
 
     /** Rows are kept this long after they expire (for counting sends), then dropped ({@link EmailTokenCleanup} every night). */
     static final Duration KEPT_AFTER_EXPIRY = Duration.ofDays(1);
-    static final String DAILY_ALERT = "MAIL_DAILY";
+    public static final String DAILY_ALERT = "MAIL_DAILY";
     private static final int MAX_TOKEN_LENGTH = 100;
     private static final SecureRandom RANDOM = new SecureRandom();
     static final int CODE_LENGTH = 8;
@@ -165,10 +161,5 @@ public class EmailTokens implements AdminAlertLinkSource {
         var bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    @Override
-    public List<AdminAlertLink> adminAlertLinks() {
-        return List.of(new AdminAlertLink(DAILY_ALERT, MailRequestQueryService.MENU, "/admin/mail-requests", "메일 요청 기록 보기"));
     }
 }

@@ -9,6 +9,9 @@ import com.javaboard.repository.slowquery.SlowQueryRepository;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
+import com.javaboard.service.system.DatabaseWatch;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -30,7 +33,7 @@ import java.util.Set;
  * with how many each view has, narrowed as a {@link SlowQueryFilter} asks. A page costs a fixed number of queries.
  */
 @Service
-public class SlowQueryQueryService {
+public class SlowQueryQueryService implements AdminAlertLinkSource {
 
     public static final String MENU = "slow-queries";
     static final String PATH = "/admin/" + MENU;
@@ -141,5 +144,10 @@ public class SlowQueryQueryService {
     /** "30.0초", "3.3초". */
     static String seconds(long millis) {
         return String.format(Locale.ROOT, "%.1f초", millis / 1000.0);
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(DatabaseWatch.KIND, DatabaseWatch.POOL_KEY, MENU, PATH, "느린 쿼리 보기"));
     }
 }

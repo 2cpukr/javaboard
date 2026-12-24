@@ -26,8 +26,9 @@
       th:text="${unreadMessages != null and unreadMessages > 99} ? '99+' : ${unreadMessages}"
       class="message-badge inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-xs font-bold leading-5 text-white">0</span>
 
-<!--/* The ✉ link to the member's messages (header and sidebar card), opened in the message window. Members only. */-->
-<a th:fragment="link(linkClass)" th:if="${unreadMessages != null}" th:href="@{/messages/inbox}" target="_blank" rel="opener" data-popup
+<!--/* The ✉ link to the member's messages (header and sidebar card), opened in the message window. Members only.
+       With the class icon-only or header-icon (site.css) only the icon and the badge show. */-->
+<a th:fragment="link(linkClass)" th:if="${unreadMessages != null}" th:href="@{/messages/inbox}" target="_blank" rel="opener" data-popup title="쪽지"
    th:class="${linkClass} + ' message-link inline-flex items-center gap-1.5 text-slate-700 hover:bg-slate-100'"
    th:aria-label="${unreadMessages > 0} ? |쪽지 (안 읽은 쪽지 ${unreadMessages}통)| : '쪽지'">
     <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></svg>

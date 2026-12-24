@@ -12,6 +12,9 @@ import com.javaboard.service.member.MemberMask;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.member.EmailTokens;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.http.HttpStatus;
@@ -39,7 +42,7 @@ import java.util.Set;
  * (email_hash, created_at).
  */
 @Service
-public class MailRequestQueryService {
+public class MailRequestQueryService implements AdminAlertLinkSource {
 
     public static final String MENU = "mail-requests";
     static final int DEFAULT_DAYS = 7;
@@ -279,5 +282,10 @@ public class MailRequestQueryService {
                 retrying ? "다시 보내는 중" : result.label(), tone, reason,
                 row.getUserId() == null ? null : shown(usernames, row.getUserId()),
                 MemberMask.ip(row.getIpAddress()));
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(EmailTokens.DAILY_ALERT, MENU, "/admin/mail-requests", "메일 요청 기록 보기"));
     }
 }

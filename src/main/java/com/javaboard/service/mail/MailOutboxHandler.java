@@ -5,9 +5,13 @@ import com.javaboard.domain.mail.MailFailure;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.time.Instant;
+import java.util.List;
 import java.util.function.Consumer;
 import org.springframework.beans.factory.ObjectProvider;
 import com.javaboard.service.outbox.OutboxHandler;
+import com.javaboard.service.outbox.OutboxQueue;
+import com.javaboard.service.system.AdminAlertLink;
+import com.javaboard.service.system.AdminAlertLinkSource;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -18,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  * beans how each try went.
  */
 @Component
-class MailOutboxHandler implements OutboxHandler {
+class MailOutboxHandler implements OutboxHandler, AdminAlertLinkSource {
 
     static final String KIND = "MAIL";
     private static final Logger log = LoggerFactory.getLogger(MailOutboxHandler.class);
@@ -80,5 +84,11 @@ class MailOutboxHandler implements OutboxHandler {
                 log.warn("A mail delivery listener failed: {}", e.toString());
             }
         });
+    }
+
+    @Override
+    public List<AdminAlertLink> adminAlertLinks() {
+        return List.of(new AdminAlertLink(OutboxQueue.DROPPED_ALERT, "outbox:" + KIND, MailAdminService.MENU,
+                "/admin/mail", "메일 설정 보기"));
     }
 }
