@@ -205,8 +205,8 @@ html {
 .social-apple:hover { background-color: #1f1f1f; }
 
 
-/* A form with one field a line on a PC: the label, its input, then the hint; errors go under the input. The agreements,
-   the note and the button line up with the inputs. Phones and narrow windows keep the label above the input. */
+/* A form with one field a line on a PC: the label, its input, then the hint; errors go under the input. The agreements
+   and the button line up with the inputs. Phones and narrow windows keep the label above the input. */
 @media (min-width: 1024px) {
     .form-rows { --form-label: 7.5rem; --form-input: 25rem; margin-top: 1rem; }
     .form-rows > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
@@ -218,5 +218,5 @@ html {
     .form-rows > .policy-consent .min-h-11 { min-height: 2.25rem; }
     .form-rows > .policy-consent > label { padding-bottom: 0; }
     .form-rows > .policy-consent > div { margin-top: 0; padding-top: 0; }
-    .form-rows > .policy-consent, .form-rows > p, .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }
+    .form-rows > .policy-consent, .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }
 }

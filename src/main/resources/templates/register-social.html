@@ -12,7 +12,10 @@
        taken) and the required agreements. */-->
 <main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12 lg:max-w-4xl lg:py-4">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 lg:py-5">
-        <h1 class="box-title">SNS 회원가입</h1>
+        <div class="flex items-center justify-between gap-3">
+            <h1 class="box-title">SNS 회원가입</h1>
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
+        </div>
         <p class="mt-1 text-sm text-slate-600">
             <strong th:text="${providerLabel}" class="font-semibold text-slate-900">네이버</strong> 계정으로 가입합니다.
             닉네임과 이메일을 확인하고 약관에 동의하세요.
@@ -26,7 +29,6 @@
             </th:block>
             <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
             <fieldset th:replace="~{fragments/form :: policyConsent}"></fieldset>
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <button th:replace="~{fragments/form :: submit('가입하기')}"></button>
         </form>
 
