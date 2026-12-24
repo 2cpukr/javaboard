@@ -265,11 +265,12 @@ class MessageWebTest extends WebIntegrationTest {
     }
 
     @Test
-    void theFormShowsTheSiteNoticeUnderTheButtonsUntilItIsEmptied() throws Exception {
+    void theFormShowsTheSiteNoticeBesideTheButtonsUntilItIsEmptied() throws Exception {
         var alice = member("msg-alice");
         var form = page(alice, WRITE);
         assertThat(form).contains("id=\"message-notice\"").contains(MessageSettings.DEFAULT_NOTICE);
-        assertThat(form.indexOf("id=\"message-notice\"")).as("under the send button").isGreaterThan(form.indexOf("보내기</button>"));
+        assertThat(form.indexOf("id=\"message-notice\"")).as("in the send button's row, before it").isGreaterThan(form.indexOf("id=\"message-body\""))
+                .isLessThan(form.indexOf("보내기</button>"));
         try {
             notice("");
             assertThat(page(alice, WRITE)).doesNotContain("id=\"message-notice\"");
@@ -361,7 +362,7 @@ class MessageWebTest extends WebIntegrationTest {
 
         var title = page(bob, "/messages/inbox?field=TITLE&q=" + q("고양이"));
         assertThat(rows(title)).isEqualTo(1);
-        assertThat(title).contains("고양이 사진", "검색 결과</span> <span>1</span>건", "전체 목록").doesNotContain("점심 약속", "고양이 분양");
+        assertThat(title).contains("고양이 사진", "검색 결과</span> <span>1</span>통", "전체 목록").doesNotContain("점심 약속", "고양이 분양");
         // The open message's "목록" comes back to the search.
         long found = messageTo("msg-bob", "고양이 사진");
         var searched = "?field=TITLE&amp;q=" + q("고양이");
@@ -542,7 +543,8 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(inbox).contains(">보낸 쪽지</a>", ">보관함</a>", "선택 보관",
                 "쪽지는 2년이 지나면 자동으로 지워집니다. 남겨 둘 쪽지는 보관하세요.");
         assertThat(page(member("msg-dave"), "/messages/kept"))
-                .contains("선택 보관 해제", "보관은 300통까지입니다.", "보관한 쪽지가 없습니다.");
+                .contains("선택 보관 해제", "보관은 300통까지입니다.", "보관한 쪽지가 없습니다.",
+                        "class=\"message-total\">전체 <strong class=\"text-slate-800\">0</strong>통");
     }
 
     @Test

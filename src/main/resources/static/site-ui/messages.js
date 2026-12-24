@@ -12,6 +12,34 @@ if (selectAll) {
     });
 }
 
+// The search is folded behind the magnifier of the head row and takes the row's place while open
+// (fragments/search :: foldOpen, foldForm). Escape or its ✕ gives the row back.
+const searchOpen = document.querySelector(".search-open");
+if (searchOpen) {
+    const bar = document.querySelector(".search-bar");
+    const fold = document.querySelector("#search-fold");
+    const words = fold.querySelector("input[type=search]");
+    const showSearch = open => {
+        fold.hidden = !open;
+        bar.hidden = open;
+        searchOpen.setAttribute("aria-expanded", String(open));
+        if (open) {
+            words.focus();
+            words.select();
+        } else {
+            searchOpen.focus();
+        }
+    };
+    searchOpen.addEventListener("click", () => showSearch(true));
+    fold.querySelector(".search-close").addEventListener("click", () => showSearch(false));
+    fold.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            showSearch(false);
+        }
+    });
+}
+
 // The message form: receivers are added one exact nickname at a time. Each is checked with the server first and
 // shown as a removable name; the form sends them as hidden "recipients" fields. Without this script the text box
 // itself is sent as one receiver.
@@ -26,8 +54,10 @@ if (picker) {
 
     const chosen = () => [...list.querySelectorAll("input[name=recipients]")].map(field => field.value);
 
+    // Something to do differently shows; "added" is only read out, as the name itself appears.
     function show(message, error) {
         status.textContent = message;
+        status.classList.toggle("sr-only", !error);
         status.classList.toggle("text-rose-700", error);
         status.classList.toggle("text-slate-500", !error);
     }

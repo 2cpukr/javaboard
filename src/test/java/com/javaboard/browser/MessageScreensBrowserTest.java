@@ -74,6 +74,23 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         return window;
     }
 
+    private static double top(com.microsoft.playwright.Locator element) {
+        return element.boundingBox().y;
+    }
+
+    /** The whole form, its send button included, fits a small message window (or phone) without scrolling. */
+    private void expectSendButtonWithoutScrolling(String screen) {
+        var before = page.viewportSize();
+        if (screen.equals("mobile")) {
+            page.setViewportSize(360, 667);
+        } else {
+            page.setViewportSize(744, 560);
+        }
+        Boolean fits = (Boolean) page.evaluate("document.documentElement.scrollHeight <= window.innerHeight");
+        org.assertj.core.api.Assertions.assertThat(fits).as(screen + " message form fits its window").isTrue();
+        page.setViewportSize(before.width, before.height);
+    }
+
     @Test
     void aLevelOneMemberHasNoMessages() {
         signIn("desktop", "browser-msg-to-desktop");
@@ -130,18 +147,30 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator("#message-body").fill("첫 줄\n둘째 줄");
         page = window;
         screenshot(screen + "-message-write");
+        expectSendButtonWithoutScrolling(screen);
         expectNoSidewaysScroll(screen + "-message-write");
         window.locator("main form button[type=submit]").click();
         window.waitForURL("**/messages/sent?sent=1");
         assertThat(window.locator(".message-row")).hasCount(1);
         assertThat(window.locator(".message-read")).hasText("읽지 않음");
-        // Searching the box by title.
+        // Searching the box by title: the magnifier puts the search in the head row's place, so the list does not move.
+        var search = window.locator("#search-fold");
+        var top = top(window.locator(".message-row").first());
+        assertThat(search).isHidden();
+        window.locator(".search-open").click();
+        assertThat(window.locator("#search-query")).isFocused();
+        org.assertj.core.api.Assertions.assertThat(top(window.locator(".message-row").first())).isEqualTo(top);
+        window.keyboard().press("Escape");
+        assertThat(search).isHidden();
+        assertThat(window.locator(".search-open")).isFocused();
+        window.locator(".search-open").click();
         window.locator("#search-field").selectOption("TITLE");
         window.locator("#search-query").fill("브라우저");
         window.locator(".message-search button[type=submit]").click();
         window.waitForURL("**/messages/sent?field=TITLE&q=*");
         assertThat(window.locator(".message-row")).hasCount(1);
         assertThat(window.locator(".search-result")).containsText("검색 결과");
+        org.assertj.core.api.Assertions.assertThat(top(window.locator(".message-row").first())).isEqualTo(top);
         screenshot(screen + "-message-search");
         expectNoSidewaysScroll(screen + "-message-search");
         context.close();
@@ -201,6 +230,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         assertThat(quote).isDisabled();
         assertThat(body).hasValue("답장입니다\n\n----- 이전 쪽지 -----\n첫 줄\n둘째 줄");
         screenshot(screen + "-message-answer-quoted");
+        expectSendButtonWithoutScrolling(screen);
         expectNoSidewaysScroll(screen + "-message-answer-quoted");
         body.fill("답장입니다");
         assertThat(quote).isEnabled();
