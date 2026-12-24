@@ -112,7 +112,7 @@ class RateLimitRecordsTest extends WebIntegrationTest {
         assertThat(alert.getMessage()).startsWith("MCP 호출 한도를 넘은 접속이 있습니다.").doesNotContain("198.51.100");
 
         var page = html("/admin/rate-limits");
-        assertThat(page).contains("스로틀링 기록", "198.51.100.*", "MCP 호출", "앱 요청")
+        assertThat(page).contains("<h1 class=\"admin-title\">스로틀링</h1>", "무엇을 확인", "198.51.100.*", "MCP 호출", "앱 요청")
                 .doesNotContain("198.51.100.7");
         assertThat(html("/admin/rate-limits?ip=198.51.100.7")).contains("198.51.100.7 기록", "class=\"record-total\">2<");
         var record = jdbcTemplate.queryForObject("SELECT MIN(id) FROM rate_limit_logs WHERE ip_address = '198.51.100.7'", Long.class);
