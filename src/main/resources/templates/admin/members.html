@@ -319,11 +319,13 @@
             <div class="mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-700">
                 <select name="from" aria-label="이 레벨 이상"
                         class="rounded-md border border-slate-300 px-2 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="">레벨 선택</option>
                     <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                 </select>
                 <span>이상인 회원을</span>
                 <select name="to" aria-label="바꿀 레벨"
                         class="rounded-md border border-slate-300 px-2 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="">레벨 선택</option>
                     <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                 </select>
                 <span>(으)로</span>
