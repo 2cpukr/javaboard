@@ -293,8 +293,8 @@ class BoardCommentTest extends BoardWebTest {
         var other = member("cmt-other");
         long article = write(writer, shown, "댓글 받을 글", "본문");
         var visitorPage = page(browser(), post(shown, article));
-        assertThat(visitorPage).contains("id=\"comments\"", "아직 댓글이 없습니다.", "class=\"comment-sign-in")
-                .doesNotContain("id=\"comment-form\"");
+        assertThat(visitorPage).contains("id=\"comments\"", "class=\"comment-sign-in")
+                .doesNotContain("id=\"comment-form\"", "아직 댓글이 없습니다.");
 
         long first = comment(writer, shown, article, "<b>첫</b> 댓글\n둘째 줄");
         var audit = lastAudit("COMMENT_CREATE");
@@ -387,7 +387,7 @@ class BoardCommentTest extends BoardWebTest {
         send(other, shown, article, "/comments/" + reply + "/delete", Map.of());
         assertThat(rows(reply)).isZero();
         assertThat(rows(parent)).as("the deleted comment goes with its last reply").isZero();
-        assertThat(page(browser(), post(shown, article))).contains("아직 댓글이 없습니다.").doesNotContain("삭제된 댓글입니다.");
+        assertThat(page(browser(), post(shown, article))).contains("class=\"comment-sign-in").doesNotContain("삭제된 댓글입니다.");
     }
 
     @Test

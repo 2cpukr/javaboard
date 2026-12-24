@@ -118,11 +118,18 @@
         </div>
         </th:block>
         <p th:if="${siteCollectionAllowed}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5">다시 허용했습니다. 모음 담당자가 이 글을 다시 실을 수 있습니다.</p>
-        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-5">
+        <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
             <div class="flex flex-wrap items-center gap-2">
                 <a th:href="${base + back}"
                    class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             </div>
+            <!--/* 삭제 stands alone in the middle of the row, away from the buttons people use; on a phone it is at the end of
+                   the first line. */-->
+            <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"
+                  data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
+                <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"><th:block
+                        th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
+            </form>
             <div class="flex flex-wrap items-center gap-2">
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
                     <input type="hidden" name="notice" th:value="${!article.notice}">
@@ -163,11 +170,6 @@
                 </th:block>
                 <a th:if="${article.mine and postForm}" th:href="${postUrl + '/edit'}"
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
-                <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"
-                      data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
-                    <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"><th:block
-                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
-                </form>
                 <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}"
                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">글쓰기</a>
             </div>

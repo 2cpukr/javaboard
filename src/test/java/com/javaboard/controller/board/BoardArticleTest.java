@@ -188,7 +188,9 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(refused.statusCode()).isEqualTo(403);
         assertThat(refused.body()).contains("직접 쓴 글만 수정할 수 있습니다.");
 
-        assertThat(page(writer, "/boards/art_free/" + id)).contains("class=\"edit-link", "class=\"delete-button");
+        assertThat(page(writer, "/boards/art_free/" + id)).contains("class=\"edit-link", "class=\"delete-button")
+                .as("삭제 stands apart, before the buttons people use")
+                .satisfies(inOrder(">목록</a>", "class=\"delete-button", "class=\"reply-link", "class=\"edit-link", ">글쓰기</a>"));
         var edit = "/boards/art_free/" + id + "/edit";
         assertThat(page(writer, edit)).contains("value=\"첫 글\"", "글 수정");
         assertThat(location(submitForm(writer, edit, edit, fields("고친 글", "고친 내용", false)))).endsWith("/" + id);

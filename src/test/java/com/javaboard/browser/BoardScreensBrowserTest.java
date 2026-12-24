@@ -181,6 +181,16 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/boards/brw_" + screen + "/*");
         assertThat(page.locator("#article-title")).containsText("답글");
         screenshot(screen + "-board-view");
+        // 삭제 is alone in the middle of the row, or on a phone on the line above the buttons people use.
+        var delete = page.locator(".delete-button").boundingBox();
+        var edit = page.locator(".edit-link").boundingBox();
+        if (screen.equals("desktop")) {
+            var reply = page.locator(".reply-link");
+            var next = reply.count() > 0 ? reply.boundingBox() : edit;
+            assertThat(next.x - (delete.x + delete.width)).as("the gap after 삭제").isGreaterThan(40);
+        } else {
+            assertThat(delete.y + delete.height).as("삭제 on the line above").isLessThanOrEqualTo(edit.y);
+        }
         expectNoSidewaysScroll(screen + "-board-view");
 
         // Comments: write one, open its reply form with "답글", answer it, then delete the answer after the prompt.
