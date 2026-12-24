@@ -426,6 +426,18 @@ function start(box, host = null) {
         },
     });
 
+    // Tab from the box before (the title) goes to the text, not through every tool. Shift+Tab from the text still
+    // reaches the tools, so they can be used without a mouse.
+    let tabbedIn = false;
+    document.addEventListener('keydown', (event) => {
+        tabbedIn = event.key === 'Tab' && !event.shiftKey && !box.contains(event.target);
+    }, true);
+    document.addEventListener('pointerdown', () => { tabbedIn = false; }, true);
+    toolbar.addEventListener('focusin', () => {
+        if (tabbedIn) editor.view.focus();
+        tabbedIn = false;
+    });
+
     const buttons = [];
     /** @param label a few letters or a mark */
     function button(label, title, run, isActive, parent = toolbar) {
