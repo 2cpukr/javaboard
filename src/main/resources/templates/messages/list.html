@@ -19,22 +19,31 @@
     <p th:if="${param.unkept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
        th:text="|쪽지 ${param.unkept[0]}통의 보관을 해제했습니다.|">보관을 해제했습니다.</p>
     <p th:if="${keepError}" role="alert" class="mb-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" th:text="${keepError}">보관 한도</p>
-    <form th:action="@{/messages/delete}" method="post" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-          data-confirm="선택한 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
-        <input type="hidden" name="box" th:value="${box.box().path()}">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-            <h1 class="box-title"><span th:text="${box.box().label()}">받은 쪽지함</span>
-                <span class="ml-1 text-sm font-normal text-slate-500" th:text="|${box.total()}통|">0통</span></h1>
-            <div class="flex gap-2">
-                <!--/* Sends the same checked rows to /messages/keep (formaction); keep=false in the kept box. */-->
-                <button type="submit" th:formaction="@{/messages/keep(keep=${!keptBox})}" data-no-confirm
-                        th:disabled="${#lists.isEmpty(box.rows())}" th:text="${keptBox} ? '선택 보관 해제' : '선택 보관'"
-                        class="message-keep rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400">선택 보관</button>
-                <button type="submit" th:unless="${keptBox}" th:disabled="${#lists.isEmpty(box.rows())}"
-                        class="rounded-md border border-rose-300 px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400">선택 삭제</button>
+    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" th:with="address=@{/messages/{path}(path=${box.box().path()})}">
+        <!--/* The tab above names the box, so the row says only how many (or what a search found) and the magnifier puts the
+               search in the row's place. The buttons send the list's form below. */-->
+        <h1 class="sr-only" th:text="${box.box().label()}">받은 쪽지함</h1>
+        <div class="border-b border-slate-200 px-4 py-3">
+            <div class="search-bar flex items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-1 text-sm text-slate-500">
+                    <th:block th:if="${box.search().active()}" th:with="unit='통'"><p th:replace="~{fragments/search :: found(${box.search()}, ${box.total()}, ${address}, true)}"></p></th:block>
+                    <span th:unless="${box.search().active()}" class="message-total">전체 <strong class="text-slate-800" th:text="${box.total()}">0</strong>통</span>
+                    <button th:replace="~{fragments/search-fold :: open}"></button>
+                </div>
+                <div class="flex shrink-0 gap-2 whitespace-nowrap">
+                    <!--/* Sends the same checked rows to /messages/keep (formaction); keep=false in the kept box. */-->
+                    <button type="submit" form="message-list" th:formaction="@{/messages/keep(keep=${!keptBox})}" data-no-confirm
+                            th:disabled="${#lists.isEmpty(box.rows())}" th:text="${keptBox} ? '선택 보관 해제' : '선택 보관'"
+                            class="message-keep rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400">선택 보관</button>
+                    <button type="submit" form="message-list" th:unless="${keptBox}" th:disabled="${#lists.isEmpty(box.rows())}"
+                            class="rounded-md border border-rose-300 px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400">선택 삭제</button>
+                </div>
             </div>
+            <form th:replace="~{fragments/search-fold :: words(${address}, ${box.search()}, 'message-search')}"></form>
         </div>
-        <p th:replace="~{fragments/search :: result(${box.search()}, ${box.total()}, @{/messages/{path}(path=${box.box().path()})})}"></p>
+        <form id="message-list" th:action="@{/messages/delete}" method="post"
+              data-confirm="선택한 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
+        <input type="hidden" name="box" th:value="${box.box().path()}">
         <ul class="divide-y divide-slate-100">
             <li th:if="${!#lists.isEmpty(box.rows())}" class="flex items-center gap-3 bg-slate-50 px-4 py-2 text-xs text-slate-500">
                 <input type="checkbox" id="select-all" aria-label="모두 선택" class="h-4 w-4 rounded border-slate-300 text-indigo-600">
@@ -66,14 +75,12 @@
             <li th:if="${#lists.isEmpty(box.rows())}" class="px-4 py-12 text-center text-sm text-slate-500"
                 th:text="${box.search().active()} ? '검색된 쪽지가 없습니다.' : (${keptBox} ? '보관한 쪽지가 없습니다.' : (${inbox} ? '받은 쪽지가 없습니다.' : '보낸 쪽지가 없습니다.'))">쪽지가 없습니다.</li>
         </ul>
-    </form>
-    <p class="message-retention mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200"
-       th:text="${boxNotice}">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
-    <div class="mt-4 space-y-4">
-        <nav th:replace="~{fragments/board :: pagination(${box.nav()}, '', ${box.search()})}"></nav>
-        <!--/* The search is not part of the delete form above. */-->
-        <form th:replace="~{fragments/search :: form(@{/messages/{path}(path=${box.box().path()})}, ${box.search()}, 'message-search')}"></form>
-    </div>
+        </form>
+        <div th:if="${box.nav().total > 1}" class="message-pages border-t border-slate-100 py-4 sm:px-4">
+            <nav th:replace="~{fragments/board :: pagination(${box.nav()}, '', ${box.search()})}"></nav>
+        </div>
+    </section>
+    <p class="message-retention mt-3 px-4 text-xs text-slate-500" th:text="${boxNotice}">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
 </main>
 </body>
 </html>

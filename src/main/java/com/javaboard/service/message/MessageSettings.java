@@ -71,7 +71,7 @@ public class MessageSettings implements SiteSettingDefinitions, AppliedLimits {
                         "쪽지함 한 페이지에 보이는 쪽지 수(" + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + ")",
                         "쪽지함 목록 수는 " + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + " 사이의 정수여야 합니다."),
                 SiteSettingDefinition.text(NOTICE_KEY, DEFAULT_NOTICE,
-                        "쪽지 쓰기 창(웹·앱)의 보내기 버튼 아래 안내 문구(비우면 숨김)"));
+                        "쪽지 쓰기 창(웹·앱)의 보내기 버튼 곁 안내 문구(비우면 숨김)"));
     }
 
     @Override
