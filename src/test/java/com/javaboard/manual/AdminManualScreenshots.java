@@ -256,12 +256,21 @@ class AdminManualScreenshots extends BrowserTestSupport {
                 {"title":"회원들이 남긴 좋은 글","manager":"hong01"}"""));
         api("POST", "/api/admin/site-collections", """
                 {"title":"처음 시작하는 분께","manager":null}""");
-        go("/admin/site-collections/" + picked);
+        openPage(new Browser.NewContextOptions().setViewportSize(1440, 900));
+        go("/login");
+        page.locator("#username").fill("hong01");
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#password").press("Enter");
+        page.waitForURL(url -> !url.contains("/login"));
+        go("/my/site-collections/" + picked + "/find");
         for (var title : List.of("가입 인사드립니다", "주말 모임 장소 추천해 주세요")) {
             page.locator("button[aria-label='" + title + " 모음에 넣기']").click();
             page.waitForLoadState();
         }
         page.locator("#collection-open").click();
+        go("/my/site-collections/" + picked);
+        shoot("my-site-collection");
+        signIn();
         go("/admin/site-collections");
         shoot("site-collections");
     }

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * 마이페이지 "맡은 모음": a member changes the site collection they manage, signed in to the site as always. Nothing here names the
+ * 마이페이지 "사이트 모음": a member changes the site collection they manage, signed in to the site as always. Nothing here names the
  * admin area; for a member who manages none there is nothing here (404).
  */
 @SitePage

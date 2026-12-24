@@ -1,4 +1,4 @@
--- The manager of a site collection works on the site itself (마이페이지 "맡은 모음"), not in the admin area (user decision
+-- The manager of a site collection works on the site itself (마이페이지 "사이트 모음"), not in the admin area (user decision
 -- 2026-12-24): the admin menu "내 모음" is gone. A member made an administrator for that menu alone is a plain member
 -- again and keeps the collection; other administrators lose the menu only.
 UPDATE admin_users SET is_active = FALSE, otp_exempt = FALSE

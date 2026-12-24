@@ -6,6 +6,7 @@ import com.javaboard.service.collection.SiteCollectionSwitch;
 import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -115,8 +116,10 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
             page.locator("nav[aria-label='모음 관리'] a", new Page.LocatorOptions().setHasText("글 찾아 넣기")).click();
             page.locator("#content input[name=q]").fill(title);
             page.locator("#find-form button[type=submit]").click();
-            page.locator("button[aria-label*='모음에 넣기']", new Page.LocatorOptions().setHasText("넣기")).first().click();
-            assertThat(page.locator(".found-post", new Page.LocatorOptions().setHasText(title))).containsText("실림");
+            var found = page.locator(".found-post", new Page.LocatorOptions().setHasText(title))
+                    .filter(new Locator.FilterOptions().setHasText("서버만드는곰"));
+            found.locator("button[aria-label*='모음에 넣기']").click();
+            assertThat(found).containsText("실림");
         }
         page.navigate("/my/site-collections");
         page.locator("#collection-open").click();

@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 
 /**
  * Who looks after each site collection: one manager each, and nobody two. The manager stays the member they are and works on
- * the site itself (마이페이지 "맡은 모음"), so they learn nothing of the admin area (user decision 2026-12-24). A super
+ * the site itself (마이페이지 "사이트 모음"), so they learn nothing of the admin area (user decision 2026-12-24). A super
  * administrator has no sign-in there and is not found ({@link MemberLookup}): they change every collection in the admin area.
  */
 @Service
@@ -56,7 +56,7 @@ public class SiteCollectionManagers {
     private SiteCollectionManagerView view(User user) {
         var held = collections.findByManagerId(user.getId());
         var note = held.map(site -> "이미 \"" + site.getTitle() + "\"을(를) 맡고 있습니다.")
-                .orElse("정하면 마이페이지에 \"맡은 모음\"이 생깁니다. 관리자 권한은 주지 않습니다.");
+                .orElse("정하면 마이페이지에 \"사이트 모음\"이 생깁니다. 관리자 권한은 주지 않습니다.");
         return new SiteCollectionManagerView(user.getUsername(), names.known(user.getId()), note, held.isEmpty());
     }
 

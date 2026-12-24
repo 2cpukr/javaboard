@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Who changes a site collection: its manager, a member signed in to the site, only their own (마이페이지 "맡은 모음"), and a super
+ * Who changes a site collection: its manager, a member signed in to the site, only their own (마이페이지 "사이트 모음"), and a super
  * administrator every one, in the admin area; for anyone else it is not there (404). Changes of one are made one at a
  * time and audited in the same transaction: a manager's in the member log ({@link AuditAction#SITE_COLLECTION_MANAGE}), a
  * super administrator's in the admin log ({@link AuditAction#SITE_COLLECTION_UPDATE}).
@@ -47,7 +47,7 @@ public class SiteCollectionDesk {
         return memberId().flatMap(collections::findByManagerId);
     }
 
-    /** Whether the signed-in member manages one (templates: the tab "맡은 모음"). */
+    /** Whether the signed-in member manages one (templates: the tab "사이트 모음"). */
     @Transactional(readOnly = true)
     public boolean managing() {
         return mine().isPresent();

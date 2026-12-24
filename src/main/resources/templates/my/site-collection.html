@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title th:text="${'맡은 모음 | ' + @generalSiteSettings.title()}">맡은 모음 | Javaboard</title>
+    <title th:text="${'사이트 모음 | ' + @generalSiteSettings.title()}">사이트 모음 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/copy-text.js}"></script>
         <th:block th:if="${tab == 'LOOK'}">
@@ -18,13 +18,13 @@
     </th:block>
 </head>
 <body>
-<!--/* 맡은 모음 (MySiteCollectionController): the site collection the member manages, in four tabs. Every button is a form of its own and works without
+<!--/* 사이트 모음 (MySiteCollectionController): the site collection the member manages, in four tabs. Every button is a form of its own and works without
        scripts. The dressing boxes are those of 내 글 모음 (collection/dressing.html). */-->
 <main id="content" class="space-y-4"
       th:with="input='min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="collection-title">
         <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-            <h1 id="collection-title" class="box-title">맡은 모음</h1>
+            <h1 id="collection-title" class="box-title">사이트 모음</h1>
             <nav th:replace="~{fragments/my :: tabs('site-collection')}"></nav>
         </header>
     </section>

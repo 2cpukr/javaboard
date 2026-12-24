@@ -51,7 +51,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         long not = write(writer, off, "못 싣는 글", "본문");
 
         var found = api(admin, "GET", API + "/managers?q=" + encoded("고른지기"), null).body();
-        assertThat(found).contains("\"site-picker\"", "맡은 모음", "관리자 권한은 주지 않습니다", "\"allowed\":true");
+        assertThat(found).contains("\"site-picker\"", "사이트 모음", "관리자 권한은 주지 않습니다", "\"allowed\":true");
         long id = make(admin, "좋은 글", "site-picker");
         assertThat(page(admin, "/admin/site-collections")).contains("좋은 글", "고른지기", "닫힘", "0개");
         assertThat(lastAudit("SITE_COLLECTION_ASSIGN").get("detail").toString()).contains("manager=");
@@ -125,7 +125,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(lastAudit("SITE_COLLECTION_TAKEDOWN").get("detail").toString()).endsWith("post=" + article + ", down");
 
         var asMember = member("site-downer");
-        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 맡은 모음에서 글이 내려갔습니다.", "내릴 글").doesNotContain("/admin");
+        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 사이트 모음에서 글이 내려갔습니다.", "내릴 글").doesNotContain("/admin");
         assertThat(location(get(asMember, "/my/site-collections/requests"))).isEqualTo(desk(asMember, id) + "/requests");
         assertThat(get(author, "/my/site-collections/requests").statusCode()).as("not a manager").isEqualTo(404);
         assertThat(page(manager, desk(manager, id))).contains("fresh-requests");
