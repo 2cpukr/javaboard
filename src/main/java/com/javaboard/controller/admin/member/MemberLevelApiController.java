@@ -3,6 +3,7 @@ package com.javaboard.controller.admin.member;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.member.level.HighestLevelRequest;
 import com.javaboard.dto.member.level.LevelIconView;
+import com.javaboard.dto.member.level.LevelUseView;
 import com.javaboard.dto.member.level.MemberLevelRequest;
 import com.javaboard.dto.member.level.MemberLevelView;
 import com.javaboard.security.menu.AdminMenu;
@@ -45,11 +46,18 @@ public class MemberLevelApiController {
         return service.list();
     }
 
+    @GetMapping(value = "/highest/{highest}/uses", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "없어지는 레벨을 쓰는 곳", description = "최고 레벨을 highest로 낮추면 없어지는 레벨을 쓰는 회원, 게시판 권한, 예약된 발송, 설정. "
+            + "비어 있으면 바로 낮출 수 있습니다.")
+    public List<LevelUseView> uses(@PathVariable int highest) {
+        return service.usesAbove(highest);
+    }
+
     @PutMapping(value = "/highest", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "최고 레벨 변경", description = "2~100. 낮출 때 그보다 높은 레벨의 회원이나 게시판 규칙이 있으면 409로 거부합니다(먼저 정리). "
+    @Operation(summary = "최고 레벨 변경", description = "2~100. 낮출 때 없어지는 레벨을 쓰는 곳(회원, 게시판 권한, 예약된 발송, 설정)을 moves에서 고른 레벨로 함께 옮기고, 고르지 않은 곳이 있으면 409로 거부합니다. "
             + "높이면 '레벨 n' 이름으로 레벨이 추가됩니다. CSRF 토큰이 필요하고 LEVEL_HIGHEST_UPDATE로 감사 기록됩니다.")
     public List<MemberLevelView> setHighest(@Valid @RequestBody HighestLevelRequest request) {
-        return service.setHighest(request.highest());
+        return service.setHighest(request.highest(), request.moves());
     }
 
     @PutMapping(value = "/{level}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

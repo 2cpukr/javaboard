@@ -3,6 +3,7 @@ package com.javaboard.service.member.level;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberLevel;
 import com.javaboard.dto.member.level.LevelIconView;
+import com.javaboard.dto.member.level.LevelUseView;
 import com.javaboard.dto.member.level.MemberLevelRequest;
 import com.javaboard.dto.member.level.MemberLevelView;
 import com.javaboard.exception.BusinessException;
@@ -19,32 +20,32 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.IntStream;
 
 /**
- * The admin levels page: the highest level, and each level's name and icon. Lowering the highest level is refused
- * while anything ({@link MemberLevelUsage}) still uses a level above it; nothing is moved for the administrator.
- * Raising it adds levels named "레벨 n". Audited in the same transaction.
+ * The admin levels page: the highest level, and each level's name and icon. Lowering the highest level
+ * needs a level picked for everything ({@link MemberLevelUsage}) that uses a level above it, and moves them in the
+ * same transaction. Raising it adds levels named "레벨 n". Audited in the same transaction.
  */
 @Service
 public class MemberLevelAdminService {
 
     private final MemberLevelRepository levels;
     private final UserRepository users;
-    private final List<MemberLevelUsage> usages;
+    private final MemberLevelMoves moves;
     private final LevelIconStore icons;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
 
-    public MemberLevelAdminService(MemberLevelRepository levels, UserRepository users, List<MemberLevelUsage> usages,
+    public MemberLevelAdminService(MemberLevelRepository levels, UserRepository users, MemberLevelMoves moves,
                                    LevelIconStore icons, CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
                                    ApplicationEventPublisher events) {
         this.levels = levels;
         this.users = users;
-        this.usages = usages;
+        this.moves = moves;
         this.icons = icons;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
@@ -62,20 +63,33 @@ public class MemberLevelAdminService {
                 counts.getOrDefault(level.getLevelNo(), 0L))).toList();
     }
 
-    /** Sets the highest level (2 to 100); 409 listing what still uses a level above a lower one. */
-    @Transactional
-    public List<MemberLevelView> setHighest(int highest) {
+    /** What uses a level above {@code highest}, to pick a level for each before lowering; members first. */
+    @Transactional(readOnly = true)
+    public List<LevelUseView> usesAbove(int highest) {
         currentAdmin.require();
+        requireRange(highest);
+        return moves.above(highest).stream().map(use -> new LevelUseView(use.key(), use.label(), use.detail(),
+                use.level(), use.members())).toList();
+    }
+
+    private static void requireRange(int highest) {
         if (highest <= MemberLevels.VISITOR || highest > MemberLevels.LIMIT) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "highest", "최고 레벨은 2~100이어야 합니다.");
         }
+    }
+
+    /**
+     * Sets the highest level (2 to 100). Lowering it moves what uses the levels that go away to the level picked in
+     * {@code picked} by its key; 409 listing what has none.
+     */
+    @Transactional
+    public List<MemberLevelView> setHighest(int highest, Map<String, Integer> picked) {
+        currentAdmin.require();
+        requireRange(highest);
         int current = (int) levels.count();
+        String moved = "";
         if (highest < current) {
-            var inUse = usages.stream().map(usage -> usage.above(highest)).flatMap(Optional::stream).toList();
-            if (!inUse.isEmpty()) {
-                throw new BusinessException(HttpStatus.CONFLICT, "highest", "레벨 " + (highest + 1)
-                        + " 이상을 쓰는 곳이 있어 낮출 수 없습니다: " + String.join(", ", inUse));
-            }
+            moved = moves.move(highest, picked == null ? Map.of() : picked);
             var removed = levels.findByLevelNoGreaterThan(highest);
             removed.forEach(level -> icons.deleteAfterCommit(level.getIconFile()));
             levels.deleteAll(removed);
@@ -85,7 +99,7 @@ public class MemberLevelAdminService {
         }
         if (highest != current) {
             auditRecorder.recordAdminAction(AuditAction.LEVEL_HIGHEST_UPDATE, String.valueOf(highest),
-                    "from=" + current + ",to=" + highest);
+                    "from=" + current + ",to=" + highest + moved);
             events.publishEvent(new MemberLevelsChangedEvent());
         }
         return list();

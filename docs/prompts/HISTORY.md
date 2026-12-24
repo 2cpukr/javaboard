@@ -680,3 +680,4 @@
 - [x] 편집기·댓글·글 모음 사진의 같은 칸과 저장·복사·삭제 코드를 StoredPicture·StoredFiles로 합침 (2026-12-24-stored-pictures.txt)
 - [x] 숫자·켜고 끄기 설정의 기본값·범위를 선언과 읽는 쪽에 두 번 적던 것을 NumberSetting·flag로 한 번만 (2026-12-24-number-settings.txt)
 - [x] 관리자 화면에서 회원을 닉네임으로 정하고, 감사 로그·메일 요청 기록은 닉네임이나 아이디로 찾기 (2026-12-24-members-by-nickname.txt)
+- [x] 최고 레벨을 낮출 때 없어지는 레벨의 회원·게시판 권한·예약된 발송·설정을 하나씩 고른 레벨로 함께 옮기기 (2026-12-24-lower-highest-level.txt)

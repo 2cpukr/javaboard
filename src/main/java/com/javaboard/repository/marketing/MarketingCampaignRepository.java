@@ -1,5 +1,6 @@
 package com.javaboard.repository.marketing;
 
+import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
 import com.javaboard.domain.marketing.MarketingStatus;
 import org.springframework.data.domain.Limit;
@@ -11,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface MarketingCampaignRepository extends JpaRepository<MarketingCampaign, Long> {
@@ -25,6 +27,18 @@ public interface MarketingCampaignRepository extends JpaRepository<MarketingCamp
 
     @Query(ROW + " where c.id = :id")
     java.util.Optional<MarketingCampaignRow> findRow(@Param("id") Long id);
+
+    /** Mailings to a level above {@code highest} in one of the states, the next to be sent first. */
+    @Query(ROW + " where c.audience = :audience and c.minLevel > :highest and c.status in :statuses order by c.sendAt, c.id")
+    List<MarketingCampaignRow> findAboveLevel(@Param("audience") MarketingAudience audience,
+                                              @Param("highest") int highest,
+                                              @Param("statuses") Collection<MarketingStatus> statuses);
+
+    /** Sends a mailing that has not started to {@code level} and above instead; 0 once it started. */
+    @Modifying
+    @Query("update MarketingCampaign c set c.minLevel = :level, c.updatedAt = :now where c.id = :id "
+            + "and c.status = com.javaboard.domain.marketing.MarketingStatus.SCHEDULED")
+    int changeScheduledLevel(@Param("id") Long id, @Param("level") int level, @Param("now") Instant now);
 
     /** Mailings whose time has come, and those a stopped server was sending (claimed before {@code staleBefore}). */
     @Query("select c.id from MarketingCampaign c where (c.status = com.javaboard.domain.marketing.MarketingStatus.SCHEDULED "
