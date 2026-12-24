@@ -314,12 +314,12 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(page(writer, "/boards/art_paging?page=99")).as("past the end shows the last page").contains("강아지 1");
 
         var title = page(writer, "/boards/art_paging?field=TITLE&q=%EA%B3%A0%EC%96%91%EC%9D%B4");
-        assertThat(title).contains("검색 결과 <span>3</span>건", "고양이 2", "고양이 4", "고양이 6").doesNotContain("강아지 3");
+        assertThat(title).contains("검색 결과</span> <span>3</span>건", "고양이 2", "고양이 4", "고양이 6").doesNotContain("강아지 3");
         var both = page(writer, "/boards/art_paging?field=TITLE_CONTENT&q=%EA%B3%A0%EC%96%91%EC%9D%B4");
-        assertThat(both).contains("검색 결과 <span>4</span>건", "강아지 3");
+        assertThat(both).contains("검색 결과</span> <span>4</span>건", "강아지 3");
         assertThat(both).contains("field=TITLE_CONTENT&amp;q=%EA%B3%A0%EC%96%91%EC%9D%B4");
         var author = page(writer, "/boards/art_paging?field=AUTHOR&q=%EB%8B%A4%EB%A5%B8%ED%9A%8C%EC%9B%90");
-        assertThat(author).contains("검색 결과 <span>1</span>건", "다른 사람 글");
+        assertThat(author).contains("검색 결과</span> <span>1</span>건", "다른 사람 글");
         assertThat(page(writer, "/boards/art_paging?field=TITLE&q=100%25")).contains("검색된 글이 없습니다.");
     }
 

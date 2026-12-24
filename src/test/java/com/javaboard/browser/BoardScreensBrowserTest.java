@@ -94,7 +94,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             }
         });
         var group = groupRepository.save(new BoardGroup("brw_group", "브라우저 그룹", 0, true));
-        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_dates", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs"}) {
+        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_dates", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs", "brw_find", "brw_photos"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("브라우저 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(true, true, true), true)));
@@ -103,6 +103,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_qna'", QnaBoardSkin.ID);
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_market'", MarketBoardSkin.ID);
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_jobs'", JobBoardSkin.ID);
+        jdbcTemplate.update("UPDATE boards SET photo_filter = TRUE WHERE code = 'brw_photos'");
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
                     AclSubjectType.LEVEL, "1"));
@@ -595,6 +596,45 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         date.evaluate("e => { e.textContent = '2025-08-28'; e.style.letterSpacing = '0.1em'; }");
         org.assertj.core.api.Assertions.assertThat(date.boundingBox().height).isEqualTo(lineHeight);
         expectNoSidewaysScroll("board-dates-" + width);
+    }
+
+    /**
+     * What a search found stands where the count does, so the list stays in its place, with a long word (cut short) and
+     * beside "사진 글만" too; the line never runs into the buttons beside it.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"brw_find", "brw_photos"})
+    void aSearchLeavesTheListInItsPlace(String board) {
+        signIn("desktop", "browser-voter-desktop");
+        var words = "저장장치와 메모리를 바꿀때 살펴볼점이 무엇인지 알려주세요";
+        page.navigate("/boards/" + board + "/write");
+        page.locator("#title").fill(words);
+        page.locator("#article-body").fill("본문입니다");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/" + board + "/*");
+
+        for (int width : new int[]{360, 390, 1280}) {
+            page.setViewportSize(width, 900);
+            page.navigate("/boards/" + board);
+            var place = page.locator(".article-row").first().boundingBox().y;
+            for (var query : new String[]{"메모리를", words}) {
+                page.navigate("/boards/" + board);
+                page.locator("#search-query").fill(query);
+                page.locator(".board-search button").click();
+                var found = page.locator(".board-list-box > header .search-result");
+                assertThat(found).containsText("1건");
+                var name = board + " " + width + " " + query;
+                assertThat(page.locator(".article-row").first().boundingBox().y).as(name).isCloseTo(place, within(0.5));
+                var link = found.locator("a").boundingBox();
+                var count = found.locator("> span").first().boundingBox();
+                var beside = page.locator(".photo-filter, .write-link").first().boundingBox();
+                assertThat(Math.max(link.x + link.width, count.x + count.width)).as(name).isLessThanOrEqualTo(beside.x);
+                assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();
+                expectNoSidewaysScroll(board + "-search-" + width);
+            }
+            page.locator(".search-result a").click();
+            page.waitForURL(url -> url.endsWith("/boards/" + board));
+        }
     }
 
     /**
