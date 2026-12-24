@@ -70,7 +70,7 @@ public class BoardReadController {
     @GetMapping("/boards/{code}")
     public String list(@PathVariable String code, @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
-                       @RequestParam(required = false) Long category,
+                       @RequestParam(required = false) Long category, @RequestParam(defaultValue = "false") boolean photos,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        HttpServletRequest request, Model model) {
         var board = access.open(code);
@@ -84,7 +84,7 @@ public class BoardReadController {
         }
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var listed = lists.add(model, board, permissions, page, field, q, category, BoardPages.userId(principal), authentication);
+        var listed = lists.add(model, board, permissions, page, field, q, category, photos, BoardPages.userId(principal), authentication);
         lister.record(board, listed, page, request, authentication);
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/list";
@@ -94,7 +94,7 @@ public class BoardReadController {
     @GetMapping("/boards/{code}/{id}")
     public String view(@PathVariable String code, @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
-                       @RequestParam(required = false) Long category,
+                       @RequestParam(required = false) Long category, @RequestParam(defaultValue = "false") boolean photos,
                        @RequestParam(defaultValue = "1") int cpage, @RequestParam(required = false) Long comment,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
@@ -151,17 +151,17 @@ public class BoardReadController {
         model.addAttribute("attachments", shown.attachments());
         model.addAttribute("share", shares.of(board, article, shown.attachments()));
         model.addAttribute("comments", shown.comments());
-        model.addAttribute("commentLinks", new CommentPageLinks(new ArticleSearch(field, q, category), Math.max(page, 1)));
+        model.addAttribute("commentLinks", new CommentPageLinks(new ArticleSearch(field, q, category, photos), Math.max(page, 1)));
         model.addAttribute("votes", shown.votes());
         model.addAttribute("scrapped", shown.scrapped());
         model.addAttribute("canLock", viewerId != null && permissions.moderate());
         model.addAttribute("noticeScopes", access.noticeScopes(authentication, board));
         model.addAttribute("noticeSiteLimited", !BoardAccess.topAdministrator(authentication));
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));
-        model.addAttribute("search", new ArticleSearch(field, q, category));
+        model.addAttribute("search", new ArticleSearch(field, q, category, photos));
         model.addAttribute("page", Math.max(page, 1));
         if (board.listsUnderPost() && permissions.list()) {
-            lists.add(model, board, permissions, page, field, q, category, viewerId, authentication);
+            lists.add(model, board, permissions, page, field, q, category, photos, viewerId, authentication);
         }
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/view";

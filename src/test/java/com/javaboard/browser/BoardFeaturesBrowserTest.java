@@ -38,7 +38,7 @@ import java.time.format.DateTimeFormatter;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * Board features in headless Chromium: picking a post's category and narrowing the list to one (desktop and phone), a post's poll (made by its writer, voted by another member), attached files,
+ * Board features in headless Chromium: picking a post's category and narrowing the list to one (desktop and phone), "사진 글만", a post's poll (made by its writer, voted by another member), attached files,
  * secret posts (the writer chooses, others are refused), a 1:1 문의 board (only one's own questions, waiting for an
  * answer), a 상담 문의 board's visitor form on a phone (consent text, sent notice) and comments with a photo or a
  * video link (one at a time, chosen with the icon buttons). Usernames start with
@@ -92,7 +92,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             settings.save(consent);
         });
         var group = groupRepository.save(new BoardGroup("brf_group", "기능 그룹", 0, true));
-        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder", "brf_media", "brf_category"}) {
+        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder", "brf_media", "brf_category", "brf_photo"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("기능 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(false, false, false), false)));
@@ -109,6 +109,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         jdbcTemplate.update("UPDATE boards SET skin = ?, secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE code = 'brf_contact'",
                 GuestInquiryBoardSkin.ID);
         jdbcTemplate.update("UPDATE boards SET category_mode = 'REQUIRED' WHERE code = 'brf_category'");
+        jdbcTemplate.update("UPDATE boards SET photo_filter = true WHERE code = 'brf_photo'");
         var categoryBoard = boardRepository.findByCode("brf_category").orElseThrow().getId();
         for (var name : new String[]{"서버", "네트워크", "스토리지·NAS", "운영체제", "가상화", "부품·견적"}) {
             categories.save(new BoardCategory(categoryBoard, name, 0));
@@ -182,6 +183,35 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.waitForURL("**/boards/brf_category?category=*");
             page.locator(".board-categories a:text-is('전체')").click();
             assertThat(page.locator(".post-category")).hasCount(2);
+        }
+    }
+
+    @Test
+    void thePhotoButtonNarrowsTheListAndPressedAgainShowsAll() {
+        open("browser-feat-writer", false);
+        write("brf_photo", "조립 사진 글", false);
+        write("brf_photo", "글자뿐인 글", false);
+        jdbcTemplate.update("UPDATE articles SET has_photo = TRUE WHERE title = '조립 사진 글'");
+        for (var phone : new boolean[]{false, true}) {
+            open(null, phone);
+            page.navigate("/boards/brf_photo");
+            var button = page.locator(".photo-filter");
+            assertThat(button).hasText("사진 글만");
+            assertThat(page.locator(".board-total")).hasText("전체 2건");
+            expectNoSidewaysScroll("photo filter");
+            screenshot(phone ? "photo-filter-off-mobile" : "photo-filter-off");
+            button.click();
+            page.waitForURL("**/boards/brf_photo?photos=true");
+            assertThat(button).hasAttribute("aria-current", "true");
+            assertThat(page.locator(".board-total")).hasText("전체 1건");
+            screenshot(phone ? "photo-filter-on-mobile" : "photo-filter-on");
+            // The post and back to the list keep it.
+            page.locator("a:has-text('조립 사진 글')").first().click();
+            page.waitForURL("**/boards/brf_photo/*?photos=true");
+            page.locator("a:text-is('목록')").first().click();
+            page.waitForURL("**/boards/brf_photo?photos=true");
+            button.click();
+            assertThat(page.locator(".board-total")).hasText("전체 2건");
         }
     }
 

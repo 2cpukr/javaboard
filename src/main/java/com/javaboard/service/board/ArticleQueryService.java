@@ -75,7 +75,7 @@ public class ArticleQueryService {
      * One page of the board. Without a search, notices are listed above the posts (on every page) and left out
      * of them; a search looks through every post, notices included, but not others' secret posts unless
      * {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs besides
-     * notices; moderators see all. A search is {@link #searched}, best called there.
+     * notices; moderators see all. Narrowed to posts with a picture it has no notices above. A search is {@link #searched}, best called there.
      */
     @Transactional(readOnly = true)
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
@@ -85,7 +85,7 @@ public class ArticleQueryService {
         if (viewerId == null && !moderator) {
             // The same for every visitor: kept a few seconds (VisitorCache).
             return visitorCache.get("list", () -> read(board, page, search, null, false), board.getId(), page,
-                    String.valueOf(search.category()));
+                    String.valueOf(search.category()), search.photos());
         }
         return read(board, page, search, viewerId, moderator);
     }
@@ -103,7 +103,7 @@ public class ArticleQueryService {
     }
 
     private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
-        var notices = summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
+        var notices = search.photos() ? List.<ArticleSummary>of() : summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
         Specification<Article> where = (root, query, cb) -> cb.and(cb.equal(root.get("board"), board), cb.isFalse(root.get("notice")));
         if (board.getListScope().ownOnly(moderator)) {
             where = where.and((root, query, cb) -> viewerId == null ? cb.disjunction()
@@ -112,10 +112,13 @@ public class ArticleQueryService {
         if (search.category() != null) {
             where = where.and((root, query, cb) -> cb.equal(root.get("categoryId"), search.category()));
         }
+        if (search.photos()) {
+            where = where.and((root, query, cb) -> cb.isTrue(root.get("photo")));
+        }
         var requested = Math.max(page, 1);
-        Page<ArticleSummary> result = page(board, where, search, moderator, requested - 1);
+        Page<ArticleSummary> result = page(board, where, search, viewerId, moderator, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
-            result = page(board, where, search, moderator, result.getTotalPages() - 1);
+            result = page(board, where, search, viewerId, moderator, result.getTotalPages() - 1);
         }
         return view(board, notices, result, viewerId, search);
     }
@@ -246,10 +249,13 @@ public class ArticleQueryService {
      * counting the board on every page.
      */
     private Page<ArticleSummary> page(Board board, Specification<Article> where, ArticleSearch search,
-                                      boolean moderator, int index) {
+                                      Long viewerId, boolean moderator, int index) {
         var pageable = PageRequest.of(index, board.getPageRows(), LIST_ORDER);
         if (board.getListScope().ownOnly(moderator)) {
             return listPages.matching(board, where, pageable);
+        }
+        if (search.photos()) {
+            return listPages.photos(board, search.category(), viewerId, moderator, pageable);
         }
         return search.category() != null ? listPages.category(board, search.category(), pageable)
                 : listPages.page(board, pageable);

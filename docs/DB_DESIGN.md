@@ -17,7 +17,7 @@
 - 회원 앱 로그인(V49, V115): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
-- 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10), 카테고리 `board_categories`·`boards.category_mode`·`articles.category_id`(V119)
+- 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10), 카테고리 `board_categories`·`boards.category_mode`·`articles.category_id`(V119), 사진 글만 보기 `boards.photo_filter`·`articles.has_photo`(V132)
 - 배너(V12): `banner_groups`, `banners`, `banner_daily_stats`
 - 쪽지(V13): `messages`, `message_blocks`
 - 현재 접속자(V14): `current_visitors`
@@ -153,6 +153,7 @@
 - V128: 내 글 모음 방문 수 `post_collection_visit_stats`(`collection_id` FK, `stat_date`, `kind` `PEOPLE`·`SOURCE`·`POST`·`BOT`·`POST_BOT`, `name` 사이트나 봇 이름(없으면 빈 글자), `article_id`(없으면 0, FK 없음), `visits`; 다섯 칸이 함께 유일). 누가 보았는지는 없음, 1년 보관.
 - V130: 내 글 모음 주소 정하기. `post_collections`에 `had_post`(글을 한 번이라도 넣음)·`address_chosen`(직접 정함)·`address_changed`(한 번뿐인 변경을 씀) BOOLEAN NOT NULL DEFAULT FALSE, `post_collection_old_addresses`(`collection_id` FK, `address` VARCHAR(20) 유일).
 - V131: 레벨 변경 되돌리기(테이블 3개 추가). `member_level_changes`(`kind` BULK·HIGHEST, `from_level`, `to_level`, `members`, `changed_by`, `created_at`; 많아야 한 행), `member_level_change_items`(없앤 레벨, 권한 규칙, 발송, 설정: `item_key`, `menu`, `label`, `from_level`, `to_level`, `state` TEXT), `member_levels_before`(`user_id` PK·FK `users`, `old_level`, `new_level`, `signup_pending`, `email_change_pending`).
+- V132: 사진 글만 보기. `boards.photo_filter` BOOLEAN NOT NULL DEFAULT FALSE, `articles.has_photo` BOOLEAN NOT NULL DEFAULT FALSE(이미지 첨부나 웹편집기 이미지가 있는 글, 이미 있던 글도 채움), 인덱스 `idx_articles_photo`(`board_id`, `has_photo`, `thread_no`, `reply_path`).
 - V133(Java): 저장된 웹편집기 허용 기능(`site_settings`의 `editor.features`)에 `tiktok`을 한 번 더함. 표는 바뀌지 않음
 - V129: 사이트 모음. `site_collections`(`collection_id` 유일 FK `post_collections`, `title` VARCHAR(60), `intro` VARCHAR(200), `manager_id` 유일 FK `users`(NULL = 담당자 없음), `sort_order`). `site_collection_takedowns`(`site_collection_id` FK(모음을 없애면 NULL), `article_id`·`board_id`(FK 없음), `is_seen`, `requested_at`, `allowed_at` NULL = 내린 채). `post_collections.member_id`를 NULL 허용(사이트 모음), `post_collection_items`의 유일 조건을 `article_id`에서 (`collection_id`, `article_id`)로. `ck_notifications_type`에 `COLLECTION_PICKED`·`COLLECTION_TAKEDOWN`.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).

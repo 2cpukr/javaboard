@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.marketing;
 
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.marketing.MarketingAudience;
+import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.marketing.MarketingAdminService;
@@ -44,6 +45,7 @@ public class MarketingAdminPageController {
         model.addAttribute("consentAsked", marketing.consentAsked());
         model.addAttribute("noticeSubject", consentNotice.subject());
         model.addAttribute("noticeBody", consentNotice.body());
+        model.addAttribute("noticeNotification", NotificationType.MARKETING_CONSENT); // how the preview names it
         model.addAttribute("noticePlaceholders", MarketingConsentNotice.PLACEHOLDERS);
         return "admin/marketing";
     }

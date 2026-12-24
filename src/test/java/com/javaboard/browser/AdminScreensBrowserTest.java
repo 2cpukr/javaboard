@@ -607,6 +607,8 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         var board = page.locator("#board-dialog");
         board.locator("input[name=code]").fill("category_board");
         board.locator("input[name=name]").fill("분류 게시판");
+        board.locator("#board-setting-tabs [data-tab=list]").click();
+        board.locator("input[name=photoFilter]").check();
         board.locator("#board-setting-tabs [data-tab=write]").click();
         var typed = board.locator("#new-category");
         assertThat(typed).isHidden();
@@ -635,6 +637,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         var row = page.locator("tr.board-row:has-text('category_board')");
         assertThat(row.locator(".category-setting")).hasText("카테고리 4개(필수)");
         row.locator(".edit-board").click();
+        assertThat(board.locator("input[name=photoFilter]")).isChecked();
         board.locator("#board-setting-tabs [data-tab=write]").click();
         assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크", "기타"});
         board.locator("[aria-label='기타 삭제']").click();
@@ -2119,6 +2122,28 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("tr.popup-row:has-text('브라우저 팝업') .delete-popup").click();
         page.locator("#delete-confirm").click();
         expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");
+    }
+
+    @Test
+    void theMarketingConsentReminderIsPreviewedBeforeItIsSaved() {
+        page.navigate("/admin/marketing");
+        var form = page.locator("#notice-form");
+        form.locator("input[name=subject]").fill("미리 보는 제목");
+        page.locator("#notice-preview").click();
+        var preview = page.locator("#notice-preview-dialog");
+        assertThat(preview).containsText("사이트에서 보낸 안내입니다.");
+        assertThat(preview.locator(".notice-preview-subject")).hasText(new String[]{"미리 보는 제목", "미리 보는 제목"});
+        assertThat(page.locator("#notice-preview-body")).containsText("받는 방법: 알림, 쪽지");
+        screenshot("admin-consent-notice-preview");
+        preview.locator("[data-close]").click();
+        assertThat(preview).isHidden();
+
+        form.locator("textarea[name=body]").fill("날짜 없는 본문");
+        page.locator("#notice-preview").click();
+        assertThat(page.locator("#notice-errors")).containsText("{동의날짜}");
+        assertThat(preview).isHidden();
+        page.reload();
+        assertThat(form.locator("input[name=subject]")).not().hasValue("미리 보는 제목");
     }
 
     @Test

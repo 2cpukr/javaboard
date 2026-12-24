@@ -10,6 +10,7 @@ import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.storage.LocalFiles;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -43,6 +44,7 @@ public class AttachmentService {
     }
 
     @EventListener
+    @Order(ArticleSavedEvent.FILES_ORDER)
     public void onArticleSaved(ArticleSavedEvent event) {
         var rules = event.board().getAttachments();
         var current = event.created() ? List.<ArticleAttachment>of()

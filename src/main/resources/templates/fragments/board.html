@@ -31,6 +31,14 @@
        th:text="${category.name()}">서버</a>
 </nav>
 
+<!--/* "사진 글만" beside the count of a board's list: narrows it to posts with a picture and, pressed again, back to all,
+       keeping the category and the search. Heroicons (MIT) photo. */-->
+<a th:fragment="photoFilter(base, search)" th:href="${base + search.photosOnly(!search.photos()).link(1)}" rel="nofollow"
+   th:aria-current="${search.photos()} ? 'true'" th:title="${search.photos()} ? '전체 글 보기' : '사진이 있는 글만 보기'"
+   class="photo-filter inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium"
+   th:classappend="${search.photos()} ? 'bg-indigo-600 text-white' : 'text-slate-600 ring-1 ring-inset ring-slate-300 hover:bg-slate-50'"><svg
+        aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>사진 글만</a>
+
 <!--/* A lock after the title of a secret post or comment. */-->
 <span th:fragment="secretMark" class="secret-mark shrink-0 text-xs" role="img" aria-label="비밀글" title="비밀글">🔒</span>
 
