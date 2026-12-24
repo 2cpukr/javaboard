@@ -170,6 +170,21 @@ class VisitStatsTest extends WebIntegrationTest {
     }
 
     @Test
+    void theDashboardDrawsTheLastFourteenDays() throws Exception {
+        var day = today().minusDays(13);
+        statRepository.save(new DailyVisitStat(day, 1234L, 56L));
+        statRepository.save(new DailyVisitStat(day.minusDays(1), 7777L, 0L));
+        var admin = browser();
+        login(admin, "visits-admin", PASSWORD);
+        var body = get(admin, "/admin/dashboard").body();
+        var label = "%02d-%02d".formatted(day.getMonthValue(), day.getDayOfMonth());
+        assertThat(body).contains("<title>대시보드 | Javaboard</title>", "id=\"visit-chart\"",
+                "<title>" + label + " 방문자 1,234명, 회원 56명</title>",
+                "<td>" + label + "</td><td>1234</td><td>56</td>", "<td>오늘</td>").doesNotContain("7,777", "7777");
+        assertThat(body.split("class=\"visit-day\"", -1)).hasSize(15);
+    }
+
+    @Test
     void theStatisticsPageShowsDaysAndMonthsOfTheChosenMonth() throws Exception {
         statRepository.save(new DailyVisitStat(LocalDate.of(2020, 3, 5), 7L, 2L));
         statRepository.save(new DailyVisitStat(LocalDate.of(2020, 3, 20), 3L, 0L));

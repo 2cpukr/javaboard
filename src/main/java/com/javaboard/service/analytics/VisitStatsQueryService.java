@@ -70,6 +70,19 @@ public class VisitStatsQueryService {
                 highest(yearRows.values(), this::dayOf));
     }
 
+    /** The last {@code count} days, today last. */
+    @Transactional(readOnly = true)
+    public List<VisitStatsView.Row> lastDays(int count) {
+        var today = dailyVisitors.today();
+        var first = today.minusDays(count - 1L);
+        var rows = byDate(stats.findByStatDateBetweenOrderByStatDateAsc(first, today));
+        return first.datesUntil(today.plusDays(1)).map(day -> {
+            var stat = rows.get(day);
+            return new VisitStatsView.Row(day.equals(today) ? "오늘" : MONTH_DAY.format(day), visitors(stat), members(stat),
+                    peak(stat, displayTime::formatTime));
+        }).toList();
+    }
+
     private static Map<LocalDate, DailyVisitStat> byDate(List<DailyVisitStat> rows) {
         return rows.stream().collect(Collectors.toMap(DailyVisitStat::getStatDate, Function.identity()));
     }

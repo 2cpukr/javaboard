@@ -83,7 +83,7 @@ class SiteActivityTest extends BoardWebTest {
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
         assertThat(page(admin, "/admin/dashboard")).contains("id=\"site-summary\"",
-                "id=\"summary-articles\" class=\"mt-3 text-3xl font-bold text-slate-900\">" + String.format("%,d<", after.articles()),
+                "id=\"summary-articles\" class=\"text-2xl font-bold text-slate-900\">" + String.format("%,d<", after.articles()),
                 "id=\"summary-new-members\" class=\"font-semibold text-indigo-600\">+" + String.format("%,d명", after.newMembers()));
     }
 }
