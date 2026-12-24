@@ -190,9 +190,11 @@ class CurrentVisitorListTest extends WebIntegrationTest {
 
         assertThat(rows(list(""))).hasSize(3);
         var dashboard = get(admin, "/admin/dashboard").body();
-        assertThat(dashboard).contains("href=\"/admin/current-visitors\" id=\"stat-online\"",
-                "text-3xl font-bold text-slate-900\">3</p>", "id=\"stat-online-member\">0<", "id=\"stat-online-guest\">1<",
-                "id=\"stat-online-robot\">1<", "id=\"stat-online-mcp\">1<");
+        assertThat(dashboard).contains("id=\"stat-online-list\" href=\"/admin/current-visitors\"",
+                "class=\"stat-value\">3<");
+        for (var count : Map.of("member", 0, "guest", 1, "robot", 1, "mcp", 1).entrySet()) {
+            assertThat(dashboard).containsPattern("id=\"stat-online-" + count.getKey() + "\"[^>]*>" + count.getValue() + "<");
+        }
 
         assertThat(seen()).containsKey("gone");
         liveVisitors.forgetOld();
@@ -205,6 +207,7 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         login(limited, "cvl-limited", PASSWORD);
         assertThat(get(limited, "/admin/current-visitors").statusCode()).isEqualTo(403);
         assertThat(get(limited, "/admin/dashboard").body()).contains("id=\"stat-online\"")
-                .doesNotContain("href=\"/admin/current-visitors\"");
+                .doesNotContain("href=\"/admin/current-visitors\"", "id=\"visit-chart\"", "id=\"stat-mcp\"", "id=\"recent-logs\"",
+                        "id=\"stat-sign-ins\"");
     }
 }

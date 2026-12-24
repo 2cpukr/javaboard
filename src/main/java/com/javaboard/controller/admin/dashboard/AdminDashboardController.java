@@ -3,17 +3,18 @@ package com.javaboard.controller.admin.dashboard;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.analytics.VisitorsChart;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.admin.dashboard.AdminTodos;
 import com.javaboard.service.admin.dashboard.SiteActivity;
 import com.javaboard.service.admin.menu.AdminDoors;
 import com.javaboard.service.auditlog.AdminAuditLogReader;
 import com.javaboard.service.auditlog.SecurityAuditLogReader;
+import com.javaboard.service.analytics.VisitStatsQueryService;
 import com.javaboard.service.mcp.McpStatus;
 import com.javaboard.service.mcp.McpAdminService;
 import com.javaboard.service.online.CurrentVisitorList;
 import com.javaboard.service.presence.CurrentVisitors;
-import com.javaboard.service.settings.SiteSettingService;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
@@ -23,12 +24,11 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Admin landing page shown after login, open to every administrator: what waits for
- * them ({@link AdminTodos}), the site summary ({@link SiteActivity}), who is
- * on the site now (current visitors and
- * the members among them, read in one query, and MCP callers for those who may open that menu), the settings card for those who may open the
- * settings menu, the admin audit card and most recent admin audit logs for those who may open that menu, and the
- * last day's sign-ins and refused requests for those who may open the security log.
+ * Admin landing page shown after login, open to every administrator: what waits for them ({@link AdminTodos}), the site
+ * summary ({@link SiteActivity}), the visitors of the last {@value #CHART_DAYS} days for those who may open the visitor
+ * statistics, who is on the site now (current visitors and the members among them, read in one query, and MCP callers
+ * for those who may open that menu), the most recent admin audit logs for those who may open that menu, and the last
+ * day's sign-ins and refused requests for those who may open the security log.
  */
 @AdminMenu(value = "dashboard", label = "대시보드", everyAdmin = true, order = 0,
         icon = "m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25")
@@ -37,9 +37,10 @@ import java.time.Instant;
 public class AdminDashboardController {
 
     static final int RECENT_LOG_COUNT = 5;
+    static final int CHART_DAYS = 14;
     static final Duration RECENT_WINDOW = Duration.ofHours(24);
 
-    private final SiteSettingService settingService;
+    private final VisitStatsQueryService visitStats;
     private final AdminAuditLogReader auditLogs;
     private final SecurityAuditLogReader securityLogs;
     private final AdminMenuAccess menuAccess;
@@ -50,7 +51,7 @@ public class AdminDashboardController {
     private final AdminDoors doors;
     private final AdminTodos todos;
 
-    public AdminDashboardController(SiteSettingService settingService, AdminAuditLogReader auditLogs,
+    public AdminDashboardController(VisitStatsQueryService visitStats, AdminAuditLogReader auditLogs,
                                     SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess,
                                     CurrentVisitors visitors, McpStatus mcpStatus, SiteActivity activity,
                                     CurrentVisitorList visitorList, AdminDoors doors,
@@ -59,7 +60,7 @@ public class AdminDashboardController {
         this.doors = doors;
         this.visitorList = visitorList;
         this.activity = activity;
-        this.settingService = settingService;
+        this.visitStats = visitStats;
         this.auditLogs = auditLogs;
         this.securityLogs = securityLogs;
         this.menuAccess = menuAccess;
@@ -110,11 +111,12 @@ public class AdminDashboardController {
         model.addAttribute("showSettings", settings);
         model.addAttribute("showAudit", audit);
         model.addAttribute("showSecurity", security);
-        if (settings) {
-            model.addAttribute("settingCount", settingService.count());
+        boolean visits = menuAccess.canRead("visit-stats");
+        model.addAttribute("showVisits", visits);
+        if (visits) {
+            model.addAttribute("visitChart", VisitorsChart.of(visitStats.lastDays(CHART_DAYS)));
         }
         if (audit) {
-            model.addAttribute("auditCount", auditLogs.countAll());
             model.addAttribute("recentLogs", auditLogs.findRecent(RECENT_LOG_COUNT));
         }
         if (security) {

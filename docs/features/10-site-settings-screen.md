@@ -15,4 +15,4 @@
   - 글 공유 미리보기(`PostShares`)에서 글 사진이 없을 때의 그림도 이 아이콘.
 - 외부 사이트 이미지 차단(핫링크, `security/HotlinkFilter` + `service/block/HotlinkRules`, 설정 `image.hotlink_block` 기본 켬·`image.hotlink_allowed_hosts` 허용 호스트 목록, 캐시 `javaboard.settings.cache-ttl` 60초): 이미지 요청만 봅니다(`Sec-Fetch-Dest: image`, 이 헤더가 없으면 `Accept: image/...`). 브라우저가 다른 사이트 화면을 위해 부른 요청(`Sec-Fetch-Site: cross-site`, 헤더가 없는 옛 브라우저는 다른 호스트의 `Referer`)이면 403·빈 본문(로그인·파일 처리 전, IP·봇 차단 다음). Referer가 없으면 막지 않음(개인정보 설정). 같은 사이트 화면의 이미지 응답에는 `Cross-Origin-Resource-Policy: same-site`(허용 사이트가 있으면 붙이지 않음). 주소 직접 열기·링크 미리보기 봇·앱은 이 헤더를 보내지 않아 그대로(사용자 결정: 모든 이미지, 기본 켬; Referer만으로 막는 방식은 우회·오차단 때문에 안 씀).
 - 감사: 값 변경 `SITE_SETTING_UPDATE`(대상 키, 값은 기록하지 않음), 배치·그룹 `SITE_SETTING_PLACE`, `SITE_SETTING_GROUP_*`.
-- 대시보드의 "최근 24시간 로그인"·"최근 24시간 실패"는 보안 로그 건수입니다(보안 로그 메뉴 권한이 있을 때 표시). 카드는 `/admin/security-logs?outcome=success|failure&hours=24`로 갑니다.
+- 대시보드 "로그인"(최근 24시간) 상자의 성공·실패 수는 보안 로그 건수입니다(보안 로그 메뉴 권한이 있을 때 표시). 수를 누르면 `/admin/security-logs?outcome=success|failure&hours=24`로 갑니다.

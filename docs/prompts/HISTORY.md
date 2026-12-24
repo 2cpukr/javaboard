@@ -707,3 +707,4 @@
 - [x] 없어진 글의 안내 문구를 "없는 글입니다"로 (2026-12-24-missing-post-wording.txt)
 - [x] 댓글 주소를 번호 한 번만 쓰게(`?c=34`) 줄이기 (2026-12-24-short-comment-address.txt)
 - [x] 메일 요청 기록을 보관 기간 전체까지 한 번에 조회 (2026-12-24-mail-requests-whole-period.txt)
+- [x] 대시보드에 최근 14일 방문자 그래프, 카드와 상자 다시 배치 (2026-12-24-dashboard-visitors-chart.txt)
