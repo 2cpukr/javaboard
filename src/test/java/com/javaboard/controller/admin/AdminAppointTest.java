@@ -53,6 +53,9 @@ class AdminAppointTest extends WebIntegrationTest {
         for (var name : new String[]{"appoint-member", "appoint-again", "appoint-twice"}) {
             userRepository.save(new User(name, hash));
         }
+        for (var name : new String[]{"appoint-admin", "appoint-member", "appoint-again", "appoint-twice"}) {
+            members().nickname(name, nickname(name));
+        }
     }
 
     @Test
@@ -102,6 +105,8 @@ class AdminAppointTest extends WebIntegrationTest {
         assertThat(appoint("appoint-super", "appoint-twice", false).statusCode()).isEqualTo(201);
         assertProblem(appoint("appoint-super", "appoint-twice", false), 409, API + "/appoint", "이미 관리자인 계정입니다.");
         assertProblem(appoint("appoint-super", "appoint-admin", false), 409, API + "/appoint", "이미 관리자인 계정입니다.");
+        // By the whole nickname only: a username names nobody.
+        assertThat(send(appointing("appoint-super", "appoint-twice", false)).statusCode()).isEqualTo(404);
         assertProblem(appoint("appoint-super", "appoint-nobody", false), 404, API + "/appoint", "회원을 찾을 수 없습니다.");
     }
 
@@ -128,12 +133,20 @@ class AdminAppointTest extends WebIntegrationTest {
         assertThat(send(withCsrf(request, "appoint-super", PASSWORD)).statusCode()).isEqualTo(400);
     }
 
+    private static String nickname(String username) {
+        return username + " 님";
+    }
+
     private HttpResponse<String> appoint(String by, String username, boolean otpExempt) throws Exception {
+        return send(appointing(by, nickname(username), otpExempt));
+    }
+
+    private HttpRequest.Builder appointing(String by, String nickname, boolean otpExempt) throws Exception {
         var request = request(API + "/appoint", by, PASSWORD)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .POST(HttpRequest.BodyPublishers.ofString(
-                        "{\"username\":\"%s\",\"otpExempt\":%s}".formatted(username, otpExempt)));
-        return send(withCsrf(request, by, PASSWORD));
+                        "{\"nickname\":\"%s\",\"otpExempt\":%s}".formatted(nickname, otpExempt)));
+        return withCsrf(request, by, PASSWORD);
     }
 
     private HttpResponse<String> dismiss(Long adminId) throws Exception {

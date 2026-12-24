@@ -19,11 +19,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Optional;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Finds members ({@code users} rows without an {@code admin_users} row): for the member admin screens, and the
@@ -32,9 +30,8 @@ import java.util.stream.Stream;
 @Component
 public class MemberLookup {
 
-    /** What to tell an administrator when {@link #named} finds two accounts. */
-    public static final String SAME_NAME = "이 이름을 닉네임으로 쓰는 회원과 아이디로 쓰는 회원이 따로 있습니다. "
-            + "회원 관리에서 그 회원의 포인트를 눌러 주세요.";
+    /** Said on the admin forms when {@link #byNickname} finds nobody. */
+    public static final String NOBODY = "회원을 찾을 수 없습니다.";
 
     private final UserRepository userRepository;
     private final AdminAccounts adminAccounts;
@@ -90,13 +87,12 @@ public class MemberLookup {
     }
 
     /**
-     * The accounts, in any status, an administrator may mean by this whole nickname or username: none, one, or two when
-     * one account's nickname is another's username ({@link #SAME_NAME}), which the administrator must tell apart.
+     * The account with this whole nickname, in any status: how administrators name a member on a form. A username is
+     * not taken (members see nicknames, and one member's nickname may read as another's username).
      */
     @Transactional(readOnly = true)
-    public List<User> named(String name) {
-        return Stream.concat(profileRepository.findByNickname(name).map(UserProfile::getUser).stream(),
-                userRepository.findByUsername(name).stream()).distinct().toList();
+    public Optional<User> byNickname(String nickname) {
+        return profileRepository.findByNickname(AccountRules.normalizeNickname(nickname)).map(UserProfile::getUser);
     }
 
     /** The username of an account by id (username only), for admin links that carry the id rather than the username. */

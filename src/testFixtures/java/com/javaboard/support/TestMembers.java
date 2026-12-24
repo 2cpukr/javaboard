@@ -50,6 +50,19 @@ public class TestMembers {
         nicknames.forEach((username, nickname) -> member(username, password, nickname));
     }
 
+    /** Gives an account made earlier its nickname, or another one. */
+    public void nickname(String username, String nickname) {
+        transaction.executeWithoutResult(status -> {
+            var user = users.findByUsername(username).orElseThrow();
+            var profile = entityManager.find(UserProfile.class, user.getId());
+            if (profile == null) {
+                entityManager.persist(new UserProfile(user, nickname));
+            } else {
+                profile.setNickname(nickname);
+            }
+        });
+    }
+
     /** An administrator account (no member profile) of the role, who signs in on the admin sign-in page. */
     public AdminUser admin(String username, String password, AdminRole role) {
         return admins.save(new AdminUser(users.save(new User(username, hash(password))), role));

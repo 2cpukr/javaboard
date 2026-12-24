@@ -30,8 +30,8 @@
                                 th:selected="${subject != null and subject.choice() == choice.value()}">그룹</option>
                     </optgroup>
                 </select>
-                <label for="acl-member" class="sr-only">회원 아이디</label>
-                <input id="acl-member" name="member" maxlength="50" autocomplete="off" placeholder="회원 아이디"
+                <label for="acl-member" class="sr-only">닉네임</label>
+                <input id="acl-member" name="member" maxlength="80" autocomplete="off" placeholder="닉네임"
                        th:value="${subject != null} ? ${subject.member()} : ''"
                        class="w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 <button type="submit"

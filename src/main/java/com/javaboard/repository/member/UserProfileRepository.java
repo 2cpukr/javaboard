@@ -31,6 +31,16 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
 
     Optional<UserProfile> findByNickname(String nickname);
 
+    @Query("select p.nickname from UserProfile p where p.user.username = :username")
+    Optional<String> findNicknameByUsername(String username);
+
+    @Query("select p.user.username from UserProfile p where p.nickname = :nickname")
+    Optional<String> findUsernameByNickname(String nickname);
+
+    /** The account's id for a typed nickname, without reading the row. */
+    @Query("select p.userId from UserProfile p where p.nickname = :nickname")
+    Optional<Long> findIdByNickname(String nickname);
+
     /** Whether a profile's nickname reads the same ({@code NicknameLook.key}). */
     boolean existsByNicknameKey(String nicknameKey);
 

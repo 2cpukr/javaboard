@@ -31,6 +31,16 @@ public interface MiniGameSettings extends SiteSettingDefinitions {
         return 0;
     }
 
+    /** How the admin screen shows the stored value (e.g. a member by nickname); as it is stored by default. */
+    default String shown(String key, String stored) {
+        return stored;
+    }
+
+    /** What is stored for the value typed on the admin screen, the other way round of {@link #shown}; may refuse it. */
+    default String stored(String key, String typed) {
+        return typed;
+    }
+
     @Override
     default String settingGroup() {
         return SettingGroups.FUN;

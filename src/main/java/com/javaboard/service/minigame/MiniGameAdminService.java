@@ -49,7 +49,7 @@ public class MiniGameAdminService {
     @Transactional(readOnly = true)
     public List<Game> games() {
         return games.stream().map(game -> new Game(game.gameKey(), game.gameLabel(), game.gameDescription(),
-                game.gamePage(), game.siteSettings().stream().map(this::field).toList())).toList();
+                game.gamePage(), game.siteSettings().stream().map(definition -> field(game, definition)).toList())).toList();
     }
 
     /** Saves the values of one game's settings that changed; a key of another game is refused. */
@@ -65,15 +65,17 @@ public class MiniGameAdminService {
         }
         for (var definition : definitions) {
             var value = values.get(definition.key());
-            if (value != null) {
-                changes.saveIfChanged(definition.key(), current(definition), value.strip());
+            var current = current(definition);
+            if (value != null && !value.strip().equals(game.shown(definition.key(), current))) {
+                changes.saveIfChanged(definition.key(), current, game.stored(definition.key(), value.strip()));
             }
         }
     }
 
-    private Field field(SiteSettingDefinition definition) {
+    private Field field(MiniGameSettings game, SiteSettingDefinition definition) {
         var type = definition.choices().isEmpty() ? definition.valueType() : "CHOICE";
-        return new Field(definition.key(), type, definition.description(), current(definition), definition.choices());
+        return new Field(definition.key(), type, definition.description(),
+                game.shown(definition.key(), current(definition)), definition.choices());
     }
 
     private String current(SiteSettingDefinition definition) {

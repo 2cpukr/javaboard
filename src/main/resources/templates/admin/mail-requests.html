@@ -33,7 +33,7 @@
                 <select name="field" id="mail-request-field"
                         class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                     <option value="ip" th:selected="${view.field() == 'ip'}">IP</option>
-                    <option value="username" th:selected="${view.field() == 'username'}">아이디</option>
+                    <option value="username" th:selected="${view.field() == 'username'}">닉네임·아이디</option>
                     <option value="email" th:selected="${view.field() == 'email'}">이메일</option>
                 </select>
             </label>
@@ -56,7 +56,7 @@
         <section th:if="${view.searching()}" id="mail-requests-summary" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <p class="text-sm text-slate-700">
                 <span class="font-semibold text-slate-900"
-                      th:text="${view.field() == 'ip' ? 'IP ' : (view.field() == 'username' ? '아이디 ' : '이메일 ')} + ${view.shown()}">IP</span>
+                      th:text="${view.field() == 'ip' ? 'IP ' : (view.field() == 'username' ? '회원 ' : '이메일 ')} + ${view.shown()}">IP</span>
                 <span th:text="|· ${view.from()} ~ ${view.to()}|">기간</span>
             </p>
             <p id="mail-requests-total" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900"

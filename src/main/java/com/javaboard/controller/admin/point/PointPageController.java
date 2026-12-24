@@ -30,7 +30,7 @@ public class PointPageController {
     }
 
     /**
-     * {@code member} (nickname or username, exact) or {@code memberId} (the member list's link, which so carries no username) and
+     * {@code member} (nickname, exact) or {@code memberId} (the member list's link, which so carries no username) and
      * {@code board} filter; {@code page} is 1-based.
      */
     @GetMapping(value = "/admin/points", produces = MediaType.TEXT_HTML_VALUE)
@@ -42,8 +42,8 @@ public class PointPageController {
         model.addAttribute("totals", points.totals(filter));
         model.addAttribute("boards", points.boards());
         var url = UriComponentsBuilder.fromPath("/admin/points");
-        if (!filter.name().isEmpty()) {
-            url.queryParam("member", filter.name());
+        if (!filter.nickname().isEmpty()) {
+            url.queryParam("member", filter.nickname());
         } else if (memberId != null) {
             url.queryParam("memberId", memberId);
         }

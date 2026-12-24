@@ -62,8 +62,11 @@ class AclOverviewTest extends BoardWebTest {
         adminUserRepository.save(new AdminUser(userRepository.save(new User("aov-no-menu", hash)), AdminRole.ADMIN));
 
         var vips = userGroupRepository.save(new UserGroup("AOV_VIP", "권한VIP", null));
-        membershipRepository.save(new UserGroupMember(userRepository.save(new User("aov-vip", hash)), vips));
+        var vipMember = userRepository.save(new User("aov-vip", hash));
+        membershipRepository.save(new UserGroupMember(vipMember, vips));
         var blocked = userRepository.save(new User("aov-blocked", hash));
+        members().nickname("aov-vip", "aov-vip-nick");
+        members().nickname("aov-blocked", "aov-blocked-nick");
 
         group = openGroup("aov_group", "권한 그룹");
         open = board(group, "aov_open", "그룹 따르는 게시판", true);
@@ -111,12 +114,13 @@ class AclOverviewTest extends BoardWebTest {
         assertThat(row(overview("?subject=GROUP:AOV_VIP"), "BOARD", open.getId())).as("the group's rules")
                 .satisfies(inOrder("acl-allow", "acl-allow", "acl-allow"));
 
-        var member = overview("?member=aov-vip");
-        assertThat(member).contains(">aov-vip<");
+        var member = overview("?member=aov-vip-nick");
+        assertThat(member).contains(">aov-vip-nick<");
         assertThat(row(member, "BOARD", vip.getId())).satisfies(inOrder("acl-allow", "acl-allow", "권한VIP"));
-        assertThat(row(overview("?member=aov-blocked"), "BOARD", vip.getId())).contains("acl-deny", "거부: aov-blocked");
+        assertThat(row(overview("?member=aov-blocked-nick"), "BOARD", vip.getId())).contains("acl-deny", "거부: aov-blocked");
 
         assertThat(overview("?member=" + URLEncoder.encode("없는회원", StandardCharsets.UTF_8))).contains("회원을 찾을 수 없습니다.");
+        assertThat(overview("?member=aov-vip")).as("no usernames").contains("회원을 찾을 수 없습니다.");
         assertThat(overview("?subject=LEVEL:999")).contains("없는 레벨입니다.");
     }
 

@@ -224,8 +224,8 @@
             <div th:replace="~{admin/dialogs :: errors('appoint-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label class="block">
-                    <span class="text-sm font-medium text-slate-700">회원 아이디<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="username" required autocomplete="off" maxlength="50"
+                    <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="nickname" required autocomplete="off" maxlength="80"
                            class="admin-input">
                 </label>
                 <div th:replace="~{::otpExemptBox}"></div>

@@ -15,7 +15,6 @@ import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.common.IdCounts;
 import com.javaboard.service.common.RecentCache;
-import com.javaboard.service.member.FormerMemberAlias;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.point.gift.GiftDescription;
@@ -80,26 +79,19 @@ public class PointQueryService {
     }
 
     /**
-     * The filter for a typed {@code name} (a nickname or username, exact) or, without one, the member {@code memberId} (404 for no such
+     * The filter for a typed {@code nickname} (exact) or, without one, the member {@code memberId} (404 for no such
      * member; both empty = everyone) and {@code boardId} (null = all boards).
      */
     @Transactional(readOnly = true)
-    public PointFilter filter(String typed, Long memberId, Long boardId) {
-        var name = typed == null ? "" : typed.strip();
+    public PointFilter filter(String nickname, Long memberId, Long boardId) {
+        var name = nickname == null ? "" : nickname.strip();
         if (name.isEmpty() && memberId != null) {
             var member = users.findById(memberId)
                     .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-            return new PointFilter(name, FormerMemberAlias.masked(member.getUsername()), memberId, member.getPoints(), boardId, null);
+            return new PointFilter(name, names.masked(member), memberId, member.getPoints(), boardId);
         }
-        if (name.isEmpty()) {
-            return new PointFilter(name, null, null, null, boardId, null);
-        }
-        var named = members.named(name);
-        if (named.size() != 1) {
-            return new PointFilter(name, null, null, null, boardId,
-                    named.isEmpty() ? "회원을 찾을 수 없습니다." : MemberLookup.SAME_NAME);
-        }
-        return new PointFilter(name, null, named.getFirst().getId(), named.getFirst().getPoints(), boardId, null);
+        var user = name.isEmpty() ? null : members.byNickname(name).orElse(null);
+        return new PointFilter(name, null, user == null ? null : user.getId(), user == null ? null : user.getPoints(), boardId);
     }
 
     /**

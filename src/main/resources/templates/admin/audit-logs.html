@@ -22,7 +22,7 @@
         <form id="log-filter" method="get" th:action="@{'/admin/' + ${screen.menu()}}"
               class="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <label class="block">
-                <span class="text-sm font-medium text-slate-700">아이디·IP·작업</span>
+                <span class="text-sm font-medium text-slate-700">닉네임·아이디·IP·작업</span>
                 <input name="q" type="search" th:value="${filter.query()}" maxlength="50"
                        th:placeholder="${memberName}"
                        class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
