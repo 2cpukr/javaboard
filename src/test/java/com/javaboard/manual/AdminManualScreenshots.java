@@ -248,7 +248,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         captureTheSiteCollections();
     }
 
-    /** Last: whom it makes an administrator and what it turns on is not in the other pictures. */
+    /** Last: what it turns on is not in the other pictures. */
     private void captureTheSiteCollections() throws Exception {
         jdbc.update("UPDATE boards SET use_collection = true WHERE code IN ('free', 'qna')");
         jdbc.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'site.collection_enabled'");
@@ -256,14 +256,21 @@ class AdminManualScreenshots extends BrowserTestSupport {
                 {"title":"회원들이 남긴 좋은 글","manager":"hong01"}"""));
         api("POST", "/api/admin/site-collections", """
                 {"title":"처음 시작하는 분께","manager":null}""");
-        go("/admin/my-collection/" + picked);
+        openPage(new Browser.NewContextOptions().setViewportSize(1440, 900));
+        go("/login");
+        page.locator("#username").fill("hong01");
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#password").press("Enter");
+        page.waitForURL(url -> !url.contains("/login"));
+        go("/my/site-collections/" + picked + "/find");
         for (var title : List.of("가입 인사드립니다", "주말 모임 장소 추천해 주세요")) {
             page.locator("button[aria-label='" + title + " 모음에 넣기']").click();
             page.waitForLoadState();
         }
         page.locator("#collection-open").click();
-        go("/admin/my-collection/" + picked);
-        shoot("my-collection");
+        go("/my/site-collections/" + picked);
+        shoot("my-site-collection");
+        signIn();
         go("/admin/site-collections");
         shoot("site-collections");
     }

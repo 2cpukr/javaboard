@@ -2,13 +2,15 @@ package com.javaboard.service.collection.site;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.collection.SiteCollection;
-import com.javaboard.domain.security.AdminRole;
 import com.javaboard.dto.collection.SiteCollectionDressForm;
 import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.security.CurrentAdmin;
+import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.collection.CollectionChanger;
 import com.javaboard.service.collection.CollectionEditor;
+import com.javaboard.service.member.MemberLookup;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,33 +18,39 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Who changes a site collection: its manager only their own, a super administrator every one; for anyone else it is not
- * there (404). Changes of one are made one at a time and audited in the same transaction
- * ({@link AuditAction#SITE_COLLECTION_UPDATE}).
+ * Who changes a site collection: its manager, a member signed in to the site, only their own (마이페이지 "사이트 모음"), and a super
+ * administrator every one, in the admin area; for anyone else it is not there (404). Changes of one are made one at a
+ * time and audited in the same transaction: a manager's in the member log ({@link AuditAction#SITE_COLLECTION_MANAGE}), a
+ * super administrator's in the admin log ({@link AuditAction#SITE_COLLECTION_UPDATE}).
  */
 @Service
 public class SiteCollectionDesk {
 
-    /** The admin menu of the managers ("내 모음"). */
-    public static final String MENU = "my-collection";
-
     private final SiteCollectionRepository collections;
     private final CurrentAdmin currentAdmin;
+    private final MemberLookup members;
     private final CollectionEditor editor;
     private final AuditRecorder audit;
 
-    public SiteCollectionDesk(SiteCollectionRepository collections, CurrentAdmin currentAdmin, CollectionEditor editor,
-                              AuditRecorder audit) {
+    public SiteCollectionDesk(SiteCollectionRepository collections, CurrentAdmin currentAdmin, MemberLookup members,
+                              CollectionEditor editor, AuditRecorder audit) {
         this.collections = collections;
         this.currentAdmin = currentAdmin;
+        this.members = members;
         this.editor = editor;
         this.audit = audit;
     }
 
-    /** The one the signed-in administrator manages. */
+    /** The one the signed-in member manages; none for an administrator signed in to the admin area. */
     @Transactional(readOnly = true)
     public Optional<SiteCollection> mine() {
-        return collections.findByManagerId(currentAdmin.require().getUser().getId());
+        return memberId().flatMap(collections::findByManagerId);
+    }
+
+    /** Whether the signed-in member manages one (templates: the tab "사이트 모음"). */
+    @Transactional(readOnly = true)
+    public boolean managing() {
+        return mine().isPresent();
     }
 
     @Transactional(readOnly = true)
@@ -51,16 +59,31 @@ public class SiteCollectionDesk {
     }
 
     private boolean allowed(SiteCollection site) {
-        var admin = currentAdmin.require();
-        return admin.getAdminRole() == AdminRole.SUPER_ADMIN || site.isManagedBy(admin.getUser().getId());
+        var member = memberId();
+        if (member.isPresent()) {
+            return site.isManagedBy(member.get());
+        }
+        currentAdmin.requireSuperAdmin();
+        return true;
+    }
+
+    private static Optional<Long> memberId() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal
+                && principal.getAdminUserId() == null ? Optional.of(principal.getUserId()) : Optional.empty();
     }
 
     /** Locks the collection and runs the change; {@code detail} says what for the audit log. */
     @Transactional
     public void change(Long id, String detail, Consumer<SiteCollection> change) {
         var site = collections.lock(id).filter(this::allowed).orElseThrow(SiteCollections::missing);
+        var member = memberId().map(members::requireActive);
         change.accept(site);
-        audit.recordAdminAction(AuditAction.SITE_COLLECTION_UPDATE, String.valueOf(id), detail);
+        if (member.isPresent()) {
+            audit.recordMemberAction(AuditAction.SITE_COLLECTION_MANAGE, member.get(), "collection=" + id + ", " + detail);
+        } else {
+            audit.recordAdminAction(AuditAction.SITE_COLLECTION_UPDATE, String.valueOf(id), detail);
+        }
     }
 
     /** Changes what a member's collection has too: its pictures and its footer. */

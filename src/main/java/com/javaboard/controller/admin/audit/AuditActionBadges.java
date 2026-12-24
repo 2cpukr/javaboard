@@ -87,6 +87,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.SITE_COLLECTION_ASSIGN, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.SITE_COLLECTION_DELETE, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.SITE_COLLECTION_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");
+        CLASSES.put(AuditAction.SITE_COLLECTION_MANAGE, "bg-blue-50 text-blue-700 ring-blue-200");
         CLASSES.put(AuditAction.SITE_COLLECTION_TAKEDOWN, "bg-blue-50 text-blue-700 ring-blue-200");
         CLASSES.put(AuditAction.MEMBER_COLLECTION_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");
         CLASSES.put(AuditAction.MEMBER_SIGN_OUT_OTHERS, "bg-stone-100 text-stone-700 ring-stone-300");

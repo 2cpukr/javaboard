@@ -31,7 +31,7 @@ import java.util.Objects;
 public class SiteCollectionTakedowns {
 
     static final String SECRET = "비밀글입니다.";
-    /** Where a manager's notification leads: on to their screen, so the admin area's address is not kept in notifications. */
+    /** Where a manager's notification leads: on to the requests of the collection they manage then. */
     public static final String REQUESTS = "/my/site-collections/requests";
     /** How many requests the manager's list shows, the newest. */
     static final int LISTED = 100;
@@ -97,11 +97,6 @@ public class SiteCollectionTakedowns {
     private void record(Long memberId, Long articleId, String what) {
         audit.recordMemberAction(AuditAction.SITE_COLLECTION_TAKEDOWN, members.requireActive(memberId),
                 "post=" + articleId + ", " + what);
-    }
-
-    @Transactional(readOnly = true)
-    public boolean isManager(Long memberId) {
-        return collections.findByManagerId(memberId).isPresent();
     }
 
     @Transactional(readOnly = true)
