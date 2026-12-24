@@ -25,10 +25,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * go on until the wait runs out.
  * <p>
  * So a thread takes a turn for its first connection: at most (pool size - spare) threads have one, and the next waits
- * for its turn, in the order they came and as long as it would wait for a connection
- * ({@code spring.datasource.hikari.connection-timeout}). A second connection needs no turn: with the spare ones there
- * is always a free one, or one that a working thread is about to give back. One connection in five is spare, at least
- * one (none in a pool of one).
+ * for its turn as long as it would wait for a connection ({@code spring.datasource.hikari.connection-timeout}). A
+ * second connection needs no turn: with the spare ones there is always a free one, or one that a working thread is
+ * about to give back. One connection in five is spare, at least one (none in a pool of one).
  * <p>
  * This counts on a thread holding two at most. Nothing in the application holds three; keep it so (no
  * {@code NewTransaction} inside another).
@@ -50,7 +49,7 @@ public class SpareConnections implements BeanPostProcessor {
         return size > 1 ? Math.max(1, size / ONE_IN) : 0;
     }
 
-    /** The pool, whose connections go to threads that have none in turn; everything else is the pool's own. */
+    /** The pool, whose connections threads that have none take turns for; everything else is the pool's own. */
     public static final class InTurn extends DelegatingDataSource {
 
         private final HikariDataSource pool;
@@ -64,7 +63,9 @@ public class SpareConnections implements BeanPostProcessor {
             int size = pool.getMaximumPoolSize() > 0 ? pool.getMaximumPoolSize() : HIKARI_SIZE;
             this.pool = pool;
             this.spare = spareOf(size);
-            this.turns = new Semaphore(size - spare, true);
+            // Not a fair one: a turn kept for the thread that waits longest goes unused until that thread runs, which
+            // cost a busy server a quarter of its pages (measured with 40 members opening pages without a pause).
+            this.turns = new Semaphore(size - spare);
         }
 
         /** How many of the pool's connections only a thread that has one already gets. */
