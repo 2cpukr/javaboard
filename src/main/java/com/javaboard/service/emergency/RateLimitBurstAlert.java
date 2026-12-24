@@ -119,7 +119,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
             var bucket = rule.window().compareTo(gap) > 0 ? rule.window() : gap;
             alerts.send(ID, "rate:" + rule.text() + ":" + now.getEpochSecond() / bucket.getSeconds(),
                     "스로틀링 급증 (" + rule.text().replace(" ", " 안에 ") + "회 이상)",
-                    "최근 " + rule.text().split(" ")[0] + " 동안 스로틀링 조건 초과가 " + count + "번 있었습니다. 관리자 화면 '스로틀링 기록'에서 IP를 확인하세요.");
+                    "최근 " + rule.text().split(" ")[0] + " 동안 스로틀링 조건 초과가 " + count + "번 있었습니다. 관리자 화면 '스로틀링'에서 IP를 확인하세요.");
         }
     }
 }
