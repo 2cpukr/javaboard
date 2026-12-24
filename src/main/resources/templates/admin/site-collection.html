@@ -60,13 +60,8 @@
                 <div class="px-5 py-4">
                     <h2 id="find-title" class="font-semibold text-slate-900">글 찾기</h2>
                     <p class="mt-0.5 text-sm text-slate-500">모음을 허용한 게시판의 글만 나옵니다. 비밀글은 나오지 않습니다.</p>
-                    <form id="find-form" th:action="@{${base}}" method="get" class="mt-3 space-y-2">
-                        <div class="flex gap-2">
-                            <input type="search" name="q" maxlength="300" aria-label="제목, 닉네임 또는 글 주소" placeholder="제목, 닉네임 또는 글 주소" th:value="${search.q()}"
-                                   class="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                            <button type="submit" th:class="${main}">찾기</button>
-                        </div>
-                        <div class="flex flex-wrap gap-2" th:with="pick='rounded-md border border-slate-300 bg-white py-1.5 pl-2.5 pr-8 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500'">
+                    <form id="find-form" th:action="@{${base}}" method="get" class="mt-3 space-y-3">
+                        <div class="admin-filter" th:with="pick='rounded-md border border-slate-300 bg-white py-1.5 pl-2.5 pr-8 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500'">
                             <select name="board" aria-label="게시판" th:class="${pick}">
                                 <option value="">모든 게시판</option>
                                 <option th:each="board : ${boards}" th:value="${board.code()}" th:text="${board.name()}" th:selected="${board.code() == search.board()}">자유게시판</option>
@@ -77,6 +72,11 @@
                             <select name="period" aria-label="기간" th:class="${pick}">
                                 <option th:each="period : ${periods}" th:value="${period.name()}" th:text="${period.label()}" th:selected="${period == search.period()}">최근 3개월</option>
                             </select>
+                        </div>
+                        <div class="admin-filter">
+                            <input type="search" name="q" maxlength="300" aria-label="제목, 닉네임 또는 글 주소" placeholder="제목, 닉네임 또는 글 주소" th:value="${search.q()}"
+                                   class="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <button type="submit" th:class="${main}">찾기</button>
                         </div>
                     </form>
                 </div>

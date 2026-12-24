@@ -13,12 +13,12 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <h1 class="admin-title">회원 레벨</h1>
-            <form id="highest-form" novalidate class="flex items-center gap-2">
-                <label for="highest-level" class="text-sm font-medium text-slate-700">최고 레벨</label>
+            <form id="highest-form" novalidate class="admin-filter">
+                <label for="highest-level" class="admin-filter-text text-sm font-medium text-slate-700">최고 레벨</label>
                 <input id="highest-level" name="highest" type="number" min="2" max="100" th:value="${levels.size()}"
-                       class="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                       class="w-20 rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 <button type="submit" id="highest-submit"
-                        class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
+                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
             </form>
         </header>
         <div th:replace="~{admin/dialogs :: errors('highest-errors')}"></div>

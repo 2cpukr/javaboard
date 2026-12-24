@@ -3,12 +3,16 @@ package com.javaboard.controller.admin.slowquery;
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.slowquery.SlowQueryFilter;
 import com.javaboard.service.slowquery.SlowQueryLog;
 import com.javaboard.service.slowquery.SlowQueryQueryService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.LocalDate;
 
 /**
  * The slow query records screen: the statements the database cancelled (time limit, lock wait limit) and the ones
@@ -25,17 +29,23 @@ public class SlowQueryPageAdminController {
         this.slowQueries = slowQueries;
     }
 
-    /** {@code view} is {@code cancelled} or {@code slow}; anything else shows all. */
+    /**
+     * {@code view} is {@code cancelled} or {@code slow}; anything else shows all. Narrowed to the days from
+     * {@code from} to {@code to} and to where they ran as {@link SlowQueryFilter} says.
+     */
     @GetMapping(value = "/admin/slow-queries", produces = MediaType.TEXT_HTML_VALUE)
-    public String slowQueriesPage(@RequestParam(required = false) String view, @RequestParam(defaultValue = "1") int page,
-                                  Model model) {
-        var shown = SlowQueryQueryService.View.of(view);
+    public String slowQueriesPage(@RequestParam(required = false) String view,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                  @RequestParam(required = false) String origin,
+                                  @RequestParam(defaultValue = "1") int page, Model model) {
+        var filter = new SlowQueryFilter(SlowQueryQueryService.View.of(view), from, to, origin);
         slowQueries.writePending();
-        model.addAttribute("view", shown.param());
-        model.addAttribute("counts", slowQueries.counts());
+        model.addAttribute("filter", filter);
+        model.addAttribute("views", SlowQueryQueryService.View.values());
+        model.addAttribute("counts", slowQueries.counts(filter));
         model.addAttribute("thresholdKey", SlowQueryLog.SLOW_KEY);
-        AdminListPage.show(model, "queries", page, number -> slowQueries.page(shown, number));
-        model.addAttribute("listUrl", "/admin/slow-queries" + (shown == SlowQueryQueryService.View.ALL ? "" : "?view=" + shown.param()));
+        AdminListPage.show(model, "queries", page, number -> slowQueries.page(filter, number));
         return "admin/slow-queries";
     }
 }

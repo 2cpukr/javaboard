@@ -20,19 +20,13 @@
         </header>
 
         <form id="log-filter" method="get" th:action="@{'/admin/' + ${screen.menu()}}"
-              class="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">닉네임·아이디·IP·작업</span>
-                <input name="q" type="search" th:value="${filter.query()}" maxlength="50"
-                       th:placeholder="${memberName}"
-                       class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            </label>
+              class="mb-4 admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <input th:if="${filter.member() != null}" type="hidden" name="member" th:value="${filter.member()}">
             <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">작업 구분</span>
                 <select name="action" id="log-action"
-                        class="mt-1 block max-w-xs rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        class="mt-1 block max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                     <option value="">전체</option>
                     <option th:each="name : ${@auditActions.names(screen.kind())}" th:value="${name}" th:text="${name}"
                             th:selected="${filter.action() == name}">LOGIN_FAILURE</option>
@@ -41,7 +35,7 @@
             <label th:if="${screen.outcomes()}" class="block">
                 <span class="text-sm font-medium text-slate-700">결과</span>
                 <select name="outcome"
-                        class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                     <option value="">전체</option>
                     <option value="success" th:selected="${filter.outcome() == 'success'}">성공만</option>
                     <option value="failure" th:selected="${filter.outcome() == 'failure'}">실패만</option>
@@ -49,13 +43,19 @@
             </label>
             <th:block th:if="${filter.hours() != null}">
                 <input type="hidden" name="hours" th:value="${filter.hours()}">
-                <span id="log-hours" class="pb-2 text-sm font-medium text-indigo-700"
+                <span id="log-hours" class="admin-filter-text text-sm font-medium text-indigo-700"
                       th:text="|최근 ${filter.hours()}시간|">최근 24시간</span>
             </th:block>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">닉네임·아이디·IP·작업</span>
+                <input name="q" type="search" th:value="${filter.query()}" maxlength="50"
+                       th:placeholder="${memberName}"
+                       class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
             <button type="submit"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
             <a th:unless="${filter.isEmpty()}" th:href="@{'/admin/' + ${screen.menu()}}" id="log-filter-clear"
-               class="pb-2 text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+               class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
         </form>
 
         <section class="min-w-0 admin-card" aria-labelledby="log-title">

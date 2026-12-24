@@ -132,7 +132,7 @@
         </section>
 
         <form method="get" th:action="@{/admin/mcp}"
-              class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">호출 통계 월</span>
                 <select id="mcp-month" name="month"
@@ -142,7 +142,7 @@
             </label>
             <button type="submit"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-            <p class="text-sm text-slate-500">
+            <p class="pb-2.5 text-sm text-slate-500">
                 <span th:text="${calls.month()}">2026-12</span> 호출: 회원
                 <span id="mcp-member-calls" class="font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(calls.memberCalls(), 1, 'COMMA')}">0</span>번, 비회원
                 <span id="mcp-guest-calls" class="font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(calls.guestCalls(), 1, 'COMMA')}">0</span>번

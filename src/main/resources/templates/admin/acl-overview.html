@@ -16,7 +16,7 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <h1 class="admin-title">권한 관리</h1>
-            <form id="acl-subject-form" method="get" th:action="@{/admin/acl}" role="search" class="flex flex-wrap items-center gap-2">
+            <form id="acl-subject-form" method="get" th:action="@{/admin/acl}" role="search" class="admin-filter">
                 <label for="acl-subject" class="sr-only">레벨·회원그룹</label>
                 <select id="acl-subject" name="subject"
                         class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
@@ -36,7 +36,7 @@
                        class="w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 <button type="submit"
                         class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">보기</button>
-                <a th:if="${subject != null}" th:href="@{/admin/acl}" class="acl-clear text-sm text-slate-500 hover:text-indigo-700">전체</a>
+                <a th:if="${subject != null}" th:href="@{/admin/acl}" class="acl-clear admin-filter-text text-sm text-slate-500 hover:text-indigo-700">전체</a>
             </form>
         </header>
         <p th:if="${subject != null and !subject.found()}" class="acl-subject-error mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"

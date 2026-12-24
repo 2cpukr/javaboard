@@ -8,6 +8,7 @@ import com.javaboard.dto.banner.BannerStatsView;
 import com.javaboard.repository.banner.BannerDailyStatRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.repository.banner.DeletedBannerRepository;
+import com.javaboard.service.common.NameSearch;
 import com.javaboard.service.common.Rates;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Service;
@@ -51,9 +52,12 @@ public class BannerStatsQueryService {
         this.displayTime = displayTime;
     }
 
-    /** {@code from}/{@code to} may be missing (last 30 days) or swapped; a longer period is cut to its last 366 days. */
+    /**
+     * {@code from}/{@code to} may be missing (last 30 days) or swapped; a longer period is cut to its last 366 days.
+     * {@code group} (a group's name) and {@code query} (part of a banner's name) narrow the banners and the total.
+     */
     @Transactional(readOnly = true)
-    public BannerStatsView stats(LocalDate from, LocalDate to, Long bannerId) {
+    public BannerStatsView stats(LocalDate from, LocalDate to, Long bannerId, String group, String query) {
         var range = DateRange.of(from, to, LocalDate.now(storageTimeZone.zone()), DEFAULT_DAYS, MAX_DAYS);
         var start = range.from();
         var end = range.to();
@@ -61,29 +65,34 @@ public class BannerStatsQueryService {
         for (var row : stats.totals(start, end)) {
             totals.put((Long) row[0], new long[]{((Number) row[1]).longValue(), ((Number) row[2]).longValue()});
         }
-        var rows = new ArrayList<BannerStatsRow>();
+        var all = new ArrayList<BannerStatsRow>();
         var others = new HashSet<>(totals.keySet());
         if (bannerId != null) {
             others.add(bannerId);
         }
         for (var banner : banners.findAllInOrder()) {
             others.remove(banner.getId());
-            rows.add(row(banner.getId(), banner.getName(), banner.getGroup().getName(), banner.getType().label(), null,
+            all.add(row(banner.getId(), banner.getName(), banner.getGroup().getName(), banner.getType().label(), null,
                     totals.getOrDefault(banner.getId(), new long[2])));
         }
         if (!others.isEmpty()) {
             for (var banner : deletedBanners.findByIdInOrderByDeletedAtDescIdDesc(others)) {
-                rows.add(row(banner.getId(), banner.getName(), banner.getGroupName(), banner.getType().label(),
+                all.add(row(banner.getId(), banner.getName(), banner.getGroupName(), banner.getType().label(),
                         displayTime.formatDate(banner.getDeletedAt()), totals.getOrDefault(banner.getId(), new long[2])));
             }
         }
+        var groups = all.stream().map(BannerStatsRow::groupName).distinct().toList();
+        var chosenGroup = NameSearch.text(group);
+        var text = NameSearch.text(query);
+        var rows = all.stream().filter(row -> chosenGroup == null || chosenGroup.equals(row.groupName()))
+                .filter(row -> NameSearch.matches(row.label(), text)).toList();
         var total = row(null, "합계", null, null, null, rows.stream().mapToLong(BannerStatsRow::impressions).sum(),
                 rows.stream().mapToLong(BannerStatsRow::clicks).sum());
         var selected = bannerId == null ? null
                 : rows.stream().filter(row -> row.bannerId().equals(bannerId)).findFirst().orElse(null);
         var daily = selected == null ? List.<BannerStatsRow>of() : daily(bannerId, start, end);
         long max = daily.stream().mapToLong(BannerStatsRow::impressions).max().orElse(0);
-        return new BannerStatsView(start, end, rows, total, selected == null ? null : selected.bannerId(),
+        return new BannerStatsView(groups, chosenGroup, text, start, end, rows, total, selected == null ? null : selected.bannerId(),
                 selected == null ? null : selected.label(), daily, max);
     }
 

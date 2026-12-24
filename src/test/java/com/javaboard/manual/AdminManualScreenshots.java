@@ -87,6 +87,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"security-logs", "/admin/security-logs"},
             new String[]{"error-logs", "/admin/error-logs"},
             new String[]{"error-logs-not-found", "/admin/error-logs?view=not-found"},
+            new String[]{"slow-queries", "/admin/slow-queries"},
             new String[]{"users", "/admin/users"},
             new String[]{"menus", "/admin/menus"},
             new String[]{"partitions", "/admin/partitions"},
@@ -188,6 +189,19 @@ class AdminManualScreenshots extends BrowserTestSupport {
             jdbc.update("INSERT INTO not_found_logs (ip_address, month_start, hit_count, last_path, user_agent, "
                     + "first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)", probe[0], now.toLocalDate().withDayOfMonth(1),
                     probe[1], probe[2], probe[3], now.minusDays(2), now.minusMinutes(5));
+        }
+
+        // Slow query records: cancelled ones and slow ones, of screens and of a scheduled job.
+        long tester = userRepository.findByUsername("hong01").orElseThrow().getId();
+        Object[][] slowQueries = {
+                {"STATEMENT_TIMEOUT", 30000, "GET /search", tester, "select a.id, a.title from articles a where a.title like ? order by a.id desc", 11},
+                {"LOCK_TIMEOUT", 10000, "POST /boards/free/8812/comments", tester, "update articles set comment_count = comment_count + 1 where id = ?", 60},
+                {"SLOW", 7400, "GET /boards/free", null, "select a.id, a.title, a.created_at from articles a where a.board_id = ? order by a.id desc", 200},
+                {"STATEMENT_TIMEOUT", 30000, "정기 작업: 게시판 글 수 다시 세기", null, "select a.board_id, count(*) from articles a group by a.board_id", 900},
+                {"SLOW", 5300, "GET /my/activity", tester, "select c.id, c.article_id from article_comments c where c.user_id = ? order by c.id desc", 1300}};
+        for (var query : slowQueries) {
+            jdbc.update("INSERT INTO slow_query_logs (kind, duration_ms, origin, user_id, statement, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    query[0], query[1], query[2], query[3], query[4], now.minusMinutes((Integer) query[5]));
         }
 
         // AI connector (MCP): both addresses open and a month of calls by members, an address and boards.

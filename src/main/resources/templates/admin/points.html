@@ -28,7 +28,7 @@
                         · <span th:text="${rows.totalElements}">0</span>건
                     </p>
                 </div>
-                <form method="get" th:action="@{/admin/points}" class="flex flex-wrap items-end gap-2">
+                <form method="get" th:action="@{/admin/points}" class="admin-filter">
                     <input th:if="${filter.linked() != null}" type="hidden" name="memberId" th:value="${filter.userId()}">
                     <select th:replace="~{admin/stats :: boardSelect('point-board', ${boards}, ${filter.boardId()})}"></select>
                     <label class="text-sm"><span class="block text-xs font-medium text-slate-600">닉네임</span>
