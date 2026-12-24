@@ -18,7 +18,7 @@
   - 부하를 줄이려고 id 역순 500개씩 읽고(`WordScanPages`, OFFSET 없음, 필요한 칸만) 쪽 사이에 20ms 쉽니다.
   - 찾기만 하고 고치지 않으며, 결과는 다음 찾기나 재시작까지 메모리에만(DB·감사 로그에 남기지 않음).
   - 결과는 200건까지(`MAX_HITS`, 넘으면 `full`로 멈춤).
-  - 찾은 곳 앞뒤 30자(`WordExcerpt`), 글·글 추가 칸·첨부·투표는 `/boards/<code>/<id>`, 댓글은 `#comment-<id>`, 닉네임·자기소개는 관리자 회원 목록 검색, 덕담은 그날 `/attendance?date=`로 연결.
+  - 찾은 곳 앞뒤 30자(`WordExcerpt`), 글·글 추가 칸·첨부·투표는 `/boards/<code>/<id>`, 댓글은 `?c=<id>`, 닉네임·자기소개는 관리자 회원 목록 검색, 덕담은 그날 `/attendance?date=`로 연결.
   - 화면은 값을 모두 글자(textContent)로 넣습니다.
   - 읽을 거리는 모듈마다 `WordScanSource` 빈(게시판 `PostWordScans`(다른 모듈도 `PostWordScans.source`로 글에 딸린 글자를 더함), 첨부 `AttachmentWordScan`, 투표 `PollWordScan`, 회원 `NicknameWordScan`·`BioWordScan`, 출석 `AttendanceWordScan`).
   - 변형(“병1신”) 잡는 규칙은 만들지 않음(사용자 결정: 변형은 그때그때 목록에 넣음).

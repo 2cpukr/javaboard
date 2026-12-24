@@ -87,7 +87,7 @@ class MarketBoardTest extends BoardWebTest {
 
     private void comment(HttpClient client, long id) throws Exception {
         assertThat(location(submitForm(client, post(id), post(id) + "/comments", Map.of("content", "구매 원해요"))))
-                .startsWith(post(id) + "?comment=");
+                .startsWith(post(id) + "?c=");
     }
 
     @Test

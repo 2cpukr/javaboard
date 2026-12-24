@@ -84,8 +84,7 @@ class MyBoardActivityTest extends BoardWebTest {
     @Test
     void theMemberSeesTheirOwnCommentsLinkedOnTheirPosts() throws Exception {
         var mine = page(member("myact-writer"), "/my/comments");
-        assertThat(mine).contains(">1건<", "/boards/myact_first/" + othersPost + "?comment=" + commentId("남의 글에 단 댓글") + "#comment-"
-                                + commentId("남의 글에 단 댓글"),
+        assertThat(mine).contains(">1건<", "/boards/myact_first/" + othersPost + "?c=" + commentId("남의 글에 단 댓글") + "\"",
                         "남이 쓴 글")
                 .doesNotContain("지울 댓글", "남이 단 댓글", "닫힐 게시판 댓글");
         assertThat(page(member("myact-other"), "/my/comments")).contains(">1건<", "남이 단 댓글");

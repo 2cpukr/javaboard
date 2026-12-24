@@ -14,13 +14,13 @@ import java.util.regex.Pattern;
 @Schema(description = "알림이 가리키는 곳: 앱 화면으로 열 수 있게 나눈 값")
 public record AppDestination(
         @Schema(example = "ARTICLE") String kind,
-        @Schema(example = "/boards/free/12#comment-34") String link,
+        @Schema(example = "/boards/free/12?c=34") String link,
         @Schema(description = "게시판 코드(ARTICLE)") String boardCode,
         @Schema(description = "글 번호(ARTICLE)") Long articleId,
         @Schema(description = "댓글 번호(댓글 알림)") Long commentId,
         @Schema(description = "쪽지 번호(MESSAGE)") Long messageId) {
 
-    private static final Pattern ARTICLE = Pattern.compile("/boards/([^/#?]+)/(\\d+)(?:\\?comment=\\d+)?(?:#comment-(\\d+))?");
+    private static final Pattern ARTICLE = Pattern.compile("/boards/([^/#?]+)/(\\d+)(?:\\?c=(\\d+))?");
     private static final Pattern MESSAGE = Pattern.compile("/messages/(\\d+)");
 
     /** Reads a notification's link (as the notification module writes them). */

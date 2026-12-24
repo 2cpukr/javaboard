@@ -4,6 +4,7 @@ import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.report.ReportForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -79,7 +80,7 @@ public class ReportController {
                 reports.report(board, id, commentId, principal.getUserId(), form, access.permissions(authentication, board));
                 flash.addFlashAttribute("reportMessage", DONE);
                 flash.addFlashAttribute("reportedComment", commentId);
-                return "redirect:" + BoardPages.postPath(board.getCode(), id) + (commentId == null ? "" : "#comment-" + commentId);
+                return "redirect:" + reported(board.getCode(), id, commentId);
             } catch (BusinessException e) {
                 boolean onForm = ReportForms.onForm(e);
                 if (!onForm) {
@@ -95,6 +96,10 @@ public class ReportController {
         return form(code, id, commentId, principal, authentication, model, form);
     }
 
+    private static String reported(String code, Long id, Long commentId) {
+        return commentId == null ? PostLinks.post(code, id) : PostLinks.comment(code, id, commentId);
+    }
+
     private String form(String code, Long id, Long commentId, DatabaseUserPrincipal principal, Authentication authentication,
                         Model model, ReportForm form) {
         var board = access.open(code);
@@ -103,7 +108,7 @@ public class ReportController {
         model.addAttribute("placeName", board.getName());
         model.addAttribute("placeUrl", "/boards/" + board.getCode());
         model.addAttribute("action", commentId == null ? post + "/report" : post + "/comments/" + commentId + "/report");
-        model.addAttribute("back", commentId == null ? post : post + "#comment-" + commentId);
+        model.addAttribute("back", reported(board.getCode(), id, commentId));
         model.addAttribute("target", reports.target(board, id, commentId, principal.getUserId(),
                 access.permissions(authentication, board)));
         model.addAttribute("other", ReportReasons.OTHER);

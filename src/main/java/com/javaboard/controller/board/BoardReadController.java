@@ -95,7 +95,7 @@ public class BoardReadController {
     public String view(@PathVariable String code, @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
                        @RequestParam(required = false) Long category, @RequestParam(defaultValue = "false") boolean photos,
-                       @RequestParam(defaultValue = "1") int cpage, @RequestParam(required = false) Long comment,
+                       @RequestParam(defaultValue = "1") int cpage, @RequestParam(name = "c", required = false) Long comment,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
         var board = access.open(code);
@@ -143,7 +143,7 @@ public class BoardReadController {
         if (skin.hasPostExtras()) {
             model.addAllAttributes(skin.postExtras(board, opened.post().post().get(), viewerId));
         }
-        // A link to a comment (?comment=) opens the comment page that holds it.
+        // A link to a comment (?c=) opens the comment page that holds it.
         var shown = panels.of(board, opened.post().head(), article.mine(), viewerId, administrator, permissions,
                 BoardPages.postPath(board.getCode(), id), comment, cpage);
         model.addAttribute("poll", shown.poll());

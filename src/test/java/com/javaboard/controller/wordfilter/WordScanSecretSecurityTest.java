@@ -73,7 +73,7 @@ class WordScanSecretSecurityTest extends BoardWebTest {
     @Test
     void closedPostsAreFoundOnlyForThoseWhoMayReadThem() throws Exception {
         assertThat(scan(SUPER_ADMIN)).anyMatch(link -> link.equals(openPost)).anyMatch(link -> link.equals(secretPost))
-                .anyMatch(link -> link.equals(question)).anyMatch(link -> link.startsWith(openPost + "#comment-"));
+                .anyMatch(link -> link.equals(question)).anyMatch(link -> link.startsWith(openPost + "?c="));
         // The search is kept for everyone with the menu: what is shown of it depends on who looks.
         assertThat(links(WORDS_ADMIN)).containsExactly(openPost);
 

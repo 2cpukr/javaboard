@@ -69,7 +69,7 @@ class TextLengthLimitTest extends BoardWebTest {
         assertThat(page(writer, location(tooLong))).contains("댓글은 100자 이하로 입력하세요. 지금 101자입니다.");
         // 50 lines of one character: 99 characters as the page counts them, 148 with the browser's \r\n.
         var lines = String.join("\r\n", java.util.Collections.nCopies(50, "가"));
-        assertThat(location(submitForm(writer, post, post + "/comments", Map.of("content", lines)))).contains("#comment-");
+        assertThat(location(submitForm(writer, post, post + "/comments", Map.of("content", lines)))).contains("?c=");
 
         var token = appToken("tl-writer", PASSWORD);
         var app = appCall("POST", "/api/v1/boards/" + board.getCode() + "/articles/" + article + "/comments", token,

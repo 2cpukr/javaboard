@@ -86,7 +86,7 @@ class MemberBlockTest extends BoardWebTest {
         long id = write(blocked, board, "막힌이의 제목", "막힌이의 본문");
         var path = "/boards/blk_free/" + id;
         assertThat(location(submitForm(blocked, path, path + "/comments", Map.of("content", "막힌이의 댓글"))))
-                .startsWith(path + "?comment=");
+                .startsWith(path + "?c=");
         var key = jdbcTemplate.queryForObject("SELECT public_id FROM users WHERE username = ?", String.class, "blk-blocked");
 
         var blocker = member("blk-blocker");

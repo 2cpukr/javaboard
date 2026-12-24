@@ -57,19 +57,30 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     });
 }
 
-// A link to a comment written before comments came in pages (#comment-12 only): when it is not on this page, open
-// the page that holds it (?comment=12).
+// A link to a comment (?c=12): the server opened the page that holds it, and the screen goes to it here, like the
+// browser does for a #… address (the keyboard goes on from it too). The address keeps the one number. Going back or
+// loading again stays where the reader was, and a refused comment form is gone to instead (site-ui/form-errors.js).
 (() => {
-    const match = /^#comment-(\d+)$/.exec(location.hash);
-    const comments = document.querySelector("[data-comment-pages]");
-    if (!match || !comments || Number(comments.dataset.commentPages) < 2 || document.getElementById(match[0].slice(1))) {
+    const id = new URLSearchParams(location.search).get("c");
+    const comment = /^\d+$/.test(id ?? "") ? document.getElementById(`comment-${id}`) : null;
+    const arrival = performance.getEntriesByType("navigation")[0]?.type;
+    if (!comment || location.hash || arrival === "reload" || arrival === "back_forward"
+        || document.querySelector(".comment-form textarea[aria-invalid=true]")) {
         return;
     }
-    const url = new URL(location.href);
-    if (!url.searchParams.has("comment")) {
-        url.searchParams.set("comment", match[1]);
-        url.searchParams.delete("cpage");
-        location.replace(url.toString());
+    const address = location.href;
+    location.replace(`#${comment.id}`);
+    history.replaceState(history.state, "", address);
+    // Pictures loaded above it push it down: once more when all is there, unless the reader has moved already.
+    if (document.readyState !== "complete") {
+        const moved = new AbortController();
+        for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+            window.addEventListener(type, () => moved.abort(), {once: true, passive: true, signal: moved.signal});
+        }
+        window.addEventListener("load", () => {
+            comment.scrollIntoView();
+            moved.abort();
+        }, {once: true, signal: moved.signal});
     }
 })();
 

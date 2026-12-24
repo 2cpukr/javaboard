@@ -130,7 +130,7 @@ class PointTest extends BoardWebTest {
 
     private long comment(HttpClient client, long article, String content) throws Exception {
         var location = location(submitForm(client, post(article), post(article) + "/comments", Map.of("content", content)));
-        return Long.parseLong(location.substring(location.lastIndexOf('-') + 1));
+        return Long.parseLong(location.substring(location.lastIndexOf('=') + 1));
     }
 
     /** Grants by the member's nickname; one that has none is asked for by the text given. */

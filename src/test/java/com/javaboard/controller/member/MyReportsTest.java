@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MyReportsTest extends BoardWebTest {
 
-    private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
+    private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
 
     private Board board;
 
@@ -50,7 +50,7 @@ class MyReportsTest extends BoardWebTest {
         var mine = page(reporter, "/my/reports");
         assertThat(mine).contains("id=\"my-reports-link\"", "[게시글]", "신고될 글 제목", "[댓글]", "신고될 댓글 내용",
                 "스팸·광고", "욕설·비방", "미처리", "href=\"" + path + "\"",
-                "href=\"" + path + "?comment=" + comment + "#comment-" + comment + "\"");
+                "href=\"" + path + "?c=" + comment + "\"");
         assertThat(mine.indexOf("[댓글]")).as("newest first").isLessThan(mine.indexOf("[게시글]"));
 
         jdbcTemplate.update("UPDATE board_reports SET status = 'DONE' WHERE target_type = 'ARTICLE' AND target_id = ?", article);

@@ -175,7 +175,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(count).hasText("7 / 2,000자");
         assertThat(count).hasClass(java.util.regex.Pattern.compile("text-slate-500"));
         page.locator("#comment-form button[type=submit]").click();
-        page.waitForURL(url -> url.contains("#comment-"));
+        page.waitForURL(url -> url.contains("?c="));
         var comment = page.locator(".comment").first();
         assertThat(comment.locator(".comment-content")).hasText("브라우저 댓글");
         var replyButton = comment.locator(".comment-reply-button");
@@ -278,7 +278,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator(".article-row a").click();
         page.locator("#comment-form-content").fill("알림 가는 댓글");
         page.locator("#comment-form button[type=submit]").click();
-        page.waitForURL(url -> url.contains("#comment-"));
+        page.waitForURL(url -> url.contains("?c="));
         signIn(screen, "browser-board-" + screen);
         var alert = page.locator("#login-alert");
         assertThat(alert).isVisible();
@@ -293,7 +293,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         screenshot(screen + "-notifications");
         expectNoSidewaysScroll(screen + "-notifications");
         item.locator(".notification-open").click();
-        page.waitForURL(url -> url.contains("#comment-"));
+        page.waitForURL(url -> url.contains("?c="));
         assertThat(page.locator(".notification-badge").first()).isHidden();
         page.navigate("/notifications");
         page.locator(".delete-all-button").click();
@@ -623,6 +623,41 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".line-row.notice-row")).hasCount(0);
     }
 
+    /** A comment's address has its number once (?c=12): the page opens at the comment, and stays put when loaded again. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aCommentsAddressOpensThePageAtTheComment(String screen) {
+        signIn(screen, "browser-board-" + screen);
+        page.navigate("/boards/brw_keep/write");
+        page.locator("#title").fill("댓글 주소 " + screen);
+        page.locator("#article-body").fill("긴 글\n".repeat(60));
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(url -> url.matches(".*/boards/brw_keep/\\d+"));
+        var post = page.url();
+        var addresses = new java.util.ArrayList<String>();
+        for (int i = 1; i <= 3; i++) {
+            page.navigate(post);
+            page.locator("#comment-form-content").fill(i + "번 댓글\n" + "줄\n".repeat(40) + "끝");
+            page.locator("#comment-form button[type=submit]").click();
+            page.waitForURL(url -> url.matches(java.util.regex.Pattern.quote(post) + "\\?c=\\d+"));
+            addresses.add(page.url());
+        }
+        var second = addresses.get(1);
+        var comment = "document.getElementById('comment-" + second.substring(second.indexOf('=') + 1) + "')";
+        page.navigate("/");
+        page.navigate(second);
+        page.waitForFunction("() => Math.abs(" + comment + ".getBoundingClientRect().top) < 120");
+        assertThat(page).hasURL(second);
+
+        page.evaluate("() => window.scrollTo(0, 0)");
+        page.waitForFunction("() => window.scrollY === 0");
+        page.reload();
+        page.waitForTimeout(300);
+        org.assertj.core.api.Assertions.assertThat((Boolean) page.evaluate("() => window.scrollY < 50"))
+                .as("loaded again: where the reader was").isTrue();
+        assertThat(page).hasURL(second);
+    }
+
     /**
      * Q&A (points off here): another member answers, the asker chooses the answer after the confirm prompt, it is
      * marked as chosen and the list says the question is done.
@@ -642,13 +677,13 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.navigate(question);
         page.locator("#comment-form-content").fill("브라우저 답변");
         page.locator("#comment-form button[type=submit]").click();
-        page.waitForURL(url -> url.contains("#comment-"));
+        page.waitForURL(url -> url.contains("?c="));
         assertThat(page.locator(".qna-choose-button")).hasCount(0);
 
         signIn("desktop", "browser-board-desktop");
         page.navigate(question);
         page.locator(".comment .qna-choose-button").click();
-        page.waitForURL(url -> url.contains("#comment-"));
+        page.waitForURL(url -> url.contains("?c="));
         assertThat(page.locator(".comment .qna-chosen")).containsText("채택된 답변");
         assertThat(page.locator(".qna-choose-button")).hasCount(0);
         screenshot("desktop-qna-chosen");

@@ -40,7 +40,7 @@ class BoardCommentTest extends BoardWebTest {
     @Autowired
     private com.javaboard.service.board.comment.CommentReplyLimit replyLimit;
 
-    private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
+    private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -256,20 +256,20 @@ class BoardCommentTest extends BoardWebTest {
         long reply = replyTo(writer, shown, article, ids.getFirst(), "첫 댓글의 답글");
         // A new comment goes to the page that holds it.
         assertThat(location(send(writer, shown, article, "/comments", Map.of("content", "페이지댓글8끝"))))
-                .contains("?comment=");
+                .contains("?c=");
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = '5' WHERE setting_key = 'comment.page_size'"))
                 .isEqualTo(1);
         try {
             var first = page(writer, post(shown, article));
             assertThat(first).satisfies(inOrder("페이지댓글1끝", "첫 댓글의 답글", "페이지댓글5끝"))
                     .doesNotContain("페이지댓글6끝").contains("comment-count text-indigo-600\">9<", "class=\"comment-pages",
-                            "?cpage=2#comments", "data-comment-pages=\"2\"");
+                            "?cpage=2#comments");
             var second = page(writer, post(shown, article) + "?cpage=2");
             assertThat(second).contains("페이지댓글6끝", "페이지댓글8끝", "comment-count text-indigo-600\">9<")
                     .doesNotContain("페이지댓글1끝", "첫 댓글의 답글");
             // A link to a comment (notifications, my comments) opens its page; a reply is on its comment's page.
-            assertThat(page(writer, post(shown, article) + "?comment=" + ids.get(6))).contains("페이지댓글7끝");
-            assertThat(page(writer, post(shown, article) + "?comment=" + reply)).contains("첫 댓글의 답글");
+            assertThat(page(writer, post(shown, article) + "?c=" + ids.get(6))).contains("페이지댓글7끝");
+            assertThat(page(writer, post(shown, article) + "?c=" + reply)).contains("첫 댓글의 답글");
             // The list it came from is kept on the comment page links.
             assertThat(page(writer, post(shown, article) + "?page=3")).contains("?page=3&amp;cpage=2#comments");
 
@@ -278,7 +278,7 @@ class BoardCommentTest extends BoardWebTest {
                     .isEqualTo(1);
             assertThat(page(writer, post(shown, article))).satisfies(inOrder("페이지댓글8끝", "페이지댓글7끝", "페이지댓글4끝"))
                     .doesNotContain("페이지댓글3끝", "첫 댓글의 답글");
-            assertThat(page(writer, post(shown, article) + "?comment=" + reply))
+            assertThat(page(writer, post(shown, article) + "?c=" + reply))
                     .satisfies(inOrder("페이지댓글3끝", "페이지댓글1끝", "첫 댓글의 답글"));
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '50' WHERE setting_key = 'comment.page_size'");
@@ -323,7 +323,7 @@ class BoardCommentTest extends BoardWebTest {
         assertThat(refused.statusCode()).isEqualTo(403);
         assertThat(refused.body()).contains("직접 쓴 댓글만 수정할 수 있습니다.");
         assertThat(location(send(writer, shown, article, "/comments/" + first + "/edit", Map.of("content", "고친 댓글"))))
-                .endsWith("#comment-" + first);
+                .endsWith("?c=" + first);
         assertThat(page(other, post(shown, article))).contains("고친 댓글");
         assertThat(lastAudit("COMMENT_UPDATE")).containsEntry("target_id", String.valueOf(first));
 
@@ -379,9 +379,9 @@ class BoardCommentTest extends BoardWebTest {
                 .contains("댓글 <span class=\"comment-count text-indigo-600\">1</span>");
         // A deleted comment takes no replies and cannot be deleted again.
         var refused = send(writer, shown, article, "/comments", Map.of("content", "늦은 답글", "parentId", String.valueOf(parent)));
-        assertThat(location(refused)).endsWith("#comment-" + parent);
-        // The refusal shows on the page the redirect opens (the comment's page, ?comment=).
-        assertThat(page(writer, post(shown, article) + "?comment=" + parent)).contains("삭제된 댓글에는 답글을 달 수 없습니다.");
+        assertThat(location(refused)).endsWith("?c=" + parent);
+        // The refusal shows on the page the redirect opens (the comment's page, ?c=).
+        assertThat(page(writer, post(shown, article) + "?c=" + parent)).contains("삭제된 댓글에는 답글을 달 수 없습니다.");
         assertThat(send(writer, shown, article, "/comments/" + parent + "/delete", Map.of()).statusCode()).isEqualTo(404);
 
         send(other, shown, article, "/comments/" + reply + "/delete", Map.of());
