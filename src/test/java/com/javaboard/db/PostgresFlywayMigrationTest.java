@@ -390,6 +390,23 @@ class PostgresFlywayMigrationTest {
         jdbcTemplate.update("delete from board_groups where id = ?", group);
     }
 
+    /** Every partition gets V132's column and index, and the list of the posts with a picture reads that index. */
+    @Test
+    void postsWithAPictureAreListedFromAnIndex() {
+        var group = jdbcTemplate.queryForObject("insert into board_groups (code, name, created_at, updated_at) "
+                + "values ('pg_photo', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP) returning id", Long.class);
+        var board = jdbcTemplate.queryForObject("insert into boards (board_group_id, code, name, created_at, updated_at) "
+                + "values (?, 'pg_photo', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP) returning id", Long.class, group);
+        assertThat(jdbcTemplate.queryForObject("select photo_filter from boards where id = ?", Boolean.class, board)).isFalse();
+        boardPartitions.onBoardCreated(new BoardCreatedEvent(board));
+        jdbcTemplate.update("insert into articles (board_id, thread_no, title, content, created_at, updated_at, has_photo) "
+                + "select ?, -n, 'pg', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP, n % 50 = 0 from generate_series(1, 5000) n", board);
+        jdbcTemplate.execute("analyze articles");
+        var plan = String.join("\n", jdbcTemplate.queryForList("explain select id from articles where board_id = " + board
+                + " and has_photo order by thread_no, reply_path limit 20", String.class));
+        assertThat(plan).contains("Index Scan", "has_photo").doesNotContain("Seq Scan", "Sort");
+    }
+
     /** Every partition gets the column, its index and the foreign key: a deleted category leaves its posts without one. */
     @Test
     void v119FilesPostsOfEveryPartitionUnderACategoryThatMayGo() {

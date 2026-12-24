@@ -6,6 +6,7 @@
 <form th:fragment="form(action, search, classes)" th:action="${action}" method="get" role="search"
       th:class="|list-search flex gap-2 ${classes}|">
     <input th:if="${search.category() != null}" type="hidden" name="category" th:value="${search.category()}">
+    <input th:if="${search.photos()}" type="hidden" name="photos" value="true">
     <label for="search-field" class="sr-only">검색 대상</label>
     <select id="search-field" name="field"
             class="rounded-lg border border-slate-300 bg-white px-2 py-2.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">

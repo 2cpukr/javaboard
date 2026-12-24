@@ -94,19 +94,21 @@ public class AppBoardController {
         var skin = skins.of(board.getSkin());
         return new AppBoardView(BoardSummary.of(board), access.permissions(authentication, board), skin.usesPostForm(),
                 board.getSkin(), AppBoardView.fields(categories.field(board), skin.fields(board, true)),
-                categories.of(board), WriteTemplates.startingContent(board),
+                categories.of(board), lister.offersPhotos(board), WriteTemplates.startingContent(board),
                 board.getEditor().isRich());
     }
 
     @GetMapping("/{code}/articles")
     @Operation(summary = "글 목록", description = "page는 1부터. field(ALL, TITLE_CONTENT, TITLE, CONTENT, COMMENT, AUTHOR)와 q로 검색. "
             + "author(글쓴이 공개 ID, 글·댓글의 authorKey)를 주면 그 회원이 쓴 글(작성글 보기, field·q 대신), 없는 회원은 404. "
-            + "category(게시판 정보의 categories의 id)를 주면 그 카테고리의 글만")
+            + "category(게시판 정보의 categories의 id)를 주면 그 카테고리의 글만. "
+            + "photos=true면 사진이 있는 글만(게시판 정보의 photoFilter가 true일 때, 공지는 빠짐)")
     public AppArticlePage list(@PathVariable String code, @RequestParam(defaultValue = "1") int page,
                                @RequestParam(required = false) ArticleSearch.Field field,
                                @RequestParam(required = false) String q,
                                @RequestParam(required = false) String author,
                                @RequestParam(required = false) Long category,
+                               @RequestParam(defaultValue = "false") boolean photos,
                                @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                                HttpServletRequest request) {
         var board = access.open(code);
@@ -120,11 +122,11 @@ public class AppBoardController {
         if (checked.refusal() != null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, checked.refusal());
         }
-        var listed = lister.list(board, permissions, page, checked, category, userId(principal));
+        var listed = lister.list(board, permissions, page, checked, category, photos, userId(principal));
         lister.record(board, listed, page, request, authentication);
         var badges = new HashMap<>(listed.badges());
         badges.putAll(skins.of(board.getSkin()).columnBadges(board, listed.list()));
-        return views.page(board, authentication, permissions, checked.search().active(), listed.list(), userId(principal))
+        return views.page(board, authentication, permissions, checked.search().active() || listed.list().search().photos(), listed.list(), userId(principal))
                 .withBadges(badges);
     }
 

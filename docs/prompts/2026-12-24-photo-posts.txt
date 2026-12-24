@@ -1,0 +1,33 @@
+(글 목록의 글마다 사진 아이콘을 붙일지 이야기하다가)
+이거는 아이콘으로 분류할거 아니라, 게시판 전체의 기능으로 분류를 해야 하는거라서 물어본거야. 쿠팡 후기를 보면, 사진 후기만 보기 기능이 있거든
+
+(게시판마다 켜기, 카테고리 단추 옆 단추 하나, 본문·첨부 사진만, 저장할 때 적어 두기, 앱에도 같은 단추로 제안하자)
+이 기능은 넣어줘
+그리고 rEADme도 업데이트 해주고
+
+(웹 단추 자리 시안 A: 카테고리 줄 오른쪽 끝, B: 글 수 옆)
+B안: 글 수 옆
+
+사용자 결정:
+- 목록을 사진이 있는 글로만 좁히는 "사진 글만" 단추를 글 수 옆에 둠. 게시판마다 켜고 처음은 꺼짐. 앱에도 넣음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+게시판 목록에 "사진 글만" 단추를 더함(V132).
+- 글을 저장할 때 이미지 첨부나 웹편집기 이미지가 있는지 articles.has_photo에 적고, 목록과 수는 색인 idx_articles_photo로 읽음. 이미 있던 글은 마이그레이션이 채움. 댓글 사진은 세지 않음.
+- 카테고리·검색과 함께 쓰고 쪽·글 보기·목록으로 돌아가기가 지킴(?photos=true).
+- 정한 것: 좁힌 목록에는 공지 줄이 없음(사진이 있는 공지는 글 사이에 나옴). 남의 비밀글은 검색처럼 빠짐.
+- 관리자: 게시판 창 "목록" 묶음의 "사진 글만 보기". 다른 게시판 설정 복사에도 들어감.
+- 앱 API: 게시판 정보의 photoFilter, 글 목록의 photos=true. 앱 화면은 javaboard-flutter에서 따로.
+
+재사용한 공통 코드: ArticleThumbnails(글의 첫 그림), TextSearch.link, BoardSearchPages.
+새 공통 코드: ArticleSavedEvent.FILES_ORDER·AFTER_FILES(저장한 첨부를 읽는 리스너의 순서).
+
+분류마다 개선사항
+- 기능: BoardPhotoFilterTest를 더함
+- 성능: 색인을 쓰는지 PostgresFlywayMigrationTest에서 확인
+- 화면: PC·휴대폰 목록과 관리자 창을 브라우저 테스트에 더함
+- 보안: 남의 비밀글에 사진이 있는지 드러나지 않게 함
+- 데이터: 이미 있던 글도 채움
+
+테스트: BoardPhotoFilterTest 6, PostgresFlywayMigrationTest 15(PostgreSQL 16), BoardFeaturesBrowserTest 14, AdminScreensBrowserTest 51 PASS.
+남은 일: 매뉴얼의 게시판 창 사진은 다시 찍지 않음(목록 화면 사진이라 바뀐 것이 없음). 옛 2cpu.co.kr 변환기는 글만 옮기므로 옮긴 글은 사진 글로 세지 않음.
