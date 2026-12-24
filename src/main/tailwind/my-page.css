@@ -1,0 +1,56 @@
+/* The member's own pages (templates/my/*): one row of tabs at the same place on every page (fragments/my :: tabs), then
+   one card of sections, each with its name on the left and its content on the right. Nothing above the tabs, so that
+   neither the tabs nor the card move from page to page (user decision 2026-12-24, MyPagesBrowserTest). */
+.my-page { display: flex; flex-direction: column; gap: 1rem; }
+.my-page > * { min-width: 0; }
+.my-tabs { display: flex; flex-wrap: wrap; gap: 0.125rem; margin-bottom: -0.5rem; }
+/* The chosen tab is as bold as the others: a bolder one would push those after it sideways. */
+.my-tabs > a { padding: 0.375rem 0.75rem; border-radius: var(--rounded-btn, 0.5rem); font-weight: 500; line-height: 1.5; white-space: nowrap; color: var(--jb-slate-600); }
+.my-tabs > a:hover { background: var(--jb-slate-100); }
+.my-tabs > a[aria-current] { background: var(--brand-50); color: var(--brand-700); }
+.my-tabs > a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
+
+.my-section { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 1rem; padding: 1.125rem 1.25rem; }
+.my-section:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
+.my-section > * { min-width: 0; }
+.my-label { color: var(--jb-slate-500); line-height: 1.875rem; }
+.my-line { display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
+.my-line > dt { width: 4rem; flex: none; color: var(--jb-slate-500); }
+.my-line > dd { min-width: 0; overflow-wrap: anywhere; }
+.my-line > .my-end { margin-left: auto; flex: none; }
+.my-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 0.75rem 1.25rem 0.375rem; }
+.my-rows > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1.25rem; }
+.my-rows > li:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
+.my-rows > li:has(> form) { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+/* The form's first field starts on the line of the section's name (its hidden token takes a gap above it). */
+.my-section .form-rows { margin-top: -1rem; }
+.my-button { display: inline-flex; min-height: 2.4rem; align-items: center; justify-content: center; flex: none; white-space: nowrap; cursor: pointer; }
+.my-line > label { min-height: 2.4rem; }
+
+/* A part opened by its button: the button stays on the line, what it opens comes under it. */
+.my-fold > summary { list-style: none; cursor: pointer; }
+.my-fold > summary::-webkit-details-marker { display: none; }
+.my-fold > summary:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+
+/* The counts per board above a list are plain words here, the chosen one in the main colour. */
+.my-card .search-tabs { border-bottom: 0; padding: 0.625rem 0.75rem 0; }
+.my-card .search-tabs > a { padding: 0.25rem 0.5rem; background: none; box-shadow: none; font-weight: 500; color: var(--jb-slate-500); }
+.my-card .search-tabs > a:hover, .my-card .search-tabs > a[aria-current] { background: none; box-shadow: none; font-weight: 500; color: var(--brand-700); }
+
+@media (min-width: 1024px) {
+    .my-section .form-rows { --form-label: 7.5rem; --form-input: minmax(0, 20rem); margin-top: -0.5rem; }
+    .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: 0.875rem; }
+}
+@media (max-width: 1023px) {
+    .my-button, .my-line > label { min-height: 2.75rem; }
+    .my-line:has(.my-button) { min-height: 2.75rem; }
+}
+/* Phones: every tab is in sight, four to a line, and a section's name stands above its content. */
+@media (max-width: 639px) {
+    .my-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .my-tabs > a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0; font-size: 0.875rem; }
+    .my-section { grid-template-columns: minmax(0, 1fr); padding: 0.875rem 1rem; }
+    .my-head { padding: 0.75rem 1rem 0.25rem; }
+    .my-rows > li { padding-left: 1rem; padding-right: 1rem; }
+    .my-card .search-tabs { padding: 0.625rem 0.5rem 0; }
+}

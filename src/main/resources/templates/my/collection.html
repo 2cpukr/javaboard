@@ -12,6 +12,7 @@
         <script defer th:src="@{/site-ui/copy-text.js}"></script>
         <script defer th:src="@{/site-ui/photo-turn.js}"></script>
         <script defer th:src="@{/site-ui/editor.js}"></script>
+        <script defer th:src="@{/site-ui/send-when-picked.js}"></script>
         <script defer th:src="@{/site-ui/collection.js}"></script>
     </th:block>
 </head>
@@ -19,13 +20,9 @@
 <!--/* 내 글 모음 (MyCollectionController): the member opens or closes the page that shows the posts they chose, and dresses it.
        Each box is a form of its own; look (CollectionLook) is null until the first change makes the collection. The
        choices of style and theme are sent when picked (site-ui/collection.js), or by the button without scripts. */-->
-<main id="content" class="space-y-4" th:with="open=${look != null and look.open()}">
-    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="collection-title">
-        <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-            <h1 id="collection-title" class="box-title">내 글 모음</h1>
-            <nav th:replace="~{fragments/my :: tabs('collection')}"></nav>
-        </header>
-    </section>
+<main id="content" class="my-page" th:with="open=${look != null and look.open()}">
+    <h1 class="sr-only">내 글 모음</h1>
+    <nav th:replace="~{fragments/my :: tabs('collection')}"></nav>
     <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
 
     <section id="open" class="pc-card">

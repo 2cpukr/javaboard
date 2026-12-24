@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="'본인 확인 | ' + ${@generalSiteSettings.title()}">본인 확인 | Javaboard</title>
     <th:block th:fragment="assets"></th:block>
@@ -9,22 +9,20 @@
 <!--/* The confirmation in front of 회원 정보 수정 and 회원 탈퇴 (MyReauthPage, MyReauthController): the password, or
        for an account without one a linked SNS sign-in or a code mailed to the verified email; with neither, ask an
        administrator. It lasts 10 minutes in this browser. */-->
-<main id="content" class="mx-auto w-full max-w-md space-y-6 px-4 sm:px-6">
-    <div class="flex items-center justify-between gap-3">
-        <h1 class="box-title"
-            th:text="${target.name() == 'WITHDRAW'} ? '회원 탈퇴' : '회원 정보 수정'">회원 정보 수정</h1>
-        <a id="back-to-my-page" th:href="@{/my/profile}"
-           class="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">마이페이지</a>
-    </div>
+<main id="content" class="my-page">
+    <h1 class="sr-only" th:text="${target.name() == 'WITHDRAW'} ? '회원 탈퇴' : '회원 정보 수정'">회원 정보 수정</h1>
+    <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
     <p th:if="${param.reauthExpired != null}" id="reauth-expired" role="alert"
        class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">본인 확인 시간(10분)이 지나 저장하지 못했습니다. 다시 확인한 뒤 고쳐 주세요.</p>
 
-    <section th:if="${profile.hasPassword}" id="reauth" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="box-title">본인 확인</h2>
-        <p class="mt-2 text-sm text-slate-600">개인 정보를 보호하기 위해 비밀번호를 한 번 더 입력하세요.</p>
+    <section th:if="${profile.hasPassword}" id="reauth" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div class="my-section">
+        <h2 class="my-label">본인 확인</h2>
+        <div class="max-w-md">
+        <p class="my-line text-sm text-slate-600">개인 정보를 보호하기 위해 비밀번호를 한 번 더 입력하세요.</p>
         <p th:if="${reauthMessage != null}" id="reauth-error" role="alert"
            class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" th:text="${reauthMessage}">비밀번호가 올바르지 않습니다.</p>
-        <form th:action="@{/my/reauth/password}" method="post" class="mt-5 space-y-4">
+        <form th:action="@{/my/reauth/password}" method="post" class="mt-2 space-y-3">
             <input type="hidden" name="target" th:value="${target.key()}">
             <div>
                 <label for="reauth-password" class="block text-sm font-medium text-slate-700">비밀번호</label>
@@ -34,11 +32,15 @@
             <button type="submit" id="reauth-confirm-password"
                     class="w-full rounded-lg bg-indigo-600 px-4 py-3 text-base font-semibold text-white hover:bg-indigo-500">확인</button>
         </form>
+        </div>
+        </div>
     </section>
 
-    <section th:if="${reauth != null}" id="reauth" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="box-title">본인 확인</h2>
-        <p class="mt-2 text-sm text-slate-600">비밀번호가 없는 계정입니다. 연동한 SNS로 다시 로그인하거나, 인증된 이메일로 받은 확인 코드를 입력하세요.</p>
+    <section th:if="${reauth != null}" id="reauth" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div class="my-section">
+        <h2 class="my-label">본인 확인</h2>
+        <div class="max-w-md">
+        <p class="my-line text-sm text-slate-600">비밀번호가 없는 계정입니다. 연동한 SNS로 다시 로그인하거나, 인증된 이메일로 받은 확인 코드를 입력하세요.</p>
         <p th:if="${param.reauthCodeSent != null}" id="reauth-code-sent" role="status"
            th:text="|인증된 이메일로 확인 코드를 보냈습니다. ${@memberMailSettings.reauthLifetime().toMinutes()}분 안에 입력하세요.|"
            class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">인증된 이메일로 확인 코드를 보냈습니다. 10분 안에 입력하세요.</p>
@@ -83,6 +85,8 @@
             </div>
             <p th:if="${reauth.none()}" id="reauth-none" class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">
                 연동된 SNS도, 인증된 이메일도 없어 본인 확인을 할 수 없습니다. 관리자에게 문의하세요.</p>
+        </div>
+        </div>
     </section>
 
 </main>

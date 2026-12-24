@@ -27,6 +27,8 @@ public class PointController {
         model.addAttribute("points", view);
         model.addAttribute("nav", PageNavigation.of(view.rows().getNumber() + 1, view.rows().getTotalPages()));
         model.addAttribute("noSearch", ArticleSearch.NONE);
+        // The other pages of 마이페이지 are for members only.
+        model.addAttribute("memberPages", principal.getAdminUserId() == null);
         return "my/points";
     }
 }

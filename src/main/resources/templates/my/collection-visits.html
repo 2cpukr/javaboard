@@ -8,7 +8,8 @@
 <body>
 <!--/* 모음 방문 통계 (MyCollectionVisitsController): numbers only (CollectionVisitsView), never who came. The bars are placed
        by SVG attributes in percent, since pages may not carry styles; they have titles too, so the page's is named by its place. */-->
-<main id="content" class="space-y-4">
+<main id="content" class="my-page">
+    <nav th:replace="~{fragments/my :: tabs('collection')}"></nav>
     <section class="pc-card">
         <div class="pc-row">
             <div>

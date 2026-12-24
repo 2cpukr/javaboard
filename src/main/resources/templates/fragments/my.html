@@ -1,25 +1,33 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The member's own pages share these tabs (마이페이지, 내 글, 내 글 모음 while the site has collections, 사이트 모음 for the manager of a site collection, 내 댓글, 스크랩, 차단 관리, and 신고 내역 while some board
-       takes reports, MyReports; 차단 관리 while blocking is on or the member has blocks to lift); current is home, articles, collection, site-collection, comments, scraps, blocks or reports. On a phone they stay on
-       one line and scroll sideways if the screen is too narrow. */-->
-<nav th:fragment="tabs(current)" class="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 text-sm" aria-label="내 활동">
-    <a th:each="tab : ${ {{'home','/my/profile','마이페이지','my-home-link'}, {'articles','/my/articles','내 글','my-articles-link'},
+<!--/* The member's own pages share these tabs: 내 정보, 내 글, 내 댓글, 스크랩, 내 글 모음 (while the site has collections), 사이트 모음 (the manager
+       of a site collection), 포인트 (while points are on), 차단 (while blocking is on or the member has blocks to lift) and 신고 (while some
+       board takes reports, MyReports). They are the first thing in <main class="my-page">, so they stay at the same place
+       on every page (my-page.css); the page's <h1> is for screen readers, as the chosen tab already says it. current is home, articles,
+       comments, scraps, collection, site-collection, points, blocks or reports. On a phone they wrap, four to a line. */-->
+<nav th:fragment="tabs(current)" class="my-tabs" aria-label="마이페이지">
+    <a th:each="tab : ${ {{'home','/my/profile','내 정보','my-home-link'}, {'articles','/my/articles','내 글','my-articles-link'},
+                          {'comments','/my/comments','내 댓글','my-comments-link'}, {'scraps','/my/scraps','스크랩','my-scraps-link'},
                           {'collection','/my/collection','내 글 모음','my-collection-link'},
                           {'site-collection','/my/site-collections','사이트 모음','my-site-collection-link'},
-                          {'comments','/my/comments','내 댓글','my-comments-link'}, {'scraps','/my/scraps','스크랩','my-scraps-link'},
-                          {'blocks','/my/blocks','차단 관리','my-blocks-link'}} }"
-       th:if="${tab[0] == 'collection' ? @collectionSwitch.enabled() : tab[0] == 'site-collection' ? @siteCollectionDesk.managing() : tab[0] != 'blocks' or blockEnabled == true or (blockedKeys != null and !blockedKeys.isEmpty())}"
-       th:id="${tab[3]}" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:aria-current="${current == tab[0]} ? 'page'"
-       class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
-       th:classappend="${current == tab[0]} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">내 글</a>
-    <a th:if="${@myReports.open()}" id="my-reports-link" th:href="@{/my/reports}" th:aria-current="${current == 'reports'} ? 'page'"
-       class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
-       th:classappend="${current == 'reports'} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">신고 내역</a>
+                          {'points','/my/points','포인트','my-points-link'},
+                          {'blocks','/my/blocks','차단','my-blocks-link'}, {'reports','/my/reports','신고','my-reports-link'}} }"
+       th:if="${tab[0] == 'collection' ? @collectionSwitch.enabled() : tab[0] == 'site-collection' ? @siteCollectionDesk.managing()
+                : tab[0] == 'points' ? memberPoints != null : tab[0] == 'reports' ? @myReports.open()
+                : tab[0] != 'blocks' or blockEnabled == true or (blockedKeys != null and !blockedKeys.isEmpty())}"
+       th:id="${tab[3]}" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:aria-current="${current == tab[0]} ? 'page'">내 글</a>
 </nav>
+<!--/* One sign-in on one line, for the latest few on 내 정보; the full list (my/sign-ins.html) says how and all else. */-->
+<li th:fragment="signInLine(entry)" class="sign-in my-line">
+    <span class="shrink-0 tabular-nums" th:text="${#strings.substring(entry.time(), 5, 16)}">12-15 17:00</span>
+    <span class="min-w-0 truncate text-sm text-slate-500"><span th:text="${entry.browser()}">Chrome · Windows</span><span
+          class="hidden sm:inline" th:text="| · ${entry.ipAddress()}|"> · 127.0.0.1</span></span>
+    <span th:class="${entry.success()} ? 'sign-in-result my-end text-sm text-slate-500' : 'sign-in-result my-end text-sm text-rose-700'"
+          th:text="${entry.result()}">성공</span>
+</li>
 <!--/* One row of the sign-in history (SignInHistory.Entry): time and result, then how, from where and which browser.
-       Shared by the member page's latest ten and the full list (my/sign-ins.html). */-->
+       The full list (my/sign-ins.html). */-->
 <li th:fragment="signIn(entry)" class="sign-in py-2">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
         <span class="text-slate-900" th:text="${entry.time()}">2026-12-15 17:00</span>

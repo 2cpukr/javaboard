@@ -8,20 +8,15 @@
 <!--/* 신고 내역 (MyReportsController, MyReports): the posts and comments the member reported, newest first, with where
        handling stands. Only the reporter sees it; the reported member is not told. The summary is the one saved when
        reporting, so it stays even when the post is gone. */-->
-<main id="content" class="space-y-4">
-    <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-        <div>
-            <h1 class="box-title">신고 내역</h1>
-            <p class="mt-1 text-sm text-slate-500">내가 신고한 글·댓글·쪽지와 처리 상태입니다. 나만 볼 수 있고, 신고당한 회원에게는 알리지 않습니다.</p>
-        </div>
-        <nav th:replace="~{fragments/my :: tabs('reports')}"></nav>
-    </section>
-    <section id="report-list" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-        <p class="text-sm text-slate-500"><span id="report-total" th:text="${reports.totalElements}">0</span>건</p>
-        <p th:if="${reports.content.isEmpty()}" class="report-empty mt-4 text-sm text-slate-500">신고한 글·댓글·쪽지가 없습니다.</p>
-        <ul th:unless="${reports.content.isEmpty()}" class="mt-2 divide-y divide-slate-100 text-sm">
-            <li th:each="row : ${reports.content}" class="my-report py-3">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+<main id="content" class="my-page">
+    <h1 class="sr-only">신고 내역</h1>
+    <nav th:replace="~{fragments/my :: tabs('reports')}"></nav>
+    <section id="report-list" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <p th:if="${reports.content.isEmpty()}" class="report-empty px-4 py-4 text-sm text-slate-500 sm:px-5">신고한 글·댓글·쪽지가 없습니다.</p>
+        <ul th:unless="${reports.content.isEmpty()}" class="my-rows py-1">
+            <li th:each="row : ${reports.content}" class="my-report">
+                <div class="min-w-0 flex-1">
+                <div class="flex items-baseline justify-between gap-x-3">
                     <a th:if="${row.href()}" th:href="@{${row.href()}}" class="my-report-summary min-w-0 truncate font-medium text-slate-900 hover:underline">
                         <span class="text-xs text-slate-500" th:text="|[${row.kind()}]|">[게시글]</span>
                         <span th:text="${row.summary()}">신고한 글</span></a>
@@ -36,9 +31,10 @@
                     <span th:text="${row.time()}">2026-12-19 17:00</span>
                     <th:block th:if="${row.reason() != null}"> · <span th:text="${row.reason()}">스팸</span></th:block>
                 </p>
+                </div>
             </li>
         </ul>
-        <div class="mt-4">
+        <div th:if="${nav.total > 1}" class="px-4 pb-3 pt-1">
             <nav th:replace="~{fragments/board :: pagination(${nav}, @{/my/reports}, ${noSearch})}"></nav>
         </div>
     </section>

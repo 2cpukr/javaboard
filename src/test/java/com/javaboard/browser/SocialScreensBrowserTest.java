@@ -136,7 +136,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         openPhoneMenu();
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
-        // The my page shares its tabs with the activity pages; on a phone they stay on one line.
+        // The my page shares its tabs with the activity pages; on a phone they are four to a line.
         assertThat(page.locator("#my-home-link")).hasAttribute("aria-current", "page");
         double firstTop = page.locator("#my-home-link").boundingBox().y;
         assertThat(page.locator("#my-scraps-link")).isVisible();

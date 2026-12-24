@@ -14,6 +14,8 @@
 @import "./slot-hover.css";
 /* 내 글 모음: members' own pages. */
 @import "./collection.css";
+/* 마이페이지: the member's own pages. */
+@import "./my-page.css";
 
 @tailwind base;
 @tailwind components;
