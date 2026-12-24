@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.attachment;
 
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.dto.attachment.DownloadLogFilter;
 import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.attachment.DownloadLogQueryService;
@@ -28,13 +29,16 @@ public class DownloadLogPageAdminController {
         this.personal = personal;
     }
 
-    /** {@code board} filters by board; {@code page} is 1-based. */
+    /** Narrowed as {@link DownloadLogFilter} says; {@code page} is 1-based. */
     @GetMapping(value = "/admin/attachment-downloads", produces = MediaType.TEXT_HTML_VALUE)
-    public String downloadsPage(@RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page,
-                                Model model) {
-        AdminListPage.show(model, "downloads", page, number -> downloads.page(board, number));
+    public String downloadsPage(@RequestParam(required = false) Long board, @RequestParam(required = false) String field,
+                                @RequestParam(required = false) String value,
+                                @RequestParam(defaultValue = "1") int page, Model model) {
+        var filter = DownloadLogFilter.of(board, field, value);
+        AdminListPage.show(model, "downloads", page, number -> downloads.page(filter, number));
         model.addAttribute("boards", downloads.boards());
-        model.addAttribute("boardId", board);
+        model.addAttribute("filter", filter);
+        model.addAttribute("fields", DownloadLogFilter.Field.values());
         model.addAttribute("retentionMonths", downloads.retentionMonths());
         return "admin/attachment-downloads";
     }

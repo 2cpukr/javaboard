@@ -1,19 +1,15 @@
 package com.javaboard.repository.attachment;
 
 import com.javaboard.domain.attachment.AttachmentDownload;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 
-public interface AttachmentDownloadRepository extends JpaRepository<AttachmentDownload, Long> {
-
-    Page<AttachmentDownload> findAllByOrderByCreatedAtDescIdDesc(Pageable page);
-
-    Page<AttachmentDownload> findByBoardIdOrderByCreatedAtDescIdDesc(Long boardId, Pageable page);
+public interface AttachmentDownloadRepository extends JpaRepository<AttachmentDownload, Long>,
+        JpaSpecificationExecutor<AttachmentDownload> {
 
     /** Whether the member took this file since {@code since} (a later part of the same download is not a new one). */
     boolean existsByAttachmentIdAndUserIdAndCreatedAtGreaterThanEqual(Long attachmentId, Long userId, Instant since);
