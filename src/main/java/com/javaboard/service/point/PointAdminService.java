@@ -12,6 +12,7 @@ import com.javaboard.security.AdminAccounts;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.FormerMemberAlias;
+import com.javaboard.service.member.MemberLookup;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,15 +27,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class PointAdminService {
 
     private final UserRepository users;
+    private final MemberLookup members;
     private final AdminAccounts admins;
     private final PointLedger ledger;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
 
-    public PointAdminService(UserRepository users, AdminAccounts admins, PointLedger ledger,
+    public PointAdminService(UserRepository users, MemberLookup members, AdminAccounts admins, PointLedger ledger,
                              CurrentAdmin currentAdmin, AuditRecorder auditRecorder, ApplicationEventPublisher events) {
         this.users = users;
+        this.members = members;
         this.admins = admins;
         this.ledger = ledger;
         this.currentAdmin = currentAdmin;
@@ -49,9 +52,13 @@ public class PointAdminService {
         }
         var username = request.username() == null ? "" : request.username().strip();
         if (username.isEmpty() && request.memberId() == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "username", "회원 아이디를 입력하세요.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "username", "받을 회원의 닉네임이나 아이디를 입력하세요.");
         }
-        var member = (username.isEmpty() ? users.findById(request.memberId()) : users.findByUsername(username))
+        var named = username.isEmpty() ? users.findById(request.memberId()).stream().toList() : members.named(username);
+        if (named.size() > 1) {
+            throw new BusinessException(HttpStatus.CONFLICT, "username", MemberLookup.SAME_NAME);
+        }
+        var member = named.stream().findFirst()
                 .filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
                 .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "username", "회원을 찾을 수 없습니다."));

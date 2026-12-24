@@ -17,6 +17,7 @@ import com.javaboard.service.common.IdCounts;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.member.FormerMemberAlias;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.point.gift.GiftDescription;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
@@ -46,6 +47,7 @@ public class PointQueryService {
 
     private final PointHistoryRepository histories;
     private final UserRepository users;
+    private final MemberLookup members;
     private final BoardDirectory boards;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
@@ -59,12 +61,13 @@ public class PointQueryService {
     private record Sums(PointTotals totals, long entries) {
     }
 
-    public PointQueryService(PointHistoryRepository histories, UserRepository users, BoardDirectory boards,
-                             MemberDisplayNames names, DisplayTime displayTime, AdminListSettings listSettings,
+    public PointQueryService(PointHistoryRepository histories, UserRepository users, MemberLookup members,
+                             BoardDirectory boards, MemberDisplayNames names, DisplayTime displayTime, AdminListSettings listSettings,
                              @Value("${javaboard.admin.audit-total-cache-ttl:30s}") Duration totalCacheTtl) {
         this.everyone = new RecentCache<>(MAX_KEPT_TOTALS, totalCacheTtl);
         this.histories = histories;
         this.users = users;
+        this.members = members;
         this.boards = boards;
         this.names = names;
         this.displayTime = displayTime;
@@ -77,19 +80,26 @@ public class PointQueryService {
     }
 
     /**
-     * The filter for a typed {@code username} (exact) or, without one, the member {@code memberId} (404 for no such
+     * The filter for a typed {@code name} (a nickname or username, exact) or, without one, the member {@code memberId} (404 for no such
      * member; both empty = everyone) and {@code boardId} (null = all boards).
      */
     @Transactional(readOnly = true)
-    public PointFilter filter(String username, Long memberId, Long boardId) {
-        var name = username == null ? "" : username.strip();
+    public PointFilter filter(String typed, Long memberId, Long boardId) {
+        var name = typed == null ? "" : typed.strip();
         if (name.isEmpty() && memberId != null) {
             var member = users.findById(memberId)
                     .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-            return new PointFilter(name, FormerMemberAlias.masked(member.getUsername()), memberId, member.getPoints(), boardId);
+            return new PointFilter(name, FormerMemberAlias.masked(member.getUsername()), memberId, member.getPoints(), boardId, null);
         }
-        var user = name.isEmpty() ? null : users.findByUsername(name).orElse(null);
-        return new PointFilter(name, null, user == null ? null : user.getId(), user == null ? null : user.getPoints(), boardId);
+        if (name.isEmpty()) {
+            return new PointFilter(name, null, null, null, boardId, null);
+        }
+        var named = members.named(name);
+        if (named.size() != 1) {
+            return new PointFilter(name, null, null, null, boardId,
+                    named.isEmpty() ? "회원을 찾을 수 없습니다." : MemberLookup.SAME_NAME);
+        }
+        return new PointFilter(name, null, named.getFirst().getId(), named.getFirst().getPoints(), boardId, null);
     }
 
     /**

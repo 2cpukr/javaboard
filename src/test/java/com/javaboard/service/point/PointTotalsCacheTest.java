@@ -5,6 +5,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,9 +26,9 @@ import static org.mockito.Mockito.when;
 /** The admin point screen adds up everyone's history once in a while, not on every page; a member's is always current. */
 class PointTotalsCacheTest {
 
-    private static final PointFilter EVERYONE = new PointFilter("", null, null, null, null);
-    private static final PointFilter ONE_BOARD = new PointFilter("", null, null, null, 3L);
-    private static final PointFilter MEMBER = new PointFilter("hong", null, 7L, 10L, null);
+    private static final PointFilter EVERYONE = new PointFilter("", null, null, null, null, null);
+    private static final PointFilter ONE_BOARD = new PointFilter("", null, null, null, 3L, null);
+    private static final PointFilter MEMBER = new PointFilter("hong", null, 7L, 10L, null, null);
 
     private final PointHistoryRepository histories = mock(PointHistoryRepository.class);
     private final AdminListSettings listSettings = mock(AdminListSettings.class);
@@ -43,7 +44,7 @@ class PointTotalsCacheTest {
     }
 
     private PointQueryService service(Duration keep) {
-        return new PointQueryService(histories, mock(UserRepository.class), mock(BoardDirectory.class),
+        return new PointQueryService(histories, mock(UserRepository.class), mock(MemberLookup.class), mock(BoardDirectory.class),
                 mock(MemberDisplayNames.class), mock(DisplayTime.class), listSettings, keep);
     }
 

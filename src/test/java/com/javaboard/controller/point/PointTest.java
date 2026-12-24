@@ -85,6 +85,9 @@ class PointTest extends BoardWebTest {
         setting("point.enabled", "true");
     }
 
+    @Autowired
+    private com.javaboard.repository.member.UserProfileRepository profiles;
+
     @AfterEach
     void restoreSettings() {
         setting("point.enabled", "true");
@@ -418,6 +421,22 @@ class PointTest extends BoardWebTest {
         assertThat(get(admin, "/admin/points?member=pt-gift").body()).contains("가입 축하", "정정", "class=\"point-balance ",
                 "points-ui/points-", "id=\"grant-dialog\"");
         assertThat(get(admin, "/admin/points?member=pt-nobody").body()).contains("회원을 찾을 수 없습니다.");
+
+        // The nickname finds the member too, whole; one that is another member's username is not guessed at.
+        var profile = profiles.findById(userRepository.findByUsername("pt-gift").orElseThrow().getId()).orElseThrow();
+        var nickname = profile.getNickname();
+        assertThat(grant(nickname, 2, "닉네임으로")).isEqualTo(201);
+        assertThat(grant("pt-gift", -2, "닉네임 되돌림")).isEqualTo(201);
+        assertThat(points("pt-gift")).isEqualTo(before + 70);
+        assertThat(grant(nickname.substring(1), 2, "일부만")).isEqualTo(404);
+        assertThat(get(admin, "/admin/points?member=" + java.net.URLEncoder.encode(nickname, java.nio.charset.StandardCharsets.UTF_8)).body())
+                .contains("가입 축하", "class=\"point-balance ");
+        profile.setNickname(ADMIN);
+        profiles.save(profile);
+        assertThat(grant(ADMIN, 2, "누구")).as("one member's nickname, another's username").isEqualTo(409);
+        assertThat(get(admin, "/admin/points?member=" + ADMIN).body()).contains("닉네임으로 쓰는 회원과 아이디로 쓰는 회원이 따로");
+        profile.setNickname(nickname);
+        profiles.save(profile);
 
         // The member list's link names the member by id: the page shows the username masked and gives points by that id.
         var id = userRepository.findByUsername("pt-gift").orElseThrow().getId();
