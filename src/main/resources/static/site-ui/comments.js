@@ -10,16 +10,36 @@
     /** What is left over and under a comment that was come to. */
     const GAP = 24;
 
-    /** Shows the place now, and again when the page or a picture that comes late has pushed it down, until the reader moves. */
-    function goTo(show) {
-        show();
+    /**
+     * Shows the place now (show() scrolls to it), and again when the page or a picture that comes late has pushed it away,
+     * until the reader moves.
+     */
+    function goTo(place, show) {
         const moved = new AbortController();
-        for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-            window.addEventListener(type, () => moved.abort(), { once: true, passive: true, signal: moved.signal });
-        }
-        window.addEventListener("load", show, { once: true, signal: moved.signal });
+        const { signal } = moved;
+        let last;
+        const where = () => ({ top: place.getBoundingClientRect().top, scrolled: window.scrollY });
+        const go = () => {
+            show();
+            last = where();
+        };
+        go();
+        window.addEventListener("load", go, { once: true, signal });
         // A picture's own event only goes down to it.
-        document.addEventListener("load", show, { capture: true, signal: moved.signal });
+        document.addEventListener("load", go, { capture: true, signal });
+        for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+            window.addEventListener(type, () => moved.abort(), { once: true, passive: true, signal });
+        }
+        // The browser's own ways (a phone's button to the top) are no such event: the place then moves on the screen as
+        // far as the page is scrolled, unlike one a picture has pushed.
+        window.addEventListener("scroll", () => {
+            const now = where();
+            const onScreen = now.top - last.top;
+            if (Math.abs(onScreen) > 1 && Math.abs(onScreen + now.scrolled - last.scrolled) <= 1) {
+                moved.abort();
+            }
+            last = now;
+        }, { passive: true, signal });
     }
 
     /** The keyboard and a screen reader go on from this comment. */
@@ -40,7 +60,7 @@
         while (first.classList.contains("comment-reply") && first.previousElementSibling) {
             first = first.previousElementSibling;
         }
-        goTo(() => {
+        goTo(comment, () => {
             const box = comment.getBoundingClientRect();
             const top = first.getBoundingClientRect().top;
             const bothFit = box.bottom - top + 2 * GAP <= window.innerHeight;
@@ -58,14 +78,13 @@
     }
 
     // Signed in from the line under the comments (its link says data-return-to), or passed the check: on to the text box.
-    function comeToWrite() {
-        const place = document.getElementById("comment-write");
+    function comeToWrite(place) {
         // Not on a touch screen: moving the cursor there opens the keyboard over the page.
-        const box = window.matchMedia("(hover: hover)").matches ? place?.querySelector("textarea") : null;
+        const box = window.matchMedia("(hover: hover)").matches ? place.querySelector("textarea") : null;
         const write = () => box?.focus({ preventScroll: true });
         leaveOutPlace();
-        goTo(() => {
-            place?.scrollIntoView({ block: "center" });
+        goTo(place, () => {
+            place.scrollIntoView({ block: "center" });
             write();
         });
         // What signing in opened over the page (new notifications, common.js) has the cursor until it is closed.
@@ -101,15 +120,15 @@
         // It is still there when it has replies; else the next one took its place, below the one before (or the last).
         const [itself, next, previous] = kept.around.map(each => document.getElementById(each));
         const here = itself ?? next;
-        const above = previous ?? section.querySelector(".comment-list > :last-child");
-        if (!here && !above) {
+        const nearest = here ?? previous ?? section.querySelector(".comment-list > :last-child");
+        if (!nearest) {
             return;
         }
         leaveOutPlace();
-        goTo(() => {
-            const now = here ? here.getBoundingClientRect().top : above.getBoundingClientRect().bottom;
-            window.scrollBy(0, now - kept.top);
-            startFrom(here ?? above);
+        goTo(nearest, () => {
+            const box = nearest.getBoundingClientRect();
+            window.scrollBy(0, (here ? box.top : box.bottom) - kept.top);
+            startFrom(nearest);
         });
     }
 
@@ -118,10 +137,11 @@
     if (arrival !== "reload" && arrival !== "back_forward" && !section.querySelector("textarea[aria-invalid=true]")) {
         const id = new URLSearchParams(location.search).get("c");
         const comment = /^\d+$/.test(id ?? "") ? document.getElementById(`comment-${id}`) : null;
+        const write = document.getElementById("comment-write");
         if (section.dataset.deleted) {
             stayAt(section.dataset.deleted);
-        } else if (location.hash === "#comment-write") {
-            comeToWrite();
+        } else if (write && location.hash === "#comment-write") {
+            comeToWrite(write);
         } else if (comment && !location.hash) {
             comeTo(comment);
         }

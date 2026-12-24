@@ -145,6 +145,18 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         return element.boundingBox().y;
     }
 
+    /** Puts a tall picture into the comment and waits until it is there and the page has settled. */
+    private void latePicture(Locator comment, String id) {
+        comment.locator(".comment-content").evaluate("""
+                (text, id) => new Promise(shown => {
+                    const picture = new Image(60, 500);
+                    picture.id = id;
+                    picture.onload = () => requestAnimationFrame(() => requestAnimationFrame(shown));
+                    picture.src = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
+                    text.after(picture);
+                })""", id);
+    }
+
     /** A picture that packs badly, so its file is as large as its size. */
     private static byte[] noise(int width, int height) throws Exception {
         var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
@@ -212,16 +224,14 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(box.y + box.height / 2).as("in the middle of the screen").isCloseTo(height / 2, within(2.0));
         screenshot("comment-arrived-" + screen);
 
-        // A picture above it that comes late does not push it out of sight.
-        comment(answered).locator(".comment-content").evaluate("""
-                text => {
-                    const picture = new Image(60, 500);
-                    picture.id = "late";
-                    picture.src = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
-                    text.after(picture);
-                }""");
-        page.waitForFunction("() => document.getElementById('late').complete");
+        // A picture above it that comes late does not push it out of sight, and does not bring back a reader who has left
+        // by the browser's own button to the top (no touch or key the page knows of).
+        latePicture(comment(answered), "late");
         assertThat(comment(reply)).isInViewport(WHOLE);
+        page.evaluate("() => window.scrollTo(0, 0)");
+        page.waitForFunction("() => window.scrollY === 0");
+        latePicture(comment(answered), "later");
+        assertThat((Integer) page.evaluate("() => window.scrollY")).isZero();
 
         // Answers in between: it is as low as its own comment needs.
         for (int i = 0; i < 4; i++) {
