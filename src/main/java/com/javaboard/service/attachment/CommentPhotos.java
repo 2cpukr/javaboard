@@ -5,12 +5,9 @@ import com.javaboard.domain.board.CommentImage;
 import com.javaboard.repository.board.CommentImageRepository;
 import com.javaboard.service.board.comment.CommentPhotoStore;
 import com.javaboard.service.storage.FileToSend;
-import com.javaboard.service.storage.LocalFiles;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.Collection;
 import java.util.Optional;
 
@@ -22,15 +19,15 @@ class CommentPhotos implements CommentPhotoStore {
     private final ImageUploads uploads;
     private final AttachmentLimits limits;
     private final AttachmentStore store;
-    private final ThumbnailQueue thumbnails;
+    private final StoredFiles files;
 
     CommentPhotos(CommentImageRepository images, ImageUploads uploads, AttachmentLimits limits, AttachmentStore store,
-                  ThumbnailQueue thumbnails) {
+                  StoredFiles files) {
         this.images = images;
         this.uploads = uploads;
         this.limits = limits;
         this.store = store;
-        this.thumbnails = thumbnails;
+        this.files = files;
     }
 
     @Override
@@ -42,22 +39,12 @@ class CommentPhotos implements CommentPhotoStore {
 
     @Override
     public void delete(Collection<Long> imageIds) {
-        var gone = images.findAllById(imageIds);
-        if (!gone.isEmpty()) {
-            images.deleteAllInBatch(gone);
-            gone.forEach(image -> LocalFiles.deleteAfterCommit(store.paths(image.getStoredName(), image.getThumbnailName())));
-        }
+        files.delete(images, images.findAllById(imageIds));
     }
 
     @Override
     public Long duplicate(Long imageId, int imageWidth) {
-        return images.findById(imageId).flatMap(image -> {
-            try {
-                return store.duplicate(image.storedFile());
-            } catch (IOException e) {
-                throw new UncheckedIOException("Could not copy a comment's photo", e);
-            }
-        }).map(file -> keep(new CommentImage(file), imageWidth)).orElse(null);
+        return images.findById(imageId).flatMap(files::copy).map(file -> keep(new CommentImage(file), imageWidth)).orElse(null);
     }
 
     @Override
@@ -68,8 +55,6 @@ class CommentPhotos implements CommentPhotoStore {
 
     /** Saves the photo's row; its smaller copies are made once the comment is saved. */
     private Long keep(CommentImage image, int width) {
-        var saved = images.save(image);
-        thumbnails.later(ThumbnailTarget.COMMENT, saved.getId(), saved.storedFile(), width);
-        return saved.getId();
+        return files.keep(images, ThumbnailTarget.COMMENT, image, width).getId();
     }
 }

@@ -22,7 +22,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "article_attachments", uniqueConstraints =
         @UniqueConstraint(name = "uk_article_attachments_stored", columnNames = "stored_name"))
-public class ArticleAttachment {
+public class ArticleAttachment implements HasStoredFile {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -91,11 +91,12 @@ public class ArticleAttachment {
         this.position = position;
     }
 
-    /** What is stored for it, to copy it. */
+    @Override
     public StoredFile storedFile() {
         return new StoredFile(storedName, originalName, fileSize, imageType, imageWidth, imageHeight, thumbnailName);
     }
 
+    @Override
     public Long getId() { return id; }
     public Long getArticleId() { return articleId; }
     public int getPosition() { return position; }

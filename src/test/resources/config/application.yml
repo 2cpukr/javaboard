@@ -6,6 +6,9 @@ javaboard:
   # Tests change site settings in the database and check the effect at once (SettingCache).
   settings:
     cache-ttl: 0s
+  # SlowQueryTest and others hand their own limits to the connections; the timed reading would take them back mid-test.
+  db:
+    timeout-refresh: 1h
   # Member rankings are counted by the tests themselves (RankingTest), not on the hour.
   ranking:
     cron: "-"
