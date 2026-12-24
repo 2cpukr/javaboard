@@ -999,6 +999,12 @@ sudo -u postgres psql -c "DROP DATABASE app_db;"
 sudo -u postgres psql -c "CREATE DATABASE app_db OWNER app_user ENCODING 'UTF8' LC_COLLATE 'C.UTF-8' LC_CTYPE 'C.UTF-8' TEMPLATE template0;"
 ```
 
+두 글자 검색(`pg_bigm`, 부록 C)을 쓰는 사이트면 넣기 전에 확장을 먼저 만듭니다. 빼먹으면 검색 색인이 빠진 채 복원됩니다. 먼저 만들어 두면 복원 때 `must be owner of extension pg_bigm` 오류 하나가 나오는데 무시해도 됩니다.
+
+```bash
+sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
+```
+
 ```bash
 sudo cat /var/backups/javaboard/app_db-날짜.dump | sudo -u postgres pg_restore --no-owner --role=app_user -d app_db
 ```

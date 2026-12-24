@@ -1,7 +1,7 @@
 # Runs the whole test suite on every pull request and on main, one check per kind of test (gradle/test-groups.properties):
 # 기능 (feature), 성능 (performance), 화면 (screen), 보안 (security), 데이터 (data). So a change that breaks a test of another
 # feature is seen before the merge: locally only the tests of the changed area are run (scripts/test-changed.py,
-# AGENTS.md "5"). The tests use H2; the data check also has a real PostgreSQL, where every Flyway migration is applied
+# AGENTS.md "5"). The tests use H2; the data check also has a real PostgreSQL (19, then 18), where every Flyway migration is applied
 # and the entities checked against it (com.javaboard.db.Postgres*).
 # The screen check opens the browser tests (headless Chromium) only when a screen, a script or a controller changed,
 # and once a day on main for whatever else changed screens indirectly; its other tests always run.
@@ -86,7 +86,7 @@ jobs:
     services:
       postgres:
         # Only for the data kind; an empty image starts no service. The database lives only in this job.
-        image: ${{ matrix.kind == 'data' && 'postgres:18' || '' }}
+        image: ${{ matrix.kind == 'data' && 'postgres:19' || '' }}
         env:
           POSTGRES_DB: app_db
           POSTGRES_USER: ci
@@ -94,6 +94,20 @@ jobs:
           POSTGRES_PASSWORD: ci-only
         ports:
           - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d app_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      postgres18:
+        # What Ubuntu 26.04 installs (INSTALL.md), so a migration only 19 understands is seen before the merge.
+        image: ${{ matrix.kind == 'data' && 'postgres:18' || '' }}
+        env:
+          POSTGRES_DB: app_db
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5433:5432
         options: >-
           --health-cmd "pg_isready -U ci -d app_db"
           --health-interval 5s
@@ -129,6 +143,13 @@ jobs:
         if: always()
         # In the log too, where a test that fails once in a while can still be looked into after the run.
         run: python3 scripts/test-report.py --top 15 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The PostgreSQL tests on 18
+        # After the report above, because this run replaces the results of the first one. --rerun: Gradle does not see
+        # that the database behind the URL is another one.
+        if: matrix.kind == 'data'
+        env:
+          JAVABOARD_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5433/app_db
+        run: ./gradlew test --rerun --tests 'com.javaboard.db.Postgres*' -PtestForks=1
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v4
