@@ -34,7 +34,7 @@ public class KeepSignedIn implements SiteSettingDefinitions {
     public static final String PARAMETER = "keep";
     static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 30, 1, 365);
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
-            "회원 로그인 화면에 \"로그인 유지\" 선택 표시 — 선택하고 로그인하면 그 브라우저에서 아래 기간 동안 로그인이 유지됩니다(끄면 "
+            "회원 로그인 화면에 \"로그인 유지\" 선택 표시 — 선택하고 로그인하면 그 브라우저에서 정한 기간(login.keep_days) 동안 로그인이 유지됩니다(끄면 "
                     + "모든 로그인은 30분 동안 쓰지 않거나 브라우저를 닫으면 풀림). 관리자 로그인에는 없습니다");
 
     private final CachedSetting<Boolean> enabled;

@@ -97,6 +97,20 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(siteRow.substring(0, siteRow.indexOf("</tr>"))).contains("class=\"edit-setting ");
     }
 
+    /** A site seeded before a description was reworded shows the new words (nobody can edit a description). */
+    @Test
+    void theScreenShowsTheDescriptionInTheCodeNotTheOneStoredLongAgo() throws Exception {
+        var stored = repository.findById("site.icon").orElseThrow();
+        var seededLongAgo = new SiteSetting("site.icon", stored.getSettingValue(), stored.getValueType(), "예전에 저장된 설명");
+        seededLongAgo.placeIn(stored.getGroupId(), stored.getSortOrder());
+        repository.saveAndFlush(seededLongAgo);
+        try {
+            assertThat(page()).contains("사이트 아이콘(파비콘) 파일. 비우면 기본 아이콘").doesNotContain("예전에 저장된 설명");
+        } finally {
+            repository.saveAndFlush(stored);
+        }
+    }
+
     @Test
     void onlyTheDeclaredSettingsAreSavedShownAndMovedAndNoneIsDeleted() throws Exception {
         var description = repository.findById("site.title").orElseThrow().getDescription();
