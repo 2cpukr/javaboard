@@ -51,6 +51,22 @@ class BoardListPages {
         return summaries.findByBoardAndNoticeFalseAndCategoryId(board, categoryId, page);
     }
 
+    /**
+     * A page of the posts with a picture (idx_articles_photo), of one category or all ({@code null}), counted. A notice
+     * with one is among them; others' secret posts are left out, as in a search, so the list does not tell what they hold.
+     */
+    Page<ArticleSummary> photos(Board board, Long categoryId, Long viewerId, boolean moderator, Pageable page) {
+        Specification<ArticleSummary> found = (root, query, cb) -> cb.and(cb.equal(root.get("board"), board), cb.isTrue(root.get("photo")));
+        if (categoryId != null) {
+            found = found.and((root, query, cb) -> cb.equal(root.get("categoryId"), categoryId));
+        }
+        if (!moderator) {
+            found = found.and((root, query, cb) -> viewerId == null ? cb.isFalse(root.get("secret"))
+                    : cb.or(cb.isFalse(root.get("secret")), cb.equal(root.get("author").get("id"), viewerId)));
+        }
+        return summaries.findAll(found, page);
+    }
+
     Page<ArticleSummary> page(Board board, Pageable page) {
         var found = posts(board, page);
         if (found.isEmpty() && page.getPageNumber() > 0) {

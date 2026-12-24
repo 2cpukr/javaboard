@@ -28,9 +28,9 @@ import java.util.Objects;
 public class PostLister {
 
     /** The page, the search that ran (none when refused), the refusal to show ({@code null}: none), the marks
-     *  and the board's categories (empty: not used). */
+     *  the board's categories (empty: not used) and whether its list offers "사진 글만". */
     public record Listed(ArticleListView list, String refusal, Map<Long, RowBadge> badges,
-                         List<CategoryView> categories) {
+                         List<CategoryView> categories, boolean photoFilter) {
     }
 
     private final ArticleQueryService articles;
@@ -53,18 +53,23 @@ public class PostLister {
 
     /**
      * The list at this page for this search ({@link SearchQueries#board}), not recorded, narrowed to a category of the
-     * board ({@code null} or one the board does not have: all).
+     * board ({@code null} or one the board does not have: all) and, where the board offers it, to posts with a picture ({@code photos}).
      *
      * @throws com.javaboard.exception.SearchBusyException too many searches run at once
      */
     public Listed list(Board board, BoardPermissions permissions, int page, SearchQueries.Checked<ArticleSearch> checked,
-                       Long category, Long viewerId) {
+                       Long category, boolean photos, Long viewerId) {
         var offered = categories.of(board);
         var within = offered.stream().map(CategoryView::id).filter(id -> Objects.equals(id, category)).findFirst().orElse(null);
-        var search = checked.search().in(within);
+        var search = checked.search().in(within).photosOnly(photos && offersPhotos(board));
         var list = search.active() ? articles.searched(board, page, search, viewerId, permissions.manage())
                 : articles.list(board, page, search, viewerId, permissions.manage());
-        return new Listed(list, checked.refusal(), skins.of(board.getSkin()).rowBadges(board, list), offered);
+        return new Listed(list, checked.refusal(), skins.of(board.getSkin()).rowBadges(board, list), offered, offersPhotos(board));
+    }
+
+    /** The board's list offers "사진 글만": turned on, and its posts are written with the post form. */
+    public boolean offersPhotos(Board board) {
+        return board.offersPhotoFilter() && skins.of(board.getSkin()).usesPostForm();
     }
 
     /** Records the list page's search in the search statistics (only searches that ran are kept). */

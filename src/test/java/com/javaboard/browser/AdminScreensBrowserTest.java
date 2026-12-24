@@ -607,6 +607,8 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         var board = page.locator("#board-dialog");
         board.locator("input[name=code]").fill("category_board");
         board.locator("input[name=name]").fill("분류 게시판");
+        board.locator("#board-setting-tabs [data-tab=list]").click();
+        board.locator("input[name=photoFilter]").check();
         board.locator("#board-setting-tabs [data-tab=write]").click();
         var typed = board.locator("#new-category");
         assertThat(typed).isHidden();
@@ -635,6 +637,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         var row = page.locator("tr.board-row:has-text('category_board')");
         assertThat(row.locator(".category-setting")).hasText("카테고리 4개(필수)");
         row.locator(".edit-board").click();
+        assertThat(board.locator("input[name=photoFilter]")).isChecked();
         board.locator("#board-setting-tabs [data-tab=write]").click();
         assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크", "기타"});
         board.locator("[aria-label='기타 삭제']").click();

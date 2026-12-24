@@ -91,6 +91,11 @@ public class Board {
     @Column(name = "list_under_post", nullable = false)
     private Boolean listUnderPost = false;
 
+    /** The list offers "사진 글만" (게시판 설정 "사진 글만 보기", V132). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "photo_filter", nullable = false)
+    private Boolean photoFilter = false;
+
     /** Members may put one photo in a comment (게시판 설정 "댓글에 넣기"). */
     @Column(name = "comment_photos", nullable = false)
     private Boolean commentPhotos = false;
@@ -312,6 +317,8 @@ public class Board {
     public void changeCategoryMode(CategoryMode mode) { this.categoryMode = mode; }
     public boolean listsUnderPost() { return Boolean.TRUE.equals(listUnderPost); }
     public void changeListUnderPost(boolean show) { this.listUnderPost = show; }
+    public boolean offersPhotoFilter() { return Boolean.TRUE.equals(photoFilter); }
+    public void changePhotoFilter(boolean offer) { this.photoFilter = offer; }
     public boolean allowsCommentPhotos() { return Boolean.TRUE.equals(commentPhotos); }
     public boolean allowsCollection() { return Boolean.TRUE.equals(useCollection); }
     public void changeCollection(boolean allow) { this.useCollection = allow; }

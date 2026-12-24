@@ -35,18 +35,19 @@ public class BoardListModel {
         this.skins = skins;
     }
 
-    /** Adds the list at this page, search and category ({@code null}: all) to the model and returns it. */
+    /** Adds the list at this page, search and category ({@code null}: all), posts with a picture only or all, to the model and returns it. */
     public PostLister.Listed add(Model model, Board board, BoardPermissions permissions, int page,
-                                 ArticleSearch.Field field, String q, Long category, Long viewerId, Authentication authentication) {
-        var listed = list(board, permissions, page, searchQueries.board(field, q), category, viewerId);
+                                 ArticleSearch.Field field, String q, Long category, boolean photos, Long viewerId, Authentication authentication) {
+        var listed = list(board, permissions, page, searchQueries.board(field, q), category, photos, viewerId);
         var list = listed.list();
         model.addAttribute("searchRefusal", listed.refusal());
         model.addAttribute("list", list);
         model.addAttribute("rowBadges", listed.badges());
+        model.addAttribute("photoFilter", listed.photoFilter());
         model.addAttribute("categories", listed.categories());
         model.addAttribute("categoryNames", listed.categories().stream()
                 .collect(Collectors.toMap(CategoryView::id, CategoryView::name)));
-        model.addAttribute("globalNotices", globalNotices.on(board, authentication, list.search().active()));
+        model.addAttribute("globalNotices", globalNotices.on(board, authentication, list.search().active() || list.search().photos()));
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
@@ -56,12 +57,12 @@ public class BoardListModel {
 
     /** A search that found no turn shows the plain list with the reason, like one refused for its words. */
     private PostLister.Listed list(Board board, BoardPermissions permissions, int page,
-                                   SearchQueries.Checked<ArticleSearch> checked, Long category, Long viewerId) {
+                                   SearchQueries.Checked<ArticleSearch> checked, Long category, boolean photos, Long viewerId) {
         try {
-            return lister.list(board, permissions, page, checked, category, viewerId);
+            return lister.list(board, permissions, page, checked, category, photos, viewerId);
         } catch (SearchBusyException busy) {
             return lister.list(board, permissions, 1, new SearchQueries.Checked<>(ArticleSearch.NONE, busy.getMessage()),
-                    category, viewerId);
+                    category, photos, viewerId);
         }
     }
 }

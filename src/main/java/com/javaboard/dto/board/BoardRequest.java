@@ -117,6 +117,8 @@ public record BoardRequest(
         Boolean useGiveaway,
         @Schema(description = "글 보기 아래에 게시판 목록을 보임. 없으면 false.", example = "false")
         Boolean listUnderPost,
+        /** The list offers "사진 글만". */
+        Boolean photoFilter,
         @Schema(description = "회원이 댓글에 사진 1장을 넣을 수 있음. 없으면 false.", example = "false")
         Boolean commentPhotos,
         @Schema(description = "회원이 댓글에 동영상 링크(유튜브·틱톡·인스타그램 릴스) 1개를 넣을 수 있음. 없으면 false.", example = "false")
@@ -169,6 +171,7 @@ public record BoardRequest(
         showGlobalNotices = showGlobalNotices == null || showGlobalNotices;
         useGiveaway = Boolean.TRUE.equals(useGiveaway);
         listUnderPost = Boolean.TRUE.equals(listUnderPost);
+        photoFilter = Boolean.TRUE.equals(photoFilter);
         commentPhotos = Boolean.TRUE.equals(commentPhotos);
         commentVideos = Boolean.TRUE.equals(commentVideos);
         useCollection = Boolean.TRUE.equals(useCollection);

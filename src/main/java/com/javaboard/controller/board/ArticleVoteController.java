@@ -41,13 +41,13 @@ public class ArticleVoteController {
     public String vote(@PathVariable String code, @PathVariable Long id, @RequestParam VoteType type,
                        @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
-                       @RequestParam(required = false) Long category,
+                       @RequestParam(required = false) Long category, @RequestParam(defaultValue = "false") boolean photos,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        RedirectAttributes flash) {
         var result = cast(code, id, type, principal, authentication, false);
         flash.addFlashAttribute(result.error() == null ? "voteMessage" : "voteError",
                 result.error() == null ? result.message() : result.error());
-        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q, category).link(page) + "#votes";
+        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q, category, photos).link(page) + "#votes";
     }
 
     /**

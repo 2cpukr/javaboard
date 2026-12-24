@@ -10,7 +10,7 @@ const labels = {
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
     attachmentImageWidth: "이미지 최대 너비", attachmentOriginalView: "원본 보기 허용",
     contentEditor: "본문 입력 방식", editorImageMaxMb: "편집기 이미지 최대 크기", newMarkHours: "새 글 표시", skin: "스킨", latestSkin: "최신글 스킨",
-    popularEnabled: "인기글 선정", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "전체 공지", categoryMode: "카테고리", categories: "카테고리 목록"
+    popularEnabled: "인기글 선정", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "전체 공지", photoFilter: "사진 글만 보기", categoryMode: "카테고리", categories: "카테고리 목록"
 };
 
 // The settings a board can take from another (everything but its group, code, name, description, place and state),
@@ -20,7 +20,7 @@ const SETTINGS = [
     ["skin", "skin", "", "basic"], ["latestSkin", "latestSkin", "", "basic"],
     ["pageRows", "pageRows", "", "list"], ["newMarkHours", "newMarkHours", "", "list"],
     ["showGlobalNotices", "showGlobalNotices", "notices", "list"], ["listScope", "listScope", "", "list"],
-    ["listUnderPost", "listUnderPost", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
+    ["photoFilter", "photoFilter", "check", "list"], ["listUnderPost", "listUnderPost", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
     ["popularMinRecommends", "popularMinRecommends", "", "list"], ["popularMinViews", "popularMinViews", "", "list"],
     ["categoryMode", "categoryMode", "", "write"], ["categories", "categories", "categories", "write"],
     ["secretMode", "secretMode", "", "write"], ["contentEditor", "contentEditor", "", "write"],
@@ -247,7 +247,7 @@ window.adminDialogs.editor({
                 popularMinRecommends: fields.popularMinRecommends.value || 0, popularMinViews: fields.popularMinViews.value || 0,
                 showGlobalNotices: fields.showGlobalNotices.value !== "false",
                 useGiveaway: fields.useGiveaway.checked,
-                listUnderPost: fields.listUnderPost.checked,
+                listUnderPost: fields.listUnderPost.checked, photoFilter: fields.photoFilter.checked,
                 commentPhotos: fields.commentPhotos.checked, commentVideos: fields.commentVideos.checked,
                 useCollection: fields.useCollection.checked,
                 categoryMode: fields.categoryMode.value, categories
