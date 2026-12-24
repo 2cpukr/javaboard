@@ -254,6 +254,10 @@ html {
     .form-rows > .policy-consent, .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }
 }
 
+/* A box that holds more than an input but looks like one (the receivers of a message). Not border-slate-300 itself: a site's
+   own theme draws anything but a field with that class as a button. */
+.field-box { border-color: var(--jb-slate-300); background-color: var(--jb-page); }
+
 /* Writing a message (messages/write.html): the form fills the message window and the text box takes the height that is left, so
    the send button shows without scrolling (MessageScreensBrowserTest). Label before the box, over it on a phone. */
 body:has(.message-write) { display: flex; flex-direction: column; min-height: 100dvh; }
@@ -264,24 +268,36 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
 .message-write #title { margin: 0; }
 .message-write .form-field > label { padding-bottom: 0.25rem; }
 .message-write .form-field > ul:has(li), .message-write #recipient-recent, .message-write #recipient-status:not(:empty), .message-write .message-text > div { margin-top: 0.375rem; }
-.message-write .form-field input.rounded-lg, .message-write #recipient-add, .message-send a, .message-send button { height: 44px; padding-top: 0; padding-bottom: 0; }
+.message-write .form-field input.rounded-lg, .message-send a, .message-send button { height: 44px; padding-top: 0; padding-bottom: 0; }
+/* The receivers' names sit in the box and what is typed after them; the box is as tall as the title's until they need a second line. */
+#recipient-box { min-height: 44px; padding: 5px 6px; gap: 0.25rem 0.375rem; }
+#recipient-box > input, .recipient-chip { height: 32px; }
 .message-write .message-text { flex: 1 0 auto; grid-template-rows: auto minmax(7rem, 1fr); align-content: stretch; }
 .message-write textarea { height: 0; min-height: 100%; padding-top: 0.5rem; padding-bottom: 0.5rem; resize: none; }
 .message-send { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .message-send > p { word-break: keep-all; }
 @media (max-width: 639px) {
     .message-pages nav > * { min-width: 2.25rem; }
+    /* An answer's receiver beside its label. */
+    .message-write .message-to { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 0.75rem; }
+    .message-write .message-to > ul { grid-column: 1 / -1; }
     .message-send > div { width: 100%; }
     .message-send > div > * { flex: 1; }
 }
 @media (min-width: 640px) {
     .message-write .form-field { grid-template-columns: 5rem minmax(0, 1fr); column-gap: 0.75rem; }
-    .message-write .form-field > :not(label) { grid-column: 2; }
-    .message-write .form-field > label { padding: 0; line-height: 36px; }
+    .message-write .form-field > :not(label, .field-name) { grid-column: 2; }
+    .message-write .form-field > label { padding: 0; }
+    .message-write .form-field > label, .message-write .message-to > p { line-height: 36px; }
     .message-write .form-field input.rounded-lg, .message-write textarea { font-size: 0.875rem; }
-    .message-write .form-field input.rounded-lg, .message-write #recipient-add, .message-send a, .message-send button { height: 36px; }
+    .message-write .form-field input.rounded-lg, .message-send a, .message-send button { height: 36px; }
+    #recipient-box { min-height: 36px; padding: 3px 4px; }
+    #recipient-box > input, .recipient-chip { height: 28px; }
     .message-write .message-text { grid-template-rows: minmax(10rem, 1fr); }
     .message-send { flex-wrap: nowrap; padding-left: 5.75rem; }
+    .message-pages nav > * { height: 2rem; }
+    /* The message window is just as tall as a full list: a toast covers the note under it, not the page links. */
+    .message-window .site-toast:not([data-anchored]) { bottom: 0.25rem; padding-top: 7px; padding-bottom: 7px; }
 }
 
 /* An opened search of a list's head row (fragments/search-fold.html) takes half of the row where the magnifier was; on a phone,

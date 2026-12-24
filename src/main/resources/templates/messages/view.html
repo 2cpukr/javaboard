@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, ${message.box().path()}, ~{::main})}">
+      th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, ${place.boxFrom(message.box()).path()}, ~{::main})}">
 <head>
     <title th:text="${message.title()} + ' - 쪽지 | ' + ${@generalSiteSettings.title()}">쪽지 | Javaboard</title>
     <th:block th:fragment="assets"><script defer th:src="@{/site-ui/messages.js}"></script></th:block>
 </head>
 <body>
 <!--/* One message: who it is from (or to), when, read time, the text (plain, line breaks kept), and what the viewer
-       may do: answer and block the sender (received), keep it past the retention period, or remove it from their box. */-->
-<main id="content">
+       may do: answer and block the sender (received), keep it past the retention period, or remove it from their box. "목록",
+       removing it, keeping it and giving up an answer lead back to the box, page and search it was opened from (place). */-->
+<main id="content" th:with="from=${place.boxFrom(message.box()).path()}">
     <p th:if="${param.blocked}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">이 회원을 차단했습니다. 서로 쪽지를 보낼 수 없습니다.</p>
     <p th:if="${param.reported}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">신고했습니다. 관리자가 확인합니다.</p>
     <p th:if="${param.kept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">보관했습니다. 보관 기간이 지나도 지워지지 않습니다.</p>
@@ -36,12 +37,12 @@
         </p>
         <p th:if="${message.fromSite()}" class="message-site-note border-t border-slate-100 px-4 py-3 text-sm text-slate-500">사이트에서 보낸 쪽지라 답장할 수 없습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <a th:href="@{/messages/{box}(box=${message.box().path()})} + ${listQuery}" class="message-list rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+            <a th:href="@{/messages/{box}(box=${from})} + ${place.listQuery()}" class="message-list rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             <!--/* The usual next step comes last, at the edge: 삭제, …, 보관, 답장 (the same order in a box, list.html). */-->
             <div class="ml-auto flex flex-wrap justify-end gap-2">
-                <form th:action="@{/messages/delete}" method="post" data-confirm="이 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
+                <form th:action="@{/messages/delete} + ${place.listQuery()}" method="post" data-confirm="이 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
                     <input type="hidden" name="ids" th:value="${message.id()}">
-                    <input type="hidden" name="box" th:value="${message.box().path()}">
+                    <input type="hidden" name="box" th:value="${from}">
                     <button type="submit" class="message-delete rounded-lg border border-rose-300 px-3 py-2 sm:px-4 text-sm font-medium text-rose-700 hover:bg-rose-50">삭제</button>
                 </form>
                 <form th:if="${message.blockable()}"
@@ -53,14 +54,14 @@
                 <a th:if="${messageReports and message.received() and message.counterpartNickname() != null and !message.toSelf()}"
                    th:href="@{/messages/{id}/report(id=${message.id()})}"
                    class="message-report rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">신고</a>
-                <form th:action="@{/messages/keep}" method="post">
+                <form th:action="@{/messages/keep} + ${place.messageQuery()}" method="post">
                     <input type="hidden" name="ids" th:value="${message.id()}">
                     <input type="hidden" name="back" th:value="${message.id()}">
                     <input type="hidden" name="keep" th:value="${!message.kept()}">
                     <button type="submit" class="message-keep rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:text="${message.kept()} ? '보관 해제' : '보관'">보관</button>
                 </form>
-                <a th:if="${message.canAnswer()}" th:href="@{/messages/write(to=${message.counterpartNickname()},reply=${message.id()})}"
+                <a th:if="${message.canAnswer()}" th:href="@{${'/messages/write' + place.messageQuery()}(to=${message.counterpartNickname()},reply=${message.id()})}"
                    class="message-answer rounded-lg bg-indigo-600 px-3 py-2 sm:px-4 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
             </div>
         </footer>

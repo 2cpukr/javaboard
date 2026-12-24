@@ -3,11 +3,11 @@
       th:fragment="layout(title, assets, current, content)">
 <!--/* The message window (opened by site-ui/common.js from the ✉ links, or as a tab when popups are blocked or on
        phones): a small title bar with the boxes' tabs and the page's <main>; no site header, sidebar or footer.
-       data-unread-count lets the window update the ✉ badge of the page that opened it. */-->
+       data-unread-count and data-unread-notifications let the window update the ✉ and 알림 badges of the page that opened it. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="'쪽지 | ' + ${@generalSiteSettings.title()}">쪽지 | Javaboard</title>
 </head>
-<body class="message-window min-h-screen bg-slate-100 text-slate-800 antialiased" th:attr="data-unread-count=${unreadMessages}">
+<body class="message-window min-h-screen bg-slate-100 text-slate-800 antialiased" th:attr="data-unread-count=${unreadMessages},data-unread-notifications=${unreadNotifications}">
 <header class="sticky top-0 z-10 border-b border-slate-200 bg-white">
     <div class="mx-auto flex h-12 w-full max-w-3xl items-center justify-between gap-3 px-4">
         <p class="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -20,7 +20,7 @@
     <!--/* No tabs for an account without messages (a level-1 member, MessageLevelInterceptor). */-->
     <th:block th:if="${unreadMessages != null}"><nav th:replace="~{fragments/message :: tabs(${current})}"></nav></th:block>
 </header>
-<div class="mx-auto w-full max-w-3xl px-4 py-4">
+<div class="mx-auto w-full max-w-3xl px-4 py-4 sm:py-3">
     <main id="content" th:replace="${content}"></main>
 </div>
 </body>

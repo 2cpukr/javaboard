@@ -82,23 +82,30 @@ const openInMessageWindow = (link, event) => {
     if (narrow.matches || event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
     }
-    if (messageWindow && !messageWindow.closed) {
-        // Already open: it shows the page asked for, at the size and place the member left it.
-        messageWindow.location.href = link.href;
-        messageWindow.focus();
-        event.preventDefault();
+    if (!messageWindow || messageWindow.closed) {
+        const left = Math.round(window.screenX + MESSAGE_WINDOW_INSET);
+        const top = Math.round(window.screenY + MESSAGE_WINDOW_INSET);
+        // The height is that of the page inside; the title bar needs room on a low screen.
+        const height = Math.min(MESSAGE_WINDOW_HEIGHT, screen.availHeight - 80);
+        // Without an address: one opened from the page before this one is found by its name, just as it is.
+        messageWindow = window.open("", MESSAGE_WINDOW,
+            `width=${MESSAGE_WINDOW_WIDTH},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`);
+    }
+    if (!messageWindow) {
         return;
     }
-    const left = Math.round(window.screenX + MESSAGE_WINDOW_INSET);
-    const top = Math.round(window.screenY + MESSAGE_WINDOW_INSET);
-    // The height is that of the page inside; the title bar needs room on a low screen.
-    const height = Math.min(MESSAGE_WINDOW_HEIGHT, screen.availHeight - 80);
-    const popup = window.open(link.href, MESSAGE_WINDOW,
-        `width=${MESSAGE_WINDOW_WIDTH},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`);
-    if (popup) {
-        messageWindow = popup;
-        event.preventDefault();
-        popup.focus();
+    event.preventDefault();
+    messageWindow.focus();
+    // It shows the page asked for, at the size and place the member left it, unless a message is being written there:
+    // then the window itself answers (messages.js).
+    let writing = false;
+    try {
+        writing = messageWindow.javaboardWriting?.(link.href) === true;
+    } catch {
+        // It has moved to another site.
+    }
+    if (!writing) {
+        messageWindow.location.href = link.href;
     }
 };
 for (const link of document.querySelectorAll("a[data-popup]")) {
@@ -269,15 +276,24 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
     window.addEventListener("scroll", close, {passive: true});
 })();
 
-// In the message window: keep the ✉ badge of the page that opened it in step with the unread count, and offer to
-// close the window.
-const unread = document.body.dataset.unreadCount;
-if (unread !== undefined && window.opener && !window.opener.closed) {
-    try {
-        for (const badge of window.opener.document.querySelectorAll("[data-unread-badge]")) {
-            const count = Number(unread);
+// In the message window: keep the ✉ and 알림 badges of the page that opened it in step with the unread counts (reading a
+// message reads its notification too), and offer to close the window.
+const { unreadCount, unreadNotifications } = document.body.dataset;
+if (unreadCount !== undefined && window.opener && !window.opener.closed) {
+    const showUnread = (badges, unread) => {
+        const count = Number(unread);
+        for (const badge of window.opener.document.querySelectorAll(badges)) {
             badge.textContent = count > 99 ? "99+" : String(count);
             badge.hidden = count === 0;
+            // The link's name says the number too ("쪽지 (안 읽은 쪽지 3통)").
+            const link = badge.closest("a[aria-label][title]");
+            link?.setAttribute("aria-label", count === 0 ? link.title : link.getAttribute("aria-label").replace(/\d+/, count));
+        }
+    };
+    try {
+        showUnread("[data-unread-badge]", unreadCount);
+        if (unreadNotifications !== undefined) {
+            showUnread("[data-notification-badge]", unreadNotifications);
         }
     } catch {
         // The opener has moved to another site; nothing to update.

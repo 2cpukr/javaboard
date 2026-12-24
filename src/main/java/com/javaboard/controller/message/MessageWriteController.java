@@ -3,6 +3,7 @@ package com.javaboard.controller.message;
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.message.MessageForm;
+import com.javaboard.dto.message.MessagePlace;
 import com.javaboard.dto.message.MessageReply;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -23,7 +24,8 @@ import java.util.List;
 
 /**
  * Writing a message ({@code templates/messages/write.html}) to one or more members by exact nickname: {@code to}
- * fills in a receiver (a post's author, the sender being answered) and {@code reply} the title of the message answered.
+ * fills in a receiver (a post's author, the sender being answered) and {@code reply} the title of the message answered,
+ * which giving up goes back to, as it was opened ({@link MessagePlace}).
  */
 @SitePage
 @RequestMapping("/messages/write")
@@ -44,7 +46,7 @@ public class MessageWriteController {
     @GetMapping
     public String form(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                        @RequestParam(required = false) String to, @RequestParam(required = false) Long reply,
-                       Model model) {
+                       @ModelAttribute("place") MessagePlace place, Model model) {
         var answer = reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
         model.addAttribute("form", new MessageForm(to == null ? List.of() : List.of(to), answer.title()));
         return show(principal, reply, answer, model);
@@ -53,7 +55,8 @@ public class MessageWriteController {
     @PostMapping
     public String send(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                        @Valid @ModelAttribute("form") MessageForm form, BindingResult result,
-                       @RequestParam(required = false) Long reply, Model model) {
+                       @RequestParam(required = false) Long reply, @ModelAttribute("place") MessagePlace place,
+                       Model model) {
         if (!result.hasErrors()) {
             try {
                 int sent = messages.send(principal.getUserId(), form);
