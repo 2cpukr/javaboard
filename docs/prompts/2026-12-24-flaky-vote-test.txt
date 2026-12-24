@@ -13,10 +13,14 @@
 - 새 추천은 save() 대신 persist()로 저장. 조회가 한 번 줄고, 동시에 들어온 같은 회원의 추천은 바로 409.
 - 관리자 시스템 상태의 "DB 연결"과 DB 상태 확인(DatabaseWatch)이 차례를 기다리는 요청도 셈. 남겨 둔 몫 말고 모두 쓰이는 중이면 "DB 연결 부족"으로 봄.
 - 검사가 실패하면 이유와 걸린 시간이 검사 로그에도 나옴(scripts/test-report.py, tests.yml). 가끔 실패하는 테스트를 다시 돌리기 전에 볼 수 있음.
+- 지난 검사 약 1,000번에서 가끔 실패한 다른 테스트도 살펴봄. SlowQueryTest, OutboxQueueTest, MemberBioTest, CurrentVisitorsTest는 앞선 작업에서 이미 고쳐짐. 남아 있던 둘은 사이트가 아니라 테스트의 문제여서 함께 고침.
+  - TotpCodesTest(관리자 OTP QR): QR 그림은 맞는데, 테스트가 쓰는 읽기 도구가 그림을 사진처럼 보고 네모의 자리를 어림잡아 약 600번에 한 번 잘못 읽음(59,376장 중 86장). 그림 그대로 읽게 바꾸니 같은 그림에서 0장.
+  - CurrentVisitorListTest(현재 접속자): 1분마다 도는 지난 접속자 정리가 테스트 도중에 돌면, 테스트가 넣어 둔 지난 접속자가 먼저 지워짐. 테스트 설정에서 그 간격을 1시간으로. CurrentVisitorsTest에도 같은 문제가 있어 함께 없어짐.
 - 재사용한 공통 코드: DatabaseTimeouts.pool(여러 번 감싼 풀도 찾게 고침), StatementWatch.call, 테스트 support/InParallel.
 - 문서: docs/features/08-system-status.md "DB 연결 나누기", docs/common-code/base.md(NewTransaction), INSTALL.md의 JAVABOARD_DB_POOL_SIZE, manual/admins.md와 시스템 상태 사진, docs/TEST_SCENARIOS.md, README.
 
 테스트
 - SpareConnectionsTest(새 테스트), BoardVoteTest(연결이 거의 다 쓰일 때의 추천), DatabaseWatchTest, DatabaseTimeoutsTest, SystemStatusTest. 새 테스트는 차례 없이 내주면 실패하는 것도 확인.
+- 지난 접속자 정리를 쉬지 않고 돌게 하면 검사 기록과 같은 줄에서 실패하는 것을 보고 원인을 확인, 고친 뒤 통과.
 - 실제 PostgreSQL 16에서도 동시에 온 추천을 226번 되풀이해 모두 정상 응답.
 - 전체 테스트 1,853개 중 실패 0개(브라우저와 PostgreSQL 전용 141개는 PR 검사에서 돌림). 버전 0.3.74-beta.

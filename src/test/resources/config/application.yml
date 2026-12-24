@@ -37,9 +37,11 @@ javaboard:
     # Tests add administrators and look at member menus at once (AdministratorKeys).
     keys-cache-ttl: 0s
     audit-total-cache-ttl: 0s
-  # Current visitor tests count exactly what they just did.
+  # Current visitor tests count exactly what they just did, and remove who left themselves: the timed cleaning in the
+  # middle of a test would take away who it has just added as gone.
   presence:
     count-cache: 0s
+    cleanup-interval: 1h
   # Visitor statistics tests read the numbers they just wrote.
   visit:
     count-cache: 0s
