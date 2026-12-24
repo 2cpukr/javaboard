@@ -58,6 +58,12 @@ public class SiteCollectionPicks {
         this.displayTime = displayTime;
     }
 
+    /** How many posts are in it. */
+    @Transactional(readOnly = true)
+    public long count(SiteCollection site) {
+        return items.countByCollectionId(site.getCollection().getId());
+    }
+
     /** Every post in it, in order, with who can read it. */
     @Transactional(readOnly = true)
     public List<SiteCollectionRow> rows(SiteCollection site) {

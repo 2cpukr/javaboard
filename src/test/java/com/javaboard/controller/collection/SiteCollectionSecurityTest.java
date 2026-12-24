@@ -15,8 +15,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A site collection opens nothing a board keeps, a manager changes only their own and reaches nothing else of the admin
- * area, only an author takes their post down, and only super administrators make collections. Usernames start with "sites-".
+ * A site collection opens nothing a board keeps, a manager changes only their own and neither reaches nor is shown the
+ * admin area, only an author takes their post down, and only super administrators make collections. Usernames start with "sites-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SiteCollectionSecurityTest extends SiteCollectionWebTest {
@@ -41,29 +41,36 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         long post = write(member("sites-writer"), open, "보안 사이트 글", "본문");
         long mine = make(admin, "보안 하나", "sites-one");
         long other = make(admin, "보안 둘", "sites-two");
-        var manager = administrator("sites-one");
+        var manager = member("sites-one");
         var items = "SELECT COUNT(*) FROM post_collection_items i JOIN site_collections s ON s.collection_id = i.collection_id WHERE s.id = ?";
-        for (var path : List.of("", "/look", "/requests")) {
-            assertThat(get(manager, desk(other) + path).statusCode()).as(path).isEqualTo(404);
+        for (var path : List.of("", "/find", "/look", "/requests")) {
+            assertThat(get(manager, desk(manager, other) + path).statusCode()).as(path).isEqualTo(404);
         }
         for (var sent : Map.<String, Map<String, String>>of(
                 "/posts", Map.of("code", open.getCode(), "articleId", String.valueOf(post)), "/open", Map.of("open", "true"),
                 "/dress", Map.of("title", "빼앗은 제목", "intro", "", "style", "LIST", "theme", ""),
                 "/footer", Map.of("content", "빼앗은 꼬리말"), "/pictures/banner/delete", Map.of()).entrySet()) {
-            submitForm(manager, desk(mine), desk(other) + sent.getKey(), sent.getValue());
+            submitForm(manager, desk(manager, mine), desk(manager, other) + sent.getKey(), sent.getValue());
         }
         assertThat(jdbcTemplate.queryForObject(items, Integer.class, other)).isZero();
-        assertThat(page(admin, desk(other) + "/look")).contains("보안 둘").doesNotContain("빼앗은");
+        assertThat(page(admin, desk(admin, other) + "/look")).contains("보안 둘").doesNotContain("빼앗은");
         assertThat(get(browser(), siteAddress(other)).statusCode()).as("not opened").isEqualTo(404);
         assertThat(get(manager, siteAddress(other)).statusCode()).as("closed for another manager").isEqualTo(404);
 
-        for (var path : List.of("/admin/site-collections", "/admin/settings", "/admin/members", "/admin/boards")) {
+        openSite(manager, mine, true);
+        for (var path : List.of("", "/find", "/look", "/requests")) {
+            assertThat(page(manager, desk(manager, mine) + path)).as("no page names the admin area: " + path).doesNotContain("/admin");
+        }
+        assertThat(adminUsers.findByUser_Id(Long.valueOf(userId("sites-one")))).as("not made an administrator").isEmpty();
+        assertThat(adminLoginRedirect(browser(), "sites-one", PASSWORD)).startsWith(ADMIN_LOGIN);
+        assertThat(lastAudit("SITE_COLLECTION_MANAGE").get("detail").toString()).contains("collection=" + mine + ", opened");
+        for (var path : List.of("/admin/site-collections", "/admin/site-collections/" + mine, "/admin/settings", "/admin/members", "/admin/boards")) {
             assertThat(get(manager, path).statusCode()).as(path).isIn(302, 403, 404);
         }
         assertThat(api(manager, "POST", API, "{\"title\":\"몰래\",\"manager\":null}").statusCode()).isEqualTo(403);
         assertThat(api(manager, "GET", API + "/managers?q=sites-two", null).statusCode()).isEqualTo(403);
         assertThat(api(manager, "DELETE", API + "/" + other, null).statusCode()).isEqualTo(403);
-        assertThat(postForm(manager, desk(mine) + "/open", Map.of("open", "true")).statusCode()).as("no CSRF token").isEqualTo(403);
+        assertThat(postForm(manager, desk(manager, mine) + "/open", Map.of("open", "true")).statusCode()).as("no CSRF token").isEqualTo(403);
     }
 
     /** Making someone an administrator is for super administrators, whatever menus an administrator has. */
@@ -74,8 +81,23 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         assertThat(api(plain, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-reader\"}").statusCode()).isEqualTo(403);
         assertThat(api(plain, "POST", API, "{\"title\":\"몰래\",\"manager\":\"sites-reader\"}").statusCode()).isEqualTo(403);
         assertThat(api(plain, "GET", API + "/managers?q=sites-reader", null).statusCode()).isEqualTo(403);
-        assertThat(get(plain, desk(id)).statusCode()).isEqualTo(404);
-        assertThat(page(plain, "/admin/my-collection")).contains("맡고 있는 사이트 모음이 없습니다");
+        assertThat(get(plain, desk(plain, id)).statusCode()).isIn(302, 403, 404);
+        assertThat(postForm(plain, desk(plain, id) + "/open", Map.of("open", "true")).statusCode()).isIn(302, 403, 404);
+        assertThat(get(member("sites-reader"), "/my/site-collections").statusCode()).as("manages none").isEqualTo(404);
+    }
+
+    /** A super administrator has no sign-in on the site; an administrator registered there manages one as a member does. */
+    @Test
+    void anAdministratorManagesOneOnTheSite() throws Exception {
+        long id = make(admin, "보안 관리자의 모음", null);
+        assertThat(api(admin, "GET", API + "/managers?q=sites-super", null).body()).isEqualTo("[]");
+        assertThat(api(admin, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-super\"}").statusCode()).isEqualTo(404);
+        assertThat(api(admin, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-plain\"}").statusCode()).isEqualTo(204);
+        var onTheSite = member("sites-plain");
+        openSite(onTheSite, id, true);
+        assertThat(page(onTheSite, siteAddress(id))).contains("모음 관리");
+        var plain = administrator("sites-plain");
+        assertThat(get(plain, desk(plain, id)).statusCode()).as("not from the admin area").isIn(302, 403, 404);
     }
 
     @Test
@@ -97,7 +119,7 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         }
         assertThat(page(browser(), address)).contains("사이트 공개 글");
         assertThat(page(member("sites-reader"), address)).contains("사이트 회원 글").doesNotContain("사이트 비밀이");
-        assertThat(page(admin, desk(id))).contains("비밀글입니다.", "안 보임").doesNotContain("사이트 비밀이 될 글", "사이트 비밀 본문");
+        assertThat(page(admin, desk(admin, id))).contains("비밀글입니다.", "안 보임").doesNotContain("사이트 비밀이 될 글", "사이트 비밀 본문");
         allowCollection(open, false);
         try {
             assertThat(page(member("sites-reader"), address)).as("the board was taken off").doesNotContain("사이트 공개 글");
@@ -138,11 +160,11 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         long id = make(admin, "<b>보안</b> 꼬리말", null);
         pick(admin, id, open, post);
         openSite(admin, id, true);
-        submitForm(admin, desk(id) + "/look", desk(id) + "/footer",
+        submitForm(admin, desk(admin, id) + "/look", desk(admin, id) + "/footer",
                 Map.of("content", "<script>alert(1)</script><a href=\"javascript:alert(1)\">꼬리</a>"));
         assertThat(page(browser(), siteAddress(id))).contains("&lt;b&gt;보안&lt;/b&gt; 꼬리말")
                 .doesNotContain("<b>보안</b>", "<script>alert(1)", "href=\"javascript:");
-        assertThat(submitForm(admin, desk(id) + "/look", desk(id) + "/theme/address", Map.of("url", "http://127.0.0.1:" + port + "/")).statusCode())
+        assertThat(submitForm(admin, desk(admin, id) + "/look", desk(admin, id) + "/theme/address", Map.of("url", "http://127.0.0.1:" + port + "/")).statusCode())
                 .isEqualTo(302);
         assertThat(get(browser(), siteAddress(id) + "x").statusCode()).isEqualTo(404);
     }

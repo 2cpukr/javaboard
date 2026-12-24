@@ -19,7 +19,7 @@ import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 사이트 모음: a super administrator makes one and gives it to a member, who picks others' posts, dresses and opens it; it is
+ * 사이트 모음: a super administrator makes one and gives it to a member, who (on the site, never in the admin area) picks others' posts, dresses and opens it; it is
  * shown as the site's first page; an author takes their post down and allows it again. Usernames start with "site-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -51,7 +51,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         long not = write(writer, off, "못 싣는 글", "본문");
 
         var found = api(admin, "GET", API + "/managers?q=" + encoded("고른지기"), null).body();
-        assertThat(found).contains("\"site-picker\"", "메뉴만 열리는 관리자가 됩니다", "\"allowed\":true");
+        assertThat(found).contains("\"site-picker\"", "사이트 모음", "관리자 권한은 주지 않습니다", "\"allowed\":true");
         long id = make(admin, "좋은 글", "site-picker");
         assertThat(page(admin, "/admin/site-collections")).contains("좋은 글", "고른지기", "닫힘", "0개");
         assertThat(lastAudit("SITE_COLLECTION_ASSIGN").get("detail").toString()).contains("manager=");
@@ -59,25 +59,28 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(api(admin, "PUT", API + "/" + make(admin, "빈 모음", null) + "/manager", "{\"manager\":\"site-picker\"}").statusCode())
                 .as("one collection each").isEqualTo(409);
 
-        var picker = administrator("site-picker");
-        assertThat(location(get(picker, "/admin/my-collection"))).isEqualTo(desk(id));
-        assertThat(page(picker, "/admin/dashboard")).contains("/admin/my-collection").doesNotContain("/admin/members\"", "/admin/site-collections");
-        assertThat(page(picker, desk(id))).contains("내가 맡은 모음입니다.", "아직 실린 글이 없습니다", "실릴 첫 글", "실릴 회원 글")
+        var picker = member("site-picker");
+        assertThat(page(picker, "/my/profile")).contains("id=\"my-site-collection-link\"");
+        assertThat(page(writer, "/my/profile")).doesNotContain("my-site-collection-link");
+        assertThat(location(get(picker, "/my/site-collections"))).isEqualTo(desk(picker, id));
+        assertThat(page(picker, desk(picker, id))).contains("좋은 글", "아직 실린 글이 없습니다").doesNotContain("실릴 첫 글");
+        assertThat(page(picker, desk(picker, id) + "/find")).contains("실릴 첫 글", "실릴 회원 글")
                 .doesNotContain("못 싣는 글");
-        assertThat(pick(picker, id, everyone, first)).contains("모음에 넣었습니다.", "실린 글 1개", "실림");
+        assertThat(pick(picker, id, everyone, first)).contains("모음에 넣었습니다.", "실린 글 <span>1</span>", "실림");
         pick(picker, id, membersOnly, closed);
-        assertThat(pick(picker, id, off, not)).contains("이 게시판의 글은 모음에 넣을 수 없습니다.", "실린 글 2개");
+        assertThat(pick(picker, id, off, not)).contains("이 게시판의 글은 모음에 넣을 수 없습니다.", "실린 글 <span>2</span>");
         assertThat(press(picker, id, "/posts/" + first + "/move", Map.of("to", "TOP")))
                 .satisfies(inOrder("picked-posts", "실릴 첫 글", "실릴 회원 글"));
 
         var address = siteAddress(id);
         assertThat(get(browser(), address).statusCode()).as("made closed").isEqualTo(404);
-        assertThat(page(picker, address)).contains("닫힌 모음입니다");
+        assertThat(page(picker, address)).contains("닫힌 모음입니다", "모음 관리");
+        assertThat(page(admin, address)).as("a super administrator has their own screen").doesNotContain("모음 관리");
         openSite(picker, id, true);
         assertThat(page(browser(), address)).contains("<h1>좋은 글</h1>", "고른 사람 고른지기 · ", "글 2개", "실릴 첫 글의 본문", "<b>실린쓴이</b>",
                         "회원만 볼 수 있는 글이 <b>1개</b>", post(everyone, first), "모음 모두 보기")
                 .doesNotContain("실릴 회원 글", "글 모음 보기");
-        assertThat(page(writer, address)).contains("실릴 회원 글", "<b>다른쓴이</b>").doesNotContain("회원만 볼 수 있는 글이");
+        assertThat(page(writer, address)).contains("실릴 회원 글", "<b>다른쓴이</b>").doesNotContain("회원만 볼 수 있는 글이", "모음 관리");
         assertThat(page(browser(), "/site-collections")).contains("회원들의 글을 주제별로 골라 모았습니다.", "좋은 글", "고른 사람 고른지기")
                 .doesNotContain("빈 모음");
 
@@ -93,10 +96,11 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'COLLECTION_PICKED' AND target_id = ?",
                 Integer.class, first)).as("told once").isEqualTo(1);
 
-        assertThat(page(admin, desk(id))).as("a super administrator changes every one").doesNotContain("내가 맡은 모음입니다.").contains("실린 글 2개");
+        assertThat(page(admin, desk(admin, id))).as("a super administrator changes every one").contains("실린 글 2개", "실릴 첫 글");
         assertThat(api(admin, "PUT", API + "/" + id + "/manager", "{\"manager\":\"\"}").statusCode()).isEqualTo(204);
         assertThat(page(admin, "/admin/site-collections")).contains("담당자 없음");
-        assertThat(adminLoginRedirect(browser(), "site-picker", PASSWORD)).as("a plain member again").startsWith(ADMIN_LOGIN);
+        assertThat(get(picker, "/my/site-collections").statusCode()).as("nothing to manage any more").isEqualTo(404);
+        assertThat(get(picker, desk(picker, id)).statusCode()).isEqualTo(404);
         assertThat(page(browser(), address)).contains("실릴 첫 글").doesNotContain("고른 사람");
     }
 
@@ -106,7 +110,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         long article = write(author, everyone, "내릴 글", "내릴 글의 본문");
         long id = make(admin, "내림 모음", "site-downer");
         long second = make(admin, "둘째 모음", null);
-        var manager = administrator("site-downer");
+        var manager = member("site-downer");
         pick(manager, id, everyone, article);
         pick(admin, second, everyone, article);
         openSite(manager, id, true);
@@ -121,19 +125,19 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(lastAudit("SITE_COLLECTION_TAKEDOWN").get("detail").toString()).endsWith("post=" + article + ", down");
 
         var asMember = member("site-downer");
-        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 내 모음에서 글이 내려갔습니다.", "내릴 글");
-        assertThat(location(get(asMember, "/my/site-collections/requests"))).isEqualTo("/admin/my-collection?tab=requests");
+        assertThat(page(asMember, "/notifications")).contains("내린쓴이", "님이 글 내리기를 요청해 사이트 모음에서 글이 내려갔습니다.", "내릴 글").doesNotContain("/admin");
+        assertThat(location(get(asMember, "/my/site-collections/requests"))).isEqualTo(desk(asMember, id) + "/requests");
         assertThat(get(author, "/my/site-collections/requests").statusCode()).as("not a manager").isEqualTo(404);
-        assertThat(page(manager, desk(id))).contains("fresh-requests", "글쓴이가 내림");
-        assertThat(location(get(manager, "/admin/my-collection?tab=requests"))).isEqualTo(desk(id) + "/requests");
-        assertThat(page(manager, desk(id) + "/requests")).contains("글 내리기 요청 내역 1건", "내릴 글", "내린쓴이", "새 요청", "내려감").doesNotContain("다시 넣기");
-        assertThat(page(manager, desk(id) + "/requests")).as("seen").doesNotContain("새 요청", "fresh-requests");
+        assertThat(page(manager, desk(manager, id))).contains("fresh-requests");
+        assertThat(page(manager, desk(manager, id) + "/find")).contains("글쓴이가 내림");
+        assertThat(page(manager, desk(manager, id) + "/requests")).contains("1건", "내릴 글", "내린쓴이", "새 요청", "내려감").doesNotContain("다시 넣기");
+        assertThat(page(manager, desk(manager, id) + "/requests")).as("seen").doesNotContain("새 요청", "fresh-requests");
         assertThat(pick(manager, id, everyone, article)).contains("글쓴이가 내린 글입니다. 글쓴이가 다시 허용하면 넣을 수 있습니다.");
 
         allowAgain(author, everyone, article);
         assertThat(page(author, post(everyone, article))).contains("다시 허용했습니다.").doesNotContain("다시 허용</button>", "글 내리기 요청</button>");
-        assertThat(page(manager, desk(id) + "/requests")).contains("글쓴이가 다시 허용", "다시 넣기");
-        var again = submitForm(manager, desk(id) + "/requests", desk(id) + "/posts",
+        assertThat(page(manager, desk(manager, id) + "/requests")).contains("글쓴이가 다시 허용", "다시 넣기");
+        var again = submitForm(manager, desk(manager, id) + "/requests", desk(manager, id) + "/posts",
                 Map.of("code", everyone.getCode(), "articleId", String.valueOf(article), "fromRequests", "true"));
         assertThat(page(manager, location(again))).contains("모음에 넣었습니다.").doesNotContain("다시 넣기");
         assertThat(page(browser(), siteAddress(id))).contains("내릴 글");
@@ -151,18 +155,18 @@ class SiteCollectionTest extends SiteCollectionWebTest {
                 java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(200))), old);
         jdbcTemplate.update("UPDATE articles SET is_secret = true WHERE id = ?", secret);
         long id = make(admin, "찾기 모음", "site-finder");
-        var finder = administrator("site-finder");
+        var finder = member("site-finder");
 
-        assertThat(page(finder, desk(id) + "?q=" + encoded("찾을 이야기"))).satisfies(inOrder("찾을 스위치 이야기", "찾을 라우터 이야기"))
+        assertThat(page(finder, desk(finder, id) + "/find?q=" + encoded("찾을 이야기"))).satisfies(inOrder("찾을 스위치 이야기", "찾을 라우터 이야기"))
                 .doesNotContain("찾을 오래된 이야기", "찾을 비밀 이야기");
-        assertThat(page(finder, desk(id) + "?q=" + encoded("찾기쓴이") + "&period=ALL&order=NEWEST"))
+        assertThat(page(finder, desk(finder, id) + "/find?q=" + encoded("찾기쓴이") + "&period=ALL&order=NEWEST"))
                 .contains("찾을 라우터 이야기", "찾을 오래된 이야기").doesNotContain("찾을 비밀 이야기");
         var at = "http://localhost:" + port + post(everyone, old) + "?page=2#comments";
-        assertThat(page(finder, desk(id) + "?q=" + encoded(at))).contains("찾을 오래된 이야기").doesNotContain("찾을 라우터 이야기");
-        assertThat(page(finder, desk(id) + "?q=" + encoded(post(everyone, secret)))).contains("찾은 글이 없습니다");
-        assertThat(page(finder, desk(id) + "?q=" + encoded("찾을") + "&board=" + membersOnly.getCode())).contains("찾은 글이 없습니다");
+        assertThat(page(finder, desk(finder, id) + "/find?q=" + encoded(at))).contains("찾을 오래된 이야기").doesNotContain("찾을 라우터 이야기");
+        assertThat(page(finder, desk(finder, id) + "/find?q=" + encoded(post(everyone, secret)))).contains("찾은 글이 없습니다");
+        assertThat(page(finder, desk(finder, id) + "/find?q=" + encoded("찾을") + "&board=" + membersOnly.getCode())).contains("찾은 글이 없습니다");
 
-        var added = submitForm(finder, desk(id), desk(id) + "/posts?q=" + encoded("찾을 라우터") + "&order=VIEWED&period=YEAR",
+        var added = submitForm(finder, desk(finder, id) + "/find", desk(finder, id) + "/posts?q=" + encoded("찾을 라우터") + "&order=VIEWED&period=YEAR",
                 Map.of("code", everyone.getCode(), "articleId", String.valueOf(low)));
         assertThat(page(finder, added.headers().firstValue("Location").orElseThrow().replaceFirst("^https?://[^/]+", "")))
                 .as("back to the same search").contains("value=\"찾을 라우터\"", "모음에 넣었습니다.").doesNotContain("찾을 스위치 이야기");
@@ -172,45 +176,45 @@ class SiteCollectionTest extends SiteCollectionWebTest {
     void theManagerDressesIt() throws Exception {
         long article = write(member("site-other"), everyone, "꾸민 사이트 글", "본문");
         long id = make(admin, "꾸밀 모음", "site-dresser");
-        var dresser = administrator("site-dresser");
+        var dresser = member("site-dresser");
         pick(dresser, id, everyone, article);
         openSite(dresser, id, true);
         var address = siteAddress(id);
-        var look = desk(id) + "/look";
+        var look = desk(dresser, id) + "/look";
         assertThat(page(browser(), address)).contains("pc-tiles").doesNotContain("data-palette");
 
         dress(dresser, id, Map.of("title", "꾸민 모음", "intro", "한 줄 소개입니다", "style", "MAGAZINE", "theme", "nord"));
         assertThat(page(browser(), address)).contains("<h1>꾸민 모음</h1>", "한 줄 소개입니다", "pc-magazine", "data-theme=\"nord\"", "id=\"site-columns\"");
-        assertThat(page(dresser, desk(id))).contains("크게 보임");
-        assertThat(submitForm(dresser, look, desk(id) + "/dress", Map.of("title", " ", "intro", "", "style", "LIST", "theme", "")).body())
+        assertThat(page(dresser, desk(dresser, id))).contains("크게 보임");
+        assertThat(submitForm(dresser, look, desk(dresser, id) + "/dress", Map.of("title", " ", "intro", "", "style", "LIST", "theme", "")).body())
                 .contains("제목을 입력하세요.");
         assertThat(page(browser(), address)).as("refused as a whole").contains("pc-magazine");
 
-        var imported = page(dresser, path(submitForm(dresser, look, desk(id) + "/theme/code",
+        var imported = page(dresser, path(submitForm(dresser, look, desk(dresser, id) + "/theme/code",
                 Map.of("code", "--color-base-100: #ffffff; --color-base-content: #222222; --color-primary: #336699;"))));
         var colors = imported.replaceFirst("(?s).*name=\"colors\" value=\"([0-9a-f-]+)\".*", "$1");
         assertThat(page(dresser, address + "?palette=" + colors)).contains("아직 저장하지 않았습니다", "data-palette=\"" + colors + "\"");
         assertThat(page(browser(), address + "?palette=" + colors)).doesNotContain("data-palette");
-        submitForm(dresser, look, desk(id) + "/theme/colors", Map.of("colors", colors));
+        submitForm(dresser, look, desk(dresser, id) + "/theme/colors", Map.of("colors", colors));
         dress(dresser, id, Map.of("title", "꾸민 모음", "intro", "", "style", "LIST", "theme", "imported"));
         assertThat(page(browser(), address)).contains("data-palette=\"" + colors + "\"", "pc-list").doesNotContain("한 줄 소개입니다");
 
-        var picture = submitMultipart(dresser, look, desk(id) + "/pictures/banner", Map.of(),
+        var picture = submitMultipart(dresser, look, desk(dresser, id) + "/pictures/banner", Map.of(),
                 List.of(new Part("file", "banner.png", "image/png", png(1200, 300))));
         assertThat(page(dresser, path(picture))).contains("배너를 바꿨습니다.");
         var shown = page(browser(), address);
         assertThat(shown).contains("sc-banner", "og:image");
         var banner = shown.replaceFirst("(?s).*class=\"sc-banner\" src=\"([^\"]+)\".*", "$1");
         assertThat(get(browser(), banner).headers().firstValue("Content-Type")).contains("image/png");
-        assertThat(page(dresser, path(submitMultipart(dresser, look, desk(id) + "/pictures/banner", Map.of(),
+        assertThat(page(dresser, path(submitMultipart(dresser, look, desk(dresser, id) + "/pictures/banner", Map.of(),
                 List.of(new Part("file", "banner.png", "image/png", "no picture".getBytes())))))).contains("picture-problem");
-        submitForm(dresser, look, desk(id) + "/footer", Map.of("content", "매주 월요일에 더합니다"));
+        submitForm(dresser, look, desk(dresser, id) + "/footer", Map.of("content", "매주 월요일에 더합니다"));
         assertThat(page(browser(), address)).contains("sc-footer", "매주 월요일에 더합니다");
-        assertThat(submitForm(dresser, look, desk(id) + "/footer", Map.of("content", "가".repeat(1001))).body()).contains("footer-problem", "가가가");
+        assertThat(submitForm(dresser, look, desk(dresser, id) + "/footer", Map.of("content", "가".repeat(1001))).body()).contains("footer-problem", "가가가");
         openSite(dresser, id, false);
         assertThat(get(browser(), banner).statusCode()).as("closed with its pictures").isEqualTo(404);
         assertThat(get(dresser, banner).statusCode()).isEqualTo(200);
-        submitForm(dresser, look, desk(id) + "/pictures/banner/delete", Map.of());
+        submitForm(dresser, look, desk(dresser, id) + "/pictures/banner/delete", Map.of());
         assertThat(get(dresser, banner).statusCode()).isEqualTo(404);
     }
 
@@ -218,7 +222,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
     void itIsTheFirstPageForWhomTheSettingsSay() throws Exception {
         long article = write(member("site-other"), everyone, "첫 화면의 글", "첫 화면 글의 본문");
         long id = make(admin, "첫 화면 모음", "site-home");
-        var manager = administrator("site-home");
+        var manager = member("site-home");
         siteSettings().put(SiteCollectionFirstPage.KEY, String.valueOf(id));
         try {
             assertThat(page(browser(), "/")).as("closed: the newest posts").contains("recent-posts").doesNotContain("첫 화면 글의 본문");
@@ -231,7 +235,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
             assertThat(page(member("site-other"), "/")).as("visitors only").contains("recent-posts");
             siteSettings().put(SiteCollectionFirstPage.AUDIENCE_KEY, SiteCollectionFirstPage.EVERYONE);
             assertThat(page(member("site-other"), "/")).contains("<h1>첫 화면 모음</h1>");
-            assertThat(page(manager, desk(id))).contains("사이트의 첫 화면으로 쓰고 있습니다.");
+            assertThat(page(manager, desk(manager, id))).contains("사이트의 첫 화면으로 쓰고 있습니다.");
             var settings = JsonPath.<List<String>>read(getJson(admin, "/api/admin/settings").body(),
                     "$[?(@.settingKey=='home.first_page')].choices[*].label");
             assertThat(settings).contains("최신 글", "첫 화면 모음");
@@ -254,7 +258,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
     }
 
     private void dress(HttpClient client, long id, Map<String, String> fields) throws Exception {
-        assertThat(path(submitForm(client, desk(id) + "/look", desk(id) + "/dress", fields))).isEqualTo(desk(id) + "/look");
+        assertThat(path(submitForm(client, desk(client, id) + "/look", desk(client, id) + "/dress", fields))).isEqualTo(desk(client, id) + "/look");
     }
 
     private static String path(java.net.http.HttpResponse<String> sent) {

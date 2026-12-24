@@ -46,14 +46,14 @@ class SiteCollectionQueriesTest extends SiteCollectionWebTest {
             page(browser(), "/");
             int visitor = statements(browser(), "/");
             int all = statements(browser(), "/site-collections");
-            int manage = statements(admin, desk(id));
+            int manage = statements(admin, desk(admin, id));
             add(admin, id, member("siteq-second"), 6);
 
             assertThat(page(browser(), "/")).contains("<h1>쿼리 모음</h1>", "사이트쿼리둘째");
             assertThat(statements(browser(), "/")).isLessThanOrEqualTo(visitor);
             assertThat(statements(browser(), "/site-collections")).isLessThanOrEqualTo(all);
-            assertThat(statements(admin, desk(id))).isLessThanOrEqualTo(manage);
-            for (var path : new String[]{"/", "/site-collections", desk(id)}) {
+            assertThat(statements(admin, desk(admin, id))).isLessThanOrEqualTo(manage);
+            for (var path : new String[]{"/", "/site-collections", desk(admin, id)}) {
                 assertThat(SqlLog.during(() -> page(admin, path))).as(path + ": the start of the text only")
                         .noneMatch(sql -> sql.contains("content_doc") && sql.contains("articles"));
             }

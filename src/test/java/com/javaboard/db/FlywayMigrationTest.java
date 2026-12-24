@@ -119,6 +119,41 @@ class FlywayMigrationTest {
         jdbcTemplate.update("delete from site_settings where setting_key in ('" + keys + "')");
     }
 
+    /** V134 again on a site whose collection managers were administrators: who had only that menu is a member again. */
+    @Test
+    void v134MakesCollectionManagersMembersAgain() {
+        var users = java.util.List.of("fly-only", "fly-more", "fly-registered");
+        for (var name : users) {
+            jdbcTemplate.update("insert into users (username, password_hash, created_at, updated_at) "
+                    + "values (?, 'x', '2026-01-01 00:00:00', '2026-01-01 00:00:00')", name);
+            jdbcTemplate.update("insert into admin_users (user_id, admin_role, is_active, appointed, created_at, updated_at) "
+                    + "select id, 'ADMIN', true, ?, '2026-01-01 00:00:00', '2026-01-01 00:00:00' from users where username = ?",
+                    !name.equals("fly-registered"), name);
+            grantMenu(name, "my-collection");
+        }
+        grantMenu("fly-more", "boards");
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(false, false, "UTF-8",
+                new org.springframework.core.io.ClassPathResource("db/migration/V134__Site_collection_managers_are_members.sql"))
+                .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
+        assertThat(jdbcTemplate.queryForList("select u.username from admin_users a join users u on u.id = a.user_id "
+                + "where a.is_active = true and u.username like 'fly-%' order by u.username", String.class))
+                .containsExactly("fly-more", "fly-registered");
+        assertThat(jdbcTemplate.queryForList("select resource_key from acl_policies where resource_key in ('my-collection', 'boards') "
+                + "and subject_key in (select cast(a.id as varchar(20)) from admin_users a join users u on u.id = a.user_id "
+                + "where u.username like 'fly-%')", String.class)).containsExactly("boards");
+        jdbcTemplate.update("delete from acl_policies where subject_type = 'ADMIN' and subject_key in (select cast(a.id as varchar(20)) "
+                + "from admin_users a join users u on u.id = a.user_id where u.username like 'fly-%')");
+        jdbcTemplate.update("delete from admin_users where user_id in (select id from users where username like 'fly-%')");
+        jdbcTemplate.update("delete from users where username like 'fly-%'");
+    }
+
+    private void grantMenu(String username, String menu) {
+        jdbcTemplate.update("insert into acl_policies (resource_type, resource_key, subject_type, subject_key, action, effect, "
+                + "created_at) select 'ADMIN_MENU', ?, 'ADMIN', cast(a.id as varchar(20)), 'MANAGE', 'ALLOW', "
+                + "'2026-01-01 00:00:00' from admin_users a join users u on u.id = a.user_id where u.username = ?",
+                menu, username);
+    }
+
     @Test
     void v15SearchLogsAcceptEveryBoardSearchFieldAndNothingElse() {
         var insert = "insert into search_logs (board_id, search_field, keyword, is_member, created_at) "

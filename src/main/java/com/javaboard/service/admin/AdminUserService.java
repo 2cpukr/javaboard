@@ -17,7 +17,6 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.AccountService;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.settings.DisplayTime;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,13 +45,10 @@ public class AdminUserService {
     private final DisplayTime displayTime;
     private final AdminPermissionService permissions;
     private final MemberLookup members;
-    private final ApplicationEventPublisher events;
 
     public AdminUserService(AdminUserRepository adminUserRepository, AdminProfiles profiles,
                             AccountService accountService, CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
-                            DisplayTime displayTime, AdminPermissionService permissions, MemberLookup members,
-                            ApplicationEventPublisher events) {
-        this.events = events;
+                            DisplayTime displayTime, AdminPermissionService permissions, MemberLookup members) {
         this.adminUserRepository = adminUserRepository;
         this.profiles = profiles;
         this.accountService = accountService;
@@ -94,16 +90,9 @@ public class AdminUserService {
     @Transactional
     public AdminUserView appoint(AdminUserAppointRequest request) {
         currentAdmin.requireSuperAdmin();
-        return appoint(members.byNickname(request.nickname())
+        var user = members.byNickname(request.nickname())
                 .filter(candidate -> candidate.getStatus() == MemberStatus.ACTIVE)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY)),
-                request.otpExempt());
-    }
-
-    /** {@link #appoint(AdminUserAppointRequest)} for an ACTIVE account already found. */
-    @Transactional
-    public AdminUserView appoint(User user, boolean otpExempt) {
-        currentAdmin.requireSuperAdmin();
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY));
         var existing = adminUserRepository.findByUser_Id(user.getId());
         if (existing.isPresent() && !existing.get().managedAsMember()) {
             throw new BusinessException(HttpStatus.CONFLICT, "nickname", "이미 관리자인 계정입니다.");
@@ -112,7 +101,7 @@ public class AdminUserService {
         admin.setAdminRole(AdminRole.ADMIN);
         admin.setAppointed(true);
         admin.setIsActive(true);
-        admin.setOtpExempt(otpExempt);
+        admin.setOtpExempt(request.otpExempt());
         admin = adminUserRepository.save(admin);
 
         auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_APPOINT, String.valueOf(admin.getId()));
@@ -159,7 +148,6 @@ public class AdminUserService {
         target.setIsActive(false);
         target.setOtpExempt(false);
         permissions.revokeAll(target.getId());
-        events.publishEvent(new AdministratorRemovedEvent(target.getUser().getId()));
         if (target.isAppointed()) {
             // Back to a plain member: the account, its posts and its member sign-in stay.
             auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_DISMISS, String.valueOf(target.getId()));

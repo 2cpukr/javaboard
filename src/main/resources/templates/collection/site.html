@@ -25,6 +25,7 @@
     <img th:if="${look.banner() != null}" class="sc-banner" th:src="@{${look.banner().url()}}" alt=""
          th:width="${look.banner().width()}" th:height="${look.banner().height()}">
     <header class="sc-head">
+        <a th:if="${manages}" id="manage-collection" class="pc-button sc-manage" th:href="@{/my/site-collections}">모음 관리</a>
         <h1 th:text="${look.title()}">회원들이 남긴 좋은 글</h1>
         <p th:unless="${#strings.isEmpty(page.intro())}" th:text="${page.intro()}">서버를 만들고 굴리며 적어 둔 기록 가운데 골라 모았습니다.</p>
         <p class="sc-picker"><th:block th:if="${page.picker() != null}" th:text="|고른 사람 ${page.picker()} · |">고른 사람 모음지기 · </th:block><th:block

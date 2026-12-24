@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, ${mine ? 'my-collection' : 'site-collections'})}">
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'site-collections')}">
 <head>
-    <title th:text="${site.title} + ' | ' + ${@generalSiteSettings.title()}">내 모음 | Javaboard</title>
+    <title th:text="${site.title} + ' | ' + ${@generalSiteSettings.title()}">사이트 모음 | Javaboard</title>
     <th:block th:fragment="assets">
         <th:block th:if="${tab == 'LOOK'}">
             <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
@@ -16,13 +16,13 @@
             <script defer th:src="@{/site-ui/char-count.js}"></script>
             <script defer th:src="@{/site-ui/collection.js}"></script>
         </th:block>
-        <script defer th:src="@{/admin/collection-ui/my-collection.js}"></script>
+        <script defer th:src="@{/admin/collection-ui/site-collection.js}"></script>
         <script defer th:src="@{/site-ui/copy-text.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* "내 모음" (SiteCollectionDeskController): one site collection's screen, for its manager and super administrators, in three
-       tabs. Every button is a form of its own and works without scripts. */-->
+<!--/* One site collection's screen for super administrators (SiteCollectionDeskAdminController), in three tabs. Its manager has
+       the same on the site (my/site-collection.html). Every button is a form of its own and works without scripts. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="button='inline-flex items-center justify-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40',
                main='inline-flex items-center justify-center whitespace-nowrap rounded-md border border-indigo-600 bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
@@ -31,7 +31,7 @@
         <header class="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div class="min-w-0">
                 <h1 class="admin-title break-words" th:text="${site.title}">회원들이 남긴 좋은 글</h1>
-                <p id="collection-state" class="mt-1 text-sm text-slate-500"><th:block th:if="${mine}">내가 맡은 모음입니다. </th:block><th:block
+                <p id="collection-state" class="mt-1 text-sm text-slate-500"><th:block
                         th:text="${!look.open() ? '지금 닫혀 있어 담당자와 최고 관리자에게만 보입니다.'
                             : firstPage ? '지금 열려 있고 ' + (firstPageForEveryone ? '사이트' : '비회원') + '의 첫 화면으로 쓰고 있습니다.' : '지금 열려 있습니다.'}">지금 열려 있습니다.</th:block><th:block
                         th:if="${siteOff}"> 사이트 설정에서 사이트 모음을 켜지 않아 아직 아무에게도 보이지 않습니다.</th:block></p>
@@ -84,7 +84,7 @@
                 <p th:if="${!#lists.isEmpty(boards) and found.isEmpty()}" class="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-500">찾은 글이 없습니다.</p>
                 <ul id="found-posts">
                     <li th:each="row : ${found.content}" class="found-post sc-row">
-                        <th:block th:replace="~{admin/my-collection :: picture(${row})}"></th:block>
+                        <th:block th:replace="~{admin/site-collection :: picture(${row})}"></th:block>
                         <div class="sc-row-text">
                             <a class="sc-row-title" th:href="@{${row.path()}}" target="_blank" rel="noopener" th:text="${row.title()}">제목</a>
                             <p class="sc-row-facts"><span th:text="|${row.board()} · ${row.author()} · ${row.date()} · 추천 ${#numbers.formatInteger(row.recommends(), 1, 'COMMA')} · 조회 ${#numbers.formatInteger(row.views(), 1, 'COMMA')}|">구축기</span>
@@ -111,7 +111,7 @@
                 <p th:if="${rows.isEmpty()}" class="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-500">아직 실린 글이 없습니다. 글을 찾아 "넣기"를 누르세요.</p>
                 <ol id="picked-posts">
                     <li th:each="row : ${rows}" th:id="|post-${row.articleId()}|" class="picked-post sc-row">
-                        <th:block th:replace="~{admin/my-collection :: picture(${row})}"></th:block>
+                        <th:block th:replace="~{admin/site-collection :: picture(${row})}"></th:block>
                         <div class="sc-row-text">
                             <a class="sc-row-title" th:href="@{${row.path()}}" target="_blank" rel="noopener" th:text="${row.title()}">제목</a>
                             <p class="sc-row-facts"><span th:text="|${row.board()} · ${row.author()}|">구축기 · 서버하는곰</span>
@@ -182,7 +182,7 @@
                     <tbody class="divide-y divide-slate-100">
                     <tr th:each="row : ${requests}" class="takedown-row">
                         <td class="min-w-[16rem] px-5 py-3"><div class="flex items-center gap-3">
-                            <th:block th:replace="~{admin/my-collection :: picture(${row})}"></th:block>
+                            <th:block th:replace="~{admin/site-collection :: picture(${row})}"></th:block>
                             <div class="min-w-0"><a class="sc-row-title" th:href="@{${row.path()}}" target="_blank" rel="noopener" th:text="${row.title()}">제목</a>
                                 <span th:if="${row.fresh()}" class="pc-scope bg-rose-50 text-rose-700">새 요청</span>
                                 <p class="text-xs text-slate-500" th:text="${row.board()}">구축기</p></div></div></td>
