@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="'삭제된 글입니다 | ' + ${@generalSiteSettings.title()}">삭제된 글입니다 | Javaboard</title>
+    <title th:text="'없는 글입니다 | ' + ${@generalSiteSettings.title()}">없는 글입니다 | Javaboard</title>
 </head>
 <body>
 <!--/* A post that was there and is gone (BoardErrorAdvice, status 404), with a way on: the board's list (listCode, when
@@ -23,8 +23,8 @@
             <circle cx="126" cy="102" r="23" fill="currentColor"/>
             <path d="M115 94h22M122 94v-4h8v4M118 94l1.600 19h12.800L134 94M123.500 99v9M128.500 99v9" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <h1 class="mt-6 text-xl font-bold text-slate-900">삭제된 글입니다</h1>
-        <p class="mt-2 text-sm text-slate-500">글이 지워졌거나 주소가 바뀌어 더 이상 볼 수 없습니다.</p>
+        <h1 class="mt-6 text-xl font-bold text-slate-900">없는 글입니다</h1>
+        <p class="mt-2 text-sm text-slate-500">주소가 바뀌었거나 더 이상 볼 수 없는 글입니다.</p>
         <div class="mt-6 flex flex-wrap justify-center gap-2">
             <a th:if="${listCode}" th:href="@{/boards/{code}(code=${listCode})}" class="rounded-lg border border-indigo-600 px-5 py-3 text-sm font-bold text-indigo-600 hover:bg-indigo-50">목록으로</a>
             <a th:href="@{/}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">홈으로</a>
