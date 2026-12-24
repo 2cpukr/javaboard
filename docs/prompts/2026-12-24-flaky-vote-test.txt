@@ -19,3 +19,4 @@
 테스트
 - SpareConnectionsTest(새 테스트), BoardVoteTest(연결이 거의 다 쓰일 때의 추천), DatabaseWatchTest, DatabaseTimeoutsTest, SystemStatusTest. 새 테스트는 차례 없이 내주면 실패하는 것도 확인.
 - 실제 PostgreSQL 16에서도 동시에 온 추천을 226번 되풀이해 모두 정상 응답.
+- 전체 테스트 1,853개 중 실패 0개(브라우저와 PostgreSQL 전용 141개는 PR 검사에서 돌림). 버전 0.3.74-beta.
