@@ -30,11 +30,11 @@
                 </div>
                 <form method="get" th:action="@{/admin/points}" class="flex flex-wrap items-end gap-2">
                     <input th:if="${filter.linked() != null}" type="hidden" name="memberId" th:value="${filter.userId()}">
+                    <select th:replace="~{admin/stats :: boardSelect('point-board', ${boards}, ${filter.boardId()})}"></select>
                     <label class="text-sm"><span class="block text-xs font-medium text-slate-600">닉네임</span>
                         <input name="member" id="point-member" th:value="${filter.nickname()}" th:placeholder="${filter.linked()}" autocomplete="off" maxlength="80"
                                class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                     </label>
-                    <select th:replace="~{admin/stats :: boardSelect('point-board', ${boards}, ${filter.boardId()})}"></select>
                     <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">보기</button>
                 </form>
             </div>
