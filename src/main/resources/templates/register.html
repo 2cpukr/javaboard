@@ -16,7 +16,7 @@
                 <h1 class="box-title mb-4 lg:mb-3">회원가입</h1>
                 <ul th:replace="~{fragments/social :: list(${providers}, '가입')}"></ul>
             </div>
-            <div class="flex items-baseline gap-3">
+            <div class="form-rows-title flex items-baseline gap-3">
                 <h1 th:if="${providers.isEmpty()}" class="box-title">회원가입</h1>
                 <h2 th:unless="${providers.isEmpty()}" class="box-title">아이디로 가입</h2>
                 <p th:replace="~{fragments/form :: requiredNote}"></p>
