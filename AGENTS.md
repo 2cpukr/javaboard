@@ -50,7 +50,7 @@
 - 작업 중에는 바뀐 곳만 `python3 scripts/test-changed.py`(화면·스크립트면 `--browser`도). **머지 판정은 PR의 전체 CI**(기능·성능·화면·보안·데이터 다섯 검사, 2cpu-custom과 합친 `site`)이고 하나라도 실패하면 머지하지 않습니다. 테스트가 `docs/`·`manual/`·`src/` 밖의 `*.md`를 읽게 되면 `tests.yml`의 `changes` 판단도 고칩니다.
 - **분류마다 개선사항 확인**: 코드를 바꾼 작업은 끝내기 전에 기능·성능·화면·보안·데이터마다 빠진 테스트와 고칠 점을 살펴(`docs/TEST_SCENARIOS.md` "다섯 분류"의 물음), 범위 안의 것은 고치고 나머지는 제안합니다. PR 본문과 결과 요약에 분류마다 한 줄씩 적습니다(없으면 "없음"). 기능이 아닌 새 테스트는 `gradle/test-groups.properties`의 그 분류에 더합니다.
 - **`.env`를 불러온 셸에서 테스트하지 않습니다**(환경의 `SPRING_DATASOURCE_*`가 테스트 설정을 이김, `support/TestDatabaseGuard`).
-- 테스트 환경: H2 메모리 DB, HTTP 테스트는 `support/WebIntegrationTest` 상속. 같은 설정의 클래스는 컨텍스트를 공유하므로 **클래스마다 다른 사용자 이름**을 쓰고, 바꾼 설정은 되돌립니다. H2로 안 보이는 동작은 `db/PostgresFeaturesTest`에.
+- 테스트 환경: H2 메모리 DB, HTTP 테스트는 `support/WebIntegrationTest` 상속. 같은 설정의 클래스는 컨텍스트를 공유하므로 **클래스마다 다른 사용자 이름과 게시판·그룹 코드**를 쓰고, 바꾼 설정은 되돌립니다. H2로 안 보이는 동작은 `db/PostgresFeaturesTest`에.
 - 테스트 작성: 페이지 안 순서는 `.satisfies(inOrder(...))`(`TextOrder`), 데이터는 raw SQL 대신 엔티티·리포지토리(마이그레이션 테스트는 예외), 비밀번호 해시는 bcrypt 비용 4(`CheapPasswordHashing`).
 
 ## 6. 함께 고칠 문서

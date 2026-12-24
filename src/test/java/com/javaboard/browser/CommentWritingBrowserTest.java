@@ -52,7 +52,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
     private static final String WRITER = "browser-comment-writer";
     private static final String PASSWORD = "Br0wser!comment";
-    private static final String BOARD = "brc_talk";
+    private static final String BOARD = "bcw_talk";
     /** The largest photo of the board, small enough that a test's picture is over it. */
     private static final int MAX_BYTES = 1500 * 1024;
     private static final IsInViewportOptions WHOLE = new IsInViewportOptions().setRatio(1);
@@ -80,7 +80,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         writer = members().member(WRITER, PASSWORD, "댓글쓰는이");
         other = members().member("browser-comment-other", null, "먼저쓴이");
         transactionTemplate.executeWithoutResult(status -> {
-            var group = new BoardGroup("brc_group", "댓글 쓰기 그룹", 0, true);
+            var group = new BoardGroup("bcw_group", "댓글 쓰기 그룹", 0, true);
             entityManager.persist(group);
             for (var rule : Map.of(AclPermission.LIST, "1", AclPermission.READ, "1", AclPermission.WRITE, "2",
                     AclPermission.COMMENT, "2").entrySet()) {

@@ -27,6 +27,7 @@
 함께 고친 것
 - 로그인이 끊긴 뒤 추천이나 스크랩을 누르면 버튼 아래에 "Forbidden"이 보이던 것: 서버의 오류 화면이 JSON으로 와도 뜻밖의 답으로 보고 폼을 그냥 보내 로그인 화면으로 감.
 - 토스트를 띄운 자리가 화면 밖이면 토스트도 화면 밖에 뜨던 것: 늘 화면 안에 보임.
+- 브라우저 테스트 PointGiftBrowserTest와 GalleryBrowserTest가 같은 게시판 그룹 코드를 써서, 한 프로세스에서 돌면 하나가 실패하던 것: 코드를 다르게 하고 AGENTS.md의 테스트 규칙에 "게시판·그룹 코드"도 클래스마다 다르게 쓰도록 적음.
 
 재사용한 공통 코드: 예·아니오 상자(ask-box.js), 올리기 진행 토스트(upload-progress.js), 그 자리에서 보내기(board.js sendInPlace), 사진 다시 그리기(photo-turn.js), 거절 이유 보이기(form-errors.js), 댓글 주소(PostLinks.comment, CommentPageLinks).
 
