@@ -2,9 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
-import com.javaboard.domain.board.ContentFormat;
 import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.service.editor.RichDocuments;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +20,12 @@ public class ReplyQuotes {
     private static final Pattern EARLIER = Pattern.compile("(?m)^----- 원글 -----$");
 
     private final ArticleReading reading;
-    private final RichDocuments documents;
+    private final ArticleBodyRenderer bodies;
     private final ArticleContentLimit limit;
 
-    public ReplyQuotes(ArticleReading reading, RichDocuments documents, ArticleContentLimit limit) {
+    public ReplyQuotes(ArticleReading reading, ArticleBodyRenderer bodies, ArticleContentLimit limit) {
         this.reading = reading;
-        this.documents = documents;
+        this.bodies = bodies;
         this.limit = limit;
     }
 
@@ -52,7 +50,8 @@ public class ReplyQuotes {
             return text;
         }
         // The web editor quotes in a block quote, a text box under a line.
-        var own = post.getContentFormat() == ContentFormat.RICH ? documents.textOutsideQuotes(post.getContentDoc()) : text;
+        var written = bodies.textOutsideQuotes(post);
+        var own = written == null ? text : written;
         var earlier = EARLIER.matcher(own);
         own = earlier.find() ? own.substring(0, earlier.start()).strip() : own;
         return own.isEmpty() ? text : own;
