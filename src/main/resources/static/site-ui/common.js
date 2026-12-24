@@ -2,15 +2,24 @@
 
 // Shared by every site page (fragments/head.html).
 
-// Forms marked data-confirm (deleting a post, removing messages, blocking a member) ask before they are sent; a button
-// marked data-no-confirm sends the same form elsewhere without asking (keeping the checked messages of a box).
+// Forms marked data-confirm (deleting a post, removing messages, blocking a member) ask before they are sent, in a box
+// by the pressed button (ask-box.js); a button marked data-no-confirm sends the same form elsewhere without asking
+// (keeping the checked messages of a box).
 for (const form of document.querySelectorAll("form[data-confirm]")) {
-    form.addEventListener("submit", event => {
-        if (event.submitter?.hasAttribute("data-no-confirm")) {
+    let agreed = false;
+    form.addEventListener("submit", async event => {
+        const pressed = event.submitter;
+        if (agreed || pressed?.hasAttribute("data-no-confirm")) {
             return;
         }
-        if (!window.confirm(form.dataset.confirm)) {
-            event.preventDefault();
+        event.preventDefault();
+        if (await window.askBox(pressed ?? form, form.dataset.confirm)) {
+            agreed = true;
+            try {
+                form.requestSubmit(pressed);
+            } finally {
+                agreed = false;
+            }
         }
     });
 }

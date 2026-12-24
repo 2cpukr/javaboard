@@ -286,6 +286,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
                     assertThat(setting.getSettingValue()).isEqualTo(robots.getSettingValue()));
 
             page.locator("section[data-group-name='브라우저 그룹'] .delete-group").click();
+            agree();
             expectNotice("그룹 '브라우저 그룹'을(를) 삭제했습니다.");
         } finally {
             settingRepository.findById("seo.robots_txt").ifPresent(setting -> {

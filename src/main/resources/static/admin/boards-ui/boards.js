@@ -56,9 +56,9 @@ const settingGroups = (() => {
     const rowButton = open => boardId === null ? null : document.querySelector(
         `.edit-board[data-id="${CSS.escape(boardId)}"]`)?.closest("tr")?.querySelector(`.${open}`);
     for (const extra of extras) {
-        extra.addEventListener("click", () => {
+        extra.addEventListener("click", async () => {
             const target = rowButton(extra.dataset.open);
-            if (target && window.adminDialogs.close(extra.closest("dialog"))) {
+            if (target && await window.adminDialogs.close(extra.closest("dialog"), extra)) {
                 target.click();
             }
         });

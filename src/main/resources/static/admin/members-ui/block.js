@@ -62,7 +62,7 @@
                 dialog.showModal();
                 return;
             }
-            if (!window.confirm(`회원 '${username}'을(를) 차단 해제할까요?`)) {
+            if (!await window.askBox(button, `회원 '${username}'을(를) 차단 해제할까요?`)) {
                 return;
             }
             button.disabled = true;

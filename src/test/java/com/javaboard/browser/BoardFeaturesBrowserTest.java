@@ -530,6 +530,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             open("browser-feat-writer", phone);
             var post = write("brf_media", "지울 글", false);
             page.locator(".delete-button").click();
+            agree();
             page.waitForURL("**/boards/brf_media?deleted");
             expectStatus(404);
             org.assertj.core.api.Assertions.assertThat(page.navigate(post).status()).isEqualTo(404);

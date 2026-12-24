@@ -1,6 +1,6 @@
 # 글 (Posts)
 
-- V9 `articles`, `controller/board`, 템플릿 `board/` + `fragments/board.html`, 확인 창 `form[data-confirm]`(`site-ui/common.js`).
+- V9 `articles`, `controller/board`, 템플릿 `board/` + `fragments/board.html`, 단추 옆 확인 상자 `form[data-confirm]`(`site-ui/common.js`).
 - `GET /boards/{code}`(페이지, `field`, `q`)와 `/boards/{code}/{id}`는 누구나 열고 게시판 READ로 정합니다. 쓰기(`GET /boards/*/write`, `/boards/*/*/reply`, `/boards/*/*/edit`, 모든 `POST /boards/**`)는 로그인한 계정(비로그인은 `/login`)과 WRITE/REPLY, 수정은 작성자만(화면을 열 때도 저장할 때도 내용보다 먼저 확인, `ArticleService.requireEditable`), 삭제는 작성자나 MANAGE(답글이 있으면 409 — 먼저 답글을 지움). 다른 회원의 살아 있는 댓글이 있는 글은 작성자가 지울 수 없고(관리자는 가능, 댓글도 함께), 본인 댓글만 있으면 함께 지웁니다.
 - 목록: 공지 → 최신 스레드 순, 답글은 원글 아래 들여쓰기·"답글" 표시. 페이지 범위를 넘으면 마지막 페이지. 답글 순서는 그누보드식 `(thread_no, reply_path)`(`ReplyPath`: 단계마다 36진수 2자, 최대 10단계, 글마다 답글 1296개, 한 단계는 `ReplyPath.segment(번호)`로 사이트 저장소의 옛 게시판 변환기도 씀; 새 답글은 스레드 첫 글을 잠금). 답글 제목 기본값 "Re: 원글 제목".
 - 답글에 원글 내용 가져오기(웹, 사용자 결정 2026-12-23·24): 답글 본문은 비어 있고, "원글 내용 가져오기"를 누르면 원글이 내 글 아래에 들어갑니다(내용 글자만, 누가 언제 썼는지는 안 넣음, 사진 자리는 "[이미지]"). 가져온 원글이 그대로 있는 동안 단추는 눌리지 않고, 원글을 지우면 다시 눌립니다. 텍스트 게시판은 `----- 원글 -----` 아래에, 웹편집기는 인용으로(인용을 안 쓰면 줄글로).
