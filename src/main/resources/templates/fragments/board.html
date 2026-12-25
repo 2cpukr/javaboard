@@ -198,15 +198,17 @@
     </div>
     <p th:if="${error != null}" th:id="${formId + '-content-error'}" role="alert" class="comment-error mt-1 text-sm text-rose-700"
        th:text="${error}">오류</p>
-    <th:block th:with="commentMax=${@commentContentLimit.maxLength()}">
-        <p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p>
-    </th:block>
+    <!--/* 비밀 댓글 shares the line of the character count (left and right end), so it takes no line of its own. */-->
+    <div th:with="commentMax=${@commentContentLimit.maxLength()},
+                  secretChoice=${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
+         th:class="${secretChoice} ? 'comment-count-row mt-1 flex flex-wrap items-center gap-x-2'">
+        <label th:if="${secretChoice}" class="comment-secret-choice inline-flex min-h-8 items-center gap-2 text-sm text-slate-600">
+            <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer h-4 w-4 rounded border-slate-300">비밀 댓글
+            <span class="comment-secret-note hidden text-xs text-slate-400 peer-checked:inline sm:text-sm">나와 관리자만 봅니다</span>
+        </label>
+        <div th:class="${secretChoice} ? 'ml-auto'"><p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p></div>
+    </div>
     <th:block th:if="${media}"><div th:replace="~{fragments/board :: commentMediaInput(${formId})}"></div></th:block>
-    <label th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
-           class="comment-secret-choice mt-1.5 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
-        <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer h-4 w-4 rounded border-slate-300">비밀 댓글
-        <span class="comment-secret-note hidden text-slate-400 peer-checked:inline">나와 관리자만 봅니다</span>
-    </label>
 </form>
 <!--/* A new comment's photo or video link (게시판 설정 "댓글에 넣기"): icon buttons for what the board takes, one of
        them at a time (site-ui/comment-media.js picks the file or opens the address box, then shows what was chosen, and
