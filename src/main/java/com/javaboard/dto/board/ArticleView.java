@@ -14,8 +14,6 @@ import java.util.List;
  * @param editedAt    when it was last changed, or {@code null} if never
  * @param mine     written by the viewer (who may then edit or delete it)
  * @param canReply the viewer may answer it (permission, not a notice, not too deep)
- * @param previous the post before it in the board's list, or {@code null}
- * @param next     the post after it in the board's list, or {@code null}
  * @param secret   seen only by its author, administrators and board managers
  * @param extras   the values its board skin keeps (label and shown value), only those set
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
@@ -30,7 +28,7 @@ import java.util.List;
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, Integer authorLevel,
                           String writtenAt, String editedAt,
                           int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
-                          Neighbour previous, Neighbour next, boolean secret, List<SkinFields.Shown> extras,
+                          boolean secret, List<SkinFields.Shown> extras,
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorSignature,
                           String authorIcon, boolean authorGone, NoticeScope noticeScope,
                           String noticeStartsAt, String noticeEndsAt) {
@@ -41,22 +39,19 @@ public record ArticleView(Long id, String title, String content, String contentH
      */
     public ArticleView blocked(String name, String text) {
         return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, views, depth, notice,
-                firstPost, mine, canReply, previous, next, secret, List.of(), authorKey, false, null, null, authorGone,
+                firstPost, mine, canReply, secret, List.of(), authorKey, false, null, null, authorGone,
                 noticeScope, noticeStartsAt, noticeEndsAt);
     }
 
     /** This post with its editor HTML replaced (e.g. its image addresses moved under the app's API). */
     public ArticleView withContentHtml(String html) {
         return new ArticleView(id, title, content, html, author, authorLevel, writtenAt, editedAt, views, depth, notice,
-                firstPost, mine, canReply, previous, next, secret, extras, authorKey, authorProfile, authorSignature,
+                firstPost, mine, canReply, secret, extras, authorKey, authorProfile, authorSignature,
                 authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt);
     }
 
     /** A text post's text cut at its web addresses, which the page shows as links. */
     public List<LinkedText.Part> linkedText() {
         return LinkedText.of(content);
-    }
-
-    public record Neighbour(Long id, String title) {
     }
 }

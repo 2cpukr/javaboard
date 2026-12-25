@@ -216,7 +216,7 @@ function whenShown(run) {
 
 // "목록" on a post opens the list as the reader left it: its page, category and search. A post has one address wherever
 // it is opened from (so the browser knows a read one, and one copy is kept), so this tab remembers the list while the
-// reader goes on to the previous or next post, writes a comment or signs in. From anywhere else it is the first page.
+// reader goes on to another post of the board, writes a comment or signs in. From anywhere else it is the first page.
 whenShown(() => {
     const buttons = document.querySelectorAll("a[data-list-button]");
     if (buttons.length === 0) {

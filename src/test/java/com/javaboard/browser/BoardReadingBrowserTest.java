@@ -116,7 +116,8 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         page.locator(".article-row a:has-text('1번째 글')").click();
         page.waitForURL("**" + LIST + "/" + posts.getFirst());
         expectListButtons(secondPage);
-        page.locator(".previous-link").click();
+        // On to another post of the board, as from a link in one or an alert.
+        page.evaluate("post => location.assign(post)", LIST + "/" + posts.get(1));
         page.waitForURL("**" + LIST + "/" + posts.get(1));
         expectListButtons(secondPage);
         screenshot("reading-list-buttons");
@@ -219,7 +220,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         tab.locator("#profile-card form[action='/logout'] button").click();
     }
 
-    /** Both buttons, under the post and beside the posts before and after it, lead there. */
+    /** Both buttons, under the post and under its comments, lead there. */
     private void expectListButtons(String address) {
         assertThat(page.locator(".list-button")).hasCount(2);
         assertThat(page.locator(".list-button").first()).hasAttribute("href", address);
