@@ -15,6 +15,8 @@ module.exports = {
         // The member level mark is shown on the admin member list too.
         './src/main/resources/templates/fragments/level.html',
         './src/main/resources/static/admin/**/*.js',
+        // The lock of a secret post (fragments/board.html :: secretMark), the only part of that file shown here.
+        {raw: 'opacity-35 align-[-0.125em]'},
         // Badge colors kept in Java (AuditActionBadges). Its Java keywords add one unused rule (.static).
         './src/main/java/**/*Badges.java',
     ],
