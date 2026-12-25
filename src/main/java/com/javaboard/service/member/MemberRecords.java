@@ -5,6 +5,7 @@ import com.javaboard.repository.member.SessionAccount;
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -124,6 +126,12 @@ public class MemberRecords {
             }
         }
         return names;
+    }
+
+    /** Of these accounts, the ACTIVE ones at level 2 or above (who may be given permissions), by id, at most {@code most}. */
+    @Transactional(readOnly = true)
+    public List<Long> activeAmong(Collection<Long> ids, int most) {
+        return ids.isEmpty() ? List.of() : users.findActiveIds(ids, Limit.of(most));
     }
 
     /** The session check's view of an ACTIVE account (see {@link UserRepository#findActiveSessionAccount}). */

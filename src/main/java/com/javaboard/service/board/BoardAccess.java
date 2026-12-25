@@ -140,10 +140,17 @@ public class BoardAccess {
         return menu(authentication, AclPermission.READ);
     }
 
-    /** The open boards the visitor manages, by group in display order (where a manager may copy or move a post). */
+    /** The open boards the visitor manages, by group in display order. */
     @Transactional(readOnly = true)
     public List<BoardMenu> managed(Authentication authentication) {
         return menu(authentication, AclPermission.MANAGE);
+    }
+
+    /** {@link #managed} without {@code board}: where its manager may copy or move a post; empty when there is no other. */
+    @Transactional(readOnly = true)
+    public List<BoardMenu> managedBeside(Authentication authentication, Board board) {
+        return managed(authentication).stream().map(group -> group.without(board.getId()))
+                .filter(group -> !group.boards().isEmpty()).toList();
     }
 
     private List<BoardMenu> menu(Authentication authentication, AclPermission permission) {
