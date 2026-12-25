@@ -811,3 +811,4 @@
 - [x] 팝업 자리를 진짜 첫 화면 위에서 끌어서 정하기 (2026-12-26-popup-place.txt)
 - [x] 첫 화면과 게시판 목록에 링크 미리보기(og) 넣기 (2026-12-26-site-link-preview.txt)
 - [x] 팝업 통계를 브라우저마다 하루 한 번만 세기 (2026-12-26-popup-count-per-browser.txt)
+- [x] 배너 통계도 브라우저마다 하루 한 번만 세고 팝업 통계에 세는 방법 설명 넣기 (2026-12-26-banner-count-per-browser.txt)

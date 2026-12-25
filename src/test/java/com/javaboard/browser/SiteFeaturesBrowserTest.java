@@ -38,6 +38,8 @@ import static org.assertj.core.api.Assertions.within;
  */
 @BrowserTest
 class SiteFeaturesBrowserTest extends BrowserTestSupport {
+    /** A headless browser names itself so and is not counted, like a robot. */
+    private static final String PC_BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0 Safari/537.36";
 
     private static final String PASSWORD = "Br0wser!site";
     private static final String ADMIN = "browser-site-admin";
@@ -72,6 +74,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
 
     @Autowired
     private com.javaboard.service.popup.PopupCounter popupCounter;
+    @Autowired
+    private com.javaboard.service.banner.BannerCounter bannerCounter;
 
     @AfterEach
     void removePopups() {
@@ -135,8 +139,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                  "linkUrl":"http://localhost:%d/latest","hideDays":1,"sortOrder":0,"active":true}""".formatted(port));
         org.assertj.core.api.Assertions.assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         for (int browser = 0; browser < 2; browser++) {
-            // A headless browser names itself so and is not counted, like a robot.
-            openPage(new Browser.NewContextOptions().setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0 Safari/537.36"));
+            openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
             var layer = page.locator("dialog.site-popup");
             for (int visit = 0; visit < 2; visit++) {
                 page.navigate("/");
@@ -322,6 +325,41 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#group-errors")).containsText("요청에 대한 접근이 거부되었습니다.");
         assertThat(dialog).isVisible();
         screenshot("admin-session-ended");
+    }
+
+    /** Seen and clicked twice in each of two browsers behind one address: each browser counts once. */
+    @Test
+    void aBannerCountsOnceADayInEachBrowser() throws Exception {
+        var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
+                "{\"code\":\"browser_count\",\"name\":\"세는 배너\",\"slot\":\"HOME_TOP\",\"sortOrder\":0,\"active\":true}");
+        org.assertj.core.api.Assertions.assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
+        var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "count.png",
+                "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
+        var banner = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
+                {"groupId":%d,"name":"세는 배너","type":"IMAGE","imageFile":"%s","linkUrl":"http://localhost:%d/latest",
+                 "openInNewWindow":false,"sortOrder":0,"active":true}"""
+                .formatted(com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class), image, port));
+        org.assertj.core.api.Assertions.assertThat(banner.statusCode()).as(banner.body()).isEqualTo(201);
+        try {
+            for (int browser = 0; browser < 2; browser++) {
+                openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
+                // Answered before the page is left, so the report is not lost.
+                page.waitForResponse(response -> response.url().contains("/go/seen"), () -> page.navigate("/"));
+                for (int visit = 0; visit < 2; visit++) {
+                    page.navigate("/");
+                    page.locator(".site-slot a.slot-item").click();
+                    page.waitForURL("**/latest");
+                }
+            }
+            bannerCounter.flush();
+            org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForMap(
+                    "SELECT SUM(impressions) AS seen, SUM(clicks) AS clicked FROM banner_daily_stats").values())
+                    .extracting(count -> ((Number) count).intValue()).containsExactly(2, 2);
+        } finally {
+            jdbcTemplate.update("DELETE FROM banner_daily_stats");
+            jdbcTemplate.update("DELETE FROM banners");
+            jdbcTemplate.update("DELETE FROM banner_groups");
+        }
     }
 
     @Test

@@ -220,7 +220,7 @@ class BannerSiteTest extends BannerTestSupport {
     }
 
     @Test
-    void aClickGoesToTheLinkAndIsCountedOncePerVisitorADay() throws Exception {
+    void aClickGoesToTheLinkAndIsCountedUnlessTheBrowserClickedItToday() throws Exception {
         long group = createGroup("site_click", "HOME_TOP");
         long banner = createBanner(imageBanner(group, "클릭", uploadPng(), "https://example.com/landing?from=banner", ""));
         long noLink = createBanner(imageBanner(group, "링크없음", uploadPng(), null, ""));
@@ -230,11 +230,14 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(click.headers().firstValue(HttpHeaders.LOCATION)).hasValue("https://example.com/landing?from=banner");
         assertThat(click.headers().firstValue(HttpHeaders.CACHE_CONTROL)).hasValueSatisfying(value ->
                 assertThat(value).contains("no-store"));
-        // The address used before still counts and redirects.
+        // The browser's second click today says so: followed, not counted.
+        assertThat(send(request("/go/" + banner + "?again=true").GET()).headers().firstValue(HttpHeaders.LOCATION))
+                .hasValue("https://example.com/landing?from=banner");
+        // Another browser behind the same address counts apart; the address used before still counts and redirects.
         send(request("/banners/" + banner + "/click").GET());
         send(request("/go/" + banner).GET().setHeader(HttpHeaders.USER_AGENT, ROBOT));
         counter.flush();
-        assertThat(number(stats(banner).get("clicks"))).isEqualTo(1);
+        assertThat(number(stats(banner).get("clicks"))).isEqualTo(2);
 
         assertThat(send(request("/go/" + noLink).GET()).statusCode()).isEqualTo(404);
         assertThat(send(request("/go/999999").GET()).statusCode()).isEqualTo(404);
@@ -247,7 +250,7 @@ class BannerSiteTest extends BannerTestSupport {
         var late = send(request("/go/" + banner).GET().setHeader(HttpHeaders.USER_AGENT, "Other-Browser"));
         assertThat(late.statusCode()).isEqualTo(302);
         counter.flush();
-        assertThat(number(stats(banner).get("clicks"))).isEqualTo(1);
+        assertThat(number(stats(banner).get("clicks"))).isEqualTo(2);
     }
 
     @Test
