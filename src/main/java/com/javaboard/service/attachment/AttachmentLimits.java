@@ -46,8 +46,8 @@ public class AttachmentLimits implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                FILE.definition("파일 1개의 서버 한도(MB): 게시판마다 정한 첨부·편집기 이미지 크기도 이보다 크게 올릴 수 없습니다 (1~100)",
-                        "파일 1개의 서버 한도는 1~100 사이의 정수(MB)로 입력하세요."),
+                FILE.definition("파일 1개의 최대 크기(MB): 게시판마다 정한 첨부·편집기 이미지 크기도 이보다 크게 올릴 수 없습니다 (1~100)",
+                        "파일 1개의 최대 크기는 1~100 사이의 정수(MB)로 입력하세요."),
                 REQUEST.definition("한 번에 올리는 전체 크기 한도(MB): 글 하나에 여러 파일을 함께 올릴 때 모두 합친 크기. "
                         + "nginx를 쓰면 client_max_body_size도 이 값 이상으로 바꿔야 합니다 (1~2048)",
                         "한 번에 올리는 전체 크기 한도는 1~2048 사이의 정수(MB)로 입력하세요."));
