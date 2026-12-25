@@ -29,7 +29,7 @@
                 <div class="flex min-w-0 items-center gap-3 text-sm text-slate-500">
                     <input type="checkbox" id="select-all" aria-label="모두 선택" th:disabled="${#lists.isEmpty(box.rows())}" class="faint-check">
                     <th:block th:if="${box.search().active()}"><p th:replace="~{fragments/search :: found(${box.search()}, ${box.total()}, ${address}, true)}"></p></th:block>
-                    <span th:unless="${box.search().active()}" class="message-total whitespace-nowrap text-slate-400"><span class="sr-only">전체 쪽지</span> <th:block th:text="${box.total()}">0</th:block></span>
+                    <span th:unless="${box.search().active()}" class="message-total whitespace-nowrap text-faint"><span class="sr-only">전체 쪽지</span> <th:block th:text="${box.total()}">0</th:block></span>
                 </div>
                 <div class="message-selected flex shrink-0 gap-2 whitespace-nowrap">
                     <button type="submit" form="message-list" th:unless="${keptBox}"

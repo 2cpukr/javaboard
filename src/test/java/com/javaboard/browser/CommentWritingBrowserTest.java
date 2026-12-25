@@ -208,7 +208,10 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         newComment().fill("전화번호를 지워 주세요.");
         send().click();
         page.waitForURL("**?c=*");
-        assertThat(page.locator(".comment").last().locator(".secret-mark")).isVisible();
+        var last = page.locator(".comment").last();
+        assertThat(last.locator(".secret-mark")).isVisible();
+        // The lock and the comment's own icons share the one faint tone.
+        assertThat(last.locator(".secret-mark")).hasCSS("color", style(last.locator(".comment-delete-button"), "color"));
         assertThat(secret).not().isChecked();
     }
 
