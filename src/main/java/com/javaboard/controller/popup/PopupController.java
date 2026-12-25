@@ -40,7 +40,6 @@ public class PopupController {
     public String window(@PathVariable Long id, Model model) {
         model.addAttribute("popup", popups.window(id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "팝업을 찾을 수 없습니다.")));
-        model.addAttribute("preview", false);
         return "popup/window";
     }
 
