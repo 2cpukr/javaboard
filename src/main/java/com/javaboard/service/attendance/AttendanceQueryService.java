@@ -168,7 +168,8 @@ public class AttendanceQueryService {
             var game = games.of(check.getGame());
             return new AttendancePage.Greeting(check.getId(), author.name(), author.level(), check.getGreeting(),
                     check.getPoints(), game.key(), game.rowNote(check), game.rowBadge(check), check.getArrivalRank(),
-                    displayTime.formatShort(check.getCreatedAt()), check.getUser().getId().equals(userId));
+                    displayTime.formatShort(check.getCreatedAt()), check.getUser().getId().equals(userId),
+                    game.template(), game.drawsRows() ? game.resultView(check) : null);
         });
     }
 

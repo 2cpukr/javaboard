@@ -127,7 +127,8 @@ class AttendanceGameExtensionTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = 'coin-wrong'", Integer.class)).as("the core gave the points").isEqualTo(1);
 
         assertThat(page(right, "/attendance")).contains("coin-result", "고른 면 HEADS", "맞힌 회원 1명",
-                "greeting-coin-test", "동전 맞힘", "동전 틀림", "이번 주 출석 포인트 합계 순서입니다.");
+                "greeting-coin-test", "동전 맞힘", "동전 틀림")
+                .as("the hall of fame has no explanation under it").doesNotContain("순서입니다.");
         assertThat(page(right, "/legal/points")).contains("동전 앞뒤를 맞히면 7점을 받습니다.");
     }
 }

@@ -56,6 +56,15 @@ public interface AttendanceGame {
     /** The line under a greeting in the day's list, after the time, e.g. "3일 연속". */
     String rowNote(AttendanceCheck check);
 
+    /**
+     * Whether the page's list draws the line under a greeting with the template's fragment {@code row(view, initial)}
+     * ({@code view} is {@link #resultView}, {@code initial} the first letter of the member's nickname) instead of
+     * {@link #rowNote} (which the app still shows, and the page too where there is no result to draw).
+     */
+    default boolean drawsRows() {
+        return false;
+    }
+
     /** A short mark beside a greeting's points in the list (e.g. "5배"), or null. */
     default String rowBadge(AttendanceCheck check) {
         return null;
@@ -84,7 +93,7 @@ public interface AttendanceGame {
         return days + "일";
     }
 
-    /** The note under the hall of fame. */
+    /** How the hall of fame is ordered, for the app; the page shows no note there (user request). */
     default String rankingNote() {
         return ranksByRuns() ? "이번 주 같은 결과가 가장 길게 이어진 순서입니다." : "이번 주 출석 포인트 합계 순서입니다.";
     }

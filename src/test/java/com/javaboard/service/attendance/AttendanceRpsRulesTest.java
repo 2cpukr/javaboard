@@ -128,6 +128,8 @@ class AttendanceRpsRulesTest {
         var check = yesterday(RpsGame.KEY, "ROCK:SCISSORS", 3);
         assertThat(game.rowNote(check)).isEqualTo("✊ : ✌️ 승 · 3연승");
         assertThat(game.resultView(check).result()).isEqualTo(RpsResult.WIN);
+        assertThat(game.resultView(check).words()).isEqualTo("회원 바위, 사이트 가위, 승");
+        assertThat(game.resultView(check).run()).isEqualTo("3연승");
         assertThat(game.runLabel(3, "PAPER:PAPER")).isEqualTo("3연 무");
         assertThat(game.summary(Map.of("ROCK:SCISSORS", 2L, "PAPER:ROCK", 1L, "ROCK:PAPER", 4L)))
                 .isEqualTo("승 3명 / 무 0명 / 패 4명");

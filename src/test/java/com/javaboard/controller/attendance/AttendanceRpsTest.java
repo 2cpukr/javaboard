@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -119,6 +120,10 @@ class AttendanceRpsTest extends BoardWebTest {
         };
         assertThat(((Number) played.get("points")).intValue()).isEqualTo(expected);
         assertThat(attend(first, "PAPER", "오늘도 힘내서 출석합니다")).contains("오늘은 이미 출석했습니다.");
+        var round = Pattern.compile("rps-round[^>]*aria-label=\"회원 바위, 사이트 (바위|가위|보), [승무패]\".*?"
+                + "rps-member[^>]*>가</span>.*?>vs</span>.*?<img[^>]*rps-site", Pattern.DOTALL);
+        assertThat(round.matcher(page(first, "/attendance")).results().count())
+                .as("whose hand is whose, in today's result and in the day's list").isEqualTo(2);
 
         assertThat(attend(member("rps-second"), "PAPER", "좋은 하루 되세요 여러분")).isEqualTo("/attendance?attended");
         var visitor = page(browser(), "/attendance");

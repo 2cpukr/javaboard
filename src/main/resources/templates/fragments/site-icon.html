@@ -15,5 +15,9 @@
         <link rel="apple-touch-icon" th:href="@{${siteIconUrl}}">
     </th:block>
 </th:block>
+
+<!--/* The same icon as a small picture that stands for the site beside a member's; the words are around it. */-->
+<img th:fragment="image(classes)" th:with="siteIconUrl=${@siteIcon.url()}" alt="" th:class="${classes}"
+     th:src="${siteIconUrl == null} ? @{/site-ui/icons/favicon-32.png} : @{${siteIconUrl}}">
 </body>
 </html>

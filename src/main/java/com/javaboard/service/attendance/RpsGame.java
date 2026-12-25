@@ -28,6 +28,16 @@ public class RpsGame implements AttendanceGame {
 
     /** Today's round: both hands, the result and the run. */
     public record Result(RpsHand hand, RpsHand server, RpsResult result, int streakDays, int streakBonus) {
+
+        /** The run of the same result, e.g. "3연승". */
+        public String run() {
+            return streakDays + result.streakLabel();
+        }
+
+        /** The round in words, for screen readers. */
+        public String words() {
+            return "회원 " + hand.label() + ", 사이트 " + server.label() + ", " + result.label();
+        }
     }
 
     /** A kept result read back. */
@@ -121,6 +131,11 @@ public class RpsGame implements AttendanceGame {
         return round == null ? check.getStreakDays() + "일 연속"
                 : round.hand().symbol() + " : " + round.server().symbol() + " " + round.result().label() + " · "
                 + check.getStreakDays() + round.result().streakLabel();
+    }
+
+    @Override
+    public boolean drawsRows() {
+        return true;
     }
 
     @Override
