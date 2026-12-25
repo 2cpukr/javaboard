@@ -108,6 +108,10 @@ class SecretArticleTest extends BoardWebTest {
 
         assertThat(page(other, "/boards/" + optional.getCode())).as("the list shows its title with a lock")
                 .contains("선택한 비밀글", "secret-mark");
+        var recent = page(other, "/");
+        recent = recent.substring(recent.indexOf("id=\"recent-posts\""));
+        recent = recent.substring(recent.indexOf("선택한 비밀글"));
+        assertThat(recent.substring(0, recent.indexOf("</li>"))).as("so do the home page's newest posts").contains("secret-mark");
         var refused = get(other, post(optional, hidden));
         assertThat(refused.statusCode()).isEqualTo(403);
         assertThat(refused.body()).contains(SecretAccess.REFUSED).doesNotContain("선택한 비밀글 본문");

@@ -41,7 +41,7 @@
     <!--/* The newest posts and a board widget, used above (not drawn here). */-->
     <th:block th:if="false">
     <section th:fragment="recentPosts(posts)" th:replace="~{index :: postList('recent-posts', '최근 게시글', ${posts}, '/recent', '아직 게시글이 없습니다.', '새 글이 올라오면 여기에 표시됩니다.')}"></section>
-    <!--/* A list of posts over several boards (최근 게시글, 인기글): title, comment count, "N", the board's name faint, author
+    <!--/* A list of posts over several boards (최근 게시글, 인기글): title, lock of a secret post, comment count, "N", the board's name faint, author
          (no member level, user decision 2026-12-20), date. On a phone a long title goes on to the next line, as in a
          board's list, and the board, author and date stand under it. more: the page "더보기" opens, null for none. */-->
     <section th:fragment="postList(listId, title, posts, more, emptyTitle, emptyText)" th:id="${listId}" th:aria-labelledby="${listId + '-title'}"
@@ -55,10 +55,9 @@
             <li th:each="recent : ${posts}">
                 <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
                    class="grid grid-cols-1 gap-1 py-3 hover:text-indigo-700 md:flex md:items-center md:gap-2 md:py-2.5">
-                    <!--/* The title first, then its comment count and "N", then the board's name, faint, so the titles line up. */-->
+                    <!--/* The title first, then its lock, comment count and "N", then the board's name, faint, so the titles line up. */-->
                     <span class="title-line flex min-w-0 items-center gap-1"><span class="post-title truncate text-slate-800" th:text="${recent.article.title}">제목</span><th:block
-                            th:replace="~{fragments/board :: commentMark(${recent.article})}"></th:block><th:block
-                            th:if="${recent.article.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></span>
+                            th:replace="~{fragments/board :: marks(${recent.article})}"></th:block></span>
                     <span class="recent-board hidden shrink-0 text-xs text-slate-400 md:block" th:text="${recent.boardName}">게시판</span>
                     <span class="truncate text-sm text-slate-500 md:ml-auto md:shrink-0"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
                             th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block><span
