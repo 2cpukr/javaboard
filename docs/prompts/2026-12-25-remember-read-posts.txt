@@ -56,7 +56,7 @@
 테스트(돌린 것은 모두 PASS)
 - 124개: 화면이 바뀌면 도는 묶음 quick 37개, 브라우저 87개(ReadPostsBrowserTest 9, BoardScreensBrowserTest 27, CommentWritingBrowserTest 16, BoardFeaturesBrowserTest 15, BoardReadingBrowserTest 9, AllScreensBrowserTest 6, HomeScreensBrowserTest 2, GalleryBrowserTest 2, PostPrefetchBrowserTest 1).
 - 새로 더한 것 3개(ReadPostsBrowserTest): 저장 공간을 끝까지 채워도 오래전에 읽은 글의 "+1"이 보이고 새로 읽은 글도 기록되며 오래된 칸부터 지워짐, 저장이 막힌 브라우저 두 가지에서 오류 없이 "N"이 그대로, 열어 둔 목록이 다른 탭에서 읽은 글을 바로 읽음으로 바꿈. 스크립트를 일부러 망가뜨리면 앞의 둘이 실패하는 것도 확인.
-- 직접 본 것: 2cpu-custom과 합친 사이트의 PC(1280)·휴대폰(390) 목록과 첫 화면, 글 12개를 하나씩 새 탭으로 연달아 열기(288번 모두 기록됨), WebKitGTK에서 기록·꽉 찬 저장 공간.
+- 직접 본 것: 2cpu-custom과 합친 사이트의 PC(1280)·휴대폰(390) 목록과 첫 화면, 글 12개를 하나씩 새 탭으로 연달아 열기(144번 모두 기록됨), WebKitGTK에서 기록·꽉 찬 저장 공간.
 
 DB·설정·앱 API 변경: 없음.
 남은 일: 없음. 탭 12개가 똑같은 순간에 열리면 열에 하나쯤은 서로 덮어써 기록이 빠질 수 있음(예전과 같음, 하나씩 눌러 열 때는 없음). 한도를 두던 하나짜리 기록(0.4.23~0.4.29, 몇 시간)은 옮기지 않음.
