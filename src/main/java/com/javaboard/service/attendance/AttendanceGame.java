@@ -93,7 +93,7 @@ public interface AttendanceGame {
         return days + "일";
     }
 
-    /** The note under the hall of fame. */
+    /** How the hall of fame is ordered, for the app; the page shows no note there (user request). */
     default String rankingNote() {
         return ranksByRuns() ? "이번 주 같은 결과가 가장 길게 이어진 순서입니다." : "이번 주 출석 포인트 합계 순서입니다.";
     }
