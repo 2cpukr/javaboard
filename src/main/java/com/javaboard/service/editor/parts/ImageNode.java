@@ -16,7 +16,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * An image uploaded through the editor, kept only as its number ({@code attrs.id}) and a short description. The
+ * An image uploaded through the editor, kept only as its number ({@code attrs.id}), a short description and how much
+ * of the text's width it takes ({@code attrs.size}, a class in the HTML; without it as wide as the text or itself). The
  * address and size are the site's own ({@link RenderContext}): an image of another post or from elsewhere on the web
  * is never shown.
  */
@@ -26,6 +27,10 @@ public class ImageNode implements DocumentNode {
 
     public static final String TYPE = "image";
     static final int MAX_ALT = 200;
+    /** The sizes a picture can be given, in percent of the text's width: every five from the smallest (rich.css). */
+    static final int SMALLEST_SIZE = 20;
+    static final int LARGEST_SIZE = 95;
+    static final int SIZE_STEP = 5;
     private static final EditorFeature FEATURE = new EditorFeature("image", "이미지",
             "이 사이트에 올린 이미지만(PNG·JPEG·GIF·WebP, 내용으로 확인, 크기는 게시판 설정), 다른 사이트 이미지 주소는 불가",
             "<img src=\"/editor-images/번호\">");
@@ -63,7 +68,15 @@ public class ImageNode implements DocumentNode {
                 out.put("alt", text.length() > MAX_ALT ? text.substring(0, MAX_ALT) : text);
             }
         }
+        var size = attrs.get("size");
+        if (size != null && size.isInt() && isSize(size.asInt())) {
+            out.put("size", size.asInt());
+        }
         return Optional.of(out);
+    }
+
+    private static boolean isSize(int percent) {
+        return percent >= SMALLEST_SIZE && percent <= LARGEST_SIZE && percent % SIZE_STEP == 0;
     }
 
     @Override
@@ -74,13 +87,17 @@ public class ImageNode implements DocumentNode {
     @Override
     public void render(JsonNode attrs, Html html, Runnable children, RenderContext context) {
         var alt = attrs.get("alt");
+        int size = attrs.path("size").asInt(0);
         context.image(attrs.get("id").asLong()).ifPresent(image -> {
             var width = String.valueOf(image.width());
             var attributes = new ArrayList<>(List.of("src", image.url()));
+            if (size > 0) {
+                attributes.addAll(List.of("class", "rich-size-" + size));
+            }
             if (image.width() > AttachmentStore.SMALL_WIDTH) {
                 // Small screens may take the small copy.
                 attributes.addAll(List.of("srcset", image.url() + "?size=small " + AttachmentStore.SMALL_WIDTH + "w, "
-                        + image.url() + " " + width + "w", "sizes", "(max-width: " + width + "px) 100vw, " + width + "px"));
+                        + image.url() + " " + width + "w", "sizes", "(max-width: " + width + "px) " + (size > 0 ? size : 100) + "vw, " + width + "px"));
             }
             attributes.addAll(List.of("alt", alt == null ? "" : alt.stringValue(), "width", width,
                     "height", String.valueOf(image.height())));

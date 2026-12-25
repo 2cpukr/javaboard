@@ -15,8 +15,8 @@ import java.util.regex.Pattern;
 public final class OriginalLinks {
 
     static final String ORIGINAL = "/original";
-    /** An image as {@code ImageNode} writes it, with its address. */
-    private static final Pattern IMAGE = Pattern.compile("<img src=\"(/boards/[^/\"]+/images/\\d+)\"[^>]*>");
+    /** An image as {@code ImageNode} writes it, with its address and its size, which the link takes over. */
+    private static final Pattern IMAGE = Pattern.compile("<img src=\"(/boards/[^/\"]+/images/\\d+)\"(?: class=\"(rich-size-\\d+)\")?[^>]*>");
 
     private OriginalLinks() {
     }
@@ -25,7 +25,8 @@ public final class OriginalLinks {
         if (article.contentHtml() == null || !permissions.download() || !board.getAttachments().originalView()) {
             return article;
         }
-        return article.withContentHtml(IMAGE.matcher(article.contentHtml()).replaceAll("<a href=\"$1" + ORIGINAL
-                + "\" target=\"_blank\" rel=\"nofollow noopener\" title=\"원본 보기\" class=\"rich-original\">$0</a>"));
+        return article.withContentHtml(IMAGE.matcher(article.contentHtml()).replaceAll(image -> "<a href=\"$1" + ORIGINAL
+                + "\" target=\"_blank\" rel=\"nofollow noopener\" title=\"원본 보기\" class=\"rich-original"
+                + (image.group(2) == null ? "" : " $2") + "\">$0</a>"));
     }
 }

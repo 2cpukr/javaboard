@@ -530,11 +530,13 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => told.some((message) => message.type === 'pickImages')");
         page.evaluate("(address) => javaboardApp.insertImage(8, 'cat.png', address)", picture);
         assertThat(surface.locator("img")).hasCount(2);
-        // This app did not say that it can turn pictures; the page moves and deletes them by itself.
+        // This app did not say that it can turn pictures; the page sizes, moves and deletes them by itself.
         surface.locator("img").last().click();
         var photoTools = page.locator(".rich-table-tools[aria-label='사진'] button");
-        assertThat(photoTools).hasCount(3);
-        assertThat(photoTools.first()).hasAttribute("aria-label", "사진을 위로 옮기기");
+        assertThat(photoTools).hasCount(6);
+        assertThat(photoTools.first()).hasAttribute("aria-label", "작게 (글 폭의 40%)");
+        assertThat(photoTools.nth(3)).hasAttribute("aria-label", "사진을 위로 옮기기");
+        photoTools.first().click();
         screenshot("mobile-app-editor");
         expectNoSidewaysScroll("mobile-app-editor");
 
@@ -544,7 +546,7 @@ class EditorBrowserTest extends BrowserTestSupport {
                 .doesNotContain("data:image");
         org.assertj.core.api.Assertions.assertThat((String) answer.get("text")).contains("굵은 글", "[이미지]");
         org.assertj.core.api.Assertions.assertThat((String) answer.get("html"))
-                .contains("src=\"/api/v1/boards/free/images/7\"").doesNotContain("data:image");
+                .contains("src=\"/api/v1/boards/free/images/7\"", "rich-size-40").doesNotContain("data:image");
     }
 
     /** An app that turns pictures gets the 사진 돌리기 buttons: it is asked, and hands over the turned picture's number. */
