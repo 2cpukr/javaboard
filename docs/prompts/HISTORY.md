@@ -801,3 +801,4 @@
 - [x] 관리자 화면의 글자를 12px·14px·24px 세 가지로, 크기는 한 곳에서 바꾸게 (2026-12-25-admin-three-text-sizes.txt)
 - [x] 팝업 수정 화면의 배경 이미지 칸에 본문이 그림 위에 겹쳐 보인다는 안내 (2026-12-25-popup-background-note.txt)
 - [x] 팝업을 만들면서 휴대폰·PC 모습을 보고, 보면서 저장하게 (2026-12-25-popup-live-preview.txt)
+- [x] 편집기 사진 크기를 단추(작게·중간·꽉 차게)와 모서리 끌기로 조절 (2026-12-25-editor-picture-size.txt)

@@ -110,6 +110,17 @@ class EditorOriginalTest extends BoardWebTest {
     }
 
     @Test
+    void theLinkIsAsWideAsThePictureWasMade() throws Exception {
+        var writer = member("edo-writer");
+        long image = editorImage(writer, offered, png(600, 300));
+        long article = writeWith(writer, offered, "작게 넣은 사진", image);
+        jdbcTemplate.update("UPDATE articles SET content_doc = REPLACE(content_doc, ?, ?) WHERE id = ?",
+                "\"id\":" + image, "\"id\":" + image + ",\"size\":40", article);
+        assertThat(page(writer, post(offered, article))).contains("class=\"rich-original rich-size-40\"><img src=\""
+                + picture(offered, image) + "\" class=\"rich-size-40\"");
+    }
+
+    @Test
     void aBoardThatDoesNotOfferOriginalsGivesNone() throws Exception {
         var writer = member("edo-writer");
         long image = editorImage(writer, off, png(600, 300));

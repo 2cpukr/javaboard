@@ -19,6 +19,7 @@ import { isBlank, writeBelow, WriteBelow } from './below.js';
 import { inPage, linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
 import { Arriving, putIn, putInPictures } from './pictures.js';
 import { IMAGE_TYPES, pictureSender, refusals } from './sending.js';
+import { corners, pictureView, resize, sizeAttribute, SIZES } from './sizes.js';
 
 const ALIGNMENTS = ['center', 'right', 'justify'];
 /** What was told stays this long at least, then goes with the next change. */
@@ -124,14 +125,18 @@ function editorImage(addressOf) {
                 // Of a picture sent just now, so its place is as high as it is before it shows; not kept by the server.
                 width: { default: null },
                 height: { default: null },
+                size: sizeAttribute,
             };
         },
         parseHTML() {
             return [{ tag: 'img[data-editor-image-id]' }];
         },
         renderHTML({ HTMLAttributes }) {
-            const { id, alt, width, height } = HTMLAttributes;
-            return ['img', { src: addressOf(id), alt: alt || '', width, height, 'data-editor-image-id': id, class: 'rich-image' }];
+            const { id, alt, width, height, class: className } = HTMLAttributes;
+            return ['img', { src: addressOf(id), alt: alt || '', width, height, 'data-editor-image-id': id, class: className }];
+        },
+        addNodeView() {
+            return ({ node }) => pictureView(node, addressOf);
         },
     });
 }
@@ -747,6 +752,7 @@ function start(box, host = null) {
     }
     let photoTools = null;
     let moves = [];
+    let showCorners = null;
     if (has('image') && host) {
         button(icon('image'), '이미지 넣기', () => host.pickImages());
     } else if (has('image')) {
@@ -765,6 +771,13 @@ function start(box, host = null) {
     }
     if (has('image')) {
         photoTools = extraTools('사진');
+        photoTools.classList.add('rich-photo-tools');
+        const sizes = document.createElement('div');
+        sizes.className = 'rich-photo-sizes';
+        photoTools.append(sizes);
+        SIZES.forEach(([label, size]) => button(label, `${label} (글 폭의 ${size || 100}%)`, () => resize(editor.view, size),
+            () => selectedImage() && editor.state.selection.node.attrs.size === size, sizes));
+        showCorners = corners(editor.view, surface);
         if (host ? host.turnImage : window.javaboardTurnPhoto) {
             const turn = (quarters) => () => (host ? host.turnImage(editor.state.selection.node.attrs.id, quarters) : track(turnImage(quarters)));
             button(icon('turnLeft'), '사진을 왼쪽으로 90도 돌리기', turn(3), null, photoTools);
@@ -825,6 +838,7 @@ function start(box, host = null) {
         buttons.forEach(([element, isActive]) => element.setAttribute('aria-pressed', String(Boolean(isActive()))));
         if (tableTools) tableTools.hidden = !editor.isActive('table');
         if (photoTools) photoTools.hidden = !selectedImage();
+        if (showCorners) showCorners(selectedImage() ? editor.view.nodeDOM(editor.state.selection.from) : null);
         if (selectedImage()) moves.forEach(([element, step]) => { element.disabled = !blockBeside(step); });
     }
     editor.on('transaction', refresh);

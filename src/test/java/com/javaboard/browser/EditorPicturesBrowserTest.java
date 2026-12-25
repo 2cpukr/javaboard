@@ -1,6 +1,8 @@
 package com.javaboard.browser;
 
 import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.FilePayload;
 import org.junit.jupiter.api.BeforeAll;
@@ -17,11 +19,13 @@ import java.util.Map;
 import java.util.Random;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * Pictures in the web editor, as someone who reviews things puts them in: several at once stand in the order they were
  * chosen in, whichever arrives first, the writer goes on below them meanwhile and the post waits for them; writing at a
- * selected picture goes on below it; it is moved and deleted with the tools of its row; one that is too large is made
+ * selected picture goes on below it; it is moved, deleted and
+ * made smaller with the tools of its row, or by its corners; one that is too large is made
  * smaller; and what is not taken is told under the tools, without a box to close.
  */
 @BrowserTest
@@ -111,6 +115,82 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
         assertThat(tools).isHidden();
         page.locator(".rich-toolbar button[aria-label='실행 취소']").click();
         assertThat(text().locator("img.rich-image")).hasCount(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aPictureIsMadeSmallerWithTheButtonsOrByItsCorners(String screen) throws Exception {
+        open(screen, "browser-pictures-" + screen);
+        startPost(BOARD, "크기를 고른 사진");
+        // As wide as the text, and a small one.
+        choose(pictures(800, 50));
+        expectLines(text(), "사진 800", "사진 50", "");
+        assertThat(page.locator(".rich-corners")).isHidden();
+        photo(0).click();
+        var tools = page.locator(".rich-photo-tools");
+        double whole = shownWidth(0);
+        press(tools, "작게");
+        expectWidth(0, whole * 0.4);
+        press(tools, "꽉 차게");
+        expectWidth(0, whole);
+        press(tools, "중간");
+        expectWidth(0, whole * 0.7);
+        screenshot(screen + "-editor-picture-size");
+        expectNoSidewaysScroll(screen + "-editor-picture-size");
+        assertThat(tools.locator("button").last()).isInViewport();
+
+        dragCorner("left", "bottom", whole * 0.2);
+        expectWidth(0, whole * 0.5);
+        assertThat(tools.locator("button[aria-pressed=true]")).hasCount(0);
+        dragCorner("right", "top", -whole);
+        expectWidth(0, whole * 0.2);
+        // One drag is one step back.
+        page.locator(".rich-toolbar button[aria-label='실행 취소']").click();
+        expectWidth(0, whole * 0.5);
+
+        // It is never larger than it is.
+        photo(1).click();
+        dragCorner("right", "bottom", whole);
+        expectWidth(1, 50);
+
+        double share = ((Number) sent(BOARD).evaluate("text => { const style = getComputedStyle(text);"
+                + " return text.querySelector('img.rich-size-50').getBoundingClientRect().width"
+                + " / (text.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)); }")).doubleValue();
+        org.assertj.core.api.Assertions.assertThat(share).isCloseTo(0.5, within(0.01));
+        page.navigate(page.url() + "/edit");
+        photo(0).click();
+        expectWidth(0, whole * 0.5);
+    }
+
+    private static void press(Locator tools, String size) {
+        var button = tools.locator("button", new Locator.LocatorOptions().setHasText(size));
+        button.click();
+        assertThat(button).hasAttribute("aria-pressed", "true");
+    }
+
+    /** Drags a corner of the selected picture sideways by so many pixels. */
+    private void dragCorner(String side, String edge, double by) {
+        var corner = page.locator(".rich-corner-" + side + ".rich-corner-" + edge);
+        corner.scrollIntoViewIfNeeded();
+        var box = corner.boundingBox();
+        double x = box.x + box.width / 2;
+        double y = box.y + box.height / 2;
+        page.mouse().move(x, y);
+        page.mouse().down();
+        page.mouse().move(x + by, y, new Mouse.MoveOptions().setSteps(4));
+        assertThat(page.locator(".rich-corners-size")).isVisible();
+        page.mouse().up();
+        assertThat(page.locator(".rich-corners-size")).isHidden();
+    }
+
+    private double shownWidth(int number) {
+        return photo(number).boundingBox().width;
+    }
+
+    /** The selected picture is this wide, and its corners stand at it. */
+    private void expectWidth(int number, double width) {
+        org.assertj.core.api.Assertions.assertThat(shownWidth(number)).isCloseTo(width, within(1.5));
+        org.assertj.core.api.Assertions.assertThat(page.locator(".rich-corners").boundingBox().width).isCloseTo(width, within(1.5));
     }
 
     @Test

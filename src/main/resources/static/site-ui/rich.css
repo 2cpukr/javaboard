@@ -22,6 +22,9 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
         overscroll-behavior-x: contain; scrollbar-width: none; padding-right: 2rem;
         -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
         mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+    /* A picture's tools are few: two rows, all in sight. */
+    .rich-editor .rich-photo-tools:not([hidden]) { flex-wrap: wrap; padding-right: 0.375rem; -webkit-mask-image: none; mask-image: none; }
+    .rich-photo-sizes { flex: 0 0 calc(100% - 3rem); }
     .rich-tools .rich-tool, .rich-tools .rich-color, .rich-table-tools-name { flex: none; }
 }
 /* Alone on the app's editor page (templates/app/editor.html): the whole screen, without a frame. */
@@ -43,6 +46,7 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .rich-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.25rem 0.375rem;
     border-bottom: 1px solid var(--jb-slate-200, #e2e8f0); background-color: var(--brand-50, #eef2ff); }
 .rich-table-tools[hidden] { display: none; }
+.rich-photo-sizes { display: flex; gap: 0.25rem; }
 .rich-table-tools-name { margin: 0 0.25rem; font-size: var(--jb-text-size, 0.8125rem); font-weight: 600; color: var(--brand-700, #4338ca); }
 /* The box that asks for an address, under the pressed button with its point at it (editor.js sets the places);
    its look is shared with the yes/no box (src/main/tailwind/ask-box.css, in both stylesheets). */
@@ -71,6 +75,23 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .ProseMirror { position: relative; white-space: pre-wrap; word-wrap: break-word; font-variant-ligatures: none; }
 .ProseMirror [contenteditable="false"] { white-space: normal; }
 .ProseMirror-selectednode { outline: 2px solid var(--brand-500, #6366f1); }
+/* The corners of the selected picture, dragged to give it a size (src/main/editor/sizes.js sets the place). A finger
+   gets more room than the mark itself. */
+.rich-surface { position: relative; }
+.rich-corners { position: absolute; left: var(--at-left, 0); top: var(--at-top, 0); width: var(--at-width, 0);
+    height: var(--at-height, 0); pointer-events: none; }
+.rich-corners[hidden], .rich-corners-size[hidden] { display: none; }
+.rich-corner { position: absolute; width: 1.75rem; height: 1.75rem; margin: -0.875rem; pointer-events: auto; touch-action: none;
+    cursor: nwse-resize; }
+.rich-corner::after { content: ""; position: absolute; inset: 0.5rem; border: 2px solid var(--brand-500, #6366f1);
+    border-radius: 9999px; background-color: var(--jb-page, #fff); }
+.rich-corner-left { left: 0; }
+.rich-corner-right { right: 0; }
+.rich-corner-top { top: 0; }
+.rich-corner-bottom { bottom: 0; }
+.rich-corner-right.rich-corner-top, .rich-corner-left.rich-corner-bottom { cursor: nesw-resize; }
+.rich-corners-size { position: absolute; right: 0.75rem; bottom: 0.75rem; padding: 0.125rem 0.5rem; border-radius: 0.375rem;
+    background-color: #0f172a; color: #fff; font-size: var(--jb-text-size, 0.875rem); font-weight: 600; }
 .ProseMirror-hideselection *::selection { background: transparent; }
 .ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; }
 .ProseMirror-gapcursor::after { content: ""; display: block; position: absolute; top: -2px; width: 20px;
@@ -95,9 +116,15 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .rich-content pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 .rich-content hr { border: 0; border-top: 1px solid var(--jb-slate-200, #e2e8f0); margin: 1.25rem 0; }
 .rich-content a { color: var(--brand-700, #4338ca); text-decoration: underline; }
-.rich-content img { display: block; max-width: 100%; height: auto; border-radius: 0.5rem; }
-/* A picture that opens its original (OriginalLinks): the link is as wide as the picture. */
-.rich-content .rich-original { display: block; width: fit-content; max-width: 100%; cursor: zoom-in; }
+.rich-content img { display: block; max-width: var(--rich-size, 100%); height: auto; border-radius: 0.5rem; }
+/* The size its writer gave a picture (ImageNode.SIZES): a share of the text's width, never larger than the picture is. */
+.rich-size-20 { --rich-size: 20%; } .rich-size-25 { --rich-size: 25%; } .rich-size-30 { --rich-size: 30%; } .rich-size-35 { --rich-size: 35%; }
+.rich-size-40 { --rich-size: 40%; } .rich-size-45 { --rich-size: 45%; } .rich-size-50 { --rich-size: 50%; } .rich-size-55 { --rich-size: 55%; }
+.rich-size-60 { --rich-size: 60%; } .rich-size-65 { --rich-size: 65%; } .rich-size-70 { --rich-size: 70%; } .rich-size-75 { --rich-size: 75%; }
+.rich-size-80 { --rich-size: 80%; } .rich-size-85 { --rich-size: 85%; } .rich-size-90 { --rich-size: 90%; } .rich-size-95 { --rich-size: 95%; }
+/* A picture that opens its original (OriginalLinks): the link is as wide as the picture and has its size. */
+.rich-content .rich-original { display: block; width: fit-content; max-width: var(--rich-size, 100%); cursor: zoom-in; }
+.rich-content .rich-original > img { max-width: 100%; }
 .rich-content .editor-youtube { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; }
 .rich-content .editor-youtube iframe, .rich-content .editor-tiktok iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
     border-radius: 0.5rem; }
