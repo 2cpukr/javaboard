@@ -143,7 +143,8 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("댓글 봇 설정을 저장했습니다.");
         assertThat(bot.locator(".name-chip span")).hasText("댓글봇회원");
         bot.locator("[data-remove]").click();
-        page.waitForResponse("**/api/admin/minigames/comment-bot", () -> bot.locator("button[type=submit]").click());
+        // Saving reloads the page; going on before it has would cut the new navigation off (net::ERR_ABORTED).
+        page.waitForNavigation(() -> bot.locator("button[type=submit]").click());
         page.navigate("/admin/minigames");
         assertThat(nickname).hasValue("");
         assertThat(bot.locator(".name-chip")).hasCount(0);
@@ -272,6 +273,13 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator("#site-icon-preview")).isVisible();
             page.locator("#site-icon [data-close]").click();
             assertThat(page.locator("#site-icon")).isHidden();
+            var shareRow = page.locator("tr.setting-row[data-key='site.share_picture']");
+            assertThat(shareRow.locator(".setting-value img")).isVisible();
+            screenshot("admin-settings-share-row");
+            shareRow.locator(".setting-page").click();
+            assertThat(page.locator("#share-picture-preview")).isVisible();
+            screenshot("admin-settings-share-picture");
+            page.locator("#share-picture [data-close]").click();
             var messageTab = tabs.filter(new Locator.FilterOptions().setHasText("쪽지"));
             messageTab.click();
             assertThat(messageTab).hasAttribute("aria-pressed", "true");

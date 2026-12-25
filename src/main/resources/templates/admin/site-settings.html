@@ -7,7 +7,7 @@
         <script defer th:src="@{/admin/common-ui/groups.js}"></script>
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/settings-ui/settings.js}"></script>
-        <script defer th:src="@{/admin/settings-ui/site-icon.js}"></script>
+        <script defer th:src="@{/admin/settings-ui/site-pictures.js}"></script>
     </th:block>
 </head>
 <body>
@@ -140,7 +140,7 @@
     </dialog>
 
     <!--/* The site icon (파비콘), opened by 수정 on the site.icon row (its settings page is #site-icon): choosing a file
-           uploads it at once (site-icon.js), redrawn by the server. site-icon.js also shows the icon in that row. */-->
+           uploads it at once (site-pictures.js), redrawn by the server. site-pictures.js also shows the icon in that row. */-->
     <dialog id="site-icon" aria-labelledby="site-icon-title" class="w-full max-w-lg admin-dialog">
         <div class="p-6">
             <h2 id="site-icon-title" class="text-lg font-semibold text-slate-900">사이트 아이콘 (파비콘)</h2>
@@ -157,6 +157,27 @@
             <div class="mt-6 flex justify-end">
                 <button type="button" data-close
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!--/* The picture link previews of the home page and the board lists show (SharePicture), opened by 수정 on the
+           site.share_picture row (#share-picture), the same way as the icon's. */-->
+    <dialog id="share-picture" aria-labelledby="share-picture-title" class="w-full max-w-lg admin-dialog">
+        <div class="p-6">
+            <h2 id="share-picture-title" class="text-lg font-semibold text-slate-900">사이트 공유 그림</h2>
+            <p class="mt-2 text-sm text-slate-500">첫 화면이나 게시판 목록의 주소를 카카오톡 등에 보낼 때 나오는 그림입니다. 1200×630 그림이 가장 잘 보이고, 비율이 다르면 자르지 않고 남는 곳을 흰색으로 채웁니다. PNG·JPEG·GIF·WebP(5MB 이하)를 올립니다. 올리지 않으면 로고가 나옵니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('share-picture-errors')}"></div>
+            <img id="share-picture-preview" th:src="@{${sharePictureUrl}}" alt="지금 사이트 공유 그림"
+                 class="mt-4 w-full rounded-md border border-slate-200">
+            <p class="mt-2 text-sm text-slate-500">카카오톡은 한 번 읽은 그림을 한동안 기억해, 바꾼 그림이 늦게 나올 수 있습니다.</p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close
+                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
+                <label data-manage class="cursor-pointer rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500">
+                    그림 올리기
+                    <input id="share-picture-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only">
+                </label>
             </div>
         </div>
     </dialog>

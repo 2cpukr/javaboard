@@ -10,7 +10,7 @@
         <meta property="og:title" th:content="${look.title()}">
         <meta th:unless="${#strings.isEmpty(page.intro())}" property="og:description" th:content="${page.intro()}">
         <meta property="og:url" th:content="${siteUrl + look.path()}">
-        <meta th:if="${look.banner() != null}" property="og:image" th:content="${siteUrl + look.banner().url()}">
+        <meta property="og:image" th:content="${siteUrl + (look.banner() != null ? look.banner().url() : @sharePicture.url())}">
         <link rel="canonical" th:href="${siteUrl + look.path()}">
     </th:block>
 </head>

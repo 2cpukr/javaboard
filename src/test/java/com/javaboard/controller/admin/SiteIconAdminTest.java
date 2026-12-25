@@ -5,6 +5,8 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.banner.BannerFolderUse;
+import com.javaboard.service.settings.sharepicture.SharePicture;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.service.settings.siteicon.SiteIconStore;
 import com.javaboard.support.WebIntegrationTest;
@@ -20,6 +22,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +51,9 @@ class SiteIconAdminTest extends WebIntegrationTest {
 
     @Autowired
     private SiteIconStore store;
+
+    @Autowired
+    private List<BannerFolderUse> folderUses;
 
     @BeforeAll
     void seed() {
@@ -114,6 +120,42 @@ class SiteIconAdminTest extends WebIntegrationTest {
         var again = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
         assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
         assertThat(get(browser(), "/").body()).contains(JsonPath.<String>read(again.body(), "$.url"));
+    }
+
+    /** The icon is in the banner folder, whose nightly cleanup removes what no {@link BannerFolderUse} names. */
+    @Test
+    void theNightlyBannerCleanupKeepsTheIcon() throws Exception {
+        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        String name = JsonPath.<String>read(uploaded.body(), "$.url").substring(SiteIconStore.URL_PREFIX.length());
+        assertThat(folderUses).anySatisfy(use -> assertThat(use.namesInUse()).contains(name));
+    }
+
+    /** 사이트 공유 그림: 1200x630 JPEG로 다시 그려 첫 화면의 og:image가 되고, 밤 청소에도 남음. */
+    @Test
+    void anUploadedSharePictureIsWhatLinkPreviewsShow() throws Exception {
+        var api = "/api/admin/settings/share-picture";
+        try {
+            var uploaded = uploadFile(api, ADMIN, PASSWORD, "share.png", "image/png", picture(300, 300));
+            assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(200);
+            String url = JsonPath.read(uploaded.body(), "$.url");
+            assertThat(url).matches("/site-icons/[0-9a-f]{32}\\.jpg");
+            assertThat(lastAudit("SITE_SETTING_UPDATE")).containsEntry("target_id", SharePicture.KEY);
+            String name = url.substring(SiteIconStore.URL_PREFIX.length());
+            var drawn = ImageIO.read(store.find(name).orElseThrow().path().toFile());
+            assertThat(drawn.getWidth()).isEqualTo(1200);
+            assertThat(drawn.getHeight()).isEqualTo(630);
+            assertThat(drawn.getRGB(5, 5)).as("white beside a square picture").isEqualTo(0xFFFFFFFF);
+            assertThat(get(browser(), "/").body()).containsPattern("property=\"og:image\" content=\"http[^\"]+" + url + "\"");
+            assertThat(folderUses).anySatisfy(use -> assertThat(use.namesInUse()).contains(name));
+            assertThat(send(request(url)).headers().firstValue("Content-Type")).hasValue("image/jpeg");
+
+            assertThat(uploadFile(api, ADMIN, PASSWORD, "x.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8))
+                    .statusCode()).isEqualTo(400);
+        } finally {
+            sendJson("PUT", "/api/admin/settings", ADMIN, PASSWORD,
+                    "{\"settingKey\":\"site.share_picture\",\"settingValue\":\"\",\"valueType\":\"STRING\"}");
+        }
+        assertThat(get(browser(), "/").body()).contains("/site-ui/share-picture.png\"");
     }
 
     @Test
