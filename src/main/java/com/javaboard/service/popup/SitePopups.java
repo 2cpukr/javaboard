@@ -106,7 +106,7 @@ public class SitePopups {
         return toShown(popup, "draft", body.html(popup, images.shownInDraft(id, checked.images())));
     }
 
-    /** The browser showed the popup. */
+    /** The browser showed the popup, for the first time today. */
     @Transactional(readOnly = true)
     public void seen(Long id) {
         if (countable(id)) {
@@ -114,22 +114,22 @@ public class SitePopups {
         }
     }
 
-    /** The visitor chose "다시 보지 않기" (counted once a day per visitor). */
+    /** The visitor chose "다시 보지 않기" (for the first time today in that browser). */
     @Transactional(readOnly = true)
     public void hidden(Long id) {
         if (countable(id)) {
-            counter.hide(id, visitor());
+            counter.hide(id);
         }
     }
 
     /**
-     * Where a click on the popup goes: its link while it is shown (counted once a day per visitor), or still its link
-     * when a page opened earlier is clicked after it ended; empty when it has no link.
+     * Where a click on the popup goes: its link while it is shown (counted when {@code first}: the browser's first
+     * click on it today), or still its link when a page opened earlier is clicked after it ended; empty when it has no link.
      */
     @Transactional(readOnly = true)
-    public Optional<String> click(Long id) {
-        if (countable(id)) {
-            counter.click(id, visitor());
+    public Optional<String> click(Long id, boolean first) {
+        if (first && countable(id)) {
+            counter.click(id);
         }
         return find(id).map(Entry::link).or(() -> popups.findById(id).map(Popup::getLinkUrl));
     }
@@ -176,10 +176,6 @@ public class SitePopups {
     private static boolean signedIn() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal;
-    }
-
-    private static String visitor() {
-        return currentRequest().map(HttpServletRequest::getRemoteAddr).orElse("-");
     }
 
     private static Optional<HttpServletRequest> currentRequest() {

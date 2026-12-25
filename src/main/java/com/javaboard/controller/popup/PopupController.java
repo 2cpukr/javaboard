@@ -14,6 +14,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
@@ -43,9 +44,10 @@ public class PopupController {
         return "popup/window";
     }
 
+    /** {@code again}: this browser clicked the popup today already, which is not counted. */
     @GetMapping("/popups/{id}/click")
-    public ResponseEntity<Void> click(@PathVariable Long id) {
-        return popups.click(id)
+    public ResponseEntity<Void> click(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean again) {
+        return popups.click(id, !again)
                 .map(link -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(link))
                         .cacheControl(CacheControl.noStore()).<Void>build())
                 .orElseGet(() -> ResponseEntity.notFound().build());
