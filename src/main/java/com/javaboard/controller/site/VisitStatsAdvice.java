@@ -1,6 +1,7 @@
 package com.javaboard.controller.site;
 
 import com.javaboard.service.analytics.DailyVisitors;
+import com.javaboard.service.visitor.PreviewRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -21,7 +22,9 @@ public class VisitStatsAdvice {
 
     @ModelAttribute("siteVisits")
     public DailyVisitors.SidebarCounts siteVisits(HttpServletRequest request, Authentication authentication) {
-        dailyVisitors.visit(request, authentication);
+        if (!PreviewRequest.is(request)) {
+            dailyVisitors.visit(request, authentication);
+        }
         return dailyVisitors.sidebarCounts().orElse(null);
     }
 }

@@ -13,6 +13,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.DailyVisitors;
 import com.javaboard.support.WebIntegrationTest;
+import com.javaboard.service.visitor.PreviewRequest;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -129,6 +130,27 @@ class VisitStatsTest extends WebIntegrationTest {
                         .containsExactlyInAnyOrder("id", "visit_date", "visitor_key", "user_id", "created_at"));
         assertThat(jdbcTemplate.queryForList("SELECT visitor_key FROM visit_logs", String.class))
                 .allSatisfy(key -> assertThat(key).matches("[0-9a-f]{64}"));
+    }
+
+    /** The home page behind an administrator's popup preview (admin/popups-ui/popup-place.js) is nobody's visit. */
+    @Test
+    void aPageFetchedForAPreviewCountsNobody() throws Exception {
+        var before = todayCounts();
+        var agent = newBrowser();
+        long online = currentRows();
+        var page = browser().send(htmlRequest("/").setHeader(HttpHeaders.USER_AGENT, agent)
+                .header(PreviewRequest.HEADER, "1").GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(page.statusCode()).isEqualTo(200);
+        assertThat(page.body()).contains("id=\"site-header\"");
+        assertThat(todayCounts()).isEqualTo(before);
+        assertThat(currentRows()).isEqualTo(online);
+        homeAs(browser(), agent);
+        assertThat(todayCounts()[0]).isEqualTo(before[0] + 1);
+        assertThat(currentRows()).isEqualTo(online + 1);
+    }
+
+    private long currentRows() {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM current_visitors", Long.class);
     }
 
     @Test
