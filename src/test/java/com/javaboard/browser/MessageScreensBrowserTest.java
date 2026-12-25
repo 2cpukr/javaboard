@@ -109,6 +109,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         var picture = shortcut.locator("svg");
         var name = shortcut.locator("span");
         org.assertj.core.api.Assertions.assertThat(style(picture, "color")).isEqualTo(faint).isNotEqualTo(style(name, "color"));
+        org.assertj.core.api.Assertions.assertThat(style(name, "fontSize")).as("small text of the sidebar").isEqualTo("12px");
         shortcut.hover();
         org.assertj.core.api.Assertions.assertThat(style(picture, "color")).isEqualTo(style(name, "color")).isNotEqualTo(faint);
         buttons.first().hover();
