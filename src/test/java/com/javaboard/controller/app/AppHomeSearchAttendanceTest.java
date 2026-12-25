@@ -3,6 +3,7 @@ package com.javaboard.controller.app;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
@@ -45,6 +46,7 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
         newest = write(writer, everyone, "앱 첫 화면 두 번째 글", "누구나 보는 내용");
         set("point.enabled", "true");
         set(AttendanceSettings.ENABLED_KEY, "true");
+        set(AttendanceGames.MODE_KEY, "greeting");
         set(AttendanceSettings.MIN_POINTS_KEY, "3");
         set(AttendanceSettings.MAX_POINTS_KEY, "3");
     }

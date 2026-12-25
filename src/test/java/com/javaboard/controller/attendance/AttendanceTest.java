@@ -5,10 +5,12 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.member.MemberPurgeService;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.support.InParallel;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -52,6 +54,7 @@ class AttendanceTest extends BoardWebTest {
                 new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         set("point.enabled", "true");
         set("point.login", "0");
+        set(AttendanceGames.MODE_KEY, "greeting");
         set(AttendanceSettings.MIN_POINTS_KEY, "3");
         set(AttendanceSettings.MAX_POINTS_KEY, "3");
         set(AttendanceSettings.GREETING_LENGTH_KEY, "1");
@@ -59,6 +62,11 @@ class AttendanceTest extends BoardWebTest {
         set(AttendanceSettings.ARRIVAL_BONUSES_KEY, "100,50");
         set(AttendanceSettings.STREAK_DAYS_KEY, "2");
         set(AttendanceSettings.STREAK_BONUS_KEY, "7");
+    }
+
+    @AfterAll
+    void startingGame() {
+        set(AttendanceGames.MODE_KEY, "rps");
     }
 
     @AfterEach

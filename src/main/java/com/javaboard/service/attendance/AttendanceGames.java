@@ -17,8 +17,8 @@ import java.util.regex.Pattern;
 
 /**
  * Every {@link AttendanceGame} bean (the core's and a site's) and which one the site uses: the setting
- * {@value #MODE_KEY} (출석체크 방식), whose choices are the games found. An unknown or removed game falls back to the
- * greeting.
+ * {@value #MODE_KEY} (출석체크 방식), whose choices are the games found. The site starts with rock-paper-scissors, also
+ * when the chosen game was removed; an attendance of a removed game is shown like a greeting.
  */
 @Component
 public class AttendanceGames implements SiteSettingDefinitions {
@@ -27,10 +27,11 @@ public class AttendanceGames implements SiteSettingDefinitions {
     private static final Pattern KEY = Pattern.compile("[a-z0-9][a-z0-9_-]{0,39}");
 
     private final Map<String, AttendanceGame> games = new LinkedHashMap<>();
-    private final AttendanceGame fallback;
+    private final AttendanceGame starting;
+    private final AttendanceGame plain;
     private final CachedSetting<String> mode;
 
-    public AttendanceGames(List<AttendanceGame> found, GreetingGame greeting, SettingCache cache) {
+    public AttendanceGames(List<AttendanceGame> found, RpsGame rps, GreetingGame greeting, SettingCache cache) {
         found.stream().sorted(Comparator.comparingInt(AttendanceGame::order).thenComparing(AttendanceGame::key))
                 .forEach(game -> {
                     if (!KEY.matcher(game.key()).matches()) {
@@ -41,8 +42,9 @@ public class AttendanceGames implements SiteSettingDefinitions {
                         throw new IllegalStateException("Two attendance games with the key " + game.key());
                     }
                 });
-        this.fallback = greeting;
-        this.mode = cache.of(MODE_KEY, this::parse, greeting.key());
+        this.starting = rps;
+        this.plain = greeting;
+        this.mode = cache.of(MODE_KEY, this::parse, rps.key());
     }
 
     @Override
@@ -50,20 +52,28 @@ public class AttendanceGames implements SiteSettingDefinitions {
         return SettingGroups.FUN;
     }
 
+    /** The attendance settings changed most come first (user decision 2026-12-25); the group's others follow in key order. */
+    @Override
+    public List<String> startingOrder() {
+        return List.of(AttendanceSettings.ENABLED_KEY, MODE_KEY, AttendanceRpsSettings.PHRASES_KEY,
+                AttendanceSettings.GREETING_LENGTH_KEY, AttendanceSettings.ARRIVAL_BONUSES_KEY,
+                AttendanceRpsSettings.HOURS_KEY, AttendanceRpsSettings.IP_ONCE_KEY);
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.choice(MODE_KEY, fallback.key(), "출석체크 방식", games.values().stream()
+        return List.of(SiteSettingDefinition.choice(MODE_KEY, starting.key(), "출석체크 방식", games.values().stream()
                 .map(game -> new SiteSettingDefinition.Choice(game.key(), game.label())).toList()));
     }
 
     /** The game the site uses now. */
     public AttendanceGame current() {
-        return games.getOrDefault(mode.get(), fallback);
+        return games.getOrDefault(mode.get(), starting);
     }
 
     /** The game an attendance was played with, or the greeting when that game is gone (e.g. a site removed it). */
     public AttendanceGame of(String key) {
-        return key == null ? fallback : games.getOrDefault(key, fallback);
+        return key == null ? plain : games.getOrDefault(key, plain);
     }
 
     /** Every game, in listing order. */

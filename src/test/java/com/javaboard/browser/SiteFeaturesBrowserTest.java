@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.minigame.snail.SnailSettings;
 import com.javaboard.support.BrowserTest;
@@ -178,7 +179,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     void aMemberChecksInOnTheAttendancePage() {
         set(Map.of("point.enabled", "true", AttendanceSettings.ENABLED_KEY, "true",
                 AttendanceSettings.MIN_POINTS_KEY, "3", AttendanceSettings.MAX_POINTS_KEY, "3",
-                AttendanceSettings.GREETING_LENGTH_KEY, "20"));
+                AttendanceSettings.GREETING_LENGTH_KEY, "20", AttendanceGames.MODE_KEY, "greeting"));
         open(true);
         signIn("/login", "browser-site-member", ":" + port + "/");
         page.navigate("/attendance");

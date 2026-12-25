@@ -204,6 +204,8 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
             jdbcTemplate.update("DELETE FROM acl_policies WHERE subject_type = 'ADMIN' AND subject_key = ?", key);
             adminUserRepository.delete(viewer);
             jdbcTemplate.update("UPDATE security_audit_logs SET user_id = NULL WHERE user_id = ?", viewer.getUser().getId());
+            // Signing in earned points.
+            jdbcTemplate.update("DELETE FROM point_histories WHERE user_id = ?", viewer.getUser().getId());
             userRepository.delete(viewer.getUser());
         }
     }
