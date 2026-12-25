@@ -251,14 +251,16 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                 .anySatisfy(row -> assertThat(row).containsEntry("lines", 2));
     }
 
-    /** User decision 2026-12-25: a small letter high after the title, with no box. */
+    /** User decision 2026-12-25: small and high after the title, the "N" with no box and the count thin. */
     @ParameterizedTest(name = "{0}")
     @CsvSource({"desktop, 1280, 800", "phone, 360, 740"})
-    void theMarkOfANewPostIsASmallLetterHighAfterItsTitle(String screen, int width, int height) {
+    void theCommentCountAndTheMarkOfANewPostAreSmallAndHighAfterItsTitle(String screen, int width, int height) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
         page.navigate("/boards/brr_titles");
         var row = page.locator(".article-row").first();
         expectASmallLetterHighAfter(row.locator(".post-title"), row.locator(".fresh-mark"));
+        expectASmallLetterHighAfter(row.locator(".post-title"), row.locator(".comment-mark"));
+        assertThat(style(row.locator(".comment-mark"), "fontWeight")).as("the comment count is thin").isEqualTo("400");
     }
 
     @ParameterizedTest(name = "the browser grows it: {0}")

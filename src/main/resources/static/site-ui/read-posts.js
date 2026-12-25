@@ -56,9 +56,6 @@
         keep("localStorage", key, entry);
     }
 
-    /** Thinner and fainter than the comment count before it: to be found when looked for, not to outshine the title. */
-    const SINCE = "since-mark shrink-0 text-xs font-normal text-indigo-400";
-
     function mark(look, text, title) {
         const made = document.createElement("span");
         made.className = look;
@@ -80,7 +77,7 @@
             const count = link.querySelector(".comment-mark");
             const since = count ? Number(count.textContent.replace(/\D/g, "")) - read[1] : 0;
             if (since > 0) {
-                count.after(mark(SINCE, `+${since}`, `새 댓글 ${since}개`));
+                count.after(mark("since-mark", `+${since}`, `새 댓글 ${since}개`));
             }
         }
     }
