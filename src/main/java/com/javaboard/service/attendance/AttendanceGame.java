@@ -88,7 +88,7 @@ public interface AttendanceGame {
         return false;
     }
 
-    /** A run in the hall of fame, e.g. "3연 승". */
+    /** A run in the hall of fame, e.g. "3 연승". */
     default String runLabel(int days, String result) {
         return days + "일";
     }
