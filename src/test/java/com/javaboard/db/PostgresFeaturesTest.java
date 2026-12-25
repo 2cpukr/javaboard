@@ -4,6 +4,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.errorlog.NotFoundLog;
 import com.javaboard.dto.dbtable.DbTableRow;
+import com.javaboard.dto.dbtable.DbTableSort;
 import com.javaboard.dto.dbtable.DbTableView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.common.UpdateOrInsert;
@@ -195,13 +196,13 @@ class PostgresFeaturesTest extends BoardWebTest {
     @Test
     void theDbTableScreenReadsTheRealCatalog() {
         jdbcTemplate.execute("ANALYZE users");
-        var list = dbTables.tables("");
+        var list = dbTables.tables("", DbTableSort.TOTAL, false);
         assertThat(list.available()).isTrue();
         assertThat(list.tableCount()).isEqualTo(list.tables().size()).isGreaterThan(90);
         assertThat(list.tables()).allSatisfy(table -> assertThat(table.description()).as(table.name()).isNotEmpty());
         assertThat(list.tables()).extracting(DbTableRow::name).contains("articles", "search_logs", "flyway_schema_history")
                 .noneMatch(name -> name.matches(".*_(p\\d{6}|b\\d+|default)"));
-        assertThat(dbTables.tables("search_logs").tables().getFirst().partitions()).matches("월별 \\d+개");
+        assertThat(dbTables.tables("search_logs", DbTableSort.TOTAL, false).tables().getFirst().partitions()).matches("월별 \\d+개");
 
         var articles = dbTables.table("articles");
         assertThat(articles.summary().partitions()).matches("게시판별 \\d+개");

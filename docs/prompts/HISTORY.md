@@ -805,3 +805,4 @@
 - [x] 관리자 메뉴에 "팝업" 그룹을 만들어 "배너" 그룹 위에 (2026-12-26-popup-menu-group.txt)
 - [x] 관리자 "DB 테이블" 화면: 테이블의 크기와 필드·인덱스 구성 보기 (2026-12-26-db-tables-screen.txt)
 - [x] 팝업 목록의 미리보기를 정해 둔 크기와 위치로 (2026-12-26-popup-list-preview-size.txt)
+- [x] DB 테이블 목록을 제목 칸을 눌러 정렬 (2026-12-26-db-tables-sort.txt)

@@ -13,6 +13,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -84,6 +85,28 @@ class DbTableAdminTest extends WebIntegrationTest {
         assertThat(page(LIST + "?q=USER")).contains(">users</a>").doesNotContain(">articles</a>");
         assertThat(page(LIST + "?q=" + URLEncoder.encode("게시글", StandardCharsets.UTF_8))).contains(">articles</a>", "value=\"게시글\"").doesNotContain(">users</a>");
         assertThat(page(LIST + "?q=nothing-here")).contains("찾은 테이블이 없습니다.");
+    }
+
+    @Test
+    void aColumnsTitleSortsTheListAndTurnsItRound() throws Exception {
+        assertThat(page(LIST)).contains("sort=total&amp;dir=asc", "sort=rows&amp;dir=desc", "sort=name&amp;dir=asc")
+                .containsOnlyOnce("aria-sort=\"descending\"").doesNotContain("aria-sort=\"ascending\"");
+        assertOrder("sort=total&dir=asc", "site_made", "users", "search_logs", "articles");
+        assertOrder("sort=name", "articles", "search_logs", "site_made", "users");
+        assertOrder("sort=name&dir=desc", "users", "site_made", "search_logs", "articles");
+        assertOrder("sort=data&dir=desc", "articles", "search_logs", "users", "site_made");
+        assertOrder("sort=index&dir=asc", "site_made", "users", "search_logs", "articles");
+        // Not counted yet: last both ways.
+        assertOrder("sort=rows&dir=desc", "articles", "users", "site_made", "search_logs");
+        assertOrder("sort=rows&dir=asc", "site_made", "users", "articles", "search_logs");
+        assertOrder("sort=nothing&dir=such", "articles", "search_logs", "users", "site_made");
+        assertThat(page(LIST + "?q=user&sort=rows&dir=asc")).as("a search keeps the order")
+                .contains("name=\"sort\" value=\"rows\"", "name=\"dir\" value=\"asc\"", "q=user&amp;sort=rows&amp;dir=desc", "▲");
+    }
+
+    private void assertOrder(String query, String... names) throws Exception {
+        assertThat(page(LIST + "?" + query)).as(query)
+                .satisfies(inOrder(Arrays.stream(names).map(name -> ">" + name + "</a>").toList()));
     }
 
     @Test
