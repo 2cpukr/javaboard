@@ -213,9 +213,11 @@ class TurnstileTest extends BoardWebTest {
             on("WRITE");
             var fresh = member("tsl-writer");
             assertThat(location(get(fresh, "/boards/tsl_board/write"))).isEqualTo("/challenge?next=/boards/tsl_board/write");
-            assertThat(page(fresh, "/boards/tsl_board/" + post)).contains("comment-check", "/challenge?next=/boards/tsl_board/" + post)
-                    .doesNotContain("id=\"comment-form\"");
-            assertThat(location(challenge(fresh, "/boards/tsl_board/write", "good"))).isEqualTo("/boards/tsl_board/write");
+            var commentBox = "/boards/tsl_board/" + post + "#comment-write";
+            assertThat(page(fresh, "/boards/tsl_board/" + post)).contains("comment-check",
+                    "/challenge?next=" + commentBox.replace("#", "%23") + "\"").doesNotContain("id=\"comment-form\"");
+            assertThat(location(submitForm(fresh, "/challenge?next=" + commentBox.replace("#", "%23"), "/challenge",
+                    Map.of("next", commentBox, "cf-turnstile-response", "good")))).isEqualTo(commentBox);
             assertThat(page(fresh, "/boards/tsl_board/" + post)).contains("id=\"comment-form\"");
         } finally {
             off();

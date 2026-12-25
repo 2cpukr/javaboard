@@ -3,7 +3,7 @@
       th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, 'write', ~{::main})}">
 <head>
     <title th:text="'쪽지 보내기 | ' + ${@generalSiteSettings.title()}">쪽지 보내기 | Javaboard</title>
-    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/messages.js}"></script><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/unsent-text.js}"></script><script defer th:src="@{/site-ui/messages.js}"></script><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
 </head>
 <body>
 <!--/* The message form. Receivers are exact nicknames, typed one at a time and shown as names in the box, each checked first

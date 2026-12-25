@@ -15,7 +15,8 @@
     let box = null;
     let timer = 0;
 
-    // Below the pressed element, centred on it and kept inside the screen; above it when it would run off the bottom.
+    // Below the element, centred on it; above it when it would run off the bottom. Always inside the screen, also when the
+    // element is not (a photo on its way that was scrolled away).
     function place(near) {
         if (!near || !near.getBoundingClientRect) {
             delete box.dataset.anchored;
@@ -28,11 +29,11 @@
         const rect = near.getBoundingClientRect();
         const width = box.offsetWidth;
         const height = box.offsetHeight;
-        const left = Math.min(Math.max(rect.left + rect.width / 2 - width / 2, GAP), window.innerWidth - width - GAP);
+        const inside = (at, size, screen) => Math.max(Math.min(at, screen - size - GAP), GAP);
         const below = rect.bottom + GAP;
-        const top = below + height + GAP > window.innerHeight ? Math.max(rect.top - height - GAP, GAP) : below;
-        box.style.left = `${Math.max(left, GAP)}px`;
-        box.style.top = `${top}px`;
+        const top = below + height + GAP > window.innerHeight ? rect.top - height - GAP : below;
+        box.style.left = `${inside(rect.left + rect.width / 2 - width / 2, width, window.innerWidth)}px`;
+        box.style.top = `${inside(top, height, window.innerHeight)}px`;
     }
 
     function open(message, near) {

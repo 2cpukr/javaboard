@@ -48,6 +48,36 @@ class AdminNoticeTest extends BoardWebTest {
         return "/api/admin/boards/" + board.getId() + "/articles/" + article + "/notice";
     }
 
+    /** The board's own and the site-wide ones; the administrators' screen shows the board's own on every page. */
+    @Test
+    void noticesStandAboveTheFirstPageOnly() throws Exception {
+        var writer = member("ntc-writer");
+        var paged = board(openGroup("ntc_pages", "쪽 그룹"), "ntc_pages", "쪽 게시판", true);
+        long own = write(writer, paged, "이 게시판의 공지", "내용");
+        for (int i = 1; i <= 7; i++) {
+            write(writer, paged, "쪽을 채우는 글 " + i, "내용");
+        }
+        var list = "/boards/ntc_pages";
+        var top = browser();
+        login(top, TOP, PASSWORD);
+        submitForm(top, list + "/" + own, list + "/" + own + "/notice", Map.of("notice", "true"));
+        long wide = write(writer, board, "모든 게시판의 공지", "내용");
+        var wideView = "/boards/ntc_board/" + wide;
+        submitForm(top, wideView, wideView + "/global-notice", Map.of("scope", "SITE", "startsAt", "", "endsAt", ""));
+        try {
+            for (var reader : new java.net.http.HttpClient[]{browser(), writer}) {
+                assertThat(page(reader, list)).satisfies(inOrder("모든 게시판의 공지", "이 게시판의 공지", "쪽을 채우는 글 7", "쪽을 채우는 글 3"));
+                assertThat(page(reader, list + "?page=2")).contains("쪽을 채우는 글 2", "쪽을 채우는 글 1")
+                        .doesNotContain("모든 게시판의 공지", "이 게시판의 공지");
+            }
+            assertThat(page(top, "/admin/boards/" + paged.getId() + "/notices?page=2")).contains("이 게시판의 공지", "쪽을 채우는 글 1");
+            var app = JsonPath.parse(appCall("GET", "/api/v1" + list + "/articles?page=2", null, null).body());
+            assertThat(app.<java.util.List<?>>read("$.notices")).as("as its description says").isEmpty();
+        } finally {
+            submitForm(top, wideView, wideView + "/global-notice", Map.of("scope", "", "startsAt", "", "endsAt", ""));
+        }
+    }
+
     @Test
     void administratorsMarkFirstPostsAsNotices() throws Exception {
         var writer = member("ntc-writer");

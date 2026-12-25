@@ -56,6 +56,11 @@ public class PostReader {
         return charges.stream().noneMatch(charge -> charge.chargesOn(board.getId()));
     }
 
+    /** Refuses (403, 404) a post this viewer may not read, like opening it does, without opening it. */
+    public void requireReadable(Board board, Long id, Long viewerId, BoardPermissions permissions) {
+        reading.checkHead(board, id, viewerId, permissions);
+    }
+
     /** Counts the view of a post whose page was fetched ahead and is now shown to its reader. */
     public void seen(Board board, Long id, Long viewerId, BoardPermissions permissions, String readerKey) {
         if (fetchableAhead(board)) {

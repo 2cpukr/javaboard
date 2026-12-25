@@ -14,7 +14,6 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attachment.AttachmentStore;
-import com.javaboard.service.attachment.ThumbnailQueue;
 import com.javaboard.service.attachment.ThumbnailSlots;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -60,9 +59,6 @@ class AttachmentTest extends BoardWebTest {
 
     @Autowired
     private ThumbnailSlots slots;
-
-    @Autowired
-    private ThumbnailQueue thumbnailQueue;
 
     /** The store's folder (the configured one has a random part that differs on each lookup). */
     private Path uploadDir;
@@ -296,16 +292,6 @@ class AttachmentTest extends BoardWebTest {
             assertThat(uploadDir.resolve(stored.substring(0, 2)).resolve(stored + suffix)).doesNotExist();
         }
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs", Integer.class)).isZero();
-    }
-
-    /** Makes the waiting copies here, and waits for one a worker of the upload has taken meanwhile. */
-    private void makeTheCopiesLeft() throws InterruptedException {
-        thumbnailQueue.work();
-        var giveUp = Instant.now().plusSeconds(10);
-        while (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs", Integer.class) > 0
-                && Instant.now().isBefore(giveUp)) {
-            Thread.sleep(20);
-        }
     }
 
     /** A 1000x100 WebP picture (Java's own image readers cannot read WebP). */

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The scripts of a page with a post's comments (fragments/comments.html); only members write. The page has board.js
+       before these. A file of its own: a site's older copy of comments.html still gets them. */-->
+<th:block th:fragment="scripts">
+    <th:block th:unless="${visitor}">
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
+        <script defer th:src="@{/site-ui/unsent-text.js}"></script>
+    </th:block>
+    <script defer th:src="@{/site-ui/comments.js}"></script>
+    <th:block th:if="${!visitor and board.commentMedia()}">
+        <script defer th:src="@{/site-ui/byte-size.js}"></script>
+        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+        <script defer th:src="@{/site-ui/picture-thumb.js}"></script>
+        <script defer th:src="@{/site-ui/upload-progress.js}"></script>
+        <script defer th:src="@{/site-ui/comment-media.js}"></script>
+    </th:block>
+</th:block>
+</body>
+</html>

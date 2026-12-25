@@ -2,9 +2,19 @@
 
 // Shared by every site page (fragments/head.html).
 
+/** Runs at once, or once a page drawn ahead of the click is really shown. */
+window.javaboardWhenShown = run => {
+    if (document.prerendering) {
+        document.addEventListener("prerenderingchange", run, {once: true});
+    } else {
+        run();
+    }
+};
+
 // Forms marked data-confirm (deleting a post, removing messages, blocking a member) ask before they are sent, in a box
 // by the pressed button (ask-box.js); a button marked data-no-confirm sends the same form elsewhere without asking
-// (keeping the checked messages of a box).
+// (keeping the checked messages of a box). Text being written on the page that would go with it is named in the same
+// question (unsent-text.js).
 for (const form of document.querySelectorAll("form[data-confirm]")) {
     let agreed = false;
     form.addEventListener("submit", async event => {
@@ -13,7 +23,8 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
             return;
         }
         event.preventDefault();
-        if (await window.askBox(pressed ?? form, form.dataset.confirm)) {
+        const question = [form.dataset.confirm, window.javaboardUnsentNote?.(form)].filter(Boolean).join(" ");
+        if (await window.askBox(pressed ?? form, question)) {
             agreed = true;
             try {
                 form.requestSubmit(pressed);
@@ -367,12 +378,12 @@ for (const current of document.querySelectorAll('nav > a[aria-current="page"]'))
 
 // Login links (sidebar, "로그인하면 …" notes) bring the member back to this page once signed in: the address is added
 // as ?next= when the link is followed, so the page itself stays the same for every visitor. The server only takes a
-// page of this site (LoginPageController).
+// page of this site (LoginPageController). A link marked data-return-to="#place" comes back to that place on the page.
 document.addEventListener("click", event => {
     const link = event.target.closest?.("a[href]");
     if (!link || link.origin !== location.origin || link.pathname !== "/login" || link.search
             || ["/login", "/register", "/find-id", "/find-password"].includes(location.pathname)) {
         return;
     }
-    link.search = "?next=" + encodeURIComponent(location.pathname + location.search);
+    link.search = "?next=" + encodeURIComponent(location.pathname + location.search + (link.dataset.returnTo ?? ""));
 });

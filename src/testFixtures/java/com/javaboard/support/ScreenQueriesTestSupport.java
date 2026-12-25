@@ -24,7 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
-        "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s"})
+        "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s",
+        "javaboard.banner.cache-ttl=60s", "javaboard.popup.cache-ttl=60s", "javaboard.admin.keys-cache-ttl=60s",
+        "javaboard.member.settings-cache-ttl=60s", "javaboard.presence.count-cache=60s"})
 public abstract class ScreenQueriesTestSupport extends WebIntegrationTest {
 
     private static final int MOST = 20;
@@ -38,7 +40,7 @@ public abstract class ScreenQueriesTestSupport extends WebIntegrationTest {
         members().member("sq-member", PASSWORD, "화면쿼리회원");
         members().admin("sq-admin", PASSWORD, AdminRole.SUPER_ADMIN);
         for (var feature : List.of("point.enabled", "point.gift_enabled", "minigame.snail.enabled",
-                "member.collection_enabled")) {
+                "member.collection_enabled", "mcp.member_enabled")) {
             siteSettings().put(feature, "true");
         }
     }
