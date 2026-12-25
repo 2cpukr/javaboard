@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Under the comment a question was asked again with (QuestionBoardSkin.commentFragment, askedAgain from managerExtras,
+       for the board's managers alone): 답변 완료로 when it needs no answer, and 답변 대기로 to take that back
+       (InquirySettleController; sent in place, site-ui/board.js). A file of its own: a site with its own list
+       (custom/templates/board/skins/inquiry.html) has the button too. */-->
+<th:block th:fragment="comment">
+    <form th:if="${askedAgain != null and askedAgain.commentId() == comment.id}" th:action="${postUrl + '/settled'}" method="post" data-act class="mt-2">
+        <input type="hidden" name="commentId" th:value="${comment.id}">
+        <input type="hidden" name="settled" th:value="${!askedAgain.settled()}">
+        <button type="submit" class="settle-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
+                th:text="${askedAgain.settled()} ? '답변 대기로' : '답변 완료로'">답변 완료로</span></button>
+    </form>
+</th:block>
+</body>
+</html>

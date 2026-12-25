@@ -181,6 +181,15 @@ public abstract class BoardWebTest extends WebIntegrationTest {
         return response.body();
     }
 
+    /** What the board's list says at this question (1:1 문의, 상담 문의): 답변 대기 or 답변 완료. */
+    protected String answerState(HttpClient client, Board board, long question) throws Exception {
+        var list = "/boards/" + board.getCode();
+        var row = page(client, list);
+        row = row.substring(row.indexOf("href=\"" + list + "/" + question + "\""));
+        row = row.substring(row.indexOf("answer-state"));
+        return row.substring(row.indexOf('>') + 1, row.indexOf('<'));
+    }
+
     /** The page as a visitor with their own browser (User-Agent), e.g. another reader from the same address. */
     protected String pageAsVisitor(String userAgent, String path) throws Exception {
         var response = browser().send(htmlRequest(path).setHeader(HttpHeaders.USER_AGENT, userAgent).GET().build(),

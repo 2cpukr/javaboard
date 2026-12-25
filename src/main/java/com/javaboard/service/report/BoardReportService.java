@@ -23,6 +23,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * Members reporting (신고) posts and comments on boards that use it: a member who may read the board reports another
  * member's post or comment once, with one of {@link ReportReasons} or "기타" and what is wrong (required for "기타").
@@ -80,7 +82,7 @@ public class BoardReportService {
                 : BoardReport.of(target.comment(), memberId, reason, form.getDetail()));
         todos.changed();
         if (reports.countOpenOf(target.type(), target.id()) == 1) {
-            managers.tell(board.getId(), NotificationType.REPORT, memberId, report.getId(),
+            managers.tell(board.getId(), NotificationType.REPORT, List.of(memberId), report.getId(),
                     "/boards/" + board.getCode() + "/reports", target.type().label() + " 신고 · " + board.getName());
         }
     }

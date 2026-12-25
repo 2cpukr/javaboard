@@ -6,20 +6,14 @@ import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.board.SecretMode;
-import com.javaboard.dto.board.ArticleListView;
-import com.javaboard.dto.board.ArticleRow;
-import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.dto.board.RowBadge;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.board.comment.CommentQueryService;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.member.MemberMask;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 상담 문의: visitors (with the board's WRITE for level 1) and members ask through the board's own form
@@ -31,7 +25,7 @@ import java.util.Set;
  */
 @Component
 @Order(60)
-public class GuestInquiryBoardSkin implements BoardSkin {
+public class GuestInquiryBoardSkin extends QuestionBoardSkin {
 
     public static final String ID = "guest_inquiry";
     public static final String FORM = "contact";
@@ -48,10 +42,8 @@ public class GuestInquiryBoardSkin implements BoardSkin {
                     .matching("(0\\d{1,2}-?\\d{3,4}-?\\d{4})|([^\\s@]+@[^\\s@]+\\.[^\\s@]+)",
                             "010-1234-5678 또는 name@example.com").personal(MemberMask::contact));
 
-    private final CommentQueryService comments;
-
-    public GuestInquiryBoardSkin(CommentQueryService comments) {
-        this.comments = comments;
+    public GuestInquiryBoardSkin(ArticleSummaryRepository summaries) {
+        super(summaries);
     }
 
     @Override
@@ -64,29 +56,10 @@ public class GuestInquiryBoardSkin implements BoardSkin {
         return "상담 문의";
     }
 
-    @Override
-    public String listFragment() {
-        return "board/skins/inquiry :: list";
-    }
-
-    @Override
-    public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
-        return Map.of("answered", answered(board, list));
-    }
-
-    @Override
-    public Map<Long, RowBadge> columnBadges(Board board, ArticleListView list) {
-        return RowBadge.answers(list, answered(board, list));
-    }
-
     /** The list itself: it marks the questions without an answer. */
     @Override
     public String waitingPath(String base) {
         return base;
-    }
-
-    private Set<Long> answered(Board board, ArticleListView list) {
-        return comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList());
     }
 
     @Override

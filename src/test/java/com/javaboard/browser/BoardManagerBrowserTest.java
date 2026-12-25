@@ -1,6 +1,7 @@
 package com.javaboard.browser;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
@@ -11,6 +12,7 @@ import com.javaboard.domain.report.BoardReport;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -23,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -32,8 +35,9 @@ import static org.assertj.core.api.Assertions.within;
 
 /**
  * A board's manager at work in headless Chromium: 삭제 and 확인 on the report list are all it takes, and the list stays
- * where it was; a post that cannot be deleted says why beside the button, on the list and on its own page; the menu's
- * number goes down. Usernames start with "browser-brm-".
+ * where it was; a post that cannot be deleted says why beside the button, on the list and on its own page; a question
+ * that needs no answer is settled under its last comment; the menu's number goes down. Usernames start with
+ * "browser-brm-".
  */
 @BrowserTest
 class BoardManagerBrowserTest extends BrowserTestSupport {
@@ -46,6 +50,9 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private ArticleRepository articles;
 
     private User writer;
     private User manager;
@@ -82,6 +89,29 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
                 entityManager.persist(BoardReport.of(article, reporter.getId(), "스팸·광고", null));
             }
         });
+    }
+
+    /** A question that was answered and thanked for, on a 1:1 문의 board of its own for a test: its address. */
+    private String thankedQuestion(String code) {
+        var path = transactionTemplate.execute(status -> {
+            var group = new BoardGroup(code + "_group", "맡김 " + code, 0, true);
+            entityManager.persist(group);
+            var board = new Board(group, code, new BoardSettings("맡김 문의", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true));
+            entityManager.persist(board);
+            for (var permission : List.of(AclPermission.LIST, AclPermission.READ, AclPermission.COMMENT, AclPermission.MANAGE)) {
+                entityManager.persist(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission, AclSubjectType.USER,
+                        String.valueOf(manager.getId())));
+            }
+            var question = Article.post(board, writer, "배송 문의", "언제 오나요?", false);
+            entityManager.persist(question);
+            question.startThread();
+            entityManager.persist(ArticleComment.on(question, reporter, "오늘 발송했습니다."));
+            entityManager.persist(ArticleComment.on(question, writer, "감사합니다!"));
+            articles.addComments(board.getId(), question.getId(), 2);
+            return "/boards/" + code + "/" + question.getId();
+        });
+        jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE code = ?", code);
+        return path;
     }
 
     private Locator row(String title) {
@@ -178,5 +208,49 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-toast")).hasText("글을 삭제했습니다.");
         assertThat(row("신고된 글 2")).hasCount(0);
         assertThat(waiting("brm_post")).containsText("2");
+    }
+
+    @ParameterizedTest(name = "phone: {0}")
+    @ValueSource(booleans = {false, true})
+    void aQuestionThatNeedsNoAnswerIsSettledUnderItsLastComment(boolean phone) {
+        var board = phone ? "brm_ask_phone" : "brm_ask";
+        var question = thankedQuestion(board);
+        openPage(phone
+                ? new Browser.NewContextOptions().setViewportSize(360, 640).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 640));
+        var browserAsked = new ArrayList<String>();
+        page.onDialog(dialog -> browserAsked.add(dialog.type()));
+        signInAs(manager.getUsername(), PASSWORD);
+        page.navigate(question);
+        assertThat(waiting(board)).containsText("1");
+        var button = page.locator(".settle-button");
+        assertThat(button).containsText("답변 완료로");
+        assertThat(page.locator(".comment").last().locator(".settle-button")).hasCount(1);
+        button.scrollIntoViewIfNeeded();
+        expectNoSidewaysScroll("question");
+        screenshot(phone ? "question-settle-phone" : "question-settle");
+
+        // Half an answer is not lost to the button.
+        var answer = page.locator("#comment-form textarea");
+        answer.fill("네, 또 필요하면");
+        button.click();
+        assertThat(page.locator(".ask-box")).containsText("쓰던 댓글이 지워집니다. 계속할까요?");
+        page.locator(".ask-box-no").click();
+        assertThat(answer).hasValue("네, 또 필요하면");
+        assertThat(button).containsText("답변 완료로");
+
+        var before = scrolled();
+        button.click();
+        agree();
+        assertThat(page.locator(".site-toast")).hasText("답변 완료로 바꿨습니다.");
+        assertThat(button).containsText("답변 대기로");
+        assertThat(waiting(board)).hasCount(0);
+        assertThat(scrolled()).as("the page is where it was").isCloseTo(before, within(2.0));
+        assertThat(answer).hasValue("");
+
+        button.click();
+        assertThat(button).containsText("답변 완료로");
+        assertThat(waiting(board)).containsText("1");
+        assertThat(browserAsked).as("the browser itself asked nothing").isEmpty();
     }
 }
