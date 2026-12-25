@@ -3,6 +3,7 @@
 - V36 `boards.latest_skin`(기본 `basic`), `service/board/skin`. 홈 화면 게시판 위젯마다 목록 스킨과 따로 고릅니다(대화상자 "최신글 스킨"; 아닌 값은 400 "최신글 스킨을 다시 고르세요.", 없어진 값은 기본).
 - `LatestSkins`가 `LatestSkin` 빈을 `@Order`로 모읍니다: 기본 `basic`(제목·날짜 줄, 5개), 갤러리 `gallery`(그림 카드 2칸, 제목·표시, 4개). `BoardHomeService`가 위젯마다 스킨 조각과 추가 값을 주고, `index.html`이 위젯 틀(게시판 이름, 더보기)과 `~{__${widget.fragment}__}`(코드에서만)를 둡니다. 갤러리 그림은 `ArticleThumbnails`, 갤러리 목록처럼 READ가 필요합니다.
 - 맨 위 최근 글은 게시판마다 최신 N개를 따로 읽어 합칩니다(`ArticleQueryService.recent`, `ArticleRepository.findRecent(게시판)`): 여러 게시판을 한 쿼리로 정렬하면 PostgreSQL이 그 게시판들의 글을 모두 읽어 정렬했습니다(부하 테스트: 글 30만에서 0.1~0.5초, 새 글로 캐시가 비워질 때마다).
+  "더보기"의 `/recent`는 여러 쪽이라 한 쿼리로 읽습니다: 지금은 게시판(파티션)마다 최신순 인덱스 `idx_articles_created`(V74)가 있어 PostgreSQL이 합쳐서 그 쪽까지만 읽습니다([최근 게시글과 읽은 글](05-recent-and-read-posts.md)).
 - 홈 캐시(`HomeCache`, 설계 검토 03): 게시판마다 최신 글(`max(10, 최신글 스킨 글 수)`개, 쓴 시각·번호와 함께 `RecentPost`)과 위젯 스킨이 더하는 값(게시판·READ 여부마다)을 서버 메모리에 사이트 설정 `home.cache_minutes`(기본 10분, 0이면 두지 않음, 0~1440)만큼 둡니다.
   - 행은 보는 사람 없이 만들어 모두에게 같고(비밀글 표시는 목록 규칙 그대로), 그 게시판의 글 쓰기·수정·삭제·복사·이동, 공지·비밀 전환(`ArticleFlagsChangedEvent`), 게시판 설정 저장·삭제가 커밋되면 그 게시판 것만 바로 버립니다(다음 요청은 그 게시판 하나만 다시 읽음).
   - 댓글 쓰기·삭제로는 버리지 않아서 댓글 수는 최대 그 시간만큼 늦습니다.

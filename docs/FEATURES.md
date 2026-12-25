@@ -79,6 +79,7 @@
 - [게시판 권한 (Board permissions)](features/05-board-permissions.md)
 - [목록 검색과 사이트 검색 (List searches, Search)](features/05-list-searches.md)
 - [글 (Posts)](features/05-posts.md)
+- [최근 게시글과 읽은 글 (Recent posts, Read posts)](features/05-recent-and-read-posts.md)
 - [등록하지 못한 글 (Unsent posts)](features/05-unsent-posts.md)
 - [게시판 카테고리 (Categories)](features/05-categories.md)
 - [사진 글만 보기 (Photo posts)](features/05-photo-posts.md)

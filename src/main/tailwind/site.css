@@ -64,15 +64,19 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
     .article-row > a.grid { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 }
 /* A board's list (fragments/board.html :: row, board/skins): the columns of its head and rows on a wide screen, number,
-   title, author, date and views, then the votes (a 1:1 문의 board: state and date). The title gets what is left. */
+   title, author, date and views, then the votes (a 1:1 문의 board: state and date). The title gets what is left. The
+   list over every board (board/recent.html) has the board's name where the number stands. */
 @media (min-width: 768px) {
     .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
     .article-columns.with-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
     .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 5rem; }
     .article-columns.with-state { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 6rem 5rem; }
+    .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
+    .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
 }
-/* A post the reader has opened is grey in the list. The browser knows which (:visited); the site keeps nothing. */
-.article-row a:visited:not(:hover) .post-title { color: var(--jb-slate-500, #64748b); }
+/* A post the reader has opened is grey in the lists, on the home page too. The browser knows which (:visited, and
+   .read-post where it was opened at one of its comments: site-ui/read-posts.js); the site keeps nothing. */
+:is(.article-row, .recent-list, .board-widget) a:is(:visited, .read-post):not(:hover) .post-title { color: var(--jb-slate-500, #64748b); }
 /* On a phone or an upright tablet a long title goes on to the next line, up to three, instead of being cut after some
    twenty letters. Its comment count and "N" follow a space that does not break, so they stay with the last word, never
    alone on a line. */

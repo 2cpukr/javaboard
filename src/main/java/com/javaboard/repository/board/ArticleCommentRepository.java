@@ -63,6 +63,20 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.deleted = false")
     long countLiveOf(Long boardId, Long articleId);
 
+    /** {@link #countLiveOf} with the id of the last of them. */
+    @Query("select new com.javaboard.repository.board.LiveComments(count(c), max(c.id)) from ArticleComment c "
+            + "where c.boardId = :boardId and c.article.id = :articleId and c.deleted = false")
+    LiveComments findLiveOf(Long boardId, Long articleId);
+
+    /**
+     * The comments of the post written after this one and not deleted, but for this member's own ({@code viewerId}; 0: a
+     * visitor): rows of the comment each belongs to (itself, or its parent for a reply) and its id.
+     */
+    @Query("select coalesce(c.parent.id, c.id), c.id from ArticleComment c where c.boardId = :boardId "
+            + "and c.article.id = :articleId and c.id > :after and c.deleted = false "
+            + "and (c.author is null or c.author.id <> :viewerId)")
+    List<Object[]> findWrittenAfter(Long boardId, Long articleId, long after, long viewerId);
+
     /** The comment with this id under this post of the board. */
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId and c.id = :id")
     Optional<ArticleComment> findOne(Long boardId, Long articleId, Long id);

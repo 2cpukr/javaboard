@@ -28,7 +28,8 @@ import java.util.Map;
  * post ever had gets the plain page. A page the browser only fetches ahead of a click ({@link PrefetchRequest}) is
  * refused without a page; the click itself then shows the reason.
  */
-@ControllerAdvice(assignableTypes = {BoardReadController.class, ArticleWriteController.class, CommentController.class})
+@ControllerAdvice(assignableTypes = {BoardReadController.class, ArticleWriteController.class, CommentController.class,
+        NewCommentsController.class})
 class BoardErrorAdvice {
 
     /** The post page's address pattern (BoardReadController.view). */

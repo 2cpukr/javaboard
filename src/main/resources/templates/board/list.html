@@ -8,6 +8,7 @@
         <!--/* A searched list (?q=) is not for search engines (robots.txt keeps them out too, RobotsTxt). */-->
         <meta th:if="${!#strings.isEmpty(param.q)}" name="robots" content="noindex">
         <script defer th:src="@{/site-ui/board.js}"></script>
+        <script defer th:src="@{/site-ui/read-posts.js}"></script>
     </th:block>
 </head>
 <body>

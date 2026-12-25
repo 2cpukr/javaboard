@@ -13,6 +13,7 @@ import com.javaboard.dto.common.PageNavigation;
 import org.springframework.data.domain.PageRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
+import com.javaboard.repository.board.LiveComments;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.http.HttpStatus;
@@ -22,9 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Reading comments: a post's comments in display order (each comment followed by its replies, oldest first; the
@@ -90,8 +93,9 @@ public class CommentQueryService {
             all.addAll(comments.findReplies(board.getId(), articleId, threads.stream().map(ArticleComment::getId).toList()));
         }
         // On a single page every comment is here; otherwise the live ones are counted apart.
-        int count = pages == 1 ? (int) all.stream().filter(comment -> !comment.isDeleted()).count()
-                : (int) comments.countLiveOf(board.getId(), articleId);
+        var live = pages > 1 ? comments.findLiveOf(board.getId(), articleId)
+                : new LiveComments(all.stream().filter(comment -> !comment.isDeleted()).count(),
+                        all.stream().map(ArticleComment::getId).max(Long::compare).orElse(null));
         var authors = names.authors(all.stream().map(ArticleComment::getAuthorId).toList());
         boolean hideDeleted = board.getDeletedCommentDisplay() == DeletedCommentDisplay.HIDE;
         var full = fullThreads(all);
@@ -106,7 +110,20 @@ public class CommentQueryService {
                         full.contains(root(comment)), names.getOrDefault(root(comment), java.util.Set.of())));
             }
         }
-        return new ArticleComments(List.copyOf(items), count, PageNavigation.of(current, pages));
+        return new ArticleComments(List.copyOf(items), (int) live.count(), PageNavigation.of(current, pages), false,
+                live.last() == null ? 0 : live.last());
+    }
+
+    /**
+     * The first comment, as the pages order them, that someone else wrote after this one ({@code viewerId} {@code null}: a
+     * visitor); empty when there is none.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Long> firstAfter(Board board, Long articleId, long commentId, Long viewerId) {
+        var byThread = Comparator.<Object[], Long>comparing(row -> (Long) row[0]);
+        return comments.findWrittenAfter(board.getId(), articleId, commentId, viewerId == null ? 0 : viewerId).stream()
+                .min((order.newestFirst() ? byThread.reversed() : byThread).thenComparing(row -> (Long) row[1]))
+                .map(row -> (Long) row[1]);
     }
 
     /** The comment page that holds this comment of the post (its own, or its parent's for a reply); 1 when gone. */

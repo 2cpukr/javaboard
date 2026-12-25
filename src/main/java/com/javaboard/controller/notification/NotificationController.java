@@ -8,6 +8,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.notification.NotificationChannelService;
 import com.javaboard.service.notification.NotificationQueryService;
 import com.javaboard.service.notification.NotificationService;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -22,8 +24,8 @@ import java.util.List;
 /**
  * The member's notifications page ({@code /notifications}, members only like {@code /my/**}): the list newest first
  * (all, or only the unread ones with {@code ?filter=unread}),
- * opening one (marks it read and goes to it), marking all read, deleting one or all, and how they are told about new
- * ones ({@link NotificationChannel}).
+ * opening one (marks it read and goes to it), reading the ones a post's page showed, marking all read, deleting one or
+ * all, and how they are told about new ones ({@link NotificationChannel}).
  */
 @SitePage
 @RequestMapping("/notifications")
@@ -75,6 +77,13 @@ public class NotificationController {
         }
         var back = NotificationFilter.of(filter).link(page);
         return "redirect:" + PAGE + (back.isEmpty() ? "?deleted" : back + "&deleted");
+    }
+
+    /** The page of a post is shown to the member with what these are about ({@link ShownNotifications}). */
+    @PostMapping("/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void read(@RequestParam List<Long> ids, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        notifications.markRead(principal.getUserId(), ids);
     }
 
     @PostMapping("/read-all")
