@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.http.HttpClient;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -40,6 +41,9 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
     private static final String PASSWORD = "Br0wser!seen";
     private static final String LIST = "/boards/bsn_board";
     private static final Pattern NUMBER = Pattern.compile("(\\d+)$");
+    private static final Pattern READ_POST = Pattern.compile("\\bread-post\\b");
+    /** The browser keeps read posts by their numbers, 256 together (site-ui/read-posts.js); far above the test's own. */
+    private static final int YEARS_OF_POSTS = 10_000;
 
     @Autowired
     private TransactionTemplate transactionTemplate;
@@ -123,12 +127,13 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         page.locator(".list-button").first().click();
         page.waitForURL("**" + LIST);
         assertThat(row(post).locator(".fresh-mark")).hasCount(0);
-        assertThat(row(post).locator("a")).hasClass(Pattern.compile("\\bread-post\\b"));
+        assertThat(row(post).locator("a")).hasClass(READ_POST);
 
         long first = comment(writer, post, "읽은 뒤에 달린 댓글 하나");
         comment(writer, post, "읽은 뒤에 달린 댓글 둘");
         page.reload();
-        assertThat(row(post).locator(".fresh-mark")).hasText("+2");
+        assertThat(row(post).locator(".since-mark")).hasText("+2");
+        assertThat(row(post).locator(".fresh-mark")).hasCount(0);
         screenshot("read-posts-list");
         row(post).locator("a").click();
         page.waitForURL("**" + post);
@@ -151,7 +156,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         page.locator(".list-button").first().click();
         page.waitForURL("**" + LIST);
         assertThat(row(post).locator(".comment-mark")).hasText("[4]");
-        assertThat(row(post).locator(".fresh-mark")).hasCount(0);
+        assertThat(row(post).locator(".since-mark, .fresh-mark")).hasCount(0);
         row(post).locator("a").click();
         page.waitForURL("**" + post);
         // Opened anew: all of it was seen.
@@ -178,6 +183,81 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment")).hasCount(1);
         assertThat(page.locator("#comment-" + next + " .fresh-mark")).hasText("N");
         assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 1");
+    }
+
+    @Test
+    void aListLeftOpenShowsWhatIsReadInAnotherTab() throws Exception {
+        var post = write(writer, "다른 탭에서 읽는 글");
+        openDesktop();
+        page.navigate(LIST);
+        assertThat(row(post).locator(".fresh-mark")).hasText("N");
+        context.newPage().navigate(post);
+        assertThat(row(post).locator("a")).hasClass(READ_POST);
+        assertThat(row(post).locator(".fresh-mark")).hasCount(0);
+    }
+
+    @Test
+    void aPostReadLongAgoIsStillKnownAndTheOldestAreForgottenOnlyWhenTheBrowserIsFull() throws Exception {
+        var first = write(writer, "오래전에 읽은 글");
+        var next = write(writer, "저장 공간이 꽉 찬 뒤에 읽을 글");
+        openDesktop();
+        page.navigate(first);
+        int latest = readUntilTheBrowserIsFull();
+        comment(writer, first, "한참 뒤에 달린 댓글");
+        page.navigate(LIST);
+        assertThat(row(first).locator(".since-mark")).hasText("+1");
+
+        page.navigate(next);
+        page.navigate(LIST);
+        assertThat(row(next).locator("a")).hasClass(READ_POST);
+        assertThat(keeps(YEARS_OF_POSTS)).as("the oldest made room").isFalse();
+        assertThat(keeps(latest)).as("the latest are still there").isTrue();
+    }
+
+    private boolean keeps(int part) {
+        return (Boolean) page.evaluate("part => localStorage.getItem(`javaboard-read-${part}`) !== null", part);
+    }
+
+    /** As after many years: posts are read until the browser refuses the site one character more. Its last 256 posts. */
+    private int readUntilTheBrowserIsFull() {
+        return (Integer) page.evaluate("""
+                first => {
+                    const refused = (key, value) => {
+                        try {
+                            localStorage.setItem(key, value);
+                            return false;
+                        } catch {
+                            return true;
+                        }
+                    };
+                    const read = part => JSON.stringify(Array.from({length: 256}, (_, i) => [part * 256 + i, 9, 99999]));
+                    let part = first;
+                    while (!refused(`javaboard-read-${part}`, read(part))) {
+                        part++;
+                    }
+                    let rest = "";
+                    for (let more = 4096; more >= 1; more /= 2) {
+                        while (!refused("rest", rest + "x".repeat(more))) {
+                            rest += "x".repeat(more);
+                        }
+                    }
+                    return part - 1;
+                }""", YEARS_OF_POSTS);
+    }
+
+    @Test
+    void aBrowserThatKeepsNothingShowsTheSitesOwnMarks() throws Exception {
+        var post = write(writer, "저장이 막힌 브라우저로 읽는 글");
+        for (var storage : List.of(
+                "Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('off', 'SecurityError'); }})",
+                "Storage.prototype.setItem = () => { throw new DOMException('no room', 'QuotaExceededError'); }")) {
+            openDesktop();
+            context.addInitScript(storage);
+            page.navigate(post);
+            page.navigate(LIST);
+            assertThat(row(post).locator(".fresh-mark")).hasText("N");
+            closePageAndCheckTheConsole();
+        }
     }
 
     @Test
