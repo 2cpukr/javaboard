@@ -16,6 +16,7 @@ import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.BoardManagers;
+import com.javaboard.service.board.BoardTodos;
 import com.javaboard.service.board.SecretAccess;
 import com.javaboard.service.board.comment.CommentQueryService;
 import org.springframework.http.HttpStatus;
@@ -27,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * member's post or comment once, with one of {@link ReportReasons} or "기타" and what is wrong (required for "기타").
  * Reports are kept in {@code board_reports} for administrators; nothing happens to the post by itself. A member
  * reports only as {@link ReportLimits} allows. The board's managers are told ({@link NotificationType#REPORT}, leading to
- * the board's report list; the reporter is not named).
+ * the board's report list; the reporter is not named) of the first report of a post or comment, not again while it waits.
  */
 @Service
 public class BoardReportService {
@@ -40,10 +41,13 @@ public class BoardReportService {
     private final MemberLevelGuard levels;
     private final ReportLimits limits;
     private final BoardManagers managers;
+    private final BoardTodos todos;
 
     public BoardReportService(BoardReportRepository reports, ArticleQueryService articles, CommentQueryService comments,
-                              ReportReasons reasons, MemberLevelGuard levels, ReportLimits limits, BoardManagers managers) {
+                              ReportReasons reasons, MemberLevelGuard levels, ReportLimits limits, BoardManagers managers,
+                              BoardTodos todos) {
         this.managers = managers;
+        this.todos = todos;
         this.levels = levels;
         this.limits = limits;
         this.reports = reports;
@@ -74,8 +78,11 @@ public class BoardReportService {
         var report = reports.saveAndFlush(target.comment() == null
                 ? BoardReport.of(target.article(), memberId, reason, form.getDetail())
                 : BoardReport.of(target.comment(), memberId, reason, form.getDetail()));
-        managers.tell(board.getId(), NotificationType.REPORT, memberId, report.getId(),
-                "/boards/" + board.getCode() + "/reports", target.type().label() + " 신고 · " + board.getName());
+        todos.changed();
+        if (reports.countOpenOf(target.type(), target.id()) == 1) {
+            managers.tell(board.getId(), NotificationType.REPORT, memberId, report.getId(),
+                    "/boards/" + board.getCode() + "/reports", target.type().label() + " 신고 · " + board.getName());
+        }
     }
 
     /** "이미 신고한 게시글입니다." as a 409. */

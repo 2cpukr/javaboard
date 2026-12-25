@@ -199,11 +199,11 @@ function startCommentMedia(box) {
         box.inert = sending;
     }
 
-    async function answerTo(comment) {
+    async function sent() {
         if (!photo) {
-            return sendInPlace(form, comment);
+            return sendInPlace(form);
         }
-        const answer = await window.javaboardUpload(form.action, comment, chip, { Accept: "application/json" }, "사진");
+        const answer = await window.javaboardUpload(form.action, new FormData(form), chip, { Accept: "application/json" }, "사진");
         return inPlaceAnswer(answer.text);
     }
 
@@ -220,7 +220,7 @@ function startCommentMedia(box) {
             try {
                 await ready;
                 // Nothing goes without its photo when that turned out not to fit (takePhoto).
-                return withPhoto && !photo ? {} : await answerTo(new FormData(form));
+                return withPhoto && !photo ? {} : await sent();
             } catch {
                 window.javaboardToast?.("사진을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.", chip);
                 return {};

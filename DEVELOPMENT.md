@@ -167,13 +167,13 @@ javaboard:
 | `fragments/head.html` | `<head>`: 제목, `site.css`, 공통 스크립트, 화면별 파일, 마지막에 `custom.css`·`custom.js`(`fragments/custom.html`) |
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
 | `fragments/header-actions.html` | 휴대폰 머리글 오른쪽 아이콘(`actions`): 로그인 또는 쪽지·알림, 메뉴 버튼(`#board-menu-toggle`). 사이트가 `header.html`을 바꿔도 이 조각을 그대로 씀(모양은 `custom.css`에서 `.header-icon`) |
-| `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menuNav`(메뉴: 휴대폰은 접힘, 머리글의 메뉴 버튼으로 엶), `menu`(자기 "메뉴" 버튼이 붙은 메뉴: 머리글에 버튼을 두지 않는 사이트용, `menuNav` 대신), `siteInfo`(휴대폰 메뉴 안 "사이트 정보": 누르면 바닥글 내용을 받아 펼침), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
+| `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menuNav`(메뉴: 휴대폰은 접힘, 머리글의 메뉴 버튼으로 엶), `menu`(자기 "메뉴" 버튼이 붙은 메뉴: 머리글에 버튼을 두지 않는 사이트용, `menuNav` 대신; 둘 다 게시판을 맡은 사람에게는 이름 옆에 남은 신고·문의 수), `siteInfo`(휴대폰 메뉴 안 "사이트 정보": 누르면 바닥글 내용을 받아 펼침), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/profile-name.html` | 프로필 카드의 이름 줄(`name`). 아이디를 빼는 등 이 줄만 바꿀 때 이 파일만 덮어씀. 레벨 옆 "관리자"는 `fragments/sidebar-parts :: adminBadge` |
 | `fragments/attendance.html` | 출석 화면 카드: `calendarCard`(달력), `todayCard`(오늘 출석), `rankingCard`(명예의 전당), `rulesCard`(출석체크 방법). 배치를 바꿀 때는 `attendance.html`만 덮어쓰고 이 카드는 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/footer-links.html` | 바닥글 링크 목록 `list(links)`. 사이트 바닥글은 `${@siteFooter.links()}`나 그중 일부를 넘김 |
 | `index.html` | 첫 화면(게시판 최신글 위젯) |
 | `board/list.html`, `view.html`, `write.html` | 게시판 목록·글·쓰기의 틀. 목록 모양은 스킨(`board/skins/*.html`) |
-| `board/report.html`, `board/reports.html` | 글·댓글 신고 화면, 게시판 관리자의 신고 처리 화면(목록 머리의 "신고 관리" 버튼) |
+| `board/report.html`, `board/reports.html` | 글·댓글 신고 화면, 게시판 관리자의 신고 처리 화면(목록 머리의 "신고 관리" 버튼, 신고된 글을 그 자리에서 삭제) |
 | `board/latest/*.html` | 첫 화면 최신글 위젯 스킨 |
 | `login.html`, `register.html`, `my/**`, `messages/**`, `notifications/**`, `search/**` | 회원 화면 |
 | `fragments/member.html` | 회원 이름과 회원 메뉴(쪽지 보내기·작성글 보기·프로필 보기). `name(...)`의 끝의 두 값 `profile`(글쓴이가 공개 프로필이 있는지)과 `icon`(닉네임 아이콘 주소, 없으면 `null`)을 넘겨야 합니다. 다른 회원은 무작위 공개 ID로만 가리키고, 아이디·회원 번호는 화면에 넣지 않습니다 |
@@ -289,6 +289,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 - **옮겨 온 비밀번호**: 다른 게시판에서 회원을 옮길 때 옛 비밀번호로 로그인되게 하려면, 옛 해시 계산을 `com.javaboard.security.password.MigratedPasswordHash` 빈(`id()`는 소문자·숫자·`-`, `hash(비밀번호)`는 옛 DB에 저장된 모양 그대로)으로 더하고, 변환기가 `MigratedPasswordEncoder.migrated(id, 옛 해시)`를 저장합니다. 첫 로그인에 보통 bcrypt로 바뀝니다. MySQL `PASSWORD()`·`OLD_PASSWORD()`는 코어에 있습니다(FEATURES "Migrated passwords").
 - **감사 로그 작업 종류**: 사이트 메뉴에서 바꾼 것도 코어와 같은 감사 로그에 남깁니다. 작업 종류를 enum으로 만들어 `com.javaboard.domain.audit.AuditActionType`(이름, 표 `kind()`: ADMIN·MEMBER·BOARD, HTTP 방식·주소·대상 종류, 선택 `badgeClasses()`)을 구현하고, `com.javaboard.service.audit.AuditActionSource` 빈이 그 목록을 돌려주면 됩니다. 기록은 코어와 같은 `AuditRecorder.recordAdminAction(작업, 대상 id, 상세)`(업무와 같은 트랜잭션)이고, 감사 로그 화면의 "작업 구분"과 배지 색에도 나옵니다. 이름은 코어 작업과 겹치지 않게 사이트 이름으로 시작합니다(예: `TWOCPU_SETTING_UPDATE`, 60자 이하). 보안 로그(로그인·거부) 작업은 코어만 씁니다. 등록하지 않은 작업은 기록할 때 거부됩니다.
 - **대시보드 할 일**: 관리자가 처리해야 할 것이 있는 기능은 `com.javaboard.service.admin.dashboard.AdminTodoSource` 빈을 더합니다. `waiting()`이 지금 로그인한 관리자가 볼 수 있는 것만 이름, 수, 주소(`AdminTodo`)로 돌려주면 대시보드 맨 위 "할 일" 줄에 나옵니다(0은 보이지 않음). 대시보드를 열 때마다 부르므로 가벼운 쿼리만 씁니다.
+- **메뉴의 남은 수**: 게시판을 맡은 사람이 처리해야 할 것이 있는 기능은 `com.javaboard.service.board.BoardTodoSource` 빈을 더합니다. `waitingByBoard()`가 게시판 번호마다 수를 돌려주면 맡은 사람에게만 메뉴의 게시판 이름 옆에 더해 보입니다(신고, 답변 대기 문의와 합침). 수가 바뀌는 곳에서 `BoardTodos.changed()`를 부르면 바로 다시 셉니다(부르지 않으면 최대 30초 뒤).
 - **모듈 전용 관리자 입구**: 쇼핑몰처럼 따로 관리하는 모듈은 `AdminEntrance` 빈(주소 한 단어 예 `shop-admin`, 메뉴 키 앞부분 예 `shop-`, 이름 예 `쇼핑몰 관리`)을 더하면 `/<주소>/...`(비밀 경로를 쓰면 `/<비밀 경로>/<주소>/...`)에 그 모듈 메뉴만 보이는 관리자 화면이 열립니다. 계정·2단계 인증·메뉴 권한·감사 로그는 같고, 그 모듈 메뉴는 그 입구에서만 열립니다(`/admin/shop-...`으로 오면 그 입구로 보냄). 최고 관리자처럼 양쪽 메뉴가 있으면 머리글의 "쇼핑몰 관리 →"·"사이트 관리 →"로 오갑니다. 기능 문서 `docs/features/01-admin-access.md`.
 - **모듈이 따로 남기는 기록**: 따로 관리하는 모듈의 기록을 사이트 기록과 섞지 않으려면 `com.javaboard.service.modulelog.ModuleLogs` 빈(`ownsPath`: 모듈의 주소, `jobPackage`: 정기 작업의 패키지, `write`: 받아 적기, `signInFailuresSince`)을 더합니다. 그 주소와 작업의 서버 오류·없는 주소·로그인·거부·스로틀링·느린 쿼리·작업 결과가 코어 대신 모듈로 갑니다. 보관 기간과 관리자에게 알리기는 모듈이 맡습니다. 기능 문서 `docs/features/01-module-logs.md`.
 - **관리자 화면 로고**: 관리자 화면 왼쪽 위와 관리자 로그인 화면의 "javaboard Admin"은 사이트 저장소의 jar에 `custom/templates/admin/site-brand.html`(조각 `brand(dark)`, `dark`는 로그인 화면의 어두운 배경일 때 true)을 두면 그것으로 바뀝니다(`AdminBrand`). 다른 관리자 화면처럼 jar 안에서만 쓰이고 서버의 custom 폴더에 둔 것은 쓰이지 않습니다. 관리자 CSS 클래스와 사이트의 `/site-ui/` 그림을 씁니다. 예: 2cpu-custom의 `custom/templates/admin/site-brand.html`.

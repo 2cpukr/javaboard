@@ -6,6 +6,8 @@ import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.CategoryMode;
 import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardCategoryRepository;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
         "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s",
         "javaboard.banner.cache-ttl=60s", "javaboard.popup.cache-ttl=60s", "javaboard.admin.keys-cache-ttl=60s",
-        "javaboard.member.settings-cache-ttl=60s", "javaboard.presence.count-cache=60s"})
+        "javaboard.member.settings-cache-ttl=60s", "javaboard.presence.count-cache=60s", "javaboard.board.todo-cache-ttl=60s"})
 class PageQueriesTest extends BoardWebTest {
 
     private String post;
@@ -226,6 +228,64 @@ class PageQueriesTest extends BoardWebTest {
 
     private long categoryReads(java.net.http.HttpClient client, String path) throws Exception {
         return SqlLog.during(() -> page(client, path)).stream().filter(sql -> sql.contains(" board_categories ")).count();
+    }
+
+    /**
+     * The numbers in the menu of who looks after a board are counted once for every board and kept: a manager's page runs
+     * what another member's does, and shows a new report at once.
+     */
+    @Test
+    void whatWaitsOnTheBoardsCostsAManagersPageNothing() throws Exception {
+        var reported = reportedBoard("pageq_todo");
+        members(Map.of("pageq-manager", "쿼리지기"));
+        allow("BOARD", reported.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("pageq-manager"));
+        var manager = member("pageq-manager");
+        report("pageq-second", reported, write(member("pageq-writer"), reported, "쿼리 신고 글", "본문"));
+        assertThat(page(manager, "/")).containsPattern("class=\"board-todo [^>]*title=\"할 일 1건\"");
+        assertThat(statementCount(manager, "/")).isEqualTo(statementCount(member("pageq-reader"), "/"));
+        report("pageq-second", reported, write(member("pageq-writer"), reported, "쿼리 신고 글 둘", "본문"));
+        assertThat(page(manager, "/")).containsPattern("class=\"board-todo [^>]*title=\"할 일 2건\"");
+    }
+
+    /** A board's report list costs the same with little reported once and with much reported by several members. */
+    @Test
+    void theReportListCostsTheSameHoweverMuchWasReported() throws Exception {
+        var reported = reportedBoard("pageq_reports");
+        members(Map.of("pageq-keeper", "쿼리신고지기"));
+        allow("BOARD", reported.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("pageq-keeper"));
+        var keeper = member("pageq-keeper");
+        var path = "/boards/pageq_reports/reports";
+        reportedPostWithAComment(reported, List.of("pageq-second"));
+        var before = statementCount(keeper, path);
+        assertThat(before).isLessThanOrEqualTo(12);
+        for (int i = 0; i < 4; i++) {
+            reportedPostWithAComment(reported, List.of("pageq-second", "pageq-third", "pageq-reader"));
+        }
+        assertThat(statementCount(keeper, path)).isEqualTo(before);
+    }
+
+    private Board reportedBoard(String code) {
+        var reported = boardRepository.save(new Board(groupRepository.findById(board.getGroup().getId()).orElseThrow(), code,
+                new BoardSettings(code, null, 20, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, true)));
+        grantDefaults("BOARD", reported.getId());
+        return reported;
+    }
+
+    private void report(String username, Board on, long article) throws Exception {
+        var path = "/boards/" + on.getCode() + "/" + article;
+        submitForm(member(username), path, path + "/report", Map.of("reason", "도배"));
+    }
+
+    /** A post and a comment under it, each reported by these members. */
+    private void reportedPostWithAComment(Board on, List<String> reporters) throws Exception {
+        long article = write(member("pageq-writer"), on, "여럿이 신고한 쿼리 글", "본문");
+        var path = "/boards/" + on.getCode() + "/" + article;
+        submitForm(member("pageq-writer"), path, path + "/comments", Map.of("content", "신고될 쿼리 댓글"));
+        long comment = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?", Long.class, article);
+        for (var reporter : reporters) {
+            report(reporter, on, article);
+            submitForm(member(reporter), path, path + "/comments/" + comment + "/report", Map.of("reason", "도배"));
+        }
     }
 
     @Test

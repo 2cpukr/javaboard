@@ -78,6 +78,11 @@ window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
         }
     });
 
+    // Sent in place and done (data-act, board.js): the page goes, which its question (data-confirm) has said by then.
+    window.addEventListener("javaboard:leaving", event => {
+        leaving ||= event.target.hasAttribute("data-confirm");
+    });
+
     // Writing on, a comment that was refused (comment-media.js), or back on the page as it was left: it is asked again.
     for (const type of ["input", "javaboard:unsent", "pageshow"]) {
         window.addEventListener(type, () => {

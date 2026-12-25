@@ -4,6 +4,7 @@ import com.javaboard.domain.report.BoardReport;
 import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.dto.report.MyReportRow;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,26 +18,59 @@ import java.util.List;
 
 public interface BoardReportRepository extends JpaRepository<BoardReport, Long> {
 
+    /**
+     * Only the newest report of each post, comment or message, which stands for all of its reports: they are handled
+     * together ({@link #setStatus}), and one that arrives afterwards is open again.
+     */
+    String NEWEST = " and not exists (select 1 from BoardReport newer where newer.targetType = r.targetType "
+            + "and newer.targetId = r.targetId and newer.id > r.id)";
+
     boolean existsByTargetTypeAndTargetIdAndReporterId(ReportTarget targetType, Long targetId, Long reporterId);
 
     /**
-     * Reports of one board, or of all boards when {@code boardId} is null, of one status or all ({@code status} null),
-     * in the page's order.
+     * What was reported, as its newest report: of one board, or of all boards when {@code boardId} is null, of one
+     * status or all ({@code status} null), in the page's order.
      */
     @Query("select r from BoardReport r where (:boardId is null or r.boardId = :boardId) "
-            + "and (:status is null or r.status = :status)")
-    Page<BoardReport> page(@Param("boardId") Long boardId, @Param("status") ReportStatus status, Pageable pageable);
+            + "and (:status is null or r.status = :status)" + NEWEST)
+    Page<BoardReport> targets(@Param("boardId") Long boardId, @Param("status") ReportStatus status, Pageable pageable);
+
+    /** The reports of these targets (ids of any type), newest first. */
+    @Query("select r from BoardReport r where r.targetId in :ids order by r.id desc")
+    List<BoardReport> findOfTargets(@Param("ids") Collection<Long> ids, Limit limit);
 
     /** Whether someone other than {@code userId} reported this post or a comment under it. */
     @Query("select count(r) > 0 from BoardReport r where r.boardId = :boardId and r.articleId = :articleId "
             + "and (r.reporterId is null or r.reporterId <> :userId)")
     boolean reportedByOthers(@Param("boardId") Long boardId, @Param("articleId") Long articleId, @Param("userId") Long userId);
 
-    long countByBoardIdAndStatus(Long boardId, ReportStatus status);
+    /** How many posts and comments of the board have a report nobody has handled. */
+    @Query("select count(r) from BoardReport r where r.boardId = :boardId "
+            + "and r.status = com.javaboard.domain.report.ReportStatus.OPEN" + NEWEST)
+    long countOpen(@Param("boardId") Long boardId);
 
-    /** {@code [status, count]} of one board's reports, or of all boards when {@code boardId} is null. */
-    @Query("select r.status, count(r) from BoardReport r where :boardId is null or r.boardId = :boardId group by r.status")
+    /** {@code [board id (null: messages), count]}: what has a report nobody has handled, of every board. */
+    @Query("select r.boardId, count(r) from BoardReport r "
+            + "where r.status = com.javaboard.domain.report.ReportStatus.OPEN" + NEWEST + " group by r.boardId")
+    List<Object[]> countOpenByBoard();
+
+    /** {@code [status, count]} of what was reported on one board, or on all boards when {@code boardId} is null. */
+    @Query("select r.status, count(r) from BoardReport r where (:boardId is null or r.boardId = :boardId)" + NEWEST
+            + " group by r.status")
     List<Object[]> countByStatus(@Param("boardId") Long boardId);
+
+    /** How many of this target's reports nobody has handled. */
+    @Query("select count(r) from BoardReport r where r.targetType = :targetType and r.targetId = :targetId "
+            + "and r.status = com.javaboard.domain.report.ReportStatus.OPEN")
+    long countOpenOf(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId);
+
+    /** The reports of this target, the first one first. */
+    @Query("select r.id from BoardReport r where r.targetType = :targetType and r.targetId = :targetId order by r.id")
+    List<Long> findIdsOf(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId);
+
+    /** The reports of a post and of the comments under it, the first one first. */
+    @Query("select r.id from BoardReport r where r.boardId = :boardId and r.articleId = :articleId order by r.id")
+    List<Long> findIdsOfArticle(@Param("boardId") Long boardId, @Param("articleId") Long articleId);
 
     /** Sets the status of every report of this post or comment; returns how many. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -45,7 +79,26 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
     int setStatus(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId,
                   @Param("status") ReportStatus status, @Param("handledBy") Long handledBy, @Param("now") Instant now);
 
-    /** {@code [targetType, targetId, count]} of each of these targets (ids of either type). */
+    /**
+     * Sets the reports of a post and of the comments under it that are not finished (open or on hold) to {@code DONE};
+     * returns how many. What the caller has loaded stays loaded: it runs while the post is being deleted.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("update BoardReport r set r.status = com.javaboard.domain.report.ReportStatus.DONE, r.handledBy = :handledBy, "
+            + "r.handledAt = :now where r.boardId = :boardId and r.articleId = :articleId and r.status in ("
+            + "com.javaboard.domain.report.ReportStatus.OPEN, com.javaboard.domain.report.ReportStatus.ON_HOLD)")
+    int finishOfArticle(@Param("boardId") Long boardId, @Param("articleId") Long articleId,
+                        @Param("handledBy") Long handledBy, @Param("now") Instant now);
+
+    /** {@link #finishOfArticle} for one comment. */
+    @Modifying(flushAutomatically = true)
+    @Query("update BoardReport r set r.status = com.javaboard.domain.report.ReportStatus.DONE, r.handledBy = :handledBy, "
+            + "r.handledAt = :now where r.targetType = com.javaboard.domain.report.ReportTarget.COMMENT "
+            + "and r.targetId = :commentId and r.status in ("
+            + "com.javaboard.domain.report.ReportStatus.OPEN, com.javaboard.domain.report.ReportStatus.ON_HOLD)")
+    int finishOfComment(@Param("commentId") Long commentId, @Param("handledBy") Long handledBy, @Param("now") Instant now);
+
+    /** {@code [targetType, targetId, count]} of each of these targets (ids of any type). */
     @Query("select r.targetType, r.targetId, count(r) from BoardReport r where r.targetId in :ids "
             + "group by r.targetType, r.targetId")
     List<Object[]> countByTargets(@Param("ids") Collection<Long> ids);

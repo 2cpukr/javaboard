@@ -9,11 +9,13 @@ import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 
 /**
  * Making notifications and a member's actions on their own: open one (marks it read), mark all read, delete one or
@@ -82,6 +84,17 @@ public class NotificationService {
     @Transactional
     public void markRead(Long memberId, NotificationType type, Long targetId) {
         counters.add(memberId, UnreadKind.NOTIFICATION, -notifications.markRead(memberId, type, targetId, Instant.now()));
+    }
+
+    /** Marks read every member's notifications of a type about these targets: what they told of needs nobody any more. */
+    @Transactional
+    public void markReadForAll(NotificationType type, Collection<Long> targetIds) {
+        var unread = notifications.findByTargets(type, targetIds, Limit.unlimited()).stream()
+                .filter(row -> row[2] == null).toList();
+        if (!unread.isEmpty()) {
+            notifications.markReadByIds(unread.stream().map(row -> (Long) row[0]).toList(), Instant.now());
+            counters.removed(UnreadKind.NOTIFICATION, unread.stream().map(row -> (Long) row[1]).toList());
+        }
     }
 
     /** Returns how many were unread. */
