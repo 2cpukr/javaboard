@@ -1,7 +1,7 @@
 {
   "name": "javaboard-editor",
   "private": true,
-  "description": "The post editor (Tiptap, MIT) bundled into src/main/resources/static/site-ui/editor.js by scripts/build-editor.sh.",
+  "description": "The post editor (Tiptap, MIT) and the colors of a post's code (highlight.js, BSD-3-Clause), bundled into src/main/resources/static/site-ui by scripts/build-editor.sh.",
   "license": "UNLICENSED",
   "dependencies": {
     "@tiptap/core": "3.35.3",
@@ -10,7 +10,8 @@
     "@tiptap/extension-list": "3.35.3",
     "@tiptap/extension-table": "3.35.3",
     "@tiptap/pm": "3.35.3",
-    "@tiptap/starter-kit": "3.35.3"
+    "@tiptap/starter-kit": "3.35.3",
+    "highlight.js": "11.13.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

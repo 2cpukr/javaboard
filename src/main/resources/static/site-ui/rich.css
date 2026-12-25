@@ -114,8 +114,24 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
     color: #e2e8f0; font-size: 1em; white-space: pre; }
 .rich-content code { border-radius: 0.25rem; background-color: var(--jb-slate-100, #f1f5f9); padding: 0.1rem 0.3rem; font-size: 1em; }
 .rich-content pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+.rich-content .rich-code { position: relative; }
+/* Room at the end of a long line that slides under the button. */
+.rich-content .rich-code > pre { padding-right: 3.25rem; }
+.rich-code-copy { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; align-items: center; justify-content: center;
+    width: 2rem; height: 2rem; border: 1px solid #334155; border-radius: 0.375rem; background-color: #1e293b; color: #cbd5e1; }
+.rich-code-copy:hover { background-color: #334155; }
+.rich-code-copy:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+.rich-code-copy .rich-icon { width: 1rem; height: 1rem; }
+.rich-code-copy.is-done { color: #86efac; }
+/* The words of code by what they are (highlight.js, code-view.js), on the dark ground of every theme. */
+.rich-code :is(.hljs-comment, .hljs-quote, .hljs-meta) { color: #94a3b8; }
+.rich-code :is(.hljs-string, .hljs-regexp, .hljs-addition) { color: #86efac; }
+.rich-code :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet) { color: #fdba74; }
+.rich-code :is(.hljs-keyword, .hljs-built_in, .hljs-attribute, .hljs-section, .hljs-name, .hljs-selector-tag, .hljs-type) { color: #93c5fd; }
+.rich-code :is(.hljs-attr, .hljs-variable, .hljs-template-variable, .hljs-title, .hljs-property, .hljs-selector-class, .hljs-selector-id) { color: #c4b5fd; }
 .rich-content hr { border: 0; border-top: 1px solid var(--jb-slate-200, #e2e8f0); margin: 1.25rem 0; }
 .rich-content a { color: var(--brand-700, #4338ca); text-decoration: underline; }
+.rich-tool[hidden] { display: none; }
 .rich-content img { display: block; max-width: var(--rich-size, 100%); height: auto; border-radius: 0.5rem; }
 /* The size its writer gave a picture (ImageNode.SIZES): a share of the text's width, never larger than the picture is. */
 .rich-size-20 { --rich-size: 20%; } .rich-size-25 { --rich-size: 25%; } .rich-size-30 { --rich-size: 30%; } .rich-size-35 { --rich-size: 35%; }
@@ -125,9 +141,35 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 /* A picture that opens its original (OriginalLinks): the link is as wide as the picture and has its size. */
 .rich-content .rich-original { display: block; width: fit-content; max-width: var(--rich-size, 100%); cursor: zoom-in; }
 .rich-content .rich-original > img { max-width: 100%; }
+/* A picture with what its writer says about it in the middle below: as wide as the picture, however long that is. */
+.rich-content .rich-figure { width: fit-content; max-width: var(--rich-size, 100%); }
+.rich-content .rich-figure :is(img, .rich-original) { max-width: 100%; }
+.rich-content figcaption { width: 0; min-width: 100%; margin-top: 0.375rem; text-align: center; font-size: 1em; line-height: 1.5;
+    word-break: keep-all; overflow-wrap: anywhere; color: var(--jb-slate-500, #64748b); }
+/* The box it is written in (picture-view.js) lies on an unseen copy of the words, which gives it its height. */
+.rich-input figcaption { display: grid; }
+.rich-input figcaption:has(.rich-caption:placeholder-shown) { display: none; }
+.rich-input :is(.is-selected, .is-held, :focus-within) > figcaption:has(.rich-caption) { display: grid; }
+.rich-input figcaption::after { content: attr(data-words) " "; visibility: hidden; white-space: pre-wrap; }
+.rich-input .rich-caption, .rich-input figcaption::after { grid-area: 1 / 1; min-width: 0; padding: 0; font: inherit; line-height: inherit;
+    text-align: inherit; word-break: inherit; overflow-wrap: inherit; }
+.rich-caption { display: block; width: 100%; overflow: hidden; border: 0; outline: none; resize: none; background: none; color: inherit; }
+.rich-caption:focus { box-shadow: none; }
+.rich-caption::placeholder { color: var(--jb-slate-400, #94a3b8); }
 /* A picture narrower than the text, where the alignment buttons put it. */
-.rich-content :is(img, .rich-original):is(.text-align-center, .text-align-right) { margin-left: auto; }
-.rich-content :is(img, .rich-original).text-align-center { margin-right: auto; }
+.rich-content :is(img, .rich-original, .rich-figure):is(.text-align-center, .text-align-right) { margin-left: auto; }
+.rich-content :is(img, .rich-original, .rich-figure).text-align-center { margin-right: auto; }
+/* Pictures side by side (ImageRow), on a phone too: each takes the line's width by its shape, so all are as high. */
+.rich-content .rich-row { display: flex; gap: 0.5rem; align-items: flex-start; }
+.rich-content .rich-row > .rich-figure { flex: var(--rich-shape, 10) 1 0; width: auto; min-width: 0; max-width: none; margin: 0; }
+.rich-content .rich-row .rich-original { width: auto; }
+.rich-content .rich-row img { width: 100%; aspect-ratio: var(--rich-shape, 10) / 10; object-fit: cover; }
+.rich-shape-3 { --rich-shape: 3; } .rich-shape-4 { --rich-shape: 4; } .rich-shape-5 { --rich-shape: 5; } .rich-shape-6 { --rich-shape: 6; } .rich-shape-7 { --rich-shape: 7; }
+.rich-shape-8 { --rich-shape: 8; } .rich-shape-9 { --rich-shape: 9; } .rich-shape-10 { --rich-shape: 10; } .rich-shape-11 { --rich-shape: 11; } .rich-shape-12 { --rich-shape: 12; }
+.rich-shape-13 { --rich-shape: 13; } .rich-shape-14 { --rich-shape: 14; } .rich-shape-15 { --rich-shape: 15; } .rich-shape-16 { --rich-shape: 16; } .rich-shape-17 { --rich-shape: 17; }
+.rich-shape-18 { --rich-shape: 18; } .rich-shape-19 { --rich-shape: 19; } .rich-shape-20 { --rich-shape: 20; } .rich-shape-21 { --rich-shape: 21; } .rich-shape-22 { --rich-shape: 22; }
+.rich-shape-23 { --rich-shape: 23; } .rich-shape-24 { --rich-shape: 24; } .rich-shape-25 { --rich-shape: 25; } .rich-shape-26 { --rich-shape: 26; } .rich-shape-27 { --rich-shape: 27; }
+.rich-shape-28 { --rich-shape: 28; } .rich-shape-29 { --rich-shape: 29; } .rich-shape-30 { --rich-shape: 30; }
 .rich-content .editor-youtube { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; }
 .rich-content .editor-youtube iframe, .rich-content .editor-tiktok iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
     border-radius: 0.5rem; }

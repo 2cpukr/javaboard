@@ -32,40 +32,15 @@ export const sizeAttribute = {
     renderHTML: ({ size }) => ({ class: ['rich-image', ...sizeClass(size)].join(' ') }),
 };
 
-/** A picture in the text that keeps its element while its size or alignment changes, so it does not blink. */
-export function pictureView(node, addressOf) {
-    const { id, alt, width, height, size, textAlign } = node.attrs;
-    const dom = document.createElement('img');
-    dom.classList.add('rich-image', ...sizeClass(size), ...alignClass(textAlign));
-    dom.dataset.editorImageId = id;
-    dom.alt = alt || '';
-    if (width) dom.setAttribute('width', width);
-    if (height) dom.setAttribute('height', height);
-    dom.src = addressOf(id);
-    let shown = node;
-    return {
-        dom,
-        update(next) {
-            const { size: newSize, textAlign: newAlign } = next.attrs;
-            if (!next.hasMarkup(shown.type, { ...shown.attrs, size: newSize, ...('textAlign' in next.attrs && { textAlign: newAlign }) })) return false;
-            shown = next;
-            show(dom, newSize);
-            swap(dom, ALIGN, alignClass(newAlign));
-            return true;
-        },
-        // The size being dragged is shown on the element first, and the app puts its pictures in there itself.
-        ignoreMutation: () => true,
-    };
-}
-
 /** Puts these classes in the place of those that start so; what else is said about the picture (that it is selected) stays. */
-function swap(picture, start, names) {
-    picture.classList.remove(...[...picture.classList].filter((name) => name.startsWith(start)));
-    picture.classList.add(...names);
+export function swap(element, start, names) {
+    element.classList.remove(...[...element.classList].filter((name) => name.startsWith(start)));
+    element.classList.add(...names);
 }
 
-/** Shows the picture in this size. */
-const show = (picture, size) => swap(picture, NAME, sizeClass(size));
+/** Shows the picture (its figure, picture-view.js) in this size, where it is aligned to. */
+export const show = (figure, size) => swap(figure, NAME, sizeClass(size));
+export const align = (figure, textAlign) => swap(figure, ALIGN, alignClass(textAlign));
 
 /** Gives the selected picture this size. */
 export function resize(view, size) {
@@ -95,7 +70,7 @@ export function corners(view, surface) {
 
     function place() {
         if (!picture) return;
-        const at = picture.getBoundingClientRect();
+        const at = picture.querySelector('img').getBoundingClientRect();
         const around = surface.getBoundingClientRect();
         frame.style.setProperty('--at-left', at.left - around.left + 'px');
         frame.style.setProperty('--at-top', at.top - around.top + 'px');
@@ -117,7 +92,7 @@ export function corners(view, surface) {
         // A picture in the middle grows to both sides: its corner stays under the pointer.
         const sides = textAlign === 'center' ? 2 : 1;
         const whole = room();
-        const from = { x: event.clientX, width: picture.getBoundingClientRect().width };
+        const from = { x: event.clientX, width: picture.querySelector('img').getBoundingClientRect().width };
         let size = before;
         const preview = (next) => {
             size = next;

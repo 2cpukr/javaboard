@@ -300,7 +300,10 @@ public class RichDocuments {
         return kept;
     }
 
-    /** The parent's child types only, at most its number: anything else is put into a child of the first type. */
+    /**
+     * The parent's child types only, at most its number: anything else is put into a child of the first type, or left
+     * out when that is a leaf.
+     */
     private List<ObjectNode> only(DocumentNode parent, List<ObjectNode> nodes) {
         var kept = new ArrayList<ObjectNode>();
         var wrapper = schema.node(parent.childTypes().getFirst()).orElseThrow();
@@ -310,6 +313,9 @@ public class RichDocuments {
             }
             if (parent.childTypes().contains(string(node.get("type")))) {
                 kept.add(node);
+                continue;
+            }
+            if (wrapper.content() == Content.NONE) {
                 continue;
             }
             var content = arrange(wrapper, List.of(node));
@@ -360,8 +366,11 @@ public class RichDocuments {
             return;
         }
         var attrs = node.get("attrs");
-        schema.node(type).orElseThrow().render(attrs == null ? NODES.objectNode() : attrs, html, () -> {
-            children(node).forEach(child -> render(child, html, context));
+        var handler = schema.node(type).orElseThrow();
+        handler.render(attrs == null ? NODES.objectNode() : attrs, html, () -> {
+            var children = children(node);
+            var inside = handler.inside(context, children.size());
+            children.forEach(child -> render(child, html, inside));
             if (BlankLines.endsIn(node)) {
                 html.open("br");
             }

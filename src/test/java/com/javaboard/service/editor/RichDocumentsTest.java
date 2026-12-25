@@ -160,6 +160,40 @@ class RichDocumentsTest {
     }
 
     @Test
+    void whatAPictureShowsStandsBelowItAsPlainWords() {
+        var checked = documents.check(doc("{\"type\":\"image\",\"attrs\":{\"id\":7,\"size\":40,\"textAlign\":\"center\",\"caption\":\" <b>상자</b>\\n앞면 \"}}"
+                + ",{\"type\":\"image\",\"attrs\":{\"id\":7,\"caption\":\"" + "가".repeat(300) + "\"}}"
+                + ",{\"type\":\"image\",\"attrs\":{\"id\":7,\"caption\":[\"상자\"]}}"));
+        assertThat(checked.text()).as("searched and held to the site's words like the text")
+                .startsWith("[이미지] <b>상자</b> 앞면\n[이미지] 가").endsWith("[이미지]").contains("가".repeat(200)).doesNotContain("가".repeat(201));
+        var html = documents.render(checked.json(), new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 300, 200))));
+        assertThat(html).startsWith("<figure class=\"rich-figure rich-size-40 text-align-center\"><img src=\"/boards/b/images/7\" alt=\"\"")
+                .contains("<figcaption>&lt;b&gt;상자&lt;/b&gt; 앞면</figcaption></figure>").doesNotContain("<b>");
+        assertThat(html.split("<figcaption>", -1)).hasSize(3);
+    }
+
+    @Test
+    void picturesSideBySideShareALineByTheirShape() {
+        var row = "{\"type\":\"imageRow\",\"content\":[%s]}";
+        var picture = "{\"type\":\"image\",\"attrs\":{\"id\":%d,\"size\":40,\"textAlign\":\"right\"}}";
+        var images = new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 1200, 675),
+                8L, new ImageView("/boards/b/images/8", 600, 800), 9L, new ImageView("/boards/b/images/9", 5000, 100)));
+        var checked = documents.check(doc(row.formatted(Stream.of(7, 8, 9, 7).map(picture::formatted)
+                .collect(Collectors.joining(",")) + "," + paragraph(text("글")))));
+        assertThat(checked.images()).containsExactlyInAnyOrder(7L, 8L, 9L);
+        assertThat(checked.text()).as("three pictures at most and nothing else").isEqualTo("[이미지]\n[이미지]\n[이미지]");
+        var html = documents.render(checked.json(), images);
+        assertThat(html).startsWith("<div class=\"rich-row\"><figure class=\"rich-figure rich-shape-18\"><img src=\"/boards/b/images/7\"")
+                .contains("<figure class=\"rich-figure rich-shape-8\">", "<figure class=\"rich-figure rich-shape-30\">")
+                .contains("sizes=\"(max-width: 1200px) 33vw, 1200px\"").endsWith("</figure></div>")
+                .doesNotContain("rich-size", "text-align");
+
+        assertThat(documents.check(doc(row.formatted(paragraph(text("글"))) + "," + paragraph(text("끝")))).text()).isEqualTo("끝");
+        allowed.remove("image");
+        assertThat(documents.render(checked.json(), images)).isEmpty();
+    }
+
+    @Test
     void onlyTheFirstImageIsFetchedAtOnce() {
         var json = documents.check(doc("{\"type\":\"image\",\"attrs\":{\"id\":7}},{\"type\":\"image\",\"attrs\":{\"id\":8}}"));
         var html = documents.render(json.json(), new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 300, 200),
