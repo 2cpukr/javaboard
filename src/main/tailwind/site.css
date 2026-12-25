@@ -85,6 +85,9 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
 /* The "N" of a new post or comment, and of a message not read yet: a small letter set high, with no box, so that it does not outshine the title or the
    name before it (user decision 2026-12-25). */
 .fresh-mark { @apply relative -top-1.5 shrink-0 self-center text-[0.5rem] font-bold leading-none text-rose-500; }
+/* A post's comment count after its title, "[3]", and what came since it was read, "+3" (site-ui/read-posts.js): thin,
+   faint and as high as the "N", to be found when looked for (user decision 2026-12-25). */
+.comment-mark, .since-mark { @apply relative -top-[0.3rem] shrink-0 self-center text-[0.65rem] font-normal leading-none text-indigo-400; }
 /* On a phone or an upright tablet a long title goes on to the next line, up to three, instead of being cut after some
    twenty letters. Its comment count and "N" follow a space that does not break, so they stay with the last word, never
    alone on a line. */
@@ -98,6 +101,7 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
     .title-line :is(.post-title, .secret-mark, .comment-mark):not(:last-child)::after { content: "\00a0"; }
     .title-line > svg { vertical-align: -0.25rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge, .fresh-mark) { white-space: nowrap; vertical-align: 1px; }
+    .title-line .secret-mark { white-space: nowrap; }
 }
 /* A post's title, its text and the comments go on to the next line by whole words, like the titles in the lists (a word
    too long for a line is still cut: break-words). */
