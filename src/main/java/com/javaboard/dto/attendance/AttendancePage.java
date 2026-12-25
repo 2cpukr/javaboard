@@ -90,8 +90,8 @@ public record AttendancePage(Calendar calendar, Attend attend, boolean pointsOn,
 
     /**
      * One attendance in the day's list: {@code note} is the game's line after the time (e.g. "3일 연속"), {@code badge}
-     * a short mark beside the points or null. With a {@code view}, the game's {@code template} draws the note instead
-     * (fragment {@code row(view, initial)}).
+     * a short mark beside the points or null. With a {@code view}, the game's {@code template} draws the result before the
+     * greeting instead (fragment {@code row(view, initial)}).
      */
     public record Greeting(Long id, String nickname, Integer level, String greeting, int points, String game,
                            String note, String badge, int arrivalRank, String time, boolean mine,
