@@ -12,8 +12,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Counts banner impressions and clicks in memory ({@link DailyCounter}) and writes them to {@code banner_daily_stats}
- * every {@link BannerSettings#flushSeconds()} seconds and when the server stops. A visitor (IP) clicking the same
- * banner again on the same day is not counted again.
+ * every {@link BannerSettings#flushSeconds()} seconds and when the server stops. Each
+ * counts once a day per browser: the browser remembers what it reported today and does not report it again
+ * ({@code site-ui/slots.js}, the member app), so people sharing an IP address count apart and nothing is kept about them.
  */
 @Component
 public class BannerCounter implements MemoryQueue {
@@ -34,9 +35,8 @@ public class BannerCounter implements MemoryQueue {
         counts.count(bannerId, IMPRESSIONS);
     }
 
-    /** Counts a click unless {@code visitor} already clicked this banner today; true when counted. */
-    boolean click(Long bannerId, String visitor) {
-        return counts.countOnce(bannerId, CLICKS, visitor);
+    void click(Long bannerId) {
+        counts.count(bannerId, CLICKS);
     }
 
     /** Runs every second and writes the counts once the configured interval has passed. */

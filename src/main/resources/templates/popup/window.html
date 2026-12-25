@@ -8,6 +8,7 @@
     <title th:text="${popup.name}">팝업</title>
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <link rel="stylesheet" th:href="@{/site-ui/site.css}">
+    <script defer th:src="@{/site-ui/today.js}"></script>
     <script defer th:src="@{/site-ui/popup.js}"></script>
     <th:block th:replace="~{fragments/custom :: assets}"></th:block>
 </head>
