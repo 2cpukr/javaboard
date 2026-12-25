@@ -1,12 +1,14 @@
 package com.javaboard.config.session;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.controller.site.SignedInController;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 
 import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -55,6 +57,26 @@ class LightSessionsWebTest extends BoardWebTest {
         long noted = stored("LAST_ACCESS_TIME", "lsess-reader");
         assertThat(noted).isGreaterThan(before + Duration.ofMinutes(19).toMillis());
         assertThat(stored("EXPIRY_TIME", "lsess-reader")).as("another half hour from this page").isEqualTo(noted + IDLE_MILLIS);
+    }
+
+    /** What the post form asks while a long text is typed ({@code site-ui/stay-signed-in.js}). */
+    @Test
+    void askingWhetherOneIsSignedInKeepsTheSession() throws Exception {
+        members(Map.of("lsess-typing", "세션쓰는이"));
+        var typing = member("lsess-typing");
+        long before = lastAccess("lsess-typing", Duration.ofMinutes(29));
+        var kept = ask(typing);
+        assertThat(kept.statusCode()).isEqualTo(200);
+        assertThat(kept.body()).isEqualTo("{\"signedIn\":true}");
+        assertThat(stored("LAST_ACCESS_TIME", "lsess-typing")).isGreaterThan(before + Duration.ofMinutes(28).toMillis());
+
+        lastAccess("lsess-typing", Duration.ofMinutes(31));
+        assertThat(ask(typing).statusCode()).as("too late").isEqualTo(401);
+        assertThat(ask(browser()).statusCode()).as("a visitor").isEqualTo(401);
+    }
+
+    private HttpResponse<String> ask(HttpClient client) throws Exception {
+        return client.send(request(SignedInController.PATH).GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

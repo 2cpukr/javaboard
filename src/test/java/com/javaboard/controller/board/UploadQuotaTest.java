@@ -18,6 +18,7 @@ import com.javaboard.service.attachment.UploadQuota;
 import com.javaboard.service.attachment.UploadUsageRetention;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,7 +65,7 @@ class UploadQuotaTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("uq-writer", "올림이", "uq-big", "큰올림이"));
+        members(Map.of("uq-writer", "올림이", "uq-big", "큰올림이", "uq-many", "여럿올림이"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("uq_group", "업로드 그룹");
@@ -114,6 +115,20 @@ class UploadQuotaTest extends BoardWebTest {
 
         setting(UploadQuota.COUNT_KEY, "0");
         assertThat(uploadPng(writer).statusCode()).as("0 turns the limit off").isEqualTo(200);
+    }
+
+    /** The web editor sends a few pictures at once, and the first ones of a day make that day's row together. */
+    @Test
+    void theDaysFirstPicturesInParallelAreTakenUpToTheLimit() throws Exception {
+        setting(UploadQuota.COUNT_KEY, "4");
+        var writer = member("uq-many");
+        // Its first page puts a value into the session, which H2 cannot take from several requests at once.
+        page(writer, "/boards/uq_rich/write");
+        var answers = InParallel.run(6, n -> uploadPng(writer).statusCode());
+        assertThat(answers).filteredOn(status -> status == 200).hasSize(4);
+        assertThat(answers).filteredOn(status -> status == 429).hasSize(2);
+        assertThat(jdbcTemplate.queryForList("SELECT upload_count FROM upload_usage WHERE user_id = ?",
+                Integer.class, id("uq-many"))).containsExactly(4);
     }
 
     @Test

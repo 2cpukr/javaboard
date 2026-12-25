@@ -90,12 +90,15 @@ public class RichDocuments {
         }
     }
 
-    /** The HTML of a stored document, with only what is allowed now; empty when it cannot be read. */
+    /**
+     * The HTML of a stored document, with only what is allowed now; empty when it cannot be read. Blank lines show as
+     * they were written, except the ones before and after everything (the editor always keeps one at the end).
+     */
     public String render(String json, RenderContext context) {
         try {
             var doc = normalize(read(json), new DocumentCheck(features.allowed()));
             var html = new Html();
-            children(doc).forEach(node -> render(node, html, context));
+            BlankLines.withoutOuter(children(doc)).forEach(node -> render(node, html, context));
             return html.toString();
         } catch (BusinessException e) {
             return "";
@@ -357,11 +360,20 @@ public class RichDocuments {
             return;
         }
         var attrs = node.get("attrs");
-        schema.node(type).orElseThrow().render(attrs == null ? NODES.objectNode() : attrs, html,
-                () -> children(node).forEach(child -> render(child, html, context)), context);
+        schema.node(type).orElseThrow().render(attrs == null ? NODES.objectNode() : attrs, html, () -> {
+            children(node).forEach(child -> render(child, html, context));
+            if (BlankLines.endsIn(node)) {
+                html.open("br");
+            }
+        }, context);
     }
 
-    private static List<ObjectNode> children(JsonNode node) {
+    /** The text of a text node, {@code null} for any other. */
+    static String textOf(ObjectNode node) {
+        return TEXT.equals(string(node.get("type"))) ? string(node.get(TEXT)) : null;
+    }
+
+    static List<ObjectNode> children(JsonNode node) {
         var content = node.get("content");
         var list = new ArrayList<ObjectNode>();
         if (content != null && content.isArray()) {
@@ -376,7 +388,7 @@ public class RichDocuments {
         return array;
     }
 
-    private static String string(JsonNode node) {
+    static String string(JsonNode node) {
         return node != null && node.isString() ? node.stringValue() : null;
     }
 }

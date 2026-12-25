@@ -2,6 +2,12 @@ package com.javaboard.security;
 
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardAttachments;
+import com.javaboard.domain.board.BoardEditor;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
+import com.javaboard.domain.board.ContentFormat;
+import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -27,7 +33,8 @@ class WebRateLimitTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("weblimit-reader", "웹한도읽은이", "weblimit-writer", "웹한도쓴이", "weblimit-other", "웹한도다른"));
+        members(Map.of("weblimit-reader", "웹한도읽은이", "weblimit-writer", "웹한도쓴이", "weblimit-other", "웹한도다른",
+                "weblimit-pictures", "웹한도사진"));
         board = board(openGroup("weblimit_group", "웹 한도 그룹"), "weblimit_board", "웹 한도 게시판", true);
     }
 
@@ -130,6 +137,30 @@ class WebRateLimitTest extends BoardWebTest {
             write(other, board, "다른 회원", "내용");
             assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM rate_limit_logs WHERE area = 'WEB' AND user_id = ?",
                     Integer.class, Long.valueOf(userId("weblimit-writer")))).isEqualTo(1);
+        }
+    }
+
+    /** A review of thirty pictures is not a script; how many a member sends has its own limit ({@code UploadQuota}). */
+    @Test
+    void theWebEditorsPicturesAreNoWrites() throws Exception {
+        assertThat(WebRateLimit.writes("POST", "/boards/free/write")).isTrue();
+        assertThat(WebRateLimit.writes("POST", "/boards/free/12/comments")).isTrue();
+        assertThat(WebRateLimit.writes("GET", "/boards/free")).isFalse();
+        assertThat(WebRateLimit.writes("POST", "/boards/free/images")).isFalse();
+        assertThat(WebRateLimit.counts("POST", "/boards/free/images")).as("still one of all requests").isTrue();
+
+        var rich = boardRepository.save(new Board(board.getGroup(), "weblimit_rich", new BoardSettings("웹 한도 사진", null, 5,
+                DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false, BoardAttachments.OFF,
+                new BoardEditor(ContentFormat.RICH, 100))));
+        try (var writer = member("weblimit-pictures")) {
+            setting("web.write_rate_limits", "1분 1");
+            setting("web.rate_block_minutes", "0");
+            for (int i = 0; i < 3; i++) {
+                editorImage(writer, rich, png(4, 3));
+            }
+            write(writer, rich, "사진 셋", "내용");
+            var path = "/boards/weblimit_rich/write";
+            assertThat(retryAfter(submitForm(writer, path, path, fields("하나 더", "내용", false)))).isBetween(1L, 60L);
         }
     }
 

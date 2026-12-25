@@ -6,8 +6,10 @@ import com.javaboard.service.attachment.ThumbnailQueue;
 import com.javaboard.service.attachment.ThumbnailTarget;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.editor.EditorImageService;
+import com.javaboard.service.storage.FileToSend;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Optional;
 
 /**
  * Images of the web editor: uploaded by the post form's script (signed-in members, with the form's CSRF token) and
@@ -44,6 +48,7 @@ public class EditorImageController {
         return images.upload(board, principal.getUserId(), access.permissions(authentication, board), file);
     }
 
+    /** {@code size}: "small", or "original" for the picture as its own member uploaded it, which the editor turns. */
     @GetMapping({"/boards/{code}/images/{imageId}", AttachmentController.APP + "/boards/{code}/images/{imageId}"})
     public ResponseEntity<Resource> image(@PathVariable String code, @PathVariable Long imageId,
                                           @RequestParam(required = false) String size,
@@ -51,8 +56,19 @@ public class EditorImageController {
                                           Authentication authentication) {
         var board = access.open(code);
         thumbnails.await(ThumbnailTarget.EDITOR, imageId);
-        return FileResponses.shown(images.send(board, imageId, AttachmentController.SMALL.equals(size),
-                BoardPages.userId(principal),
-                articleId -> access.permissions(authentication, board, articleId)));
+        var viewerId = BoardPages.userId(principal);
+        var own = "original".equals(size) ? images.ownUpload(board, imageId, viewerId) : Optional.<FileToSend>empty();
+        return FileResponses.shown(own.orElseGet(() -> images.send(board, imageId, AttachmentController.SMALL.equals(size),
+                viewerId, articleId -> access.permissions(authentication, board, articleId))));
+    }
+
+    /** What a click on the picture in a post opens ({@link OriginalLinks}). */
+    @GetMapping("/boards/{code}/images/{imageId}" + OriginalLinks.ORIGINAL)
+    public ResponseEntity<Resource> original(@PathVariable String code, @PathVariable Long imageId,
+                                             @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                             Authentication authentication) {
+        var board = access.open(code);
+        return FileResponses.send(images.original(board, imageId, BoardPages.userId(principal),
+                articleId -> access.permissions(authentication, board, articleId)), ContentDisposition.inline());
     }
 }
