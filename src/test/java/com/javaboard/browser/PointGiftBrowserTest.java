@@ -99,6 +99,16 @@ class PointGiftBrowserTest extends BrowserTestSupport {
 
         gift.click();
         page.waitForURL("**/my/points/gift?to=*");
+        assertThat(page.locator(".name-chip span")).hasText("글쓴회원");
+        // Another nickname: refused beside the box, not by sending the form.
+        page.locator("[data-remove]").click();
+        page.locator("#nickname").fill("없는닉네임");
+        screenshot("point-gift-" + screen + "-2-typing");
+        page.locator("#nickname").press("Enter");
+        assertThat(page.locator(".name-box-status")).hasText("없는닉네임: 포인트를 선물할 수 없는 회원입니다.");
+        page.locator("#nickname").fill("글쓴회원");
+        page.locator("#nickname").press("Enter");
+        assertThat(page.locator("#points")).isFocused();
         assertThat(page.locator("#nickname")).hasValue("글쓴회원");
         page.locator("#points").fill("10000");
         page.locator("#message").fill("수냉 후기 잘 봤어요. 감사합니다!");

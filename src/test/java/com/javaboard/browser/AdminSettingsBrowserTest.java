@@ -128,6 +128,27 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("달팽이 경주 설정을 저장했습니다.");
     }
 
+    /** The comment bot's member goes in on Enter without saving the card, is kept, and can be taken out. */
+    @Test
+    void theCommentBotIsAMemberPutInByNickname() {
+        members().member("browser-comment-bot", PASSWORD, "댓글봇회원");
+        page.navigate("/admin/minigames");
+        var bot = page.locator("form.game-form:has(input[name='minigame.comment_bot.member'])");
+        var nickname = bot.locator("input[name='minigame.comment_bot.member']");
+        nickname.fill("댓글봇회원");
+        nickname.press("Enter");
+        assertThat(bot.locator(".name-chip span")).hasText("댓글봇회원");
+        screenshot("admin-minigame-bot");
+        bot.locator("button[type=submit]").click();
+        expectNotice("댓글 봇 설정을 저장했습니다.");
+        assertThat(bot.locator(".name-chip span")).hasText("댓글봇회원");
+        bot.locator("[data-remove]").click();
+        page.waitForResponse("**/api/admin/minigames/comment-bot", () -> bot.locator("button[type=submit]").click());
+        page.navigate("/admin/minigames");
+        assertThat(nickname).hasValue("");
+        assertThat(bot.locator(".name-chip")).hasCount(0);
+    }
+
     @Test
     void aSuperAdminChoosesWhoGetsWhichEmergencyAlertsAndTheThrottlingRules() {
         page.navigate("/admin/emergency-alerts");

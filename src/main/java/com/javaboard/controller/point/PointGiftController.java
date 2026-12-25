@@ -2,6 +2,8 @@ package com.javaboard.controller.point;
 
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
+import com.javaboard.dto.common.AccountRules;
+import com.javaboard.dto.common.NameCheck;
 import com.javaboard.dto.point.PointGiftForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -45,6 +48,13 @@ public class PointGiftController {
         form.setNickname(to);
         model.addAttribute("giftForm", form);
         return show(principal, model);
+    }
+
+    /** Whether the member may give to this nickname, asked before the form is sent; the reason is the form's own. */
+    @GetMapping("/check")
+    @ResponseBody
+    public NameCheck check(@AuthenticationPrincipal DatabaseUserPrincipal principal, @RequestParam String nickname) {
+        return NameCheck.of(() -> gifts.requireReceiver(principal.getUserId(), AccountRules.normalizeNickname(nickname)));
     }
 
     @PostMapping

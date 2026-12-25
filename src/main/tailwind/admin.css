@@ -6,6 +6,7 @@
 @import "./ask-box.css";
 /* The banner slots' mouse effects. */
 @import "./slot-hover.css";
+@import "./name-box.css";
 /* A site collection is dressed with the same parts as a member's own. */
 @import "./collection.css";
 

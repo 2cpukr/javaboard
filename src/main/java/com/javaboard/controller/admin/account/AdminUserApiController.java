@@ -1,5 +1,7 @@
 package com.javaboard.controller.admin.account;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import com.javaboard.dto.common.NameCheck;
 import com.javaboard.security.otp.OtpAccounts;
 
 import com.javaboard.security.menu.AdminMenu;
@@ -68,6 +70,13 @@ public class AdminUserApiController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public AdminUserView create(@Valid @RequestBody AdminUserCreateRequest request) {
         return service.create(request);
+    }
+
+    @GetMapping(value = "/appoint/check", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
+    @Operation(summary = "지정할 회원 확인", description = "이 닉네임의 회원을 관리자로 지정할 수 있는지. 안 되면 refused에 이유, 되면 null.")
+    public NameCheck checkAppointee(@RequestParam String nickname) {
+        return NameCheck.of(() -> service.requireAppointable(nickname));
     }
 
     @PostMapping(value = "/appoint", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

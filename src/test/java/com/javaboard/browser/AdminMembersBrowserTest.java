@@ -88,6 +88,34 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/points");
         page.locator("#open-grant").click();
         var grant = page.locator("#grant-dialog");
+        // Enter puts the nickname in and goes on, instead of sending the form with the rest still empty.
+        var nickname = grant.locator("input[name=nickname]");
+        assertThat(nickname).isFocused();
+        nickname.fill("없는회원");
+        nickname.press("Enter");
+        assertThat(grant.locator(".name-box-status")).hasText("없는회원: 회원을 찾을 수 없습니다.");
+        assertThat(nickname).isFocused();
+        assertThat(nickname).hasValue("없는회원");
+        nickname.fill("포인트받는이");
+        nickname.press("Enter");
+        assertThat(grant.locator(".name-chip span")).hasText("포인트받는이");
+        assertThat(nickname).isHidden();
+        assertThat(grant.locator("input[name=points]")).isFocused();
+        assertThat(page.locator("#grant-errors")).isHidden();
+        screenshot("admin-point-grant-name");
+        // × takes the name out again, and "추가" puts one in as Enter does.
+        grant.locator("[data-remove]").click();
+        assertThat(nickname).isFocused();
+        assertThat(nickname).hasValue("");
+        assertThat(grant.locator("[data-put]")).isHidden();
+        nickname.pressSequentially("포인트받는이");
+        screenshot("admin-point-grant-put");
+        grant.locator("[data-put]").click();
+        assertThat(grant.locator(".name-chip span")).hasText("포인트받는이");
+        assertThat(grant.locator("input[name=points]")).isFocused();
+        grant.locator("[data-close]").click();
+        page.locator("#open-grant").click();
+        assertThat(grant.locator(".name-chip")).hasCount(0);
         grant.locator("input[name=nickname]").fill("포인트받는이");
         grant.locator("input[name=points]").fill("0");
         grant.locator("input[name=reason]").fill("축하");
