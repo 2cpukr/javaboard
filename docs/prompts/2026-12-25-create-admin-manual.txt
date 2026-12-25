@@ -1,0 +1,12 @@
+설치하는 것이 잘 되었어. 이렇게 처음 id/pw 설정한다는 것을 매뉴얼에 넣어줘. 설치후에는 create-admin.sh 지우라고 알려주고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 매뉴얼 "시작하기" 맨 앞에 "처음 아이디와 비밀번호 만들기" 절. INSTALL 6에 터미널에 보이는 모습과 지우는 단계. README·FAQ·기능 문서도 맞춤.
+- create-admin.sh가 끝날 때 지울 파일을 알려 줌(최고 관리자가 이미 있을 때도).
+- update-build.sh의 코드 확인(deploy/check-source.sh)이 지운 create-admin.sh를 "이 폴더에서만 바뀐 파일"로 보고 빌드를 멈추던 것을 막음. 내용이 바뀐 것과 다른 파일이 지워진 것은 전처럼 멈춤. git pull은 지운 상태에서도 됨(파일이 업데이트되면 다시 생김).
+
+DB·설정 변경: 없음. 버전 0.4.51-beta.
+
+테스트: CheckSourceTest, UpdateScriptsTest. 전체는 PR의 CI.

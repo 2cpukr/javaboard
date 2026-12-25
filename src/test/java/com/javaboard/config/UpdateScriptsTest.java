@@ -372,11 +372,15 @@ class UpdateScriptsTest {
         assertThat(calls()).isEmpty();
 
         Files.writeString(source.resolve(".env"), DATABASE);
-        assertThat(run(3, "create-admin.sh")).as("the exit code of the command").contains("준비합니다").doesNotContain("secret");
+        assertThat(run(3, "create-admin.sh")).as("the exit code of the command").contains("준비합니다").doesNotContain("secret", "지우세요");
         assertThat(calls()).first().asString().endsWith("run-command.gradle writeRunCommand");
         assertThat(calls()).endsWith("java -cp", "java my classes:a.jar", "java com.javaboard.JavaboardApplication", "java --create-admin");
         assertThat(Files.readAllLines(temp.resolve("env"))).contains("SPRING_DATASOURCE_PASSWORD=secret", "PWD=" + source);
         assertThat(run(1, "create-admin.sh", "admin1")).contains("사용법");
+
+        executable(temp.resolve("tools/java"), "#!/bin/sh\n");
+        assertThat(run(0, "create-admin.sh")).as("not needed any more")
+                .contains("지우세요", "rm " + source + "/create-admin.sh", "rm " + core + "/create-admin.sh");
     }
 
     /** Ends what a test left running in the source folder. */
