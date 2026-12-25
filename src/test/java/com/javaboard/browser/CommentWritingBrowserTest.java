@@ -250,6 +250,8 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.navigate(post.path() + "?c=" + last);
         assertThat(comment(answered)).isInViewport(WHOLE);
         assertThat(comment(last)).isInViewport(WHOLE);
+        // Replies have no background of their own, so the tint tells the one come to.
+        assertThat(comment(reply)).hasCSS("background-color", "rgba(0, 0, 0, 0)");
 
         // A comment just written or changed is come to the same way; loading again stays where the reader is.
         comment(answered).locator(".comment-edit-button").click();
