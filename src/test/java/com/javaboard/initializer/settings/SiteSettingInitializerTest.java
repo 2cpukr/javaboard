@@ -2,6 +2,7 @@ package com.javaboard.initializer.settings;
 
 import com.javaboard.config.custom.CustomFiles;
 import com.javaboard.service.settings.SiteTheme;
+import com.javaboard.service.settings.sharepicture.SharePicture;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.service.settings.siteicon.SiteIconStore;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -39,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // The initializer seeds what the setting owners define, so they come along.
 @Import({SiteSettingInitializer.class, SiteSettingRegistry.class, SettingCache.class, GeneralSiteSettings.class, AdminListSettings.class,
         ServiceTimeZone.class, SiteLanguage.class, SiteSettingPlacement.class, PointSettings.class, McpSettings.class,
-        com.javaboard.service.analytics.SiteAnalytics.class, SiteTheme.class, SiteIcon.class,
+        com.javaboard.service.analytics.SiteAnalytics.class, SiteTheme.class, SiteIcon.class, SharePicture.class,
         CustomFiles.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SiteSettingInitializerTest {
@@ -121,6 +122,7 @@ class SiteSettingInitializerTest {
         assertThat(keysBeside("analytics.script")).containsExactly("analytics.script", "analytics.member_titles",
                 "analytics.public_titles");
         assertThat(keysBeside("site.title")).containsExactly("site.icon", "site.title", "site.description",
+                "site.share_picture",
                 "site.language", "admin.page_size", "site.time_zone", "site.theme");
     }
 

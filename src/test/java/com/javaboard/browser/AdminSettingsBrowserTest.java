@@ -272,6 +272,13 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator("#site-icon-preview")).isVisible();
             page.locator("#site-icon [data-close]").click();
             assertThat(page.locator("#site-icon")).isHidden();
+            var shareRow = page.locator("tr.setting-row[data-key='site.share_picture']");
+            assertThat(shareRow.locator(".setting-value img")).isVisible();
+            screenshot("admin-settings-share-row");
+            shareRow.locator(".setting-page").click();
+            assertThat(page.locator("#share-picture-preview")).isVisible();
+            screenshot("admin-settings-share-picture");
+            page.locator("#share-picture [data-close]").click();
             var messageTab = tabs.filter(new Locator.FilterOptions().setHasText("쪽지"));
             messageTab.click();
             assertThat(messageTab).hasAttribute("aria-pressed", "true");

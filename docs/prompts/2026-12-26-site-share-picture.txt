@@ -1,0 +1,12 @@
+게시판도 게시판 설명하는 그림을 관리자에 올릴 수 있게 할까?
+ㅇㅇ. 사이트 공유 그림, 그것도 좋네. 만들어줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 사이트 설정 "사이트 기본"에 "사이트 공유 그림"(site.share_picture) 줄과 올리기 창을 더함(사이트 아이콘과 같은 방식). 올리면 1200×630 JPEG로 다시 그려 첫 화면·게시판 목록의 링크 미리보기에 씀. 올리지 않으면 로고. 게시판마다 따로 올리는 것은 만들지 않음.
+- 아이콘과 겹치는 저장·바꾸기·읽기는 PictureUploads·PictureSetting으로, 화면 스크립트는 site-pictures.js 하나로 합침.
+- 밤 청소가 이 그림도 남기게 함(SitePicturesInUse).
+
+테스트
+- SiteIconAdminTest에 공유 그림 경우, AdminSettingsBrowserTest에 줄과 창 확인을 더함.
