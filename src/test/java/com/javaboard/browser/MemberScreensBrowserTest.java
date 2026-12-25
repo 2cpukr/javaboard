@@ -265,6 +265,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         // Members land on the home page, whose sidebar card leads to their own page.
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
         assertThat(page.locator("#profile-card .profile-nickname")).hasText(username + "-nick");
+        expectTheNicknameBeforeTheLevel();
         // The header has no account links (they would repeat the sidebar card); on a phone the card is in the menu.
         assertThat(page.locator("#site-header a[href='/my'], #site-header form[action='/logout']")).hasCount(0);
         openPhoneMenu();
@@ -352,6 +353,16 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#content button[type=submit]").click();
         page.waitForURL("**/login?error=true&next=*");
         assertThat(page.locator(".login-error")).isVisible();
+    }
+
+    /** On the profile card the nickname is as big as the text around it, and the level beside it is small and faint. */
+    private void expectTheNicknameBeforeTheLevel() {
+        var nickname = page.locator("#profile-card .profile-nickname");
+        var level = page.locator("#profile-card .level-mark");
+        assertThat(level).containsText("Lv 2");
+        assertThat(style(nickname, "fontSize")).isEqualTo(style(page.locator("#profile-card .profile-username"), "fontSize"));
+        assertThat(style(level, "fontSize")).isNotEqualTo(style(nickname, "fontSize"));
+        assertThat(style(level, "color")).isNotEqualTo(style(nickname, "color"));
     }
 
     /**

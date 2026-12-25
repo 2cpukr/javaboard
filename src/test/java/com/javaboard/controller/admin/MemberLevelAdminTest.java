@@ -101,6 +101,31 @@ class MemberLevelAdminTest extends WebIntegrationTest {
     }
 
     @Test
+    void theMembersOwnCardShowsTheLevelInShortOrItsNameOrIcon() throws Exception {
+        var client = browser();
+        loginMember(client, "lvadm-member", PASSWORD);
+        assertThat(levelOnTheCard(client)).contains("data-level=\"2\"", "title=\"레벨 2\"",
+                "aria-hidden=\"true\">Lv 2</span><span class=\"sr-only\">레벨 2</span>");
+        try {
+            assertThat(call("PUT", LEVELS + "/2", "{\"name\":\"정회원\",\"iconFile\":null}").statusCode()).isEqualTo(200);
+            assertThat(levelOnTheCard(client)).contains("title=\"정회원\"", "aria-hidden=\"true\">정회원</span>")
+                    .doesNotContain("Lv", "레벨");
+
+            String icon = JsonPath.read(uploadFile(LEVELS + "/icons", ADMIN, PASSWORD, "icon.png", "image/png", PNG).body(), "$.iconFile");
+            assertThat(call("PUT", LEVELS + "/2", "{\"name\":\"정회원\",\"iconFile\":\"" + icon + "\"}").statusCode()).isEqualTo(200);
+            assertThat(levelOnTheCard(client)).contains("src=\"/level-icons/" + icon + "\"", "alt=\"정회원\"").doesNotContain(">정회원<");
+        } finally {
+            call("PUT", LEVELS + "/2", "{\"name\":\"레벨 2\",\"iconFile\":null}");
+        }
+    }
+
+    /** The part of the sidebar's profile card in front of the nickname. */
+    private String levelOnTheCard(java.net.http.HttpClient client) throws Exception {
+        var html = get(client, "/").body();
+        return html.substring(html.indexOf("id=\"profile-card\""), html.indexOf("profile-nickname"));
+    }
+
+    @Test
     void loweringNeedsALevelForEverythingAboveIt() throws Exception {
         var changed = call("PATCH", "/api/admin/members/" + member + "/level", "{\"level\":9}");
         assertThat(changed.statusCode()).as(changed.body()).isEqualTo(200);

@@ -122,10 +122,6 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         return box.x + box.width;
     }
 
-    private static String style(Locator element, String property) {
-        return (String) element.evaluate("(element, property) => getComputedStyle(element)[property]", property);
-    }
-
     /** The whole form, its send button included, fits a small message window (or phone) without scrolling. */
     private void expectSendButtonWithoutScrolling(String screen) {
         var before = page.viewportSize();
