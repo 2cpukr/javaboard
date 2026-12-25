@@ -800,3 +800,4 @@
 - [x] 회원 화면 입력칸과 로그인 칸 이름의 글자도 14px로, 아이폰에서만 확대 방지로 16px (2026-12-25-field-text-size.txt)
 - [x] 관리자 화면의 글자를 12px·14px·24px 세 가지로, 크기는 한 곳에서 바꾸게 (2026-12-25-admin-three-text-sizes.txt)
 - [x] 팝업 수정 화면의 배경 이미지 칸에 본문이 그림 위에 겹쳐 보인다는 안내 (2026-12-25-popup-background-note.txt)
+- [x] 팝업을 만들면서 휴대폰·PC 모습을 보고, 보면서 저장하게 (2026-12-25-popup-live-preview.txt)

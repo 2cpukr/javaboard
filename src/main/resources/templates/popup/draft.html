@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko" class="overflow-hidden [scrollbar-gutter:auto]" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org">
+<!--/* A popup being written, on a page that stands in for the site (PopupApiController.draft; shown in a frame by
+       admin/popups-ui/popup-preview.js). data-popup-drawing tells site-ui/popup.js to open it whatever the browser
+       remembers and to report nothing. */-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title th:text="${popup.name}">팝업</title>
+    <link rel="stylesheet" th:href="@{/site-ui/site.css}">
+    <script defer th:src="@{/site-ui/popup.js}"></script>
+    <th:block th:replace="~{fragments/custom :: assets}"></th:block>
+</head>
+<body data-popup-drawing class="min-h-screen bg-slate-100 text-slate-800 antialiased">
+<div class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 font-bold text-slate-900 sm:px-6">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white" th:text="${@generalSiteSettings.initial()}">J</span>
+        <span th:text="${@generalSiteSettings.title()}">Javaboard</span>
+    </div>
+</div>
+<div class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 px-4 py-4 sm:px-6 lg:grid-cols-4" aria-hidden="true">
+    <div class="space-y-4 lg:col-span-3">
+        <div th:each="box : ${#numbers.sequence(1, 2)}" class="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+            <div th:each="line : ${#numbers.sequence(1, 6)}" class="h-4 rounded bg-slate-100"></div>
+        </div>
+    </div>
+    <div class="hidden rounded-xl border border-slate-200 bg-white p-5 lg:block"><div class="h-8 rounded bg-slate-100"></div></div>
+</div>
+<th:block th:if="${popup.type == 'TOP_BAR'}"><div th:replace="~{fragments/popup :: topBar(${popup})}"></div></th:block>
+<th:block th:unless="${popup.type == 'TOP_BAR'}"><dialog th:replace="~{fragments/popup :: layer(${popup})}"></dialog></th:block>
+</body>
+</html>

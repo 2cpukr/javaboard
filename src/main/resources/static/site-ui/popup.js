@@ -12,9 +12,15 @@
     const HIDDEN = "javaboard.popup.hidden.";
     const MARGIN = 8;
     const STEP = 30;
+    // A drawing of the popup being written (popup/preview.html): opened as a layer whatever this browser remembers,
+    // without taking the focus from the form, reporting nothing.
+    const drawing = document.body.dataset.popupDrawing !== undefined;
     const narrow = window.matchMedia("(max-width: 640px)");
 
     function hiddenNow(key) {
+        if (drawing) {
+            return false;
+        }
         try {
             return Number(localStorage.getItem(HIDDEN + key) || 0) > Date.now();
         } catch {
@@ -41,7 +47,7 @@
     }
 
     function report(box, what) {
-        if (box.dataset.preview !== "true" && navigator.sendBeacon) {
+        if (!drawing && box.dataset.preview !== "true" && navigator.sendBeacon) {
             navigator.sendBeacon(`${box.dataset.report}/${what}`);
         }
     }
@@ -49,7 +55,7 @@
     // The bar and the link of a popup; close() closes the layer or the window.
     function wire(box, close, inWindow) {
         box.querySelector(".popup-close").addEventListener("click", () => {
-            if (box.querySelector(".popup-hide")?.checked && box.dataset.preview !== "true") {
+            if (box.querySelector(".popup-hide")?.checked && !drawing && box.dataset.preview !== "true") {
                 hide(box.dataset.key, Number(box.dataset.hideDays));
                 report(box, "hidden");
             }
@@ -105,13 +111,17 @@
                 dialog.close();
             }
         });
-        dialog.show();
-        dialog.querySelector(".popup-close").focus({ preventScroll: true });
+        if (drawing) {
+            dialog.open = true; // show() would move the focus.
+        } else {
+            dialog.show();
+            dialog.querySelector(".popup-close").focus({ preventScroll: true });
+        }
         report(dialog, "seen");
     }
 
     function openWindow(dialog) {
-        if (narrow.matches) {
+        if (drawing || narrow.matches) {
             return false;
         }
         const width = Number(dialog.dataset.width);

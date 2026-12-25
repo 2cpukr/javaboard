@@ -67,6 +67,13 @@ class PopupTest extends BoardWebTest {
         return sendJson(method, path, ADMIN, PASSWORD, body);
     }
 
+    /** Draws an unsaved popup the way the form's preview asks for it. */
+    private HttpResponse<String> draft(String username, String query, String body) throws Exception {
+        return send(withCsrf(request(POPUPS + "/draft" + query, username, PASSWORD)
+                .setHeader("Accept", "text/html, application/problem+json").header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)), username, PASSWORD));
+    }
+
     private static String popup(String name, String extra) {
         return """
                 {"name":"%s","type":"LAYER","width":420,"height":360,"contentFormat":"TEXT","content":"%s 내용",
@@ -156,6 +163,39 @@ class PopupTest extends BoardWebTest {
         assertThat(home).contains("data-type=\"TOP_BAR\"", "zqpopbar 내용", "site-ui/popup");
         assertThat(page(admin(), "/admin/popups/new")).contains("value=\"TOP_BAR\"", "사이트 맨 위 띠");
         assertThat(page(admin(), "/admin/popups")).contains("사이트 맨 위 띠");
+    }
+
+    @Test
+    void aDraftIsDrawnLikeTheSavedPopupButNothingIsKept() throws Exception {
+        long mine = JsonPath.parse(uploadFile("/admin/popup-images", ADMIN, PASSWORD, "mine.png", "image/png",
+                realPng(30, 20)).body()).read("$.id", Long.class);
+        long other = JsonPath.parse(uploadFile("/admin/popup-images", ADMIN, PASSWORD, "other.png", "image/png",
+                realPng(5, 5)).body()).read("$.id", Long.class);
+        long saved = create(popup("zqpopsaved", ""));
+        jdbcTemplate.update("UPDATE popup_images SET popup_id = ? WHERE id = ?", saved, other);
+        var doc = """
+                {"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"zqpopdraft <b>"}]},
+                 {"type":"image","attrs":{"id":%d}},{"type":"image","attrs":{"id":%d}}]}""".formatted(mine, other);
+        var rich = popup("x", ",\"positionTop\":40,\"linkUrl\":\"https://example.com\",\"contentFormat\":\"RICH\",\"contentDoc\":\""
+                + doc.replace("\"", "\\\"").replace("\n", " ") + "\"");
+
+        var drawn = draft(ADMIN, "", rich);
+        assertThat(drawn.statusCode()).as(drawn.body()).isEqualTo(200);
+        assertThat(drawn.body()).contains("data-popup-drawing", "zqpopdraft &lt;b&gt;", "data-width=\"420\"", "data-top=\"40\"",
+                        "오늘 하루 보지 않기", "width=\"30\"")
+                .doesNotContain("width=\"5\"", "example.com", "data-click", "style=");
+        assertThat(draft(ADMIN, "?id=" + saved, rich).body()).as("its own images too").contains("width=\"5\"");
+        assertThat(draft(ADMIN, "", popup("zqpopbardraft", ",\"type\":\"TOP_BAR\"")).body())
+                .contains("site-popup-top").doesNotContain("<dialog");
+
+        var refused = draft(ADMIN, "", popup("x", "").replace("\"width\":420", "\"width\":50"));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat(refused.body()).contains("팝업 크기는 100~2000px이어야 합니다.");
+        assertThat(draft(MEMBER, "", rich).statusCode()).isNotEqualTo(200);
+
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popups", Integer.class)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT popup_id FROM popup_images WHERE id = ?", Long.class, mine)).isNull();
+        assertThat(visitorPage("/")).doesNotContain("zqpopdraft");
     }
 
     @Test

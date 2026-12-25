@@ -882,6 +882,9 @@ function start(box, host = null) {
         return { has: isThere, put };
     };
 
+    // The document as it is now, for a page that draws it before it is saved (admin/popups-ui/popup-preview.js).
+    textInput.javaboardDoc = () => JSON.stringify(editor.getJSON());
+
     let waiting = false;
     /** Sends the form once the pictures are in, unless one was not taken: the writer decides about that first. */
     async function sendLater(submitter) {

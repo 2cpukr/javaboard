@@ -7,25 +7,26 @@
         <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
         <!--/* The editor first: its submit handler fills the document before popup-edit.js sends the form. */-->
         <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
+        <script defer th:src="@{/admin/popups-ui/popup-preview.js}"></script>
         <script defer th:src="@{/admin/popups-ui/popup-edit.js}"></script>
     </th:block>
 </head>
 <body>
 <!--/* The popup form (PopupAdminService.edit): saved through /api/admin/popups as JSON. The body is plain text or the
        web editor (fragments/editor; its images go to /admin/popup-images with this form's CSRF token). Size, position
-       and background are applied on the site by site-ui/popup.js. */-->
+       and background are applied on the site by site-ui/popup.js. Beside it popups-ui/popup-preview.js draws the popup as
+       it is being written, on a phone or a PC; it is saved from there. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <h1 class="admin-title" th:text="${popup.id} ? '팝업 수정' : '팝업 등록'">팝업 등록</h1>
-            <a th:if="${popup.id}" th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
-               class="preview-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">미리보기</a>
         </header>
 
+        <div class="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_400px]">
         <form id="popup-form" novalidate th:attr="data-id=${popup.id},data-api=@{/api/admin/popups},data-list=@{/admin/popups}"
               class="admin-form space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
               th:with="field='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-                       number='mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
+                       number='mt-1 block w-32 max-w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                        check='mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500',
                        radio='h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500',
                        label='text-sm font-medium text-slate-700'">
@@ -156,11 +157,27 @@
                 <div class="ml-auto flex gap-2">
                     <a th:href="@{/admin/popups}"
                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-                    <button type="submit" id="popup-submit"
-                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
                 </div>
             </div>
         </form>
+
+        <section id="popup-preview" aria-labelledby="popup-preview-title" data-manage
+                 class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:sticky md:top-4">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                <h2 id="popup-preview-title" class="text-sm font-semibold text-slate-900">미리보기</h2>
+                <div class="flex gap-2">
+                    <button type="button" data-screen="phone" aria-pressed="true" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">휴대폰</button>
+                    <button type="button" data-screen="pc" aria-pressed="false" class="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">PC</button>
+                </div>
+            </div>
+            <div class="flex justify-center bg-slate-200 p-4"><div id="popup-preview-screen" class="relative overflow-hidden rounded-lg bg-white shadow-sm"></div></div>
+            <div class="flex items-center justify-between gap-3 px-4 py-3">
+                <p id="popup-preview-status" role="status" class="text-xs text-slate-500">고치면 바로 바뀝니다. 저장하기 전에는 사이트에 나오지 않습니다.</p>
+                <button type="submit" form="popup-form" id="popup-submit"
+                        class="shrink-0 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">이대로 저장</button>
+            </div>
+        </section>
+        </div>
     </div>
 </main>
 </body>
