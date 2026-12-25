@@ -163,9 +163,12 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         assertThat(page.evaluate("window.samePage")).as("the page was not loaded again").isEqualTo(true);
         assertThat(row("신고된 글 1")).isVisible();
 
+        var third = row("신고된 글 3").locator(".report-delete");
+        // Pressing it would bring it into view first: that is not the list moving.
+        third.scrollIntoViewIfNeeded();
         var before = scrolled();
         assertThat(before).as("down the list").isGreaterThan(300);
-        row("신고된 글 3").locator(".report-delete").click();
+        third.click();
         agree();
         assertThat(row("신고된 글 3")).hasCount(0);
         assertThat(page.locator(".site-toast")).hasText("게시글을 삭제하고 처리 완료로 바꿨습니다.");
