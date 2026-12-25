@@ -210,6 +210,25 @@ class PageQueriesTest extends BoardWebTest {
         return votedPost;
     }
 
+    /** Where a question's 답변 완료로 button stands is one small read for the board's managers, and none for its author. */
+    @Test
+    void theManagersButtonOnAQuestionCostsItsAuthorNothing() throws Exception {
+        members(Map.of("pageq-answers", "쿼리답변자"));
+        var asking = board(groupRepository.findById(board.getGroup().getId()).orElseThrow(), "pageq_ask", "쿼리 문의", true);
+        jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE id = ?", asking.getId());
+        grantDefaults("BOARD", asking.getId());
+        allow("BOARD", asking.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("pageq-answers"));
+        var asker = member("pageq-writer");
+        var manager = member("pageq-answers");
+        var question = "/boards/pageq_ask/" + write(asker, asking, "쿼리 문의", "물어봅니다");
+        submitForm(manager, question, question + "/comments", Map.of("content", "답변드립니다"));
+        var answered = List.of(statementCount(manager, question), statementCount(asker, question));
+        submitForm(asker, question, question + "/comments", Map.of("content", "감사합니다"));
+        assertThat(page(manager, question)).contains("settle-button");
+        assertThat(statementCount(manager, question)).as("the manager").isLessThanOrEqualTo(answered.getFirst() + 1);
+        assertThat(statementCount(asker, question)).as("the asker").isLessThanOrEqualTo(answered.getLast());
+    }
+
     /** A board's categories are one small read for its list, and none at all while the board does not use them. */
     @Test
     void theCategoriesAreReadOnceAndOnlyOnABoardThatUsesThem() throws Exception {

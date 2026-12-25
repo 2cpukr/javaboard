@@ -143,6 +143,9 @@ public class BoardReadController {
         if (skin.hasPostExtras()) {
             model.addAllAttributes(skin.postExtras(board, opened.post().post().get(), viewerId));
         }
+        if (permissions.manage()) {
+            model.addAllAttributes(skin.managerExtras(board, opened.post().head()));
+        }
         // A link to a comment (?c=) opens the comment page that holds it.
         var shown = panels.of(board, opened.post().head(), article.mine(), viewerId, administrator, permissions,
                 BoardPages.postPath(board.getCode(), id), comment, cpage);

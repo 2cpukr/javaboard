@@ -6,9 +6,6 @@ import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.board.SecretMode;
-import com.javaboard.dto.board.ArticleListView;
-import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.dto.board.RowBadge;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.member.MemberMask;
@@ -17,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 상담 문의: visitors (with the board's WRITE for level 1) and members ask through the board's own form
@@ -29,7 +25,7 @@ import java.util.Map;
  */
 @Component
 @Order(60)
-public class GuestInquiryBoardSkin implements BoardSkin {
+public class GuestInquiryBoardSkin extends QuestionBoardSkin {
 
     public static final String ID = "guest_inquiry";
     public static final String FORM = "contact";
@@ -46,10 +42,8 @@ public class GuestInquiryBoardSkin implements BoardSkin {
                     .matching("(0\\d{1,2}-?\\d{3,4}-?\\d{4})|([^\\s@]+@[^\\s@]+\\.[^\\s@]+)",
                             "010-1234-5678 또는 name@example.com").personal(MemberMask::contact));
 
-    private final ArticleSummaryRepository summaries;
-
     public GuestInquiryBoardSkin(ArticleSummaryRepository summaries) {
-        this.summaries = summaries;
+        super(summaries);
     }
 
     @Override
@@ -60,21 +54,6 @@ public class GuestInquiryBoardSkin implements BoardSkin {
     @Override
     public String label() {
         return "상담 문의";
-    }
-
-    @Override
-    public String listFragment() {
-        return "board/skins/inquiry :: list";
-    }
-
-    @Override
-    public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
-        return Map.of("answered", summaries.answered(board.getId(), list.ids()));
-    }
-
-    @Override
-    public Map<Long, RowBadge> columnBadges(Board board, ArticleListView list) {
-        return RowBadge.answers(list, summaries.answered(board.getId(), list.ids()));
     }
 
     /** The list itself: it marks the questions without an answer. */

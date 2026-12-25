@@ -219,6 +219,11 @@ class GuestInquiryTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForList("SELECT summary FROM notifications WHERE notification_type = 'INQUIRY' AND target_id = ? "
                 + "AND read_at IS NULL", String.class, id)).as("the answer was read of, the new comment is told")
                 .containsExactly("답변을 받고 댓글을 남겼습니다.");
+
+        assertThat(page(manager, question)).contains("답변 완료로");
+        var comment = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?", Long.class, id);
+        submitForm(manager, question, question + "/settled", Map.of("commentId", String.valueOf(comment), "settled", "true"));
+        assertThat(answerState(manager, desk, id)).as("it needed no answer").isEqualTo("답변 완료");
     }
 
     @Test
