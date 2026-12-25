@@ -2,6 +2,7 @@ package com.javaboard.service.dbtable;
 
 import com.javaboard.dto.dbtable.DbTableListView;
 import com.javaboard.dto.dbtable.DbTableRow;
+import com.javaboard.dto.dbtable.DbTableSort;
 import com.javaboard.dto.dbtable.DbTableView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.common.ByteSizes;
@@ -14,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.ToLongFunction;
 
 /**
  * The DB table screens (menu {@value #MENU}, super administrators only): how large every table is and what fields and
@@ -33,22 +35,21 @@ public class DbTableService {
         described.forEach(source -> descriptions.putAll(source.descriptions()));
     }
 
-    /** The tables whose name or description contains {@code query} (all when blank), the largest first. */
+    /** The tables whose name or description contains {@code query} (all when blank), sorted by a column; those the database has not counted yet come last by rows. */
     @Transactional(readOnly = true)
-    public DbTableListView tables(String query) {
+    public DbTableListView tables(String query, DbTableSort sort, boolean ascending) {
         var text = query.strip();
         if (!catalog.available()) {
-            return new DbTableListView(false, text, null, 0, null, List.of());
+            return new DbTableListView(false, text, sort, ascending, null, 0, null, List.of());
         }
         var all = catalog.tables();
         var wanted = text.toLowerCase(Locale.ROOT);
         var found = all.stream().map(table -> Map.entry(table, row(table)))
                 .filter(entry -> entry.getValue().name().toLowerCase(Locale.ROOT).contains(wanted)
                         || entry.getValue().description().toLowerCase(Locale.ROOT).contains(wanted))
-                .sorted(Comparator.comparingLong((Map.Entry<TableCatalog.Table, DbTableRow> entry) ->
-                        entry.getKey().totalBytes()).reversed().thenComparing(entry -> entry.getKey().name()))
+                .sorted(Map.Entry.comparingByKey(order(sort, ascending)))
                 .map(Map.Entry::getValue).toList();
-        return new DbTableListView(true, text, ByteSizes.format(catalog.databaseBytes()), all.size(),
+        return new DbTableListView(true, text, sort, ascending, ByteSizes.format(catalog.databaseBytes()), all.size(),
                 ByteSizes.format(all.stream().mapToLong(TableCatalog.Table::indexBytes).sum()), found);
     }
 
@@ -61,6 +62,23 @@ public class DbTableService {
         return new DbTableView(row(table),
                 catalog.fields(table.name()).stream().map(DbTableService::field).toList(),
                 catalog.indexes(table.name()).stream().map(DbTableService::index).toList());
+    }
+
+    private static Comparator<TableCatalog.Table> order(DbTableSort sort, boolean ascending) {
+        var byName = Comparator.comparing(TableCatalog.Table::name);
+        return switch (sort) {
+            case NAME -> ascending ? byName : byName.reversed();
+            case ROWS -> Comparator.comparing(TableCatalog.Table::rowEstimate, Comparator.nullsLast(
+                    ascending ? Comparator.<Long>naturalOrder() : Comparator.<Long>reverseOrder())).thenComparing(byName);
+            case DATA -> amounts(TableCatalog.Table::dataBytes, ascending).thenComparing(byName);
+            case INDEX -> amounts(TableCatalog.Table::indexBytes, ascending).thenComparing(byName);
+            case TOTAL -> amounts(TableCatalog.Table::totalBytes, ascending).thenComparing(byName);
+        };
+    }
+
+    private static Comparator<TableCatalog.Table> amounts(ToLongFunction<TableCatalog.Table> amount, boolean ascending) {
+        var order = Comparator.comparingLong(amount);
+        return ascending ? order : order.reversed();
     }
 
     private DbTableRow row(TableCatalog.Table table) {
