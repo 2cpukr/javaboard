@@ -57,7 +57,7 @@ public class AttendanceRpsRules {
         for (var result : List.of(RpsResult.WIN, RpsResult.LOSE, RpsResult.DRAW)) {
             settings.bonuses(result).forEach((days, bonus) -> {
                 if (bonus > 0) {
-                    bonuses.add(days + result.streakLabel() + " " + bonus + "점");
+                    bonuses.add(result.run(days) + " " + bonus + "점");
                 }
             });
         }

@@ -17,4 +17,7 @@ public enum RpsResult {
     public String label() { return label; }
 
     public String streakLabel() { return streakLabel; }
+
+    /** A run of this result as every screen writes it, e.g. "3 연승". */
+    public String run(int days) { return days + " " + streakLabel; }
 }

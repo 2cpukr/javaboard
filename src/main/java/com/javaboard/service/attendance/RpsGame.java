@@ -29,9 +29,9 @@ public class RpsGame implements AttendanceGame {
     /** Today's round: both hands, the result and the run. */
     public record Result(RpsHand hand, RpsHand server, RpsResult result, int streakDays, int streakBonus) {
 
-        /** The run of the same result, e.g. "3연승". */
+        /** The run of the same result, e.g. "3 연승". */
         public String run() {
-            return streakDays + result.streakLabel();
+            return result.run(streakDays);
         }
 
         /** The round in words, for screen readers. */
@@ -130,7 +130,7 @@ public class RpsGame implements AttendanceGame {
         var round = Round.of(check.getGameResult());
         return round == null ? check.getStreakDays() + "일 연속"
                 : round.hand().symbol() + " : " + round.server().symbol() + " " + round.result().label() + " · "
-                + check.getStreakDays() + round.result().streakLabel();
+                + round.result().run(check.getStreakDays());
     }
 
     @Override
@@ -164,7 +164,7 @@ public class RpsGame implements AttendanceGame {
     @Override
     public String runLabel(int days, String result) {
         var round = Round.of(result);
-        return round == null ? days + "일" : days + "연 " + round.result().label();
+        return round == null ? days + "일" : round.result().run(days);
     }
 
     @Override

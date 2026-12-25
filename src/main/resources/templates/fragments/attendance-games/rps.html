@@ -41,7 +41,7 @@
             <span class="text-5xl leading-tight" th:text="${view.server().symbol()}">✋</span>
         </span>
     </p>
-    <p class="mt-2 tabular-nums" th:text="|${view.run()}${view.streakBonus() > 0 ? ' +' + view.streakBonus() + '점' : ''}|">1연패</p>
+    <p class="mt-2 tabular-nums" th:text="|${view.run()}${view.streakBonus() > 0 ? ' +' + view.streakBonus() + '점' : ''}|">1 연패</p>
 </div>
 
 <!--/* The same in the day's list, in one line: the row's member, then the site. */-->
@@ -49,9 +49,9 @@
         class="rps-member flex h-4 w-4 items-center justify-center rounded bg-indigo-100 text-[10px] font-semibold leading-4 text-indigo-700" th:text="${initial}">J</span><span
         class="text-base leading-5" th:text="${view.hand().symbol()}">✊</span><span class="mx-1">vs</span><img
         th:replace="~{fragments/site-icon :: image('rps-site h-4 w-4 rounded')}"><span
-        class="text-base leading-5" th:text="${view.server().symbol()}">✋</span></span><th:block th:text="| · ${view.run()}|"> · 1연패</th:block></th:block>
+        class="text-base leading-5" th:text="${view.server().symbol()}">✋</span></span><th:block th:text="| · ${view.run()}|"> · 1 연패</th:block></th:block>
 
-<ul th:fragment="rules(view)" class="attendance-rps-rules mt-2 list-disc space-y-1 rounded-xl bg-slate-50 py-3 pl-8 pr-2 text-sm text-slate-700">
+<ul th:fragment="rules(view)" class="attendance-rps-rules mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
     <li th:each="line : ${view.rules()}" th:text="${line}">이기면 1~2점</li>
 </ul>
 </body>
