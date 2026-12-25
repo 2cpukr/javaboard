@@ -23,7 +23,8 @@ public final class SettingGroups {
     public static final String MEMBER = "회원";
     public static final String MESSAGE = "쪽지";
     public static final String POINT = "포인트";
-    public static final String FUN = "출석·미니 게임";
+    public static final String ATTENDANCE = "출석체크";
+    public static final String MINI_GAME = "미니 게임";
     public static final String LOGIN = "로그인·계정 보안";
     public static final String MAIL = "메일·인증";
     public static final String POLICY = "약관·마케팅";
@@ -37,8 +38,8 @@ public final class SettingGroups {
     public static final String DATABASE = "DB";
 
     public static final List<String> ORDER = List.of(SITE, ANALYTICS, LAYOUT, BANNER, COLLECTION, BOARD, ATTACHMENT, POSTING,
-            REPORT, MEMBER, MESSAGE, POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, ALERT, LOG,
-            NOTIFICATION, DATABASE);
+            REPORT, MEMBER, MESSAGE, POINT, ATTENDANCE, MINI_GAME, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP,
+            ALERT, LOG, NOTIFICATION, DATABASE);
 
     /**
      * Groups whose settings only super administrators see and change
