@@ -160,15 +160,15 @@
                 <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
                 <a th:if="${board.polls and article.mine and poll == null}" th:href="${postUrl + '/poll/new'}"
-                   class="poll-new-link rounded-lg border border-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50">투표 만들기</a>
+                   class="poll-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">투표</a>
                 <a th:if="${board.giveaways and article.mine and giveaway == null}" th:href="${postUrl + '/giveaway/new'}"
-                   class="giveaway-new-link rounded-lg border border-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50">나눔·사다리 만들기</a>
+                   class="giveaway-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">나눔·사다리 만들기</a>
                 <th:block th:if="${article.mine and siteMember != null and !siteMember.admin}"
                           th:with="inCollection=${@collectionButton.state(board.code, article.id, article.secret)}">
                 <form th:if="${inCollection != null}" id="collection-button" method="post"
                       th:action="@{${inCollection ? '/my/collection/posts/remove' : '/my/collection/posts'}}">
                     <input type="hidden" name="board" th:value="${board.code}"><input type="hidden" name="id" th:value="${article.id}">
-                    <button type="submit" class="collection-button rounded-lg border border-indigo-600 bg-indigo-50 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+                    <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:text="${inCollection} ? '모음에서 빼기' : '모음에 넣기'">모음에 넣기</button>
                 </form>
                 </th:block>
