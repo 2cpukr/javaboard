@@ -17,3 +17,8 @@
   - 닉네임과 IP는 가려 보내고 "개인정보 보기"로 한 줄씩 봅니다([감사 로그](01-audit-logging.md)).
   - "차단"은 그 IP 하나를 IP 차단에 등록합니다(기록 번호로, `POST /api/admin/ip-blocks/recorded`, [IP 차단](04-ip-blocks.md); 사유 "없는 주소(404) 반복", 기한 없음; IP 차단 메뉴의 관리 권한이 필요하고 감사 `IP_BLOCK_CREATE`). 자동 차단은 없습니다(사용자 결정).
 - 구성: `domain|repository|dto/errorlog`, `service/errorlog`(`ServerErrorLog`, `ServerErrorWriter`, `NotFoundCounter`, `RequestOrigin`, `ErrorLogQueryService`, `ServerErrorMemberCleaner`), `security/UnknownAddresses`, `security/UncaughtErrorFilter`, 관리자 `controller/admin/errorlog`(화면 `ErrorLogPageAdminController`, API `ErrorLogApiController`), `admin/error-logs.html`, `admin/error-logs-ui/error-logs.js`.
+- 오류 안내 화면(사용자 결정 2026-12-25): 화면을 연 브라우저에는 영어 기본 화면이나 JSON 대신 그림과 쉬운 말, 단추 하나만 보여 줍니다(`controller/site/ErrorViews`, 메뉴 없이 상자만). 404 "찾는 화면이 없습니다", 403 "권한이 없습니다", 오래된 화면의 폼 등은 "화면을 새로 고친 뒤 다시 해 주세요.", 500은 "화면을 여는 중에 문제가 생겼습니다".
+  - 그림은 `fragments/error-picture :: picture(숫자)`(없는 글 안내 `board/deleted`와 같은 그림: 404 돋보기, 403 자물쇠, 나머지 느낌표).
+  - 사이트는 `error.html`, 관리자로 로그인한 채 관리자 영역에서 난 오류는 `admin/error.html`(대시보드로). 그 밖의 사람에게는 관리자 주소라도 사이트 화면이라 관리자 영역이 있다는 표시가 없습니다.
+  - 컨트롤러에서 난 오류도 `RestExceptionHandler`가 화면 요청(`Accept`에 `text/html`, `/api/` 아님, `exception/PageErrors`)이면 이 화면으로 보내고, 스크립트·앱에는 전처럼 JSON을 줍니다. 사람에게 쓴 거절 문구(`BusinessException`)는 그대로 보입니다.
+  - 기록은 전과 같습니다: 403은 보안 로그, 404는 없는 주소, 500은 서버 오류.

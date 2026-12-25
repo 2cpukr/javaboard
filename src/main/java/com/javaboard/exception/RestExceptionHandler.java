@@ -29,6 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.context.request.ServletWebRequest;
 
+import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -167,7 +168,24 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
             }
             body = ProblemDetail.forStatusAndDetail(status, "서버 내부 오류가 발생했습니다.");
         }
+        if (request instanceof ServletWebRequest servlet && servlet.getResponse() != null
+                && !servlet.getResponse().isCommitted() && PageErrors.asksForPage(servlet.getRequest())) {
+            return showPage(exception, status, servlet);
+        }
         return super.handleExceptionInternal(exception, body, headers, status, request);
+    }
+
+    /** A browser opening a page gets the error page, with the words of a refusal written for people. */
+    private static @Nullable ResponseEntity<Object> showPage(Exception exception, HttpStatusCode status, ServletWebRequest request) {
+        if (exception instanceof BusinessException refusal && !status.is5xxServerError()) {
+            PageErrors.say(request.getRequest(), refusal.getMessage());
+        }
+        try {
+            request.getResponse().sendError(status.value());
+        } catch (IOException gone) {
+            // The browser went away; nobody is left to answer.
+        }
+        return null;
     }
 
     @Override
