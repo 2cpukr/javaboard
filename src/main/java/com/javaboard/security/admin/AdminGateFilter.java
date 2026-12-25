@@ -1,6 +1,7 @@
 package com.javaboard.security.admin;
 
 import com.javaboard.security.AdminArea;
+import com.javaboard.service.errorlog.NotFoundCounter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,10 +30,12 @@ public class AdminGateFilter extends OncePerRequestFilter {
 
     private final AdminAccess access;
     private final AdminEntrances entrances;
+    private final NotFoundCounter notFound;
 
-    public AdminGateFilter(AdminAccess access, AdminEntrances entrances) {
+    public AdminGateFilter(AdminAccess access, AdminEntrances entrances, NotFoundCounter notFound) {
         this.access = access;
         this.entrances = entrances;
+        this.notFound = notFound;
     }
 
     @Override
@@ -45,11 +48,11 @@ public class AdminGateFilter extends OncePerRequestFilter {
             if (path.startsWith(prefix + "/") && AdminArea.path(request).startsWith(prefix + "/")) {
                 served = new AdminPathRequest(request, prefix);
                 if (!entrances.adminArea(decodedPath(served))) {
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    notFound(served, response);
                     return;
                 }
             } else if (entrances.adminArea(path)) {
-                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                notFound(served, response);
                 return;
             }
         }
@@ -57,7 +60,7 @@ public class AdminGateFilter extends OncePerRequestFilter {
         if (door.isPresent()) {
             var doorPath = "/" + door.get().path();
             if (!AdminArea.path(served).startsWith(doorPath)) {
-                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                notFound(served, response);
                 return;
             }
             served = new AdminPathRequest(served, doorPath, "/admin");
@@ -70,7 +73,7 @@ public class AdminGateFilter extends OncePerRequestFilter {
             return;
         }
         if (!access.allows(request.getRemoteAddr())) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            notFound(served, response);
             return;
         }
         var segment = AdminEntrances.segment(servedPath);
@@ -81,11 +84,17 @@ public class AdminGateFilter extends OncePerRequestFilter {
                 response.sendRedirect(entrances.address(access, request.getContextPath() + servedPath
                         + (query == null ? "" : "?" + query), request.getContextPath(), request.getServerName(), owner));
             } else {
-                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                notFound(served, response);
             }
             return;
         }
         chain.doFilter(served, answer);
+    }
+
+    /** 404, counted for "오류 기록" by the served address, which never holds the secret path. */
+    private void notFound(HttpServletRequest served, HttpServletResponse response) throws IOException {
+        notFound.countAdmin(served);
+        response.sendError(HttpServletResponse.SC_NOT_FOUND);
     }
 
     /** The path the application maps, decoded and with {@code .} and {@code ..} resolved by the server. */

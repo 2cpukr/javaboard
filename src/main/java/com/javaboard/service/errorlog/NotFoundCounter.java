@@ -1,5 +1,6 @@
 package com.javaboard.service.errorlog;
 
+import com.javaboard.security.AdminArea;
 import com.javaboard.service.modulelog.ModuleLogRecord;
 import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.service.modulelog.ModuleLogs;
@@ -23,12 +24,12 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Counts requests for addresses without any page (404) per client address and month (storage time zone) in memory,
- * with the last path and browser, and adds them to {@code not_found_logs} every
- * {@code javaboard.not-found.flush-interval} and when the server stops, so a crawler probing hundreds of addresses
- * costs no write per request. Past {@value #MAX_PENDING} addresses between two writes new ones are not counted (so a
- * flood from many addresses cannot fill memory). Those at a module's addresses are handed to the module
- * ({@link ModuleLogRouter}).
+ * Counts requests for addresses without any page (404) and for pages the account may not open (403), the admin area's
+ * apart, per client address and day (storage time zone) in memory, with the last path and browser, and adds them to
+ * {@code not_found_logs} every {@code javaboard.not-found.flush-interval} and when the server stops, so a crawler
+ * probing hundreds of addresses costs no write per request. Past {@value #MAX_PENDING} addresses between two writes new ones are not counted (so a
+ * flood from many addresses cannot fill memory). The 404s at a module's addresses are handed to the module
+ * ({@link ModuleLogRouter}); its 403s it gets one by one with the security log's refusals.
  */
 @Component
 public class NotFoundCounter implements MemoryQueue {
@@ -36,7 +37,7 @@ public class NotFoundCounter implements MemoryQueue {
     static final int MAX_PENDING = 10_000;
 
     /** {@code module} is null for the site's own addresses. */
-    private record Key(String ipAddress, LocalDate monthStart, ModuleLogs module) {
+    private record Key(String ipAddress, LocalDate day, RefusedKind kind, ModuleLogs module) {
     }
 
     private record Hits(long count, String lastPath, String userAgent, Instant firstSeen, Instant lastSeen) {
@@ -66,9 +67,28 @@ public class NotFoundCounter implements MemoryQueue {
 
     /** Counts one request of the client for an address without a page. */
     public void count(HttpServletRequest request) {
+        count(request, AdminArea.contains(AdminArea.path(request)));
+    }
+
+    /** Counts one request for the admin area answered as if it had no page there ({@code AdminGateFilter}). */
+    public void countAdmin(HttpServletRequest request) {
+        count(request, true);
+    }
+
+    /** Counts one request for a page the signed-in account may not open. */
+    public void countForbidden(HttpServletRequest request) {
+        if (modules.of(request).isEmpty()) {
+            add(request, RefusedKind.of(403, AdminArea.contains(AdminArea.path(request))), null);
+        }
+    }
+
+    private void count(HttpServletRequest request, boolean adminArea) {
+        add(request, RefusedKind.of(404, adminArea), modules.of(request).orElse(null));
+    }
+
+    private void add(HttpServletRequest request, RefusedKind kind, ModuleLogs module) {
         var origin = RequestOrigin.of(request, NotFoundLog.MAX_PATH, NotFoundLog.MAX_USER_AGENT);
-        var key = new Key(origin.ipAddress(), LocalDate.now(storageTimeZone.zone()).withDayOfMonth(1),
-                modules.of(request).orElse(null));
+        var key = new Key(origin.ipAddress(), LocalDate.now(storageTimeZone.zone()), kind, module);
         if (!pending.hasRoom(key, MAX_PENDING)) {
             activity.dropped(1);
             return;
@@ -77,7 +97,7 @@ public class NotFoundCounter implements MemoryQueue {
         pending.add(key, new Hits(1, origin.path(), origin.userAgent(), now, now));
     }
 
-    @JobLabel("404 횟수 쓰기")
+    @JobLabel("404·403 횟수 쓰기")
     @Scheduled(fixedDelayString = "${javaboard.not-found.flush-interval:60s}",
             initialDelayString = "${javaboard.not-found.flush-interval:60s}")
     public void tick() {
@@ -103,15 +123,15 @@ public class NotFoundCounter implements MemoryQueue {
                     null, hits.lastPath(), null, key.ipAddress(), hits.userAgent(), hits.count(), hits.lastSeen()));
             return;
         }
-        updateOrInsert.apply(() -> logs.addHits(key.ipAddress(), key.monthStart(), hits.count(), hits.lastPath(),
-                        hits.userAgent(), hits.lastSeen()),
-                () -> new NotFoundLog(key.ipAddress(), key.monthStart(), hits.count(), hits.lastPath(),
-                        hits.userAgent(), hits.firstSeen(), hits.lastSeen()));
+        updateOrInsert.apply(() -> logs.addHits(key.ipAddress(), key.day(), key.kind().status(),
+                        key.kind().adminArea(), hits.count(), hits.lastPath(), hits.userAgent(), hits.lastSeen()),
+                () -> new NotFoundLog(key.ipAddress(), key.day(), key.kind().status(), key.kind().adminArea(),
+                        hits.count(), hits.lastPath(), hits.userAgent(), hits.firstSeen(), hits.lastSeen()));
     }
 
-    /** Addresses whose 404s are kept, not written yet (one row per address and month). */
+    /** Addresses whose 404s and 403s are kept, not written yet (one row per address, day and list). */
     @Override
     public QueueStatus queueStatus() {
-        return activity.status("404 횟수(주소별)", pending.size());
+        return activity.status("404·403 횟수(주소별)", pending.size());
     }
 }

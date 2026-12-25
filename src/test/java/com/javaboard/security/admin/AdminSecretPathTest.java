@@ -5,6 +5,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.errorlog.NotFoundCounter;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestPropertySource(properties = {
         "javaboard.security.admin.path=test-secret-door",
+        "javaboard.not-found.scheduled-flush=false",
         "javaboard.security.admin.allowed-ips=127.0.0.1, 10.0.0.0/8",
 })
 class AdminSecretPathTest extends WebIntegrationTest {
@@ -39,6 +41,9 @@ class AdminSecretPathTest extends WebIntegrationTest {
 
     @Autowired
     private AdminUserRepository adminUserRepository;
+
+    @Autowired
+    private NotFoundCounter notFound;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -60,6 +65,10 @@ class AdminSecretPathTest extends WebIntegrationTest {
             }
             assertThat(get(browser, "/").statusCode()).isEqualTo(200);
         }
+        // Counted as the admin area's 404s, never with the secret path.
+        notFound.flush();
+        assertThat(jdbcTemplate.queryForList("SELECT last_path FROM not_found_logs WHERE admin_area AND status = 404", String.class))
+                .contains("/elsewhere").noneMatch(path -> path.contains("test-secret-door"));
     }
 
     @Test

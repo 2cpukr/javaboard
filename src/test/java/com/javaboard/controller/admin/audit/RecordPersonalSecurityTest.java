@@ -103,7 +103,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
             var strangerMail = save(new MailRequest(MailRequestKind.PASSWORD_RESET, MailRequestResult.NO_MEMBER, null, "x", IP)).getId();
             var limit = save(new RateLimitLog(RateLimitArea.APP, IP, member)).getId();
             var error = save(new ServerError(500, "GET", "/recmask", "java.lang.IllegalStateException", "m", null, member, IP, "agent")).getId();
-            var notFound = save(new NotFoundLog(IP, month, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
+            var notFound = save(new NotFoundLog(IP, month, 404, false, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
             var download = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, member, IP, "agent")).getId();
             var strangerDownload = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, null, IP, "agent")).getId();
             var attended = save(new AttendanceCheck(somebody, month, "words", "덕담",
@@ -123,7 +123,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                     new Case("mail-requests", "mail-requests/" + strangerMail, FROM, "mail-requests:" + strangerMail),
                     new Case("rate-limits", "rate-limits/" + limit, NAMED_FROM, "rate-limits:" + limit),
                     new Case("error-logs", "error-logs/" + error, NAMED_FROM, "error-logs:" + error),
-                    new Case("error-logs?view=not-found&month=2019-03", "error-logs/not-found/" + notFound, FROM, "not-found:" + notFound),
+                    new Case("error-logs?view=not-found&from=" + month + "&to=" + month + "", "error-logs/not-found/" + notFound, FROM, "not-found:" + notFound),
                     new Case("attachment-downloads", "attachment-downloads/" + download, NAMED_FROM, "attachment-downloads:" + download),
                     new Case("attachment-downloads", "attachment-downloads/" + strangerDownload, FROM, "attachment-downloads:" + strangerDownload),
                     new Case("attendance?date=" + month, "attendance/" + attended, Map.of("nickname", NICKNAME, "username", MEMBER), "attendance:" + attended),

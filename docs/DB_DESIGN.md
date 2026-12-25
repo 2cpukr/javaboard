@@ -8,7 +8,7 @@
 - 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `minigame_plays`(V78), `request_keys`(V118), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
 - 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
-- 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
+- 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404와 권한 없음 403, IP·날·종류마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
 - 메일 요청 기록(V122): `mail_request_logs`(인증·본인 확인·찾기 메일 요청의 결과·실패 이유·회원·IP, 이메일은 해시만)
 - 관리자의 회원 차단 이유·끝(V124): `member_suspensions`(차단된 회원만 한 행, 풀면 지움)
@@ -158,6 +158,7 @@
 - V134: 관리자 메뉴 "내 모음"(`my-collection`)을 없앰. 그 메뉴만 있던 지정 관리자는 `admin_users.is_active` FALSE(일반 회원), `acl_policies`·`admin_menu_positions`의 그 메뉴 행 삭제. 표는 바뀌지 않음
 - V135: 지운 배너·팝업의 통계 남기기. 외래 키 `fk_banner_daily_stats_banner`·`fk_popup_daily_stats_popup`을 없애고, 통계 화면에 보일 것을 `deleted_banners`(`banner_id` PK(지운 배너의 id, IDENTITY 아님), `name`, `group_name`, `banner_type`, `deleted_at`)와 `deleted_popups`(`popup_id` PK, `name`, `popup_type`, `deleted_at`)에 남김.
 - V136(`db/vendor/postgresql`, PostgreSQL만): `banner_daily_stats`·`popup_daily_stats`를 월별 파티션(RANGE `stat_date`, 가장 오래된 행의 달이나 지난 달부터 12개월 뒤까지)으로 다시 만듦. 있던 행은 옮김.
+- V137: 오류 기록을 날마다. `not_found_logs`의 `month_start`를 `seen_on`(그날)으로 바꾸고 `status`(404·403), `admin_area`(관리자 주소인지)를 더함. 유니크 `uq_not_found_logs_ip_day`(`ip_address`, `seen_on`, `status`, `admin_area`), 인덱스 `idx_not_found_logs_day`(`status`, `admin_area`, `seen_on`). PostgreSQL 월별 파티션(V48)은 바뀐 이름의 칸으로 그대로. 있던 행은 그 달 1일의 404로 남음.
 - V129: 사이트 모음. `site_collections`(`collection_id` 유일 FK `post_collections`, `title` VARCHAR(60), `intro` VARCHAR(200), `manager_id` 유일 FK `users`(NULL = 담당자 없음), `sort_order`). `site_collection_takedowns`(`site_collection_id` FK(모음을 없애면 NULL), `article_id`·`board_id`(FK 없음), `is_seen`, `requested_at`, `allowed_at` NULL = 내린 채). `post_collections.member_id`를 NULL 허용(사이트 모음), `post_collection_items`의 유일 조건을 `article_id`에서 (`collection_id`, `article_id`)로. `ck_notifications_type`에 `COLLECTION_PICKED`·`COLLECTION_TAKEDOWN`.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.

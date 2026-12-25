@@ -187,17 +187,17 @@ class PostgresFeaturesTest extends BoardWebTest {
     void countsFromRequestsInParallelEndInOneRow() throws Exception {
         int writers = 8;
         var ip = "203.0.113.77";
-        // A month that has a partition: this one (the table is partitioned by month).
-        var month = monthly.currentMonth().atDay(1);
+        // A day that has a partition: one of this month (the table is partitioned by month).
+        var day = monthly.currentMonth().atDay(2);
         assertThat(InParallel.run(writers, n -> {
             var now = Instant.now();
             return updateOrInsert.apply(
-                    () -> notFoundLogs.addHits(ip, month, 1, "/pgf-missing", "pgf-agent", now),
-                    () -> new NotFoundLog(ip, month, 1, "/pgf-missing", "pgf-agent", now, now));
+                    () -> notFoundLogs.addHits(ip, day, 403, true, 1, "/pgf-missing", "pgf-agent", now),
+                    () -> new NotFoundLog(ip, day, 403, true, 1, "/pgf-missing", "pgf-agent", now, now));
         })).containsOnly(true);
 
         assertThat(jdbcTemplate.queryForList(
-                "SELECT hit_count FROM not_found_logs WHERE ip_address = ? AND month_start = ?", Long.class, ip, month))
+                "SELECT hit_count FROM not_found_logs WHERE ip_address = ? AND seen_on = ?", Long.class, ip, day))
                 .as("one row with every hit, although the writers raced for the insert")
                 .containsExactly((long) writers);
     }

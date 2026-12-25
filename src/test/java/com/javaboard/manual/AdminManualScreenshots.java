@@ -189,8 +189,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
         Object[][] probes = {{"203.0.113.77", 1832, "/wp-login.php", "Mozilla/5.0 (compatible; scanner)"},
                 {"198.51.100.5", 214, "/.env", "python-requests/2.32"}, {"192.0.2.44", 3, "/boards/fre", "Mozilla/5.0"}};
         for (var probe : probes) {
-            jdbc.update("INSERT INTO not_found_logs (ip_address, month_start, hit_count, last_path, user_agent, "
-                    + "first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)", probe[0], now.toLocalDate().withDayOfMonth(1),
+            jdbc.update("INSERT INTO not_found_logs (ip_address, seen_on, status, admin_area, hit_count, last_path, user_agent, "
+                    + "first_seen_at, last_seen_at) VALUES (?, ?, 404, FALSE, ?, ?, ?, ?, ?)", probe[0], now.toLocalDate(),
                     probe[1], probe[2], probe[3], now.minusDays(2), now.minusMinutes(5));
         }
 
