@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * The greeting attendance (the default game): a greeting within the length limit; the server draws a length and the
  * random points; a matching length multiplies them; the first members of the day and every N days in a row (any
- * attendance not deleted) get a bonus ({@link AttendanceRules}, settings {@link AttendanceSettings}).
+ * attendance not deleted) get a bonus ({@link AttendanceRules}, settings {@link AttendanceSettings} and the length of {@link AttendanceRpsSettings}).
  */
 @Component
 public class GreetingGame implements AttendanceGame {
@@ -25,10 +25,12 @@ public class GreetingGame implements AttendanceGame {
 
     private final AttendanceRules rules;
     private final AttendanceSettings settings;
+    private final AttendanceRpsSettings lengths;
 
-    public GreetingGame(AttendanceRules rules, AttendanceSettings settings) {
+    public GreetingGame(AttendanceRules rules, AttendanceSettings settings, AttendanceRpsSettings lengths) {
         this.rules = rules;
         this.settings = settings;
+        this.lengths = lengths;
     }
 
     @Override
@@ -53,17 +55,17 @@ public class GreetingGame implements AttendanceGame {
 
     @Override
     public AttendancePage.Rules view() {
-        return new AttendancePage.Rules(settings.greetingLength(), settings.minPoints(), settings.maxPoints(),
-                settings.multiplier(), settings.arrivalBonuses(), settings.streakDays(), settings.streakBonus(), true);
+        return new AttendancePage.Rules(lengths.minLength(), lengths.maxLength(), settings.minPoints(),
+                settings.maxPoints(), settings.multiplier(), settings.arrivalBonuses(), settings.streakDays(), settings.streakBonus(), true);
     }
 
     @Override
     public List<String> ruleLines() {
         var rules = view();
         var lines = new ArrayList<String>();
-        lines.add("하루 한 번 덕담을 쓰고 출석하면 " + rules.randomText() + " 중 무작위로 받습니다.");
+        lines.add("하루 한 번 덕담(" + rules.lengthText() + ")을 쓰고 출석하면 " + rules.randomText() + " 중 무작위로 받습니다.");
         if (rules.multiplier() > 1) {
-            lines.add("덕담 글자 수가 그날 뽑힌 수와 같으면 기본 점수가 " + rules.multiplier() + "배가 됩니다.");
+            lines.add("덕담 글자 수가 출석할 때 " + rules.lengthText() + " 중에서 뽑힌 수와 같으면 기본 점수가 " + rules.multiplier() + "배가 됩니다.");
         }
         if (!rules.arrivalText().isEmpty()) {
             lines.add("먼저 출석한 순서대로 더 받습니다: " + rules.arrivalText() + ".");

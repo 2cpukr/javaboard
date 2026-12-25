@@ -1,0 +1,35 @@
+삭제 기능은 좋은데, 버튼의 위치가 어색함
+(사진: 출석 목록에서 점수 아래의 "삭제")
+
+(시안 세 가지를 보여 드리고 물음: 삭제 버튼을 어디에 둘까요?) → A안. 둘째 줄 끝
+
+이거 굵은 폰트야? 일반 폰트로 해줘
+(사진: 출석 목록의 시간 "18:38")
+
+한마디 -> 덕담, 10-100 포인트는 시스템에 있는 숫자 아닌데 아직 개발을 미반영?
+(사진: 출석체크 방법의 "한마디(10~100자)")
+
+덕담 글자수 맞추기도 같은 변수를 쓰게 해주고 이것은 지워줘. 최소 5자, 최대 20자. 그 안에서 맞추게
+* `attendance.rps.min_length`: 최소, 5
+* `attendance.rps.max_length`: 최대, 20
+(지울 것: `attendance.greeting_length`)
+
+사용자 결정: 가위바위보에서 쓰는 글도 "덕담"으로 부름. 삭제 버튼은 둘째 줄의 연속("1 연패") 뒤에 흐리게. 오른쪽에는 점수만.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- templates/attendance.html: 삭제 폼을 점수 아래에서 둘째 줄 끝으로. 줄의 높이가 다른 줄과 같아짐. 누르는 곳은 글자보다 넓게 둠.
+- "한마디"를 화면, 오류 안내, 포인트 정책, 사이트 설정 설명, 매뉴얼에서 "덕담"으로. 다른 출석 방식의 설정 설명은 이름이 겹치지 않게 "글자수 맞히기 방식에서만 씀"으로.
+- 목록의 시간은 이미 보통 굵기(400)이고 크기·색·숫자 모양이 "1 연패"와 같음(실제 화면에서 잼). 고친 것 없음.
+- 10~100자는 설정 attendance.rps.min_length·max_length에 저장된 값이 나온 것. 기본값을 5로 바꾸기 전에 만들어진 DB에는 10이 저장되어 있었음. V139가 저장된 값도 5와 20으로 바꿈.
+- 글자수 맞히기도 attendance.rps.min_length(기본 5)·max_length(기본 100 → 20)를 씀. 덕담은 이 안에서만 받고, 뽑는 수도 이 안에서 뽑음. attendance.greeting_length 설정은 없앰. 글자수 검사는 AttendanceRules.greeting 하나를 두 방식이 함께 씀.
+- 관리자 > 출석체크: "덕담 글자수" 한 칸을 "덕담 최소 글자수"·"덕담 최대 글자수" 두 칸으로. 최소가 최대보다 크면 저장하지 않고 알림.
+
+custom/에 복사해 쓰는 사람용: attendance.html의 목록 둘째 줄(greeting-line).
+
+DB·설정 변경: V139(site_settings 값만: min_length 5, max_length 20, greeting_length 행 삭제). 앱 API: 글자수 맞히기의 form이 greetingLength 대신 minLength·maxLength. 앱: 입력칸 이름과 글자수를 따로 맞춤.
+
+테스트(돌린 것은 모두 PASS): 출석체크 테스트(삭제 버튼이 연속 뒤, 점수 앞에 있는지 AttendanceRpsTest에 더함), 뽑는 수가 5~20에서만 나오는지(AttendanceRulesTest)와 최소·최대가 뒤집힌 저장 거부(AttendanceTest)를 더함, 포인트 정책·사이트 설정·금지어·마이그레이션·템플릿 규칙 테스트, SiteFeaturesBrowserTest. 실제 크롬으로 PC와 휴대폰 폭을 봄.
+
+남은 일: 없음.

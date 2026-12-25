@@ -56,8 +56,13 @@ public record AttendancePage(Calendar calendar, Attend attend, boolean pointsOn,
     }
 
     /** The greeting game's rules ({@code GreetingGame}). */
-    public record Rules(int greetingLength, int minPoints, int maxPoints, int multiplier, List<Integer> arrivalBonuses,
-                        int streakDays, int streakBonus, boolean pointsOn) {
+    public record Rules(int minLength, int maxLength, int minPoints, int maxPoints, int multiplier,
+                        List<Integer> arrivalBonuses, int streakDays, int streakBonus, boolean pointsOn) {
+
+        /** The greeting's length as people read it: "5~20자". */
+        public String lengthText() {
+            return minLength + "~" + maxLength + "자";
+        }
 
         /** The random points as people read them: "3점" or "1~10점". */
         public String randomText() {

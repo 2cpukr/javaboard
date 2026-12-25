@@ -6,6 +6,7 @@ import com.javaboard.service.attendance.AttendanceLimits;
 import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceRpsRules;
 import com.javaboard.service.attendance.AttendanceRpsSettings;
+import com.javaboard.service.attendance.AttendanceRules;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -89,13 +90,13 @@ class AttendanceRpsTest extends BoardWebTest {
         set(AttendanceRpsSettings.MAX_LENGTH_KEY, "33");
         try {
             var member = member("rps-lengths");
-            assertThat(page(member, "/attendance")).contains("한마디(7~33자)를 쓰면", "한마디 (7~33자)");
-            assertThat(page(member, "/legal/points")).contains("한마디(7~33자)를 쓰면");
+            assertThat(page(member, "/attendance")).contains("덕담(7~33자)을 쓰면", "덕담 (7~33자)");
+            assertThat(page(member, "/legal/points")).contains("덕담(7~33자)을 쓰면");
             var app = appCall("GET", "/api/v1/attendance", appToken("rps-lengths", PASSWORD), null).body();
-            assertThat(app).contains("한마디(7~33자)를 쓰면", "\"minLength\":7", "\"maxLength\":33");
+            assertThat(app).contains("덕담(7~33자)을 쓰면", "\"minLength\":7", "\"maxLength\":33");
         } finally {
             set(AttendanceRpsSettings.MIN_LENGTH_KEY, "5");
-            set(AttendanceRpsSettings.MAX_LENGTH_KEY, "100");
+            set(AttendanceRpsSettings.MAX_LENGTH_KEY, "20");
         }
     }
 
@@ -106,7 +107,7 @@ class AttendanceRpsTest extends BoardWebTest {
                 "이기면 5점, 비기면 3점, 지면 1점", "rps-hand", "오늘도 힘내서 출석합니다", "명예의 전당")
                 .doesNotContain("attendance-rules ");
         assertThat(attend(first, null, "오늘도 힘내서 출석합니다")).contains(AttendanceRpsRules.HAND_REQUIRED);
-        assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRpsRules.lengthText(5, 100));
+        assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRules.lengthText(5, 20));
         assertThat(attend(first, "ROCK", "오늘도 힘내서 출석합니다")).isEqualTo("/attendance?attended");
         var played = row("rps-first");
         assertThat(played.get("game")).isEqualTo("rps");
@@ -124,6 +125,9 @@ class AttendanceRpsTest extends BoardWebTest {
                 + "rps-member[^>]*>가</span>.*?>vs</span>.*?<img[^>]*rps-site", Pattern.DOTALL);
         assertThat(round.matcher(page(first, "/attendance")).results().count())
                 .as("whose hand is whose, in today's result and in the day's list").isEqualTo(2);
+
+        assertThat(page(first, "/attendance")).as("the member's own row ends with its delete button, before the points")
+                .containsPattern(Pattern.compile("greeting-line.*?>1 연[승무패]</span>.*?greeting-delete.*?\\d점</p>", Pattern.DOTALL));
 
         assertThat(attend(member("rps-second"), "PAPER", "좋은 하루 되세요 여러분")).isEqualTo("/attendance?attended");
         var visitor = page(browser(), "/attendance");

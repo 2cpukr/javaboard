@@ -58,8 +58,8 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         assertThat(definition.defaultValue()).as("a new site starts with rock-paper-scissors").isEqualTo("rps");
         assertThat(registry.all().stream().map(SiteSettingDefinition::key).filter(key -> key.startsWith("attendance."))
                 .sorted(registry.startingOrder())).as("the group's starting order").startsWith("attendance.enabled",
-                "attendance.mode", "attendance.rps.phrases", "attendance.greeting_length", "attendance.arrival_bonuses",
-                "attendance.hours", "attendance.ip_once", "attendance.max_points");
+                "attendance.mode", "attendance.rps.phrases", "attendance.rps.min_length", "attendance.rps.max_length",
+                "attendance.arrival_bonuses", "attendance.hours", "attendance.ip_once", "attendance.max_points");
         Map<String, Object> item = json.read("$[" + keys.indexOf("site.title") + "]");
         var title = repository.findById("site.title").orElseThrow();
         assertThat(item).containsOnlyKeys("settingKey", "settingValue", "valueType", "description", "updatedAt", "groupId",

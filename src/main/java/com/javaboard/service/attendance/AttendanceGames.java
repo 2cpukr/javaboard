@@ -56,8 +56,8 @@ public class AttendanceGames implements SiteSettingDefinitions {
     @Override
     public List<String> startingOrder() {
         return List.of(AttendanceSettings.ENABLED_KEY, MODE_KEY, AttendanceRpsSettings.PHRASES_KEY,
-                AttendanceSettings.GREETING_LENGTH_KEY, AttendanceSettings.ARRIVAL_BONUSES_KEY,
-                AttendanceRpsSettings.HOURS_KEY, AttendanceRpsSettings.IP_ONCE_KEY);
+                AttendanceRpsSettings.MIN_LENGTH_KEY, AttendanceRpsSettings.MAX_LENGTH_KEY,
+                AttendanceSettings.ARRIVAL_BONUSES_KEY, AttendanceRpsSettings.HOURS_KEY, AttendanceRpsSettings.IP_ONCE_KEY);
     }
 
     @Override

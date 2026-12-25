@@ -216,7 +216,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     void aMemberChecksInOnTheAttendancePage() {
         set(Map.of("point.enabled", "true", AttendanceSettings.ENABLED_KEY, "true",
                 AttendanceSettings.MIN_POINTS_KEY, "3", AttendanceSettings.MAX_POINTS_KEY, "3",
-                AttendanceSettings.GREETING_LENGTH_KEY, "20", AttendanceGames.MODE_KEY, "greeting"));
+                AttendanceGames.MODE_KEY, "greeting"));
         open(true);
         signIn("/login", "browser-site-member", ":" + port + "/");
         page.navigate("/attendance");

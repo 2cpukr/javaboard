@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceGames;
+import com.javaboard.service.attendance.AttendanceRpsSettings;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.member.MemberPurgeService;
 import com.javaboard.service.settings.AdminListSettings;
@@ -57,7 +58,8 @@ class AttendanceTest extends BoardWebTest {
         set(AttendanceGames.MODE_KEY, "greeting");
         set(AttendanceSettings.MIN_POINTS_KEY, "3");
         set(AttendanceSettings.MAX_POINTS_KEY, "3");
-        set(AttendanceSettings.GREETING_LENGTH_KEY, "1");
+        set(AttendanceRpsSettings.MIN_LENGTH_KEY, "1");
+        set(AttendanceRpsSettings.MAX_LENGTH_KEY, "1");
         set(AttendanceSettings.MULTIPLIER_KEY, "5");
         set(AttendanceSettings.ARRIVAL_BONUSES_KEY, "100,50");
         set(AttendanceSettings.STREAK_DAYS_KEY, "2");
@@ -66,6 +68,8 @@ class AttendanceTest extends BoardWebTest {
 
     @AfterAll
     void startingGame() {
+        set(AttendanceRpsSettings.MIN_LENGTH_KEY, "5");
+        set(AttendanceRpsSettings.MAX_LENGTH_KEY, "20");
         set(AttendanceGames.MODE_KEY, "rps");
     }
 
@@ -129,7 +133,7 @@ class AttendanceTest extends BoardWebTest {
         assertThat(points("attend-second")).isEqualTo(65);
         assertThat(attend(member("attend-third"), "  행  ")).isEqualTo("/attendance?attended");
         assertThat(points("attend-third")).as("past the arrival bonuses").isEqualTo(15);
-        assertThat(attend(member("attend-other"), "길어요")).contains("덕담은 1자 이내로 입력하세요.");
+        assertThat(attend(member("attend-other"), "길어요")).contains("덕담은 1~1자로 입력하세요.");
         assertThat(attend(member("attend-other"), " ")).contains("덕담을 입력하세요.");
 
         yesterday("attend-streak", false);
@@ -211,15 +215,19 @@ class AttendanceTest extends BoardWebTest {
         login(admin, ADMIN, PASSWORD);
         assertThat(page(admin, "/admin/attendance")).contains("attendance-settings", "선착순 보너스");
         var bad = sendJson("PUT", "/api/admin/attendance/settings", ADMIN, PASSWORD, """
-                {"enabled":true,"minPoints":9,"maxPoints":3,"greetingLength":1,"multiplier":5,"arrivalBonuses":"100,50",
+                {"enabled":true,"minPoints":9,"maxPoints":3,"minLength":1,"maxLength":1,"multiplier":5,"arrivalBonuses":"100,50",
                  "streakDays":2,"streakBonus":7,"pageSize":20}""");
         assertProblem(bad, 400, "/api/admin/attendance/settings", AttendanceSettings.INVALID_RANGE);
+        var badLengths = sendJson("PUT", "/api/admin/attendance/settings", ADMIN, PASSWORD, """
+                {"enabled":true,"minPoints":3,"maxPoints":3,"minLength":21,"maxLength":20,"multiplier":5,
+                 "arrivalBonuses":"100,50","streakDays":2,"streakBonus":7,"pageSize":20}""");
+        assertProblem(badLengths, 400, "/api/admin/attendance/settings", AttendanceSettings.INVALID_LENGTH_RANGE);
         var badBonuses = sendJson("PUT", "/api/admin/attendance/settings", ADMIN, PASSWORD, """
-                {"enabled":true,"minPoints":3,"maxPoints":3,"greetingLength":1,"multiplier":5,"arrivalBonuses":"100,x",
+                {"enabled":true,"minPoints":3,"maxPoints":3,"minLength":1,"maxLength":1,"multiplier":5,"arrivalBonuses":"100,x",
                  "streakDays":2,"streakBonus":7,"pageSize":20}""");
         assertThat(badBonuses.statusCode()).isEqualTo(400);
         var saved = sendJson("PUT", "/api/admin/attendance/settings", ADMIN, PASSWORD, """
-                {"enabled":true,"minPoints":3,"maxPoints":3,"greetingLength":1,"multiplier":5,"arrivalBonuses":" 100, 50 ",
+                {"enabled":true,"minPoints":3,"maxPoints":3,"minLength":1,"maxLength":1,"multiplier":5,"arrivalBonuses":" 100, 50 ",
                  "streakDays":2,"streakBonus":7,"pageSize":15}""");
         assertThat(saved.statusCode()).isEqualTo(200);
         assertThat(saved.body()).contains("\"arrivalBonuses\":\"100,50\"", "\"pageSize\":15");
