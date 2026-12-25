@@ -230,8 +230,15 @@ class BoardArticleTest extends BoardWebTest {
         var refused = submitForm(writer, "/boards/art_free/" + first, "/boards/art_free/" + first + "/delete", Map.of());
         assertThat(refused.statusCode()).isEqualTo(409);
         assertThat(refused.body()).contains("답글이 달린 글은 삭제할 수 없습니다.");
+        var stays = submitInPlace(writer, "/boards/art_free/" + first, "/boards/art_free/" + first + "/delete", Map.of());
+        assertThat(stays.statusCode()).as("the page's script asks for the reason only").isEqualTo(409);
+        assertThat(stays.body()).contains("\"error\":\"답글이 달린 글은 삭제할 수 없습니다.\"").doesNotContain("<html");
         assertThat(location(submitForm(other, "/boards/art_free/" + secondReply,
                 "/boards/art_free/" + secondReply + "/delete", Map.of()))).isEqualTo("/boards/art_free?deleted");
+        var gone = submitInPlace(writer, "/boards/art_free/" + nested, "/boards/art_free/" + nested + "/delete", Map.of());
+        assertThat(gone.statusCode()).isEqualTo(200);
+        assertThat(gone.body()).contains("\"message\":\"글을 삭제했습니다.\"");
+        assertThat(get(other, "/boards/art_free/" + nested).statusCode()).isEqualTo(404);
         assertThat(second).isPositive();
     }
 

@@ -1,18 +1,22 @@
 package com.javaboard.service.report;
 
-import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.admin.dashboard.AdminTodo;
 import com.javaboard.service.admin.dashboard.AdminTodoSource;
+import com.javaboard.service.board.BoardTodoSource;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 
-/** Reports nobody has handled yet, for administrators who may open 신고 관리. */
+/**
+ * Posts, comments and messages with a report nobody has handled yet: a line on the dashboard of administrators who may
+ * open 신고 관리, and the number in the menu of each board's managers.
+ */
 @Component
 @Order(10)
-class ReportTodo implements AdminTodoSource {
+class ReportTodo implements AdminTodoSource, BoardTodoSource {
 
     private final AdminMenuAccess menuAccess;
     private final BoardReportQueryService reports;
@@ -27,6 +31,12 @@ class ReportTodo implements AdminTodoSource {
         if (!menuAccess.canRead(BoardReportQueryService.MENU)) {
             return List.of();
         }
-        return List.of(new AdminTodo("신고", reports.statusCounts(null).get(ReportStatus.OPEN), "/admin/reports"));
+        return List.of(new AdminTodo("신고", reports.openCounts().values().stream().mapToLong(Long::longValue).sum(),
+                "/admin/reports"));
+    }
+
+    @Override
+    public Map<Long, Long> waitingByBoard() {
+        return reports.openCounts();
     }
 }

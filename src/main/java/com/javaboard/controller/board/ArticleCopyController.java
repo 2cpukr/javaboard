@@ -4,6 +4,7 @@ import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleCopyForm;
+import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -20,9 +21,12 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import java.util.List;
+
 /**
- * Board managers copying or moving a post ({@code board/copy}): the boards they manage, copy or move. Only managers of
- * the post's board reach the page (403 otherwise); a refused target shows on the form.
+ * Board managers copying or moving a post ({@code board/copy}): the other boards they manage, and copy or move (move is
+ * chosen at first: a post on the wrong board). Only managers of the post's board who manage another one too reach the
+ * page (403 otherwise); a refused target shows on the form.
  */
 @SitePage
 public class ArticleCopyController {
@@ -41,9 +45,14 @@ public class ArticleCopyController {
 
     @GetMapping("/boards/{code}/{id}/copy")
     public String form(@PathVariable String code, @PathVariable Long id, Authentication authentication, Model model) {
+        var board = managed(code, authentication);
+        var targets = targets(board, authentication);
         var form = new ArticleCopyForm();
-        form.setTarget(code);
-        return show(managed(code, authentication), id, authentication, model, form);
+        form.setMove(true);
+        if (targets.size() == 1 && targets.getFirst().boards().size() == 1) {
+            form.setTarget(targets.getFirst().boards().getFirst().code());
+        }
+        return show(board, id, targets, model, form);
     }
 
     @PostMapping("/boards/{code}/{id}/copy")
@@ -51,6 +60,7 @@ public class ArticleCopyController {
                        BindingResult result, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                        Authentication authentication, Model model) {
         var source = managed(code, authentication);
+        var targets = targets(source, authentication);
         if (!result.hasErrors()) {
             try {
                 var target = access.open(form.getTarget());
@@ -61,7 +71,7 @@ public class ArticleCopyController {
                 FormErrors.reject(result, e);
             }
         }
-        return show(source, id, authentication, model, form);
+        return show(source, id, targets, model, form);
     }
 
     private Board managed(String code, Authentication authentication) {
@@ -70,10 +80,17 @@ public class ArticleCopyController {
         return board;
     }
 
-    private String show(Board board, Long id, Authentication authentication, Model model, ArticleCopyForm form) {
+    /** Where the board's posts may go. */
+    private List<BoardMenu> targets(Board board, Authentication authentication) {
+        var targets = access.managedBeside(authentication, board);
+        BoardAccess.require(!targets.isEmpty(), "글을 복사·이동할 다른 게시판이 없습니다.");
+        return targets;
+    }
+
+    private String show(Board board, Long id, List<BoardMenu> targets, Model model, ArticleCopyForm form) {
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("article", articles.head(board, id));
-        model.addAttribute("targets", access.managed(authentication));
+        model.addAttribute("targets", targets);
         model.addAttribute("form", form);
         return FORM;
     }

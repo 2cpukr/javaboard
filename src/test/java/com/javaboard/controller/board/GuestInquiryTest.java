@@ -141,7 +141,7 @@ class GuestInquiryTest extends BoardWebTest {
         assertThat(told.get("ACTOR_ID")).isNull();
         assertThat(told).containsEntry("LINK", LIST + "/" + id);
         var manager = member("giq-manager");
-        assertThat(page(manager, "/notifications")).contains("새 상담 문의", "가 들어왔습니다.", "가입 상담")
+        assertThat(page(manager, "/notifications")).contains("새 문의", "가 들어왔습니다.", "가입 상담")
                 .doesNotContain("홍길동");
         assertThat(page(manager, LIST)).contains("가입 상담", MemberMask.nickname("홍길동") + " (비회원)").doesNotContain("홍길동");
         assertThat(page(manager, LIST + "/" + id)).contains("010-****-5678", "개인정보 보기")

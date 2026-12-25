@@ -60,6 +60,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     int changeSummary(@Param("types") Collection<NotificationType> types, @Param("targetId") Long targetId,
                       @Param("summary") String summary);
 
+    /** Marks these notifications read; what the caller has loaded stays loaded. */
+    @Modifying(flushAutomatically = true)
+    @Query("update Notification n set n.readAt = :now where n.id in :ids and n.readAt is null")
+    int markReadByIds(@Param("ids") Collection<Long> ids, @Param("now") Instant now);
+
     @Modifying
     @Query("delete from Notification n where n.id in :ids")
     int deleteByIds(@Param("ids") Collection<Long> ids);

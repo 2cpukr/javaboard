@@ -3,6 +3,7 @@ package com.javaboard.service.acl;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -96,23 +97,28 @@ public class MemberAclService {
     }
 
     private Set<AclPermission> permissionsOf(Set<AclSubject> subjects, String resourceType, String resourceKey) {
-        var type = resourceTypes.find(resourceType)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown ACL resource type: " + resourceType));
+        var deciding = decidingRules(resourceType, resourceKey);
+        var granted = EnumSet.noneOf(AclPermission.class);
+        for (var permission : resourceTypes.find(resourceType).orElseThrow().permissions()) {
+            if (AclDecision.allows(deciding.stream().filter(rule -> rule.getAction() == permission).toList(), subjects)) {
+                granted.add(permission);
+            }
+        }
+        return granted;
+    }
+
+    /** The rules that decide on a resource: its own, or while it has none its parent's; empty with none up the chain. */
+    List<AclPolicy> decidingRules(String resourceType, String resourceKey) {
+        requireType(resourceType);
         var resource = new AclResourceRef(resourceType, resourceKey);
         for (int depth = 0; resource != null && depth < MAX_DEPTH; depth++) {
             var own = rules.rulesOf(resource);
             if (!own.isEmpty()) {
-                var granted = EnumSet.noneOf(AclPermission.class);
-                for (var permission : type.permissions()) {
-                    if (AclDecision.allows(own.stream().filter(rule -> rule.getAction() == permission).toList(), subjects)) {
-                        granted.add(permission);
-                    }
-                }
-                return granted;
+                return own;
             }
             resource = resourceTypes.parentsOf(List.of(resource)).get(resource);
         }
-        return Set.of();
+        return List.of();
     }
 
     /**
