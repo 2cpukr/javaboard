@@ -1,0 +1,21 @@
+/* The places for banners marked on a site page in the banner form's preview (banner-places.js puts this file on it). */
+html { scrollbar-gutter: auto !important; scrollbar-width: none; }
+a, button { cursor: default !important; }
+.site-slot { cursor: pointer; border-radius: 1rem; outline: 2px dashed #818cf8; outline-offset: -2px; }
+.site-slot * { cursor: pointer !important; }
+.site-slot.place-empty {
+    display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 0.25rem 0.5rem;
+    background: #eef2ff; color: #4338ca; font-size: 14px; font-weight: 600; text-align: center;
+}
+.site-slot:hover { outline-color: #4f46e5; }
+.site-slot.place-chosen { outline: none; }
+.place-draft { outline: 3px solid #4f46e5; outline-offset: 3px; }
+.header-slots .site-slot { min-height: 58px; }
+.header-slots .place-draft { outline-offset: -3px; }
+.place-words {
+    display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 0.25rem 0.5rem;
+    background: #f8fafc; color: #475569; font-size: 14px; text-align: center;
+}
+/* A phone's page leaves the wide screens' places out as the site does (site.css). */
+@media (max-width: 1023px) { #site-sidebar > .site-slot { display: none; } }
+@media (max-width: 767px) { .header-slots .site-slot { display: none; } }

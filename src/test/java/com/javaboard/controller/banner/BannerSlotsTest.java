@@ -25,7 +25,7 @@ class BannerSlotsTest extends BannerTestSupport {
         var body = page.body();
         assertThat(body.split("class=\"banner-slot-row\"", -1)).hasSize(8);
         assertThat(body).contains("data-slot=\"HOME_TOP\"", "그룹 slot_top", "게시 중 1 / 2", "그룹 slot_side",
-                "게시 중 0 / 0", "empty-slot", "site-header-only", "머리글 큰 배너");
+                "게시 중 0 / 0", "empty-slot", "머리글 큰 배너");
         assertThat(body.indexOf("data-slot=\"HOME_TOP\"")).isLessThan(body.indexOf("data-slot=\"HEADER_LARGE\""));
     }
 

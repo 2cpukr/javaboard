@@ -4,9 +4,13 @@ import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.config.SecurityConfig;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.board.home.HomeLayout;
+import com.javaboard.service.visitor.PreviewRequest;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -44,6 +48,11 @@ class BannerSiteTest extends BannerTestSupport {
 
     private HttpResponse<String> page(String path, String userAgent) throws Exception {
         return send(htmlRequest(path).setHeader(HttpHeaders.USER_AGENT, userAgent));
+    }
+
+    /** The page as the banner form's preview asks for it ({@code device}: pc, phone). */
+    private String preview(String path, String device) throws Exception {
+        return send(htmlRequest(path).header(PreviewRequest.HEADER, device)).body();
     }
 
     private HttpResponse<String> page(String path) throws Exception {
@@ -109,6 +118,12 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(slot(phone.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + mobile + "\"")
                 .doesNotContain("data-item=\"" + pc + "\"");
 
+        // Behind an administrator's preview empty places are marked too, and the device is the one it shows.
+        assertThat(page("/").body()).doesNotContain("data-slot=\"HEADER_LARGE\"");
+        assertThat(preview("/", "pc")).contains("data-slot=\"HEADER_SMALL\"", "data-slot=\"HEADER_LARGE\"",
+                "data-item=\"" + live + "\"", "data-item=\"" + pc + "\"").doesNotContain("data-item=\"" + mobile + "\"");
+        assertThat(preview("/", "phone")).contains("data-item=\"" + mobile + "\"").doesNotContain("data-item=\"" + pc + "\"");
+
         // A switched-off group shows nothing.
         call("PUT", GROUPS + "/" + home, """
                 {"name":"꺼진 그룹","slot":"HOME_TOP","sortOrder":0,"active":false}""");
@@ -131,6 +146,10 @@ class BannerSiteTest extends BannerTestSupport {
             assertThat(wide.split("data-slot=\"HOME_TOP\"", -1)).as("only in its own place").hasSize(2);
             assertThat(wide).contains("md:grid-cols-2")
                     .satisfies(inOrder("id=\"home-columns\"", "data-slot=\"HOME_COLUMN\"", "id=\"recent-posts\"", "id=\"popular-posts\""));
+
+            assertThat(wide).as("a group's code is told only behind a preview").doesNotContain("data-group=");
+            assertThat(preview("/", "pc")).contains("data-group=\"site_column\"", "data-group=\"nowhere\"", "md:grid-cols-2");
+            assertThat(preview("/", "phone")).doesNotContain("md:grid-cols-2");
 
             assertThat(page("/", PHONE).body()).as("one column, the lists before the banners").doesNotContain("md:grid-cols-2")
                     .satisfies(inOrder("id=\"home-columns\"", "id=\"recent-posts\"", "id=\"popular-posts\"", "data-slot=\"HOME_COLUMN\""));
@@ -167,11 +186,48 @@ class BannerSiteTest extends BannerTestSupport {
         var view = page("/boards/banner_free/" + post);
         assertThat(view.statusCode()).isEqualTo(200);
         assertThat(view.body()).as("an empty slot draws nothing").doesNotContain("data-slot=\"COMMENTS_BOTTOM\"");
+        // Looked at behind the banner form's preview: its place is marked, and nobody has read the post.
+        int views = views(post);
+        assertThat(preview("/boards/banner_free/" + post, "pc")).contains("data-slot=\"COMMENTS_BOTTOM\"");
+        assertThat(views(post)).isEqualTo(views);
         long below = createBanner(imageBanner(createGroup("site_comments", "COMMENTS_BOTTOM"), "댓글 아래 배너", uploadPng(), null, ""));
         view = page("/boards/banner_free/" + post);
         assertThat(view.body()).as("under the comments, before the last 목록")
                 .satisfies(inOrder("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "data-list-button"));
         assertThat(slot(page("/boards/banner_free").body(), "COMMENTS_BOTTOM")).as("not on the list").isEmpty();
+    }
+
+    /** The banner form offers the pages a visitor sees: a board they may list, and a post there they may read. */
+    @Test
+    void theFormOffersPagesVisitorsMayOpen() throws Exception {
+        var group = call("POST", "/api/admin/board-groups", "{\"code\":\"banner_samples\",\"name\":\"본보기\",\"sortOrder\":1}");
+        long groupId = JsonPath.parse(group.body()).read("$.id", Long.class);
+        for (var code : new String[]{"banner_open", "banner_closed"}) {
+            assertThat(call("POST", "/api/admin/boards", """
+                    {"groupId":%d,"code":"%s","name":"%s","description":" ","pageRows":20,
+                     "deletedCommentDisplay":"SHOW_TEXT","sortOrder":0}""".formatted(groupId, code, code)).statusCode()).isEqualTo(201);
+        }
+        createGroup("site_sample", "HOME_TOP");
+        var writer = userRepository.save(new User("banner-sample-writer", passwordEncoder.encode(PASSWORD)));
+        long open = write("banner_open", writer);
+        long closed = write("banner_closed", writer);
+        var board = boardRepository.findByCode("banner_closed").orElseThrow();
+        aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), AclPermission.READ, AclSubjectType.LEVEL, "2"));
+        var form = send(request("/admin/banners", admin(), PASSWORD).header("Accept", "text/html")).body();
+        assertThat(form).contains("data-address=\"/boards/banner_open/" + open + "\"", "data-address=\"/boards/banner_open\"",
+                "data-code=\"site_sample\"").doesNotContain("/" + closed + "\"");
+    }
+
+    private long write(String board, User writer) {
+        return transactionTemplate.execute(status -> {
+            var saved = articleRepository.saveAndFlush(Article.post(boardRepository.findByCode(board).orElseThrow(), writer, "본보기 글", "본문", false));
+            saved.startThread();
+            return saved.getId();
+        });
+    }
+
+    private int views(long post) {
+        return jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, post);
     }
 
     @Test

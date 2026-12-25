@@ -9,6 +9,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "팝업 관리 항목")
 public record PopupAdminView(Long id, String name, String type, String typeLabel, String placementLabel,
                              String audienceLabel, int width, int height, Integer positionTop, Integer offsetX,
-                             String formatLabel, int hideDays, String startsAt, String endsAt, int sortOrder,
+                             String formatLabel, int hideDays, String startsAt, String endsAt,
                              boolean active, String status) {
 }

@@ -225,6 +225,7 @@ public enum AuditAction implements AuditActionType {
     /** Popup notices; detail {@code type=WINDOW|LAYER}. */
     POPUP_CREATE("POST", "/api/admin/popups", "POPUP"),
     POPUP_UPDATE("PUT", "/api/admin/popups/{id}", "POPUP"),
+    POPUP_PLACE("PATCH", "/api/admin/popups/{id}/place", "POPUP"),
     POPUP_DELETE("DELETE", "/api/admin/popups/{id}", "POPUP"),
 
     /** Marketing mailings; detail {@code channel=..., audience=...}. */

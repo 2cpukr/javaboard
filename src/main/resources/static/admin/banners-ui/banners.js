@@ -31,6 +31,8 @@ const showImage = window.adminApi.imageUpload({
     labels
 });
 
+const places = window.bannerPlaces.start(document.querySelector("#banner-dialog"), form);
+
 window.adminDialogs.editor({
     dialog: document.querySelector("#banner-dialog"),
     title: document.querySelector("#banner-title"),
@@ -60,6 +62,7 @@ window.adminDialogs.editor({
         }
         showImage(data?.imageUrl);
         showTypeFields();
+        places.open(data?.id ?? null);
     },
     save(id, fields) {
         const image = fields.type.value === "IMAGE";

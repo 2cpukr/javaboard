@@ -108,7 +108,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     private void windowPopup() throws Exception {
         var created = sendJson("POST", "/api/admin/popups", ADMIN, PASSWORD, """
                 {"name":"새 창 공지","type":"WINDOW","width":420,"height":360,"contentFormat":"TEXT",
-                 "content":"새 창으로 여는 공지","hideDays":1,"sortOrder":0,"active":true}""");
+                 "content":"새 창으로 여는 공지","hideDays":1,"active":true}""");
         org.assertj.core.api.Assertions.assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
     }
 
@@ -136,7 +136,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     void aPopupCountsOnceADayInEachBrowser() throws Exception {
         var created = sendJson("POST", "/api/admin/popups", ADMIN, PASSWORD, """
                 {"name":"세는 팝업","type":"LAYER","width":420,"height":360,"contentFormat":"TEXT","content":"하루 한 번 세는 공지",
-                 "linkUrl":"http://localhost:%d/latest","hideDays":1,"sortOrder":0,"active":true}""".formatted(port));
+                 "linkUrl":"http://localhost:%d/latest","hideDays":1,"active":true}""".formatted(port));
         org.assertj.core.api.Assertions.assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         for (int browser = 0; browser < 2; browser++) {
             openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
@@ -161,7 +161,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     void aTopBarPushesThePageDownUntilItIsClosedForTheDay() throws Exception {
         var created = sendJson("POST", "/api/admin/popups", ADMIN, PASSWORD, """
                 {"name":"맨 위 띠","type":"TOP_BAR","width":420,"height":360,"contentFormat":"TEXT",
-                 "content":"맨 위 띠 공지","hideDays":1,"sortOrder":0,"active":true}""");
+                 "content":"맨 위 띠 공지","hideDays":1,"active":true}""");
         org.assertj.core.api.Assertions.assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         open(false);
         page.navigate("/");

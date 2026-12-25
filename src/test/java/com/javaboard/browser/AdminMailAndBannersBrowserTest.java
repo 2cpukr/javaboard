@@ -100,6 +100,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         group.locator("input[name=name]").fill("브라우저 배너 그룹");
         page.locator("#group-submit").click();
         expectNotice("배너 그룹 '브라우저 배너 그룹'을(를) 등록했습니다.");
+        page.locator("#open-create").click();
+        group.locator("select[name=slot]").selectOption("SIDEBAR_BOTTOM");
+        group.locator("input[name=code]").fill("browser_side");
+        group.locator("input[name=name]").fill("브라우저 옆 그룹");
+        page.locator("#group-submit").click();
+        expectNotice("배너 그룹 '브라우저 옆 그룹'을(를) 등록했습니다.");
 
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
@@ -119,6 +125,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=imageUpload]").setInputFiles(new FilePayload("banner.png", "image/png", ONE_PIXEL_PNG));
         assertThat(dialog.locator("#image-preview")).isVisible();
         assertThat(dialog.locator("input[name=imageFile]")).hasValue(java.util.regex.Pattern.compile("[0-9a-f]{32}\\.png"));
+        aPlaceIsChosenOnTheSitesOwnPage(dialog);
         dialog.locator("input[name=imageAlt]").fill("브라우저 배너 안내");
         dialog.locator("input[name=linkUrl]").fill("https://example.com/browser");
         screenshot("admin-banner-create");
@@ -130,6 +137,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         // Editing keeps the uploaded image.
         row.locator(".edit-banner").click();
         assertThat(dialog.locator("#image-preview")).isVisible();
+        assertThat(places().locator(".site-slot[data-slot=HOME_TOP] .slot-item")).hasCount(1); // itself, not twice
         dialog.locator("input[name=sortOrder]").fill("3");
         page.locator("#banner-submit").click();
         expectNotice("배너 '브라우저 배너'을(를) 수정했습니다.");
@@ -172,6 +180,76 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.banner-group-row:has-text('browser_banner') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 배너 그룹'을(를) 삭제했습니다.");
+        page.locator("tr.banner-group-row:has-text('browser_side') .delete-group").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("배너 그룹 '브라우저 옆 그룹'을(를) 삭제했습니다.");
+    }
+
+    private com.microsoft.playwright.FrameLocator places() {
+        return page.frameLocator("#banner-preview-screen iframe:last-child");
+    }
+
+    /** The preview beside the banner form: every place marked on the real page, the banner drawn in the chosen one. */
+    private void aPlaceIsChosenOnTheSitesOwnPage(Locator dialog) {
+        var group = dialog.locator("select[name=groupId]");
+        var status = page.locator("#banner-preview-status");
+        assertThat(places().locator(".site-slot[data-slot=HOME_TOP] .place-draft img")).hasAttribute("src", Pattern.compile("[0-9a-f]{32}\\.png$"));
+        assertThat(places().locator(".site-slot[data-slot=HEADER_LARGE]")).hasText("머리글 큰 배너");
+        // A place no group shows in says so and keeps the choice.
+        places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
+        assertThat(status).hasText("'머리글 큰 배너' 자리에는 배너 그룹이 없습니다.");
+        assertThat(page.locator("#banner-preview-groups")).isVisible();
+        var before = group.inputValue();
+        places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
+        assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM] .place-draft")).isVisible();
+        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("홈 상단");
+        org.assertj.core.api.Assertions.assertThat(group.inputValue()).isNotEqualTo(before);
+        // Phones have no such place; the site's links lead nowhere from here.
+        page.locator("#banner-preview [data-screen=phone]").click();
+        assertThat(status).hasText("휴대폰 화면에는 '사이드바 하단' 자리가 나오지 않습니다.");
+        places().locator(".site-slot[data-slot=HOME_TOP]").click();
+        assertThat(places().locator(".site-slot[data-slot=HOME_TOP] .place-draft")).isVisible();
+        assertThat(group).hasValue(before);
+        dialog.locator("input[name=device][value=PC]").check();
+        assertThat(status).hasText("보일 기기를 PC로 골라서 이 화면에는 나오지 않습니다.");
+        dialog.locator("input[name=device][value=ALL]").check();
+        page.locator("#banner-preview [data-screen=pc]").click();
+        places().locator("#site-header a").first().click();
+        assertThat(places().locator(".place-draft")).isVisible();
+    }
+
+    /** ▲▼ in the popup list: the first popup there is the one on top on the site. */
+    @Test
+    void thePopupOnTopIsChosenInTheList() {
+        for (var name : new String[]{"아래 팝업", "위 팝업"}) {
+            page.navigate("/admin/popups/new");
+            page.locator("#popup-form input[name=name]").fill(name);
+            page.locator("#popup-form textarea[name=plainText]").fill(name + " 내용");
+            page.locator("#popup-submit").click();
+            expectNotice("팝업 '" + name + "'을(를) 등록했습니다.");
+        }
+        assertThat(page.locator(".popup-row")).containsText(new String[]{"위 팝업", "아래 팝업"});
+        page.navigate("/");
+        onTop("위 팝업 내용");
+        page.navigate("/admin/popups");
+        page.locator(".popup-row:has-text('아래 팝업') .move-popup[data-direction=UP]").click();
+        assertThat(page.locator(".popup-row")).containsText(new String[]{"아래 팝업", "위 팝업"});
+        page.navigate("/");
+        onTop("아래 팝업 내용");
+        for (var name : new String[]{"아래 팝업", "위 팝업"}) {
+            page.navigate("/admin/popups");
+            page.locator("tr.popup-row:has-text('" + name + "') .delete-popup").click();
+            page.locator("#delete-confirm").click();
+            expectNotice("팝업 '" + name + "'을(를) 삭제했습니다.");
+        }
+    }
+
+    /** Both layers overlap in the middle of the screen; the one there is {@code text}'s, and has the focus. */
+    private void onTop(String text) {
+        assertThat(page.locator("dialog.site-popup[open]")).hasCount(2);
+        org.assertj.core.api.Assertions.assertThat((String) page.evaluate(
+                "() => document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('dialog').textContent")).contains(text);
+        assertThat(page.locator("dialog.site-popup:has-text('" + text + "') .popup-close")).isFocused();
     }
 
     @Test

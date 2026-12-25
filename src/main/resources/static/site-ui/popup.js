@@ -16,6 +16,7 @@
     const COUNTED = "javaboard.popup.counted.";
     const MARGIN = 8;
     const STEP = 30;
+    const LOWEST = 1000; // The z-index of the layer under the others.
     // An administrator's preview (popup/draft.html): opened as a layer whatever this browser remembers, without taking
     // the focus from the form, reporting nothing.
     const drawing = document.body.dataset.popupDrawing !== undefined;
@@ -149,7 +150,6 @@
         dialog.style.height = `${height}px`;
         dialog.style.top = `${Math.max(MARGIN, Math.min(top, window.innerHeight - height - MARGIN))}px`;
         dialog.style.left = `${Math.max(MARGIN, Math.min(left, window.innerWidth - width - MARGIN))}px`;
-        dialog.style.zIndex = String(1000 + step);
     }
 
     function openLayer(dialog, step) {
@@ -203,14 +203,17 @@
         report(bar, "seen");
     }
 
+    // The first popup of the administrator's list opens last, on top of the others.
     let step = 0;
-    for (const dialog of document.querySelectorAll("dialog.site-popup")) {
+    let layer = LOWEST;
+    for (const dialog of [...document.querySelectorAll("dialog.site-popup")].reverse()) {
         if (hiddenNow(dialog.dataset.key)) {
             continue;
         }
         if (dialog.dataset.type === "WINDOW" && openWindow(dialog)) {
             continue;
         }
+        dialog.style.zIndex = String(layer++);
         openLayer(dialog, placed(dialog) ? 0 : step++);
     }
 })();

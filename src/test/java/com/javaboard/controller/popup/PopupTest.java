@@ -77,7 +77,7 @@ class PopupTest extends BoardWebTest {
     private static String popup(String name, String extra) {
         return """
                 {"name":"%s","type":"LAYER","width":420,"height":360,"contentFormat":"TEXT","content":"%s 내용",
-                 "hideDays":1,"sortOrder":0,"active":true%s}""".formatted(name, name, extra);
+                 "hideDays":1,"active":true%s}""".formatted(name, name, extra);
     }
 
     private long create(String body) throws Exception {
@@ -113,6 +113,38 @@ class PopupTest extends BoardWebTest {
         var out = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", out);
         return out.toByteArray();
+    }
+
+    /** The list's order is the order on the screen; a new popup comes first, ▲▼ move one place. */
+    @Test
+    void theOrderIsChangedInTheListAndANewPopupComesFirst() throws Exception {
+        long first = create(popup("zqorderone", ""));
+        long second = create(popup("zqordertwo", ""));
+        long third = create(popup("zqorderthree", ""));
+        assertThat(order()).containsExactly(third, second, first);
+
+        assertThat(move(first, "UP")).isEqualTo(204);
+        assertThat(order()).containsExactly(third, first, second);
+        assertThat(lastAudit("POPUP_PLACE")).containsEntry("target_id", String.valueOf(first));
+        assertThat(move(third, "DOWN")).isEqualTo(204);
+        assertThat(order()).containsExactly(first, third, second);
+        assertThat(move(first, "UP")).as("already first").isEqualTo(204);
+        assertThat(order()).containsExactly(first, third, second);
+        assertThat(visitorPage("/")).satisfies(inOrder("zqorderone 내용", "zqorderthree 내용", "zqordertwo 내용"));
+
+        assertThat(call("PUT", POPUPS + "/" + third, popup("zqorderthree", "")).statusCode()).isEqualTo(200);
+        assertThat(order()).as("saving a popup keeps its place").containsExactly(first, third, second);
+        assertThat(move(first, "SIDEWAYS")).isEqualTo(400);
+        assertThat(call("PATCH", POPUPS + "/" + first + "/place", "{}").statusCode()).isEqualTo(400);
+        assertThat(move(999_999, "UP")).isEqualTo(404);
+    }
+
+    private int move(long id, String direction) throws Exception {
+        return call("PATCH", POPUPS + "/" + id + "/place", "{\"direction\":\"" + direction + "\"}").statusCode();
+    }
+
+    private java.util.List<Long> order() {
+        return jdbcTemplate.queryForList("SELECT id FROM popups ORDER BY sort_order, id DESC", Long.class);
     }
 
     @Test

@@ -20,6 +20,7 @@ import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.post.PostPanels;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.post.PostReader;
+import com.javaboard.service.visitor.PreviewRequest;
 import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -119,7 +120,7 @@ public class BoardReadController {
         PostReader.Opened opened;
         try {
             opened = posts.open(board, id, viewerId, permissions,
-                    VisitorIdentity.of(request, authentication).filter(visitor -> !ahead).map(VisitorIdentity::key));
+                    VisitorIdentity.of(request, authentication).filter(visitor -> !ahead && !PreviewRequest.is(request)).map(VisitorIdentity::key));
         } catch (ClosedPostException closed) {
             // A post closed to this viewer (a 구인 post past its date): only its title and the notice.
             model.addAttribute("board", BoardSummary.of(board));

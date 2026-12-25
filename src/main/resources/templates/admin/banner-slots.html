@@ -42,7 +42,6 @@
                         </td>
                         <td class="min-w-[10rem] px-4 py-3 text-slate-600">
                             <span th:text="${slot.where}">첫 화면 맨 위</span>
-                            <span th:if="${slot.siteHeaderOnly}" class="site-header-only block text-xs text-amber-700">사이트 저장소의 머리글이 이 위치를 둘 때만 보입니다.</span>
                         </td>
                         <td class="min-w-[10rem] px-4 py-3">
                             <span th:if="${#lists.isEmpty(slot.groups)}" class="empty-slot text-slate-400">비어 있음</span>
