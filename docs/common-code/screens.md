@@ -6,7 +6,7 @@
   - 글쓰기 폼의 첨부와 웹편집기 이미지가 씁니다. 여러 개를 토스트 하나로 모을 때는 요소 자리에 `{show(보낸 비율), close()}`를 줍니다(웹편집기 `src/main/editor/sending.js`).
   - 파일을 보내는 새 화면도 이것을 씁니다.
 - 상자(카드) 제목: 사이트 화면의 화면·상자 제목(h1~h3)은 모두 `box-title`(작은 옅은 회색, 보통 굵기, `src/main/tailwind/site.css`). 글 제목·쪽지 제목 등 내용 제목은 쓰지 않음. 글 보기·게시판 목록의 게시판 이름은 상자 밖 위
-- 테두리 없이 흐리게 두는 작은 아이콘 버튼(댓글의 답글·수정·신고, 글의 URL 복사): `faint-icon`(`src/main/tailwind/site.css`). 흐린 톤은 이 하나로 맞추고(사용자 결정) 새 회색을 만들지 않습니다. 다르게 할 것만 유틸리티로 더함(예: 삭제의 `hover:text-rose-600`).
+- 테두리 없이 흐리게 두는 작은 아이콘 버튼(댓글의 답글·수정·신고, 글의 URL 복사, 목록 검색을 여는 돋보기): `faint-icon`(`src/main/tailwind/site.css`). 목록에서 줄을 고르는 체크박스(쪽지함)는 `faint-check`(테두리가 같은 톤, 고르면 대표 색). 흐린 톤은 이 하나로 맞추고(사용자 결정) 새 회색을 만들지 않습니다. 다르게 할 것만 유틸리티로 더함(예: 삭제의 `hover:text-rose-600`).
 - 관리자(게시판 "관리" 권한)만 보는 버튼 표시: 버튼 글자 앞에 `fragments/board :: adminMark`(작은 방패, 툴팁·화면 낭독 "관리자 전용"). 조건(`th:if`)은 감싸는 `th:block`에 둠(같은 요소의 `th:replace`가 먼저 돎). 댓글 메뉴는 이름·날짜 줄 오른쪽 끝 아이콘 버튼 `fragments/comment-actions :: actions`
 - 공지 표시(i 아이콘, 관리자 화면도 함께 씀): `fragments/notice-mark :: icon(classes, label)`. 크기·색·자리는 `classes`로(예: `h-5 w-5 text-indigo-600`)
 - 파일 크기 글자(사이트 JS): `site-ui/byte-size.js`의 `window.javaboardByteSize(bytes)`(서버 `ByteSizes`와 같은 글자, 올리는 중처럼 계속 바뀌는 수는 `(bytes, true)`)
@@ -30,7 +30,7 @@
 - 조각: `admin/nav.html`(관리자 메뉴 항목), `admin/pagination.html`, `admin/badges.html`(활성/비활성 `active`, 게시 상태 `showing` 포함), `admin/stats.html`(기간 입력 `period`, 기간 조회 폼 `periodForm`, 그룹·기간·이름으로 찾는 폼 `itemForm`), `admin/dialogs.html`(대화상자 오류 상자 `errors`, 버튼 줄 `formActions`·`confirmActions`), `admin/member-info.html`(가린 회원 정보: 한 줄에 하나씩 닉네임·아이디·이메일 `identity`, "정보 조회" 버튼 `reveal(url)`과 안내 줄 `note`, 스크립트 `admin/members-ui/member-info.js`의 `window.memberInfo.fetch`), `admin/personal-info.html`(가린 로그 줄의 "개인정보 보기" `reveal(url)`, 줄에 `data-personal-row`, 값 자리에 `data-personal="nickname"`·`"username"`·`"ip"`, 스크립트 `admin/common-ui/personal-info.js`), `admin/block-address.html`(가린 IP를 기록 번호로 차단하는 확인 창 `dialog`, 스크립트 `admin/common-ui/block-address.js`, 서버는 `RecordedAddress` 빈)
 
 ## 정적 파일·사이트 스크립트
-- 사용자 화면 덮어쓰기: `config/custom/CustomFiles`(custom 폴더 위치와 jar 안 `custom/`(`packagedTemplates`·`packagedSiteAssets`), `isProtected`·`isProtectedAsset`, 사이트 관리자 화면 `isNewAdmin`, `hasStyle`·`hasScript`), 모든 사이트 화면 머리의 `custom.css`·`custom.js`는 `fragments/custom :: assets`(head를 직접 쓰는 화면도 이것을 넣음)
+- 사용자 화면 덮어쓰기: `config/custom/CustomFiles`(custom 폴더 위치와 jar 안 `custom/`(`packagedTemplates`·`packagedSiteAssets`), `isProtected`·`isProtectedAsset`, 사이트 관리자 화면 `isNewAdmin`, 사이트 자신의 `/site-ui/` 파일이 쓰이는지 `hasOwn(경로)`, `hasStyle`·`hasScript`), 모든 사이트 화면 머리의 `custom.css`·`custom.js`는 `fragments/custom :: assets`(head를 직접 쓰는 화면도 이것을 넣음)
 - 테마 색 공유: Tailwind 색·모서리 대응 `tailwind.theme.js`(사이트·관리자 두 빌드가 함께 씀), 변수 `src/main/tailwind/theme-variables.css`, 사이트 테마 변수만 관리자에 전하는 `config/custom/AdminThemeVariables`.
 - 웹편집기 스타일: `static/site-ui/rich.css`(한 곳에만 둠: `site.css`가 가져오고, 관리자 팝업 폼은 직접 불러옴), 스크립트는 `fragments/editor :: scripts`(글쓰기 폼은 첨부 것과 함께 직접 불러옴)
 - 글 화면의 버튼을 새로고침 없이 처리하기(추천, 스크랩, 개인정보 보기): 폼에 `data-in-place`를 붙이고 `site-ui/board.js`의 `sendInPlace(폼, 누른 버튼)`(같은 주소를 `Accept: application/json`으로, 뜻밖의 답이면 `null` → 폼을 그냥 보냄)와 `showPressed(버튼, 눌림)`(`data-on`·`data-off` 모양, `aria-pressed`)를 씀. 서버는 같은 주소에 `produces = application/json`인 처리를 하나 더 둠. 테스트는 `WebIntegrationTest.submitInPlace`

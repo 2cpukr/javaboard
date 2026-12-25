@@ -50,8 +50,8 @@ public class CustomFiles {
                        @Value("${javaboard.custom.packaged:custom}") String packaged) {
         this.root = Path.of(dir).toAbsolutePath().normalize();
         this.packaged = packaged + "/";
-        this.style = Files.isRegularFile(siteAssets().resolve(STYLE)) || packagedAsset(STYLE).exists();
-        this.script = Files.isRegularFile(siteAssets().resolve(SCRIPT)) || packagedAsset(SCRIPT).exists();
+        this.style = hasOwn(STYLE);
+        this.script = hasOwn(SCRIPT);
     }
 
     public Path root() {
@@ -97,6 +97,12 @@ public class CustomFiles {
     /** Whether this {@code /site-ui/} file (path below it) always comes from the shipped files (an admin screen loads it; not a tab icon). */
     public boolean isProtectedAsset(String path) {
         return protectedTemplates.coversAsset(path);
+    }
+
+    /** Whether pages get the site's own copy of this {@code /site-ui/} file (path below it), from the folder or the jar. */
+    public boolean hasOwn(String path) {
+        return !isProtectedAsset(path)
+                && (Files.isRegularFile(siteAssets().resolve(path)) || packagedAsset(path).exists());
     }
 
     /** Whether {@code custom/static/site-ui/custom.css} is there, in the folder or the jar (for the page head). */
