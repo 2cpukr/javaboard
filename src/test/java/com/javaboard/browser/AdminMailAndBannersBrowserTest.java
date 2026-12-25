@@ -188,7 +188,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#rich-fields .rich-editor input[type=file]").setInputFiles(new FilePayload("notice.png", "image/png", ONE_PIXEL_PNG));
         assertThat(page.locator("#rich-fields .ProseMirror img.rich-image")).hasCount(1);
         form.locator("input[name=positionTop]").fill("30");
-        form.locator("input[name=positionLeft]").fill("40");
+        form.locator("input[name=offsetX]").fill("-400");
         form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("bg.png", "image/png", ONE_PIXEL_PNG));
         assertThat(page.locator("#background-preview")).isVisible();
         aDraftIsSeenOnAPhoneAndAPcBeforeItIsSaved(form);
@@ -209,7 +209,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         layer.locator(".popup-hide").check();
         layer.locator(".popup-close").click();
         assertThat(layer).isHidden();
-        page.reload();
+        jdbcTemplate.update("UPDATE popups SET sort_order = 1, updated_at = updated_at + INTERVAL '1' MINUTE");
+        page.reload(); // An edited popup stays hidden for whoever chose "다시 보지 않기".
         assertThat(page.locator("dialog.site-popup:has-text('브라우저 팝업 본문')")).isHidden();
 
         page.navigate("/admin/popups");
@@ -226,10 +227,46 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");
     }
 
+    /** A popup of one picture: its own size, filling the popup, and the popup in the picture's proportions; never a scroll bar. */
+    @Test
+    void aPopupTakesItsPictureInEitherWay() throws Exception {
+        page.navigate("/admin/popups/new");
+        var form = page.locator("#popup-form");
+        assertThat(page.locator("#popup-fit")).isHidden();
+        form.locator("input[name=width]").fill("400");
+        form.locator("input[name=height]").fill("400");
+        form.locator("input[name=positionTop]").fill("20");
+        form.locator("input[name=offsetX]").fill("-300");
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(600, 300, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+        form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("wide.png", "image/png", out.toByteArray()));
+        assertThat(page.locator("#popup-fit-note")).containsText("이미지 600×300px. 원래 크기로 보입니다.");
+        page.locator("#popup-preview [data-screen=pc]").click();
+        var drawn = page.frameLocator("#popup-preview-screen iframe:last-child").locator("dialog.site-popup");
+        assertThat(drawn.locator(".popup-body")).hasCSS("background-size", "auto");
+        assertThat(drawn).hasCSS("left", "140px"); // (1280 - 400) / 2 - 300
+
+        page.locator("#popup-fill").click();
+        assertThat(drawn.locator(".popup-body")).hasCSS("background-size", "cover");
+        assertThat(form.locator("input[name=height]")).hasValue("400");
+        page.locator("#popup-ratio").click();
+        assertThat(page.locator("#popup-fill")).hasAttribute("aria-pressed", "true");
+        assertThat(form.locator("input[name=width]")).hasValue("400");
+        assertThat(form.locator("input[name=height]")).hasValue(Pattern.compile("24[2-5]")); // 200 and the bar
+        assertThat(drawn).hasCSS("height", Pattern.compile("24[2-5]px"));
+
+        page.locator("#popup-preview [data-screen=phone]").click();
+        assertThat(drawn).hasCSS("width", "374px");
+        assertThat(drawn).hasCSS("left", "8px"); // A phone shows it in the middle.
+        var body = drawn.locator(".popup-body");
+        org.assertj.core.api.Assertions.assertThat((boolean) body.evaluate(
+                "b => Math.abs(b.clientWidth / b.clientHeight - 2) < 0.05 && b.scrollHeight === b.clientHeight")).isTrue();
+    }
+
     /** On the real home page, which cannot be used there; 크게 보기 and back; 가운데로; and the place typed again. */
     private void aDraftIsDraggedToItsPlaceOnTheHomePage(Locator form, Locator drawn) {
         var top = form.locator("input[name=positionTop]");
-        var left = form.locator("input[name=positionLeft]");
+        var across = form.locator("input[name=offsetX]");
         var place = page.locator("#popup-place");
         var home = page.frameLocator("#popup-preview-screen iframe:last-child").locator("#site-header");
         assertThat(home).isVisible();
@@ -245,12 +282,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.mouse().down();
         page.mouse().move(before.x + 30 + 200 * scale, before.y + 30 + 100 * scale, new Mouse.MoveOptions().setSteps(4));
         page.mouse().up();
-        assertThat(place).hasText(Pattern.compile("위 1(29|30|31)px · 왼쪽 2(39|40|41)px"));
-        assertThat(drawn).hasCSS("left", left.inputValue() + "px");
+        assertThat(place).hasText(Pattern.compile("위 1(29|30|31)px · 가운데에서 왼쪽 (199|200|201)px"));
+        assertThat(drawn).hasCSS("left", 440 + Integer.parseInt(across.inputValue()) + "px"); // from the middle: (1280 - 400) / 2
         screenshot("admin-popup-place");
 
         page.locator("#popup-preview [data-screen=wide]").click();
-        assertThat(drawn).hasCSS("left", left.inputValue() + "px");
+        assertThat(drawn).hasCSS("left", 760 + Integer.parseInt(across.inputValue()) + "px"); // the same part of the page
         page.locator("#popup-center").click();
         assertThat(place).hasText("가운데");
         assertThat(drawn).hasCSS("left", "760px"); // (1920 - 400) / 2
@@ -259,8 +296,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#popup-preview [data-screen=wide]")).isHidden();
         assertThat(drawn).hasCSS("left", "440px"); // (1280 - 400) / 2
         top.fill("30");
-        left.fill("40");
-        assertThat(place).hasText("위 30px · 왼쪽 40px");
+        across.fill("-400");
+        assertThat(place).hasText("위 30px · 가운데에서 왼쪽 400px");
         assertThat(drawn).hasCSS("left", "40px");
     }
 
