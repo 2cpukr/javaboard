@@ -105,7 +105,7 @@
                     th:fragment="marks(row)"><th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block
                     ><!--/* A post's comment count after its title, when it has any: here and on the home page's newest posts
                            and basic widgets (there it may be home.cache_minutes late). */--><span
-                          th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark shrink-0 text-xs font-semibold text-indigo-600"
+                          th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark"
                           th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span
                     ><th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></th:block>
             </span>
