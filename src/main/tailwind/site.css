@@ -213,6 +213,25 @@ html {
     .faint-icon {
         @apply text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:text-slate-700;
     }
+    /* A checkbox that picks rows of a list (쪽지함), in that tone as well so that the names and titles beside it stand out:
+       dark under the mouse, the main colour once ticked. Drawn here, because a browser's own box takes no line colour; plain
+       rules, because @apply of a main-colour class would bring the themes' button rules along. */
+    .faint-check {
+        display: grid; flex-shrink: 0; width: 1rem; height: 1rem; appearance: none;
+        border: 1px solid var(--jb-slate-400); border-radius: 3px;
+    }
+    .faint-check:is(:checked, :indeterminate) { border-color: var(--brand-600); background-color: var(--brand-600); }
+    .faint-check:is(:checked, :indeterminate)::before { content: ""; background-color: oklch(var(--pc, 100% 0 0)); mask: center no-repeat; }
+    .faint-check:checked::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.2 3 3 6-6.4'/%3E%3C/svg%3E"); }
+    .faint-check:indeterminate::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E"); }
+    .faint-check:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+    @media (hover: hover) {
+        .faint-check:enabled:not(:checked, :indeterminate):hover { border-color: var(--jb-slate-700); }
+    }
+    @media (forced-colors: active) {
+        .faint-check { appearance: auto; }
+        .faint-check::before { content: none !important; }
+    }
     /* The level in the sidebar's profile card is plain text, without the grey tag it has beside names elsewhere. */
     #profile-card .level-mark > span {
         @apply bg-transparent px-0 text-xs;
@@ -348,12 +367,14 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .message-window .site-toast:not([data-anchored]) { bottom: 0.25rem; padding-top: 7px; padding-bottom: 7px; }
 }
 
-/* An opened search of a list's head row (fragments/search-fold.html) takes half of the row where the magnifier was; on a phone,
-   where half is too narrow to type in, it takes the whole row.
+/* The magnifier of a list's head row (fragments/search-fold.html) stands at the row's end, its glass in line with the dates below.
+   Opened, the search takes the row's right half from there; on a phone, where half is too narrow to type in, the whole row.
    Beside a search result, the box gives way before the words searched for do. */
-.search-bar > #search-fold { width: 50%; min-width: 16rem; flex-shrink: 100; margin-right: auto; }
+.search-bar > :first-child { margin-right: auto; }
+.search-bar > :is(.search-open, #search-fold) { margin-right: calc(8px - 1.125rem); }
+.search-bar > #search-fold { width: 50%; min-width: 16rem; flex-shrink: 100; }
 @media (max-width: 639px) {
-    .search-bar > #search-fold { width: 100%; min-width: 0; }
+    .search-bar > #search-fold { flex-grow: 1; min-width: 0; }
     .search-bar:has(> #search-fold:not([hidden])) > :not(#search-fold) { display: none; }
 }
 

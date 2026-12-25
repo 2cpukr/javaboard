@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* A list search (dto/common/TextSearch) folded behind a magnifier in the list's head row (쪽지함, 스크랩): open is the magnifier,
-       words the form that opens in its place: half of the row (.search-bar), the whole row on a phone, no taller than it
-       (site-ui/search-fold.js, site.css). A search with one place to look has nothing to choose: its box says where it looks.
+<!--/* A list search (dto/common/TextSearch) folded behind a magnifier at the end of the list's head row (쪽지함, 스크랩):
+       open is the faint magnifier, words the form that opens in its place: half of the row (.search-bar), the whole row on a
+       phone, no taller than it (site-ui/search-fold.js, site.css). They are the row's last two children. A search with one
+       place to look has nothing to choose: its box says where it looks.
        In a file of its own: "fragments/search :: form" would take every <form> there. */-->
-<button th:fragment="open" type="button" class="search-open -my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+<button th:fragment="open" type="button" class="search-open -my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full faint-icon"
         aria-label="검색" title="검색" aria-expanded="false" aria-controls="search-fold"><svg th:replace="~{fragments/search-fold :: glass}"></svg></button>
 <form th:fragment="words(action, search, classes)" id="search-fold" hidden th:action="${action}" method="get" role="search"
       th:class="|flex min-w-0 items-center gap-1 ${classes}|" th:with="choice=${#lists.size(search.fields()) > 1}">
