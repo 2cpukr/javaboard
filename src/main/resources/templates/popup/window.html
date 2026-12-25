@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org">
-<!--/* A popup notice opened in its own window (PopupController, /popups/{id}), or an administrator's preview of it
-       (data-preview: nothing is counted or remembered). site-ui/popup.js applies the background and wires the bar. */-->
+<!--/* A popup notice opened in its own window (PopupController, /popups/{id}). site-ui/popup.js applies the background and wires the bar. */-->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,7 +15,7 @@
       th:attr="data-popup=${popup.id},data-key=${popup.key},data-width=${popup.width},data-height=${popup.height},
                data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),
                data-click=(${popup.clickUrl != null} ? @{${popup.clickUrl}} : null),data-new-window=${popup.newWindow},
-               data-hide-days=${popup.hideDays},data-report=@{/popups/{id}(id=${popup.id})},data-preview=${preview}">
+               data-hide-days=${popup.hideDays},data-report=@{/popups/{id}(id=${popup.id})}">
 <th:block th:replace="~{fragments/popup :: box(${popup})}"></th:block>
 </body>
 </html>

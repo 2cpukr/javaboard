@@ -47,13 +47,12 @@ public class PopupPageController {
         return form(model, id);
     }
 
-    /** The popup as visitors would see it in its own window, whatever its period or switch; nothing is counted. */
+    /** The popup at its size and place on a page that stands in for the site, whatever its period or switch; nothing is counted. */
     @GetMapping(value = "/admin/popups/{id}/preview", produces = MediaType.TEXT_HTML_VALUE)
     public String preview(@PathVariable Long id, Model model) {
         model.addAttribute("popup", sitePopups.preview(id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "팝업을 찾을 수 없습니다.")));
-        model.addAttribute("preview", true);
-        return "popup/window";
+        return "popup/draft";
     }
 
     private String form(Model model, Long id) {
