@@ -2,6 +2,7 @@ package com.javaboard.support;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import org.junit.jupiter.api.AfterAll;
@@ -121,6 +122,11 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
     protected void expectNoSidewaysScroll(String name) {
         assertThat((Boolean) page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))
                 .as(name + ": no horizontal scroll").isTrue();
+    }
+
+    /** What the browser makes of a CSS property of {@code element}, such as {@code fontSize} or {@code color}. */
+    protected static String style(Locator element, String property) {
+        return (String) element.evaluate("(element, property) => getComputedStyle(element)[property]", property);
     }
 
     @AfterEach

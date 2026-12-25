@@ -9,32 +9,34 @@
        (messages open in the message window); comments and replies also name the post they are on. Each can be deleted, or all at once; how new ones are announced is set
        at the bottom. */-->
 <main id="content" class="space-y-4">
-    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="notifications-title">
-        <!--/* The title and how many there are; how many of them are unread is in the red badge of the tab under it. */-->
-        <header class="flex flex-wrap items-center justify-between gap-3 px-4 pb-1 pt-4 sm:px-5">
-            <h1 id="notifications-title" class="box-title">알림 <span class="notification-total" th:text="${list.total}">0</span></h1>
-            <div th:if="${list.total > 0}" class="flex flex-wrap gap-2">
+    <!--/* The page's name above the box, as a board's name stands (board/list.html). */-->
+    <h1 id="notifications-title" class="box-title ml-4 w-fit sm:ml-5">알림</h1>
+    <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="notifications-title">
+        <!--/* One row over the list: all of them or only the unread ones (?filter=unread), each tab with how many there are, and the
+               buttons for all of them. With no notification at all there is nothing to count, choose or press: no row. */-->
+        <div th:if="${list.total > 0}" class="notification-head flex flex-wrap items-center border-b border-slate-200 pl-2 pr-2.5 sm:pr-5">
+            <nav aria-label="알림 보기" class="notification-filters flex">
+                <a th:href="@{/notifications}" th:aria-current="${filter.unreadOnly()} ? null : 'page'"
+                   class="notification-filter-all shrink-0 border-b-2 px-2 py-3 text-sm font-medium -outline-offset-2 sm:px-3"
+                   th:classappend="${filter.unreadOnly()} ? 'border-transparent text-slate-600 hover:text-slate-900' : 'border-indigo-600 text-indigo-700'">
+                    전체 <span class="notification-total" th:text="${list.total}">6</span>
+                </a>
+                <a th:href="@{/notifications(filter='unread')}" th:aria-current="${filter.unreadOnly()} ? 'page' : null"
+                   class="notification-filter-unread flex shrink-0 items-center gap-1.5 border-b-2 px-2 py-3 text-sm font-medium -outline-offset-2 sm:px-3"
+                   th:classappend="${filter.unreadOnly()} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">
+                    안 읽음
+                    <span th:if="${list.unread > 0}" class="rounded-full bg-rose-600 px-1.5 text-xs font-semibold text-white" th:text="${list.unread}">3</span>
+                </a>
+            </nav>
+            <div class="my-1.5 ml-auto flex gap-1 sm:gap-1.5">
                 <form th:if="${list.unread > 0}" th:action="@{/notifications/read-all}" method="post">
-                    <button type="submit" class="read-all-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">모두 읽음</button>
+                    <button type="submit" class="read-all-button rounded-lg border border-slate-300 px-1.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:px-3 sm:py-1.5 sm:text-sm">모두 읽음</button>
                 </form>
                 <form th:action="@{/notifications/delete-all}" method="post" data-confirm="알림을 모두 삭제할까요? 되돌릴 수 없습니다.">
-                    <button type="submit" class="delete-all-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">전체 삭제</button>
+                    <button type="submit" class="delete-all-button rounded-lg border border-slate-300 px-1.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:px-3 sm:py-1.5 sm:text-sm">전체 삭제</button>
                 </form>
             </div>
-        </header>
-
-        <!--/* All of them, or only the unread ones (?filter=unread). */-->
-        <nav aria-label="알림 보기" class="notification-filters flex gap-1 border-b border-slate-200 px-2 sm:px-3">
-            <a th:href="@{/notifications}" th:aria-current="${filter.unreadOnly()} ? null : 'page'"
-               class="notification-filter-all shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium"
-               th:classappend="${filter.unreadOnly()} ? 'border-transparent text-slate-600 hover:text-slate-900' : 'border-indigo-600 text-indigo-700'">전체</a>
-            <a th:href="@{/notifications(filter='unread')}" th:aria-current="${filter.unreadOnly()} ? 'page' : null"
-               class="notification-filter-unread flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium"
-               th:classappend="${filter.unreadOnly()} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">
-                안 읽음
-                <span th:if="${list.unread > 0}" class="rounded-full bg-rose-600 px-1.5 text-xs font-semibold text-white" th:text="${list.unread}">3</span>
-            </a>
-        </nav>
+        </div>
 
         <p th:if="${param.deleted != null or param.cleared != null or param.allRead != null or param.saved != null}" role="status" data-toast
            class="notification-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800"
@@ -62,7 +64,7 @@
                 </form>
             </li>
             <li th:if="${#lists.isEmpty(list.items)}" class="notification-empty px-5 py-14 text-center text-slate-500"
-                th:text="${filter.unreadOnly()} ? '안 읽은 알림이 없습니다.' : '알림이 없습니다.'">알림이 없습니다.</li>
+                th:text="${filter.unreadOnly() and list.total > 0} ? '안 읽은 알림이 없습니다.' : '알림이 없습니다.'">알림이 없습니다.</li>
         </ul>
         <div th:if="${list.nav().total > 1}" class="border-t border-slate-200 px-4 py-4 sm:px-5">
             <nav th:replace="~{fragments/board :: pagination(${list.nav()}, @{/notifications}, ${filter})}"></nav>

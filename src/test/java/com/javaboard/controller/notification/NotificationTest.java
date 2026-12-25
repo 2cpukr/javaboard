@@ -273,7 +273,7 @@ class NotificationTest extends BoardWebTest {
         var unreadOnly = page(author, "/notifications?filter=unread");
         assertThat(unreadOnly.split("class=\"notification flex", -1)).as("two unread rows").hasSize(3);
         assertThat(unreadOnly).doesNotContain("notification-read\"", "/notifications/" + read + "/open")
-                .contains("알림 <span class=\"notification-total\">3</span>");
+                .as("the count of all, on the unread tab too").contains("전체 <span class=\"notification-total\">3</span>");
 
         var second = (Long) rows.get(1).get("ID");
         assertThat(location(submitForm(author, "/notifications?filter=unread", "/notifications/" + second + "/delete",
@@ -293,7 +293,8 @@ class NotificationTest extends BoardWebTest {
         }
         assertThat(page(author, "/")).contains("notification-badge", "안 읽은 알림 3개");
         assertThat(page(author, "/my/profile")).contains("안 읽은 알림 3개");
-        assertThat(page(author, "/notifications")).contains("알림 <span class=\"notification-total\">3</span>").containsPattern("안 읽음\\s*<span[^>]*>3</span>");
+        assertThat(page(author, "/notifications")).contains("전체 <span class=\"notification-total\">3</span>", "read-all-button", "delete-all-button")
+                .containsPattern("안 읽음\\s*<span[^>]*>3</span>");
 
         var rows = notifications("ntf-page-a");
         var first = (Long) rows.get(0).get("ID");
@@ -308,9 +309,14 @@ class NotificationTest extends BoardWebTest {
         assertThat(location(submitForm(author, "/notifications", "/notifications/read-all", Map.of()))).endsWith("?allRead");
         assertThat(unread("ntf-page-a")).isZero();
         assertThat(page(author, "/")).doesNotContain("안 읽은 알림");
+        assertThat(page(author, "/notifications")).as("nothing left to read").contains("<span class=\"notification-total\">2</span>", "delete-all-button")
+                .doesNotContain("read-all-button").containsPattern("안 읽음\\s*</a>");
         assertThat(location(submitForm(author, "/notifications", "/notifications/delete-all", Map.of()))).endsWith("?cleared");
         assertThat(notifications("ntf-page-a")).isEmpty();
-        assertThat(page(author, "/notifications")).contains("알림이 없습니다.");
+        for (var tab : List.of("/notifications", "/notifications?filter=unread")) {
+            assertThat(page(author, tab)).as("none at all: no count, no tabs, no buttons").contains(">알림이 없습니다.<")
+                    .doesNotContain("notification-head", "notification-total", "delete-all-button");
+        }
     }
 
     @Test
