@@ -799,3 +799,4 @@
 - [x] 댓글·답글 칸의 "비밀 댓글" 체크를 글자 수 줄 왼쪽으로 옮겨 한 줄을 줄임 (2026-12-25-secret-comment-on-count-line.txt)
 - [x] 관리자 화면의 글자를 12px·14px·24px 세 가지로, 크기는 한 곳에서 바꾸게 (2026-12-25-admin-three-text-sizes.txt)
 - [x] 팝업 수정 화면의 배경 이미지 칸에 본문이 그림 위에 겹쳐 보인다는 안내 (2026-12-25-popup-background-note.txt)
+- [x] 팝업을 만들면서 휴대폰·PC 모습을 보고, 보면서 저장하게 (2026-12-25-popup-live-preview.txt)

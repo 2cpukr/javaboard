@@ -3,6 +3,7 @@ package com.javaboard.service.popup;
 import com.javaboard.domain.popup.Popup;
 import com.javaboard.domain.popup.PopupAudience;
 import com.javaboard.domain.popup.PopupPlacement;
+import com.javaboard.dto.popup.PopupRequest;
 import com.javaboard.dto.popup.ShownPopup;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -89,6 +90,22 @@ public class SitePopups {
                 body.html(popup, images.shown(List.of(id)).getOrDefault(id, Map.of()))));
     }
 
+    /**
+     * A popup as it would open if it were saved as {@code request} ({@code id} null: a new one), for the form's
+     * preview: checked and drawn like a saved one, but nothing is kept. Its link is not followed there.
+     */
+    @Transactional(readOnly = true)
+    public ShownPopup draft(Long id, PopupRequest request) {
+        var checked = body.check(request);
+        var popup = new Popup(request.name());
+        popup.place(request.name(), request.type(), request.placement(), request.audience(), null, null, 0, true);
+        popup.frame(request.width(), request.height(), request.positionTop(), request.positionLeft(),
+                request.backgroundImage());
+        popup.write(checked.format(), checked.text(), checked.doc());
+        popup.behave(null, false, request.hideDays());
+        return toShown(popup, "draft", body.html(popup, images.shownInDraft(id, checked.images())));
+    }
+
     /** The browser showed the popup. */
     @Transactional(readOnly = true)
     public void seen(Long id) {
@@ -145,7 +162,11 @@ public class SitePopups {
     }
 
     private static ShownPopup toShown(Popup popup, String html) {
-        return new ShownPopup(popup.getId(), popup.getId() + "-" + popup.getUpdatedAt().toEpochMilli(), popup.getName(),
+        return toShown(popup, popup.getId() + "-" + popup.getUpdatedAt().toEpochMilli(), html);
+    }
+
+    private static ShownPopup toShown(Popup popup, String key, String html) {
+        return new ShownPopup(popup.getId(), key, popup.getName(),
                 popup.getType().name(), popup.getWidth(), popup.getHeight(), popup.getPositionTop(),
                 popup.getPositionLeft(), PopupImageStore.url(popup.getBackgroundImage()), html != null, html,
                 popup.getContent(), popup.getLinkUrl() == null ? null : "/popups/" + popup.getId() + "/click",

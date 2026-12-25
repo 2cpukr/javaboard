@@ -43,28 +43,35 @@ document.querySelector("#background-remove").addEventListener("click", () => {
 
 const number = value => value === "" ? null : value;
 
+// The popup as the form has it now.
+function values() {
+    const rich = form.elements.contentFormat.value === "RICH";
+    return {
+        name: form.elements.name.value, type: form.elements.type.value,
+        placement: form.elements.placement.value, audience: form.elements.audience.value,
+        startsAt: form.elements.startsAt.value || null, endsAt: form.elements.endsAt.value || null,
+        width: number(form.elements.width.value), height: number(form.elements.height.value),
+        positionTop: number(form.elements.positionTop.value), positionLeft: number(form.elements.positionLeft.value),
+        backgroundImage: form.elements.backgroundImage.value || null,
+        contentFormat: form.elements.contentFormat.value,
+        content: rich ? form.elements.content.value : form.elements.plainText.value,
+        contentDoc: rich ? form.elements.contentDoc?.value ?? null : null,
+        linkUrl: form.elements.linkUrl.value, openInNewWindow: form.elements.openInNewWindow.checked,
+        hideDays: number(form.elements.hideDays.value), sortOrder: number(form.elements.sortOrder.value),
+        active: form.elements.active.checked
+    };
+}
+
+window.popupPreview.start({ form, request, values, labels });
+
 form.addEventListener("submit", async event => {
     event.preventDefault();
     const id = form.dataset.id;
-    const rich = form.elements.contentFormat.value === "RICH";
     submit.disabled = true;
     try {
         await request(id ? encodeURIComponent(id) : "", {
             method: id ? "PUT" : "POST",
-            json: {
-                name: form.elements.name.value, type: form.elements.type.value,
-                placement: form.elements.placement.value, audience: form.elements.audience.value,
-                startsAt: form.elements.startsAt.value || null, endsAt: form.elements.endsAt.value || null,
-                width: number(form.elements.width.value), height: number(form.elements.height.value),
-                positionTop: number(form.elements.positionTop.value), positionLeft: number(form.elements.positionLeft.value),
-                backgroundImage: form.elements.backgroundImage.value || null,
-                contentFormat: form.elements.contentFormat.value,
-                content: rich ? form.elements.content.value : form.elements.plainText.value,
-                contentDoc: rich ? form.elements.contentDoc?.value ?? null : null,
-                linkUrl: form.elements.linkUrl.value, openInNewWindow: form.elements.openInNewWindow.checked,
-                hideDays: number(form.elements.hideDays.value), sortOrder: number(form.elements.sortOrder.value),
-                active: form.elements.active.checked
-            }
+            json: values()
         });
         window.adminNotice.goWith(form.dataset.list,
             `팝업 '${form.elements.name.value.trim()}'을(를) ${id ? "수정" : "등록"}했습니다.`);

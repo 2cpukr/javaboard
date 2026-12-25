@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Images put into popup bodies through the web editor, by administrators of the popup menu. Each is a
@@ -85,12 +86,22 @@ public class PopupImageService {
         var shown = new HashMap<Long, Map<Long, RenderContext.ImageView>>();
         if (!popupIds.isEmpty()) {
             for (var image : images.findByPopupIdIn(popupIds)) {
-                shown.computeIfAbsent(image.getPopupId(), id -> new HashMap<>()).put(image.getId(),
-                        new RenderContext.ImageView(PopupImageStore.url(image.getStoredName()), image.getWidth(),
-                                image.getHeight()));
+                shown.computeIfAbsent(image.getPopupId(), id -> new HashMap<>()).put(image.getId(), view(image));
             }
         }
         return shown;
+    }
+
+    /** The images a popup would show if it were saved now: its own ({@code popupId} null: a new popup) and loose ones. */
+    @Transactional(readOnly = true)
+    public Map<Long, RenderContext.ImageView> shownInDraft(Long popupId, Set<Long> ids) {
+        return ids.isEmpty() ? Map.of() : images.findAllById(ids).stream()
+                .filter(image -> image.getPopupId() == null || image.getPopupId().equals(popupId))
+                .collect(Collectors.toMap(PopupImage::getId, PopupImageService::view));
+    }
+
+    private static RenderContext.ImageView view(PopupImage image) {
+        return new RenderContext.ImageView(PopupImageStore.url(image.getStoredName()), image.getWidth(), image.getHeight());
     }
 
     @JobLabel("안 쓰는 팝업 이미지 지우기")
