@@ -83,9 +83,12 @@
         }
     }
 
-    /** The first letters of a title, to the end of a word but for a very long one, "…" (site.css) and the rest, only read out. */
+    /**
+     * The first letters of a title, to the end of a word but for a very long one, "…" (site.css) and the rest, only read out.
+     * An emoji is two letters here: half of one at the end is left out.
+     */
     function cutTitle(title, text, letters) {
-        const seen = text.slice(0, letters + 1).replace(/\s\S{0,15}$/, "").slice(0, letters);
+        const seen = text.slice(0, letters + 1).replace(/\s\S{0,15}$/, "").slice(0, letters).replace(/[\ud800-\udbff]$/, "");
         const rest = document.createElement("span");
         rest.className = "sr-only";
         rest.textContent = text.slice(seen.length);

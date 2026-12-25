@@ -27,7 +27,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 @BrowserTest
 class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
 
-    private static final String BOARD = "brp_board";
+    private static final String BOARD = "bpi_board";
 
     @BeforeAll
     void seed() {

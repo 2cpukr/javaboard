@@ -40,6 +40,7 @@ custom/에 복사해 쓰는 사람용: board/list-box.html, board/view.html(post
 
 DB·설정 변경: 없음. 서버가 새로 받거나 기록하는 것 없음.
 
-테스트: PhoneBoardListBrowserTest(새로 만듦, 320·360·412·820 폭: 줄 높이, 잘리지 않는 표시, 맨 위 줄, 공지 숨기기, 쪽 번호, "목록", 버튼 줄, 검색 칸) 15 PASS, BoardScreensBrowserTest 27 PASS, CommentWritingBrowserTest(댓글 뒤 "뒤로" 한 번, 보내는 동안의 잠금), BoardCommentTest·SecretArticleTest(그 자리에서 고치기·지우기·비밀, 남의 것은 거절), PageNavigationTest PASS. 전체는 PR의 CI.
+테스트: PhoneBoardListBrowserTest(새로 만듦, 320·360·412·820 폭: 줄 높이, 잘리지 않는 표시, 맨 위 줄, 공지 숨기기, 쪽 번호, "목록", 버튼 줄, 검색 칸, 이모지 가운데서 안 잘림) 16 PASS, BoardScreensBrowserTest 27 PASS, CommentWritingBrowserTest(댓글 뒤 "뒤로" 한 번, 보내는 동안의 잠금), BoardCommentTest·SecretArticleTest(그 자리에서 고치기·지우기·비밀, 남의 것은 거절), PageNavigationTest PASS. 전체는 PR의 CI.
+기존 테스트 고침: EditorPicturesBrowserTest와 PostReadingBrowserTest가 같은 게시판 코드(brp_board)를 만들어 같은 프로세스에서 돌면 실패하던 것을 bpi_board로 나눔(CI의 화면 검사에서 드러남).
 
 확인하지 못한 것: 실제 아이폰·갤럭시(시험 서버를 크롬의 휴대폰 화면으로 봄).

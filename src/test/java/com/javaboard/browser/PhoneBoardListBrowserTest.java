@@ -179,6 +179,25 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** Wherever the line ends: an emoji is two letters to a script, and half of one shows as a broken sign. */
+    @Test
+    void aTitleIsNeverCutInTheMiddleOfAnEmoji() {
+        openPhone(360);
+        page.navigate(TALK);
+        assertThat((List<?>) page.evaluate("""
+                () => {
+                    const line = document.querySelector(".comment-mark").closest(".title-line");
+                    const title = line.querySelector(".post-title");
+                    return Array.from({length: 40}, (_, width) => {
+                        title.classList.remove("is-cut");
+                        title.textContent = "😂".repeat(60);
+                        line.style.width = `${280 + width}px`;
+                        document.dispatchEvent(new CustomEvent("javaboard:rows"));
+                        return title.matches(".is-cut") && title.firstChild.data.isWellFormed();
+                    });
+                }""")).hasSize(40).allMatch(Boolean.TRUE::equals);
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {320, 360, 412})
     void theHeadIsOneLineOfTheCountAndIcons(int width) {
