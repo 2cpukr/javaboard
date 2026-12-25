@@ -3,6 +3,7 @@ package com.javaboard.controller.admin;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
+import com.javaboard.security.ExpiredAdminSessionHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,7 +30,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
     @Test
     void inactiveAdminHasNoAccessToAdminApi() throws Exception {
         assertProblem(get(PATH, "test-inactive-admin"), 403, "요청에 대한 접근이 거부되었습니다.");
-        assertProblem(put("test-inactive-admin", PUT_BODY, true), 403, "요청에 대한 접근이 거부되었습니다.");
+        assertProblem(put("test-inactive-admin", PUT_BODY, true), 403, ExpiredAdminSessionHandler.DETAIL);
         assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isEmpty();
     }
 
@@ -171,7 +172,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
 
     @Test
     void regularUserCannotPutEvenWithCsrfToken() throws Exception {
-        assertProblem(put("test-member", PUT_BODY, true), 403, "요청에 대한 접근이 거부되었습니다.");
+        assertProblem(put("test-member", PUT_BODY, true), 403, ExpiredAdminSessionHandler.DETAIL);
         assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isEmpty();
     }
 

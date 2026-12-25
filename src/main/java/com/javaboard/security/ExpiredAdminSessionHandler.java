@@ -3,6 +3,7 @@ package com.javaboard.security;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
@@ -18,8 +19,9 @@ import java.util.Map;
 /**
  * An admin screen saving after its sign-in ran out fails the CSRF check with nobody signed in. When the browser still
  * sends the session cookie of that ended session, the answer is 401 with {@code signedOut: true} instead of a bare 403,
- * and the screen (admin/common-ui/api.js) offers to sign in again in a new tab and save once more. No address is sent:
- * the screen links to its own sign-in page. Any other refused request (no session cookie, a live session, not the
+ * and the screen (admin/common-ui/api.js) offers to sign in again in a new tab and save once more. A
+ * browser where a member signed in meanwhile gets the same offer with its 403. No address is sent:
+ * the screen links to its own sign-in page. Any other refused request (no session cookie, an administrator without the right, not the
  * admin API) is handled by {@code delegate} as before, so the answer tells a stranger nothing new.
  */
 public final class ExpiredAdminSessionHandler implements AccessDeniedHandler {
@@ -46,6 +48,13 @@ public final class ExpiredAdminSessionHandler implements AccessDeniedHandler {
                 && request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid()
                 && adminApi.matches(request) && !response.isCommitted()) {
             writer.write(request, response, HttpStatus.UNAUTHORIZED, DETAIL, Map.of("signedOut", true));
+            return;
+        }
+        // A member signed in on the same browser and took the administrator's place in its session.
+        if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal
+                && AccountKind.MEMBER.matches(authentication) && !HttpMethod.GET.matches(request.getMethod())
+                && adminApi.matches(request) && !response.isCommitted()) {
+            writer.write(request, response, HttpStatus.FORBIDDEN, DETAIL, Map.of("signedOut", true));
             return;
         }
         delegate.handle(request, response, exception);

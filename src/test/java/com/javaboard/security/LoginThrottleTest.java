@@ -317,7 +317,7 @@ class LoginThrottleTest extends WebIntegrationTest {
         userRepository.save(new User("asset-member", passwordEncoder.encode(PASSWORD)));
         try (var browser = browser()) {
             loginMember(browser, "asset-member", PASSWORD);
-            assertThat(get(browser, "/admin/dashboard").statusCode()).isEqualTo(403);
+            assertThat(location(get(browser, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
             assertThat(get(browser, "/admin/common-ui/notice.js").statusCode()).isEqualTo(200);
         }
         // Signed out, assets are not served: refused files answer "not found" like any address without a page.
