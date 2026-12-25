@@ -120,7 +120,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.lastUsedAt()}">2026-12-15</td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <button data-manage type="button" th:attr="data-id=${connection.id()},data-name=|${connection.member()} · ${connection.app()}|"
-                                    class="mcp-connection-end text-sm font-medium text-red-600 hover:text-red-500">끊기</button>
+                                    class="mcp-connection-end rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">끊기</button>
                         </td>
                     </tr>
                     <tr th:if="${connections.isEmpty()}">
@@ -203,7 +203,7 @@
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">
                                 <button data-manage type="button" th:attr="data-id=${row.id()},data-name=${row.ipAddress()},data-menu='mcp'"
-                                        class="mcp-block-ip block-address text-sm font-medium text-red-600 hover:text-red-500">차단</button>
+                                        class="mcp-block-ip block-address rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">차단</button>
                             </td>
                         </tr>
                         <tr th:if="${calls.addresses().isEmpty()}">

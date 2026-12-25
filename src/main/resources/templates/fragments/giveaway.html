@@ -75,7 +75,7 @@
         </form>
         <form th:if="${giveaway.canCancel}" th:action="${postUrl + '/giveaway/cancel'}" method="post"
               data-confirm="취소할까요? 신청한 회원이 있으면 되돌릴 수 없습니다.">
-            <button type="submit" class="giveaway-cancel rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
+            <button type="submit" class="giveaway-cancel rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                     th:text="${giveaway.ladder != null} ? '사다리 취소' : '나눔 취소'">나눔 취소</button>
         </form>
     </div>

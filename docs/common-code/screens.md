@@ -6,7 +6,8 @@
   - 글쓰기 폼의 첨부, 웹편집기 이미지, 댓글 사진이 씁니다. 여러 개를 토스트 하나로 모을 때는 요소 자리에 `{show(보낸 비율), close()}`를 줍니다(웹편집기 `src/main/editor/sending.js`).
   - 파일을 보내는 새 화면도 이것을 씁니다.
 - 상자(카드) 제목: 사이트 화면의 화면·상자 제목(h1~h3)은 모두 `box-title`(작은 옅은 회색, 보통 굵기, `src/main/tailwind/site.css`). 글 제목·쪽지 제목 등 내용 제목은 쓰지 않음. 글 보기·게시판 목록의 게시판 이름은 상자 밖 위
-- 테두리 없이 흐리게 두는 작은 아이콘 버튼(댓글의 답글·수정·신고, 글의 URL 복사, 목록 검색을 여는 돋보기): `faint-icon`(`src/main/tailwind/site.css`). 목록에서 줄을 고르는 체크박스(쪽지함)는 `faint-check`(테두리가 같은 톤, 고르면 대표 색). 흐린 톤은 이 하나로 맞추고(사용자 결정) 새 회색을 만들지 않습니다. 다르게 할 것만 유틸리티로 더함(예: 삭제의 `hover:text-rose-600`).
+- 테두리 없이 흐리게 두는 작은 아이콘 버튼(댓글의 답글·수정·신고, 글의 URL 복사, 목록 검색을 여는 돋보기): `faint-icon`(`src/main/tailwind/site.css`). 목록에서 줄을 고르는 체크박스(쪽지함)는 `faint-check`(테두리가 같은 톤, 고르면 대표 색). 흐린 톤은 이 하나로 맞추고(사용자 결정) 새 회색을 만들지 않습니다.
+- 버튼 색(사용자 결정 2026-12-25): 삭제·해제·차단·중지·탈퇴도 빨갛게 하지 않고 옆 버튼과 같은 모양으로 둡니다. 누르면 한 번 더 묻기 때문입니다. 묻는 창의 실행 버튼은 저장과 같은 대표 색(`admin/dialogs :: confirmActions`). `TemplateThemeColorTest`가 템플릿의 `<button>`에 빨간 클래스가 들어오면 실패합니다.
 - 관리자(게시판 "관리" 권한)만 보는 버튼 표시: 버튼 글자 앞에 `fragments/board :: adminMark`(작은 방패, 툴팁·화면 낭독 "관리자 전용"). 조건(`th:if`)은 감싸는 `th:block`에 둠(같은 요소의 `th:replace`가 먼저 돎). 댓글 메뉴는 이름·날짜 줄 오른쪽 끝 아이콘 버튼 `fragments/comment-actions :: actions`
 - 공지 표시(i 아이콘, 관리자 화면도 함께 씀): `fragments/notice-mark :: icon(classes, label)`. 크기·색·자리는 `classes`로(예: `h-5 w-5 text-indigo-600`)
 - 파일 크기 글자(사이트 JS): `site-ui/byte-size.js`의 `window.javaboardByteSize(bytes)`(서버 `ByteSizes`와 같은 글자, 올리는 중처럼 계속 바뀌는 수는 `(bytes, true)`)

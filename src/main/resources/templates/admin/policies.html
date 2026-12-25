@@ -51,7 +51,7 @@
                                   th:text="|${state.scheduled().effectiveDay()} 시행 예약|">2027-01-01 시행 예약</span>
                             <button type="button" class="policy-version-view font-medium text-indigo-600 hover:underline"
                                     th:attr="data-policy-id=${policy.id()},data-id=${state.scheduled().id()}">예약 보기</button>
-                            <button type="button" class="policy-schedule-cancel font-medium text-rose-600 hover:underline" data-manage
+                            <button type="button" class="policy-schedule-cancel font-medium text-indigo-600 hover:underline" data-manage
                                     th:attr="data-id=${policy.id()},data-name=${policy.title()}">예약 취소</button>
                         </p>
                         <p th:if="${state.pending()}" class="policy-pending mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">

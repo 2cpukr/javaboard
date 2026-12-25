@@ -17,7 +17,6 @@
 .pc-button:focus-visible, .pc-button:focus-within, .pc-moves button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 .pc-button-main { background: var(--brand-600); border-color: var(--brand-600); color: var(--pc-on-primary, oklch(var(--pc, 100% 0 0))); font-weight: 600; }
 .pc-button-main:hover { background: var(--brand-600); filter: brightness(1.08); }
-.pc-button-danger { border-color: var(--jb-error-300); color: var(--jb-error-700); }
 
 .pc-title { font-weight: 600; color: var(--jb-slate-900); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
 a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }

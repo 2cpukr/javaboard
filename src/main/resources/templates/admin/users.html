@@ -112,7 +112,7 @@
                                     class="reset-otp mr-1 inline-flex items-center rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                                     th:attr="data-id=${user.id},data-username=${user.username}">2단계 인증 초기화</button>
                             <button data-manage th:if="${user.kind == 'APPOINTED'}" type="button"
-                                    class="dismiss-user inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                    class="dismiss-user inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${user.id},data-username=${user.username}" th:disabled="${!canManage}"
                                     th:title="${!canManage} ? '슈퍼 관리자만 해제할 수 있습니다.' : null">해제</button>
                             <button data-manage th:unless="${user.kind == 'APPOINTED'}" type="button"

@@ -32,7 +32,7 @@
                 <p class="pc-help">주소로 들어와도 아무것도 보이지 않습니다. 고른 글, 순서, 그림, 스타일은 그대로 있어 다시 열면 같은 모습으로 나옵니다. 닫힌 동안에도 미리 고쳐 둘 수 있습니다.</p></div>
             <form th:action="@{/my/collection/open}" method="post">
                 <input type="hidden" name="open" th:value="${!open}">
-                <button type="submit" id="collection-open" class="pc-button" th:classappend="${open} ? 'pc-button-danger' : 'pc-button-main'"
+                <button type="submit" id="collection-open" class="pc-button" th:classappend="${open} ? '' : 'pc-button-main'"
                         th:text="${open} ? '모음 닫기' : '모음 열기'">모음 열기</button>
             </form>
         </div>
