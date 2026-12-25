@@ -210,6 +210,14 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("dialog.site-popup:has-text('브라우저 팝업 본문')")).isHidden();
 
         page.navigate("/admin/popups");
+        // 미리보기: at its own size and place, though this browser hid it for today.
+        var tab = page.context().waitForPage(() -> page.locator("tr.popup-row:has-text('브라우저 팝업') .preview-popup").click());
+        var saved = tab.locator("dialog.site-popup");
+        assertThat(saved).containsText("브라우저 팝업 본문");
+        assertThat(saved).hasCSS("width", "400px");
+        assertThat(saved).hasCSS("height", "400px");
+        assertThat(saved).hasCSS("left", "40px");
+        tab.close();
         page.locator("tr.popup-row:has-text('브라우저 팝업') .delete-popup").click();
         page.locator("#delete-confirm").click();
         expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");

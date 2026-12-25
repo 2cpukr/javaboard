@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="ko" class="overflow-hidden [scrollbar-gutter:auto]" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org">
-<!--/* A popup being written, on a page that stands in for the site (PopupApiController.draft; shown in a frame by
-       admin/popups-ui/popup-preview.js). data-popup-drawing tells site-ui/popup.js to open it whatever the browser
+<!--/* An administrator's preview: a popup at its size and place on a page that stands in for the site, being written
+       (PopupApiController.draft; shown in a frame by admin/popups-ui/popup-preview.js) or saved (미리보기 of the list,
+       PopupPageController.preview). data-popup-drawing tells site-ui/popup.js to open it whatever the browser
        remembers and to report nothing. */-->
 <head>
     <meta charset="UTF-8">

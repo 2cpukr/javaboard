@@ -12,8 +12,8 @@
     const HIDDEN = "javaboard.popup.hidden.";
     const MARGIN = 8;
     const STEP = 30;
-    // A drawing of the popup being written (popup/preview.html): opened as a layer whatever this browser remembers,
-    // without taking the focus from the form, reporting nothing.
+    // An administrator's preview (popup/draft.html): opened as a layer whatever this browser remembers, without taking
+    // the focus from the form, reporting nothing.
     const drawing = document.body.dataset.popupDrawing !== undefined;
     const narrow = window.matchMedia("(max-width: 640px)");
 
@@ -47,7 +47,7 @@
     }
 
     function report(box, what) {
-        if (!drawing && box.dataset.preview !== "true" && navigator.sendBeacon) {
+        if (!drawing && navigator.sendBeacon) {
             navigator.sendBeacon(`${box.dataset.report}/${what}`);
         }
     }
@@ -55,7 +55,7 @@
     // The bar and the link of a popup; close() closes the layer or the window.
     function wire(box, close, inWindow) {
         box.querySelector(".popup-close").addEventListener("click", () => {
-            if (box.querySelector(".popup-hide")?.checked && !drawing && box.dataset.preview !== "true") {
+            if (box.querySelector(".popup-hide")?.checked && !drawing) {
                 hide(box.dataset.key, Number(box.dataset.hideDays));
                 report(box, "hidden");
             }

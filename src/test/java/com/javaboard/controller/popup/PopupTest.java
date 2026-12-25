@@ -251,7 +251,7 @@ class PopupTest extends BoardWebTest {
         assertThat(send(request("/admin/popup-images/" + image, ADMIN, PASSWORD).GET()).statusCode()).isEqualTo(200);
 
         var window = visitorPage("/popups/" + id);
-        assertThat(window).contains("popup-window", "<strong>굵은 안내</strong>", "data-preview=\"false\"", "noindex");
+        assertThat(window).contains("popup-window", "<strong>굵은 안내</strong>", "noindex");
 
         String key = jdbcTemplate.queryForObject("SELECT updated_at FROM popups WHERE id = ?", String.class, id);
         Thread.sleep(5);
@@ -271,7 +271,7 @@ class PopupTest extends BoardWebTest {
         long id = create(popup("zqpopcount", ",\"type\":\"WINDOW\",\"linkUrl\":\"https://example.com/event?from=popup\""));
         long off = create(popup("zqpopcountoff", ",\"active\":false"));
         assertThat(get(browser(), "/popups/" + off).statusCode()).isEqualTo(404);
-        assertThat(page(admin(), "/admin/popups/" + off + "/preview")).contains("zqpopcountoff 내용", "data-preview=\"true\"");
+        assertThat(page(admin(), "/admin/popups/" + off + "/preview")).contains("zqpopcountoff 내용", "data-popup-drawing", "data-width=");
         assertThat(get(browser(), "/admin/popups/" + off + "/preview").statusCode()).as("administrators only").isNotEqualTo(200);
         assertThat(visitorPage("/")).contains("data-type=\"WINDOW\"", "data-click=\"/popups/" + id + "/click\"");
 
