@@ -3,8 +3,11 @@ package com.javaboard.browser;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.options.FilePayload;
 import org.junit.jupiter.api.Test;
+
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -223,6 +226,44 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");
     }
 
+    /** On the real home page, which cannot be used there; 크게 보기 and back; 가운데로; and the place typed again. */
+    private void aDraftIsDraggedToItsPlaceOnTheHomePage(Locator form, Locator drawn) {
+        var top = form.locator("input[name=positionTop]");
+        var left = form.locator("input[name=positionLeft]");
+        var place = page.locator("#popup-place");
+        var home = page.frameLocator("#popup-preview-screen iframe:last-child").locator("#site-header");
+        assertThat(home).isVisible();
+        assertThat(home).hasAttribute("inert", "");
+
+        page.locator("#popup-enlarge").click();
+        assertThat(page.locator("#popup-large #popup-preview")).isVisible();
+        assertThat(drawn).hasCSS("left", "40px");
+        assertThat(drawn).hasCSS("cursor", "move");
+        var before = drawn.boundingBox();
+        double scale = before.width / 400;
+        page.mouse().move(before.x + 30, before.y + 30);
+        page.mouse().down();
+        page.mouse().move(before.x + 30 + 200 * scale, before.y + 30 + 100 * scale, new Mouse.MoveOptions().setSteps(4));
+        page.mouse().up();
+        assertThat(place).hasText(Pattern.compile("위 1(29|30|31)px · 왼쪽 2(39|40|41)px"));
+        assertThat(drawn).hasCSS("left", left.inputValue() + "px");
+        screenshot("admin-popup-place");
+
+        page.locator("#popup-preview [data-screen=wide]").click();
+        assertThat(drawn).hasCSS("left", left.inputValue() + "px");
+        page.locator("#popup-center").click();
+        assertThat(place).hasText("가운데");
+        assertThat(drawn).hasCSS("left", "760px"); // (1920 - 400) / 2
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#popup-large")).isHidden();
+        assertThat(page.locator("#popup-preview [data-screen=wide]")).isHidden();
+        assertThat(drawn).hasCSS("left", "440px"); // (1280 - 400) / 2
+        top.fill("30");
+        left.fill("40");
+        assertThat(place).hasText("위 30px · 왼쪽 40px");
+        assertThat(drawn).hasCSS("left", "40px");
+    }
+
     /** The preview beside the popup form: drawn as it is written, without taking the focus or saving anything. */
     private void aDraftIsSeenOnAPhoneAndAPcBeforeItIsSaved(Locator form) {
         var drawn = page.frameLocator("#popup-preview-screen iframe:last-child").locator("dialog.site-popup");
@@ -233,6 +274,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#popup-preview [data-screen=pc]").click();
         assertThat(drawn).hasCSS("width", "400px");
         assertThat(drawn).hasCSS("left", "40px");
+        aDraftIsDraggedToItsPlaceOnTheHomePage(form, drawn);
         var width = form.locator("input[name=width]");
         width.fill("4");
         assertThat(page.locator("#popup-preview-status")).containsText("너비: 팝업 크기는 100~2000px이어야 합니다.");

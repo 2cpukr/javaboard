@@ -2,6 +2,7 @@ package com.javaboard.controller.site;
 
 import com.javaboard.service.presence.CurrentVisitors;
 import com.javaboard.service.presence.LiveVisitors;
+import com.javaboard.service.visitor.PreviewRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -24,6 +25,9 @@ public class CurrentVisitorsAdvice {
 
     @ModelAttribute("currentVisitors")
     public long currentVisitors(HttpServletRequest request, Authentication authentication) {
+        if (PreviewRequest.is(request)) {
+            return currentVisitors.current();
+        }
         liveVisitors.visit(request, authentication);
         return currentVisitors.visit(request, authentication);
     }

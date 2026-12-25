@@ -5,6 +5,7 @@ import com.javaboard.service.analytics.UserAgentCounter;
 import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.block.BlockedAgentCounts;
 import com.javaboard.service.block.UserAgentRules;
+import com.javaboard.service.visitor.PreviewRequest;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,7 +58,7 @@ public class UserAgentFilter extends OncePerRequestFilter {
         var userAgent = request.getHeader(HttpHeaders.USER_AGENT);
         var rule = path.equals(ROBOTS_TXT) || path.equals(HealthController.PATH) ? Optional.<String>empty()
                 : rules.match(userAgent);
-        if (NOT_COUNTED.stream().noneMatch(path::startsWith)) {
+        if (!PreviewRequest.is(request) && NOT_COUNTED.stream().noneMatch(path::startsWith)) {
             counter.count(userAgent, rule.isPresent());
         }
         if (rule.isEmpty()) {
