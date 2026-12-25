@@ -16,6 +16,7 @@
 
 ## 템플릿
 - 오류·없음 안내 그림(숫자가 적힌 종이와 배지): `fragments/error-picture :: picture(404)`(403 자물쇠, 404 돋보기, 나머지 느낌표). 관리자 화면도 함께 씁니다.
+- 관리자 화면 글자는 세 크기뿐(사용자 결정 2026-12-25): 작은 설명·표 머리 12px(`text-xs`), 나머지와 상자·창 제목 14px(`text-sm`, 제목은 굵기로), 화면 제목과 큰 숫자 24px(`text-2xl`, `admin-title`). 크기는 `src/main/tailwind/admin.css`의 `--jb-mark-size`·`--jb-text-size`·`--jb-title-size` 한 곳에서 바꾸고, 다른 크기 클래스도 `tailwind.config.js`가 이 셋 중 하나로 맞춥니다. `text-[…]`로 다른 크기를 쓰면 `AllScreensBrowserTest`가 실패합니다.
 - 관리자 폼 부품 클래스(`src/main/tailwind/admin.css`의 `@layer components`): 입력칸 `admin-input`, 체크박스·라디오 `admin-checkbox`, 표 머리 `thead`에 `admin-table-head`, 폼의 주 버튼 `admin-button`, 흰 상자 `admin-card`, 화면 제목 `admin-title`, 목록 표 `admin-table`, 찾기·저장 줄 `admin-filter`(칸·고르기·단추의 높이를 모두 같게, 칸 옆 글자는 `admin-filter-text`; 고르는 칸이 앞, 입력칸은 단추 바로 앞. 높이가 다르면 `AllScreensBrowserTest`가 실패), 대화상자 `admin-dialog`(너비 `max-w-*`는 요소에).
   - 회원·관리자 계정 입력칸(아이디·닉네임·이메일·비밀번호)은 `admin/account-fields :: username|nickname(안내 문구 여부)|email|password`.
   - 같은 유틸리티 줄을 화면마다 적지 않고 이 클래스를 쓰며, 다르게 할 것만 유틸리티로 더함(예: `admin-checkbox mt-0.5`).

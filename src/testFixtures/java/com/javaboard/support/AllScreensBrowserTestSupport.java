@@ -79,6 +79,29 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
               return uneven;
             }""";
 
+    /**
+     * Words of an admin screen, also in its closed dialogs, that are not 12, 14 or 24px (admin.css, --jb-text-size). The
+     * sign-in fields on a phone are 16px, or iOS zooms in.
+     */
+    private static final String ODD_SIZE = """
+            () => {
+              const odd = new Set();
+              const check = (element, words) => {
+                const size = getComputedStyle(element).fontSize;
+                if (!['12px', '14px', '24px'].includes(size) && !element.closest('script, style, template, .sr-only')) {
+                  odd.add(`${size} ${words.trim().slice(0, 60)}`);
+                }
+              };
+              const content = document.querySelector('#content');
+              if (!content) return [];
+              const texts = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+              while (texts.nextNode()) if (texts.currentNode.data.trim()) check(texts.currentNode.parentElement, texts.currentNode.data);
+              const signIn = !document.body.classList.contains('admin-body') && window.innerWidth < 1024;
+              if (!signIn) content.querySelectorAll('input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea')
+                .forEach(field => check(field, `field ${field.name || field.id}`));
+              return [...odd];
+            }""";
+
     @Autowired
     private ApplicationContext application;
 
@@ -123,6 +146,9 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
             }
             for (var uneven : who.equals("admin") ? (List<?>) page.evaluate(UNEVEN) : List.of()) {
                 problems.add(path + ": uneven heights: " + uneven);
+            }
+            for (var odd : who.equals("admin") ? (List<?>) page.evaluate(ODD_SIZE) : List.of()) {
+                problems.add(path + ": text size: " + odd);
             }
             for (var nameless : (List<?>) page.evaluate(NAMELESS)) {
                 problems.add(path + ": no name: " + nameless);

@@ -14,6 +14,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Text on the admin pages is 12, 14 or 24px (user decision 2026-12-25): small notes and table headings, everything else,
+   and the titles of screens and big numbers. The size classes read these (tailwind.config.js), so change a size here only.
+   The parts shared with the site pages (name box, ask box, collections) read --jb-text-size too. */
+:root { --jb-mark-size: 0.75rem; --jb-text-size: 0.875rem; --jb-title-size: 1.5rem; }
+body { font-size: var(--jb-text-size); }
+/* The sign-in fields on a phone stay at 16px: iOS zooms in on smaller ones (as on the site pages). */
+@media (max-width: 1023px) {
+    body:not(.admin-body) input { font-size: 1rem; }
+}
+
 /* Repeated admin form parts, one class each instead of the same utility list on every page. In the components layer,
    so a utility on the same element (e.g. mt-0.5) still wins. */
 @layer components {
