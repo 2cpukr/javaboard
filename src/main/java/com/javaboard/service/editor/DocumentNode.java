@@ -68,6 +68,11 @@ public interface DocumentNode extends DocumentPart {
         return "";
     }
 
+    /** What its children are drawn with, {@code children} of them. */
+    default RenderContext inside(RenderContext context, int children) {
+        return context;
+    }
+
     /** Writes the node's HTML; {@code children} writes its content in place. */
     void render(JsonNode attrs, Html html, Runnable children, RenderContext context);
 }

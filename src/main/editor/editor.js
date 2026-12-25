@@ -9,17 +9,20 @@
 // The member app shows the same editor in a web view (site-ui/app-editor.js): it starts it itself
 // (window.javaboardRichEditor.start) and gives a host, because there the app picks, uploads and fetches the pictures.
 import { Editor, Extension, Mark, Node } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import { NodeSelection, Selection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
 import Highlight from '@tiptap/extension-highlight';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
-import { isBlank, writeBelow, WriteBelow } from './below.js';
+import { endOf, isBlank, ROW, writeBelow, WriteBelow } from './below.js';
 import { inPage, linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
-import { Arriving, putIn, putInPictures } from './pictures.js';
+import { Arriving, putIn, putInPictures, putInPlaceOf } from './pictures.js';
 import { IMAGE_TYPES, pictureSender, refusals } from './sending.js';
-import { corners, pictureView, resize, sizeAttribute, SIZES } from './sizes.js';
+import { pictureView } from './picture-view.js';
+import { canJoin, hasBeside, ImageRow, join, moveBeside, part, rowOf } from './rows.js';
+import { corners, resize, sizeAttribute, SIZES } from './sizes.js';
 
 const ALIGNMENTS = ['center', 'right', 'justify'];
 /** What was told stays this long at least, then goes with the next change. */
@@ -53,6 +56,8 @@ const ICONS = {
     turnRight: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5',
     up: 'M5 12l7-7 7 7M12 19V5',
     down: 'M12 5v14M19 12l-7 7-7-7',
+    left: 'M19 12H5M12 19l-7-7 7-7',
+    right: 'M5 12h14M12 5l7 7-7 7',
     trash: 'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
     undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11',
     redo: 'M15 14l5-5-5-5M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13',
@@ -80,8 +85,8 @@ const TextAlign = Extension.create({
                 const align = ALIGNMENTS.includes(value) ? value : null;
                 const { from, to } = tr.selection;
                 let found = false;
-                tr.doc.nodesBetween(from, to, (node, position) => {
-                    if (!ALIGNED.includes(node.type.name)) return;
+                tr.doc.nodesBetween(from, to, (node, position, parent) => {
+                    if (!ALIGNED.includes(node.type.name) || parent.type.name === ROW) return;
                     found = true;
                     // Only the attribute, so a selected picture stays selected.
                     if (dispatch && node.attrs.textAlign !== align) tr.setNodeAttribute(position, 'textAlign', align);
@@ -135,17 +140,27 @@ function editorImage(addressOf) {
                 width: { default: null },
                 height: { default: null },
                 size: sizeAttribute,
+                caption: { default: '', rendered: false },
             };
         },
         parseHTML() {
-            return [{ tag: 'img[data-editor-image-id]' }];
+            return [{
+                tag: 'figure.rich-figure',
+                getAttrs: (figure) => {
+                    const image = figure.querySelector('img[data-editor-image-id]');
+                    return image && { id: image.dataset.editorImageId, alt: image.alt, caption: figure.querySelector('figcaption')?.textContent || '' };
+                },
+            }, { tag: 'img[data-editor-image-id]' }];
         },
-        renderHTML({ HTMLAttributes }) {
+        renderHTML({ node, HTMLAttributes }) {
             const { id, alt, width, height, class: className } = HTMLAttributes;
-            return ['img', { src: addressOf(id), alt: alt || '', width, height, 'data-editor-image-id': id, class: className }];
+            const image = { src: addressOf(id), alt: alt || '', width, height, 'data-editor-image-id': id };
+            const { caption } = node.attrs;
+            return caption ? ['figure', { class: className.replace('rich-image', 'rich-figure') }, ['img', image], ['figcaption', caption]]
+                : ['img', { ...image, class: className }];
         },
         addNodeView() {
-            return ({ node }) => pictureView(node, addressOf);
+            return (place) => pictureView(place, addressOf);
         },
     });
 }
@@ -281,7 +296,7 @@ function start(box, host = null) {
     if (has('textAlign')) extensions.push(TextAlign);
     if (has('textColor')) extensions.push(textColor(colorKeys));
     const imageAddress = host ? host.imageAddress : (id) => (box.dataset.imageUrl || box.dataset.uploadUrl) + '/' + encodeURIComponent(id);
-    if (has('image')) extensions.push(editorImage(imageAddress), Arriving);
+    if (has('image')) extensions.push(editorImage(imageAddress), ImageRow, Arriving);
     if (has('youtube')) extensions.push(Youtube);
     if (has('tiktok')) extensions.push(Tiktok);
     // Tables without merged cells or widths (the server keeps neither); the editor's own view sets sizes through CSSOM.
@@ -417,11 +432,17 @@ function start(box, host = null) {
         return selection instanceof NodeSelection && selection.node.type.name === 'image';
     }
 
-    /** The block the selected picture can be moved over, before (-1) or after (1) it; null when there is none. */
-    function blockBeside(step) {
-        const { node, $from } = editor.state.selection;
-        const { parent } = $from;
-        const index = $from.index();
+    /** What moves up and down: the selected picture, or the line it shares with others; the block it moves over. */
+    function moving(step) {
+        const { doc, selection } = editor.state;
+        const { at, node } = rowOf(selection) || { at: selection.from, node: selection.node };
+        return { at, node, beside: blockBeside(doc.resolve(at), node, step) };
+    }
+
+    /** The block before (-1) or after (1) the node at this position that it can be moved over; null when there is none. */
+    function blockBeside($at, node, step) {
+        const { parent } = $at;
+        const index = $at.index();
         const place = step < 0 ? index - 1 : index + 2;
         if (place < 0 || place > parent.childCount || !parent.canReplaceWith(place, place, node.type)) return null;
         // Blank lines at the end are the end: the editor keeps one there, so every step below would add another.
@@ -432,12 +453,12 @@ function start(box, host = null) {
     }
 
     function moveImage(step) {
-        const beside = blockBeside(step);
+        const { at, node, beside } = moving(step);
         if (!beside) return;
-        const { selection: { from, to, node }, tr } = editor.state;
-        const place = from + step * beside.nodeSize;
-        tr.delete(from, to).insert(place, node);
-        editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, place)).scrollIntoView());
+        const { selection, tr } = editor.state;
+        const place = at + step * beside.nodeSize;
+        tr.delete(at, at + node.nodeSize).insert(place, node);
+        editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, place + selection.from - at)).scrollIntoView());
         editor.view.focus();
     }
 
@@ -479,7 +500,7 @@ function start(box, host = null) {
                 }
                 tell(pictures && has('image') ? `붙여 넣은 글의 사진 ${pictures}장은 들어가지 않았습니다. 이미지 버튼으로 넣어 주세요.` : '');
                 writeBelow(view);
-                return false;
+                return pasteVideo(view, event.clipboardData?.getData('text/plain').trim() || '');
             },
             handleDrop: (view, event, slice, moved) => {
                 const files = moved ? [] : filesOf(event.dataTransfer);
@@ -747,7 +768,7 @@ function start(box, host = null) {
         button(icon('table'), '표 넣기', () => {
             if (editor.isActive('table')) tell('표 안에는 표를 넣을 수 없습니다.');
             // After a selected picture or video, not in its place (inserting replaces the selection).
-            else chain().setTextSelection(editor.state.selection.to).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+            else chain().setTextSelection(endOf(editor.state.selection)).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
         }, () => editor.isActive('table'));
         tableTools = extraTools('표');
         button('위에 줄', '위에 줄 넣기', addRow('addRowBefore'), null, tableTools);
@@ -761,6 +782,10 @@ function start(box, host = null) {
     }
     let photoTools = null;
     let moves = [];
+    let besides = [];
+    let alone = [];
+    let inRow = [];
+    let joinButton = null;
     let showCorners = null;
     if (has('image') && host) {
         button(icon('image'), '이미지 넣기', () => host.pickImages());
@@ -784,8 +809,15 @@ function start(box, host = null) {
         const sizes = document.createElement('div');
         sizes.className = 'rich-photo-sizes';
         photoTools.append(sizes);
-        SIZES.forEach(([label, size]) => button(label, `${label} (글 폭의 ${size || 100}%)`, () => resize(editor.view, size),
+        // What a picture on its own has, and one beside others.
+        alone = SIZES.map(([label, size]) => button(label, `${label} (글 폭의 ${size || 100}%)`, () => resize(editor.view, size),
             () => selectedImage() && editor.state.selection.node.attrs.size === size, sizes));
+        joinButton = button('나란히', '다음 사진과 한 줄에 나란히 놓기 (세 장까지)', () => join(editor.view), null, sizes);
+        alone.push(joinButton);
+        inRow = [button('나란히 풀기', '나란히 놓은 사진을 다시 아래로 놓기', () => part(editor.view), null, sizes)];
+        besides = [[-1, 'left', '왼쪽 사진과 자리 바꾸기'], [1, 'right', '오른쪽 사진과 자리 바꾸기']]
+            .map(([step, name, title]) => [button(icon(name), title, () => moveBeside(editor.view, step), null, sizes), step]);
+        inRow.push(...besides.map(([element]) => element));
         showCorners = corners(editor.view, surface);
         if (host ? host.turnImage : window.javaboardTurnPhoto) {
             const turn = (quarters) => () => (host ? host.turnImage(editor.state.selection.node.attrs.id, quarters) : track(turnImage(quarters)));
@@ -801,21 +833,72 @@ function start(box, host = null) {
         putIn(editor.view, editor.schema.nodes[type].create({ videoId: id }));
     }
 
-    /**
-     * Puts in the video behind the short address TikTok's phone app shares, asked of the server (by the app itself
-     * there, which then says what went wrong); returns why not, or ''.
-     */
-    async function readShortVideo(address) {
+    /** The video of this address, of a site allowed here: {type, id}, {type, short: true} for TikTok's short one, or null. */
+    function videoOf(address) {
+        const youtube = has('youtube') && youtubeId(address);
+        if (youtube) return { type: 'youtube', id: youtube };
+        const tiktok = has('tiktok') && tiktokVideo(address);
+        return tiktok ? { type: 'tiktok', ...tiktok } : null;
+    }
+
+    /** Asks the server which video is behind the short address TikTok's phone app shares: {id}, or {problem}. */
+    async function findShortVideo(address) {
         try {
             const answer = await fetch(box.dataset.videoUrl + '?url=' + encodeURIComponent(address), { headers: { Accept: 'application/json' } });
             const result = await answer.json();
-            if (!answer.ok) return result.detail || '틱톡 동영상을 찾지 못했습니다.';
-            insertVideo('tiktok', result.id);
-            return '';
+            return answer.ok ? { id: result.id } : { problem: result.detail || '틱톡 동영상을 찾지 못했습니다.' };
         } catch (e) {
             // No answer, or one that is not JSON.
-            return '틱톡 동영상을 찾지 못했습니다. 잠시 후 다시 시도하세요.';
+            return { problem: '틱톡 동영상을 찾지 못했습니다. 잠시 후 다시 시도하세요.' };
         }
+    }
+
+    async function readShortVideo(address) {
+        const { id, problem } = await findShortVideo(address);
+        if (id) insertVideo('tiktok', id);
+        return problem || '';
+    }
+
+    /** The pasted short address the app was asked about last. */
+    let askedApp = null;
+    /**
+     * A video's address pasted alone on an empty line becomes the video. The address goes in first, as a link: undoing
+     * brings it back, and it stays when TikTok's short one leads to no video.
+     */
+    function pasteVideo(view, address) {
+        const { $from, empty } = view.state.selection;
+        const video = !/\s/.test(address) && videoOf(address);
+        if (!video || !empty || $from.depth !== 1 || !isBlank($from.parent)) return false;
+        const { tr, schema } = view.state;
+        const link = schema.marks.link;
+        view.dispatch(closeHistory(tr.replaceSelectionWith(schema.text(address, link ? [link.create({ href: address })] : []), false)));
+        if (video.id) showVideo(address, video.type, video.id);
+        else if (!host) findShortVideo(address).then(({ id }) => id && showVideo(address, 'tiktok', id));
+        else if (host.readVideo) {
+            askedApp = address;
+            host.readVideo(address);
+        }
+        return true;
+    }
+
+    /** Puts the video in the place of the line that holds only its address; false when that was changed meanwhile. */
+    function showVideo(address, type, id) {
+        const { view } = editor;
+        let at = null;
+        view.state.doc.forEach((line, position) => {
+            if (at === null && line.type.name === 'paragraph' && line.textContent === address) at = position;
+        });
+        if (at === null) return false;
+        view.dispatch(closeHistory(view.state.tr));
+        putInPlaceOf(view, at, editor.schema.nodes[type].create({ videoId: id }));
+        return true;
+    }
+
+    /** The app's answer to {@code readVideo}: in the place of the pasted address, or at the cursor when a button asked. */
+    function insertFoundVideo(id) {
+        const pasted = askedApp;
+        askedApp = null;
+        if (!pasted || !showVideo(pasted, 'tiktok', id)) insertVideo('tiktok', id);
     }
 
     /** Each site has its button; an address of the other one goes in too, when that one is allowed. */
@@ -826,13 +909,13 @@ function start(box, host = null) {
             answer: (typed) => {
                 // A phone may share words around the address.
                 const address = (typed.match(/https?:\/\/\S+/) || [typed])[0];
-                const youtube = has('youtube') && youtubeId(address);
-                const tiktok = has('tiktok') && tiktokVideo(address);
-                if (youtube) insertVideo('youtube', youtube);
-                else if (tiktok && tiktok.id) insertVideo('tiktok', tiktok.id);
-                else if (tiktok && !host) return readShortVideo(address);
-                else if (tiktok && host.readVideo) host.readVideo(address);
-                else if (tiktok) return '짧은 틱톡 주소는 앱을 새 버전으로 올린 뒤 넣을 수 있습니다.';
+                const video = videoOf(address);
+                if (video?.id) insertVideo(video.type, video.id);
+                else if (video && !host) return readShortVideo(address);
+                else if (video && host.readVideo) {
+                    askedApp = null;
+                    host.readVideo(address);
+                } else if (video) return '짧은 틱톡 주소는 앱을 새 버전으로 올린 뒤 넣을 수 있습니다.';
                 else return site + ' 동영상 주소가 아닙니다. 공유 버튼으로 복사한 주소를 넣어 주세요.';
                 return '';
             },
@@ -847,8 +930,15 @@ function start(box, host = null) {
         buttons.forEach(([element, isActive]) => element.setAttribute('aria-pressed', String(Boolean(isActive()))));
         if (tableTools) tableTools.hidden = !editor.isActive('table');
         if (photoTools) photoTools.hidden = !selectedImage();
-        if (showCorners) showCorners(selectedImage() ? editor.view.nodeDOM(editor.state.selection.from) : null);
-        if (selectedImage()) moves.forEach(([element, step]) => { element.disabled = !blockBeside(step); });
+        const { selection } = editor.state;
+        const beside = selectedImage() && rowOf(selection);
+        if (showCorners) showCorners(selectedImage() && !beside ? editor.view.nodeDOM(selection.from) : null);
+        if (!selectedImage()) return;
+        alone.forEach((element) => { element.hidden = Boolean(beside); });
+        inRow.forEach((element) => { element.hidden = !beside; });
+        joinButton.disabled = !canJoin(selection);
+        moves.forEach(([element, step]) => { element.disabled = !moving(step).beside; });
+        besides.forEach(([element, step]) => { element.disabled = !hasBeside(selection, step); });
     }
     editor.on('transaction', refresh);
     refresh();
@@ -858,7 +948,7 @@ function start(box, host = null) {
     function syncText() {
         textInput.value = editor.getText({
             blockSeparator: '\n',
-            textSerializers: { image: () => '[이미지]', youtube: () => '[동영상]', tiktok: () => '[동영상]' },
+            textSerializers: { image: ({ node }) => (node.attrs.caption ? '[이미지] ' + node.attrs.caption : '[이미지]'), youtube: () => '[동영상]', tiktok: () => '[동영상]' },
         }).trim();
     }
 
@@ -949,7 +1039,7 @@ function start(box, host = null) {
         syncText,
         insertImage: (id, fileName) => putIn(editor.view, imageNode({ id }, fileName)),
         replaceImage: (id, newId) => replaceImage(id, { id: newId }),
-        insertVideo: (id) => insertVideo('tiktok', id),
+        insertVideo: insertFoundVideo,
     };
 }
 

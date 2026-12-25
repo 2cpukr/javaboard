@@ -1,0 +1,30 @@
+tiptap 편집기 관련해서 넣으면 좋은 기능이 있어?
+(사진 설명, 사진 나란히, 코드 블록 복사 단추와 색, 빈 줄에 붙여 넣은 유튜브·틱톡 주소를 바로 영상으로, 네 가지를 제안함)
+1.2.3.4 다 해줘
+(시안 네 장을 보이고 물음: 시안대로 네 가지를 만들까요?)
+모두 A로
+
+사용자 결정:
+- 네 가지 모두 넣음.
+- 사진 설명은 사진 아래 가운데. 나란히 놓은 사진은 휴대폰에서도 한 줄. 코드는 구석의 복사 아이콘과 색만(언어 이름 없음).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 사진 설명: 사진을 누르면 아래에 쓰는 칸이 나옴(200자). 설명이 있는 사진만 figure와 figcaption으로 보이고, 없는 사진의 HTML은 전과 같음. 검색·요약 글자에도 들어감.
+- 사진 나란히: 새 문서 요소 imageRow(사진 2~3장). 사진 모양대로 너비를 나눠 높이가 같음. 한 장만 남으면 저절로 풀림.
+- 코드: 글 화면에서만 highlight.js로 색을 넣고 복사 단추를 둠(새 번들 site-ui/code-view.js, 코드가 있는 글에서만 불러옴). 언어가 확실하지 않으면 색을 넣지 않음. 저장하는 문서는 그대로.
+- 동영상 주소: 빈 줄에 주소 하나만 붙여 넣으면 영상. 실행 취소 한 번이면 링크.
+- 사진 사이에서 한글을 쓸 때 첫 글자가 따로 남지 않게 ProseMirror가 새 줄을 잡아 두게 함(below.js).
+
+사이트 저장소가 옮겨야 할 것: templates/fragments/post.html을 복사해 쓰는 곳은 code-view.js를 부르는 줄을 더해야 코드 색과 복사 단추가 나옴.
+
+DB·설정 변경: 없음. 새 라이브러리: highlight.js 11.13.0(BSD-3-Clause, 번들에만). 앱은 javaboard-flutter에서 같은 HTML을 읽어 보임.
+
+재사용한 공통 코드: javaboardCopy(복사), DocumentNode 레지스트리, TiktokShortLinks. 새 공통 코드: DocumentNode.inside(자식 수에 따라 다르게 그리기).
+
+변경 파일: src/main/editor(picture-view·rows·code-view 새로, editor·below·pictures·sizes), rich.css, fragments/post.html, RichDocuments, DocumentNode, RenderContext, parts/ImageNode·ImageRow.
+
+테스트: EditorPictureLinesBrowserTest(새로), EditorPasteBrowserTest, EditorPicturesBrowserTest, EditorBrowserTest, RichDocumentsTest, EditorOriginalTest, TemplateContentSecurityPolicyTest PASS.
+
+확인하지 못한 것: 진짜 휴대폰 자판으로 쓰기, 진짜 유튜브·틱톡 재생(시험 환경에서 접속할 수 없음).

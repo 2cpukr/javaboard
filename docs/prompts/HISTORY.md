@@ -806,3 +806,4 @@
 - [x] 관리자 "DB 테이블" 화면: 테이블의 크기와 필드·인덱스 구성 보기 (2026-12-26-db-tables-screen.txt)
 - [x] 팝업 목록의 미리보기를 정해 둔 크기와 위치로 (2026-12-26-popup-list-preview-size.txt)
 - [x] 편집기 사진을 정렬 단추로 왼쪽·가운데·오른쪽에 놓기 (2026-12-26-editor-picture-align.txt)
+- [x] 편집기에 사진 설명, 사진 나란히, 코드 색과 복사 단추, 동영상 주소 붙여넣기 (2026-12-26-editor-captions-rows-code-video.txt)

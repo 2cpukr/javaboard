@@ -6,7 +6,7 @@ import { Fragment, Slice } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { canSplit, dropPoint, insertPoint } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { isBlank } from './below.js';
+import { endOf, isBlank, ROW } from './below.js';
 
 const AT_ONCE = 3;
 const HELD = new PluginKey('arriving');
@@ -61,11 +61,21 @@ function goOnAt(tr, place) {
 /** Puts in one picture or video that is there already. */
 export function putIn(view, node) {
     const { tr } = view.state;
-    const place = openPlace(tr, tr.selection.to, node.type);
+    const place = openPlace(tr, endOf(tr.selection), node.type);
     tr.insert(place, node);
     if (!goOnAt(tr, place + node.nodeSize)) tr.setSelection(NodeSelection.create(tr.doc, place));
     view.dispatch(tr.scrollIntoView());
     view.focus();
+}
+
+/** Puts a video in the place of the line at this position; the cursor goes on below it if it was in that line. */
+export function putInPlaceOf(view, at, node) {
+    const { selection, tr } = view.state;
+    const end = at + tr.doc.nodeAt(at).nodeSize;
+    const wasThere = selection.from > at && selection.to < end;
+    tr.replaceWith(at, end, node);
+    if (wasThere && !goOnAt(tr, at + node.nodeSize)) tr.setSelection(NodeSelection.create(tr.doc, at));
+    view.dispatch(wasThere ? tr.scrollIntoView() : tr);
 }
 
 /** Runs {@code work(item, number)} for every item, a few at once. */
@@ -101,9 +111,11 @@ export async function putInPictures(view, files, { type, send, box, droppedAt = 
 
     function hold() {
         const { tr } = view.state;
-        const cursor = tr.selection.to;
-        const at = droppedAt === null ? insertPoint(tr.doc, cursor, type) ?? cursor
+        const cursor = endOf(tr.selection);
+        let at = droppedAt === null ? insertPoint(tr.doc, cursor, type) ?? cursor
             : dropPoint(tr.doc, droppedAt, new Slice(Fragment.from(type.create()), 0, 0)) ?? tr.doc.content.size;
+        const $at = tr.doc.resolve(at);
+        if ($at.parent.type.name === ROW) at = $at.after();
         if (!goOnAt(tr, at) && droppedAt !== null) tr.setSelection(Selection.near(tr.doc.resolve(at), -1));
         view.dispatch(tr.setMeta(HELD, { hold: { batch, at, boxes } }).scrollIntoView());
         view.focus();

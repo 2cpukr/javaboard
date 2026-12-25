@@ -2,12 +2,14 @@ package com.javaboard.browser;
 
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Route;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -106,5 +108,56 @@ class EditorPasteBrowserTest extends EditorBrowserTestSupport {
         paste("<p>옆판은 유리입니다.</p><img src=\"https://photos.example/1.jpg\" width=\"900\"><p>뒷판</p>", "옆판은 유리입니다.", false);
         expectLines(text(), "옆판은 유리입니다.", "뒷판");
         assertThat(notice()).hasText("붙여 넣은 글의 사진 1장은 들어가지 않았습니다. 이미지 버튼으로 넣어 주세요.");
+    }
+
+    /** The players and the server's answer about TikTok's short address, which are not on this machine. */
+    private void videos() {
+        context.route(Pattern.compile("https://www\\.(tiktok|youtube-nocookie)\\.com/.*"), route -> route.fulfill(
+                new Route.FulfillOptions().setStatus(200).setContentType("text/html").setBody("")));
+        context.route("**/editor/video?url=*", route -> {
+            boolean known = route.request().url().contains("ZSgood11");
+            route.fulfill(new Route.FulfillOptions().setStatus(known ? 200 : 400).setContentType("application/json")
+                    .setBody(known ? "{\"id\":\"7234567890123456789\"}" : "{\"detail\":\"찾지 못했습니다.\"}"));
+        });
+    }
+
+    @Test
+    void aVideosAddressOnAnEmptyLineBecomesTheVideo() {
+        videos();
+        page.keyboard().insertText("조립 영상");
+        page.keyboard().press("Enter");
+        paste("", "https://youtu.be/dQw4w9WgXcQ", false);
+        assertThat(text().locator(".editor-youtube iframe")).hasCount(1);
+        assertThat(text().locator("a")).hasCount(0);
+        page.keyboard().insertText("여기까지");
+        expectLines(text(), "조립 영상", "", "여기까지");
+        paste("", "https://vt.tiktok.com/ZSgood11/", false);
+        expectLines(text(), "조립 영상", "", "여기까지https://vt.tiktok.com/ZSgood11/");
+
+        page.keyboard().press("Enter");
+        paste("", "https://vt.tiktok.com/ZSgood11/", false);
+        assertThat(text().locator(".editor-tiktok iframe")).hasCount(1);
+
+        var post = sent(BOARD);
+        assertThat(post.locator(".editor-youtube iframe")).hasCount(1);
+        assertThat(post.locator(".editor-tiktok iframe")).hasCount(1);
+    }
+
+    @Test
+    void undoingAPastedVideoLeavesItsAddress() {
+        videos();
+        paste("", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", false);
+        assertThat(text().locator(".editor-youtube")).hasCount(1);
+        page.keyboard().press("Control+z");
+        assertThat(text().locator(".editor-youtube")).hasCount(0);
+        assertThat(text().locator("a")).hasText("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    }
+
+    @Test
+    void anAddressThatLeadsToNoVideoStaysALink() {
+        videos();
+        page.waitForResponse("**/editor/video?url=*", () -> paste("", "https://vt.tiktok.com/ZSgone11/", false));
+        assertThat(text().locator("a")).hasText("https://vt.tiktok.com/ZSgone11/");
+        assertThat(text().locator(".editor-tiktok")).hasCount(0);
     }
 }
