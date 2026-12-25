@@ -117,7 +117,7 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         size.textContent = byteSize(file.size);
         const remove = document.createElement("button");
         remove.type = "button";
-        remove.className = "attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600";
+        remove.className = "attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700";
         remove.setAttribute("aria-label", `${file.name} 빼기`);
         remove.textContent = "×";
         let current = file;

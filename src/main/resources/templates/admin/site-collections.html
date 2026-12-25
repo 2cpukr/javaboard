@@ -42,7 +42,7 @@
                             <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
                             <a th:href="@{/admin/site-collections/{id}(id=${row.id()})}" th:class="${button}" th:aria-label="|${row.title()} 고치기|">고치기</a>
                             <button data-manage type="button" th:class="${button} + ' change-manager'" th:aria-label="|${row.title()} 담당자|">담당자</button>
-                            <button data-manage type="button" class="delete-collection rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                            <button data-manage type="button" class="delete-collection rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                     th:attr="data-id=${row.id()},data-name=${row.title()}" th:aria-label="|${row.title()} 없애기|">없애기</button>
                         </td>
                     </tr>

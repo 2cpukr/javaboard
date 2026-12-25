@@ -40,7 +40,7 @@
                     <p th:if="${row.badge() != null}" class="greeting-badge text-xs font-semibold text-amber-700" th:text="${row.badge()}">5배</p>
                     <form th:if="${row.mine()}" th:action="@{/attendance/{id}/delete(id=${row.id()})}" method="post"
                           data-confirm="이 덕담을 지울까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
-                        <button type="submit" class="greeting-delete mt-1 rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">삭제</button>
+                        <button type="submit" class="greeting-delete mt-1 rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100">삭제</button>
                     </form>
                 </div>
             </li>

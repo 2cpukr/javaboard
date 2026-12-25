@@ -27,12 +27,12 @@
             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
 </th:block>
 
-<!--/* Footer of a confirm dialog: cancel, and the red button that carries out the action. */-->
+<!--/* Footer of a confirm dialog: cancel, and the button that carries out the action, in the main colour like 저장. */-->
 <div th:fragment="confirmActions(confirmId, label)" class="mt-6 flex justify-end gap-2">
     <button type="button" data-close
             class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
     <button type="button" th:id="${confirmId}" th:text="${label}"
-            class="rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50">삭제</button>
+            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">삭제</button>
 </div>
 </body>
 </html>

@@ -21,7 +21,7 @@
                     <button type="submit" class="read-all-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">모두 읽음</button>
                 </form>
                 <form th:action="@{/notifications/delete-all}" method="post" data-confirm="알림을 모두 삭제할까요? 되돌릴 수 없습니다.">
-                    <button type="submit" class="delete-all-button rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50">전체 삭제</button>
+                    <button type="submit" class="delete-all-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">전체 삭제</button>
                 </form>
             </div>
         </header>
@@ -60,7 +60,7 @@
                     <span class="mt-0.5 block text-xs tabular-nums text-slate-400" th:text="${item.createdAt()}">10:00</span>
                 </a>
                 <form th:action="@{/notifications/{id}/delete(id=${item.id()},page=${list.nav().current},filter=${filter.unreadOnly()} ? 'unread' : null)}" method="post" class="shrink-0">
-                    <button type="submit" class="notification-delete min-h-11 rounded-lg px-3 text-sm text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    <button type="submit" class="notification-delete min-h-11 rounded-lg px-3 text-sm text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             th:aria-label="|알림 삭제: ${item.actor()}${item.sentence()}|">삭제</button>
                 </form>
             </li>

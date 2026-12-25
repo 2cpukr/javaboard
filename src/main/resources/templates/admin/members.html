@@ -142,7 +142,7 @@
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null"
                                         th:text="${member.status == 'BLOCKED'} ? '차단 해제' : '차단'">차단</button>
                                 <button data-manage type="button"
-                                        class="delete-member inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                        class="delete-member inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                         th:attr="data-id=${member.id},data-username=${member.username}"
                                         th:disabled="${withdrawn}">삭제</button>
                                 </div>
