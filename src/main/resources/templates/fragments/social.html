@@ -1,18 +1,19 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* SNS sign-in buttons, one per enabled provider (SocialProviders); nothing at all when none is enabled. verb completes
-       the texts ("로그인", "가입"). buttons (the login page) puts them under a divider; list is the buttons alone (the
-       sign-up page, above its form), side by side on a PC (.social-list in site.css).
-       Each button starts the provider's sign-in; a new SNS account signs up, a linked one signs in. Brand colors are
+<!--/* SNS sign-in, one link per enabled provider (SocialProviders); nothing at all when none is enabled. verb completes
+       the texts ("로그인", "가입"). icons (the login page) is one row of round marks without words, under the form; list is
+       buttons with words (the sign-up page, above its form), side by side on a PC (.social-list in site.css).
+       Each one starts the provider's sign-in; a new SNS account signs up, a linked one signs in. Brand colors are
        .social-<id> in src/main/tailwind/site.css. */-->
-<th:block th:fragment="buttons(verb)" th:with="providers=${@socialProviders.enabled()}">
-    <section th:if="${!providers.isEmpty()}" class="social-login mt-6" th:attr="aria-label=|SNS 계정으로 ${verb}|">
-        <div th:replace="~{fragments/social :: divider(|또는 SNS 계정으로 ${verb}|)}"></div>
-        <ul class="mt-4 grid grid-cols-1 gap-2">
-            <li th:each="provider : ${providers}"><a th:replace="~{fragments/social :: button(${provider}, ${verb})}"></a></li>
-        </ul>
-    </section>
+<th:block th:fragment="icons(verb)" th:with="providers=${@socialProviders.enabled()}">
+    <ul th:if="${!providers.isEmpty()}" class="social-login mt-2 flex flex-wrap justify-center gap-3.5" th:attr="aria-label=|SNS 계정으로 ${verb}|">
+        <li th:each="provider : ${providers}">
+            <a th:href="@{/oauth2/authorization/{id}(id=${provider.id()})}" class="social-button social-icon"
+               th:classappend="|social-${provider.id()}|" th:title="|${provider.label()}로 ${verb}|"
+               th:attr="aria-label=|${provider.label()}로 ${verb}|"><span class="social-mark" aria-hidden="true" th:text="${provider.mark()}">N</span></a>
+        </li>
+    </ul>
 </th:block>
 
 <!--/* A line with a word in its middle, between the SNS buttons and the username form. */-->

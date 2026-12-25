@@ -366,6 +366,10 @@ html {
     .social-button {
         @apply flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-base font-semibold ring-1 ring-inset ring-transparent focus:outline-none focus:ring-2 focus:ring-indigo-300;
     }
+    /* The login page's round marks without words. */
+    .social-icon {
+        @apply h-11 w-11 rounded-full p-0;
+    }
     .social-mark {
         @apply flex h-6 w-6 shrink-0 items-center justify-center rounded text-sm font-extrabold;
     }
@@ -382,6 +386,22 @@ html {
 .social-google .social-mark, .social-mark.social-google { color: #4285f4; }
 .social-apple { background-color: #000; color: #fff; }
 .social-apple:hover { background-color: #1f1f1f; }
+
+/* The members' login page: the two boxes joined into one, each with its name inside. The name is small at the top of its
+   box; in an empty box the cursor is not in, it takes the place of the text (browsers without :has or :autofill keep it small). */
+.sign-in-boxes > div { position: relative; }
+.sign-in-boxes > div + div { margin-top: -1px; }
+.sign-in-boxes > div:focus-within { z-index: 1; }
+.sign-in-boxes > div > label {
+    position: absolute; left: 0.8125rem; top: 0.375rem; z-index: 1; pointer-events: none;
+    font-size: 0.6875rem; line-height: 0.875rem; font-weight: 400; color: var(--jb-slate-500);
+}
+.sign-in-boxes > div:not(:focus-within, :has(input:autofill)):has(input:placeholder-shown) > label {
+    top: 0.9375rem; font-size: 1rem; line-height: 1.375rem; color: var(--jb-slate-400);
+}
+main .sign-in-boxes input[name] { height: 3.25rem; padding-top: 1.25rem; padding-bottom: 0.25rem; }
+.sign-in-boxes > div:first-child input { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.sign-in-boxes > div:last-child input { border-top-left-radius: 0; border-top-right-radius: 0; }
 
 /* At sign-up the ways to receive marketing information show only while that consent is ticked. */
 .policy-consent:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }

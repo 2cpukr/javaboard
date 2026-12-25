@@ -9,12 +9,14 @@
 </head>
 <body>
 <!--/* Members sign in here (administrators have their own page, /admin/login, and are refused here like a wrong
-       password). SNS buttons appear for the configured providers. */-->
-<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6">
-    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h1 class="box-title">로그인</h1>
+       password). Only what is needed to sign in shows: the title is for screen readers, the boxes have their names inside
+       (.sign-in-boxes in site.css) and the button comes right after them, so that it stays above a phone's keyboard.
+       SNS icons appear for the configured providers. */-->
+<main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6">
+    <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-7">
+        <h1 class="sr-only">로그인</h1>
 
-        <div class="mt-4 space-y-2 empty:hidden">
+        <div class="[&>p]:mb-3">
             <p th:if="${param.registered != null}" class="login-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status"
                th:text="${param.verify != null} ? '회원가입이 완료되었습니다. 가입한 이메일로 보낸 인증 링크를 열어 인증하세요.' : '회원가입이 완료되었습니다. 로그인하세요.'">회원가입이 완료되었습니다. 로그인하세요.</p>
             <p th:if="${param.expired != null}" class="login-notice rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">로그인이 만료되었습니다. 다시 로그인하세요.</p>
@@ -29,22 +31,24 @@
             </th:block>
         </div>
 
-        <form id="sign-in" th:action="@{/login}" method="post" class="mt-6 space-y-5">
-            <th:block th:replace="~{fragments/form :: credentials}"></th:block>
-            <label th:if="${@keepSignedIn.enabled()}" id="keep-signed-in" class="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" name="keep" value="true" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">로그인 유지
-            </label>
+        <form id="sign-in" th:action="@{/login}" method="post">
+            <div class="sign-in-boxes mb-3"><th:block th:replace="~{fragments/form :: credentials}"></th:block></div>
             <button th:replace="~{fragments/form :: submit('로그인')}"></button>
+            <div class="mt-1 flex items-center justify-between text-sm text-slate-500">
+                <label th:if="${@keepSignedIn.enabled()}" id="keep-signed-in" class="flex min-h-11 cursor-pointer items-center gap-2">
+                    <input type="checkbox" name="keep" value="true" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">로그인 유지
+                </label>
+                <div class="login-links ml-auto flex items-center gap-2.5">
+                    <th:block th:if="${@accountRecovery.available()}">
+                        <a th:href="@{/find-id}" class="py-3 leading-5 hover:text-indigo-600">계정 찾기</a>
+                        <span class="h-4 w-px bg-slate-200" aria-hidden="true"></span>
+                    </th:block>
+                    <a th:href="@{/register}" class="py-3 leading-5 hover:text-indigo-600">회원가입</a>
+                </div>
+            </div>
         </form>
 
-        <div th:replace="~{fragments/social :: buttons('로그인')}"></div>
-
-        <p th:if="${@accountRecovery.available()}" class="mt-4 text-center text-sm">
-            <a th:href="@{/find-id}" class="text-slate-600 hover:text-indigo-600">아이디·비밀번호 찾기</a>
-        </p>
-        <p class="login-links mt-6 text-center text-sm text-slate-600">
-            아직 회원이 아니신가요? <a th:href="@{/register}" class="font-semibold text-indigo-600 hover:text-indigo-500">회원가입</a>
-        </p>
+        <ul th:replace="~{fragments/social :: icons('로그인')}"></ul>
     </div>
 </main>
 </body>

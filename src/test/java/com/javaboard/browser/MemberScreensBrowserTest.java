@@ -162,6 +162,29 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /**
+     * The login page is short enough for the button to stay above a phone's keyboard, and a box's name stands in the box:
+     * at the text's size while it is empty, small above the text once the cursor or some text is in it.
+     */
+    @Test
+    void onAPhoneTheLoginButtonStaysAboveTheKeyboardAndTheNamesStandInTheBoxes() {
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        page.navigate("/login");
+        var name = page.locator("label[for=username]");
+        assertThat(name).hasCSS("font-size", "16px");
+        page.locator("#username").tap();
+        assertThat(name).hasCSS("font-size", "11px");
+        page.keyboard().type("hong");
+        page.locator("#password").tap();
+        assertThat(name).hasCSS("font-size", "11px");
+        screenshot("mobile-login");
+
+        var button = page.locator("#sign-in button[type=submit]").boundingBox();
+        // What a 360px wide Galaxy leaves between its address bar and its keyboard.
+        assertThat(button.y + button.height).isLessThan(344);
+        expectNoSidewaysScroll(page.url());
+    }
+
     /** The cursor waits in the box to fill in, on a PC only: on a phone it would open the keyboard over the form. */
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
