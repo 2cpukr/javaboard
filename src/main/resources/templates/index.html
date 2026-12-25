@@ -43,23 +43,25 @@
     <section th:fragment="recentPosts(posts)" th:replace="~{index :: postList('recent-posts', '최근 게시글', ${posts}, '/recent', '아직 게시글이 없습니다.', '새 글이 올라오면 여기에 표시됩니다.')}"></section>
     <!--/* A list of posts over several boards (최근 게시글, 인기글): title, lock of a secret post, comment count, "N", the board's name faint, author
          (no member level, user decision 2026-12-20), date. On a phone a long title goes on to the next line, as in a
-         board's list, and the board, author and date stand under it. more: the page "더보기" opens, null for none. */-->
+         board's list, and the board, author and date stand under it. The box looks like a board's
+         (boardWidget, board/latest/basic.html): the same title size and color, row height and one line under its name (user decision
+         2026-12-25). more: the page "더보기" opens, null for none. */-->
     <section th:fragment="postList(listId, title, posts, more, emptyTitle, emptyText)" th:id="${listId}" th:aria-labelledby="${listId + '-title'}"
              class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 th:id="${listId + '-title'}" class="box-title" th:text="${title}">최근 게시글</h2>
             <a th:if="${more != null and !#lists.isEmpty(posts)}" th:href="@{${more}}" class="text-xs text-slate-500 hover:text-indigo-700"
                th:attr="aria-label=|${title} 더보기|">더보기</a>
         </div>
-        <ul th:unless="${#lists.isEmpty(posts)}" class="recent-list mt-3 divide-y divide-slate-100">
+        <ul th:unless="${#lists.isEmpty(posts)}" class="recent-list mt-2 space-y-0.5">
             <li th:each="recent : ${posts}">
                 <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
-                   class="grid grid-cols-1 gap-1 py-3 hover:text-indigo-700 md:flex md:items-center md:gap-2 md:py-2.5">
+                   class="grid grid-cols-1 gap-0.5 py-1.5 text-sm hover:text-indigo-700 md:flex md:items-center md:gap-2">
                     <!--/* The title first, then its lock, comment count and "N", then the board's name, faint, so the titles line up. */-->
-                    <span class="title-line flex min-w-0 items-center gap-1"><span class="post-title truncate text-slate-800" th:text="${recent.article.title}">제목</span><th:block
+                    <span class="title-line flex min-w-0 items-baseline gap-1"><span class="post-title truncate text-slate-700" th:text="${recent.article.title}">제목</span><th:block
                             th:replace="~{fragments/board :: marks(${recent.article})}"></th:block></span>
                     <span class="recent-board hidden shrink-0 text-xs text-slate-400 md:block" th:text="${recent.boardName}">게시판</span>
-                    <span class="truncate text-sm text-slate-500 md:ml-auto md:shrink-0"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
+                    <span class="truncate text-xs text-slate-500 md:ml-auto md:text-sm md:shrink-0"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
                             th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block><span
                             class="md:hidden"> · <th:block th:text="${recent.article.date}">날짜</th:block></span></span>
                     <span class="hidden shrink-0 text-xs tabular-nums text-slate-400 md:block" th:text="${recent.article.date}">날짜</span>
