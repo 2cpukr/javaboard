@@ -126,7 +126,7 @@
             th:replace="~{fragments/notice-mark :: icon('site-notice-mark h-4 w-4 text-indigo-600', '전체 공지')}"></svg></th:block><a
             th:href="@{/boards/{code}/{id}(code=${board.code},id=${row.id})}" target="_blank" rel="noopener"
             class="notice-title font-medium text-slate-800 hover:text-indigo-700 hover:underline" th:text="${row.title}">제목</a></span>
-        <span th:if="${row.secret}" class="secret-mark ml-1 text-xs" role="img" aria-label="비밀글" title="비밀글">🔒</span>
+        <span th:if="${row.secret}" class="ml-1"><span th:replace="~{fragments/board :: secretMark}"></span></span>
     </td>
     <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${row.author}">글쓴이</td>
     <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-500" th:text="${row.date}">날짜</td>
