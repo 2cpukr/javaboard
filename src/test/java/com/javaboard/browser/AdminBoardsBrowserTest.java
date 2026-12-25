@@ -17,6 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -79,6 +81,14 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("input[name=name]").fill("브라우저 자유");
         board.locator("#board-setting-tabs [data-tab=comments]").click();
         board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
+        // 댓글 holds only what is about comments; what a member does with a post is under 글 보기.
+        assertThat(board.locator("input[name=commentPhotos]")).isVisible();
+        for (var name : List.of("useRecommend", "useScrap", "useCollection", "useReport", "listUnderPost")) {
+            assertThat(board.locator("input[name=" + name + "]")).isHidden();
+        }
+        // A long description does not squeeze the box beside it.
+        assertThat(board.locator("input[name=commentPhotos]").boundingBox().width)
+                .isEqualTo(board.locator("input[name=commentVideos]").boundingBox().width);
         screenshot("admin-board-create");
         page.locator("#board-submit").click();
         expectNotice("게시판 '브라우저 자유'을(를) 만들었습니다.");
@@ -504,7 +514,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         var board = page.locator("#board-dialog");
         board.locator("input[name=code]").fill("report_place");
         board.locator("input[name=name]").fill("신고 받는 게시판");
-        board.locator("#board-setting-tabs [data-tab=comments]").click();
+        board.locator("#board-setting-tabs [data-tab=view]").click();
         board.locator("input[name=useReport]").check();
         page.locator("#board-submit").click();
         expectNotice("게시판 '신고 받는 게시판'을(를) 만들었습니다.");

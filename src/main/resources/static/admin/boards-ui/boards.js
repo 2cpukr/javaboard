@@ -20,7 +20,7 @@ const SETTINGS = [
     ["skin", "skin", "", "basic"], ["latestSkin", "latestSkin", "", "basic"],
     ["pageRows", "pageRows", "", "list"], ["newMarkHours", "newMarkHours", "", "list"],
     ["showGlobalNotices", "showGlobalNotices", "notices", "list"], ["listScope", "listScope", "", "list"],
-    ["photoFilter", "photoFilter", "check", "list"], ["listUnderPost", "listUnderPost", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
+    ["photoFilter", "photoFilter", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
     ["popularMinRecommends", "popularMinRecommends", "", "list"], ["popularMinViews", "popularMinViews", "", "list"],
     ["categoryMode", "categoryMode", "", "write"], ["categories", "categories", "categories", "write"],
     ["secretMode", "secretMode", "", "write"], ["contentEditor", "contentEditor", "", "write"],
@@ -32,11 +32,12 @@ const SETTINGS = [
     ["attachmentImagePosition", "attachmentImagePosition", "", "files"],
     ["attachmentImageWidth", "attachmentImageWidth", "", "files"],
     ["attachmentOriginalView", "attachmentOriginalView", "check", "files"],
+    ["useRecommend", "useRecommend", "check", "view"], ["useDisrecommend", "useDisrecommend", "check", "view"],
+    ["showVotesInList", "showVotesInList", "check", "view"], ["useScrap", "useScrap", "check", "view"],
+    ["useCollection", "useCollection", "check", "view"], ["useReport", "useReport", "check", "view"],
+    ["listUnderPost", "listUnderPost", "check", "view"],
     ["deletedCommentDisplay", "commentDisplay", "", "comments"], ["commentPhotos", "commentPhotos", "check", "comments"],
-    ["commentVideos", "commentVideos", "check", "comments"], ["useRecommend", "useRecommend", "check", "comments"],
-    ["useDisrecommend", "useDisrecommend", "check", "comments"],
-    ["showVotesInList", "showVotesInList", "check", "comments"], ["useReport", "useReport", "check", "comments"],
-    ["useScrap", "useScrap", "check", "comments"], ["useCollection", "useCollection", "check", "comments"]
+    ["commentVideos", "commentVideos", "check", "comments"]
 ];
 
 // The setting groups of the board form: the tags at its top show one group at a time, so the long form needs no
