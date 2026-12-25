@@ -56,6 +56,7 @@ class CheckSourceTest {
         Files.copy(Path.of("update-build.sh"), github.resolve("update-build.sh"));
         executable(github.resolve("deploy/check-source.sh"), Files.readString(Path.of("deploy/check-source.sh")));
         Files.writeString(github.resolve(".gitignore"), "build/\n");
+        Files.writeString(github.resolve("create-admin.sh"), "#!/bin/sh\n");
         git(github, "add", "-A");
         git(github, "commit", "-q", "-m", "first");
         merged.add(git(github, "rev-parse", "HEAD"));
@@ -124,6 +125,25 @@ class CheckSourceTest {
         assertThat(build(1)).contains("main에 없는 커밋이 있습니다", "only here").doesNotContain("같은 코드");
         assertThat(build(0, "--anyway")).contains("only here");
         assertThat(build(1)).as("not on GitHub is told each time").contains("only here");
+    }
+
+    /** INSTALL.md 6 says to delete it once there is an administrator. */
+    @Test
+    void theDeletedAdministratorScriptStopsNeitherTheBuildNorAPull() throws Exception {
+        Files.delete(source.resolve("create-admin.sh"));
+        assertThat(build(0)).contains("같은 코드");
+
+        Files.writeString(github.resolve("create-admin.sh"), "#!/bin/sh\n# newer\n");
+        git(github, "add", "-A");
+        mergePullRequest(7, "Good title");
+        pull();
+        assertThat(build(0)).contains("#7 Good title");
+
+        Files.writeString(source.resolve("create-admin.sh"), "#!/bin/sh\n# changed here\n");
+        assertThat(build(1)).as("changed is not deleted").contains("이 폴더에서만 바뀐 파일", "create-admin.sh");
+        Files.delete(source.resolve("create-admin.sh"));
+        Files.delete(source.resolve("gradlew"));
+        assertThat(build(1)).as("any other file that is gone").contains("gradlew").doesNotContain("create-admin.sh");
     }
 
     @Test
