@@ -7,7 +7,6 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
-import com.google.gson.JsonObject;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -233,20 +232,12 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     void aKoreanNicknameStillBeingTypedIsAddedWhole() {
         signIn("desktop", "browser-msg-sender");
         var window = openMessageForm("desktop");
-        var keyboard = context.newCDPSession(window);
-        keyboard.send("Input.insertText", composed("쪽지ful", 0));
-        keyboard.send("Input.imeSetComposition", composed("l", 1));
+        var keyboard = new ComposingKeyboard(window);
+        keyboard.put("쪽지ful");
+        keyboard.compose("l");
         window.locator("#title").click();
         assertThat(window.locator(".recipient-chip span")).hasText("쪽지full");
         assertThat(window.locator("#recipient-input")).hasValue("");
-    }
-
-    private static JsonObject composed(String text, int cursor) {
-        var typed = new JsonObject();
-        typed.addProperty("text", text);
-        typed.addProperty("selectionStart", cursor);
-        typed.addProperty("selectionEnd", cursor);
-        return typed;
     }
 
     /** Ten messages, the page links and the note under them fit the window as it opens. */

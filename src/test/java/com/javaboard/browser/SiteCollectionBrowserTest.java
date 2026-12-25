@@ -111,7 +111,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         assertThat(row.locator(".setting-value")).hasText("올해의 구축기");
     }
 
-    private void fillsIt() {
+    private void fillsIt() throws Exception {
         page.navigate("/my/site-collections");
         for (var title : new String[]{"24U 랙", "백업은", "배선 정리", "조용한 미니"}) {
             page.locator("nav[aria-label='모음 관리'] a", new Page.LocatorOptions().setHasText("글 찾아 넣기")).click();
@@ -138,8 +138,13 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         page.locator("form[action$='/footer'] .rich-input").click();
         assertThat(page.locator("#footer-text")).isHidden();
         page.keyboard().type("매주 월요일에 새 글을 더합니다.");
+        page.locator("form[action$='/footer'] input[type=file]").setInputFiles(picture(80, 40, new Color(0xc9d6d2), new Color(0x30363a)));
+        var footerPicture = page.locator("form[action$='/footer'] .rich-input img.rich-image");
+        assertThat(footerPicture).hasJSProperty("naturalWidth", 80);
         page.locator("form[action$='/footer'] button[type=submit]").last().click();
+        page.waitForURL(url -> url.endsWith("#footer"));
         assertThat(page.locator("form[action$='/footer'] .rich-input")).containsText("매주 월요일에");
+        assertThat(footerPicture).hasJSProperty("naturalWidth", 80);
         screenshot("site-collection-look");
         phone("look");
     }

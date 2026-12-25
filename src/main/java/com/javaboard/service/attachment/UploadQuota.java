@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntSupplier;
 
 /**
  * Each member's daily upload limits (site settings {@value #COUNT_KEY}, default {@value #DEFAULT_COUNT} files, and
@@ -117,15 +118,21 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
 
     /** Adds to the day's row within the limits, or makes the row (the day's first uploads); false past a limit. */
     private boolean add(Long memberId, LocalDate day, int count, long bytes, int countLimit, long byteLimit) {
-        Integer added = transaction.get(() -> usage.add(memberId, day, count, bytes, countLimit, byteLimit));
-        if (added != null && added > 0) {
+        IntSupplier update = () -> usage.add(memberId, day, count, bytes, countLimit, byteLimit);
+        if (updated(update)) {
             return true;
         }
         if (usage.findByUserIdAndUsageDate(memberId, day).isPresent()) {
-            return false;
+            // The row may be a moment old, made by another picture sent at the same time: refused only when a second
+            // try finds no room either.
+            return updated(update);
         }
-        return updateOrInsert.apply(() -> usage.add(memberId, day, count, bytes, countLimit, byteLimit),
-                () -> new UploadUsage(memberId, day, count, bytes));
+        return updateOrInsert.apply(update, () -> new UploadUsage(memberId, day, count, bytes));
+    }
+
+    private boolean updated(IntSupplier update) {
+        Integer rows = transaction.get(update::getAsInt);
+        return rows != null && rows > 0;
     }
 
     private BusinessException refused(Long memberId, LocalDate day, int count, int countLimit, long byteLimit) {
