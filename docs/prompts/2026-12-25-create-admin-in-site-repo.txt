@@ -9,7 +9,7 @@
 - javaboard: 최고 관리자가 이미 있으면 안내만 하고 종료 코드 0으로 끝남(전에는 1이라 BUILD FAILED로 보임). 입력이 끊기거나 3번 틀리면 그대로 1.
 - 문서: 명령을 실행하는 폴더(내 사이트 저장소를 쓰면 그 폴더)와 사이트 저장소에 필요한 한 줄을 README·INSTALL 6·FAQ·DEVELOPMENT 4·기능 문서에 적음.
 
-변경 파일: FirstAdminCommand, FirstAdminCommandTest, 위 문서, build.gradle(버전 0.4.48-beta).
+변경 파일: FirstAdminCommand, FirstAdminCommandTest, 위 문서, build.gradle(버전 0.4.49-beta).
 
 DB·설정 변경: 없음.
 

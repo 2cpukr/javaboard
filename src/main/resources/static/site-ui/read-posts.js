@@ -4,6 +4,7 @@
 // comments it had and the last of them. A list then shows what came since, "+3" after a read post's comment count, and
 // leaves out its "N"; the post itself puts "N" on just those comments and says how many at its head ("새 댓글 3"), a link
 // to the first of them. A post opened for the first time keeps the site's own marks (the comments of the last hours).
+// What stands after a list's title stays in sight on a phone when the title is too long for its lines.
 (() => {
     const READ = "javaboard-read-";     // localStorage (partOf): [post, comments, last comment], of every post ever read
     const VISITS = "javaboard-visits";  // sessionStorage: [post, last comment seen before this visit, comments since]
@@ -82,6 +83,54 @@
         }
     }
 
+    /**
+     * The first letters of a title, to the end of a word but for a very long one, "…" (site.css) and the rest, only read out.
+     * An emoji is two letters here: half of one at the end is left out.
+     */
+    function cutTitle(title, text, letters) {
+        const seen = text.slice(0, letters + 1).replace(/\s\S{0,15}$/, "").slice(0, letters).replace(/[\ud800-\udbff]$/, "");
+        const rest = document.createElement("span");
+        rest.className = "sr-only";
+        rest.textContent = text.slice(seen.length);
+        title.replaceChildren(seen, rest);
+        title.classList.add("is-cut");
+    }
+
+    /**
+     * On a phone a title too long for its lines is cut by the browser (.title-line in site.css), and its marks with it. Those
+     * with marks are cut here instead, so much sooner that the marks fit. Halves its way to where: each round writes them all
+     * before it reads them all, so that the page is laid out once a round. May run again.
+     */
+    function fitTitles() {
+        for (const title of document.querySelectorAll(".post-title.is-cut")) {
+            title.textContent = title.textContent;
+            title.classList.remove("is-cut");
+        }
+        if (!window.matchMedia("(max-width: 1023px)").matches) {
+            return;
+        }
+        const tooLong = line => line.scrollHeight > line.clientHeight + 1;
+        const lines = [...document.querySelectorAll(".title-line")].filter(line => tooLong(line)
+            && line.querySelector(".secret-mark, .comment-mark, .since-mark, .fresh-mark, .row-badge"));
+        const cuts = lines.map(line => {
+            const title = line.querySelector(".post-title");
+            return {line, title, text: title.textContent, fits: 1, over: title.textContent.length};
+        });
+        while (cuts.some(cut => cut.over - cut.fits > 1)) {
+            const middle = cut => Math.floor((cut.fits + cut.over) / 2);
+            cuts.forEach(cut => cutTitle(cut.title, cut.text, middle(cut)));
+            cuts.map(cut => tooLong(cut.line)).forEach((over, index) => {
+                cuts[index][over ? "over" : "fits"] = middle(cuts[index]);
+            });
+        }
+        cuts.forEach(cut => cutTitle(cut.title, cut.text, cut.fits));
+    }
+
+    function showLists() {
+        markLists();
+        fitTitles();
+    }
+
     /** "N" on the comments after this one, but for the reader's own, and on no other; those comments. */
     function markComments(last) {
         return [...page.querySelectorAll(".comment[id^=comment-]")].filter(comment => {
@@ -135,7 +184,7 @@
         if (page) {
             openPost();
         }
-        markLists();
+        showLists();
         // A member's notifications about what this post's page shows (ShownNotifications): read now.
         const token = document.querySelector("input[name=_csrf]")?.value;
         if (notifications && token) {
@@ -144,6 +193,16 @@
     });
 
     // A list gone back to as it was, or left open while posts are read in other tabs.
-    window.addEventListener("pageshow", event => event.persisted && markLists());
-    window.addEventListener("storage", event => event.newValue && event.key.startsWith(READ) && markLists());
+    window.addEventListener("pageshow", event => event.persisted && showLists());
+    window.addEventListener("storage", event => event.newValue && event.key.startsWith(READ) && showLists());
+    // Notices shown again (site-ui/hidden-notices.js): their titles have not been fitted yet.
+    document.addEventListener("javaboard:rows", fitTitles);
+    // The phone turned to its side; a phone's address bar coming and going changes the height only.
+    let width = window.innerWidth;
+    window.addEventListener("resize", () => {
+        if (window.innerWidth !== width) {
+            width = window.innerWidth;
+            fitTitles();
+        }
+    });
 })();

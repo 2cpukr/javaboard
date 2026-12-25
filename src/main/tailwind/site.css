@@ -96,9 +96,9 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
 .title-mark::before { content: "\2060"; }
 .title-mark svg { margin-block: -0.2em; vertical-align: 0.04em; }
 .fresh-mark { @apply text-rose-500; }
-/* On a phone or an upright tablet a long title goes on to the next line, up to three, instead of being cut after some
-   twenty letters. Its comment count and "N" follow a space that does not break, so they stay with the last word, never
-   alone on a line. */
+/* On a phone or an upright tablet a long title goes on to the next line, on the home page up to three, instead of being cut
+   after some twenty letters. Its comment count and "N" follow a space that does not break, so they stay with the last word,
+   never alone on a line. */
 @media (max-width: 1023px) {
     .title-line {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
@@ -107,9 +107,45 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
     .title-line > span, .title-line .post-title { display: inline; }
     .title-line .post-title { overflow: visible; white-space: normal; }
     .title-line :is(.post-title, .secret-mark, .comment-mark):not(:last-child)::after { content: "\00a0"; }
+    /* Cut so that its marks are still seen (site-ui/read-posts.js). */
+    .title-line .post-title.is-cut::after { content: "…\00a0"; }
     .title-line > svg { vertical-align: -0.25rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge) { white-space: nowrap; vertical-align: 1px; }
     .title-line .secret-mark { white-space: nowrap; }
+    /* In a board's list a title takes two lines at most, and a row with a shorter one is as high as with those, its lines
+       together in the middle: every row, a notice too, is as high as the next (user decision 2026-12-25). The heights are
+       the title's two lines with what stands around and under them: on a phone the author, and the state of a question. */
+    .article-row .title-line { -webkit-line-clamp: 2; }
+    .article-row > .article-columns { min-height: calc(2.9em + 1.5rem); align-content: center; }
+    .gallery-text { min-height: calc(2.9 * 0.875rem + 1.3rem); }
+}
+@media (max-width: 767px) {
+    .article-row > .article-columns { min-height: calc(2.9em + 3rem); }
+    .article-row > .with-state { min-height: calc(2.9em + 4.5rem); }
+    /* A notice's second line starts under its first, not under the picture before it. */
+    .notice-row .title-line { padding-left: 1.625rem; text-indent: -1.625rem; }
+    .notice-row .title-line > svg { margin-right: 0.125rem; }
+}
+/* The box of a board's list on a phone starts with its rows (its head stands above it, board/list-box): cut at its round
+   corners. */
+@media (max-width: 1023px) {
+    .board-list-paper { overflow: hidden; overflow: clip; }
+}
+/* "목록" of a post on a phone (site-ui/board.js) opens the list with that post in the middle of the screen. */
+.article-row:target { scroll-margin-top: calc(50dvh - 3rem); }
+/* On a phone the page links are one line from edge to edge, so that 이전 and 다음 keep their places from page to page
+   (fragments/board :: pagination shows only the pages next to this one there), and so are the buttons between a post and its
+   comments; more of them than fit, as under one's own post, go on to a second line. */
+@media (max-width: 639px) {
+    .board-pagination { flex-wrap: nowrap; }
+    .board-pagination > * { flex: 1 1 0; min-width: min-content; max-width: 4.5rem; justify-content: center; padding-left: 0; padding-right: 0; white-space: nowrap; }
+    .post-actions { flex-wrap: nowrap; align-items: flex-start; gap: 0.375rem; }
+    .post-actions > div { gap: 0.375rem; }
+    .post-actions > :first-child { flex: none; }
+    .post-actions > :last-child { justify-content: flex-end; }
+    .post-actions :is(a, button) { padding-left: 0.5625rem; padding-right: 0.5625rem; white-space: nowrap; }
+    /* As high as the ones beside it: its edge is a shadow, theirs a border. */
+    .post-actions .bg-indigo-600 { padding-top: calc(0.625rem + 1px); padding-bottom: calc(0.625rem + 1px); }
 }
 /* A post's title, its text and the comments go on to the next line by whole words, like the titles in the lists (a word
    too long for a line is still cut: break-words). */
@@ -254,6 +290,15 @@ html {
     .faint-icon {
         @apply text-faint hover:bg-slate-100 hover:text-slate-700 focus-visible:text-slate-700;
     }
+    /* An icon in the head of a board's list on a phone (board/list-box): the faint tone as well, in the main colour while it is
+       on (사진 글만, the notices hidden, the description open). 글쓰기 stands out a little, since it is what is looked for. The
+       slash of what is hidden has a gap in the page's colour beside it, or it would be lost in the picture. */
+    .list-tool { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-faint; }
+    .list-tool > svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .list-tool:focus-visible, .list-tool.write-link { color: var(--jb-slate-700); }
+    .list-tool:is([aria-current], [aria-pressed="true"], [aria-expanded="true"]) { color: var(--brand-600); }
+    .list-tool:not([aria-pressed="true"]) :is(.list-tool-gap, .list-tool-slash) { display: none; }
+    .list-tool-gap { stroke: var(--jb-slate-100); stroke-width: 5; }
     /* A shortcut of the sidebar (fragments/quick-icons): its icon in that tone, its name like ordinary small text, both dark
        under the mouse or the keyboard focus. */
     .quick-icon {

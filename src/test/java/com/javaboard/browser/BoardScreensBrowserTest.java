@@ -154,7 +154,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var listName = page.locator("#board-title").boundingBox();
         var listBox = page.locator(".board-list-box").boundingBox();
 
-        page.locator(".write-link").click();
+        page.locator(".write-link:visible").click();
         page.locator("#title").fill("브라우저에서 쓴 글");
         page.locator("#article-body").fill("첫 줄\n둘째 줄");
         screenshot(screen + "-board-write");
@@ -167,9 +167,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var postName = page.locator(".board-name-link").boundingBox();
         assertThat(postName.x).as("the board's name, across").isCloseTo(listName.x, within(0.5));
         assertThat(postName.y).as("the board's name, down").isCloseTo(listName.y, within(0.5));
-        assertThat(page.locator("main article").first().boundingBox().y).as("the box").isCloseTo(listBox.y, within(0.5));
-        // (A phone hides the name: the row of boards above shows it.)
+        // (A phone hides the name: the row of boards above shows it. The list's head stands above its box there.)
         if (screen.equals("desktop")) {
+            assertThat(page.locator("main article").first().boundingBox().y).as("the box").isCloseTo(listBox.y, within(0.5));
             assertThat(page.locator("#article-title").boundingBox().x).as("the title").isCloseTo(postName.x, within(0.5));
         }
 
@@ -679,8 +679,6 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         for (int width : new int[]{360, 390, 1280}) {
             page.setViewportSize(width, 900);
             page.navigate("/boards/" + board);
-            // On a phone "사진 글만" goes under a description.
-            var told = page.locator(".board-description").count() > 0;
             assertThat(page.locator(".board-total")).hasText("전체 글 1");
             var place = page.locator(".article-row").first().boundingBox().y;
             for (var query : new String[]{"메모리를", words}) {
@@ -693,7 +691,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
                 assertThat(page.locator(".article-row").first().boundingBox().y).as(name).isCloseTo(place, within(0.5));
                 var link = found.locator("a").boundingBox();
                 var count = found.locator("> span").first().boundingBox();
-                var beside = page.locator(told ? ".write-link" : ".photo-filter, .write-link").first().boundingBox();
+                var beside = page.locator(".board-list-box > header :is(.photo-filter, .write-link):visible").first().boundingBox();
                 assertThat(page.locator(".board-total:visible")).hasCount(0);
                 assertThat(Math.max(link.x + link.width, count.x + count.width)).as(name).isLessThanOrEqualTo(beside.x);
                 assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();

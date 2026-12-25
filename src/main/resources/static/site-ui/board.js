@@ -61,18 +61,23 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
 // Forms marked data-in-place (members only) are sent, with the pressed button, without loading the page again. Anything
 // unexpected (signed out, no answer) gives null: the form is then posted the plain way, which says why.
 async function sendInPlace(form, button) {
+    try {
+        return await postInPlace(form, button);
+    } catch {
+        return null;
+    }
+}
+
+/** The answer to the form sent in place; throws without a connection. */
+async function postInPlace(form, button) {
     const body = new FormData(form);
     if (button?.name) {
         body.set(button.name, button.value);
     }
-    try {
-        const response = await fetch(form.action, {
-            method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
-        });
-        return inPlaceAnswer(await response.text());
-    } catch {
-        return null;
-    }
+    const response = await fetch(form.action, {
+        method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
+    });
+    return inPlaceAnswer(await response.text());
 }
 
 /** The answer of an address that is sent to in place, or null for an error page's (as JSON it carries the time). */
@@ -83,6 +88,15 @@ function inPlaceAnswer(text) {
     } catch {
         return null;
     }
+}
+
+/**
+ * Opens the post a comment was sent to, in place of the page of that post which sent it, so that "뒤로" does not go through
+ * it; a page of a member's collection stays behind it.
+ */
+function openSentTo(address) {
+    const samePost = new URL(address, location.href).pathname === location.pathname;
+    location[samePost ? "replace" : "assign"](address);
 }
 
 /** The plain way: the form posted with the pressed button, loading a page. */
@@ -186,8 +200,9 @@ function showPressed(button, pressed) {
 
 // Forms marked data-act (삭제, and what a board manager does with a report or a question) are sent where the reader is.
 // What cannot be done ("답글이 달린 글은 삭제할 수 없습니다.") is said beside the pressed button and the page stays; once done it
-// is loaded again at the same place. data-act="leave" is 삭제 on the post's own page: on to the list its "목록" opens, which
-// says so (?deleted; an address of its own, so never a copy the browser fetched before the post was gone, PrefetchRules).
+// is loaded again at the same place, or opened at the answer's address (a comment's buttons: CommentController, comments.js).
+// data-act="leave" is 삭제 on the post's own page: on to the list its "목록" opens, which says so (?deleted; an address of its
+// own, so never a copy the browser fetched before the post was gone, PrefetchRules).
 for (const form of document.querySelectorAll("form[data-act]")) {
     let busy = false;
     form.addEventListener("submit", async (event) => {
@@ -211,10 +226,12 @@ for (const form of document.querySelectorAll("form[data-act]")) {
         }
         // The page goes now, with the text being written that its question named (unsent-text.js).
         form.dispatchEvent(new CustomEvent("javaboard:leaving", {bubbles: true}));
-        if (!result?.message) {
+        if (result?.address) {
+            openSentTo(result.address);
+        } else if (!result?.message) {
             postPlainly(form, button);
         } else if (form.dataset.act === "leave") {
-            const list = document.querySelector("a.list-button").href;
+            const [list] = document.querySelector("a.list-button").href.split("#");
             location.replace(`${list}${list.includes("?") ? "&" : "?"}deleted`);
         } else {
             const here = new URL(location.href);
@@ -240,7 +257,8 @@ for (const form of document.querySelectorAll("form[data-act]")) {
 // knows a read one, and one copy is kept), so this tab remembers the list while the reader goes on to another post
 // of the board, writes a comment or signs in. From anywhere else it is the first page. A board with its list under the post
 // ("under") has the page and search in the post's address: there only the other lists are remembered, until the reader
-// opens another post of the one under it.
+// opens another post of the one under it. On a phone the list opens at this post, not at its top, which is screens away
+// (.article-row:target in site.css).
 window.javaboardWhenShown(() => {
     const buttons = document.querySelectorAll("a[data-list-button]");
     if (buttons.length === 0) {
@@ -271,6 +289,10 @@ window.javaboardWhenShown(() => {
     } catch {
         // No storage in this browser: the first page.
     }
+    const phone = window.matchMedia("(max-width: 1023px)");
+    buttons.forEach(button => button.addEventListener("click", () => {
+        button.hash = phone.matches ? `post-${location.pathname.split("/").pop()}` : "";
+    }));
 });
 
 // A comment's box grows with what is written (field-sizing in site.css); here for browsers that do not know it.

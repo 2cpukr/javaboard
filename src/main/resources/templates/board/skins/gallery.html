@@ -12,17 +12,18 @@
         </th:block>
     </ul>
     <ul th:unless="${#lists.isEmpty(list.rows)}" class="gallery-list grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 sm:p-5 lg:grid-cols-4" aria-label="글 목록">
-        <li th:each="row : ${list.rows}" class="gallery-card article-row min-w-0">
+        <li th:each="row : ${list.rows}" th:id="${'post-' + row.id}" class="gallery-card article-row min-w-0">
             <a th:href="@{/boards/{code}/{id}(code=${board.code},id=${row.id})} + ${board.listUnderPost ? list.search.link(list.navigation.current) : ''}"
                class="group block rounded-xl hover:bg-slate-50">
                 <th:block th:replace="~{fragments/board :: picture(${thumbnails[row.id]})}"></th:block>
-                <span class="mt-2 flex min-w-0 items-baseline gap-1 px-1 text-sm font-medium text-slate-900 group-hover:text-indigo-700">
-                    <span th:if="${row.depth > 0}" class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-[0.65rem] font-semibold text-slate-500">답글</span>
-                    <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
-                    <span class="post-title truncate" th:text="${row.title}">제목</span>
-                    <th:block th:replace="~{fragments/board :: marks(${row})}"></th:block>
+                <span class="gallery-text mt-2 block">
+                    <span class="title-line flex min-w-0 items-baseline gap-1 px-1 text-sm font-medium text-slate-900 group-hover:text-indigo-700">
+                        <span th:if="${row.depth > 0}" class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-[0.65rem] font-semibold text-slate-500">답글</span>
+                        <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
+                        <span class="post-title truncate" th:text="${row.title}">제목</span><th:block th:replace="~{fragments/board :: marks(${row})}"></th:block>
+                    </span>
+                    <span class="block truncate px-1 pb-1 text-xs text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block> · <span th:text="${row.date}">날짜</span></span>
                 </span>
-                <span class="block truncate px-1 pb-1 text-xs text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block> · <span th:text="${row.date}">날짜</span></span>
             </a>
         </li>
     </ul>
