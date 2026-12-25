@@ -38,6 +38,11 @@ public class MemberLevels implements SiteSettingDefinitions {
 
     /** One level as shown: its number, name and icon address ({@code null} for none). */
     public record Level(int level, String name, String iconUrl) {
+
+        /** The name where it must stay in the background: "Lv n" while it is still "레벨 n", else the name given to it. */
+        public String shortName() {
+            return level != VISITOR && name.equals(defaultName(level)) ? "Lv " + level : name;
+        }
     }
 
     private final MemberLevelRepository repository;
