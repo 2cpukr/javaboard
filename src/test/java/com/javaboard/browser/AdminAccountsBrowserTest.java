@@ -161,6 +161,11 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         var target = userRepository.findByUsername("browser-menu-admin").map(user -> adminUserRepository
                 .findByUser_Id(user.getId()).orElseThrow()).orElseGet(() -> adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("browser-menu-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        if (userRepository.findByUsername("browser-menu-second").isEmpty()) {
+            members().admin("browser-menu-second", PASSWORD, AdminRole.ADMIN);
+        }
+        var second = adminUserRepository.findByUser_Id(
+                userRepository.findByUsername("browser-menu-second").orElseThrow().getId()).orElseThrow();
         try {
             page.navigate("/admin/menus");
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/menus']")).hasAttribute("aria-current", "page");
@@ -189,23 +194,57 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
             page.navigate("/admin/users");
             page.locator(".menu-permissions[data-username='browser-menu-admin']").click();
             assertThat(page.locator("#permission-dialog")).isVisible();
-            assertThat(page.locator("#level-menus")).hasCount(0);
-            page.locator(".permission-group:has(legend:text-is('회원')) .set-group[data-level=READ]").click();
-            assertThat(page.locator("#level-member-groups")).hasValue("READ");
+            assertThat(menuLevel("menus")).hasCount(0);
+            assertThat(allLevels("모든 메뉴", "없음")).hasAttribute("aria-pressed", "true");
+            allLevels("회원 전체", "보기").click();
+            assertThat(menuLevel("member-groups")).hasValue("READ");
+            assertThat(allLevels("회원 전체", "보기")).hasAttribute("aria-pressed", "true");
+            assertThat(allLevels("모든 메뉴", "없음")).hasAttribute("aria-pressed", "false");
             page.locator("#permission-submit").click();
             expectNotice("관리자 'browser-menu-admin'의 메뉴 권한을 저장했습니다.");
             page.locator(".menu-permissions[data-username='browser-menu-admin']").click();
-            assertThat(page.locator("#level-members")).hasValue("READ");
-            assertThat(page.locator("#level-settings")).hasValue("NONE");
+            assertThat(menuLevel("members")).hasValue("READ");
+            assertThat(menuLevel("settings")).hasValue("NONE");
+            // One menu differs: the group has no level of its own any more.
+            page.locator("[role=radiogroup][aria-label='회원 관리'] label").getByText("관리").click();
+            assertThat(menuLevel("members")).hasValue("MANAGE");
+            assertThat(allLevels("회원 전체", "보기")).hasAttribute("aria-pressed", "false");
+            screenshot("admin-menu-permissions");
+            page.keyboard().press("Escape");
+
+            // Another administrator with the same menus, then every menu at once.
+            page.locator(".menu-permissions[data-username='browser-menu-second']").click();
+            assertThat(menuLevel("members")).hasValue("NONE");
+            page.locator("#permission-copy").selectOption(
+                    new com.microsoft.playwright.options.SelectOption().setLabel("browser-menu-admin"));
+            assertThat(menuLevel("members")).hasValue("READ");
+            page.locator("#permission-submit").click();
+            expectNotice("관리자 'browser-menu-second'의 메뉴 권한을 저장했습니다.");
+            page.locator(".menu-permissions[data-username='browser-menu-second']").click();
+            assertThat(menuLevel("member-groups")).hasValue("READ");
+            allLevels("모든 메뉴", "관리").click();
+            assertThat(page.locator(".menu-level:checked:not([value=MANAGE])")).hasCount(0);
+            assertThat(allLevels("회원 전체", "관리")).hasAttribute("aria-pressed", "true");
         } finally {
             for (var place : places) {
                 jdbcTemplate.update("UPDATE admin_menu_positions SET group_id = ?, sort_order = ? WHERE menu_key = ?",
                         place.get("group_id"), place.get("sort_order"), place.get("menu_key"));
             }
             jdbcTemplate.update("DELETE FROM admin_menu_groups WHERE name = '브라우저 메뉴'");
-            jdbcTemplate.update("DELETE FROM acl_policies WHERE subject_type = 'ADMIN' AND subject_key = ?", String.valueOf(target.getId()));
+            jdbcTemplate.update("DELETE FROM acl_policies WHERE subject_type = 'ADMIN' AND subject_key IN (?, ?)",
+                    String.valueOf(target.getId()), String.valueOf(second.getId()));
             events.publishEvent(new com.javaboard.service.admin.menu.AdminMenuLayoutChangedEvent());
         }
+    }
+
+    /** The chosen level of a menu in the permission dialog. */
+    private Locator menuLevel(String key) {
+        return page.locator("input[name='level-" + key + "']:checked");
+    }
+
+    /** The button that sets all menus, or a group's, to a level. */
+    private Locator allLevels(String of, String level) {
+        return page.locator("#permission-dialog [role=group][aria-label='" + of + "'] button:text-is('" + level + "')");
     }
 
     private Locator adminRow(String username) {

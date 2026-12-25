@@ -151,29 +151,59 @@ window.adminDialogs.confirmEach({
 });
 
 // Menu permissions (super administrators): the dialog lists the menus granted per administrator in the sidebar's
-// groups; each group can be set at once.
+// groups; all of them or a group can be set at once, or as another administrator has them. Nothing applies until saved.
 const permissionDialog = document.querySelector("#permission-dialog");
 if (permissionDialog) {
     const permissionForm = document.querySelector("#permission-form");
     const permissionErrors = document.querySelector("#permission-errors");
     const permissionSubmit = document.querySelector("#permission-submit");
-    const levels = [...permissionForm.querySelectorAll(".menu-level")];
+    const permissionHidden = document.querySelector("#permission-hidden");
+    const copyRow = document.querySelector("#permission-copy-row");
+    const copyFrom = document.querySelector("#permission-copy");
+    const permissionButtons = [...document.querySelectorAll(".menu-permissions")];
+    const choices = [...permissionForm.querySelectorAll(".menu-level")];
     let permissionTarget = null;
 
-    for (const button of document.querySelectorAll(".menu-permissions")) {
+    const readLevels = id => request(`${encodeURIComponent(id)}/menu-permissions`);
+    /** The menus a button for many sets: its group's, or all of them. */
+    const choicesOf = button => [...(button.closest(".permission-group") ?? permissionForm).querySelectorAll(".menu-level")];
+
+    function showPressed() {
+        for (const button of permissionForm.querySelectorAll(".set-levels")) {
+            const same = choicesOf(button).every(choice => choice.checked === (choice.value === button.dataset.level));
+            button.setAttribute("aria-pressed", String(same));
+        }
+    }
+
+    function showLevels(view) {
+        const byKey = Object.fromEntries(view.menus.map(menu => [menu.key, menu.level]));
+        for (const choice of choices) {
+            choice.checked = choice.value === (byKey[choice.dataset.key] ?? "NONE");
+        }
+        showPressed();
+    }
+
+    function warnOfHidden(text) {
+        permissionHidden.hidden = !text;
+        permissionHidden.textContent = text;
+    }
+
+    // Rules the buttons do not show (DENY, other priorities) stay on save and win over a level that clashes.
+    const ownHidden = () => permissionTarget.hiddenRules === 0 ? ""
+        : `화면에 보이지 않는 규칙 ${permissionTarget.hiddenRules}개(거부 규칙, 다른 우선순위)는 저장해도 그대로 남고, 겹치는 선택보다 우선합니다.`;
+
+    for (const button of permissionButtons) {
         button.addEventListener("click", async () => {
             try {
-                const view = await request(`${encodeURIComponent(button.dataset.id)}/menu-permissions`);
-                const byKey = Object.fromEntries(view.menus.map(menu => [menu.key, menu.level]));
-                for (const select of levels) {
-                    select.value = byKey[select.dataset.key] ?? "NONE";
-                }
-                permissionTarget = { id: button.dataset.id, username: button.dataset.username };
+                const view = await readLevels(button.dataset.id);
+                permissionTarget = { id: button.dataset.id, username: button.dataset.username, hiddenRules: view.hiddenRules };
+                showLevels(view);
                 document.querySelector("#permission-username").textContent = button.dataset.username;
-                // Rules the selects do not show (DENY, other priorities) stay on save and win over a level that clashes.
-                const hidden = document.querySelector("#permission-hidden");
-                hidden.hidden = view.hiddenRules === 0;
-                hidden.textContent = `화면에 보이지 않는 규칙 ${view.hiddenRules}개(거부 규칙, 다른 우선순위)는 저장해도 그대로 남고, 겹치는 선택보다 우선합니다.`;
+                const others = permissionButtons.filter(other => other !== button);
+                copyFrom.replaceChildren(copyFrom.options[0], ...others.map(other => new Option(other.dataset.username, other.dataset.id)));
+                copyFrom.value = "";
+                copyRow.hidden = others.length === 0;
+                warnOfHidden(ownHidden());
                 permissionErrors.hidden = true;
                 permissionDialog.showModal();
             } catch (error) {
@@ -182,13 +212,41 @@ if (permissionDialog) {
         });
     }
 
-    for (const button of permissionForm.querySelectorAll(".set-group")) {
-        button.addEventListener("click", () => {
-            for (const select of button.closest(".permission-group").querySelectorAll(".menu-level")) {
-                select.value = button.dataset.level;
+    copyFrom.addEventListener("change", async () => {
+        const id = copyFrom.value;
+        if (!id) {
+            return;
+        }
+        const target = permissionTarget;
+        permissionErrors.hidden = true;
+        permissionSubmit.disabled = true;
+        try {
+            const view = await readLevels(id);
+            // Closed, opened for someone else or another one chosen meanwhile.
+            if (target !== permissionTarget || copyFrom.value !== id) {
+                return;
             }
+            showLevels(view);
+            const left = view.hiddenRules === 0 ? ""
+                : `고른 관리자에게 있는, 화면에 보이지 않는 규칙 ${view.hiddenRules}개(거부 규칙, 다른 우선순위)는 가져오지 않았습니다.`;
+            warnOfHidden([ownHidden(), left].filter(Boolean).join(" "));
+        } catch (error) {
+            copyFrom.value = "";
+            showErrors(permissionErrors, error);
+        } finally {
+            permissionSubmit.disabled = false;
+        }
+    });
+
+    for (const button of permissionForm.querySelectorAll(".set-levels")) {
+        button.addEventListener("click", () => {
+            for (const choice of choicesOf(button)) {
+                choice.checked = choice.value === button.dataset.level;
+            }
+            showPressed();
         });
     }
+    permissionForm.addEventListener("change", showPressed);
 
     permissionForm.addEventListener("submit", async event => {
         event.preventDefault();
@@ -196,7 +254,7 @@ if (permissionDialog) {
         try {
             await request(`${encodeURIComponent(permissionTarget.id)}/menu-permissions`, {
                 method: "PUT",
-                json: { menus: Object.fromEntries(levels.map(select => [select.dataset.key, select.value])) }
+                json: { menus: Object.fromEntries(choices.filter(choice => choice.checked).map(choice => [choice.dataset.key, choice.value])) }
             });
             reloadWith(`관리자 '${permissionTarget.username}'의 메뉴 권한을 저장했습니다.`);
         } catch (error) {
