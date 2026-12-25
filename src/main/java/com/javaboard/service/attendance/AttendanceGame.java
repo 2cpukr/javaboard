@@ -57,7 +57,8 @@ public interface AttendanceGame {
     String rowNote(AttendanceCheck check);
 
     /**
-     * Whether the page's list draws the line under a greeting with the template's fragment {@code row(view, initial)}
+     * Whether the page's list draws the row's result, two lines tall before the greeting, with the template's fragment
+     * {@code row(view, initial)}
      * ({@code view} is {@link #resultView}, {@code initial} the first letter of the member's nickname) instead of
      * {@link #rowNote} (which the app still shows, and the page too where there is no result to draw).
      */
