@@ -122,12 +122,12 @@ class AttendanceRpsTest extends BoardWebTest {
         assertThat(((Number) played.get("points")).intValue()).isEqualTo(expected);
         assertThat(attend(first, "PAPER", "오늘도 힘내서 출석합니다")).contains("오늘은 이미 출석했습니다.");
         var round = Pattern.compile("rps-round[^>]*aria-label=\"회원 바위, 사이트 (바위|가위|보), [승무패]\".*?"
-                + "rps-member[^>]*>가</span>.*?>vs</span>.*?<img[^>]*rps-site", Pattern.DOTALL);
+                + ">vs</span>.*?<img[^>]*rps-site", Pattern.DOTALL);
         assertThat(round.matcher(page(first, "/attendance")).results().count())
                 .as("whose hand is whose, in today's result and in the day's list").isEqualTo(2);
 
-        assertThat(page(first, "/attendance")).as("the member's own row ends with its delete button, before the points")
-                .containsPattern(Pattern.compile("greeting-line.*?>1 연[승무패]</span>.*?greeting-delete.*?\\d점</p>", Pattern.DOTALL));
+        assertThat(page(first, "/attendance")).as("the hands and the run come before the greeting; the member's own row ends with its delete button")
+                .containsPattern(Pattern.compile("greeting-rank.*?rps-round.*?rps-member[^>]*>가</span>.*?>1 연[승무패]</span>.*?오늘도 힘내서.*?greeting-line.*?greeting-delete.*?\\d점</p>", Pattern.DOTALL));
 
         assertThat(attend(member("rps-second"), "PAPER", "좋은 하루 되세요 여러분")).isEqualTo("/attendance?attended");
         var visitor = page(browser(), "/attendance");

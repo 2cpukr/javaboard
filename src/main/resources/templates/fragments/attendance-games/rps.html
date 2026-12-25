@@ -44,12 +44,22 @@
     <p class="mt-2 tabular-nums" th:text="|${view.run()}${view.streakBonus() > 0 ? ' +' + view.streakBonus() + '점' : ''}|">1 연패</p>
 </div>
 
-<!--/* The same in the day's list, in one line: the row's member, then the site. */-->
-<th:block th:fragment="row(view, initial)"><span class="rps-round inline-flex h-5 items-center gap-1 whitespace-nowrap align-bottom" role="img" th:aria-label="${view.words()}"><span
-        class="rps-member flex h-4 w-4 items-center justify-center rounded bg-indigo-100 text-[10px] font-semibold leading-4 text-indigo-700" th:text="${initial}">J</span><span
-        class="text-base leading-5" th:text="${view.hand().symbol()}">✊</span><span class="mx-1">vs</span><img
-        th:replace="~{fragments/site-icon :: image('rps-site h-4 w-4 rounded')}"><span
-        class="text-base leading-5" th:text="${view.server().symbol()}">✋</span></span><span class="ml-3" th:text="${view.run()}">1 연패</span></th:block>
+<!--/* The same in the day's list, before the greeting and two lines tall: the row's member, then the site, each mark on
+       the corner of its hand, and the run beside them (below them on phones, where the greeting needs the width). */-->
+<div th:fragment="row(view, initial)" class="flex flex-col items-center sm:flex-row sm:gap-3">
+    <span class="rps-round flex items-center gap-1 whitespace-nowrap sm:gap-2" role="img" th:aria-label="${view.words()}">
+        <span class="relative pl-2">
+            <span class="block text-2xl leading-8 sm:text-[2rem] sm:leading-10" th:text="${view.hand().symbol()}">✊</span>
+            <span class="rps-member absolute bottom-0 left-0 flex h-4 w-4 items-center justify-center rounded bg-indigo-100 text-[10px] font-semibold leading-4 text-indigo-700" th:text="${initial}">J</span>
+        </span>
+        <span class="text-sm text-slate-500">vs</span>
+        <span class="relative pl-2">
+            <span class="block text-2xl leading-8 sm:text-[2rem] sm:leading-10" th:text="${view.server().symbol()}">✋</span>
+            <img th:replace="~{fragments/site-icon :: image('rps-site absolute bottom-0 left-0 h-4 w-4 rounded')}">
+        </span>
+    </span>
+    <span class="rps-run whitespace-nowrap text-sm font-semibold tabular-nums text-slate-700 sm:w-14" th:text="${view.run()}">1 연패</span>
+</div>
 
 <ul th:fragment="rules(view)" class="attendance-rps-rules mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
     <li th:each="line : ${view.rules()}" th:text="${line}">이기면 1~2점</li>

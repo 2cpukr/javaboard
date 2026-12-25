@@ -25,25 +25,25 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-greetings">
         <h2 id="attendance-greetings" class="box-title border-b border-slate-200 px-4 py-3 sm:px-5" th:text="|${attendance.listDay()} (출석 순서)|">12월 18일 (출석 순서)</h2>
         <ul class="divide-y divide-slate-100">
-            <li th:each="row : ${attendance.greetings().content}" class="greeting-row flex items-start gap-3 px-4 py-3 sm:px-5">
-                <span class="greeting-rank w-10 shrink-0 text-sm font-bold tabular-nums text-slate-500" th:text="|${row.arrivalRank()}등|">1등</span>
+            <li th:each="row : ${attendance.greetings().content}" class="greeting-row flex gap-3 px-4 py-3 sm:px-5"
+                th:classappend="${row.view() != null} ? 'items-center' : 'items-start'">
+                <span class="greeting-rank w-8 shrink-0 sm:w-10 text-sm font-bold tabular-nums text-slate-500" th:text="|${row.arrivalRank()}등|">1등</span>
+                <!--/* A game that draws its rows shows them here, two lines tall, before the greeting (user request). */-->
+                <div th:if="${row.view() != null}" class="greeting-note shrink-0" th:classappend="${'greeting-' + row.game()}"><th:block
+                     th:replace="~{${row.template()} :: row(${row.view()}, ${row.initial()})}"></th:block></div>
                 <div class="min-w-0 flex-1">
                     <p class="break-all text-sm text-slate-800" th:text="${row.greeting()}">덕담</p>
-                    <!--/* The nickname, the time and the game's part, apart by about three spaces (user request, no dots);
+                    <!--/* The nickname, the time and the game's words, apart by about three spaces (user request, no dots);
                            the member's own row ends with its delete button. */-->
                     <div class="greeting-line mt-0.5 flex flex-wrap items-center gap-x-3 break-keep text-sm text-slate-500">
                         <span class="inline-flex min-w-0 items-center gap-1"><span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
                         <span class="greeting-author max-w-[12rem] truncate font-medium text-slate-700" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span></span>
                         <span class="tabular-nums" th:text="${row.time()}">12-07 09:00</span>
-                        <div class="flex items-center gap-x-3 whitespace-nowrap" th:classappend="${row.view() != null} ? 'basis-full sm:basis-auto'">
-                            <span class="greeting-note tabular-nums" th:classappend="${'greeting-' + row.game()}"><th:block
-                                  th:if="${row.view() == null}" th:text="${row.note()}">1일 연속</th:block><th:block
-                                  th:if="${row.view() != null}"><th:block th:replace="~{${row.template()} :: row(${row.view()}, ${row.initial()})}"></th:block></th:block></span>
-                            <form th:if="${row.mine()}" th:action="@{/attendance/{id}/delete(id=${row.id()})}" method="post"
-                                  data-confirm="이 덕담을 지울까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
-                                <button type="submit" class="greeting-delete -mx-2 -my-1.5 rounded-md px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100">삭제</button>
-                            </form>
-                        </div>
+                        <span th:if="${row.view() == null}" class="greeting-note whitespace-nowrap tabular-nums" th:classappend="${'greeting-' + row.game()}" th:text="${row.note()}">1일 연속</span>
+                        <form th:if="${row.mine()}" th:action="@{/attendance/{id}/delete(id=${row.id()})}" method="post"
+                              data-confirm="이 덕담을 지울까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
+                            <button type="submit" class="greeting-delete -mx-2 -my-1.5 rounded-md px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100">삭제</button>
+                        </form>
                     </div>
                 </div>
                 <div class="shrink-0 text-right">
