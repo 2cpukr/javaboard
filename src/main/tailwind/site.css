@@ -258,10 +258,6 @@ html {
         .faint-check { appearance: auto; }
         .faint-check::before { content: none !important; }
     }
-    /* The level in the sidebar's profile card is plain text, without the grey tag it has beside names elsewhere. */
-    #profile-card .level-mark > span {
-        @apply bg-transparent px-0 text-xs;
-    }
     /* A nickname (fragments/member, .member-nick) is cut with "…" on its own, except inside a row cell that already
        cuts its whole line (.truncate, e.g. the board list's author cell): there it stays inline so the cell's "…" applies. */
     .truncate .member-nick {
