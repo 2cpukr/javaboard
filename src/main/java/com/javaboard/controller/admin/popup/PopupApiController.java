@@ -51,7 +51,7 @@ public class PopupApiController {
         return images.upload(file);
     }
 
-    @PostMapping(value = "/draft", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.TEXT_HTML_VALUE)
+    @PostMapping(value = "/draft", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "저장하기 전 팝업 그리기", description = "보낸 값으로 저장하면 보일 모습을 작은 사이트 화면(HTML)으로 돌려줍니다. 아무것도 저장하거나 세지 않습니다. id는 고치는 팝업(없으면 새 팝업). CSRF 토큰이 필요합니다.")
     public ModelAndView draft(@RequestParam(required = false) Long id, @Valid @RequestBody PopupRequest request) {
         return new ModelAndView("popup/draft", "popup", sitePopups.draft(id, request));
