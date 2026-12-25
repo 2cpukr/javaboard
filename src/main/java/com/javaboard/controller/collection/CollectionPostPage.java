@@ -13,7 +13,6 @@ import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.share.PostShares;
-import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.post.PostReader;
 import com.javaboard.service.visitor.VisitorIdentity;
@@ -34,17 +33,15 @@ class CollectionPostPage {
     private final AttachmentQueryService attachments;
     private final CommentQueryService comments;
     private final PostShares shares;
-    private final BoardSkins skins;
     private final CollectionFooters footers;
 
     CollectionPostPage(PostReader posts, BoardAccess access, AttachmentQueryService attachments, CommentQueryService comments,
-                       PostShares shares, BoardSkins skins, CollectionFooters footers) {
+                       PostShares shares, CollectionFooters footers) {
         this.posts = posts;
         this.access = access;
         this.attachments = attachments;
         this.comments = comments;
         this.shares = shares;
-        this.skins = skins;
         this.footers = footers;
     }
 
@@ -65,7 +62,6 @@ class CollectionPostPage {
         model.addAttribute("comments", comments.of(board, id, opened.post().head().getAuthorId(), viewerId,
                 permissions.moderate(), permissions, commentPage));
         model.addAttribute("commentLinks", new CommentPageLinks(ArticleSearch.NONE, 1));
-        model.addAttribute("skinComment", skins.of(board.getSkin()).commentFragment());
         model.addAttribute("canLock", viewerId != null && permissions.moderate());
         model.addAttribute("footer", footers.html(collection));
     }

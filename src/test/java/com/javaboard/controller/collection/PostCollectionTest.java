@@ -38,7 +38,7 @@ class PostCollectionTest extends CollectionWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("pcol-writer", "모음글쓴이", "pcol-dresser", "모음꾸민이", "pcol-empty", "모음빈이", "pcol-other", "모음다른이",
-                "pcol-footer", "모음꼬리말이", "pcol-photos", "모음사진이"));
+                "pcol-footer", "모음꼬리말이", "pcol-photos", "모음사진이", "pcol-asker", "모음질문이"));
         var group = openGroup("pcol_group", "모음 그룹");
         everyone = collected(group, "pcol_all", "모음 구축기");
         membersOnly = collectedFrom("2", "pcol_members", "모음 회원 갤러리");
@@ -221,5 +221,20 @@ class PostCollectionTest extends CollectionWebTest {
 
         submitForm(writer, MINE, MINE + "/footer", Map.of("content", " "));
         assertThat(page(browser(), address + "/" + second)).doesNotContain("collection-footer");
+    }
+
+    @Test
+    void aQuestionOpensFromTheCollectionWithoutWhatItsBoardAdds() throws Exception {
+        var asking = collected(groupRepository.findById(everyone.getGroup().getId()).orElseThrow(), "pcol_qna", "모음 질문");
+        jdbcTemplate.update("UPDATE boards SET skin = 'qna' WHERE id = ?", asking.getId());
+        var writer = member("pcol-asker");
+        long question = write(writer, asking, "모음에 넣은 질문", "질문 본문");
+        submitForm(member("pcol-other"), post(asking, question), post(asking, question) + "/comments", Map.of("content", "답변 댓글"));
+        assertThat(page(writer, post(asking, question))).contains("qna-choose-button");
+        put(writer, asking, question);
+        open(writer, true);
+        for (var reader : List.of(writer, member("pcol-other"))) {
+            assertThat(page(reader, address("pcol-asker") + "/" + question)).contains("질문 본문", "답변 댓글").doesNotContain("qna-choose-button");
+        }
     }
 }

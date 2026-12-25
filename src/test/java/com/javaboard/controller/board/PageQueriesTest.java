@@ -224,6 +224,8 @@ class PageQueriesTest extends BoardWebTest {
         submitForm(manager, question, question + "/comments", Map.of("content", "답변드립니다"));
         var answered = List.of(statementCount(manager, question), statementCount(asker, question));
         submitForm(asker, question, question + "/comments", Map.of("content", "감사합니다"));
+        // Unread notifications cost a read of their own (ShownNotifications).
+        submitForm(manager, "/notifications", "/notifications/read-all", Map.of());
         assertThat(page(manager, question)).contains("settle-button");
         assertThat(statementCount(manager, question)).as("the manager").isLessThanOrEqualTo(answered.getFirst() + 1);
         assertThat(statementCount(asker, question)).as("the asker").isLessThanOrEqualTo(answered.getLast());

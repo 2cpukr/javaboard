@@ -8,7 +8,8 @@
 - 본문이 필요 없는 글 확인(글쓴이·첫 글·제목·존재): `ArticleQueryService.head(board, id)`(`ArticleSummary`, 없으면 404). 본문을 고치거나 엔티티로 다룰 때만 `find`, 글 전체를 바꾸는 변경(수정)은 다른 변경과 겹치지 않게 `lock(board, id)`(행 잠금, 트랜잭션에서 먼저 부름). 스킨이 글 화면에 값을 더하면(`BoardSkin.postExtras`를 구현) 그때만 글 화면이 본문까지 읽음(`hasPostExtras`)
 - 비밀글: 글에 무엇이든 하기 전에 `ArticleQueryService.findVisible(board, id, viewerId, moderator)`(볼 수 없는 비밀글 403), 누가 보는지는 `service/board/SecretAccess.sees`(글·댓글, 캐시한 목록을 다시 거를 때도), 새 글·답글·수정·댓글의 비밀 여부는 `SecretMode.newPost`·`secret`·`edited`·`newComment`, 검색 조건은 `repository/board/ArticleTextMatch.visibleTo(viewerId, moderator, 공유 게시판 id)`, 화면 표시는 `fragments/board :: secretMark`
 - 게시판 요청자: 로그인한 계정 id(관리자 포함) `BoardPages.userId`, 회원만 `BoardPages.memberId`(스크랩), 관리자 계정은 `BoardAccess.permissions`가 모든 권한. 1:1 문의(본인 글만) 여부는 `Board.getListScope()`·`ListScope.ownOnly(moderator)`, 답변 여부는 지금 답변을 기다리는지 `ArticleSummaryRepository.answered`(마지막 댓글이 답변), 한 번이라도 답변이 달렸는지 `CommentQueryService.answered`, 수정 가능 확인 `ArticleService.requireEditable`, 답글 가능 `ArticleQueryService.canReply(board, article, permissions)`.
-  - 글이 관리자의 답을 기다리는 스킨은 `BoardSkin.waitingPath`(관리자 대시보드 "할 일"에 수와 링크)
+  - 글이 관리자의 답을 기다리는 스킨은 `BoardSkin.waitingPath`(관리자 대시보드 "할 일"에 수와 링크). 묻고 답하는 스킨은 `QuestionBoardSkin`을 이어받으면 목록의 답변 대기·완료와 "답변 완료로" 버튼(`AskedAgain`)이 따라옴
+  - 글 화면에서 스킨이 게시판 관리자에게만 보일 값은 `BoardSkin.managerExtras`(웹만, 앱에는 보내지 않음), 모두에게 보일 값은 `postExtras`
   - 스킨이 게시판 설정을 제안하려면 `BoardSkin.suggestedSettings`
 - 맡은 사람이 할 일(신고, 답변 대기 문의): 메뉴의 게시판 이름 옆 수에 더하려면 `service/board/BoardTodoSource` 빈(게시판별 수)을 더하고, 일이 들어오거나 끝날 때 `BoardTodos.changed()`를 부름. 맡은 사람에게 알리기는 `BoardManagers.tell`(최대 50명, 알리지 않을 회원은 `except`), 누가 처리해서 더 볼 것이 없으면 `BoardManagers.done(종류, 대상 id들)`(모두의 그 알림이 읽음). 문의를 받는 게시판인지는 `service/board/inquiry/InquiryBoards`
 - 게시판 이름 목록(`그룹 › 게시판`, id별)은 `BoardAdminService.labels()`(포인트 내역, 게시판 감사 로그)

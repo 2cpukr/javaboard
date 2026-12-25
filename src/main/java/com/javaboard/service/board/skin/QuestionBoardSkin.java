@@ -40,7 +40,7 @@ abstract class QuestionBoardSkin implements BoardSkin {
 
     @Override
     public String commentFragment() {
-        return "board/skins/inquiry :: comment";
+        return "board/skins/inquiry-comment :: comment";
     }
 
     @Override
