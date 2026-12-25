@@ -1,13 +1,16 @@
 "use strict";
 
 // The popup form's preview (admin/popup-edit.html): after each change the server draws the unsaved popup on a small
-// site page (POST /api/admin/popups/draft, popup/draft.html), shown here in a frame as wide as a phone or a PC and
-// scaled to the box. Nothing is saved until 이대로 저장. What cannot be drawn yet (a size being typed) keeps the last
+// site page (POST /api/admin/popups/draft, popup/draft.html), put on the real home page and moved by dragging
+// (popup-place.js), shown here in a frame as wide as a phone or a PC and scaled to the box; 크게 보기 moves the panel
+// into a dialog as large as the window. Nothing is saved until 이대로 저장. What cannot be drawn yet (a size being typed) keeps the last
 // drawing and says why. The frame may run the site's own scripts but not open windows or leave the page.
 (() => {
-    const SCREENS = { phone: { width: 390, height: 720 }, pc: { width: 1280, height: 800 } };
+    const SCREENS = { phone: { width: 390, height: 720 }, pc: { width: 1280, height: 800 },
+        wide: { width: 1920, height: 1000 } };
     const WAIT_MS = 400;
     const ROOM_AROUND = 220;
+    const ROOM_AROUND_LARGE = 270;
     const LEAST_HEIGHT = 320;
 
     function start({ form, request, values, labels }) {
@@ -19,14 +22,18 @@
         const status = document.querySelector("#popup-preview-status");
         const hint = status.textContent;
         const buttons = [...panel.querySelectorAll("[data-screen]")];
-        const { content, contentDoc } = form.elements;
+        const place = document.querySelector("#popup-place");
+        const large = document.querySelector("#popup-large");
+        const enlarge = document.querySelector("#popup-enlarge");
+        const beside = panel.parentElement;
+        const { content, contentDoc, positionTop, positionLeft } = form.elements;
         let size = SCREENS.phone;
         let timer = 0;
         let asked = 0;
         let last = null;
 
         function fit(frame) {
-            const room = Math.max(LEAST_HEIGHT, window.innerHeight - ROOM_AROUND);
+            const room = Math.max(LEAST_HEIGHT, window.innerHeight - (large.open ? ROOM_AROUND_LARGE : ROOM_AROUND));
             const scale = Math.min(screen.parentElement.clientWidth - 32, room * size.width / size.height, size.width) / size.width;
             screen.style.width = `${size.width * scale}px`;
             screen.style.height = `${size.height * scale}px`;
@@ -35,6 +42,31 @@
                     width: `${size.width}px`, height: `${size.height}px`,
                     transform: `scale(${scale})`, transformOrigin: "0 0" });
             }
+        }
+
+        function tell() {
+            place.textContent = form.elements.type.value === "TOP_BAR" ? "맨 위"
+                : positionTop.value === "" && positionLeft.value === "" ? "가운데"
+                : `위 ${positionTop.value === "" ? "가운데" : `${positionTop.value}px`} · 왼쪽 ${positionLeft.value === "" ? "가운데" : `${positionLeft.value}px`}`;
+        }
+
+        // The place is one for every screen and kept inside a phone's, so it is chosen on a PC's.
+        function movable(frame) {
+            if (size === SCREENS.phone) {
+                return;
+            }
+            window.popupPlace.draggable(frame, {
+                started() {
+                    clearTimeout(timer);
+                    asked++; // A drawing on its way would take the popup out of the hand.
+                },
+                moved(top, left) {
+                    positionTop.value = top;
+                    positionLeft.value = left;
+                    tell();
+                },
+                dropped: draw
+            });
         }
 
         // The new drawing takes the old one's place once it is ready, so the box does not flicker while typing.
@@ -50,6 +82,7 @@
                     older.remove();
                 }
                 frame.style.visibility = "";
+                movable(frame);
             });
             frame.srcdoc = html;
             screen.append(frame);
@@ -57,11 +90,12 @@
 
         async function draw() {
             const turn = ++asked;
+            tell();
             const now = values();
             const rich = now.contentFormat === "RICH";
             const id = form.dataset.id;
             try {
-                const html = await request(id ? `draft?id=${encodeURIComponent(id)}` : "draft", {
+                const drawn = await request(id ? `draft?id=${encodeURIComponent(id)}` : "draft", {
                     method: "POST",
                     html: true,
                     json: {
@@ -70,6 +104,7 @@
                         contentDoc: rich ? content.javaboardDoc?.() ?? contentDoc.value : null
                     }
                 });
+                const html = await window.popupPlace.onHome(form.dataset.home, drawn);
                 if (turn === asked) {
                     status.textContent = hint;
                     last = html;
@@ -97,17 +132,49 @@
         new MutationObserver(later).observe(document.querySelector("#background-preview"),
             { attributes: true, attributeFilter: ["src", "hidden"] });
 
-        for (const button of buttons) {
-            button.addEventListener("click", () => {
-                size = SCREENS[button.dataset.screen];
-                buttons.forEach(one => one.setAttribute("aria-pressed", String(one === button)));
-                screen.replaceChildren();
-                fit();
-                if (last) {
-                    show(last);
-                }
-            });
+        function look(name) {
+            size = SCREENS[name];
+            buttons.forEach(one => one.setAttribute("aria-pressed", String(one.dataset.screen === name)));
+            screen.replaceChildren();
+            fit();
+            if (last) {
+                show(last);
+            }
         }
+
+        for (const button of buttons) {
+            button.addEventListener("click", () => look(button.dataset.screen));
+        }
+
+        document.querySelector("#popup-center").addEventListener("click", () => {
+            positionTop.value = "";
+            positionLeft.value = "";
+            draw();
+        });
+
+        // A frame moved in the page loads again, so the drawing is shown anew on both ways.
+        function move(into, label) {
+            into.append(panel);
+            enlarge.textContent = label;
+            buttons.find(button => button.dataset.screen === "wide").hidden = !large.open;
+            look("pc");
+        }
+        enlarge.addEventListener("click", () => {
+            if (large.open) {
+                large.close();
+            } else {
+                large.showModal();
+                move(large, "작게 보기");
+                enlarge.focus();
+            }
+        });
+        large.addEventListener("close", () => {
+            move(beside, "크게 보기");
+            enlarge.focus();
+        });
+        // What is wrong with the form is said there.
+        form.addEventListener("submit", () => large.close());
+
         window.addEventListener("resize", () => fit(screen.lastElementChild));
         fit();
         draw();
