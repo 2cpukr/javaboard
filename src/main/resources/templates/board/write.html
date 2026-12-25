@@ -37,15 +37,19 @@
               th:data-signed-in-url="@{/signed-in}" class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
-            <th:block th:replace="~{fragments/board :: titleField}"></th:block>
+            <!--/* 비밀글 sits at the right end of the title's label line, so it takes no line of its own. It comes before the title
+                   here, so Tab and Enter still go from the title to the text; its taller area reaches up, not over the title's box. */-->
+            <div class="title-row relative">
+                <label th:if="${board.secretMode.authorChooses()}" class="secret-choice absolute right-0 -top-4 flex h-10 items-end gap-2 pb-1 text-sm text-slate-700">
+                    <input type="checkbox" th:field="*{secret}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    비밀글
+                </label>
+                <th:block th:replace="~{fragments/board :: titleField}"></th:block>
+            </div>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
             <div th:replace="~{fragments/board :: contentBox(${editor})}"></div>
             <th:block th:if="${attachments.enabled() or !#lists.isEmpty(attachments.existing()) or #fields.hasErrors('files')}"><fieldset
                     th:replace="~{fragments/attachment :: form(${attachments})}"></fieldset></th:block>
-            <label th:if="${board.secretMode.authorChooses()}" class="secret-choice flex min-h-11 items-center gap-3 text-sm text-slate-700">
-                <input type="checkbox" th:field="*{secret}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                비밀글
-            </label>
             <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always text-sm text-slate-500">비밀글로 올라갑니다.</p>
             <label th:if="${canNotice}" class="flex min-h-11 items-center gap-3 text-sm text-slate-700">
                 <input type="checkbox" th:field="*{notice}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
