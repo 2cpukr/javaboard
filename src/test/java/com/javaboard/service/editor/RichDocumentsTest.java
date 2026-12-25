@@ -13,8 +13,11 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.Duration;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -121,6 +124,19 @@ class RichDocumentsTest {
                         "class=\"editor-tiktok\"", "src=\"https://www.tiktok.com/player/v1/7234567890123456789?loop=1\"")
                 .doesNotContain("evil", "images/8", "onload");
         assertThat(html.split("<iframe", -1)).hasSize(3);
+    }
+
+    @Test
+    void aPictureKeepsOnlyASizeTheEditorGives() {
+        var sizes = List.of("40", "95", "100", "15", "42", "-40", "40.5", "\"40\"", "null", "{}", "99999999999");
+        var json = documents.check(doc(sizes.stream().map(size -> "{\"type\":\"image\",\"attrs\":{\"id\":7,\"size\":" + size + "}}")
+                .collect(Collectors.joining(",")))).json();
+        var html = documents.render(json, new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 1200, 800))));
+        assertThat(Pattern.compile("<img src=\"[^\"]+\"( class=\"[^\"]*\")?").matcher(html).results()
+                .map(image -> String.valueOf(image.group(1)))).containsExactly(" class=\"rich-size-40\"", " class=\"rich-size-95\"",
+                "null", "null", "null", "null", "null", "null", "null", "null", "null");
+        // A phone takes a copy as large as it shows.
+        assertThat(html).contains("sizes=\"(max-width: 1200px) 40vw, 1200px\"", "sizes=\"(max-width: 1200px) 100vw, 1200px\"");
     }
 
     @Test
