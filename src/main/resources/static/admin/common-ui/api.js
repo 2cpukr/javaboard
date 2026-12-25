@@ -2,7 +2,8 @@
 
 // Calls to the admin JSON API, shared by every admin page script.
 // adminApi.client("../api/admin/members") returns request(path, options): it sends the session cookie and the CSRF
-// header, sets JSON headers (options.json is sent as the JSON body), returns the parsed JSON answer (or null) and
+// header, sets JSON headers (options.json is sent as the JSON body), returns the parsed JSON answer (or null; with
+// options.html the answer's HTML as text) and
 // throws an Error with status, message (the problem detail) and fields (validation errors) when the answer is not OK.
 // adminApi.showErrors(box, error, labels) shows such an error in a form's error box.
 // adminApi.saveForm(form, { errors, labels, send, done }) saves a settings form: on submit its button is off and the
@@ -23,7 +24,7 @@
     function client(basePath) {
         const base = new URL(basePath, window.location.href);
         return async function request(path = "", options = {}) {
-            const { json, headers, ...rest } = options;
+            const { json, html, headers, ...rest } = options;
             const response = await fetch(path ? new URL(path, base.href + "/") : base, {
                 ...rest,
                 ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
@@ -31,12 +32,15 @@
                 cache: "no-store",
                 redirect: "error",
                 headers: {
-                    Accept: "application/json, application/problem+json",
+                    Accept: `${html ? "text/html" : "application/json"}, application/problem+json`,
                     ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
                     "X-XSRF-TOKEN": csrfToken(),
                     ...headers
                 }
             });
+            if (response.ok && html) {
+                return response.text();
+            }
             const body = response.headers.get("Content-Type")?.includes("json")
                 ? await response.json().catch(() => null) : null;
             if (!response.ok) {

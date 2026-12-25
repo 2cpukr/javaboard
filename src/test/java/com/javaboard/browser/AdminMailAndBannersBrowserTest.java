@@ -2,6 +2,7 @@ package com.javaboard.browser;
 
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.FilePayload;
 import org.junit.jupiter.api.Test;
 
@@ -187,6 +188,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         form.locator("input[name=positionLeft]").fill("40");
         form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("bg.png", "image/png", ONE_PIXEL_PNG));
         assertThat(page.locator("#background-preview")).isVisible();
+        aDraftIsSeenOnAPhoneAndAPcBeforeItIsSaved(form);
         screenshot("admin-popup-create");
         page.locator("#popup-submit").click();
         expectNotice("팝업 '브라우저 팝업'을(를) 등록했습니다.");
@@ -211,6 +213,27 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.popup-row:has-text('브라우저 팝업') .delete-popup").click();
         page.locator("#delete-confirm").click();
         expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");
+    }
+
+    /** The preview beside the popup form: drawn as it is written, without taking the focus or saving anything. */
+    private void aDraftIsSeenOnAPhoneAndAPcBeforeItIsSaved(Locator form) {
+        var drawn = page.frameLocator("#popup-preview-screen iframe:last-child").locator("dialog.site-popup");
+        assertThat(drawn).containsText("브라우저 팝업 본문");
+        assertThat(drawn).hasCSS("width", "374px"); // 390 less 8 on each side
+        assertThat(drawn.locator("img[src^='/popup-images/']")).hasCount(1);
+
+        page.locator("#popup-preview [data-screen=pc]").click();
+        assertThat(drawn).hasCSS("width", "400px");
+        assertThat(drawn).hasCSS("left", "40px");
+        var width = form.locator("input[name=width]");
+        width.fill("4");
+        assertThat(page.locator("#popup-preview-status")).containsText("너비: 팝업 크기는 100~2000px이어야 합니다.");
+        assertThat(drawn).hasCSS("width", "400px"); // the last drawing stays
+        width.fill("500");
+        assertThat(drawn).hasCSS("width", "500px");
+        assertThat(width).isFocused();
+        width.fill("400");
+        assertThat(drawn).hasCSS("width", "400px");
     }
 
     @Test
