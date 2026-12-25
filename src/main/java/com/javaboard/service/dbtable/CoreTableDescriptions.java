@@ -23,8 +23,8 @@ class CoreTableDescriptions implements TableDescriptions {
             member_levels_before=레벨 변경 전의 회원 레벨
             member_level_changes=최고 레벨 변경
             member_level_change_items=최고 레벨 변경으로 바뀐 것
-            member_rankings=회원 순위
-            member_ranking_periods=회원 순위를 낸 기간
+            member_rankings=회원순위
+            member_ranking_periods=회원순위를 낸 기간
             attendance_checks=출석체크
             minigame_plays=미니 게임을 한 횟수
             point_histories=포인트 내역

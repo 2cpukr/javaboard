@@ -113,7 +113,7 @@
 
 - [포인트 (Points)](features/07-points.md)
 - [출석체크 (Attendance)](features/07-attendance.md)
-- [회원 순위 (Member rankings)](features/07-member-rankings.md)
+- [회원순위 (Member rankings)](features/07-member-rankings.md)
 - [미니 게임 (Mini games)](features/07-mini-games.md)
 
 ## 8. DB 파티션 (Database partitions)

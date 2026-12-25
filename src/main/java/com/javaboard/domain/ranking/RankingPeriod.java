@@ -4,7 +4,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 
-/** The periods members are ranked over (회원 순위): a week from Monday, a calendar month, in the site's time zone. */
+/** The periods members are ranked over (회원순위): a week from Monday, a calendar month, in the site's time zone. */
 public enum RankingPeriod {
     WEEK("지난주"), MONTH("지난달");
 

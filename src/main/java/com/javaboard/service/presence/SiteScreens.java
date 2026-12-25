@@ -23,7 +23,7 @@ final class SiteScreens {
             new Screen("/login", "로그인"), new Screen("/register", "회원가입"), new Screen("/messages", "쪽지함"),
             new Screen("/members/{publicId}/message", "쪽지함"), new Screen("/my", "마이페이지"),
             new Screen("/notifications", "알림"), new Screen("/recent", "최근 게시글"), new Screen("/search", "검색"),
-            new Screen("/attendance", "출석체크"), new Screen("/rankings", "회원 순위"), new Screen("/games", "미니 게임"), new Screen("/legal/", "약관·방침"));
+            new Screen("/attendance", "출석체크"), new Screen("/rankings", "회원순위"), new Screen("/games", "미니 게임"), new Screen("/legal/", "약관·방침"));
 
     private SiteScreens() {
     }

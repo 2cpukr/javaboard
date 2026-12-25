@@ -41,7 +41,7 @@ public class SnailPointPolicy implements PointPolicySection {
             lines.add("3등이면 " + PointText.plain(settings.thirdPoints()) + "을 받습니다.");
         }
         lines.add("그 밖의 등수면 건 포인트를 잃습니다. 하루 " + settings.dailyPlays() + "판까지 할 수 있습니다."
-                + " 받은 포인트는 회원 순위의 얻은 포인트에 들어가지 않습니다.");
+                + " 받은 포인트는 회원순위의 얻은 포인트에 들어가지 않습니다.");
         return Optional.of(new Section("minigame-snail", "미니 게임: 달팽이 경주", List.copyOf(lines), List.of(),
                 settings.gamePage(), "달팽이 경주 하기"));
     }

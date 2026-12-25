@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * 회원 순위 ({@code /rankings?period=week|month}, signed-in accounts only, SecurityConfig): the last finished week's or
+ * 회원순위 ({@code /rankings?period=week|month}, signed-in accounts only, SecurityConfig): the last finished week's or
  * month's point, post and comment rankings as counted once it ended. Off (404) while the shown size is 0.
  */
 @SitePage

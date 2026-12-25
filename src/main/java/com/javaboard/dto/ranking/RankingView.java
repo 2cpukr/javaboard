@@ -4,8 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
-/** The member rankings of the last finished week or month (회원 순위), for the page and the app. */
-@Schema(description = "회원 순위(지난주 또는 지난달)")
+/** The member rankings of the last finished week or month (회원순위), for the page and the app. */
+@Schema(description = "회원순위(지난주 또는 지난달)")
 public record RankingView(
         @Schema(description = "기간 종류", example = "week") String period,
         @Schema(description = "기간 이름", example = "지난주") String label,

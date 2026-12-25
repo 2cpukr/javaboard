@@ -37,9 +37,9 @@ public class RankingSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SIZE.definition(
-                "회원 순위에 보일 인원 (지난주·지난달의 포인트·게시글·댓글 순위, 0이면 순위 끔, 0~" + MAX_SIZE + ", 기본 "
+                "회원순위에 보일 인원 (지난주·지난달의 포인트·게시글·댓글 순위, 0이면 순위 끔, 0~" + MAX_SIZE + ", 기본 "
                         + DEFAULT_SIZE + ")",
-                "회원 순위 인원은 0~" + MAX_SIZE + " 사이의 정수로 입력하세요."));
+                "회원순위 인원은 0~" + MAX_SIZE + " 사이의 정수로 입력하세요."));
     }
 
     /** Places shown in each list. */

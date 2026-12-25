@@ -1,6 +1,6 @@
 package com.javaboard.domain.ranking;
 
-/** What members are ranked by (회원 순위), with the unit the page shows. */
+/** What members are ranked by (회원순위), with the unit the page shows. */
 public enum RankingCategory {
     POINTS("포인트", "점"), ARTICLES("게시글", "개"), COMMENTS("댓글", "개");
 
