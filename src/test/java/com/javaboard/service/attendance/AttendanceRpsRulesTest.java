@@ -59,7 +59,7 @@ class AttendanceRpsRulesTest {
     @Test
     void theStartingPhrasesFitTheStartingLengthsAndCount() {
         assertThat(AttendanceRpsSettings.DEFAULT_PHRASES.lines()).hasSizeBetween(1, AttendanceRpsSettings.MAX_PHRASES)
-                .allSatisfy(phrase -> assertThat(phrase).isEqualTo(phrase.strip()).hasSizeBetween(10, 100));
+                .allSatisfy(phrase -> assertThat(phrase).isEqualTo(phrase.strip()).hasSizeBetween(5, 100));
     }
 
     @Test

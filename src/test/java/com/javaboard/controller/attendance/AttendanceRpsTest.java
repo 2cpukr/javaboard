@@ -35,7 +35,7 @@ class AttendanceRpsTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("rps-first", "가위바위보일", "rps-second", "가위바위보이", "rps-address", "가위바위보주소",
-                "rps-closed", "가위바위보시간"));
+                "rps-closed", "가위바위보시간", "rps-lengths", "가위바위보글자"));
         set("point.enabled", "true");
         set("point.login", "0");
         set(AttendanceGames.MODE_KEY, "rps");
@@ -80,6 +80,22 @@ class AttendanceRpsTest extends BoardWebTest {
         return jdbcTemplate.queryForMap("SELECT c.game, c.game_result, c.points, c.ip_hash "
                 + "FROM attendance_checks c JOIN users u ON u.id = c.user_id WHERE u.username = ? AND c.check_date = ?",
                 username, today());
+    }
+
+    @Test
+    void theLengthsShownFollowTheSettings() throws Exception {
+        set(AttendanceRpsSettings.MIN_LENGTH_KEY, "7");
+        set(AttendanceRpsSettings.MAX_LENGTH_KEY, "33");
+        try {
+            var member = member("rps-lengths");
+            assertThat(page(member, "/attendance")).contains("한마디(7~33자)를 쓰면", "한마디 (7~33자)");
+            assertThat(page(member, "/legal/points")).contains("한마디(7~33자)를 쓰면");
+            var app = appCall("GET", "/api/v1/attendance", appToken("rps-lengths", PASSWORD), null).body();
+            assertThat(app).contains("한마디(7~33자)를 쓰면", "\"minLength\":7", "\"maxLength\":33");
+        } finally {
+            set(AttendanceRpsSettings.MIN_LENGTH_KEY, "5");
+            set(AttendanceRpsSettings.MAX_LENGTH_KEY, "100");
+        }
     }
 
     @Test

@@ -41,7 +41,7 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     public static final String MAX_LENGTH_KEY = "attendance.rps.max_length";
     public static final String IP_ONCE_KEY = "attendance.ip_once";
     public static final String HOURS_KEY = "attendance.hours";
-    private static final NumberSetting MIN_LENGTH = new NumberSetting(MIN_LENGTH_KEY, 10,
+    private static final NumberSetting MIN_LENGTH = new NumberSetting(MIN_LENGTH_KEY, 5,
             1, AttendanceSettings.MAX_GREETING_LENGTH);
     private static final NumberSetting MAX_LENGTH = new NumberSetting(MAX_LENGTH_KEY, 100,
             1, AttendanceSettings.MAX_GREETING_LENGTH);
@@ -130,9 +130,9 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
                 value -> lines(value).size() <= MAX_PHRASES ? Optional.of(String.join("\n", lines(value))) : Optional.empty(),
                 "한마디 보기는 " + MAX_PHRASES + "개까지 쓸 수 있습니다."));
         definitions.add(MIN_LENGTH.definition(
-                "가위바위보 출석 한마디 최소 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
+                "가위바위보 출석 한마디(덕담) 최소 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
         definitions.add(MAX_LENGTH.definition(
-                "가위바위보 출석 한마디 최대 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
+                "가위바위보 출석 한마디(덕담) 최대 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
         definitions.add(IP_ONCE);
         definitions.add(new SiteSettingDefinition(HOURS_KEY, "STRING", "",
                 "출석할 수 있는 시간 (예: 00:00-23:59, 서비스 시간대, 비우면 하루 종일)",
