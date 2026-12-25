@@ -33,6 +33,8 @@
         <form method="get" th:action="@{/admin/db-tables}" role="search" class="mb-4 flex flex-wrap items-center gap-2">
             <input name="q" type="search" maxlength="50" th:value="${list.query()}" aria-label="테이블 이름이나 설명" placeholder="테이블 이름이나 설명"
                    class="w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <input type="hidden" name="sort" th:value="${list.sort().key()}">
+            <input type="hidden" name="dir" th:value="${list.ascending()} ? 'asc' : 'desc'">
             <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">찾기</button>
             <a th:unless="${#strings.isEmpty(list.query())}" th:href="@{/admin/db-tables}" class="text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
         </form>
@@ -42,13 +44,13 @@
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
-                        <th scope="col" class="px-4 py-2">테이블</th>
+                        <th th:replace="~{:: heading(${columns[0]})}"></th>
                         <th scope="col" class="px-4 py-2">설명</th>
                         <th scope="col" class="px-4 py-2">파티션</th>
-                        <th scope="col" class="px-4 py-2 text-right">행(추정)</th>
-                        <th scope="col" class="px-4 py-2 text-right">데이터</th>
-                        <th scope="col" class="px-4 py-2 text-right">인덱스</th>
-                        <th scope="col" class="px-4 py-2 text-right" aria-sort="descending">전체 <span aria-hidden="true">▼</span></th>
+                        <th th:replace="~{:: heading(${columns[1]})}"></th>
+                        <th th:replace="~{:: heading(${columns[2]})}"></th>
+                        <th th:replace="~{:: heading(${columns[3]})}"></th>
+                        <th th:replace="~{:: heading(${columns[4]})}"></th>
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -73,5 +75,14 @@
         </th:block>
     </div>
 </main>
+<!--/* A column's title that sorts the list by it; pressed again, the other way round. */-->
+<table>
+    <tr>
+        <th th:fragment="heading(column)" scope="col" class="px-4 py-2" th:classappend="${column.number()} ? 'text-right'"
+            th:with="used=${column == list.sort()}" th:attr="aria-sort=${used} ? (${list.ascending()} ? 'ascending' : 'descending')">
+            <a th:href="@{/admin/db-tables(q=${#strings.isEmpty(list.query())} ? null : ${list.query()},sort=${column.key()},dir=${list.nextDirection(column)})}"
+               class="hover:underline"><th:block th:text="${column.label()}">전체</th:block><span th:if="${used}" aria-hidden="true" th:text="${list.ascending()} ? ' ▲' : ' ▼'"> ▼</span></a></th>
+    </tr>
+</table>
 </body>
 </html>

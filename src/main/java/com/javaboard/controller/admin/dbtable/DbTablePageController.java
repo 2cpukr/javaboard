@@ -1,6 +1,7 @@
 package com.javaboard.controller.admin.dbtable;
 
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.dto.dbtable.DbTableSort;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.dbtable.DbTableService;
 import org.springframework.http.MediaType;
@@ -22,8 +23,11 @@ public class DbTablePageController {
     }
 
     @GetMapping(value = "/admin/db-tables", produces = MediaType.TEXT_HTML_VALUE)
-    public String tables(@RequestParam(defaultValue = "") String q, Model model) {
-        model.addAttribute("list", service.tables(q));
+    public String tables(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) String sort,
+                         @RequestParam(required = false) String dir, Model model) {
+        var column = DbTableSort.of(sort);
+        model.addAttribute("list", service.tables(q, column, column.ascending(dir)));
+        model.addAttribute("columns", DbTableSort.values());
         return "admin/db-tables";
     }
 
