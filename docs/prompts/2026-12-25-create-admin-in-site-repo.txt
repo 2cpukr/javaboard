@@ -1,0 +1,16 @@
+(테스트 서버의 2cpu-custom 폴더에서 `./gradlew bootRun --args=--create-admin`을 실행한 로그와 함께) 테스트 서버에 설치중인데 오류 나옴 ... 이거 실행하니 오류 나옴 ... 그러면 이거 수정해줘. 급한거 아니니
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+까닭: 2cpu-custom의 build.gradle bootRun이 키보드 입력을 프로그램에 넘기지 않아, 아이디를 묻자마자 "입력이 끝나 만들지 않았습니다."로 끝나고 Gradle이 BUILD FAILED로 보임. javaboard 폴더에서는 되던 것.
+
+변경 내용
+- 2cpu-custom: bootRun에 standardInput = System.in(그 저장소의 PR).
+- javaboard: 최고 관리자가 이미 있으면 안내만 하고 종료 코드 0으로 끝남(전에는 1이라 BUILD FAILED로 보임). 입력이 끊기거나 3번 틀리면 그대로 1.
+- 문서: 명령을 실행하는 폴더(내 사이트 저장소를 쓰면 그 폴더)와 사이트 저장소에 필요한 한 줄을 README·INSTALL 6·FAQ·DEVELOPMENT 4·기능 문서에 적음.
+
+변경 파일: FirstAdminCommand, FirstAdminCommandTest, 위 문서, build.gradle(버전 0.4.49-beta).
+
+DB·설정 변경: 없음.
+
+테스트: FirstAdminCommandTest 4 PASS. 빈 PostgreSQL 16 DB에 2cpu-custom을 합쳐 켜서 고치기 전 실패, 고친 뒤 만들어짐, 이미 있을 때 BUILD SUCCESSFUL을 확인(입력은 파이프로 넣음). 전체는 PR의 CI.

@@ -79,10 +79,10 @@ class FirstAdminCommandTest {
     }
 
     @Test
-    void refusesWhenASuperAdministratorExists() {
+    void makesNothingWhenASuperAdministratorExistsAndDoesNotEndAsAFailure() {
         when(admins.existsByAdminRole(AdminRole.SUPER_ADMIN)).thenReturn(true);
         var command = command();
-        assertThat(run(command, "--create-admin")).isEqualTo(1);
+        assertThat(run(command, "--create-admin")).isZero();
         assertThat(prompt.said).singleElement().asString().contains("최고 관리자가 이미 있어");
         verify(users, never()).save(any());
         assertThatThrownBy(() -> service.create("admin2", "운영팀장", "S3cure!pass")).isInstanceOf(IllegalStateException.class);

@@ -17,9 +17,9 @@ import java.util.function.Supplier;
 /**
  * {@code java -jar javaboard.jar --create-admin}: asks for the first super administrator's username, nickname and password
  * (the password twice, not shown) and makes the account, after the migrations and the other initializers have run.
- * Nothing comes from the command line, so the password stays out of the shell history. It refuses when a super
- * administrator already exists. {@code JavaboardApplication.main} starts the app without its web server for this
- * and exits with {@link #getExitCode()}.
+ * Nothing comes from the command line, so the password stays out of the shell history. When a super administrator
+ * already exists it makes nothing and ends with 0: there is one, and Gradle would show any other code as a failed build.
+ * {@code JavaboardApplication.main} starts the app without its web server for this and exits with {@link #getExitCode()}.
  */
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE)
@@ -60,10 +60,11 @@ public class FirstAdminCommand implements ApplicationRunner, ExitCodeGenerator {
         return exitCode;
     }
 
+    /** Whether there is a super administrator now: made here, or there already. */
     private boolean createAdmin() {
         if (service.hasSuperAdmin()) {
             prompt.say("최고 관리자가 이미 있어 만들지 않았습니다. 관리자는 관리자 화면 \"관리자 관리\"에서 더하세요.");
-            return false;
+            return true;
         }
         prompt.say("첫 최고 관리자를 만듭니다.");
         Optional<String> username = ask(() -> prompt.line("아이디: "), service::usernameProblem);
