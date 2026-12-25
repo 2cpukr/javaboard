@@ -12,6 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -90,18 +91,24 @@ public abstract class AdminRefusalTestSupport extends WebIntegrationTest {
         return open;
     }
 
+    /** A page sends whoever is not signed in as an administrator to the admin sign-in page: refused like a 403. */
+    private static int refusal(HttpResponse<String> answer, Address address) {
+        var toSignIn = !address.api() && answer.statusCode() == 302 && location(answer).split("\\?")[0].equals(ADMIN_LOGIN);
+        return toSignIn ? 403 : answer.statusCode();
+    }
+
     private int status(String username, Address address) throws Exception {
         var request = request(address.path(), username, PASSWORD);
         if (!address.api()) {
             request.setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE);
         }
         if (address.method().equals("GET")) {
-            return send(request.GET()).statusCode();
+            return refusal(send(request.GET()), address);
         }
         request.header(HttpHeaders.CONTENT_TYPE, address.api() ? MediaType.APPLICATION_JSON_VALUE
                         : MediaType.APPLICATION_FORM_URLENCODED_VALUE)
                 .method(address.method(), BodyPublishers.ofString(address.api() ? "{}" : ""));
-        int status = send(withCsrf(request, username, PASSWORD)).statusCode();
+        int status = refusal(send(withCsrf(request, username, PASSWORD)), address);
         // An address that takes a file is not found by a JSON request, before any access rule of the menus.
         return status == 415 ? uploadFile(address.path(), username, PASSWORD, "a.png", MediaType.IMAGE_PNG_VALUE,
                 new byte[]{1}).statusCode() : status;

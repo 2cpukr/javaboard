@@ -135,6 +135,7 @@ class AdminOtpTest extends WebIntegrationTest {
 
         // The password alone no longer signs in: the browser stays a visitor until the code.
         var second = browser();
+        get(second, ADMIN_LOGIN + "?next=/admin/members");
         assertThat(adminLoginRedirect(second, "otp-admin", PASSWORD)).isEqualTo("/admin/login/otp");
         assertThat(location(get(second, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
         var wrong = submitForm(second, "/admin/login/otp", "/admin/login/otp", Map.of("code", "000000"));
@@ -143,7 +144,7 @@ class AdminOtpTest extends WebIntegrationTest {
         assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("PATH", "/admin/login/otp").containsEntry("DETAIL", "OTP_INVALID");
         var next = code(enrolled.secret(), 1);
         assertThat(location(submitForm(second, "/admin/login/otp", "/admin/login/otp", Map.of("code", next))))
-                .isEqualTo("/admin/dashboard");
+                .isEqualTo("/admin/members");
         assertThat(get(second, "/admin/dashboard").statusCode()).isEqualTo(200);
         assertThat(lastAudit("ADMIN_LOGIN_SUCCESS")).containsEntry("DETAIL", "otp=code");
 

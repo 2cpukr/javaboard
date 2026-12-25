@@ -5,6 +5,6 @@
 - 글을 쓰는 동안에는 로그인이 풀리지 않습니다(사용자 결정 2026-12-25): 글자를 칠 때 5분에 한 번까지만 `GET /signed-in`(`SignedInController`, 로그인했으면 200, 아니면 401)을 불러 세션을 씁니다(`site-ui/stay-signed-in.js`, 폼의 `data-signed-in-url`). 열어 두기만 한 화면은 부르지 않아 전처럼 풀립니다.
 - 세션이 끝난 뒤 보낸 화면 폼(CSRF 거부, 로그인 없음, HTML 요청)은 `/login?expired`("로그인이 만료되었습니다. 다시 로그인하세요.", `security/ExpiredSignInFormHandler`, 감사 `ACCESS_DENIED`/`CSRF_REJECTED`는 그대로).
   - 로그인한 회원의 토큰 거부는 403(같은 계정의 로그인 폼을 또 보낸 것만 보던 화면이나 첫 화면으로, [로그인 시도 제한과 세션](02-sign-in-attempt-limits.md)). 임시 저장 버튼은 두지 않기로 했습니다.
-  - 관리자 화면도 같은 경우(관리자 API `/api/admin/**`, CSRF 거부, 로그인 없음, 끝난 세션 쿠키가 있음)에는 403 대신 401 "로그인이 끊겨 저장하지 못했습니다."와 `signedOut: true`(`security/ExpiredAdminSessionHandler`, 감사는 그대로)를 주고, `admin/common-ui/api.js`가 "링크를 누르면 새 탭에 관리자 로그인 화면이 열리고, 로그인한 뒤 이 창에서 저장을 다시 누르면 쓴 내용 그대로 저장된다"는 안내와 "새 탭에서 다시 로그인하기" 링크를 보입니다.
+  - 관리자 화면도 같은 경우(관리자 API `/api/admin/**`, CSRF 거부, 로그인 없음, 끝난 세션 쿠키가 있음)에는 403 대신 401 "로그인이 끊겨 저장하지 못했습니다."와 `signedOut: true`(`security/ExpiredAdminSessionHandler`, 감사는 그대로)를 주고, `admin/common-ui/api.js`가 "링크를 누르면 새 탭에 관리자 로그인 화면이 열리고, 로그인한 뒤 이 창에서 저장을 다시 누르면 쓴 내용 그대로 저장된다"는 안내와 "새 탭에서 다시 로그인하기" 링크를 보입니다. 같은 브라우저에서 회원으로 로그인해 관리자 로그인이 밀려난 경우의 저장도 같은 안내를 받습니다(403에 `signedOut: true`).
   - 링크 주소는 서버가 주지 않고 화면의 로그아웃 폼 주소에서 만듭니다.
   - 세션 쿠키가 없거나 관리자 API가 아니면 지금처럼 403이라 비밀 관리자 주소가 드러나지 않습니다(사용자 결정 2026-12-20).
