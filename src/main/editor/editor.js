@@ -841,8 +841,8 @@ function start(box, host = null) {
 
     let counting = 0;
     editor.on('update', () => {
-        // Read by now, and the writer has gone on.
-        if (Date.now() - toldAt > TOLD_MS) tell('');
+        // Read by now, and the writer has gone on; not while the form waits for the pictures (sendLater).
+        if (!waiting && Date.now() - toldAt > TOLD_MS) tell('');
         if (!counting) {
             counting = window.requestAnimationFrame(() => {
                 counting = 0;
