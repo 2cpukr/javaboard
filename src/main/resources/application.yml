@@ -1,4 +1,7 @@
 server:
+  # A visitor's address (logs, throttling, limits per IP) comes from the X-Forwarded-For of the nginx on this server;
+  # without a proxy it is the address of the connection. Which proxies are believed: the end of this file.
+  forward-headers-strategy: native
   # Text responses (pages, CSS, JS, JSON) are gzip-compressed when larger than 1KB.
   compression:
     enabled: true
@@ -233,3 +236,14 @@ logging:
     # StorageTimeZone sets hibernate.type.preferred_instant_jdbc_type on purpose; Hibernate reported it as an
     # incubating setting once per Instant column (about 150 lines at every startup).
     org.hibernate.orm.incubating: ERROR
+---
+# Without the prod profile the application listens to the whole network, so only a proxy on this same computer is
+# believed: from Tomcat's own list (every internal address) anyone on the internal network could make up an address.
+spring:
+  config:
+    activate:
+      on-profile: "!prod"
+server:
+  tomcat:
+    remoteip:
+      internal-proxies: 127.0.0.0/8

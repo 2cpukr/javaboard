@@ -16,8 +16,8 @@ import java.security.MessageDigest;
 
 /**
  * Believes a proxy's {@code X-Forwarded-*} only with the secret the site shares with its nginx
- * ({@code JAVABOARD_PROXY_SECRET}, sent as {@value #HEADER}). Tomcat trusts those headers from any internal address, so
- * without it another account of the same server, or a machine on the internal network, could connect to the application
+ * ({@code JAVABOARD_PROXY_SECRET}, sent as {@value #HEADER}). Tomcat trusts those headers from any internal address (without the
+ * prod profile from this computer only, application.yml), so without it another account of the same server, or a machine on the internal network, could connect to the application
  * itself and make up a visitor's address (the administrators' allowed IPs, the sign-in limits per IP). A request
  * without the secret counts as coming from the address it really came from. No secret: as Tomcat decides.
  */
