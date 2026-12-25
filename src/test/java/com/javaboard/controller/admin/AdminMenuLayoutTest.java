@@ -201,8 +201,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     void theUsersScreenSetsMenusInTheSidebarGroupsForSuperAdministratorsOnly() throws Exception {
         var html = page("layout-super", "/admin/users");
         assertThat(html).contains("id=\"permission-dialog\"", "class=\"menu-permissions ")
-                .satisfies(inOrder(">사이트</legend>", "id=\"level-settings\"", ">회원</legend>", "id=\"level-members\""))
-                .doesNotContain("id=\"level-menus\"", "id=\"level-dashboard\"");
+                .satisfies(inOrder(">사이트</legend>", "name=\"level-settings\"", ">회원</legend>", "name=\"level-members\""))
+                .doesNotContain("name=\"level-menus\"", "name=\"level-dashboard\"");
         var row = html.substring(html.indexOf("data-username=\"layout-super\""));
         assertThat(row.substring(0, row.indexOf("</tr>"))).doesNotContain("menu-permissions");
 
