@@ -507,6 +507,23 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
+    void theFileSizeNoteOpensTheSiteSettingInANewTabAndKeepsTheOpenDialog() {
+        boardGroups.save(new com.javaboard.domain.board.BoardGroup("limit_note_group", "한도 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("limit_note");
+        board.locator("#board-setting-tabs [data-tab=files]").click();
+        var link = board.locator(".board-setting-group[data-group=files] .site-file-limit");
+        assertThat(board.locator(".board-setting-group[data-group=files]")).containsText("의 한도 20MB까지만 받습니다.");
+        screenshot("admin-board-file-limit");
+        var settings = page.waitForPopup(link::click);
+        assertThat(settings.locator("dialog[open] #settingKey")).hasValue("attachment.max_file_mb");
+        settings.close();
+        assertThat(board.locator("input[name=code]")).hasValue("limit_note");
+    }
+
+    @Test
     void theReportsScreenOpensTheBoardsAndTheMessageSettingThatTakeReports() {
         boardGroups.save(new com.javaboard.domain.board.BoardGroup("report_place_group", "신고 그룹", 0, true));
         page.navigate("/admin/boards");
