@@ -68,4 +68,16 @@ class ErrorPageTest extends WebIntegrationTest {
 
         assertPage(postForm(browser, "/logout", Map.of("_csrf", "old")), 403, "화면을 새로 고친 뒤 다시 해 주세요.");
     }
+
+    /** The other refusals have the picture with their own number and one sentence for them all. */
+    @Test
+    void theOtherRefusalsHaveThePageToo() throws Exception {
+        members().member("errpage-other", PASSWORD, "다른오류회원");
+        var browser = browser();
+        loginMember(browser, "errpage-other", PASSWORD);
+
+        assertPage(get(browser, "/boards/errpage?page=%ff"), 400, "요청을 처리하지 못했습니다");
+        var token = filledIn(browser, "/my/profile", Map.of()).get("_csrf");
+        assertPage(postForm(browser, "/rankings", Map.of("_csrf", token)), 405, "요청을 처리하지 못했습니다");
+    }
 }
