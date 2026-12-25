@@ -35,7 +35,7 @@
                             th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone})}"></th:block><th:block
                             th:if="${comment.byWriter and !blockedComment}"><span th:replace="~{fragments/board :: writerMark}"></span></th:block></strong>
                         <span class="comment-time text-xs tabular-nums text-slate-400" th:text="${comment.writtenAt}">10:00</span>
-                        <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
+                        <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newCommentMark}"></span></th:block>
                         <span th:if="${comment.edited}" class="text-xs text-slate-400">수정됨</span>
                         <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
                     </div>

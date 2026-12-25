@@ -56,7 +56,7 @@
         keep("localStorage", key, entry);
     }
 
-    /** The look of the site's "N" (fragments/board.html, newMark). */
+    /** The look of the site's "N" on a comment (fragments/board.html, newCommentMark). */
     const NEW = "fresh-mark shrink-0 rounded bg-rose-500 px-1 text-[0.6rem] font-bold leading-4 text-white";
     /** Thinner and fainter than the comment count before it: to be found when looked for, not to outshine the title. */
     const SINCE = "since-mark shrink-0 text-xs font-normal text-indigo-400";

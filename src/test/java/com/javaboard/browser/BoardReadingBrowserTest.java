@@ -251,6 +251,26 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                 .anySatisfy(row -> assertThat(row).containsEntry("lines", 2));
     }
 
+    /** User decision 2026-12-25: a small letter high after the title, with no box. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"desktop, 1280, 800", "phone, 360, 740"})
+    void theMarkOfANewPostIsASmallLetterHighAfterItsTitle(String screen, int width, int height) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, height));
+        page.navigate("/boards/brr_titles");
+        var row = page.locator(".article-row").first();
+        var mark = row.locator(".fresh-mark");
+        assertThat(mark).hasText("N");
+        assertThat(style(mark, "backgroundColor")).isEqualTo("rgba(0, 0, 0, 0)");
+        assertThat((Boolean) row.evaluate("""
+                row => {
+                    const title = row.querySelector(".post-title"), mark = row.querySelector(".fresh-mark");
+                    const line = [...title.getClientRects()].at(-1), letter = mark.getBoundingClientRect();
+                    const size = element => parseFloat(getComputedStyle(element).fontSize);
+                    return size(mark) < size(title) * 0.6 && letter.left >= line.right
+                        && (letter.top + letter.bottom) / 2 < (line.top + line.bottom) / 2 - 3;
+                }""")).as("small, after the title, above its middle").isTrue();
+    }
+
     @ParameterizedTest(name = "the browser grows it: {0}")
     @ValueSource(booleans = {true, false})
     void theCommentBoxGrowsWithWhatIsWritten(boolean fieldSizing) {
