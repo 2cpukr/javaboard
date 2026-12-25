@@ -10,8 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * A 1:1 문의 board's questions waiting for an answer (no one but the asker commented, the list's 답변 대기), for the
- * board's managers: how many, and a page of them newest first, numbered like the board's list.
+ * A 1:1 문의 board's questions waiting for an answer (none yet, or asked again since the last one: the list's 답변
+ * 대기), for the board's managers: how many, and a page of them newest first, numbered like the board's list.
  */
 @Service
 public class InquiryWaiting {

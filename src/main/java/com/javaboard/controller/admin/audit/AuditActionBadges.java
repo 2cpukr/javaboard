@@ -166,6 +166,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.ARTICLE_COPY, "bg-teal-50 text-teal-700 ring-teal-200");
         CLASSES.put(AuditAction.ARTICLE_MOVE, "bg-violet-50 text-violet-700 ring-violet-200");
         CLASSES.put(AuditAction.ARTICLE_SECRET, "bg-slate-100 text-slate-700 ring-slate-300");
+        CLASSES.put(AuditAction.ARTICLE_SETTLE, "bg-emerald-50 text-emerald-700 ring-emerald-200");
         CLASSES.put(AuditAction.ARTICLE_PERSONAL_VIEW, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.REPORT_HANDLE, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.COMMENT_SECRET, "bg-slate-100 text-slate-700 ring-slate-300");

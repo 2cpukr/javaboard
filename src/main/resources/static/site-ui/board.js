@@ -184,10 +184,10 @@ function showPressed(button, pressed) {
     });
 })();
 
-// Forms marked data-act (삭제, and what a board manager does with a report) are sent where the reader is. What cannot be
-// done ("답글이 달린 글은 삭제할 수 없습니다.") is said beside the pressed button and the page stays; once done it is loaded again
-// at the same place. data-act="leave" is 삭제 on the post's own page: on to the list its "목록" opens, which says so
-// (?deleted; an address of its own, so never a copy the browser fetched before the post was gone, PrefetchRules).
+// Forms marked data-act (삭제, and what a board manager does with a report or a question) are sent where the reader is.
+// What cannot be done ("답글이 달린 글은 삭제할 수 없습니다.") is said beside the pressed button and the page stays; once done it
+// is loaded again at the same place. data-act="leave" is 삭제 on the post's own page: on to the list its "목록" opens, which
+// says so (?deleted; an address of its own, so never a copy the browser fetched before the post was gone, PrefetchRules).
 for (const form of document.querySelectorAll("form[data-act]")) {
     let busy = false;
     form.addEventListener("submit", async (event) => {
@@ -205,6 +205,8 @@ for (const form of document.querySelectorAll("form[data-act]")) {
         if (result?.error) {
             window.javaboardToast?.(result.error, button);
             busy = false;
+            // The page stays, with the text being written (unsent-text.js).
+            form.dispatchEvent(new CustomEvent("javaboard:unsent", {bubbles: true}));
             return;
         }
         // The page goes now, with the text being written that its question named (unsent-text.js).

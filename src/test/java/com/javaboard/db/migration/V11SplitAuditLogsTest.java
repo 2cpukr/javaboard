@@ -49,7 +49,7 @@ class V11SplitAuditLogsTest {
             AuditAction.MARKETING_STOP, AuditAction.MARKETING_RECALL,
             AuditAction.REPORT_FALSE_MARK, AuditAction.MEMBER_INFO_VIEW, AuditAction.WITHDRAWN_MEMBER_INFO_VIEW,
             AuditAction.POINT_GIFT, AuditAction.ARTICLE_PERSONAL_VIEW, AuditAction.LOG_MEMBER_VIEW,
-            AuditAction.LOG_ADDRESS_VIEW);
+            AuditAction.LOG_ADDRESS_VIEW, AuditAction.ARTICLE_SETTLE);
 
     private static List<AuditAction> v11Actions() {
         return Arrays.stream(AuditAction.values()).filter(action -> !AFTER_V11.contains(action)).toList();

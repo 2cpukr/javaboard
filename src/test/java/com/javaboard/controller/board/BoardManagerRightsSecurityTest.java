@@ -121,6 +121,40 @@ class BoardManagerRightsSecurityTest extends BoardWebTest {
     }
 
     @Test
+    void onlyAManagerOfTheBoardSettlesItsQuestion() throws Exception {
+        var asking = board(groupRepository.findById(mine.getGroup().getId()).orElseThrow(), "bmr_ask", "권한 문의", true);
+        jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE id = ?", asking.getId());
+        grantDefaults("BOARD", asking.getId());
+        allow("BOARD", asking.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("bmr-manager"));
+        var asker = member("bmr-writer");
+        var manager = member("bmr-manager");
+        long question = write(asker, asking, "권한 물음", "되나요");
+        for (var client : List.of(manager, asker)) {
+            submitForm(client, post(asking, question), post(asking, question) + "/comments", Map.of("content", "댓글을 남깁니다"));
+        }
+        var fields = Map.of("commentId", String.valueOf(jdbcTemplate.queryForObject(
+                "SELECT MAX(id) FROM article_comments WHERE article_id = ?", Long.class, question)), "settled", "true");
+        var settled = post(asking, question) + "/settled";
+        for (var client : List.of(asker, member("bmr-plain"))) {
+            var refused = submitInPlace(client, "/boards/bmr_ask", settled, fields);
+            assertThat(refused.statusCode()).isEqualTo(403);
+            assertThat(JsonPath.parse(refused.body()).read("$.error", String.class)).isEqualTo("게시판 관리자만 바꿀 수 있습니다.");
+        }
+        assertThat(location(submitForm(browser(), "/login", settled, fields))).as("visitors sign in first").contains("/login");
+        assertThat(submitInPlace(manager, "/boards/bmr_mine", post(mine, question) + "/settled", fields).statusCode())
+                .as("through a board without questions").isEqualTo(404);
+        assertThat(submitInPlace(manager, "/boards/bmr_mine", post(theirs, question) + "/settled", fields).statusCode())
+                .as("through a board of others").isEqualTo(403);
+        assertThat(answerState(asker, asking, question)).isEqualTo("답변 대기");
+
+        var app = appCall("GET", "/api/v1/boards/bmr_ask/articles/" + question, appToken("bmr-manager", PASSWORD), null);
+        assertThat(JsonPath.parse(app.body()).read("$.skin", Map.class)).as("the app has no managers' buttons").isEmpty();
+        var done = submitInPlace(manager, post(asking, question), settled, fields);
+        assertThat(JsonPath.parse(done.body()).read("$.message", String.class)).isEqualTo("답변 완료로 바꿨습니다.");
+        assertThat(answerState(asker, asking, question)).isEqualTo("답변 완료");
+    }
+
+    @Test
     void onlyMembersWhoMayManageTheBoardNowAreTold() {
         var board = boardWithReports(groupRepository.findById(mine.getGroup().getId()).orElseThrow(), "bmr_told");
         var staff = userGroups.save(new UserGroup("BMR_STAFF", "권한운영진", null));

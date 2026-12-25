@@ -121,6 +121,14 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.secret = :secret where a.board.id = :boardId and a.id = :id")
     void markSecret(Long boardId, Long id, boolean secret);
 
+    /**
+     * Keeps up to which comment a question needs no answer ({@code AskedAgain.SETTLED}; {@code null} for none) without
+     * touching its change time (a board manager's step, not an edit).
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Article a set a.extras.number2 = :commentId where a.board.id = :boardId and a.id = :id")
+    void markSettled(Long boardId, Long id, Long commentId);
+
     /** Makes a first post a notice or not without touching its change time (a board manager's step, not an edit). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Article a set a.notice = :notice where a.board.id = :boardId and a.id = :id")
