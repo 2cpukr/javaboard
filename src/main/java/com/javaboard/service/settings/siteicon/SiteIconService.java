@@ -1,8 +1,6 @@
 package com.javaboard.service.settings.siteicon;
 
 import com.javaboard.domain.common.ImageType;
-import com.javaboard.dto.settings.SiteSettingUpdateRequest;
-import com.javaboard.service.settings.SiteSettingService;
 import com.javaboard.service.storage.UploadedPicture;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,9 +11,7 @@ import java.util.Set;
 /**
  * Uploads the site icon (사이트 설정 > 사이트 아이콘). An upload is a PNG, JPEG, GIF or WebP up to
  * {@value #MAX_KB}KB; the site redraws it as a {@value #SIZE}px square PNG (a non-square picture is centred on a
- * transparent square), which browsers use for tabs, bookmarks and phone home screens. The new name goes into the
- * setting {@link SiteIcon#KEY} through {@link SiteSettingService} (checked, audited as {@code SITE_SETTING_UPDATE});
- * the old file goes once that commits. A new name each time, so browsers that kept the old icon load the new one.
+ * transparent square), which browsers use for tabs, bookmarks and phone home screens. It replaces the old one ({@link PictureUploads}).
  */
 @Service
 public class SiteIconService {
@@ -25,14 +21,12 @@ public class SiteIconService {
     private static final int MAX_SIDE = 4_000;
     private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
 
-    private final SiteIconStore store;
+    private final PictureUploads uploads;
     private final SiteIcon siteIcon;
-    private final SiteSettingService settings;
 
-    public SiteIconService(SiteIconStore store, SiteIcon siteIcon, SiteSettingService settings) {
-        this.store = store;
+    public SiteIconService(PictureUploads uploads, SiteIcon siteIcon) {
+        this.uploads = uploads;
         this.siteIcon = siteIcon;
-        this.settings = settings;
     }
 
     /** Replaces the icon with the uploaded picture (400 on field {@code file} when it is not one we take). */
@@ -40,19 +34,6 @@ public class SiteIconService {
     public String upload(MultipartFile file) {
         var picture = UploadedPicture.read(file, "아이콘", MAX_KB * 1024L, ACCEPTED, MAX_SIDE);
         byte[] png = UploadedPicture.png(UploadedPicture.fit(picture, SIZE, SIZE, SIZE, SIZE));
-        String old = current();
-        String name = store.store(png, ImageType.PNG);
-        save(name);
-        store.deleteAfterCommit(old);
-        return store.urlOf(name);
-    }
-
-    private String current() {
-        String url = siteIcon.url();
-        return url == null ? null : url.substring(SiteIconStore.URL_PREFIX.length());
-    }
-
-    private void save(String name) {
-        settings.updateSetting(new SiteSettingUpdateRequest(SiteIcon.KEY, name));
+        return uploads.replace(SiteIcon.KEY, siteIcon.url(), png, ImageType.PNG);
     }
 }
