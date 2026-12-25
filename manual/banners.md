@@ -1,9 +1,9 @@
 ---
-title: 배너 팝업
+title: 팝업·배너
 nav_order: 8
 ---
 
-# 배너 팝업
+# 팝업·배너
 {: .no_toc }
 
 1. TOC
