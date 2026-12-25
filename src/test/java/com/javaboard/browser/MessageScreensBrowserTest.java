@@ -418,6 +418,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         expectOneSheet(window, "list");
         // One line of name, title and date in the window; on a phone the title is under the name.
         assertThat(window.locator(".message-unread")).hasCount(1);
+        expectASmallLetterHighAfter(window.locator(".message-title").first(), window.locator(".message-unread"));
         var nameTop = top(window.locator(".message-counterpart").first());
         var titleTop = top(window.locator(".message-title").first());
         org.assertj.core.api.Assertions.assertThat(titleTop - nameTop).as("title under the name")
