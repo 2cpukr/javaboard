@@ -154,6 +154,16 @@ class PointGiftTest extends WebIntegrationTest {
         transactions.executeWithoutResult(status -> blocks.block(members().id("pg-block"), "선물가난"));
         assertThat(gift(client, "선물차단", 1_000, null).body()).contains("포인트를 선물할 수 없는 회원입니다.");
         assertThat(points("pg-poor")).isEqualTo(1_500);
+
+        // The box asks first, and hears the same words for nobody, oneself and a block.
+        for (var refused : new String[]{"선물차단", "없는닉네임", "선물가난"}) {
+            assertThat(checked(client, refused)).isEqualTo("{\"refused\":\"포인트를 선물할 수 없는 회원입니다.\"}");
+        }
+        assertThat(checked(client, "선물받는이")).isEqualTo("{\"refused\":null}");
+    }
+
+    private String checked(HttpClient client, String nickname) throws Exception {
+        return getJson(client, GIFT + "/check?nickname=" + java.net.URLEncoder.encode(nickname, java.nio.charset.StandardCharsets.UTF_8)).body();
     }
 
     @Test

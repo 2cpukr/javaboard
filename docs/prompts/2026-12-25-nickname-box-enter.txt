@@ -1,0 +1,27 @@
+관리자 포인트 지급에서 받을 사람 입려하고 엔터를 치면 다른 필드도 검증해. 관리자나 사용자에서 이런 경우에는 뒤에 추가 버튼을 두거나 하는게 나을 것 같아.
+쪽지는 엔터로 들어가는데, 엔터와 버튼을 같이 넣는거 생각해보고, 관리자에는 엔터 빠진거 다 넣어줘
+(시안 A "엔터와 추가 버튼", B "엔터만"을 보여 줌 → A)
+
+사용자 결정:
+- 닉네임을 적는 칸은 Enter로도 "추가" 버튼으로도 넣음. "추가"는 쓰는 동안만 칸 안 오른쪽에 보임. 쪽지·관리자·포인트 선물하기가 같은 모양.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 관리자 포인트 지급, 회원을 관리자로 지정, 미니 게임 댓글 봇과 회원의 포인트 선물하기: 닉네임을 쓰고 Enter나 "추가"를 누르면 이름표로 들어가고 다음 칸으로 감. 폼은 보내지 않음. 넣을 수 없는 회원이면 칸 아래에 바로 이유가 보임.
+- 쪽지 받는 사람: "추가" 버튼을 더함.
+- 사이트 모음 담당자 칸(Enter로 찾기)과 찾기 칸(Enter로 찾음)은 그대로.
+- 버전 0.4.29.
+
+재사용한 공통 코드: 쪽지의 이름표 모양, field-box(테마별 칸 모양), 저장할 때의 닉네임 규칙(MemberLookup).
+새로 분리한 공통 코드: fragments/name-box, site-ui/name-box.js, tailwind/name-box.css, dto/common/NameCheck.
+
+복사해 쓰는 사이트가 옮길 것
+- messages/write.html: site-ui/name-box.js를 messages.js보다 먼저 부르고 받는 사람 칸에 "추가" 버튼(fragments/name-box :: put)을 둠. 없으면 받는 사람 칸이 움직이지 않음.
+- my/point-gift.html: 닉네임 칸을 fragments/name-box :: one으로.
+
+테스트
+- 브라우저: AdminMembersBrowserTest, AdminAccountsBrowserTest, AdminSettingsBrowserTest, MessageScreensBrowserTest, PointGiftBrowserTest.
+- 확인 주소: PointTest, AdminAppointTest, MiniGameAdminTest, PointGiftTest.
+
+확인하지 못한 것: 실제 휴대폰 자판.

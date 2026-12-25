@@ -1,6 +1,7 @@
 package com.javaboard.controller.admin.point;
 
 import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.common.NameCheck;
 import com.javaboard.dto.point.PointGrantRequest;
 import com.javaboard.dto.point.PointGrantResult;
 import com.javaboard.security.menu.AdminMenu;
@@ -12,9 +13,11 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,6 +32,12 @@ public class PointApiController {
 
     public PointApiController(PointAdminService service) {
         this.service = service;
+    }
+
+    @GetMapping(value = "/grants/check", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "받을 회원 확인", description = "이 닉네임의 회원에게 포인트를 줄 수 있는지. 안 되면 refused에 이유, 되면 null.")
+    public NameCheck check(@RequestParam String nickname) {
+        return NameCheck.of(() -> service.requireReceiver(nickname));
     }
 
     @PostMapping(value = "/grants", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

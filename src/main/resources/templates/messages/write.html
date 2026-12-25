@@ -3,11 +3,11 @@
       th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, 'write', ~{::main})}">
 <head>
     <title th:text="'쪽지 보내기 | ' + ${@generalSiteSettings.title()}">쪽지 보내기 | Javaboard</title>
-    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/unsent-text.js}"></script><script defer th:src="@{/site-ui/messages.js}"></script><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/unsent-text.js}"></script><script defer th:src="@{/site-ui/name-box.js}"></script><script defer th:src="@{/site-ui/messages.js}"></script><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
 </head>
 <body>
-<!--/* The message form. Receivers are exact nicknames, typed one at a time and shown as names in the box, each checked first
-       (site-ui/messages.js); each receives a one-to-one message of their own and does not see the others. The notice under
+<!--/* The message form. Receivers are exact nicknames, typed one at a time and shown as names in the box (fragments/name-box),
+       each checked first (site-ui/messages.js); each receives a one-to-one message of their own and does not see the others. The notice under
        the buttons is the site setting message.compose_notice (blank hides it). The form fills the window and the text box
        takes what is left, so the button shows without scrolling (message-write in site.css); what the boxes take is only read
        out, and said when something is refused. Leaving with text not sent yet asks first (site-ui/messages.js). */-->
@@ -28,26 +28,20 @@
             <th:block th:unless="${answer}">
                 <label for="recipient-input" class="block text-sm font-medium text-slate-700">받는 사람<span th:replace="~{fragments/form :: requiredMark}"></span></label>
                 <div id="recipient-box" th:attr="data-max=${maxRecipients},data-check-url=@{/messages/recipients/check}"
-                     class="flex flex-wrap items-center rounded-lg border focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200"
-                     th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'field-box'">
+                     class="name-box" th:classappend="${hasError} ? 'name-box-refused' : 'field-box'">
                     <ul id="recipient-list" class="contents" aria-label="받는 사람 목록" aria-live="polite">
                         <th:block th:each="name : *{recipients}"><li th:replace="~{messages/write :: receiver(${name})}"></li></th:block>
                     </ul>
                     <input id="recipient-input" name="recipients" type="text" autocomplete="off" maxlength="80"
-                           th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'recipients-error' : 'recipients-hint'"
-                           class="min-w-16 flex-1 border-0 bg-transparent px-2 text-base text-slate-900 focus:outline-none sm:text-sm">
+                           th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'recipients-error' : 'recipients-hint'">
+                    <button th:replace="~{fragments/name-box :: put}"></button>
                 </div>
                 <!--/* The same name for one added by the script. */-->
                 <template id="receiver-name">
-                    <li th:fragment="receiver(name)" class="recipient-chip inline-flex max-w-full items-center gap-1 rounded-full bg-indigo-50 pl-3 pr-1 text-sm text-indigo-800 ring-1 ring-inset ring-indigo-200">
-                        <span class="truncate" th:text="${name}">닉네임</span>
-                        <input type="hidden" name="recipients" th:value="${name}">
-                        <button type="button" data-remove hidden th:aria-label="|${name} 빼기|"
-                                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-indigo-600 hover:bg-indigo-100">×</button>
-                    </li>
+                    <li th:fragment="receiver(name)" class="recipient-chip name-chip"><th:block th:replace="~{fragments/name-box :: name(${name}, 'recipients')}"></th:block></li>
                 </template>
                 <p id="recipients-hint" class="sr-only"
-                   th:text="|닉네임을 정확히 입력하고 Enter를 누르세요. 한 번에 ${maxRecipients}명까지, 받는 사람끼리는 서로 보이지 않습니다.|">닉네임을 정확히 입력하세요.</p>
+                   th:text="|닉네임을 정확히 입력하고 Enter나 &quot;추가&quot;를 누르세요. 한 번에 ${maxRecipients}명까지, 받는 사람끼리는 서로 보이지 않습니다.|">닉네임을 정확히 입력하세요.</p>
                 <!--/* Members lately written to or heard from; picking one adds them like a typed nickname. */-->
                 <div th:unless="${#lists.isEmpty(recent)}" id="recipient-recent" hidden role="group" aria-label="최근 주고받은 회원" class="flex flex-wrap items-center gap-1.5">
                     <span class="text-xs text-slate-500" aria-hidden="true">최근</span>

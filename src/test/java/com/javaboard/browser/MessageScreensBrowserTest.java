@@ -238,6 +238,18 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator("#title").click();
         assertThat(window.locator(".recipient-chip span")).hasText("쪽지full");
         assertThat(window.locator("#recipient-input")).hasValue("");
+
+        // So does "추가", shown while something is typed; the cursor stays for the next name.
+        window.locator("[data-remove]").click();
+        assertThat(window.locator("[data-put]")).isHidden();
+        keyboard.put("쪽지ful");
+        keyboard.compose("l");
+        screenshotOf(window, "message-put");
+        window.locator("[data-put]").click();
+        assertThat(window.locator(".recipient-chip span")).hasText("쪽지full");
+        assertThat(window.locator("#recipient-input")).hasValue("");
+        assertThat(window.locator("#recipient-input")).isFocused();
+        assertThat(window.locator("[data-put]")).isHidden();
     }
 
     /** Ten messages, the page links and the note under them fit the window as it opens. */

@@ -102,6 +102,11 @@ public class CommentBotSettings implements MiniGameSettings {
     }
 
     @Override
+    public boolean nickname(String key) {
+        return key.equals(MEMBER_KEY);
+    }
+
+    @Override
     public int gameOrder() {
         return 20;
     }

@@ -71,7 +71,7 @@ if (writing) {
     };
 }
 
-// The receivers of a new message: the exact nicknames typed go in as names in the box, on Enter, Tab or leaving it (several
+// The receivers of a new message: the exact nicknames typed go in as names in the box, on Enter, "추가", Tab or leaving it (several
 // with commas between them) and at the latest when the message is sent. Each is checked with the server meanwhile, and one
 // that cannot receive messages goes back to be corrected. The form sends them as hidden "recipients" fields; without this
 // script the text box itself is sent as one receiver. Returns the text box, or null in an answer, whose receiver is set.
@@ -149,6 +149,7 @@ function receiverBox(form, picked) {
             return;
         }
         input.value = "";
+        showPut();
         if (nicknames.length) {
             checks = Promise.all([checks, check(nicknames.map(add), nicknames)]);
         }
@@ -177,6 +178,7 @@ function receiverBox(form, picked) {
         if (!input.value) {
             names.filter((name, n) => refused.includes(nicknames[n])).forEach(name => name.remove());
             input.value = refused.join(", ");
+            showPut();
             showRecent();
         }
         show(why, true);
@@ -192,6 +194,7 @@ function receiverBox(form, picked) {
     // From here on the names go as hidden fields; the text box is only for typing. Names the server filled in (from a
     // member's name, a form sent back with an error) get their remove buttons.
     input.removeAttribute("name");
+    const showPut = window.javaboardPutButton(input, () => input.focus());
     [...list.children].forEach(wireRemove);
     showRecent();
     recent?.addEventListener("click", event => {
@@ -224,12 +227,7 @@ function receiverBox(form, picked) {
             form.querySelector("#title").focus();
         }
     });
-    input.addEventListener("blur", () => {
-        // Going to another window, say to look the nickname up, is not leaving the box.
-        if (document.activeElement !== input) {
-            addTyped();
-        }
-    });
+    window.javaboardWhenLeft(input, addTyped);
     let waiting = false;
     form.addEventListener("submit", async event => {
         if (!input.value.trim() && !checking) {

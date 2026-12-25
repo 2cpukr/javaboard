@@ -105,6 +105,9 @@ class AdminAppointTest extends WebIntegrationTest {
         assertThat(appoint("appoint-super", "appoint-twice", false).statusCode()).isEqualTo(201);
         assertProblem(appoint("appoint-super", "appoint-twice", false), 409, API + "/appoint", "이미 관리자인 계정입니다.");
         assertProblem(appoint("appoint-super", "appoint-admin", false), 409, API + "/appoint", "이미 관리자인 계정입니다.");
+        // The form asks the same rule before it is sent.
+        assertThat(checked("appoint-super", nickname("appoint-twice"))).contains("이미 관리자인 계정입니다.");
+        assertThat(checked("appoint-super", "appoint-twice")).contains("회원을 찾을 수 없습니다.");
         // By the whole nickname only: a username names nobody.
         assertThat(send(appointing("appoint-super", "appoint-twice", false)).statusCode()).isEqualTo(404);
         assertProblem(appoint("appoint-super", "appoint-nobody", false), 404, API + "/appoint", "회원을 찾을 수 없습니다.");
@@ -113,6 +116,8 @@ class AdminAppointTest extends WebIntegrationTest {
     @Test
     void onlyASuperAdministratorAppoints() throws Exception {
         assertThat(appoint("appoint-admin", "appoint-member", false).statusCode()).isEqualTo(403);
+        assertThat(checked("appoint-super", nickname("appoint-member"))).isEqualTo("{\"refused\":null}");
+        assertThat(send(checking("appoint-admin", nickname("appoint-member"))).statusCode()).isEqualTo(403);
     }
 
     @Test
@@ -147,6 +152,14 @@ class AdminAppointTest extends WebIntegrationTest {
                 .POST(HttpRequest.BodyPublishers.ofString(
                         "{\"nickname\":\"%s\",\"otpExempt\":%s}".formatted(nickname, otpExempt)));
         return withCsrf(request, by, PASSWORD);
+    }
+
+    private String checked(String by, String nickname) throws Exception {
+        return send(checking(by, nickname)).body();
+    }
+
+    private HttpRequest.Builder checking(String by, String nickname) throws Exception {
+        return request(API + "/appoint/check?nickname=" + java.net.URLEncoder.encode(nickname, java.nio.charset.StandardCharsets.UTF_8), by, PASSWORD);
     }
 
     private HttpResponse<String> dismiss(Long adminId) throws Exception {
