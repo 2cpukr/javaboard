@@ -1,6 +1,7 @@
 package com.javaboard.service.point.gift;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.dto.message.MessageForm;
@@ -98,11 +99,7 @@ public class PointGiftService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "points", String.format(
                     "선물할 포인트는 %,d~%,d점 사이로 입력하세요.", rules.min(), rules.max()));
         }
-        var receiver = memberLookup.activeByNickname(List.of(nickname)).get(nickname);
-        if (receiver == null || receiver.getId().equals(giverId)
-                || !blocks.blockedEitherWay(giverId, List.of(receiver.getId())).isEmpty()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", UNREACHABLE);
-        }
+        var receiver = receiver(giverId, nickname);
         if (rules.limitCount() > 0 && sentSince(giverId, rules) >= rules.limitCount()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
                     "선물은 " + rules.limitText() + "까지 보낼 수 있습니다. 나중에 다시 보내 주세요.");
@@ -136,6 +133,22 @@ public class PointGiftService {
         auditRecorder.recordMemberAction(AuditAction.POINT_GIFT, giver, "points=" + points + ",fee=" + fee);
         events.publishEvent(new PointGiftedEvent(giverId, receiver.getId(), receiverEntry.getId(), points));
         return new Result(nickname, points, fee, giverEntry.getBalanceAfter());
+    }
+
+    /** Refuses a nickname the giver cannot give to. */
+    @Transactional(readOnly = true)
+    public void requireReceiver(Long giverId, String nickname) {
+        requireOpen();
+        receiver(giverId, nickname);
+    }
+
+    private User receiver(Long giverId, String nickname) {
+        var receiver = memberLookup.activeByNickname(List.of(nickname)).get(nickname);
+        if (receiver == null || receiver.getId().equals(giverId)
+                || !blocks.blockedEitherWay(giverId, List.of(receiver.getId())).isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", UNREACHABLE);
+        }
+        return receiver;
     }
 
     private long sentSince(Long giverId, PointGiftSettings.Rules rules) {

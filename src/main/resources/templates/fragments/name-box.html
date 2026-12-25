@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Boxes that take members by nickname (site-ui/name-box.js, name-box.css): what is typed goes in as a name on Enter, on
+       "추가" (shown while something is typed) or on leaving the box. */-->
+
+<!--/* The box of a form about one member: a text box of the form's own name, so the form is sent as before and works without
+       the script. id: of the text box, for its label; checkUrl: answers a NameCheck for ?nickname=; describedBy: may be null. */-->
+<th:block th:fragment="one(id, name, value, required, maxlength, checkUrl, invalid, describedBy)">
+    <div data-one class="name-box" th:classappend="${invalid} ? 'name-box-refused' : 'field-box'" th:attr="data-check-url=${checkUrl}">
+        <input type="text" th:id="${id}" th:name="${name}" th:value="${value}" th:required="${required}" autocomplete="off" th:maxlength="${maxlength}"
+               th:attr="aria-invalid=${invalid} ? 'true', aria-describedby=${describedBy}">
+        <button th:replace="~{fragments/name-box :: put}"></button>
+        <template><span class="name-chip"><th:block th:replace="~{fragments/name-box :: name('', null)}"></th:block></span></template>
+    </div>
+    <p class="name-box-status" role="status"></p>
+</th:block>
+
+<!--/* Puts in what is typed. Not a stop for Tab: on a keyboard Enter does the same. */-->
+<button th:fragment="put" type="button" data-put hidden tabindex="-1" class="name-box-put">추가</button>
+
+<!--/* What stands in a name of the box (.name-chip). field: the hidden field that sends it, or null; the script shows ×. */-->
+<th:block th:fragment="name(nickname, field)">
+    <span th:text="${nickname}">닉네임</span>
+    <input th:if="${field != null}" type="hidden" th:name="${field}" th:value="${nickname}">
+    <button type="button" data-remove hidden th:aria-label="|${nickname} 빼기|">×</button>
+</th:block>
+</body>
+</html>

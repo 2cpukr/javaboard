@@ -4,6 +4,7 @@
 <head>
     <title th:text="'포인트 선물하기 | ' + ${@generalSiteSettings.title()}">포인트 선물하기 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/name-box.js}"></script>
         <script defer th:src="@{/site-ui/point-gift.js}"></script>
     </th:block>
 </head>
@@ -40,7 +41,14 @@
             </div>
         </dl>
         <div th:replace="~{fragments/form :: globalErrors}"></div>
-        <div th:replace="~{fragments/form :: field('nickname', '받는 회원 닉네임', 'text', 'off', true, '선물받을 회원의 닉네임을 정확히 입력하세요.')}"></div>
+        <div class="form-field space-y-1.5" th:with="refused=${#fields.hasErrors('nickname')}">
+            <label for="nickname" class="block text-sm font-medium text-slate-700">받는 회원 닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+            <th:block th:replace="~{fragments/name-box :: one('nickname', 'nickname', *{nickname}, true, null, @{/my/points/gift/check}, ${refused}, ${refused} ? 'nickname-hint nickname-error' : 'nickname-hint')}"></th:block>
+            <p id="nickname-hint" class="text-xs text-slate-500">선물받을 회원의 닉네임을 정확히 입력하세요.</p>
+            <ul th:if="${refused}" id="nickname-error" class="space-y-0.5 text-sm text-rose-700">
+                <li th:each="message : ${#fields.errors('nickname')}" th:text="${message}">오류</li>
+            </ul>
+        </div>
         <div th:replace="~{fragments/form :: field('points', '선물할 포인트', 'number', 'off', true, null)}"></div>
         <p class="point-gift-total -mt-2 text-sm text-slate-600" aria-live="polite" hidden></p>
         <div th:replace="~{fragments/form :: field('message', '메시지', 'text', 'off', false, ${rules.messageCost() > 0} ? |쓰면 선물과 함께 내 이름으로 쪽지를 보냅니다(100자까지). 쪽지 비용 ${#numbers.formatInteger(rules.messageCost(), 1, 'COMMA')}점이 더 듭니다.| : '쓰면 선물과 함께 내 이름으로 쪽지를 보냅니다(100자까지).')}"></div>

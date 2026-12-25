@@ -4,6 +4,7 @@
 <head>
     <title th:text="'관리자 관리 | ' + ${@generalSiteSettings.title()}">관리자 관리 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/name-box.js}"></script>
         <script defer th:src="@{/admin/users-ui/users.js}"></script>
     </th:block>
 </head>
@@ -223,11 +224,10 @@
                 지정한 뒤 "메뉴 권한"에서 맡길 메뉴(예: 신고)만 주세요.</p>
             <div th:replace="~{admin/dialogs :: errors('appoint-errors')}"></div>
             <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="nickname" required autocomplete="off" maxlength="80"
-                           class="admin-input">
-                </label>
+                <div>
+                    <label for="appoint-nickname" class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+                    <th:block th:replace="~{fragments/name-box :: one('appoint-nickname', 'nickname', null, true, 80, @{/api/admin/users/appoint/check}, false, null)}"></th:block>
+                </div>
                 <div th:replace="~{::otpExemptBox}"></div>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('appoint-submit', '지정')}"></div>

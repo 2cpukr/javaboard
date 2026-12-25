@@ -24,7 +24,7 @@ public class MiniGameAdminService {
     static final String NOT_FOUND = "미니 게임을 찾을 수 없습니다.";
     static final String UNKNOWN_KEY = "이 게임의 설정이 아닙니다.";
 
-    /** One setting on a card: how to show it ({@code BOOLEAN}, {@code NUMBER}, {@code CHOICE}, else text) and its value. */
+    /** One setting on a card: how to show it ({@code BOOLEAN}, {@code NUMBER}, {@code CHOICE}, {@code NICKNAME}, else text) and its value. */
     public record Field(String key, String type, String description, String value, List<SiteSettingDefinition.Choice> choices) {
         public boolean checked() {
             return "true".equals(value);
@@ -55,8 +55,7 @@ public class MiniGameAdminService {
     /** Saves the values of one game's settings that changed; a key of another game is refused. */
     @Transactional
     public void update(String gameKey, Map<String, String> values) {
-        var game = games.stream().filter(found -> found.gameKey().equals(gameKey)).findFirst()
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
+        var game = game(gameKey);
         var definitions = game.siteSettings();
         for (var key : values.keySet()) {
             if (definitions.stream().noneMatch(definition -> definition.key().equals(key))) {
@@ -72,8 +71,23 @@ public class MiniGameAdminService {
         }
     }
 
+    /** Refuses a nickname that could not be saved as this setting of the game. */
+    @Transactional(readOnly = true)
+    public void requireNickname(String gameKey, String key, String nickname) {
+        var game = game(gameKey);
+        if (!game.nickname(key)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, key, UNKNOWN_KEY);
+        }
+        game.stored(key, nickname.strip());
+    }
+
+    private MiniGameSettings game(String gameKey) {
+        return games.stream().filter(found -> found.gameKey().equals(gameKey)).findFirst()
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
+    }
+
     private Field field(MiniGameSettings game, SiteSettingDefinition definition) {
-        var type = definition.choices().isEmpty() ? definition.valueType() : "CHOICE";
+        var type = game.nickname(definition.key()) ? "NICKNAME" : definition.choices().isEmpty() ? definition.valueType() : "CHOICE";
         return new Field(definition.key(), type, definition.description(),
                 game.shown(definition.key(), current(definition)), definition.choices());
     }

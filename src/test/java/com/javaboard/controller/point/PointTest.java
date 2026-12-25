@@ -433,6 +433,11 @@ class PointTest extends BoardWebTest {
 
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
+        // The form asks about the nickname before it is sent, by the same rule.
+        var check = "/api/admin/points/grants/check?nickname=";
+        assertThat(getJson(admin, check + java.net.URLEncoder.encode("포인트선물", java.nio.charset.StandardCharsets.UTF_8)).body())
+                .isEqualTo("{\"refused\":null}");
+        assertThat(getJson(admin, check + "pt-gift").body()).isEqualTo("{\"refused\":\"회원을 찾을 수 없습니다.\"}");
         assertThat(get(admin, "/admin/points?member=" + java.net.URLEncoder.encode("포인트선물", java.nio.charset.StandardCharsets.UTF_8)).body()).contains("가입 축하", "정정", "class=\"point-balance ",
                 "points-ui/points-", "id=\"grant-dialog\"");
         assertThat(get(admin, "/admin/points?member=pt-nobody").body()).contains("회원을 찾을 수 없습니다.");

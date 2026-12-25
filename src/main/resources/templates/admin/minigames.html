@@ -4,6 +4,7 @@
 <head>
     <title>미니 게임 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/name-box.js}"></script>
         <script defer th:src="@{/admin/minigames-ui/minigames.js}"></script>
     </th:block>
 </head>
@@ -46,7 +47,12 @@
                         </select>
                         <code class="mt-1 block text-xs text-slate-500" th:text="${field.key()}">key</code>
                     </label>
-                    <label th:unless="${field.type() == 'BOOLEAN' or field.type() == 'NUMBER' or field.type() == 'CHOICE'}" class="block text-sm sm:col-span-2">
+                    <div th:if="${field.type() == 'NICKNAME'}" class="text-sm sm:col-span-2" th:with="id=|${game.key()}-nickname|">
+                        <label th:for="${id}" class="font-medium text-slate-700"><span th:text="${field.description()}">닉네임</span></label>
+                        <th:block th:replace="~{fragments/name-box :: one(${id}, ${field.key()}, ${field.value()}, false, 80, @{/api/admin/minigames/{game}/nickname(game=${game.key()},key=${field.key()})}, false, null)}"></th:block>
+                        <code class="mt-1 block text-xs text-slate-500" th:text="${field.key()}">key</code>
+                    </div>
+                    <label th:unless="${field.type() == 'NICKNAME' or field.type() == 'BOOLEAN' or field.type() == 'NUMBER' or field.type() == 'CHOICE'}" class="block text-sm sm:col-span-2">
                         <span class="font-medium text-slate-700" th:text="${field.description()}">글자</span>
                         <textarea th:name="${field.key()}" rows="3" th:text="${field.value()}" th:class="${input} + ' resize-y'"></textarea>
                         <code class="mt-1 block text-xs text-slate-500" th:text="${field.key()}">key</code>

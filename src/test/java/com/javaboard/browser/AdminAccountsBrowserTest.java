@@ -102,6 +102,9 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#open-appoint").click();
         var appoint = page.locator("#appoint-dialog");
         appoint.locator("input[name=nickname]").fill("지정될회원");
+        appoint.locator("input[name=nickname]").press("Enter");
+        assertThat(appoint.locator(".name-chip span")).hasText("지정될회원");
+        assertThat(page.locator("#appoint-errors")).isHidden();
         appoint.locator("input[name=otpExempt]").check();
         page.locator("#appoint-submit").click();
         expectNotice("회원 '지정될회원'을(를) 관리자로 지정했습니다. \"메뉴 권한\"에서 맡길 메뉴를 주세요.");

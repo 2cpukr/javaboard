@@ -90,13 +90,8 @@ public class AdminUserService {
     @Transactional
     public AdminUserView appoint(AdminUserAppointRequest request) {
         currentAdmin.requireSuperAdmin();
-        var user = members.byNickname(request.nickname())
-                .filter(candidate -> candidate.getStatus() == MemberStatus.ACTIVE)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY));
+        var user = appointable(request.nickname());
         var existing = adminUserRepository.findByUser_Id(user.getId());
-        if (existing.isPresent() && !existing.get().managedAsMember()) {
-            throw new BusinessException(HttpStatus.CONFLICT, "nickname", "이미 관리자인 계정입니다.");
-        }
         var admin = existing.orElseGet(() -> new AdminUser(user, AdminRole.ADMIN));
         admin.setAdminRole(AdminRole.ADMIN);
         admin.setAppointed(true);
@@ -106,6 +101,23 @@ public class AdminUserService {
 
         auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_APPOINT, String.valueOf(admin.getId()));
         return toView(admin, profiles.of(user).orElse(null));
+    }
+
+    /** Refuses a nickname that cannot be appointed. */
+    @Transactional(readOnly = true)
+    public void requireAppointable(String nickname) {
+        currentAdmin.requireSuperAdmin();
+        appointable(nickname);
+    }
+
+    private User appointable(String nickname) {
+        var user = members.byNickname(nickname)
+                .filter(candidate -> candidate.getStatus() == MemberStatus.ACTIVE)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY));
+        if (adminUserRepository.findByUser_Id(user.getId()).filter(admin -> !admin.managedAsMember()).isPresent()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "nickname", "이미 관리자인 계정입니다.");
+        }
+        return user;
     }
 
     /** Changes the nickname and the email, and the password when one is given. The username and role cannot be changed. */

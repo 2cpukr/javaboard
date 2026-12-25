@@ -41,6 +41,11 @@ public interface MiniGameSettings extends SiteSettingDefinitions {
         return typed;
     }
 
+    /** Whether the setting is a member typed by nickname: checked with {@link #stored} while it is typed. */
+    default boolean nickname(String key) {
+        return false;
+    }
+
     @Override
     default String settingGroup() {
         return SettingGroups.FUN;

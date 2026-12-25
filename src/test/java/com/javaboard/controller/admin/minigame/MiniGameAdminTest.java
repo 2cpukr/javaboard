@@ -69,12 +69,21 @@ class MiniGameAdminTest extends WebIntegrationTest {
         assertThat(saveBot("미니봇")).isEqualTo(204);
         assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEqualTo("minigame-bot");
         members().nickname("minigame-bot", "새미니봇");
-        assertThat(screen()).contains(">새미니봇</textarea>");
+        assertThat(screen()).contains("value=\"새미니봇\"");
+        // The form asks about the nickname before it is saved, for settings that are a member only.
+        assertThat(checkedBot(key, "새미니봇")).isEqualTo("{\"refused\":null}");
+        assertThat(checkedBot(key, "minigame-bot")).contains("회원을 찾을 수 없습니다.");
+        assertThat(checkedBot(CommentBotSettings.MESSAGE_KEY, "새미니봇")).contains("이 게임의 설정이 아닙니다.");
         assertThat(saveBot("새미니봇")).isEqualTo(204);
         assertThat(saveBot("minigame-bot")).as("no usernames").isEqualTo(400);
         assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEqualTo("minigame-bot");
         assertThat(saveBot("")).isEqualTo(204);
         assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEmpty();
+    }
+
+    private String checkedBot(String key, String nickname) throws Exception {
+        return send(request("/api/admin/minigames/comment-bot/nickname?key=" + key + "&nickname="
+                + java.net.URLEncoder.encode(nickname, java.nio.charset.StandardCharsets.UTF_8), "minigame-admin", PASSWORD).GET()).body();
     }
 
     private int saveBot(String nickname) throws Exception {

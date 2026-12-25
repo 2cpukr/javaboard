@@ -4,6 +4,7 @@
 <head>
     <title th:text="'포인트 | ' + ${@generalSiteSettings.title()}">포인트 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/name-box.js}"></script>
         <script defer th:src="@{/admin/points-ui/points.js}"></script>
         <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
@@ -86,11 +87,10 @@
         <form id="grant-form" method="dialog" novalidate class="space-y-4 p-6">
             <h2 id="grant-title" class="text-lg font-semibold text-slate-900">포인트 지급</h2>
             <div th:replace="~{admin/dialogs :: errors('grant-errors')}"></div>
-            <label class="block">
-                <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                <input name="nickname" required autocomplete="off" maxlength="80"
-                       class="admin-input">
-            </label>
+            <div>
+                <label for="grant-nickname" class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+                <th:block th:replace="~{fragments/name-box :: one('grant-nickname', 'nickname', null, true, 80, @{/api/admin/points/grants/check}, false, null)}"></th:block>
+            </div>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">포인트<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                 <input name="points" type="number" required min="-1000000" max="1000000" step="1"

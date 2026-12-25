@@ -8,7 +8,7 @@
         const errors = form.querySelector("[role=alert]");
         const labels = {};
         for (const field of form.elements) {
-            const label = field.closest("label")?.querySelector("span")?.textContent;
+            const label = field.labels?.[0]?.querySelector("span")?.textContent;
             if (field.name && label) {
                 labels[field.name] = label.trim();
             }

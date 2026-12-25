@@ -2,6 +2,7 @@ package com.javaboard.service.point;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.dto.point.PointGrantRequest;
@@ -17,6 +18,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 /**
  * Points an administrator gives one member, e.g. to congratulate them (negative: takes them; the balance may go
@@ -48,6 +51,18 @@ public class PointAdminService {
         this.events = events;
     }
 
+    /** Refuses a nickname points cannot be given to. */
+    @Transactional(readOnly = true)
+    public void requireReceiver(String nickname) {
+        receiver(members.byNickname(nickname));
+    }
+
+    private User receiver(Optional<User> found) {
+        return found.filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
+                .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true))
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY));
+    }
+
     @Transactional
     public PointGrantResult grant(PointGrantRequest request) {
         if (request.points() == 0) {
@@ -57,10 +72,7 @@ public class PointAdminService {
         if (nickname.isEmpty() && request.memberId() == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", "닉네임을 입력하세요.");
         }
-        var member = (nickname.isEmpty() ? users.findById(request.memberId()) : members.byNickname(nickname))
-                .filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
-                .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true))
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY));
+        var member = receiver(nickname.isEmpty() ? users.findById(request.memberId()) : members.byNickname(nickname));
         var admin = currentAdmin.require();
         var reason = request.reason().strip();
         var entry = ledger.apply(new PointChange(member.getId(), PointEntryType.ADJUST, request.points(),
