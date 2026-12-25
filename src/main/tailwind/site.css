@@ -88,9 +88,13 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
    2026-12-25). */
 .title-mark, .comment-mark, .since-mark, .fresh-mark { @apply relative -top-[0.3rem] shrink-0 self-center text-[0.65rem] font-normal leading-none; }
 .comment-mark, .since-mark { @apply text-indigo-400; }
-/* The lock is laid over room kept for it: a line may break beside a picture in it, even at a space that does not break. */
-.title-mark { padding-left: 1em; }
+/* The lock stands on the letters' own line, its middle where a digit's is (about 0.34em above the line in every font), so
+   that it is level with the "[3]" whatever font the reader has: the middle of a box is higher or lower font by font. Its
+   negative margins keep it from making the box taller. A line may break beside a picture, even at a space that does not
+   break: the joiner before it and nowrap keep it with the title. */
+.title-mark { white-space: nowrap; }
 .title-mark::before { content: "\2060"; }
+.title-mark svg { margin-block: -0.2em; vertical-align: 0.04em; }
 .fresh-mark { @apply text-rose-500; }
 /* On a phone or an upright tablet a long title goes on to the next line, up to three, instead of being cut after some
    twenty letters. Its comment count and "N" follow a space that does not break, so they stay with the last word, never

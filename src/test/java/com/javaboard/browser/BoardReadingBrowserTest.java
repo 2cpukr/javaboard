@@ -271,6 +271,28 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                     });
                     return Math.max(...middles) - Math.min(...middles) <= 1.5;
                 }""")).as("at one height").isTrue();
+        // The lock's middle over the line the letters stand on, in letter sizes: with this computer's own font, and with one
+        // as tall over that line as the Korean font of Windows (맑은 고딕), where a lock placed by its box stood 2px too high.
+        for (var font : List.of("own", "tall")) {
+            var over = ((Number) row.evaluate("""
+                    async (row, font) => {
+                        if (font === "tall") {
+                            const names = ["DejaVu Sans", "Liberation Sans", "Noto Sans CJK KR", "Inter", "Arial", "Helvetica"];
+                            const tall = new FontFace("Tall", names.map(name => `local("${name}")`).join(", "),
+                                {ascentOverride: "108.8%", descentOverride: "24.2%", lineGapOverride: "0%"});
+                            document.fonts.add(await tall.load());
+                            document.body.style.fontFamily = "Tall";
+                        }
+                        const count = row.querySelector(".comment-mark"), foot = document.createElement("span");
+                        foot.style.display = "inline-block";
+                        count.append(foot);
+                        const line = foot.getBoundingClientRect().bottom;
+                        foot.remove();
+                        const lock = row.querySelector(".secret-mark svg").getBoundingClientRect();
+                        return (line - (lock.top + lock.bottom) / 2) / parseFloat(getComputedStyle(count).fontSize);
+                    }""", font)).doubleValue();
+            assertThat(over).as("level with the digits, font: " + font).isBetween(0.28, 0.40);
+        }
     }
 
     @ParameterizedTest(name = "the browser grows it: {0}")

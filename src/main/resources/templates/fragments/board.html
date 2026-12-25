@@ -43,7 +43,7 @@
        2026-12-25): secretMark after a title in the lists, as small and as high as the comment count beside it (.title-mark in
        site.css); secretSign, as large as the letters, beside a post's own title, a secret comment's name and in 관리자. */-->
 <span th:fragment="secretMark" class="secret-mark title-mark text-faint" role="img" aria-label="비밀글" title="비밀글"><svg
-        th:replace="~{fragments/board :: lock('absolute left-0 top-[calc(50%-0.1em)] h-[1em] w-[1em] -translate-y-1/2')}"></svg></span>
+        th:replace="~{fragments/board :: lock('inline-block h-[1em] w-[1em] overflow-visible')}"></svg></span>
 <span th:fragment="secretSign" class="secret-mark shrink-0 text-faint" role="img" aria-label="비밀글" title="비밀글"><svg
         th:replace="~{fragments/board :: lock('inline-block h-3.5 w-3.5 align-[-0.125em]')}"></svg></span>
 <!--/* Heroicons (MIT) lock-closed. */-->
