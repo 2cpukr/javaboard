@@ -9,7 +9,7 @@
         <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|덕담 (${view.greetingLength()}자 이내)|">덕담</label>
         <input id="greeting" th:field="*{greeting}" type="text" autocomplete="off" required
                th:attr="maxlength=${view.greetingLength() * 2},aria-invalid=${#fields.hasErrors('greeting')}"
-               class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+               class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base lg:text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
         <p th:if="${#fields.hasErrors('greeting')}" th:errors="*{greeting}" class="text-sm text-rose-700" role="alert">오류</p>
     </div>
     <button th:replace="~{fragments/form :: submit('출석하기')}"></button>
@@ -43,7 +43,7 @@
         <dt class="font-medium text-slate-900">연속 출석</dt>
         <dd class="mt-0.5 text-slate-600" th:text="|${view.streakDays()}일 연속으로 출석할 때마다 ${view.streakBonus()}점을 더 받습니다. 하루라도 빠지면 다시 1일부터 셉니다.|">연속 출석</dd>
     </div>
-    <div class="rule-note border-t border-slate-200 pt-2.5 text-xs text-slate-500">
+    <div class="rule-note border-t border-slate-200 pt-2.5 text-sm text-slate-500">
         <p>받는 포인트는 이 점수를 모두 더한 값입니다. 명예의 전당은 이번 주 출석 포인트 합계 순입니다.</p>
         <p class="mt-1">덕담을 지우면 받은 포인트를 회수하고, 그날은 다시 출석할 수 없습니다.</p>
     </div>

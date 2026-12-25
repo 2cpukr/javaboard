@@ -1,0 +1,31 @@
+미니게임 출석체크에서 포인트 크기가 다 달라. 글자 크기를 통일해줘.
+
+그리고 출석체크 방법을 가장 밑으로 내려줘. 그거 때문에 출석체크 내역이 안보임. 노트북에서
+
+(전후 비교 시안을 보여 드리고 물음: 출석체크 화면을 시안대로 바꿀까요?) → 시안대로 바꾸기
+
+사용자 결정:
+- 출석체크 화면의 글자는 한 크기. 출석한 뒤 나오는 받은 점수("2점")도 크게 두지 않음.
+- "출석체크 방법"은 맨 아래, 그날의 출석 목록이 그 위.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 달력, 명예의 전당의 기간과 안내, 목록의 둘째 줄, 손 이름, 입력칸, 출석 버튼, 받은 점수를 모두 상자 제목과 같은 크기(text-sm)로. 전에는 네 가지 크기였음.
+- 휴대폰의 입력칸만 16px 그대로(더 작으면 iOS가 누를 때 화면을 확대함). 손 모양 그림과 달력 화살표, 회원 레벨 표시는 그대로.
+- "출석체크 방법" 상자를 출석 목록 아래로 옮김. 높이 700px 노트북 화면에서 스크롤하지 않아도 목록이 보임.
+- 목록 둘째 줄이 휴대폰에서 넘칠 때 낱말 가운데("3연/패")에서 꺾이지 않게 함.
+
+변경 파일: templates/attendance.html, fragments/attendance.html, fragments/attendance-games/greeting.html·rps.html, tailwind/site.css(와 다시 만든 site.css), docs/features/07-attendance.md
+
+재사용한 공통 코드: TextOrder.inOrder. 새로 분리한 공통 코드: 없음.
+
+custom/에 복사해 쓰는 사람용: attendance.html을 덮어쓴 사이트는 rulesCard 줄을 목록 아래로 옮기면 같은 배치가 됨.
+
+DB·설정 변경: 없음. 앱: 그대로.
+
+테스트(돌린 것은 모두 PASS)
+- AttendanceTest 7(방법이 목록 아래에 있는지 더함), AttendanceRpsTest 2, AttendanceGameExtensionTest 1, AppHomeSearchAttendanceTest 3, TemplateContentSecurityPolicyTest 3, TemplateThemeColorTest 2, CheckSourceTest 9
+- SiteFeaturesBrowserTest 6(휴대폰 폭에서 출석 전과 뒤의 글자 크기가 모두 같은지 더함)
+
+남은 일: 없음.

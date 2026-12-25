@@ -13,8 +13,8 @@
                 <a th:if="${attendance.calendar().next() != null}" th:href="@{/attendance(month=${attendance.calendar().next()})}" class="calendar-next inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="다음 달">›</a>
                 <span th:if="${attendance.calendar().next() == null}" class="h-10 min-w-10" aria-hidden="true"></span>
             </header>
-            <table class="attendance-calendar mt-3 w-full table-fixed text-center text-xs">
-                <thead class="text-xs font-medium text-slate-500">
+            <table class="attendance-calendar mt-3 w-full table-fixed text-center text-sm">
+                <thead class="text-sm font-medium text-slate-500">
                 <tr><th scope="col" class="py-1 text-rose-600">일</th><th scope="col" class="py-1">월</th><th scope="col" class="py-1">화</th><th scope="col" class="py-1">수</th><th scope="col" class="py-1">목</th><th scope="col" class="py-1">금</th><th scope="col" class="py-1 text-blue-600">토</th></tr>
                 </thead>
                 <tbody>
@@ -22,10 +22,10 @@
                     <td th:each="day : ${week}" class="p-0.5">
                         <a th:if="${day.date() != null}" th:text="${day.day()}" th:href="@{/attendance(month=${#strings.substring(day.date(), 0, 7)}, date=${day.date()})}"
                            class="calendar-day flex items-center justify-center rounded-lg tabular-nums hover:bg-indigo-50"
-                           th:classappend="${'h-8 text-xs ' + (day.attended() ? 'attended bg-indigo-600 font-semibold text-white hover:bg-indigo-500' : 'text-slate-700') + (day.today() ? ' today ring-2 ring-amber-400' : '') + (day.date() == attendance.listDate() ? ' selected underline' : '')}"
+                           th:classappend="${'h-8 text-sm ' + (day.attended() ? 'attended bg-indigo-600 font-semibold text-white hover:bg-indigo-500' : 'text-slate-700') + (day.today() ? ' today ring-2 ring-amber-400' : '') + (day.date() == attendance.listDate() ? ' selected underline' : '')}"
                            th:aria-label="${day.attended()} ? |${day.day()}일 출석| : |${day.day()}일|">1</a>
                         <span th:if="${day.day() > 0 and day.date() == null}" th:text="${day.day()}"
-                              class="calendar-day flex items-center justify-center rounded-lg tabular-nums text-slate-400" th:classappend="'h-8 text-xs'">1</span>
+                              class="calendar-day flex items-center justify-center rounded-lg tabular-nums text-slate-400" th:classappend="'h-8 text-sm'">1</span>
                     </td>
                 </tr>
                 </tbody>
@@ -57,7 +57,7 @@
                  class="attendance-result mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
                 <p th:if="${result.deleted()}" class="text-slate-500">오늘 덕담은 지웠습니다.</p>
                 <th:block th:unless="${result.deleted()}">
-                    <p class="text-2xl font-bold tabular-nums text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</p>
+                    <p class="text-sm font-bold tabular-nums text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</p>
                     <th:block th:if="${result.view() != null}"><th:block th:replace="~{${result.template()} :: result(${result.view()})}"></th:block></th:block>
                 </th:block>
             </div>
@@ -67,7 +67,7 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-ranking">
         <header class="flex items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
             <h2 id="attendance-ranking" class="box-title">명예의 전당</h2>
-            <span class="text-xs tabular-nums text-slate-500" th:text="${attendance.ranking().title()}">12/7 ~ 12/13</span>
+            <span class="text-sm tabular-nums text-slate-500" th:text="${attendance.ranking().title()}">12/7 ~ 12/13</span>
         </header>
         <ol class="divide-y divide-slate-100">
             <li th:each="row : ${attendance.ranking().rows()}" class="ranking-row flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
@@ -80,7 +80,7 @@
                 </th:block>
             </li>
         </ol>
-        <p class="border-t border-slate-200 px-4 py-2.5 text-xs text-slate-500 sm:px-5"
+        <p class="border-t border-slate-200 px-4 py-2.5 text-sm text-slate-500 sm:px-5"
            th:text="${attendance.ranking().note()}">이번 주 출석 포인트 합계 순서입니다.</p>
     </section>
 </th:block>

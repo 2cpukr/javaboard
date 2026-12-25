@@ -13,14 +13,14 @@
     <p th:if="${param.deleted != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">덕담을 지웠습니다. 받은 포인트는 회수했습니다.</p>
 
 
-    <!--/* Three boxes side by side (a small calendar, attending today, the week's hall of fame), the rules below them,
-           then the day's list. */-->
+    <!--/* Three boxes side by side (a small calendar, attending today, the week's hall of fame), the day's list below
+           them, then the rules last, so that the list shows on a laptop without scrolling past them (user request).
+           The page's text is one size, text-sm (the fields 16px on phones, where iOS zooms into smaller ones). */-->
     <div class="grid gap-4 md:grid-cols-3">
         <th:block th:replace="~{fragments/attendance :: calendarCard}"></th:block>
         <th:block th:replace="~{fragments/attendance :: todayCard}"></th:block>
         <th:block th:replace="~{fragments/attendance :: rankingCard}"></th:block>
     </div>
-    <th:block th:replace="~{fragments/attendance :: rulesCard}"></th:block>
 
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-greetings">
         <h2 id="attendance-greetings" class="box-title border-b border-slate-200 px-4 py-3 sm:px-5" th:text="|${attendance.listDay()} 출석 (출석 순서)|">12월 18일 출석</h2>
@@ -29,7 +29,7 @@
                 <span class="greeting-rank w-10 shrink-0 text-sm font-bold tabular-nums text-slate-500" th:text="|${row.arrivalRank()}등|">1등</span>
                 <div class="min-w-0 flex-1">
                     <p class="break-all text-sm text-slate-800" th:text="${row.greeting()}">덕담</p>
-                    <p class="mt-0.5 text-xs text-slate-500">
+                    <p class="mt-0.5 break-keep text-sm text-slate-500">
                         <span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
                         <span class="greeting-author inline-block max-w-[12rem] truncate align-bottom font-medium text-slate-700" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span>
                         <span class="greeting-note tabular-nums" th:classappend="${'greeting-' + row.game()}" th:text="| · ${row.time()} · ${row.note()}|"> · 12-07 09:00 · 1일 연속</span>
@@ -37,10 +37,10 @@
                 </div>
                 <div class="shrink-0 text-right">
                     <p class="text-sm font-semibold tabular-nums text-slate-900" th:text="|${row.points()}점|">10점</p>
-                    <p th:if="${row.badge() != null}" class="greeting-badge text-xs font-semibold text-amber-700" th:text="${row.badge()}">5배</p>
+                    <p th:if="${row.badge() != null}" class="greeting-badge text-sm font-semibold text-amber-700" th:text="${row.badge()}">5배</p>
                     <form th:if="${row.mine()}" th:action="@{/attendance/{id}/delete(id=${row.id()})}" method="post"
                           data-confirm="이 덕담을 지울까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
-                        <button type="submit" class="greeting-delete mt-1 rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100">삭제</button>
+                        <button type="submit" class="greeting-delete mt-1 rounded-md px-2 py-1 text-sm text-slate-600 hover:bg-slate-100">삭제</button>
                     </form>
                 </div>
             </li>
@@ -51,6 +51,7 @@
             <nav th:replace="~{fragments/board :: pagination(${nav}, @{/attendance}, ${attendance})}"></nav>
         </div>
     </section>
+    <th:block th:replace="~{fragments/attendance :: rulesCard}"></th:block>
 </main>
 </body>
 </html>
