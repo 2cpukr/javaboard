@@ -6,9 +6,9 @@
 <form th:fragment="form(view)" th:action="@{/attendance}" th:object="${form}"
       method="post" novalidate class="attendance-form flex flex-col gap-3">
     <div class="space-y-1.5">
-        <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|덕담 (${view.greetingLength()}자 이내)|">덕담</label>
+        <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|덕담 (${view.lengthText()})|">덕담</label>
         <input id="greeting" th:field="*{greeting}" type="text" autocomplete="off" required
-               th:attr="maxlength=${view.greetingLength() * 2},aria-invalid=${#fields.hasErrors('greeting')}"
+               th:attr="maxlength=${view.maxLength() * 2},aria-invalid=${#fields.hasErrors('greeting')}"
                class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base lg:text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
         <p th:if="${#fields.hasErrors('greeting')}" th:errors="*{greeting}" class="text-sm text-rose-700" role="alert">오류</p>
     </div>
@@ -33,7 +33,7 @@
     </div>
     <div th:if="${view.multiplier() > 1}" class="rule-length">
         <dt class="font-medium text-slate-900">글자수 맞히기</dt>
-        <dd class="mt-0.5 text-slate-600" th:text="|출석할 때 1~${view.greetingLength()}자 중 하나를 뽑습니다. 덕담 글자수가 뽑힌 수와 같으면 기본 점수가 ${view.multiplier()}배가 됩니다. 띄어쓰기도 한 글자로 셉니다.|">글자수 맞히기</dd>
+        <dd class="mt-0.5 text-slate-600" th:text="|출석할 때 ${view.lengthText()} 중 하나를 뽑습니다. 덕담 글자수가 뽑힌 수와 같으면 기본 점수가 ${view.multiplier()}배가 됩니다. 띄어쓰기도 한 글자로 셉니다.|">글자수 맞히기</dd>
     </div>
     <div th:unless="${view.arrivalText().isEmpty()}" class="rule-arrival">
         <dt class="font-medium text-slate-900">선착순</dt>

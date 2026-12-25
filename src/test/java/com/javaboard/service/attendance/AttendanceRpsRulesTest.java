@@ -59,7 +59,7 @@ class AttendanceRpsRulesTest {
     @Test
     void theStartingPhrasesFitTheStartingLengthsAndCount() {
         assertThat(AttendanceRpsSettings.DEFAULT_PHRASES.lines()).hasSizeBetween(1, AttendanceRpsSettings.MAX_PHRASES)
-                .allSatisfy(phrase -> assertThat(phrase).isEqualTo(phrase.strip()).hasSizeBetween(5, 100));
+                .allSatisfy(phrase -> assertThat(phrase).isEqualTo(phrase.strip()).hasSizeBetween(5, 20));
     }
 
     @Test
@@ -83,9 +83,9 @@ class AttendanceRpsRulesTest {
     void thePhraseAndTheHandAreChecked() {
         var rules = rules();
         assertThat(rules.phrase("  좋은 하루 ")).isEqualTo("좋은 하루");
-        assertThatThrownBy(() -> rules.phrase("짧")).isInstanceOf(BusinessException.class).hasMessage(AttendanceRpsRules.lengthText(2, 5));
+        assertThatThrownBy(() -> rules.phrase("짧")).isInstanceOf(BusinessException.class).hasMessage(AttendanceRules.lengthText(2, 5));
         assertThatThrownBy(() -> rules.phrase("너무 길어요")).isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> rules.phrase(" ")).hasMessage(AttendanceRpsRules.PHRASE_REQUIRED);
+        assertThatThrownBy(() -> rules.phrase(" ")).hasMessage(AttendanceRules.GREETING_REQUIRED);
         assertThat(rules.hand("paper")).isEqualTo(RpsHand.PAPER);
         assertThatThrownBy(() -> rules.hand("lizard")).hasMessage(AttendanceRpsRules.HAND_REQUIRED);
         assertThatThrownBy(() -> rules.hand(null)).hasMessage(AttendanceRpsRules.HAND_REQUIRED);
