@@ -212,6 +212,25 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("tr.setting-row[data-key='point.enabled']")).isVisible();
     }
 
+    /** The key cannot be changed, so the cursor waits in the value: after its text, or on the radio chosen now. */
+    @Test
+    void editingASettingStartsInItsValue() {
+        page.navigate("/admin/settings#setting-site.title");
+        var value = page.locator("#settingValue");
+        assertThat(value).isFocused();
+        var title = value.inputValue();
+        page.keyboard().type("!");
+        assertThat(value).hasValue(title + "!");
+
+        page.navigate("/admin/dashboard");
+        page.navigate("/admin/settings#setting-member.signature_enabled");
+        assertThat(page.locator("#boolean-value input:checked")).isFocused();
+
+        page.navigate("/admin/dashboard");
+        page.navigate("/admin/settings#setting-comment.order");
+        assertThat(page.locator("#choice-options input:checked")).isFocused();
+    }
+
     @Test
     void settingsAreEditedAndMovedBetweenGroups() {
         var signature = settingRepository.findById("member.signature_enabled").orElseThrow();
@@ -277,6 +296,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             assertThat(page.locator("#text-value")).isHidden();
             assertThat(page.locator("#boolean-value")).isHidden();
             assertThat(page.locator("#choice-value")).isHidden();
+            assertThat(page.locator("#groupId")).isFocused();
             screenshot("admin-settings-move-group");
             page.locator("#groupId").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 그룹"));
             page.locator("#setting-submit").click();
