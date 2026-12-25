@@ -168,7 +168,7 @@ javaboard:
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
 | `fragments/header-actions.html` | 휴대폰 머리글 오른쪽 아이콘(`actions`): 로그인 또는 쪽지·알림, 메뉴 버튼(`#board-menu-toggle`). 사이트가 `header.html`을 바꿔도 이 조각을 그대로 씀(모양은 `custom.css`에서 `.header-icon`) |
 | `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menuNav`(메뉴: 휴대폰은 접힘, 머리글의 메뉴 버튼으로 엶), `menu`(자기 "메뉴" 버튼이 붙은 메뉴: 머리글에 버튼을 두지 않는 사이트용, `menuNav` 대신; 둘 다 게시판을 맡은 사람에게는 이름 옆에 남은 신고·문의 수), `siteInfo`(휴대폰 메뉴 안 "사이트 정보": 누르면 바닥글 내용을 받아 펼침), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
-| `fragments/profile-name.html` | 프로필 카드의 이름 줄(`name`). 아이디를 빼는 등 이 줄만 바꿀 때 이 파일만 덮어씀. 레벨은 `fragments/level :: own(level)`(흐린 "Lv 2", 이름이나 아이콘을 정한 레벨은 그것), 그 옆 "관리자"는 `fragments/sidebar-parts :: adminBadge` |
+| `fragments/profile-name.html` | 프로필 카드의 이름 줄(`name`). 아이디를 빼는 등 이 줄만 바꿀 때 이 파일만 덮어씀. 레벨은 `fragments/level :: own(level)`(흐린 "Lv 2", 이름이나 아이콘을 정한 레벨은 그것), 그 옆 "관리자"는 `fragments/sidebar-parts :: adminBadge`. 포인트 숫자는 카드가 이 줄들의 첫 줄 오른쪽 끝에 붙이므로 적지 않음 |
 | `fragments/attendance.html` | 출석 화면 카드: `calendarCard`(달력), `todayCard`(오늘 출석), `rankingCard`(명예의 전당), `rulesCard`(출석체크 방법). 배치를 바꿀 때는 `attendance.html`만 덮어쓰고 이 카드는 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/footer-links.html` | 바닥글 링크 목록 `list(links)`. 사이트 바닥글은 `${@siteFooter.links()}`나 그중 일부를 넘김 |
 | `index.html` | 첫 화면(게시판 최신글 위젯) |

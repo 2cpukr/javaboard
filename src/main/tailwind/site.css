@@ -260,6 +260,9 @@ html {
         position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: nowrap;
         color: var(--jb-slate-500, #64748b);
     }
+    /* The points are only a number (fragments/point): its link takes taps in the empty space around it as well. */
+    #profile-card .point-link { position: relative; }
+    #profile-card .point-link::before { content: ""; position: absolute; inset: -0.25rem -0.5rem -0.25rem -1.5rem; }
     #site-stats, #site-sidebar > .site-slot { display: none; }
     #content:has(> .board-tabs) > :is(#board-title, .board-name-link) {
         position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
