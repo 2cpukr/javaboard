@@ -18,6 +18,10 @@
         <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00:00</dd></div>
         <div class="flex gap-1"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
         <div th:if="${article.editedAt}" class="flex gap-1"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00:00</dd></div>
+        <!--/* The comments written since this browser's reader last opened the post, a link to the first of them
+               (site-ui/read-posts.js); nothing for a post they have not read. */-->
+        <div hidden data-new-comments class="flex gap-1"><dt class="sr-only">읽은 뒤에 달린 댓글</dt><dd><a href="#comments" data-no-prefetch
+            class="font-semibold text-rose-600 hover:underline">새 댓글</a></dd></div>
     </dl>
     <div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
     </div>

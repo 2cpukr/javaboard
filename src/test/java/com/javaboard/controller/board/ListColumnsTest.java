@@ -63,6 +63,7 @@ class ListColumnsTest extends BoardWebTest {
             assertThat(page(writer, "/boards/listcol_board?field=TITLE_CONTENT&q=" + enc("가운데")))
                     .contains("가운데 글").doesNotContain("끝 글");
             assertThat(page(writer, "/")).contains("끝 글");
+            assertThat(page(writer, "/recent")).contains("끝 글", "공지 글");
         })).isZero();
     }
 

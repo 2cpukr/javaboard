@@ -27,8 +27,9 @@ import java.util.Set;
 import java.util.List;
 
 /**
- * The group and site-wide notices (그룹·전체 공지) listed above a board's own notices, on every page while not
- * searching, on boards that show them ({@code boards.show_global_notices}, on by default): the site-wide ones on every
+ * The group and site-wide notices (그룹·전체 공지) listed above a board's own notices, on the web on the first page of its
+ * list and in the app's answer with every page, while not searching, on boards that show them
+ * ({@code boards.show_global_notices}, on by default): the site-wide ones on every
  * board, the group ones on the other boards of their group, each between its start and its end. Only notices of
  * boards whose list the viewer may see, and not the board's own posts (listed there as usual). The notices are kept in
  * this server's memory for {@link #TTL} and forgotten as soon as one of them or its board changes, so a board list

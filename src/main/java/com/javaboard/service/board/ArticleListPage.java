@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The page of a board's plain list (no search) that shows a post, so a link to a post of a board without post pages
- * (한줄) opens the list where it is. A notice is on every page (1); a post that is gone gives 1.
+ * (한줄) opens the list where it is. A notice is on the first page; a post that is gone gives 1.
  */
 @Service
 public class ArticleListPage {

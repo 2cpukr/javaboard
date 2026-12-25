@@ -10,7 +10,7 @@
             <a th:href="@{/boards/{code}/{id}(code=${widget.board.code},id=${row.id})}" class="group block">
                 <th:block th:replace="~{fragments/board :: picture(${widget.extras['thumbnails'][row.id]})}"></th:block>
                 <span class="mt-1.5 flex min-w-0 items-baseline gap-1 text-sm text-slate-700 group-hover:text-indigo-700">
-                    <span class="truncate" th:text="${row.title}">제목</span>
+                    <span class="post-title truncate" th:text="${row.title}">제목</span>
                     <th:block th:replace="~{fragments/board :: marks(${row})}"></th:block>
                 </span>
             </a>
