@@ -38,7 +38,7 @@
                 <a th:unless="${siteOff}" class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
                 <form th:action="@{${base + '/open'}}" method="post">
                     <input type="hidden" name="open" th:value="${!look.open()}">
-                    <button type="submit" id="collection-open" class="pc-button" th:classappend="${look.open()} ? 'pc-button-danger' : 'pc-button-main'"
+                    <button type="submit" id="collection-open" class="pc-button" th:classappend="${look.open()} ? '' : 'pc-button-main'"
                             th:text="${look.open()} ? '모음 닫기' : '모음 열기'">모음 닫기</button>
                 </form>
             </div>

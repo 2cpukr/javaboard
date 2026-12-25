@@ -33,7 +33,7 @@
                 </div>
                 <div class="message-selected flex shrink-0 gap-2 whitespace-nowrap">
                     <button type="submit" form="message-list" th:unless="${keptBox}"
-                            class="rounded-md border border-rose-300 px-2 py-1.5 text-sm sm:px-3 font-medium text-rose-700 hover:bg-rose-50">선택 삭제</button>
+                            class="rounded-md border border-slate-300 px-2 py-1.5 text-sm sm:px-3 font-medium text-slate-700 hover:bg-slate-50">선택 삭제</button>
                     <!--/* Sends the same checked rows to /messages/keep (formaction); keep=false in the kept box. Both come back to this page and search. */-->
                     <button type="submit" form="message-list" name="keep" th:value="${!keptBox}" th:formaction="@{/messages/keep} + ${place.listQuery()}" data-no-confirm
                             th:text="${keptBox} ? '선택 보관 해제' : '선택 보관'"

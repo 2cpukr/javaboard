@@ -118,7 +118,7 @@
                         <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${row.points()}">10</td>
                         <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${row.time()}">09:00</td>
                         <td class="whitespace-nowrap px-4 py-2 text-right">
-                            <button data-manage th:unless="${row.deleted()}" type="button" class="delete-greeting rounded-md px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                            <button data-manage th:unless="${row.deleted()}" type="button" class="delete-greeting rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
                                     th:data-id="${row.id()}" th:data-name="${row.nickname()}">삭제</button>
                         </td>
                     </tr>

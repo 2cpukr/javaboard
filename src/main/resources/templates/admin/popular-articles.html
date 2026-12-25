@@ -68,7 +68,7 @@
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <button data-manage th:unless="${entry.blocked()}" type="button" th:attr="data-id=${entry.id()},data-title=${entry.title()}"
-                                    class="block-popular rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">삭제</button>
+                                    class="block-popular rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">삭제</button>
                             <button data-manage th:if="${entry.blocked()}" type="button" th:attr="data-id=${entry.id()},data-title=${entry.title()}"
                                     class="unblock-popular rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">차단 해제</button>
                         </td>

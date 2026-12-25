@@ -65,7 +65,7 @@
                           th:attr="data-confirm=|이 ${report.target() == '댓글' ? '댓글' : '글'}을 삭제할까요? 되돌릴 수 없습니다.|">
                         <input type="hidden" name="list" th:value="${filter.code()}">
                         <input type="hidden" name="page" th:value="${nav.current}">
-                        <button type="submit" class="report-delete inline-flex items-center whitespace-nowrap rounded-lg border border-rose-300 px-2.5 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50 sm:px-4">삭제</button>
+                        <button type="submit" class="report-delete inline-flex items-center whitespace-nowrap rounded-lg border border-slate-300 px-2.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:px-4">삭제</button>
                     </form>
                     <form th:action="${reportUrl + '/status'}" method="post" data-act class="ml-auto flex gap-1.5 sm:gap-2">
                         <input type="hidden" name="list" th:value="${filter.code()}">

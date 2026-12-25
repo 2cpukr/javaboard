@@ -65,7 +65,7 @@
                 <input type="checkbox" name="removeFiles" th:value="${file.id()}"
                        class="h-5 w-5 rounded border-slate-300 text-rose-600 focus:ring-rose-500">삭제</label>
             <button type="button" hidden th:attr="aria-label=|${file.name()} 삭제|"
-                    class="attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600">×</button>
+                    class="attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button>
         </li>
     </ul>
     <th:block th:if="${attachments.enabled()}">

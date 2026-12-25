@@ -43,7 +43,7 @@
             </form>
             <form id="otp-disable" th:if="${enabled and !required}" th:action="@{/admin/otp/disable}" method="post" class="mt-5 space-y-4">
                 <div th:replace="~{admin/sign-in-parts :: codeInput('OTP 코드', 'one-time-code')}"></div>
-                <button type="submit" class="w-full rounded-lg border border-rose-300 bg-white px-4 py-3 text-base font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-200">해제</button>
+                <button type="submit" class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-200">해제</button>
             </form>
         </section>
 
@@ -88,7 +88,7 @@
                     <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">다른 계정으로 바꾸기</button>
                 </form>
                 <form th:if="${githubAvailable and !required}" id="github-unlink" th:action="@{/admin/otp/github/confirm(then='unlink')}" method="post">
-                    <button type="submit" class="rounded-md border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">해제</button>
+                    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">해제</button>
                 </form>
             </div>
             <form id="github-link" th:if="${githubLogin == null and githubAvailable}" th:action="@{/admin/otp/github}" method="post" class="mt-4 space-y-4">

@@ -33,7 +33,7 @@ window.memberAccount = (() => {
         if (link.linked) {
             const button = document.createElement("button");
             button.type = "button";
-            button.className = "social-unlink inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500";
+            button.className = "social-unlink inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
             button.dataset.provider = link.provider;
             button.textContent = "해제";
             button.addEventListener("click", () => unlink(memberId, link, button));

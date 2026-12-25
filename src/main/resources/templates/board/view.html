@@ -126,7 +126,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
                       data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
-                    <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"><th:block
+                    <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block
                             th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
                 </form>
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">

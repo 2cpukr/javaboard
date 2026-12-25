@@ -43,7 +43,7 @@
                 <form th:action="@{/messages/delete} + ${place.listQuery()}" method="post" data-confirm="이 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
                     <input type="hidden" name="ids" th:value="${message.id()}">
                     <input type="hidden" name="box" th:value="${from}">
-                    <button type="submit" class="message-delete rounded-lg border border-rose-300 px-3 py-2 sm:px-4 text-sm font-medium text-rose-700 hover:bg-rose-50">삭제</button>
+                    <button type="submit" class="message-delete rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">삭제</button>
                 </form>
                 <form th:if="${message.blockable()}"
                       th:action="@{/my/blocks(message=${message.id()})}" method="post"
