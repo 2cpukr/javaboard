@@ -5,14 +5,14 @@
 - 사이트가 회원에게 보내는 쪽지(보낸 사람 없이 사이트 이름, 답장·차단·신고 없음): `MessageService.sendFromSite(받는 회원, 제목, 본문, 링크)`(마케팅 쪽지, 마케팅 동의 2년 안내)
 - DB 파티션(PostgreSQL): 파티션 테이블 목록·DDL 실행은 `service/partition/PartitionedTables`(카탈로그에서 읽음, H2에서는 빈 목록), 게시판 파티션 `BoardPartitions`, 월 파티션 `MonthlyPartitions`(이름↔달 `partition`·`month`, 지난 달 삭제 `drop`), 파티션 목록·크기 `PartitionedTables.partitions`, 모듈별로 지우면 안 되는 달 막기는 `PartitionDropGuard` 빈 추가.
   - 보관 기간이 지난 로그(감사·검색·다운로드) 달 자동 삭제는 `LogRetention`, 다른 모듈의 로그 표는 `RetainedLogs` 빈 추가(지우기 전에 행이 가진 것을 정리해야 하면 `beforeDrop`, 예: `PointRetention`이 남은 포인트 소멸).
-  - 대시보드 "할 일"에 기다리는 일을 더하려면 `AdminTodoSource` 빈(`service/admin/dashboard`, 볼 수 있는 관리자에게만 이름·수·주소).
+  - 대시보드 "할 일"에 기다리는 일을 더하려면 `AdminTodoSource` 빈(`service/admin/dashboard`, 볼 수 있는 관리자에게만 이름·수·주소). 게시판을 맡은 사람이 할 일이면 `BoardTodoSource`도(게시판·글 문서의 "맡은 사람이 할 일").
   - 사이트 저장소의 감사 작업 종류는 `AuditActionType` enum + `AuditActionSource` 빈(기록은 코어와 같은 `AuditRecorder`).
   - 관리자가 봐야 할 일(작업 실패, 스로틀링 등) 알리기는 `service/system/AdminAlerts.raise(kind, key, title, message)`, 볼 화면 링크는 `AdminAlertLinkSource`(머리글 알림·시스템 상태에서 확인). DB 연결이 없어 난 오류인지는 `service/system/DatabaseErrors.noConnection(오류)`(그때는 쓰지 말고 `AdminAlerts.missed(제목)`), 오류를 알림에 적을 때는 메시지 대신 `service/system/ErrorPlace.of(오류)`.
   - DB에 없는 업로드 파일을 지우는 작업은 지우기 전에 `service/system/FileCleanupGuard.allows(이름, 지울 수, 본 수)`로 묻기(너무 많으면 멈추고 알림).
   - 예약 작업 실패 알림과 달력 작업 실행 기록은 `ScheduledJobWatch`가 모든 `@Scheduled`에 자동 새 파티션 테이블은 마이그레이션만 추가
 - 배너: 화면 자리는 `fragments/banner :: slot('위치')` 한 줄(새 위치는 `domain/banner/BannerSlot` 상수 + 템플릿 한 줄), 표시·클릭은 `service/banner/SiteBanners`, 집계는 `BannerCounter`(메모리 → 주기 반영), 업로드 이미지는 `BannerImageStore`(공용 `service/storage/PublicImageStore` 상속 — 내용으로 형식 확인·무작위 이름·공개 주소, 보내기는 `controller/support/PublicImageResponses`, 회원 레벨 아이콘·닉네임 아이콘 `LevelIconStore`도 같음, 서버가 만든 그림은 `store(bytes, 형식)`; 배너 폴더를 함께 쓰는 새 이미지는 `BannerFolderUse` 빈을 더해야 밤 정리 `BannerImageCleanup`이 지우지 않음), 배너가 바뀌면 `BannersChangedEvent`
 - 팝업: 화면에는 `fragments/popup :: popups`(두 사이트 레이아웃에 있음), 표시·보고 `service/popup/SitePopups`, 팝업 창·레이어 공용 안쪽은 `fragments/popup :: box(popup)`
-- 알림: 만들기·읽음·삭제 `service/notification/NotificationService`(쪽지·포인트는 이벤트만 발행 — `MessageSentEvent`·`PointGrantedEvent`, 받는 쪽은 `NotificationEventListener`; 게시판은 자기 이벤트 `CommentWrittenEvent`·`ArticleRepliedEvent`·게시판 관리자에게 알릴 일 `BoardManagersToldEvent`(`BoardManagers.tell`)만 발행하고 `service/notification/PostNotifications`가 받아 `NotificationService.notify`를 부름 — 게시판은 알림 모듈을 모름),
+- 알림: 만들기·읽음·삭제 `service/notification/NotificationService`(쪽지·포인트는 이벤트만 발행 — `MessageSentEvent`·`PointGrantedEvent`, 받는 쪽은 `NotificationEventListener`; 게시판은 자기 이벤트 `CommentWrittenEvent`·`ArticleRepliedEvent`·게시판 관리자에게 알릴 일 `BoardManagersToldEvent`(`BoardManagers.tell`)·끝난 일 `BoardWorkDoneEvent`(`BoardManagers.done`, 모두의 그 알림이 읽음)만 발행하고 `service/notification/PostNotifications`가 받아 `NotificationService.notify`를 부름 — 게시판은 알림 모듈을 모름),
   - 목록·안 읽은 수 `NotificationQueryService`, 알려 주는 방법(로그인 알림, 이후 웹·앱 푸시) `NotificationChannelService`·`NotificationChannel`, 새 알림 훅 `NotificationCreatedEvent`, 회수한 것의 알림 지우기 `NotificationRemoval`(안 읽은 수도 뺌, 쪽지는 `MessagesLeftInboxEvent`), 한꺼번에 지운 것의 안 읽은 수 빼기 `UnreadCounters.removed(종류, 회원 id 목록)`,
   - 화면 조각 `fragments/notification :: link(클래스)`·`loginAlert`(`NotificationAdvice`가 `unreadNotifications`·`loginAlert` 제공).
   - 기록에 남기는 제목·본문 앞부분은 `domain/common/Summary.of(글, 최대 길이)`

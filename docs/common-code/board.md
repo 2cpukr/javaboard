@@ -1,6 +1,6 @@
 # 게시판·글·댓글·첨부·포인트
 
-- 글 복사: 다른 모듈의 글 데이터는 `ArticleCopiedEvent`를 받아 각 모듈이 복사(첨부·편집기 이미지·설문). 저장된 파일 복사는 `AttachmentStore.duplicate`(새 이름, 롤백 시 삭제), 편집기 문서의 이미지 번호 바꾸기는 `RichDocuments.renumberImages`, 관리하는 게시판 목록은 `BoardAccess.managed`, 글 삭제 공통 처리는 `ArticleService.remove`·`requireNoReplies`
+- 글 복사: 다른 모듈의 글 데이터는 `ArticleCopiedEvent`를 받아 각 모듈이 복사(첨부·편집기 이미지·설문). 저장된 파일 복사는 `AttachmentStore.duplicate`(새 이름, 롤백 시 삭제), 편집기 문서의 이미지 번호 바꾸기는 `RichDocuments.renumberImages`, 관리하는 게시판 목록은 `BoardAccess.managed`(그 게시판을 뺀 옮길 곳은 `managedBeside`), 글 삭제 공통 처리는 `ArticleService.remove`·`requireNoReplies`
 - 포인트: 회원 포인트를 바꾸는 일은 모두 `service/point/PointLedger`(`apply(PointChange)`·여러 회원을 한 번에 `applyAll`(잠금·사용할 포인트를 묶어 읽음, 추첨처럼 많은 회원)·`takeBack`·`expire`, 회원 행 잠금·한 번만·잔액 검사·사용 순서·유효기간). 여러 회원 잔액은 `PointQueryService.balances`. 새 적립 사유는 `PointReason` 상수와 이벤트 리스너만 추가
 - 미니 게임: 새 게임은 `service/minigame/MiniGame` 빈(게임 목록 `/games`·사이드바 아이콘이 따라옴), 그 설정은 `MiniGameSettings` 빈(관리자 "미니 게임" 화면에 카드로 붙음), 회원별 하루 판 수는 `MiniGamePlays.take`(업무 트랜잭션 안에서 잠가 셈)·`left`
 - 글 열기(글 화면·첨부 파일): `service/board/ArticleReading`(READ 확인 후 `ArticleOpeningEvent` 발행 — 읽기에 조건을 거는 모듈은 이 이벤트를 받음)의 글 화면은 `openPage`(방문자는 요약만 확인하고 본문은 `VisitorCache`에 없을 때만 읽음, `ArticleViewQuery.view(board, opened, …)`), 글의 파일(사진·첨부)은 `openHead`(같은 규칙, 요약만 읽어 본문을 읽지 않음), AI 앱에 주는 글은 `openFree`(포인트가 빠질 글은 열지 않고 `PostPriceException`, 거절할 조건은 여는 것보다 먼저 봄)
@@ -10,12 +10,13 @@
 - 게시판 요청자: 로그인한 계정 id(관리자 포함) `BoardPages.userId`, 회원만 `BoardPages.memberId`(스크랩), 관리자 계정은 `BoardAccess.permissions`가 모든 권한. 1:1 문의(본인 글만) 여부는 `Board.getListScope()`·`ListScope.ownOnly(moderator)`, 답변 여부 `CommentQueryService.answered`, 수정 가능 확인 `ArticleService.requireEditable`, 답글 가능 `ArticleQueryService.canReply(board, article, permissions)`.
   - 글이 관리자의 답을 기다리는 스킨은 `BoardSkin.waitingPath`(관리자 대시보드 "할 일"에 수와 링크)
   - 스킨이 게시판 설정을 제안하려면 `BoardSkin.suggestedSettings`
+- 맡은 사람이 할 일(신고, 답변 대기 문의): 메뉴의 게시판 이름 옆 수에 더하려면 `service/board/BoardTodoSource` 빈(게시판별 수)을 더하고, 일이 들어오거나 끝날 때 `BoardTodos.changed()`를 부름. 맡은 사람에게 알리기는 `BoardManagers.tell`(최대 50명), 누가 처리해서 더 볼 것이 없으면 `BoardManagers.done(종류, 대상 id들)`(모두의 그 알림이 읽음). 문의를 받는 게시판인지는 `service/board/inquiry/InquiryBoards`
 - 게시판 이름 목록(`그룹 › 게시판`, id별)은 `BoardAdminService.labels()`(포인트 내역, 게시판 감사 로그)
 - 게시판 공개 화면: 게시판 열기(비활성 404)·요청자 권한 `BoardPermissions`·읽을 수 있는 게시판 메뉴(요청당 1번)는 `service/board/BoardAccess`(권한 없음 403은 `BoardAccess.require`),
   - 글 조회 `ArticleQueryService`(글 화면 `ArticleViewQuery`, 목록 글 수 `BoardPostCounts`, 깊은 쪽 목록 `BoardListPages`, 비로그인 화면 짧은 캐시 `VisitorCache.get(종류, 읽기, 키...)`(같은 키를 동시에 읽으면 한 번만 읽고 나머지는 기다림; 첫 화면 게시판별 캐시 `HomeCache.posts`도 같음), 글·댓글 "수정됨" 표시 기간 `EditedMark`), 글 변경 `ArticleService`,
   - 댓글 조회·개수 `CommentQueryService`, 댓글 변경 `CommentService`(사이트가 회원 이름으로 다는 댓글은 `writeBySite`, 예: 댓글 봇), 답글 경로 `domain/board/ReplyPath`, 추천·비추천 `ArticleVoteService`(게시판별 사용 여부 `domain/board/BoardVoting`),
   - 투표 `service/poll`(만들기·수정·마감·삭제 `PollService`, 투표 `PollVoteService`, 화면 `PollQueryService`, 글 삭제 때 정리는 `ArticleDeletingEvent`, 화면 조각 `fragments/poll :: panel`, 날짜 입력칸 변환 `DisplayTime.fromInput`·`toInput`),
-  - 글·댓글 신고 `service/report/BoardReportService`(신고 항목 `ReportReasons`, 저장 `ReportReasonAdminService`, 관리자·게시판 관리자 목록 `BoardReportQueryService`, 처리 상태 `ReportHandlingService`, 상태 거르기 `dto/report/ReportStatusFilter`), 글 주소 `BoardPages.postPath`, 오류 화면 `controller/board/BoardErrorAdvice`.
+  - 글·댓글 신고 `service/report/BoardReportService`(신고 항목 `ReportReasons`, 저장 `ReportReasonAdminService`, 관리자·게시판 관리자 목록 `BoardReportQueryService`, 처리 상태 `ReportHandlingService`, 신고된 글·댓글 지우기 `ReportedDeletion`, 관리자가 지우면 신고도 끝내기 `DeletedReports`, 상태 거르기 `dto/report/ReportStatusFilter`), 글 주소 `BoardPages.postPath`, 오류 화면 `controller/board/BoardErrorAdvice`.
   - 글쓴이 이름(탈퇴는 "탈퇴한 회원")은 `service/member/MemberDisplayNames.of(ids)`로 한 번에, 목록용 짧은 날짜는 `DisplayTime.formatShort`
 - 사진 목록 스킨의 글마다 첫 사진: `BoardSkin.pictures`(웹 목록과 앱 API가 함께 씀, 사진은 `ArticleThumbnails`)
 - 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 형식 있는 `rowBadges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).

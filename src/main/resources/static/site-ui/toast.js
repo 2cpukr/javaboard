@@ -4,7 +4,9 @@
 // way, not left as text on the page). window.javaboardToast(message, near) shows one; a newer one replaces it. Given the
 // element that was pressed (near), it shows right below that element (above it when there is no room below), otherwise
 // at the bottom of the screen. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
-// loads and is hidden; without scripts it simply stays on the page. Errors stay on the page, never as toasts.
+// loads and is hidden; without scripts it simply stays on the page. window.javaboardToastNext(message) keeps one for the
+// page that is loaded next (a button sent in place, then the page again). Errors stay on the page; only why a pressed
+// button did nothing is said this way, beside it (board.js, data-act).
 // window.javaboardProgressToast(near) is the same box for work that takes a while (sending files): it stays, with a
 // bar, until its close() — show(fraction, message) moves the bar (fraction 0..1, or null while the amount is unknown).
 (() => {
@@ -63,6 +65,25 @@
 
     window.javaboardToast = toast;
 
+    const NEXT = "javaboard-toast";
+    window.javaboardToastNext = message => {
+        try {
+            sessionStorage.setItem(NEXT, message);
+        } catch {
+            // Storage refused (private mode): the page itself shows what changed.
+        }
+    };
+
+    function kept() {
+        try {
+            const message = sessionStorage.getItem(NEXT);
+            sessionStorage.removeItem(NEXT);
+            return message;
+        } catch {
+            return null;
+        }
+    }
+
     window.javaboardProgressToast = near => {
         const bar = document.createElement("progress");
         bar.className = "site-toast-bar";
@@ -96,7 +117,7 @@
 
     function start() {
         const notes = [...document.querySelectorAll("[data-toast]")];
-        const text = notes.map(note => note.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join(" ");
+        const text = [...notes.map(note => note.textContent.replace(/\s+/g, " ").trim()), kept()].filter(Boolean).join(" ");
         notes.forEach(note => {
             note.hidden = true;
         });

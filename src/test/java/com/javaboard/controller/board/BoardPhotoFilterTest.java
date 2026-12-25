@@ -48,7 +48,7 @@ class BoardPhotoFilterTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("photo-writer", "사진쓴이", "photo-other", "사진다른이", "photo-manager", "사진지기"));
+        members(Map.of("photo-writer", "거르기쓴이", "photo-other", "사진다른이", "photo-manager", "거르기지기"));
         group = openGroup("photo_group", "사진 그룹");
     }
 

@@ -99,6 +99,7 @@ javaboard:
     rules-cache-ttl: 0s
   board:
     settings-cache-ttl: 0s
+    todo-cache-ttl: 0s
     view-flush-seconds: 0
     # Tests read as visitors what they just wrote (VisitorCache).
     visitor-cache: 0s

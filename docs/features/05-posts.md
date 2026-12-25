@@ -6,7 +6,7 @@
   - 모양: 넓은 화면은 표이고 다른 칸을 뺀 나머지를 제목이 씁니다(`.article-columns`, 추천 수는 칸 이름이 위에 있어 숫자만, 0은 흐리게). 휴대폰과 세운 태블릿(1024px 미만)은 긴 제목을 자르지 않고 세 줄까지 잇고(`.title-line`), 댓글 수·N은 마지막 낱말에 붙습니다(조각 `row`·`marks`에서 제목과 표시의 태그 사이에 빈칸을 두지 않음: 두면 표시만 다음 줄로 떨어짐).
   - 연 적이 있는 글은 제목이 흐립니다. 브라우저가 아는 것(`:visited`)이라 서버는 아무것도 기록하지 않습니다.
   - 글 주소는 어디서 열든 `/boards/{code}/{id}` 하나이고 쪽·검색·카테고리를 붙이지 않습니다(연 글 표시와 미리 받은 화면이 하나로 모임). "글 아래 목록"을 쓰는 게시판만 그 목록이 이어지게 붙입니다.
-  - 글 화면의 "목록"(글 아래, 이전·다음 글 옆; `data-list-button`)은 보던 목록(쪽·카테고리·검색)을 엽니다. `site-ui/board.js`가 그 탭에만 기억하고(`sessionStorage`), 이전·다음 글로 가거나 댓글을 쓰거나 로그인하고 와도 그대로입니다. 목록이 아닌 곳에서 연 글은 첫 쪽입니다.
+  - 글 화면의 "목록"(글 아래, 이전·다음 글 옆; `data-list-button`)은 보던 목록(쪽·카테고리·검색)을 엽니다. `site-ui/board.js`가 그 탭에만 기억하고(`sessionStorage`), 이전·다음 글로 가거나 댓글을 쓰거나 로그인하고 와도 그대로입니다. 게시판 관리자가 신고 관리나 답변 대기에서 연 글은 그 화면으로 돌아갑니다. 목록이 아닌 곳에서 연 글은 첫 쪽입니다.
 - 글자(TEXT) 글과 댓글의 http·https 주소는 새 탭에서 열리는 링크입니다(`rel="nofollow ugc"`, `dto/common/LinkedText`, 조각 `fragments/linked-text`). 저장한 글은 그대로이고 보일 때만 나눕니다.
 - 답글에 원글 내용 가져오기(웹, 사용자 결정 2026-12-23·24): 답글 본문은 비어 있고, "원글 내용 가져오기"를 누르면 원글이 내 글 아래에 들어갑니다(내용 글자만, 누가 언제 썼는지는 안 넣음, 사진 자리는 "[이미지]"). 가져온 원글이 그대로 있는 동안 단추는 눌리지 않고, 원글을 지우면 다시 눌립니다. 텍스트 게시판은 `----- 원글 -----` 아래에, 웹편집기는 인용으로(인용을 안 쓰면 줄글로).
   - `service/board/ReplyQuotes`: 원글이 인용한 더 앞의 글은 빼고, 원글과 머리줄은 글자 수 한도의 80%까지만(`TextLengthLimit.quoted`, 쪽지와 같음).
@@ -55,7 +55,7 @@
   - 글을 지우면 투표도 지우고, 완전 삭제된 회원의 것은 지우며 수를 줄입니다(`ArticleVoteMemberCleaner`).
 - 동시 변경: 글 수정은 글 행을 잠그고 읽어(`ArticleQueryService.lock`, 비회원 상담 문의 수정·삭제도) 수정하는 사이에 들어온 추천·조회수, Q&A 채택, 장터 거래 완료를 기다렸다가 읽고, 글은 바뀐 칸만 저장합니다(`Article`의 `@DynamicUpdate`; 수·채택·거래 상태를 옛 값으로 덮지 않음, `ConcurrentEditTest`).
 - 글쓴이는 `MemberDisplayNames`로. 탈퇴·완전 삭제한 회원도 글·댓글·목록·사이트 검색·출석에는 그때 닉네임으로 보이고(`Author.gone`, 레벨·공개 ID·아이콘 없음), 이름을 누르면 회원 메뉴에 "탈퇴한 회원입니다"만(`fragments/member :: name`의 `gone` → `data-member-gone`, `site-ui/common.js`; `ArticleView`·`ArticleRow`·`CommentView`의 `authorGone`). 이름만 쓰는 곳(`MemberDisplayNames.of`: 쪽지, 알림, 신고 등)은 그대로 "탈퇴한 회원"(사용자 결정).
-- 글 보기 버튼 줄: 본문과 버튼 사이에 선이 없고, 삭제는 쓰는 버튼(답글·수정·글쓰기)과 떨어뜨려 줄 가운데 혼자 둡니다(권하지 않는 기능, 휴대폰은 첫 줄 끝; 사용자 결정 2026-12-24).
+- 글 보기 버튼 줄: 본문과 버튼 사이에 선이 없고, 삭제는 쓰는 버튼(답글·수정·글쓰기)과 떨어뜨려 줄 가운데 혼자 둡니다(권하지 않는 기능, 휴대폰은 첫 줄 끝; 사용자 결정 2026-12-24). 지울 수 없는 글(답글이 달림 등)은 보던 글에 그대로 두고 까닭을 버튼 옆 토스트로 알리며, 지우면 "목록"이 여는 화면으로 가서 알립니다(`data-act="leave"`, `ArticleWriteController.deleteInPlace`; 스크립트가 없으면 전처럼 오류 화면; 사용자 결정 2026-12-25).
 - 오류 화면은 `BoardErrorAdvice`(`board/message`): 권한 없음 403(비로그인이면 로그인 링크), 없는 게시판·글·비활성 게시판 404. 글 보기 주소의 글이 있다가 없어졌으면(지금까지 붙은 마지막 글 번호 이하, `DeletedPosts`; 지운 글을 기록하지 않음) 404 그림과 "없는 글입니다", "목록으로"(목록 권한이 있을 때)·"홈으로"가 있는 `board/deleted`(404)를 보입니다. 다른 게시판에 있는 글 번호도 똑같이 답해 그 글이 있는지 드러나지 않습니다. 마지막 번호보다 큰 번호는 `board/message` 그대로이고, 옮긴 글은 새 주소로 넘어갑니다.
 - 감사(`recordBoardAction`, `board_audit_logs`, 같은 트랜잭션, 회원이 행위자): `ARTICLE_CREATE`/`REPLY`/`UPDATE`/`DELETE`/`NOTICE`(게시판·글 id, 관리자가 남의 글을 지우면 `moderated=true`). 제목·내용은 기록하지 않습니다.
 - 구성: 공개 게시판 화면(`/boards/<코드>`, 글 보기·쓰기·답글·수정·삭제): `com.javaboard.controller.board`(`BoardReadController`(글 보기의 열기·조회수·본문은 `service/post/PostReader`, 아래 댓글·첨부·추천·스크랩·투표·나눔은 `service/post/PostPanels`; 앱 `AppArticleViewer`도 같은 둘을 씀), `ArticleWriteController`, 댓글 `CommentController`, 추천·비추천 `ArticleVoteController`(서비스 `service/board/ArticleVoteService`), 신고 `ReportController`(서비스 `com.javaboard.service.report`, 관리자 `controller/admin/report`), 오류 화면 `BoardErrorAdvice`), 템플릿 `board/`와 조각 `fragments/board.html`, 확인 창은 공통 `site-ui/common.js`(`form[data-confirm]`), 댓글 폼 여닫기 `site-ui/board.js`

@@ -152,9 +152,12 @@ class AdminManualScreenshots extends BrowserTestSupport {
             get(writer, "/boards/" + post[1] + "?field=ALL&q=" + java.net.URLEncoder.encode("모임", java.nio.charset.StandardCharsets.UTF_8));
         }
 
-        // A report waiting (the dashboard's 할 일, 신고 관리).
+        // A post reported by three members, for two reasons (the dashboard's 할 일, 신고 관리).
         var reported = "/boards/free/" + jdbc.queryForObject("SELECT id FROM articles WHERE title = '사이트 이용 후기'", Long.class);
-        submitForm(memberClient("haneul"), reported, reported + "/report", Map.of("reason", "스팸·광고"));
+        for (var reporter : List.of("minji", "jiwoo", "haneul")) {
+            submitForm(memberClient(reporter), reported, reported + "/report",
+                    Map.of("reason", reporter.equals("jiwoo") ? "도배" : "스팸·광고"));
+        }
 
         // A blocked member, so the member list shows the reason and the last day.
         api("PATCH", "/api/admin/members/" + userRepository.findByUsername("haneul").orElseThrow().getId() + "/status", """
