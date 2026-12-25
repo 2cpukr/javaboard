@@ -222,6 +222,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         page.navigate("/attendance");
         assertThat(page.locator(".attendance-calendar")).isVisible();
         expectOneTextSizeOnTheAttendancePage();
+        expectTheAttendanceCardsToStartLevel();
         page.locator("#greeting").fill("좋은 아침");
         page.locator(".attendance-form button[type=submit]").click();
         assertThat(page.locator(".attendance-result")).isVisible();
@@ -230,6 +231,29 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         expectOneTextSizeOnTheAttendancePage();
         expectNoSidewaysScroll("attendance-mobile");
         screenshot("attendance-mobile");
+        expectTheAttendanceCardsToStartLevel();
+    }
+
+    /** Side by side on a PC, the three cards' titles, the lines under them and what follows start at the same height. */
+    private void expectTheAttendanceCardsToStartLevel() {
+        var phone = page.viewportSize();
+        page.setViewportSize(1366, 800);
+        Object tops = page.evaluate("""
+                () => {
+                    const first = {'attendance-month': 'th', 'attendance-today': 'form label, .attendance-points', 'attendance-ranking': 'li > span'};
+                    const middle = box => box.top + box.height / 2;
+                    const rows = Object.entries(first).map(([title, content]) => {
+                        const card = document.querySelector(`section[aria-labelledby=${title}]`);
+                        const at = card.querySelector(content);
+                        return [middle(document.getElementById(title).getBoundingClientRect()),
+                                card.firstElementChild.getBoundingClientRect().bottom,
+                                at ? at.getBoundingClientRect().top : null];
+                    });
+                    return [0, 1, 2].map(part => rows.map(row => row[part]).filter(top => top !== null))
+                            .map(part => Math.max(...part) - Math.min(...part)).filter(gap => gap > 3).join(', ');
+                }""");
+        assertThat((String) tops).as("gaps between the heights of the attendance cards").isEmpty();
+        page.setViewportSize(phone.width, phone.height);
     }
 
     /** Every text of the page has the size of the box titles; the month arrows, level marks and emoji are signs. */

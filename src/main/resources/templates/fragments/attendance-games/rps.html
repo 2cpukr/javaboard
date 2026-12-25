@@ -4,7 +4,7 @@
 <!--/* The rock-paper-scissors attendance game (RpsGame): the form (a hand as `choice` and a phrase), today's round and
        the rules. `view` is RpsGame.View for form and rules, RpsGame.Result for result. The page model has `form`. */-->
 <form th:fragment="form(view)" th:action="@{/attendance}" th:object="${form}" method="post" novalidate
-      class="attendance-form attendance-rps-form mt-4 space-y-3">
+      class="attendance-form attendance-rps-form flex flex-col gap-3">
     <fieldset>
         <legend class="text-sm font-medium text-slate-700">가위바위보</legend>
         <div class="mt-1.5 flex gap-2">
@@ -49,7 +49,7 @@
         class="rps-member flex h-4 w-4 items-center justify-center rounded bg-indigo-100 text-[10px] font-semibold leading-4 text-indigo-700" th:text="${initial}">J</span><span
         class="text-base leading-5" th:text="${view.hand().symbol()}">✊</span><span class="mx-1">vs</span><img
         th:replace="~{fragments/site-icon :: image('rps-site h-4 w-4 rounded')}"><span
-        class="text-base leading-5" th:text="${view.server().symbol()}">✋</span></span><th:block th:text="| · ${view.run()}|"> · 1 연패</th:block></th:block>
+        class="text-base leading-5" th:text="${view.server().symbol()}">✋</span></span><span class="ml-3" th:text="${view.run()}">1 연패</span></th:block>
 
 <ul th:fragment="rules(view)" class="attendance-rps-rules mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
     <li th:each="line : ${view.rules()}" th:text="${line}">이기면 1~2점</li>

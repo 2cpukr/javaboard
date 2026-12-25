@@ -29,12 +29,14 @@
                 <span class="greeting-rank w-10 shrink-0 text-sm font-bold tabular-nums text-slate-500" th:text="|${row.arrivalRank()}등|">1등</span>
                 <div class="min-w-0 flex-1">
                     <p class="break-all text-sm text-slate-800" th:text="${row.greeting()}">덕담</p>
-                    <p class="mt-0.5 break-keep text-sm text-slate-500">
-                        <span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
-                        <span class="greeting-author inline-block max-w-[12rem] truncate align-bottom font-medium text-slate-700" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span>
-                        <span class="greeting-note tabular-nums" th:classappend="${'greeting-' + row.game()}"><th:block th:text="| · ${row.time()}|"> · 12-07 09:00</th:block><th:block
-                              th:if="${row.view() == null}" th:text="| · ${row.note()}|"> · 1일 연속</th:block><span th:if="${row.view() != null}" class="mt-0.5 block whitespace-nowrap sm:mt-0 sm:inline"><span class="hidden sm:inline"> · </span><th:block
-                              th:replace="~{${row.template()} :: row(${row.view()}, ${row.initial()})}"></th:block></span></span>
+                    <!--/* The nickname, the time and the game's part, apart by about three spaces (user request, no dots). */-->
+                    <p class="greeting-line mt-0.5 flex flex-wrap items-center gap-x-3 break-keep text-sm text-slate-500">
+                        <span class="inline-flex min-w-0 items-center gap-1"><span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
+                        <span class="greeting-author max-w-[12rem] truncate font-medium text-slate-700" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span></span>
+                        <span class="tabular-nums" th:text="${row.time()}">12-07 09:00</span>
+                        <span th:if="${row.view() == null}" class="greeting-note tabular-nums" th:classappend="${'greeting-' + row.game()}" th:text="${row.note()}">1일 연속</span>
+                        <span th:if="${row.view() != null}" class="greeting-note basis-full whitespace-nowrap tabular-nums sm:basis-auto" th:classappend="${'greeting-' + row.game()}"><th:block
+                              th:replace="~{${row.template()} :: row(${row.view()}, ${row.initial()})}"></th:block></span>
                     </p>
                 </div>
                 <div class="shrink-0 text-right">

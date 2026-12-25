@@ -6,23 +6,25 @@
        The game's own parts (form, today's result, rules) come from its template (AttendanceGame.template()):
        fragments form(view), result(view) and rules(view), e.g. fragments/attendance-games/rps.html. */-->
 <th:block th:fragment="calendarCard">
-        <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-month">
-            <header class="flex items-center justify-between gap-2">
-                <a th:href="@{/attendance(month=${attendance.calendar().previous()})}" class="calendar-previous inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="이전 달">‹</a>
+        <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-month">
+            <header class="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
+                <a th:href="@{/attendance(month=${attendance.calendar().previous()})}" class="calendar-previous -my-2.5 inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="이전 달">‹</a>
                 <h1 id="attendance-month" class="box-title"><span class="sr-only">출석체크 </span><span th:text="${attendance.calendar().title()}">2026년 12월</span></h1>
-                <a th:if="${attendance.calendar().next() != null}" th:href="@{/attendance(month=${attendance.calendar().next()})}" class="calendar-next inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="다음 달">›</a>
-                <span th:if="${attendance.calendar().next() == null}" class="h-10 min-w-10" aria-hidden="true"></span>
+                <a th:if="${attendance.calendar().next() != null}" th:href="@{/attendance(month=${attendance.calendar().next()})}" class="calendar-next -my-2.5 inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="다음 달">›</a>
+                <span th:if="${attendance.calendar().next() == null}" class="min-w-10" aria-hidden="true"></span>
             </header>
-            <table class="attendance-calendar mt-3 w-full table-fixed text-center text-sm">
+            <div class="px-4 pb-4 pt-2.5 sm:px-5 sm:pb-5">
+            <table class="attendance-calendar w-full table-fixed text-center text-sm">
                 <thead class="text-sm font-medium text-slate-500">
-                <tr><th scope="col" class="py-1 text-rose-600">일</th><th scope="col" class="py-1">월</th><th scope="col" class="py-1">화</th><th scope="col" class="py-1">수</th><th scope="col" class="py-1">목</th><th scope="col" class="py-1">금</th><th scope="col" class="py-1 text-blue-600">토</th></tr>
+                <tr><th scope="col" class="pb-1 text-rose-600">일</th><th scope="col" class="pb-1">월</th><th scope="col" class="pb-1">화</th><th scope="col" class="pb-1">수</th><th scope="col" class="pb-1">목</th><th scope="col" class="pb-1">금</th><th scope="col" class="pb-1 text-blue-600">토</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="week : ${attendance.calendar().weeks()}">
                     <td th:each="day : ${week}" class="p-0.5">
                         <a th:if="${day.date() != null}" th:text="${day.day()}" th:href="@{/attendance(month=${#strings.substring(day.date(), 0, 7)}, date=${day.date()})}"
-                           class="calendar-day flex items-center justify-center rounded-lg tabular-nums hover:bg-indigo-50"
-                           th:classappend="${'h-8 text-sm ' + (day.attended() ? 'attended bg-indigo-600 font-semibold text-white hover:bg-indigo-500' : 'text-slate-700') + (day.today() ? ' today ring-2 ring-amber-400' : '') + (day.date() == attendance.listDate() ? ' selected underline' : '')}"
+                           class="calendar-day flex items-center justify-center rounded-lg tabular-nums"
+                           th:classappend="${'h-8 text-sm ' + (day.attended() ? 'attended bg-indigo-100 hover:bg-indigo-200' : 'hover:bg-indigo-50') + (day.today() ? ' today font-bold text-indigo-700' : (day.attended() ? ' text-indigo-800' : ' text-slate-700')) + (day.date() == attendance.listDate() ? ' selected ring-2 ring-inset ring-indigo-600' : '')}"
+                           th:aria-current="${day.date() == attendance.listDate()} ? 'true'"
                            th:aria-label="${day.attended()} ? |${day.day()}일 출석| : |${day.day()}일|">1</a>
                         <span th:if="${day.day() > 0 and day.date() == null}" th:text="${day.day()}"
                               class="calendar-day flex items-center justify-center rounded-lg tabular-nums text-slate-400" th:classappend="'h-8 text-sm'">1</span>
@@ -34,19 +36,21 @@
                 <span th:text="|오늘의 출석 회원 ${today.members()}명|">오늘의 출석 회원 3명</span>
                 <span th:if="${today.summary() != null}" class="attendance-summary block" th:text="${today.summary()}">승 1명 / 무 0명 / 패 0명</span>
             </p>
+            </div>
         </section>
 </th:block>
 <th:block th:fragment="todayCard">
-        <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-today">
-            <h2 id="attendance-today" class="box-title">오늘 출석</h2>
+        <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-today">
+            <h2 id="attendance-today" class="box-title border-b border-slate-200 px-4 py-3 sm:px-5">오늘 출석</h2>
 
-            <div th:object="${form}" class="mt-4 empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
+            <div class="flex flex-col gap-4 px-4 pb-4 pt-2.5 sm:px-5 sm:pb-5">
+            <div th:object="${form}" class="empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
 
-            <p th:unless="${attendance.pointsOn()}" class="attendance-points-off mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요</p>
+            <p th:unless="${attendance.pointsOn()}" class="attendance-points-off rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요</p>
 
-            <p th:if="${!attendance.open() and attendance.pointsOn()}" class="attendance-closed mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">지금은 출석할 수 있는 시간이 아닙니다.</p>
+            <p th:if="${!attendance.open() and attendance.pointsOn()}" class="attendance-closed rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">지금은 출석할 수 있는 시간이 아닙니다.</p>
 
-            <p th:if="${siteMember == null and attendance.pointsOn()}" class="attendance-login mt-4 text-sm text-slate-600">
+            <p th:if="${siteMember == null and attendance.pointsOn()}" class="attendance-login text-sm text-slate-600">
                 <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>하면 출석할 수 있습니다.
             </p>
 
@@ -54,12 +58,13 @@
                       th:replace="~{${attendance.game().template()} :: form(${attendance.game().view()})}"></th:block></th:block>
 
             <div th:if="${attendance.attend() != null and attendance.attend().result() != null}" th:with="result=${attendance.attend().result()}"
-                 class="attendance-result mt-4 text-center text-sm text-slate-700">
+                 class="attendance-result text-center text-sm text-slate-700">
                 <p th:if="${result.deleted()}" class="text-slate-500">오늘 덕담은 지웠습니다.</p>
                 <th:block th:unless="${result.deleted()}">
                     <p class="text-sm font-bold tabular-nums text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</p>
                     <th:block th:if="${result.view() != null}"><th:block th:replace="~{${result.template()} :: result(${result.view()})}"></th:block></th:block>
                 </th:block>
+            </div>
             </div>
         </section>
 </th:block>
