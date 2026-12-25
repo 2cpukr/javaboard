@@ -49,6 +49,14 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
             "한 IP에서 하루 한 번만 출석 (IP는 저장하지 않고 그날의 해시만 두었다가 다음 날 지움)");
 
     public static final int MAX_PHRASES = 10;
+    /** The phrases a new site suggests (user's own words, 2026-12-25). */
+    static final String DEFAULT_PHRASES = String.join("\n",
+            "안녕하세요 즐거운 하루 보내세요!!",
+            "남자는 주먹을 냅니다",
+            "Javaboard 최고!!",
+            "주먹을 내고 져도 울지 않습니다",
+            "초성체와 이모티콘을 안쓰겠습니다",
+            "장터는 하루에 1번만 들리겠습니다");
     static final String DEFAULT_POINTS = "1-2";
     static final String DEFAULT_BONUS = "10:10, 15:15, 20:20";
     private static final Pattern RANGE = Pattern.compile("\\s*(\\d{1,6})\\s*(?:[-~]\\s*(\\d{1,6})\\s*)?");
@@ -89,7 +97,7 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
             bonuses.put(result, cache.of(bonusKey(result), AttendanceRpsSettings::parseBonus,
                     parseBonus(DEFAULT_BONUS).orElseThrow()));
         }
-        this.phrases = cache.of(PHRASES_KEY, value -> Optional.of(lines(value)), List.of());
+        this.phrases = cache.of(PHRASES_KEY, value -> Optional.of(lines(value)), lines(DEFAULT_PHRASES));
         this.minLength = cache.number(MIN_LENGTH);
         this.maxLength = cache.number(MAX_LENGTH);
         this.ipOnce = cache.flag(IP_ONCE);
@@ -117,7 +125,7 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
                     value -> parseBonus(value).map(AttendanceRpsSettings::joinBonus),
                     "\"연속 일수:포인트\"를 쉼표로 쓰세요(예: 10:10, 15:15)."));
         }
-        definitions.add(new SiteSettingDefinition(PHRASES_KEY, "STRING", "",
+        definitions.add(new SiteSettingDefinition(PHRASES_KEY, "STRING", DEFAULT_PHRASES,
                 "가위바위보 출석 한마디 보기 (한 줄에 하나, " + MAX_PHRASES + "개까지, 회원은 고르거나 직접 씀)",
                 value -> lines(value).size() <= MAX_PHRASES ? Optional.of(String.join("\n", lines(value))) : Optional.empty(),
                 "한마디 보기는 " + MAX_PHRASES + "개까지 쓸 수 있습니다."));

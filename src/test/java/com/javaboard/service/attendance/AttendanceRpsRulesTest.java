@@ -57,6 +57,12 @@ class AttendanceRpsRulesTest {
     }
 
     @Test
+    void theStartingPhrasesFitTheStartingLengthsAndCount() {
+        assertThat(AttendanceRpsSettings.DEFAULT_PHRASES.lines()).hasSizeBetween(1, AttendanceRpsSettings.MAX_PHRASES)
+                .allSatisfy(phrase -> assertThat(phrase).isEqualTo(phrase.strip()).hasSizeBetween(10, 100));
+    }
+
+    @Test
     void theResultGivesItsPointsAndARunOfTheSameResultItsBonus() {
         var win = rules(1, 1).play(RpsHand.ROCK, "안녕하세요", 4, null, 0);
         assertThat(win.server()).isEqualTo(RpsHand.SCISSORS);
