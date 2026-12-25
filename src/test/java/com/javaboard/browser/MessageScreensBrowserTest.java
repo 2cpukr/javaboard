@@ -287,7 +287,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         screenshotOf(window, "message-photos-list-" + screen);
         window.locator(".message-line").first().click();
         assertThat(window.locator(".message-photo-files a")).hasCount(3);
-        window.waitForFunction("[...document.querySelectorAll('.message-photo-files img')].every(image => image.naturalWidth > 0)");
+        window.waitForFunction("() => [...document.querySelectorAll('.message-photo-files img')].every(image => image.naturalWidth > 0)");
         screenshotOf(window, "message-photos-view-" + screen);
     }
 

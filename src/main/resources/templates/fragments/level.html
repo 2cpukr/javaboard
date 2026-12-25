@@ -13,7 +13,7 @@
        the one faint tone the pages use, so that the nickname stands out (user request); the name an administrator gave the
        level in the same tone, or its icon as in mark. "레벨 2" is the tooltip and what screen readers say. */-->
 <th:block th:fragment="own(level)" th:with="shown=${@memberLevels.mark(level)}"><span th:if="${shown != null and shown.iconUrl() == null}"
-        class="level-mark text-xs font-medium text-faint" th:attr="data-level=${shown.level()}" th:title="${shown.name()}"><span
+        class="level-mark text-mark font-medium text-faint" th:attr="data-level=${shown.level()}" th:title="${shown.name()}"><span
         aria-hidden="true" th:text="${shown.shortName()}">Lv 2</span><span class="sr-only" th:text="${shown.name()}">레벨 2</span></span><th:block
         th:if="${shown != null and shown.iconUrl() != null}"><span th:replace="~{fragments/level :: mark(${level})}"></span></th:block></th:block>
 </body>

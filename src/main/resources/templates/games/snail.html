@@ -20,7 +20,7 @@
                       th:classappend="${race != null and race.pick() == number} ? 'text-indigo-700'" th:text="|${number}번|">1번</span>
                 <div class="snail-path relative h-10 min-w-0 flex-1 overflow-hidden rounded-lg border-r-4 border-rose-400 bg-emerald-50"
                      th:classappend="${race != null and race.pick() == number} ? 'ring-2 ring-indigo-400'">
-                    <span class="snail-runner absolute left-0 top-1 text-2xl" aria-hidden="true"><span class="inline-block -scale-x-100">🐌</span></span>
+                    <span class="snail-runner absolute left-0 top-1 text-[24px] leading-8" aria-hidden="true"><span class="inline-block -scale-x-100">🐌</span></span>
                 </div>
                 <span class="snail-place w-10 shrink-0 text-sm font-semibold tabular-nums text-slate-700"
                       th:classappend="${race != null} ? 'invisible'"

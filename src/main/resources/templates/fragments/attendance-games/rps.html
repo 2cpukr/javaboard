@@ -11,7 +11,7 @@
             <label th:each="hand : ${view.hands()}"
                    class="rps-hand flex h-14 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
                 <input type="radio" name="choice" th:value="${hand.name()}" th:checked="${form.choice == hand.name()}" class="sr-only" required>
-                <span class="text-2xl" aria-hidden="true" th:text="${hand.symbol()}">✊</span><span th:text="${hand.label()}">바위</span>
+                <span class="text-[24px] leading-8" aria-hidden="true" th:text="${hand.symbol()}">✊</span><span th:text="${hand.label()}">바위</span>
             </label>
         </div>
     </fieldset>
@@ -49,12 +49,12 @@
 <div th:fragment="row(view, initial)" class="flex flex-col items-center sm:flex-row sm:gap-3">
     <span class="rps-round flex items-center gap-1 whitespace-nowrap sm:gap-2" role="img" th:aria-label="${view.words()}">
         <span class="relative pl-2">
-            <span class="block text-2xl leading-8 sm:text-[2rem] sm:leading-10" th:text="${view.hand().symbol()}">✊</span>
+            <span class="block text-[24px] leading-8 sm:text-[2rem] sm:leading-10" th:text="${view.hand().symbol()}">✊</span>
             <span class="rps-member absolute bottom-0 left-0 flex h-4 w-4 items-center justify-center rounded bg-indigo-100 text-[10px] font-semibold leading-4 text-indigo-700" th:text="${initial}">J</span>
         </span>
         <span class="text-sm text-slate-500">vs</span>
         <span class="relative pl-2">
-            <span class="block text-2xl leading-8 sm:text-[2rem] sm:leading-10" th:text="${view.server().symbol()}">✋</span>
+            <span class="block text-[24px] leading-8 sm:text-[2rem] sm:leading-10" th:text="${view.server().symbol()}">✋</span>
             <img th:replace="~{fragments/site-icon :: image('rps-site absolute bottom-0 left-0 h-4 w-4 rounded')}">
         </span>
     </span>

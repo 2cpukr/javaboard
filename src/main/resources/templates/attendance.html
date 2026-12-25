@@ -36,14 +36,14 @@
                     <!--/* The nickname, the time and the game's words, apart by about three spaces (user request, no dots);
                            the member's own row ends with its delete button. Small and faint, so that the greeting stands out (user
                            request); the only smaller text of the page. */-->
-                    <div class="greeting-line mt-0.5 flex flex-wrap items-center gap-x-3 break-keep text-xs text-slate-400">
+                    <div class="greeting-line mt-0.5 flex flex-wrap items-center gap-x-3 break-keep text-mark text-slate-400">
                         <span class="inline-flex min-w-0 items-center gap-1"><span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
                         <span class="greeting-author max-w-[12rem] truncate" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span></span>
                         <span class="tabular-nums" th:text="${row.time()}">12-07 09:00</span>
                         <span th:if="${row.view() == null}" class="greeting-note whitespace-nowrap tabular-nums" th:classappend="${'greeting-' + row.game()}" th:text="${row.note()}">1일 연속</span>
                         <form th:if="${row.mine()}" th:action="@{/attendance/{id}/delete(id=${row.id()})}" method="post"
                               data-confirm="이 덕담을 지울까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
-                            <button type="submit" class="greeting-delete -mx-2 -my-1.5 rounded-md px-2 py-1.5 text-xs text-slate-400 hover:bg-slate-100">삭제</button>
+                            <button type="submit" class="greeting-delete -mx-2 -my-1.5 rounded-md px-2 py-1.5 text-mark text-slate-400 hover:bg-slate-100">삭제</button>
                         </form>
                     </div>
                 </div>
