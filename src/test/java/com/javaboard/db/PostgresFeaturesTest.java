@@ -117,9 +117,9 @@ class PostgresFeaturesTest extends BoardWebTest {
         assertThat(page(browser(), "/boards/pgf_board/" + second)).contains("본문에만 포스트그레스 낱말", "고양이 댓글");
         assertThat(page(browser(), "/")).contains("포스트그레스 파티션 이야기");
 
-        assertThat(page(browser(), "/search?q=" + q("포스트그레스"))).contains(">2건<",
+        assertThat(page(browser(), "/search?q=" + q("포스트그레스"))).contains("class=\"search-total\">2<",
                 "/boards/pgf_board/" + first + "\"", "/boards/pgf_board/" + second + "\"");
-        assertThat(page(browser(), "/search?q=" + q("포스트그레스 파티션"))).contains(">1건<",
+        assertThat(page(browser(), "/search?q=" + q("포스트그레스 파티션"))).contains("class=\"search-total\">1<",
                 "/boards/pgf_board/" + first + "\"");
         assertThat(page(browser(), "/search?q=" + q("고양이"))).contains("/boards/pgf_board/" + second + "\"");
         assertThat(page(browser(), "/boards/pgf_board?field=TITLE&q=" + q("포스트그레스")))

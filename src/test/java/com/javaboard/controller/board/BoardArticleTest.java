@@ -315,7 +315,7 @@ class BoardArticleTest extends BoardWebTest {
         write(member("art-other"), paging, "다른 사람 글", "본문");
 
         var first = page(writer, "/boards/art_paging");
-        assertThat(first).contains("전체 <strong class=\"text-slate-800\">7</strong>건", "다른 사람 글", "aria-current=\"page\"");
+        assertThat(first).contains("<span class=\"sr-only\">전체 글</span> 7</span>", "다른 사람 글", "aria-current=\"page\"");
         assertThat(first.split("class=\"article-row", -1)).hasSize(6);
         var second = page(writer, "/boards/art_paging?page=2");
         assertThat(second.split("class=\"article-row", -1)).hasSize(3);
@@ -323,15 +323,15 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(page(writer, "/boards/art_paging?page=99")).as("past the end shows the last page").contains("강아지 1");
 
         var title = page(writer, "/boards/art_paging?field=TITLE&q=%EA%B3%A0%EC%96%91%EC%9D%B4");
-        assertThat(title).contains("검색 결과</span> <span>3</span>건", "고양이 2", "고양이 4", "고양이 6").doesNotContain("강아지 3");
+        assertThat(title).contains("검색 결과</span> <span>3</span></span>", "고양이 2", "고양이 4", "고양이 6").doesNotContain("강아지 3");
         var both = page(writer, "/boards/art_paging?field=TITLE_CONTENT&q=%EA%B3%A0%EC%96%91%EC%9D%B4");
-        assertThat(both).contains("검색 결과</span> <span>4</span>건", "강아지 3");
+        assertThat(both).contains("검색 결과</span> <span>4</span></span>", "강아지 3");
         for (var list : List.of(second, both)) {
             assertThat(list).as("a post has one address, whatever page or search it is opened from")
                     .containsPattern("href=\"/boards/art_paging/\\d+\"").doesNotContainPattern("/boards/art_paging/\\d+\\?");
         }
         var author = page(writer, "/boards/art_paging?field=AUTHOR&q=%EB%8B%A4%EB%A5%B8%ED%9A%8C%EC%9B%90");
-        assertThat(author).contains("검색 결과</span> <span>1</span>건", "다른 사람 글");
+        assertThat(author).contains("검색 결과</span> <span>1</span></span>", "다른 사람 글");
         assertThat(page(writer, "/boards/art_paging?field=TITLE&q=100%25")).contains("검색된 글이 없습니다.");
     }
 

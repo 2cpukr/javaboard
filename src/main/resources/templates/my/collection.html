@@ -123,7 +123,7 @@
     </section>
 
     <section id="posts" class="pc-card">
-        <h2 class="box-title">모음에 넣은 글 <span class="text-base font-medium text-slate-500" th:text="|${#lists.size(rows)}개|">0개</span></h2>
+        <h2 class="box-title">모음에 넣은 글 <span th:text="${#lists.size(rows)}">0</span></h2>
         <p th:if="${anyBoard or !rows.isEmpty()}" class="pc-help">글 화면의 "모음에 넣기"로 더합니다. 빼도 원래 글은 그대로 있습니다.</p>
         <div th:if="${rows.isEmpty() and !anyBoard}" class="collection-no-board pc-none"><p class="pc-title">아직 모음에 넣을 수 있는 게시판이 없습니다</p>
             <p class="pc-help">관리자가 게시판을 정하면 그 게시판에 쓴 내 글에 "모음에 넣기" 버튼이 생깁니다.</p></div>

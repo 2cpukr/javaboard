@@ -273,7 +273,7 @@ class NotificationTest extends BoardWebTest {
         var unreadOnly = page(author, "/notifications?filter=unread");
         assertThat(unreadOnly.split("class=\"notification flex", -1)).as("two unread rows").hasSize(3);
         assertThat(unreadOnly).doesNotContain("notification-read\"", "/notifications/" + read + "/open")
-                .contains("전체 <strong class=\"notification-total text-slate-800\">3</strong>");
+                .contains("알림 <span class=\"notification-total\">3</span>");
 
         var second = (Long) rows.get(1).get("ID");
         assertThat(location(submitForm(author, "/notifications?filter=unread", "/notifications/" + second + "/delete",
@@ -293,7 +293,7 @@ class NotificationTest extends BoardWebTest {
         }
         assertThat(page(author, "/")).contains("notification-badge", "안 읽은 알림 3개");
         assertThat(page(author, "/my/profile")).contains("안 읽은 알림 3개");
-        assertThat(page(author, "/notifications")).contains("notification-unread", "안 읽음 <strong class=\"notification-unread text-rose-600\">3</strong>");
+        assertThat(page(author, "/notifications")).contains("알림 <span class=\"notification-total\">3</span>").containsPattern("안 읽음\\s*<span[^>]*>3</span>");
 
         var rows = notifications("ntf-page-a");
         var first = (Long) rows.get(0).get("ID");

@@ -94,7 +94,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             }
         });
         var group = groupRepository.save(new BoardGroup("brw_group", "브라우저 그룹", 0, true));
-        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_dates", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs", "brw_find", "brw_photos"}) {
+        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_dates", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs", "brw_find", "brw_photos", "brw_told", "brw_shown"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("브라우저 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(true, true, true), true)));
@@ -103,7 +103,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_qna'", QnaBoardSkin.ID);
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_market'", MarketBoardSkin.ID);
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_jobs'", JobBoardSkin.ID);
-        jdbcTemplate.update("UPDATE boards SET photo_filter = TRUE WHERE code = 'brw_photos'");
+        jdbcTemplate.update("UPDATE boards SET photo_filter = TRUE WHERE code IN ('brw_photos', 'brw_shown')");
+        jdbcTemplate.update("UPDATE boards SET description = '서버와 저장장치, 조용한 컴퓨터 이야기를 나누는 곳입니다.' WHERE code IN ('brw_told', 'brw_shown')");
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
                     AclSubjectType.LEVEL, "1"));
@@ -653,11 +654,11 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
     }
 
     /**
-     * What a search found stands where the count does, so the list stays in its place, with a long word (cut short) and
-     * beside "사진 글만" too; the line never runs into the buttons beside it.
+     * What a search found stands where the description and the count do, so the list stays in its place, with a long word (cut
+     * short), with a description of two lines and beside "사진 글만" too; the line never runs into the buttons beside it.
      */
     @ParameterizedTest
-    @ValueSource(strings = {"brw_find", "brw_photos"})
+    @ValueSource(strings = {"brw_find", "brw_photos", "brw_told", "brw_shown"})
     void aSearchLeavesTheListInItsPlace(String board) {
         signIn("desktop", "browser-voter-desktop");
         var words = "저장장치와 메모리를 바꿀때 살펴볼점이 무엇인지 알려주세요";
@@ -670,18 +671,22 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         for (int width : new int[]{360, 390, 1280}) {
             page.setViewportSize(width, 900);
             page.navigate("/boards/" + board);
+            // On a phone "사진 글만" goes under a description.
+            var told = page.locator(".board-description").count() > 0;
+            assertThat(page.locator(".board-total")).hasText("전체 글 1");
             var place = page.locator(".article-row").first().boundingBox().y;
             for (var query : new String[]{"메모리를", words}) {
                 page.navigate("/boards/" + board);
                 page.locator("#search-query").fill(query);
                 page.locator(".board-search button").click();
                 var found = page.locator(".board-list-box > header .search-result");
-                assertThat(found).containsText("1건");
+                assertThat(found).containsText("검색 결과 1");
                 var name = board + " " + width + " " + query;
                 assertThat(page.locator(".article-row").first().boundingBox().y).as(name).isCloseTo(place, within(0.5));
                 var link = found.locator("a").boundingBox();
                 var count = found.locator("> span").first().boundingBox();
-                var beside = page.locator(".photo-filter, .write-link").first().boundingBox();
+                var beside = page.locator(told ? ".write-link" : ".photo-filter, .write-link").first().boundingBox();
+                assertThat(page.locator(".board-total:visible")).hasCount(0);
                 assertThat(Math.max(link.x + link.width, count.x + count.width)).as(name).isLessThanOrEqualTo(beside.x);
                 assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();
                 expectNoSidewaysScroll(board + "-search-" + width);

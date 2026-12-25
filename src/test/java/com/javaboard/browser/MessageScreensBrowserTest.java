@@ -277,6 +277,34 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
                 .isCloseTo(right(window.locator(".message-line > :last-child").first()), within(2.0));
     }
 
+    /**
+     * The window is one sheet: no box, ground of its own or line around or between what it shows, and all of it starts under the
+     * window's name and ends under its 닫기.
+     */
+    private void expectOneSheet(Page window, String name) {
+        var wrong = window.evaluate("""
+                () => {
+                    const main = document.querySelector("#content"), sheet = main.getBoundingClientRect(), style = part => getComputedStyle(part);
+                    const boxed = part => style(part).boxShadow !== "none" || style(part).backgroundColor !== "rgba(0, 0, 0, 0)"
+                        || ["Top", "Right", "Bottom", "Left"].some(side => style(part)[`border${side}Width`] !== "0px");
+                    const text = selector => {
+                        const range = document.createRange();
+                        range.selectNodeContents(document.querySelector(selector));
+                        return range.getBoundingClientRect();
+                    };
+                    const wrong = [...main.querySelectorAll(":scope > *, :scope > * > :not(input), ul, .message-row")].filter(boxed).map(part => part.outerHTML.slice(0, 90));
+                    if (style(document.body).backgroundColor !== style(document.querySelector("header")).backgroundColor) {
+                        wrong.push("another ground under the header");
+                    }
+                    const off = {name: text("header p").left - sheet.left, tab: text(".message-tab").left - sheet.left};
+                    if (!document.querySelector("#popup-close").hidden) {
+                        off.close = text("#popup-close").right - sheet.right;
+                    }
+                    return wrong.concat(Object.entries(off).filter(([, by]) => Math.abs(by) > 1.5).map(([what, by]) => `${what} off by ${by}`));
+                }""");
+        org.assertj.core.api.Assertions.assertThat((List<?>) wrong).as(name).isEmpty();
+    }
+
     private void screenshotOf(Page window, String name) {
         var opener = page;
         page = window;
@@ -305,6 +333,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator("#message-body").fill("첫 줄\n둘째 줄");
         page = window;
         screenshot(screen + "-message-write");
+        expectOneSheet(window, "write");
         expectSendButtonWithoutScrolling(screen);
         expectNoSidewaysScroll(screen + "-message-write");
         window.locator("main form button[type=submit]").click();
@@ -360,6 +389,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         screenshot(screen + "-message-inbox");
         expectNoSidewaysScroll(screen + "-message-inbox");
         expectAQuietHeadRow(window);
+        expectOneSheet(window, "list");
         // One line of name, title and date in the window; on a phone the title is under the name.
         assertThat(window.locator(".message-unread")).hasCount(1);
         var nameTop = top(window.locator(".message-counterpart").first());
@@ -370,6 +400,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.waitForURL(url -> url.matches(".*/messages/\\d+$"));
         assertThat(window.locator(".message-content")).hasText("첫 줄\n둘째 줄");
         screenshot(screen + "-message-view");
+        expectOneSheet(window, "view");
         expectNoSidewaysScroll(screen + "-message-view");
         // Reading it in the window clears the opener's badges: the message's and its notification's.
         assertThat(opener.locator("[data-unread-badge]:visible")).hasCount(0);

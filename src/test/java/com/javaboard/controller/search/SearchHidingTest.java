@@ -64,7 +64,7 @@ class SearchHidingTest extends BoardWebTest {
     void postsWithAHiddenWordLeaveSearchResultsButStayOnTheirBoard() throws Exception {
         setList(WordFilterList.SEARCH_HIDDEN, "도매가광고");
         try {
-            assertThat(page(browser(), "/search?q=" + q("두리안"))).contains("/boards/shid_board/" + plain + "\"", ">1건<")
+            assertThat(page(browser(), "/search?q=" + q("두리안"))).contains("/boards/shid_board/" + plain + "\"", "class=\"search-total\">1<")
                     .doesNotContain("/boards/shid_board/" + hidden + "\"");
             assertThat(page(browser(), "/boards/shid_board?q=" + q("두리안"))).contains("/boards/shid_board/" + plain)
                     .doesNotContain("/boards/shid_board/" + hidden);

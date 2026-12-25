@@ -55,7 +55,7 @@
     </nav>
 
     <section th:if="${tab == 'POSTS'}" class="pc-card" aria-labelledby="picked-title">
-        <h2 id="picked-title" class="box-title">실린 글 <span class="text-base font-medium text-slate-500" th:text="|${postCount}개|">6개</span></h2>
+        <h2 id="picked-title" class="box-title">실린 글 <span th:text="${postCount}">6</span></h2>
         <p class="pc-help">위에서부터 이 순서로 보입니다. 바꾸면 바로 반영됩니다. 빼도 게시판의 글은 그대로 있습니다.</p>
         <div th:if="${rows.isEmpty()}" class="pc-none"><p class="pc-title">아직 실린 글이 없습니다</p>
             <p class="pc-help"><a th:href="@{${base + '/find'}}" class="underline">글 찾아 넣기</a>에서 회원들의 글을 골라 넣으세요.</p></div>
@@ -154,7 +154,7 @@
     </th:block>
 
     <section th:if="${tab == 'REQUESTS'}" class="pc-card" aria-labelledby="requests-title">
-        <h2 id="requests-title" class="box-title">글 내리기 요청 <span class="text-base font-medium text-slate-500" th:text="|${requestTotal}건|">4건</span></h2>
+        <h2 id="requests-title" class="box-title">글 내리기 요청 <span th:text="${requestTotal}">4</span></h2>
         <p class="pc-help">요청이 들어온 글은 승인 없이 바로 내려갔습니다. 글쓴이가 다시 허용한 글만 다시 넣을 수 있습니다.</p>
         <p th:if="${requests.isEmpty()}" class="pc-none pc-help">글 내리기 요청이 없습니다.</p>
         <ul class="pc-rows">
