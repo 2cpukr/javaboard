@@ -1008,8 +1008,8 @@ class MemberManagementTest extends WebIntegrationTest {
         var group = createGroup("CSRF_GROUP", "CSRF 그룹");
         assertThat(deleteGroup(group, false).statusCode()).isEqualTo(403);
         assertThat(groupRepository.existsById(group)).isTrue();
-        assertThat(send(request("/admin/member-groups", "members-plain", PASSWORD)
-                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).statusCode()).isEqualTo(403);
+        assertThat(location(send(request("/admin/member-groups", "members-plain", PASSWORD)
+                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)))).isEqualTo(ADMIN_LOGIN + "?next=/admin/member-groups");
     }
 
     @Test
