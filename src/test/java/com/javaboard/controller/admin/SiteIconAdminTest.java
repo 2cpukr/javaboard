@@ -5,6 +5,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.banner.BannerFolderUse;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.service.settings.siteicon.SiteIconStore;
 import com.javaboard.support.WebIntegrationTest;
@@ -20,6 +21,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +50,9 @@ class SiteIconAdminTest extends WebIntegrationTest {
 
     @Autowired
     private SiteIconStore store;
+
+    @Autowired
+    private List<BannerFolderUse> folderUses;
 
     @BeforeAll
     void seed() {
@@ -114,6 +119,14 @@ class SiteIconAdminTest extends WebIntegrationTest {
         var again = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
         assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
         assertThat(get(browser(), "/").body()).contains(JsonPath.<String>read(again.body(), "$.url"));
+    }
+
+    /** The icon is in the banner folder, whose nightly cleanup removes what no {@link BannerFolderUse} names. */
+    @Test
+    void theNightlyBannerCleanupKeepsTheIcon() throws Exception {
+        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        String name = JsonPath.<String>read(uploaded.body(), "$.url").substring(SiteIconStore.URL_PREFIX.length());
+        assertThat(folderUses).anySatisfy(use -> assertThat(use.namesInUse()).contains(name));
     }
 
     @Test
