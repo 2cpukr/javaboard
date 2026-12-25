@@ -42,6 +42,7 @@ public class BoardPageController {
         model.addAttribute("groups", groups.findAll());
         model.addAttribute("commentDisplays", DeletedCommentDisplay.values());
         model.addAttribute("attachmentServerMax", AttachmentNames.size(attachmentLimits.serverMaxBytes()));
+        model.addAttribute("fileLimitKey", AttachmentLimits.FILE_KEY);
         model.addAttribute("skins", skins.all());
         model.addAttribute("skinsWithOptions", skins.withOptions());
         model.addAttribute("latestSkins", latestSkins.all());
