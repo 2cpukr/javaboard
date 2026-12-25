@@ -8,6 +8,7 @@
         <!--/* The editor first: its submit handler fills the document before popup-edit.js sends the form. */-->
         <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
         <script defer th:src="@{/admin/popups-ui/popup-place.js}"></script>
+        <script defer th:src="@{/admin/popups-ui/popup-fit.js}"></script>
         <script defer th:src="@{/admin/popups-ui/popup-preview.js}"></script>
         <script defer th:src="@{/admin/popups-ui/popup-edit.js}"></script>
     </th:block>
@@ -91,10 +92,21 @@
                            placeholder="가운데" th:class="${number}">
                 </label>
                 <label class="block">
-                    <span th:class="${label}">왼쪽</span>
-                    <input name="positionLeft" type="number" min="0" th:max="${maxPosition}" th:value="${popup.positionLeft}"
+                    <span th:class="${label}">가로(가운데에서)</span>
+                    <input name="offsetX" type="number" th:min="${-maxPosition}" th:max="${maxPosition}" th:value="${popup.offsetX}"
                            placeholder="가운데" th:class="${number}">
                 </label>
+                <p class="text-xs text-slate-500 sm:col-span-4">가로는 화면 가운데에서 떨어진 거리입니다(왼쪽은 -, 오른쪽은 +). 휴대폰에서는 늘 화면 한가운데에 뜹니다.</p>
+                <!--/* Shown while the popup has a picture (popups-ui/popup-fit.js). */-->
+                <div id="popup-fit" hidden class="sm:col-span-4">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
+                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
+                        <button type="button" id="popup-ratio"
+                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
+                    </div>
+                    <p id="popup-fit-note" role="status" class="mt-1 text-xs text-slate-500"></p>
+                </div>
             </fieldset>
 
             <div>
@@ -105,7 +117,7 @@
                 </label>
                 <input type="hidden" name="backgroundImage" th:value="${popup.backgroundImage}">
                 <span id="background-status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP · 2MB 이하</span>
-                <p class="mt-1 text-xs text-slate-500">본문이 이 그림 위에 겹쳐 보이고, 창을 꽉 채우느라 그림의 가장자리가 잘릴 수 있습니다. 글자가 든 그림은 본문(웹편집기)에 넣으세요.</p>
+                <p class="mt-1 text-xs text-slate-500">본문은 이 그림 위에 겹쳐 보입니다. 글자가 든 그림이면 본문을 비우고 "팝업을 이미지 비율로"를 누르세요.</p>
                 <div class="mt-2 flex items-end gap-3">
                     <img id="background-preview" th:hidden="${popup.backgroundUrl == null}" th:src="${popup.backgroundUrl}"
                          alt="배경 이미지 미리보기" class="max-h-40 rounded border border-slate-200 bg-slate-50 object-contain">

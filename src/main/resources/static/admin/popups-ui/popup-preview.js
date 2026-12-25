@@ -26,7 +26,7 @@
         const large = document.querySelector("#popup-large");
         const enlarge = document.querySelector("#popup-enlarge");
         const beside = panel.parentElement;
-        const { content, contentDoc, positionTop, positionLeft } = form.elements;
+        const { content, contentDoc, positionTop, offsetX } = form.elements;
         let size = SCREENS.phone;
         let timer = 0;
         let asked = 0;
@@ -44,13 +44,18 @@
             }
         }
 
-        function tell() {
-            place.textContent = form.elements.type.value === "TOP_BAR" ? "맨 위"
-                : positionTop.value === "" && positionLeft.value === "" ? "가운데"
-                : `위 ${positionTop.value === "" ? "가운데" : `${positionTop.value}px`} · 왼쪽 ${positionLeft.value === "" ? "가운데" : `${positionLeft.value}px`}`;
+        function across() {
+            const far = Number(offsetX.value);
+            return far === 0 ? "가운데" : `가운데에서 ${far < 0 ? "왼쪽" : "오른쪽"} ${Math.abs(far)}px`;
         }
 
-        // The place is one for every screen and kept inside a phone's, so it is chosen on a PC's.
+        function tell() {
+            place.textContent = form.elements.type.value === "TOP_BAR" ? "맨 위"
+                : positionTop.value === "" && offsetX.value === "" ? "가운데"
+                : `위 ${positionTop.value === "" ? "가운데" : `${positionTop.value}px`} · ${across()}`;
+        }
+
+        // A phone always shows it in the middle, so the place is chosen on a PC's screen.
         function movable(frame) {
             if (size === SCREENS.phone) {
                 return;
@@ -60,9 +65,9 @@
                     clearTimeout(timer);
                     asked++; // A drawing on its way would take the popup out of the hand.
                 },
-                moved(top, left) {
+                moved(top, across) {
                     positionTop.value = top;
-                    positionLeft.value = left;
+                    offsetX.value = across;
                     tell();
                 },
                 dropped: draw
@@ -148,7 +153,7 @@
 
         document.querySelector("#popup-center").addEventListener("click", () => {
             positionTop.value = "";
-            positionLeft.value = "";
+            offsetX.value = "";
             draw();
         });
 

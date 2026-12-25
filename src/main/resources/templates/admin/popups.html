@@ -45,8 +45,8 @@
                             <span class="block text-xs text-slate-500" th:text="${popup.audienceLabel}">모두</span></td>
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
                             <span class="block tabular-nums" th:text="|${popup.width} × ${popup.height}|">400 × 400</span>
-                            <span class="block tabular-nums" th:text="${popup.positionTop == null and popup.positionLeft == null} ? '가운데'
-                                  : |위 ${popup.positionTop ?: '가운데'} · 왼쪽 ${popup.positionLeft ?: '가운데'}|">가운데</span>
+                            <span class="block tabular-nums" th:text="${popup.positionTop == null and popup.offsetX == null} ? '가운데'
+                                  : |위 ${popup.positionTop ?: '가운데'} · ${popup.offsetX == null or popup.offsetX == 0 ? '가운데' : popup.offsetX lt 0 ? '가운데에서 왼쪽 ' + (0 - popup.offsetX) : '가운데에서 오른쪽 ' + popup.offsetX}|">가운데</span>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
                             <span class="block" th:text="${popup.startsAt} ?: '바로'">시작</span>

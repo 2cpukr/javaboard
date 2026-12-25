@@ -37,7 +37,8 @@
         return `<!doctype html>${site.documentElement.outerHTML}`;
     }
 
-    // The layer in the frame follows the pointer; moved(top, left) on each step, dropped() at the end.
+    // The layer in the frame follows the pointer; moved(top, across) on each step, across from the middle of the
+    // screen to the popup's own middle, dropped() at the end.
     function draggable(frame, { started, moved, dropped }) {
         const popup = frame.contentDocument?.querySelector("dialog.site-popup");
         if (!popup) {
@@ -60,7 +61,7 @@
                 const left = inside(box.left + step.clientX - event.clientX, box.width, view.innerWidth);
                 popup.style.top = `${top}px`;
                 popup.style.left = `${left}px`;
-                moved(top, left);
+                moved(top, Math.round(left + box.width / 2 - view.innerWidth / 2));
             };
             const end = () => {
                 popup.removeEventListener("pointermove", move);

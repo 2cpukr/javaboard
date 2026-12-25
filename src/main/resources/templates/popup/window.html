@@ -14,7 +14,7 @@
 </head>
 <body class="popup-window flex h-screen flex-col bg-white text-slate-800 antialiased"
       th:attr="data-popup=${popup.id},data-key=${popup.key},data-width=${popup.width},data-height=${popup.height},
-               data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),
+               data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),data-fill=${popup.imageFill},
                data-click=(${popup.clickUrl != null} ? @{${popup.clickUrl}} : null),data-new-window=${popup.newWindow},
                data-hide-days=${popup.hideDays},data-report=@{/popups/{id}(id=${popup.id})}">
 <th:block th:replace="~{fragments/popup :: box(${popup})}"></th:block>
