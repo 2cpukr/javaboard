@@ -6,8 +6,7 @@
     <th:block th:fragment="assets">
         <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
         <!--/* The editor first: its submit handler fills the document before popup-edit.js sends the form. */-->
-        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
-        <script defer th:src="@{/site-ui/editor.js}"></script>
+        <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
         <script defer th:src="@{/admin/popups-ui/popup-edit.js}"></script>
     </th:block>
 </head>

@@ -1,6 +1,16 @@
 package com.javaboard.controller.collection;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardAttachments;
+import com.javaboard.domain.board.BoardEditor;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
+import com.javaboard.domain.board.ContentFormat;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.board.ImagePosition;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.collection.CollectionSwitch;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -28,7 +38,7 @@ class PostCollectionTest extends CollectionWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("pcol-writer", "모음글쓴이", "pcol-dresser", "모음꾸민이", "pcol-empty", "모음빈이", "pcol-other", "모음다른이",
-                "pcol-footer", "모음꼬리말이"));
+                "pcol-footer", "모음꼬리말이", "pcol-photos", "모음사진이"));
         var group = openGroup("pcol_group", "모음 그룹");
         everyone = collected(group, "pcol_all", "모음 구축기");
         membersOnly = collectedFrom("2", "pcol_members", "모음 회원 갤러리");
@@ -77,6 +87,29 @@ class PostCollectionTest extends CollectionWebTest {
         var removed = submitForm(writer, post(membersOnly, closed), MINE + "/posts/remove",
                 Map.of("board", membersOnly.getCode(), "id", String.valueOf(closed)));
         assertThat(page(writer, location(removed).replaceFirst("#.*", ""))).contains("모음에서 뺐습니다. 글은 그대로 있습니다.", "모음에 넣기");
+    }
+
+    /** As on its board: for those who may download there. */
+    @Test
+    void aPictureOfAPostOpensItsOriginalHereToo() throws Exception {
+        var group = groupRepository.save(new BoardGroup("pcol_photo_g", "모음 사진 그룹", 0, true));
+        grantDefaults("BOARD_GROUP", group.getId());
+        allow("BOARD_GROUP", group.getId(), AclPermission.DOWNLOAD, AclSubjectType.LEVEL, "2");
+        var photos = boardRepository.save(new Board(group, "pcol_photos", new BoardSettings("모음 사진", null, 5,
+                DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
+                new BoardAttachments(false, 1, 100, "", false, ImagePosition.TOP, 200, true),
+                new BoardEditor(ContentFormat.RICH, 100))));
+        allowCollection(photos, true);
+        var photographer = member("pcol-photos");
+        long image = editorImage(photographer, photos, png(300, 200));
+        var path = "/boards/pcol_photos/write";
+        long shown = postId(submitForm(photographer, path, path, pictureFields("모음 사진 글", image)));
+        put(photographer, photos, shown);
+        open(photographer, true);
+
+        var there = address("pcol-photos") + "/" + shown;
+        assertThat(page(member("pcol-other"), there)).contains("href=\"/boards/pcol_photos/images/" + image + "/original\"");
+        assertThat(page(browser(), there)).contains("/boards/pcol_photos/images/" + image + "\"").doesNotContain("/original");
     }
 
     @Test

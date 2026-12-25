@@ -33,7 +33,7 @@ public class CollectionImageController {
         this.thumbnails = thumbnails;
     }
 
-    @GetMapping("/collections/images/{imageId}")
+    @GetMapping(CollectionImages.SHOWN + "/{imageId}")
     public ResponseEntity<Resource> image(@PathVariable Long imageId,
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication) {

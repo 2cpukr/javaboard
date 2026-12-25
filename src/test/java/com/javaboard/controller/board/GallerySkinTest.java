@@ -12,7 +12,6 @@ import com.javaboard.domain.board.ImagePosition;
 import com.javaboard.domain.board.NewMark;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
-import com.jayway.jsonpath.JsonPath;
 import com.javaboard.service.board.home.HomeCache;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,14 +53,6 @@ class GallerySkinTest extends BoardWebTest {
         allow("BOARD", gallery.getId(), AclPermission.WRITE, AclSubjectType.LEVEL, "2");
     }
 
-    private long editorImage(java.net.http.HttpClient client) throws Exception {
-        var write = "/boards/gal_board/write";
-        var response = submitMultipart(client, write, "/boards/gal_board/images", Map.of(),
-                List.of(new Part("file", "사진.png", "image/png", png(4, 3))), request("/boards/gal_board/images"));
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        return JsonPath.<Number>read(response.body(), "$.id").longValue();
-    }
-
     @Test
     void postsAreCardsWithTheirFirstPicture() throws Exception {
         var writer = member("gal-writer");
@@ -69,10 +60,8 @@ class GallerySkinTest extends BoardWebTest {
         long withFile = postId(submitMultipart(writer, write, write, fields("첨부 사진 글", "내용", false),
                 List.of(new Part("files", "사진.png", "image/png", png(40, 30)))));
         long file = jdbcTemplate.queryForObject("SELECT id FROM article_attachments WHERE article_id = ?", Long.class, withFile);
-        long image = editorImage(writer);
-        var rich = fields("편집기 사진 글", "글자", false);
-        rich.put("contentDoc", "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"id\":" + image + "}}]}");
-        long withEditorImage = postId(submitForm(writer, write, write, rich));
+        long image = editorImage(writer, gallery, png(4, 3));
+        long withEditorImage = postId(submitForm(writer, write, write, pictureFields("편집기 사진 글", image)));
         long noPicture = write(writer, gallery, "사진 없는 글", "내용");
         long notice = write(writer, gallery, "갤러리 공지", "내용");
         jdbcTemplate.update("UPDATE articles SET is_notice = TRUE WHERE id = ?", notice);

@@ -28,7 +28,7 @@
     - DB 표라 재시작에도 남고 서버 여러 대가 나눠 처리합니다(먼저 `claimed_at`을 잡은 서버, 10분 지나면 다시 잡음).
     - 풀 수 없는 그림이나 3번 실패한 것은 버립니다(원본으로 보임).
     - 1분이 지나도 남은 수는 시스템 상태의 "미뤄 둔 사진 사본".
-- 권한: `/image`는 READ, 받기와 원본은 READ + DOWNLOAD(`BoardPermissions.download`; V22가 READ가 있던 곳에 DOWNLOAD를 줌), 원본은 게시판 설정도.
+- 권한: `/image`는 READ, 받기와 원본은 READ + DOWNLOAD(`BoardPermissions.download`; V22가 READ가 있던 곳에 DOWNLOAD를 줌), 원본은 게시판 설정도. [웹편집기](05-web-editor.md)로 넣은 사진의 원본도 같은 설정과 권한을 따르지만 아래의 기록·다운로드 한도에는 들지 않습니다.
 - 받기·원본 보기마다 `attachment_downloads`(종류, 회원, IP, User-Agent `VisitorAgent.forStorage`, 파일 이름; 글·파일 FK 없음)에 남기고 `download_count`를 올립니다(검색 로봇 `VisitorAgent.isRobot`은 기록·하루 한도는 같지만 수는 올리지 않음 — User-Agent는 꾸밀 수 있어 기록·한도는 빼지 않음). 받기·원본 보기 응답에는 `X-Robots-Tag: noindex`(`FileResponses.send`; 글 화면이 검색되고 파일은 검색에 안 나옴, 글 안 사진 `/image`는 그대로), 파일 이름·원본 보기 링크는 `rel="nofollow"`(설계 검토 21 R13). 설정 `log.download_retention_months`(기본 24, 12~120)가 지난 달은 매월 15일에 월 파티션째 지웁니다(`LogRetention`). 관리자는 게시판별로 봅니다.
   - 다운로드 기록 화면의 찾기(`DownloadLogFilter`, `?board=&field=file|member|origin&value=`, 사용자 결정 2026-12-24): 게시판과 함께, 파일 이름은 일부로, 받은 사람은 닉네임이나 아이디 전체로, IP·브라우저는 전체 IP나 보이는 앞자리(`AddressSearch`) 또는 User-Agent의 일부로. 찾은 줄도 가린 채로 나옵니다(`DownloadLogSearchTest`).
 - 글을 지우면(`ArticleDeletingEvent`) 첨부 행을, 커밋 뒤 파일을 지우고 다운로드 기록은 남깁니다. 완전 삭제된 회원은 `user_id`를 NULL로(`AttachmentDownloadMemberCleaner`).
@@ -37,7 +37,7 @@
 - 회원별 하루 업로드 한도(`UploadQuota`, V54 `upload_usage` 회원·날짜별 파일 수·바이트): 사이트 설정 `attachment.daily_upload_count`(기본 100개)와 `attachment.daily_upload_mb`(기본 200MB), 0이면 그 한도 없음.
   - 웹편집기 이미지(`EditorImageService.upload`, 앱 `POST /api/v1/boards/{code}/images`도)와 첨부 파일(`AttachmentService`, 웹·앱 글쓰기·수정)을 합해 세고, 글에 남았는지와 상관없이 올린 것을 셉니다(글에서 지워도 줄지 않음).
   - 날짜는 저장 시간대 기준.
-  - 파일을 쓰기 전 별도 트랜잭션의 UPDATE 한 번(한도 조건 포함, 동시에 올려도 넘지 않음)으로 더하고, 넘으면 429(`files` 칸, "오늘 올릴 수 있는 파일 수(100개)를 모두 썼습니다…", 용량이면 남은 용량)로 거부합니다.
+  - 파일을 쓰기 전 별도 트랜잭션의 UPDATE 한 번(한도 조건 포함, 동시에 올려도 넘지 않고, 그날 처음 올리는 여러 장이 한꺼번에 와도 한도 안이면 모두 받음)으로 더하고, 넘으면 429(`files` 칸, "오늘 올릴 수 있는 파일 수(100개)를 모두 썼습니다…", 용량이면 남은 용량)로 거부합니다.
   - 비회원 업로드는 세지 않습니다.
   - 등급별 차등·누적 총량·저장소 전체 한도는 두지 않음(사용자 결정). 보관 기간 `log.upload_usage_retention_months`(그룹 "로그 보관", 기본 12, 3~120, 사용자 결정 2026-12-24)이 지난 날은 `UploadUsageRetention`이 매일 04:45에 행 단위로 지움, 완전 삭제 회원은 `UploadUsageMemberCleaner`.
   - 관리자 `/admin/upload-usage`(메뉴 `upload-usage` "업로드 사용량", `UploadUsageQueryService`): 기간(`?from=&to=`, 기본 최근 7일, 최대 366일)을 골라 회원별 파일 수·용량 합계(많은 순).

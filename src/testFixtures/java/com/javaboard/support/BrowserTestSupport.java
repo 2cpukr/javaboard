@@ -56,7 +56,7 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
             // Chrome also logs the 400 answers some tests provoke on purpose (field errors); those are expected.
             if ("error".equals(message.type()) && !message.text().contains("status of 400")
                     && expectedStatuses.stream().noneMatch(status -> message.text().contains("status of " + status))) {
-                consoleErrors.add(message.text());
+                consoleErrors.add(message.text() + " " + message.location());
             }
         });
         page.onPageError(consoleErrors::add);
