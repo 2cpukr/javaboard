@@ -519,6 +519,29 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("secret-refused");
     }
 
+    /** 비밀글 is on the title's label line, over its right end and not over its box, and Enter goes from the title to the text. */
+    @Test
+    void theSecretChoiceSharesTheTitlesLine() {
+        open("browser-feat-writer", false);
+        for (int width : new int[]{360, 1280}) {
+            page.setViewportSize(width, 900);
+            page.navigate("/boards/brf_secret/write");
+            var choice = page.locator(".secret-choice").boundingBox();
+            var box = page.locator(".secret-choice input[type=checkbox]").boundingBox();
+            var label = page.locator("label[for=title]").boundingBox();
+            var title = page.locator("#title").boundingBox();
+            org.assertj.core.api.Assertions.assertThat(choice.y + choice.height).as("above the title's box at %d", width)
+                    .isLessThanOrEqualTo(title.y);
+            org.assertj.core.api.Assertions.assertThat(box.y + box.height / 2).as("level with the label at %d", width)
+                    .isCloseTo(label.y + label.height / 2, org.assertj.core.data.Offset.offset(3.0));
+            org.assertj.core.api.Assertions.assertThat(choice.x + choice.width).as("at the right end at %d", width)
+                    .isCloseTo(title.x + title.width, org.assertj.core.data.Offset.offset(1.0));
+        }
+        page.locator("#title").press("Enter");
+        assertThat(page.locator("#article-body")).isFocused();
+        screenshot("secret-choice");
+    }
+
     /** The page of a deleted post, on a phone and a desktop: its picture, and the way on to the board's list. */
     @Test
     void aDeletedPostsAddressSaysSoAndLeadsToTheList() {
