@@ -5,7 +5,9 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.member.EmailVerificationRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +44,12 @@ class AccountRecoveryTest extends BoardWebTest {
 
     @Autowired
     private com.javaboard.service.member.EmailTokenCleanup cleanup;
+
+    @Autowired
+    private EmailTokens emailTokens;
+
+    @Autowired
+    private EmailVerificationRepository emailVerifications;
 
     @BeforeAll
     void seed() {
@@ -105,6 +114,22 @@ class AccountRecoveryTest extends BoardWebTest {
     private void waitOver(String username) {
         jdbcTemplate.update("UPDATE email_verifications SET created_at = DATEADD('MINUTE', -2, created_at) "
                 + "WHERE user_id = (SELECT id FROM users WHERE username = ?)", username);
+    }
+
+    /**
+     * Run just after midnight, {@link #waitOver} moves a mail into yesterday, where it stops counting towards the daily
+     * limit: moves those of this kind back to the start of today (storage time zone).
+     */
+    private void keepInToday(String username, String purpose) {
+        var userId = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
+        var today = emailTokens.startOfToday().plusSeconds(1);
+        for (var mail : emailVerifications.findAll()) {
+            if (mail.getUser().getId().equals(userId) && mail.getPurpose().equals(purpose)
+                    && mail.getCreatedAt().isBefore(today)) {
+                jdbcTemplate.update("UPDATE email_verifications SET created_at = DATEADD('SECOND', ?, created_at) WHERE id = ?",
+                        Duration.between(mail.getCreatedAt(), today).toSeconds() + 1, mail.getId());
+            }
+        }
     }
 
     private static String resetPath(SimpleMailMessage mail) {
@@ -279,6 +304,7 @@ class AccountRecoveryTest extends BoardWebTest {
             }
         });
         waitOver("rcv-daily");
+        keepInToday("rcv-daily", AccountRecoveryService.FIND_USERNAME);
         assertThat(findId("rcv-daily@example.test")).isEqualTo("/find-id?sent");
         assertThat(RecordingMail.SENT).as("no more today, and the answer does not tell").isEmpty();
         assertThat(findPassword("rcv-daily", "rcv-daily@example.test")).isEqualTo("/find-password?sent");
@@ -328,6 +354,7 @@ class AccountRecoveryTest extends BoardWebTest {
             assertThat(RecordingMail.SENT).as("two minutes are not five").isEmpty();
             waitOver("rcv-member");
             waitOver("rcv-member");
+            keepInToday("rcv-member", "PASSWORD_RESET");
             findId("rcv-member@example.test");
             findPassword("rcv-member", "rcv-member@example.test");
             assertThat(RecordingMail.SENT).as("only one reset mail a day").singleElement()
