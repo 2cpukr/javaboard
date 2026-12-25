@@ -104,6 +104,11 @@ public enum NotificationType {
         return EnumSet.of(COMMENT, COMMENT_REPLY);
     }
 
+    /** The kinds about a comment ({@code target_id}), which is seen on its post's page. */
+    public static Set<NotificationType> aboutComments() {
+        return EnumSet.of(COMMENT, COMMENT_REPLY, ANSWER_CHOSEN);
+    }
+
     /** Opens in the message window rather than the page. */
     public boolean opensInMessageWindow() {
         return this == MESSAGE || this == SITE_MESSAGE;

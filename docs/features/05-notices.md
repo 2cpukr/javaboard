@@ -1,7 +1,8 @@
 # 공지 (Notices)
 
+- 공지는 목록 첫 쪽의 맨 위에만 보입니다(사용자 결정 2026-12-25; 그룹·전체 공지도, 모든 스킨, 앱 응답의 `notices`도). 둘째 쪽부터는 글만 있습니다. 관리자 공지 화면(`admin/board-notices`)은 공지로 올린 글이 늘 보이게 모든 쪽에 둡니다(`ArticleQueryService.listWithNotices`).
 - 첫 글만 공지가 됩니다(답글 불가). 게시판 MANAGE 회원은 글쓰기의 "공지" 체크나 글의 "공지로"/"공지 해제"(`POST /boards/{code}/{id}/notice`, `ARTICLE_NOTICE`). 공지 지정·해제는 수정으로 치지 않습니다(수정 시각 그대로, 일괄 갱신 `ArticleRepository.markNotice`; 관리자 화면도 같음). 글쓴이가 수정 화면에서 바꾸는 것은 수정입니다.
-- 그룹·전체 공지(V68 `articles.notice_scope` GROUP·SITE·NULL, `notice_starts_at`, `notice_ends_at`, `notice_by_id`, `boards.show_global_notices`): 첫 글을 다른 게시판 목록 맨 위(그 게시판 공지 위)에 올립니다.
+- 그룹·전체 공지(V68 `articles.notice_scope` GROUP·SITE·NULL, `notice_starts_at`, `notice_ends_at`, `notice_by_id`, `boards.show_global_notices`): 첫 글을 다른 게시판 목록 첫 쪽 맨 위(그 게시판 공지 위)에 올립니다.
   - 그룹 공지(`NoticeScope.GROUP`)는 같은 게시판 그룹의 다른 게시판, 전체 공지(`SITE`)는 모든 게시판.
   - 글 화면 아래 "그룹·전체 공지로 올리기"(`details#wide-notice`) 폼에서 범위(없음·그룹·전체 라디오)와 시작·끝 일시(서비스 시간대, 시작을 비우면 바로·끝을 비우면 내릴 때까지; 시작을 나중으로 = 예약)를 정합니다(`POST /boards/{code}/{id}/global-notice`, `GlobalNoticeController`, `GlobalNoticeService`; 수정으로 치지 않음, 감사 `ARTICLE_GLOBAL_NOTICE` `board=<code>, scope=<GROUP|SITE|NONE>`).
   - 정할 수 있는 사람(`BoardAccess.noticeScopes`): 그룹 공지는 그 게시판 그룹의 MANAGE(`BOARD_GROUP` 회원 ACL, 게시판 그룹 관리자; 관리자 계정도 자기 회원 계정에 준 규칙으로, `MemberAclService.permissionsOfMember`)와 최고 관리자(`SUPER_ADMIN`), 전체 공지는 관리자 계정.

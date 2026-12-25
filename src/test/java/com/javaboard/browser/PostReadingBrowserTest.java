@@ -1,0 +1,281 @@
+package com.javaboard.browser;
+
+import com.javaboard.domain.attachment.ArticleAttachment;
+import com.javaboard.domain.attachment.StoredFile;
+import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleComment;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardAttachments;
+import com.javaboard.domain.board.BoardEditor;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
+import com.javaboard.domain.board.ContentFormat;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.board.ImagePosition;
+import com.javaboard.domain.common.ImageType;
+import com.javaboard.domain.editor.EditorImage;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.support.BrowserTest;
+import com.javaboard.support.BrowserTestSupport;
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.WaitUntilState;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+/**
+ * Reading one post in headless Chromium: words stay whole at the ends of the lines (title, text, comments and the narrow
+ * columns of a phone's table), the letters of a code block are as large as those of code within a line, a heading stands
+ * nearer to the text it opens, and on a wide screen all of a standing picture is seen at once.
+ */
+@BrowserTest
+class PostReadingBrowserTest extends BrowserTestSupport {
+
+    private static final String BOARD = "/boards/brp_board";
+    /** Longer than a line: this one is cut, so that it does not widen the page. */
+    private static final String ENDLESS = "가나다라마바사".repeat(12);
+
+    /** A picture's width and height in pixels. */
+    private record Size(double width, double height) {
+    }
+
+    private static final Size STANDING = new Size(800, 1067);
+    private static final Size LYING = new Size(800, 600);
+    private static final Size LONG_CAPTURE = new Size(700, 3500);
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    /** The pictures by their addresses. */
+    private final Map<String, Size> pictures = new HashMap<>();
+    private long textPost;
+    private long tablePost;
+    private long picturePost;
+
+    @BeforeAll
+    void seed() {
+        var writer = members().member("browser-post-writer", null, "사용기글쓴이");
+        transactionTemplate.executeWithoutResult(status -> {
+            var group = new BoardGroup("brp_group", "글 읽기 그룹", 0, true);
+            entityManager.persist(group);
+            for (var permission : List.of(AclPermission.LIST, AclPermission.READ, AclPermission.DOWNLOAD)) {
+                entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
+                        AclSubjectType.LEVEL, "1"));
+            }
+            var board = new Board(group, "brp_board", new BoardSettings("글 읽기", null, 15,
+                    DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
+                    new BoardAttachments(true, 5, 5120, "", false, ImagePosition.TOP, 800, true),
+                    new BoardEditor(ContentFormat.RICH, 10_000)));
+            entityManager.persist(board);
+
+            var text = Article.post(board, writer, "십 년 동안 켜 둔 서버 두 대를 한 대로 합치면서 배운 이야기",
+                    "회사에서 십 년 넘게 쓰던 서버를 이번에 은퇴시키고 새로 들인 과정을 정리해 봅니다. ".repeat(6) + ENDLESS, false);
+            textPost = save(text);
+            entityManager.persist(ArticleComment.on(text, writer, "창고에 있는 것도 켜 보세요. 의외로 멀쩡하게 돌아갈 때가 많습니다. ".repeat(3)));
+            entityManager.persist(ArticleComment.on(text, writer, ENDLESS));
+
+            var table = Article.post(board, writer, "저장소를 바꾸고 재 본 결과", "본문", false);
+            write(table, node("paragraph", "", "{\"type\":\"text\",\"text\":\"zpool\",\"marks\":[{\"type\":\"code\"}]}"),
+                    node("codeBlock", "", text("zpool status")), node("heading", "\"level\":2", text("구성")),
+                    node("paragraph", "", text("바꾸기 전과 바꾼 뒤입니다.")), node("table", "",
+                            row("tableHeader", "항목", "이전", "이후", "비고"),
+                            row("tableCell", "디스크", "4TB HDD 네 개", "2TB NVMe 네 개", "전원이 갑자기 꺼져도 쓰던 자료를 지키는 제품은 아닙니다"),
+                            row("tableCell", "네트워크", "1G", "10G", "스위치와 케이블까지 한꺼번에 바꿨습니다")));
+            tablePost = save(table);
+
+            var pictured = Article.post(board, writer, "선반을 새로 짰습니다", "사진", false);
+            picturePost = save(pictured);
+            write(pictured, Stream.of(STANDING, LYING, LONG_CAPTURE).map(size -> {
+                var picture = new EditorImage(board.getId(), writer.getId(), file(size))
+                        .copyTo(board.getId(), picturePost, file(size));
+                entityManager.persist(picture);
+                pictures.put(BOARD + "/images/" + picture.getId(), size);
+                return node("image", "\"id\":" + picture.getId());
+            }).toArray(String[]::new));
+            var attached = new ArticleAttachment(board.getId(), picturePost, 0, file(STANDING));
+            entityManager.persist(attached);
+            pictures.put(BOARD + "/" + picturePost + "/files/" + attached.getId() + "/image", STANDING);
+        });
+        jdbcTemplate.update("UPDATE articles SET comment_count = 2 WHERE id = ?", textPost);
+    }
+
+    private long save(Article article) {
+        entityManager.persist(article);
+        article.startThread();
+        return article.getId();
+    }
+
+    /** Written with the web editor: these nodes are its document. */
+    private static void write(Article article, String... nodes) {
+        article.useFormat(ContentFormat.RICH, node("doc", "", nodes));
+    }
+
+    private static String node(String type, String attributes, String... content) {
+        return "{\"type\":\"" + type + "\",\"attrs\":{" + attributes + "},\"content\":[" + String.join(",", content) + "]}";
+    }
+
+    private static String text(String text) {
+        return "{\"type\":\"text\",\"text\":\"" + text + "\"}";
+    }
+
+    private static String row(String cell, String... texts) {
+        return node("tableRow", "", Stream.of(texts).map(text -> node(cell, "", node("paragraph", "", text(text))))
+                .toArray(String[]::new));
+    }
+
+    private static StoredFile file(Size size) {
+        return new StoredFile("brp-" + UUID.randomUUID(), "사진.png", 1_000, ImageType.PNG, (int) size.width(),
+                (int) size.height(), null);
+    }
+
+    private void open(int width, int height) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, height).setIsMobile(width < 1024));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    @SuppressWarnings("unchecked")
+    void wordsStayWholeAtTheEndsOfTheLines(int width) {
+        open(width, 800);
+        for (long post : List.of(textPost, tablePost)) {
+            page.navigate(BOARD + "/" + post);
+            screenshot("post-reading-" + (post == textPost ? "text-" : "table-") + width);
+            var cut = (List<String>) page.evaluate("""
+                    () => {
+                        const cut = [];
+                        for (const box of document.querySelectorAll("#article-title, .article-content, .comment-content")) {
+                            const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+                            while (texts.nextNode()) {
+                                for (const {0: word, index} of texts.currentNode.data.matchAll(/\\S+/g)) {
+                                    const range = document.createRange();
+                                    range.setStart(texts.currentNode, index);
+                                    range.setEnd(texts.currentNode, index + word.length);
+                                    if (new Set([...range.getClientRects()].map(part => part.top)).size > 1) {
+                                        cut.push(word);
+                                    }
+                                }
+                            }
+                        }
+                        return cut;
+                    }""");
+            assertThat(cut).isSubsetOf(ENDLESS);
+            expectNoSidewaysScroll("a post's text, " + width);
+        }
+    }
+
+    @Test
+    void codeIsAsLargeInABlockAndAHeadingStandsByItsText() {
+        open(1280, 800);
+        page.navigate(BOARD + "/" + tablePost);
+        var letters = "code => getComputedStyle(code).fontSize";
+        assertThat(page.locator(".rich-content pre code").evaluate(letters))
+                .isEqualTo(page.locator(".rich-content p code").evaluate(letters));
+        var before = page.locator(".rich-content pre").boundingBox();
+        var heading = page.locator(".rich-content h2").boundingBox();
+        var after = page.locator(".rich-content h2 + p").boundingBox();
+        assertThat(heading.y - before.y - before.height).as("the gap above the heading")
+                .isGreaterThan(2 * (after.y - heading.y - heading.height));
+    }
+
+    /** And the page keeps the right room for the pictures before they arrive. */
+    @Test
+    void aStandingPictureIsSeenWholeOnAWideScreen() {
+        open(1280, 800);
+        var waiting = new ArrayList<Route>();
+        page.route(this::isPicture, waiting::add);
+        page.navigate(BOARD + "/" + picturePost, new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
+        var before = shown();
+        page.unroute(this::isPicture);
+        page.route(this::isPicture, this::send);
+        waiting.forEach(this::send);
+        page.waitForFunction("() => document.querySelector('.article-content img').naturalWidth > 0");
+        var after = shown();
+        screenshot("post-reading-pictures");
+        assertThat(after).as("nothing moves when a picture arrives").isEqualTo(before);
+
+        double line = textWidth();
+        assertThat(after.subList(0, 2)).as("attached, and in the text").allSatisfy(standing -> {
+            assertThat(standing.height()).isCloseTo(0.88 * 800, within(1.0));
+            assertThat(standing.width() / standing.height()).isCloseTo(STANDING.width() / STANDING.height(), within(0.01));
+        });
+        assertThat(after.get(2).width()).as("a lying one keeps its width").isCloseTo(line, within(1.0));
+        assertThat(after.get(3)).as("a long capture is read from top to bottom, at its own size").isEqualTo(LONG_CAPTURE);
+        assertThat(page.locator(".rich-original").evaluateAll("""
+                links => links.map(link => link.offsetWidth - link.firstElementChild.offsetWidth)
+                """)).as("a click beside a picture opens nothing").isEqualTo(List.of(0, 0, 0));
+    }
+
+    @Test
+    void picturesAreAsWideAsThePhonesText() {
+        open(360, 740);
+        page.route(this::isPicture, this::send);
+        page.navigate(BOARD + "/" + picturePost);
+        double line = textWidth();
+        assertThat(shown()).allSatisfy(picture -> assertThat(picture.width()).isCloseTo(line, within(1.0)));
+        expectNoSidewaysScroll("pictures on a phone");
+    }
+
+    private double textWidth() {
+        return ((Number) page.locator(".article-content").evaluate("""
+                text => text.clientWidth - parseFloat(getComputedStyle(text).paddingLeft) - parseFloat(getComputedStyle(text).paddingRight)
+                """)).doubleValue();
+    }
+
+    /** The sizes the pictures have on the page: the attached one above the text, then those in it. */
+    private List<Size> shown() {
+        return page.locator(".attachment-image img, .article-content img").all().stream().map(picture -> {
+            var box = picture.boundingBox();
+            return new Size(box.width, box.height);
+        }).collect(Collectors.toList());
+    }
+
+    private boolean isPicture(String url) {
+        return pictureAt(url).isPresent();
+    }
+
+    private Optional<Size> pictureAt(String url) {
+        return pictures.entrySet().stream().filter(picture -> url.replaceAll("\\?.*", "").endsWith(picture.getKey()))
+                .map(Map.Entry::getValue).findFirst();
+    }
+
+    /** Answers with an empty picture of the right shape (the test's pictures have no files). */
+    private void send(Route route) {
+        var size = pictureAt(route.request().url()).orElseThrow();
+        var out = new ByteArrayOutputStream();
+        try {
+            ImageIO.write(new BufferedImage((int) size.width(), (int) size.height(), BufferedImage.TYPE_BYTE_GRAY), "png", out);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        route.fulfill(new Route.FulfillOptions().setContentType("image/png").setBodyBytes(out.toByteArray()));
+    }
+}

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Making notifications and a member's actions on their own: open one (marks it read), mark all read, delete one or
@@ -26,6 +27,9 @@ import java.util.Collection;
 public class NotificationService {
 
     static final String NOT_FOUND = "알림을 찾을 수 없습니다.";
+
+    /** The most notifications one page reads ({@link NotificationQueryService#unreadAbout}). */
+    static final int READ_AT_ONCE = 1000;
 
     private final NotificationRepository notifications;
     private final MemberLookup members;
@@ -84,6 +88,13 @@ public class NotificationService {
     @Transactional
     public void markRead(Long memberId, NotificationType type, Long targetId) {
         counters.add(memberId, UnreadKind.NOTIFICATION, -notifications.markRead(memberId, type, targetId, Instant.now()));
+    }
+
+    /** Marks read the member's own among these (at most {@link #READ_AT_ONCE}), told by a page that showed what they are about. */
+    @Transactional
+    public void markRead(Long memberId, List<Long> ids) {
+        counters.add(memberId, UnreadKind.NOTIFICATION, -notifications.markRead(memberId,
+                ids.stream().limit(READ_AT_ONCE).toList(), Instant.now()));
     }
 
     /** Marks read every member's notifications of a type about these targets: what they told of needs nobody any more. */

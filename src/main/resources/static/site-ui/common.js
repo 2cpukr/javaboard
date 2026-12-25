@@ -2,6 +2,15 @@
 
 // Shared by every site page (fragments/head.html).
 
+/** Runs at once, or once a page drawn ahead of the click is really shown. */
+window.javaboardWhenShown = run => {
+    if (document.prerendering) {
+        document.addEventListener("prerenderingchange", run, {once: true});
+    } else {
+        run();
+    }
+};
+
 // Forms marked data-confirm (deleting a post, removing messages, blocking a member) ask before they are sent, in a box
 // by the pressed button (ask-box.js); a button marked data-no-confirm sends the same form elsewhere without asking
 // (keeping the checked messages of a box). Text being written on the page that would go with it is named in the same

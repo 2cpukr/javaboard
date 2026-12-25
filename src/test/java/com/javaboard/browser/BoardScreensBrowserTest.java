@@ -178,16 +178,19 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/boards/brw_" + screen + "/*");
         assertThat(page.locator("#article-title")).containsText("답글");
         screenshot(screen + "-board-view");
-        // 삭제 is alone in the middle of the row, or on a phone on the line above the buttons people use.
+        // 삭제 is the first of the buttons on the right, beside the next one.
         var delete = page.locator(".delete-button").boundingBox();
-        var edit = page.locator(".edit-link").boundingBox();
-        if (screen.equals("desktop")) {
-            var reply = page.locator(".reply-link");
-            var next = reply.count() > 0 ? reply.boundingBox() : edit;
-            assertThat(next.x - (delete.x + delete.width)).as("the gap after 삭제").isGreaterThan(40);
-        } else {
-            assertThat(delete.y + delete.height).as("삭제 on the line above").isLessThanOrEqualTo(edit.y);
-        }
+        var reply = page.locator(".reply-link").boundingBox();
+        assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
+        assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제").isBetween(4.0, 12.0);
+        // Under the comments only "목록" is left, without a box around it, its right edge in line with the buttons above.
+        var last = page.locator("#content > :last-child");
+        assertThat(last.locator("a")).hasText("목록");
+        assertThat(last).hasCSS("background-color", "rgba(0, 0, 0, 0)");
+        assertThat(last).hasCSS("box-shadow", "none");
+        var list = last.locator("a").boundingBox();
+        var send = page.locator("#comment-form button[type=submit]").boundingBox();
+        assertThat(list.x + list.width).as("the right edge").isCloseTo(send.x + send.width, within(1.0));
         expectNoSidewaysScroll(screen + "-board-view");
 
         // Comments: write one, open its reply form with "답글", answer it, then delete the answer after the prompt.

@@ -2,6 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.service.board.share.PostShares;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.controller.notification.ShownNotifications;
 import com.javaboard.controller.site.AnalyticsPage;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.controller.site.PrefetchRequest;
@@ -48,18 +49,18 @@ public class BoardReadController {
     private final BoardAccess access;
     private final PostReader posts;
     private final PostPanels panels;
-    private final PostLister lister;
+    private final ShownNotifications notifications;
     private final BoardSkins skins;
     private final PostShares shares;
     private final BoardListModel lists;
     private final ArticleListPage listPage;
 
-    public BoardReadController(BoardAccess access, PostReader posts, PostPanels panels, PostLister lister,
+    public BoardReadController(BoardAccess access, PostReader posts, PostPanels panels, ShownNotifications notifications,
                                BoardSkins skins, PostShares shares, BoardListModel lists, ArticleListPage listPage) {
         this.access = access;
         this.posts = posts;
         this.panels = panels;
-        this.lister = lister;
+        this.notifications = notifications;
         this.skins = skins;
         this.shares = shares;
         this.lists = lists;
@@ -84,8 +85,7 @@ public class BoardReadController {
         }
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var listed = lists.add(model, board, permissions, page, field, q, category, photos, BoardPages.userId(principal), authentication);
-        lister.record(board, listed, page, request, authentication);
+        lists.addPage(model, board, permissions, page, field, q, category, photos, BoardPages.userId(principal), authentication, request);
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/list";
     }
@@ -154,6 +154,7 @@ public class BoardReadController {
         model.addAttribute("attachments", shown.attachments());
         model.addAttribute("share", shares.of(board, article, shown.attachments()));
         model.addAttribute("comments", shown.comments());
+        notifications.add(model, BoardPages.memberId(principal), id, shown.comments());
         model.addAttribute("commentLinks", new CommentPageLinks(new ArticleSearch(field, q, category, photos), Math.max(page, 1)));
         model.addAttribute("votes", shown.votes());
         model.addAttribute("scrapped", shown.scrapped());

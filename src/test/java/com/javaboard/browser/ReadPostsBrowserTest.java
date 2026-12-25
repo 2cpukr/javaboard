@@ -1,0 +1,266 @@
+package com.javaboard.browser;
+
+import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.board.comment.CommentPageSize;
+import com.javaboard.support.BrowserTest;
+import com.javaboard.support.BrowserTestSupport;
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.net.http.HttpClient;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * For those who read a lot, in headless Chromium: what came since a post was read shows in its list and at its head
+ * (site-ui/read-posts.js), comments seen on their post are no news any more, 최근 게시글 keeps its page while posts are read
+ * from it, and a phone's home page cuts no title. Usernames start with "browser-seen-".
+ */
+@BrowserTest
+class ReadPostsBrowserTest extends BrowserTestSupport {
+
+    private static final String READER = "browser-seen-reader";
+    private static final String WRITER = "browser-seen-writer";
+    private static final String PASSWORD = "Br0wser!seen";
+    private static final String LIST = "/boards/bsn_board";
+    private static final Pattern NUMBER = Pattern.compile("(\\d+)$");
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    private HttpClient writer;
+
+    @BeforeAll
+    void seed() throws Exception {
+        members().member(READER, PASSWORD, "다읽는이");
+        var author = members().member(WRITER, PASSWORD, "다읽글쓴이");
+        transactionTemplate.executeWithoutResult(status -> {
+            var group = new BoardGroup("bsn_group", "다읽기 그룹", 0, true);
+            entityManager.persist(group);
+            for (var rule : Map.of(AclPermission.LIST, "1", AclPermission.READ, "1", AclPermission.WRITE, "2",
+                    AclPermission.COMMENT, "2").entrySet()) {
+                entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), rule.getKey(),
+                        AclSubjectType.LEVEL, rule.getValue()));
+            }
+            var board = board(group, "bsn_board", "다읽기 게시판");
+            var under = board(group, "bsn_under", "글 아래 목록 게시판");
+            under.changeListUnderPost(true);
+            // Two pages of 최근 게시글, whatever else the context's other classes wrote before.
+            for (int i = 1; i <= 25; i++) {
+                var post = Article.post(i <= 5 ? under : board, author, "이어 볼 글 " + i + "번", "본문", false);
+                entityManager.persist(post);
+                post.startThread();
+            }
+        });
+        writer = browser();
+        loginMember(writer, WRITER, PASSWORD);
+    }
+
+    private Board board(BoardGroup group, String code, String name) {
+        var board = new Board(group, code, new BoardSettings(name, null, 30, DeletedCommentDisplay.SHOW_TEXT, 0, true));
+        entityManager.persist(board);
+        return board;
+    }
+
+    @AfterEach
+    void restoreSettings() {
+        siteSettings().restore();
+    }
+
+    private void openDesktop() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+    }
+
+    /** A new post's address. */
+    private String write(HttpClient client, String title) throws Exception {
+        return location(submitForm(client, LIST + "/write", LIST + "/write", Map.of("title", title, "content", "본문")));
+    }
+
+    /** The id of a new comment on the post. */
+    private long comment(HttpClient client, String post, String content) throws Exception {
+        var number = NUMBER.matcher(location(submitForm(client, post, post + "/comments", Map.of("content", content))));
+        assertThat(number.find()).isTrue();
+        return Long.parseLong(number.group(1));
+    }
+
+    /** The post's line in the list the page shows. */
+    private Locator row(String post) {
+        return page.locator(".article-row:has(a[href='" + post + "'])");
+    }
+
+    @Test
+    void aReadPostSaysInItsListAndAtItsHeadWhatCameSince() throws Exception {
+        var post = write(writer, "댓글이 더 달릴 글");
+        comment(writer, post, "읽기 전부터 있던 댓글");
+        openDesktop();
+        signInAs(READER, PASSWORD);
+        page.navigate(LIST);
+        assertThat(row(post).locator(".fresh-mark")).hasText("N");
+        row(post).locator("a").click();
+        page.waitForURL("**" + post);
+        // Not read before: the site's own marks, and nothing at the head.
+        assertThat(page.locator(".comment .fresh-mark")).hasCount(1);
+        assertThat(page.locator("[data-new-comments]")).isHidden();
+        page.locator(".list-button").first().click();
+        page.waitForURL("**" + LIST);
+        assertThat(row(post).locator(".fresh-mark")).hasCount(0);
+        assertThat(row(post).locator("a")).hasClass(Pattern.compile("\\bread-post\\b"));
+
+        long first = comment(writer, post, "읽은 뒤에 달린 댓글 하나");
+        comment(writer, post, "읽은 뒤에 달린 댓글 둘");
+        page.reload();
+        assertThat(row(post).locator(".fresh-mark")).hasText("+2");
+        screenshot("read-posts-list");
+        row(post).locator("a").click();
+        page.waitForURL("**" + post);
+        assertThat(page.locator(".comment .fresh-mark")).hasCount(2);
+        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 2");
+        screenshot("read-posts-post");
+        page.locator("[data-new-comments] a").click();
+        // Shown like the comment of a notification, on the same page (site-ui/comments.js).
+        assertThat(page.locator("#comment-" + first)).hasClass(Pattern.compile("\\bis-arrived\\b"));
+        assertThat(page.locator("#comment-" + first)).isInViewport();
+        assertThat(page).hasURL(Pattern.compile(post + "$"));
+
+        // One's own comment opens the page again: the same visit, and one's own is not new.
+        page.locator("#comment-form-content").fill("읽은 사람의 댓글");
+        page.locator("#comment-form button[type=submit]").click();
+        page.waitForURL("**" + post + "?c=*");
+        assertThat(page.locator(".comment .fresh-mark")).hasCount(2);
+        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 2");
+
+        page.locator(".list-button").first().click();
+        page.waitForURL("**" + LIST);
+        assertThat(row(post).locator(".comment-mark")).hasText("[4]");
+        assertThat(row(post).locator(".fresh-mark")).hasCount(0);
+        row(post).locator("a").click();
+        page.waitForURL("**" + post);
+        // Opened anew: all of it was seen.
+        assertThat(page.locator("[data-new-comments]")).isHidden();
+        assertThat(page.locator(".comment .fresh-mark")).hasCount(0);
+    }
+
+    @Test
+    void aNewCommentOnAnotherCommentPageIsGoneToAndStaysMarkedThere() throws Exception {
+        siteSettings().set(CommentPageSize.KEY, 5);
+        var post = write(writer, "댓글이 여러 쪽인 글");
+        for (int i = 1; i <= 5; i++) {
+            comment(writer, post, i + "번째 댓글입니다");
+        }
+        openDesktop();
+        page.navigate(post);
+        assertThat(page.locator(".comment")).hasCount(5);
+        long next = comment(writer, post, "다음 쪽의 첫 댓글");
+        page.navigate(LIST);
+        page.navigate(post);
+        assertThat(page.locator(".comment .fresh-mark")).hasCount(0);
+        page.locator("[data-new-comments] a:text-is('새 댓글 1')").click();
+        page.waitForURL("**" + post + "?c=" + next);
+        assertThat(page.locator(".comment")).hasCount(1);
+        assertThat(page.locator("#comment-" + next + " .fresh-mark")).hasText("N");
+        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 1");
+    }
+
+    @Test
+    void commentsSeenOnTheirPostAreNoNewsAnyMore() throws Exception {
+        var reader = browser();
+        loginMember(reader, READER, PASSWORD);
+        var post = write(reader, "알림이 올 글");
+        comment(writer, post, "알림이 오는 댓글 하나");
+        comment(writer, post, "알림이 오는 댓글 둘");
+        openDesktop();
+        signInAs(READER, PASSWORD);
+        page.locator("#login-alert button").first().click();
+        var bell = page.locator("#profile-card [data-notification-badge]");
+        assertThat(bell).hasText("2");
+        page.waitForResponse("**/notifications/read?ids=*", () -> page.navigate(post));
+        assertThat(bell).isHidden();
+        page.navigate("/");
+        assertThat(bell).isHidden();
+    }
+
+    @Test
+    void theRecentPostsKeepTheirPageWhilePostsAreReadFromThem() {
+        openDesktop();
+        var secondPage = "/recent?page=2";
+        page.navigate("/");
+        page.locator("a[href='/recent']").click();
+        page.locator("a[href='" + secondPage + "']").first().click();
+        page.waitForURL("**" + secondPage);
+        screenshot("read-posts-recent");
+        page.locator(".article-row a").first().click();
+        page.waitForURL("**/boards/**");
+        expectListButtons(secondPage);
+        page.locator(".list-button").first().click();
+        page.waitForURL("**" + secondPage);
+
+        // A board with its list under the post: 최근 게시글 again, until another post of that list is opened.
+        var under = page.locator(".article-row a[href^='/boards/bsn_under/']").first();
+        for (int next = 3; under.count() == 0; next++) {
+            page.navigate("/recent?page=" + next);
+        }
+        var came = page.url().substring(page.url().indexOf("/recent"));
+        under.click();
+        page.waitForURL("**/boards/bsn_under/*");
+        expectListButtons(came);
+        page.locator(".board-list-box .article-row a").last().click();
+        assertThat(page.locator(".list-button").first()).hasAttribute("href", "/boards/bsn_under");
+    }
+
+    @Test
+    void aPostDeletedOnItsPageGoesBackToTheRecentPosts() throws Exception {
+        var reader = browser();
+        loginMember(reader, READER, PASSWORD);
+        var post = write(reader, "최근 게시글에서 열어 지울 글");
+        openDesktop();
+        signInAs(READER, PASSWORD);
+        page.navigate("/recent");
+        row(post).locator("a").first().click();
+        page.waitForURL("**" + post);
+        page.locator(".delete-button").click();
+        agree();
+        page.waitForURL("**/recent?deleted");
+        assertThat(page.locator(".site-toast")).hasText("글을 삭제했습니다.");
+        assertThat(row(post)).hasCount(0);
+    }
+
+    private void expectListButtons(String address) {
+        for (var button : page.locator(".list-button").all()) {
+            assertThat(button).hasAttribute("href", address);
+        }
+    }
+
+    @Test
+    void aPhonesHomePageCutsNoTitle() throws Exception {
+        var title = "휴대폰 첫 화면에서도 끝까지 보여야 하는 아주 긴 제목의 글입니다";
+        var post = write(writer, title);
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        page.navigate("/");
+        var line = page.locator(".recent-list a[href='" + post + "'] .title-line");
+        assertThat(line).containsText(title);
+        assertThat((Boolean) line.evaluate("line => line.scrollHeight <= line.clientHeight + 1 && line.clientHeight > 40"))
+                .as("two lines, none cut").isTrue();
+        assertThat(page.locator(".recent-list a[href='" + post + "']")).containsText("다읽기 게시판 · 다읽글쓴이 · ");
+        expectNoSidewaysScroll("home page with a long title");
+        screenshot("read-posts-home-phone");
+    }
+}

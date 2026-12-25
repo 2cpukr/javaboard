@@ -52,8 +52,9 @@
   - 허용 기능 설정 `EditorFeatures`(`editor.features`), 관리자 저장 `EditorPolicyAdminService`, 글 저장 때 처리 `EditorContentService`(`ArticleSavedEvent`·`ArticleDeletingEvent`), 이미지 올리기·보내기 `EditorImageService`, 정리 `EditorImageCleaner`, 글 본문 HTML 연결점은 게시판 모듈의 `service/board/ArticleBodyRenderer` 인터페이스,
   - 게시판 삭제 알림 `BoardDeletingEvent`, 화면 조각 `fragments/editor :: box(editor)`와 `:: scripts` + `site-ui/editor.js`(원본 `src/main/editor`, `scripts/build-editor.sh`로 빌드해 커밋), 앱 웹뷰용 페이지는 `site-ui/app-editor.js`(`javaboardRichEditor.start(box, host)`)
 - 게시판 열기: `BoardAccess.open(code)`(메모리에 둔 게시판이라 읽기만, 고칠 때는 id로 다시 읽음). 읽기 권한까지 한 번에: `BoardAccess.openReadable(code, authentication)`(없으면 404, 읽기 권한 없으면 403; 글 화면과 앱 API), 글 폼을 쓰는 게시판인지는 `BoardSkins.requirePostForm(board)`(아니면 404), 자기 폼을 쓰는 게시판(상담 문의)은 `BoardSkins.requireWriteForm(board, 폼)`
-- 글 보기 화면 채우기(웹·앱 같이): 글 열기·조회수·보이는 글 `service/post/PostReader.open`(닫힌 글은 `closed`), 글 아래 댓글 한 쪽·첨부·추천·스크랩·투표·나눔 `service/post/PostPanels.of`
+- 글 보기 화면 채우기(웹·앱 같이): 글 열기·조회수·보이는 글 `service/post/PostReader.open`(닫힌 글은 `closed`, 열지 않고 볼 권한만 확인은 `requireReadable`), 글 아래 댓글 한 쪽·첨부·추천·스크랩·투표·나눔 `service/post/PostPanels.of`
 - 게시판 목록 채우기(웹·앱 같이): 검사한 검색어로 목록·제목 뒤 표시 `service/post/PostLister.list`, 검색 통계 `record`, 1:1 문의 비로그인 확인 `PostLister.signInFirst`(게시판 열기·목록 권한은 부르는 쪽)
+- 여러 게시판의 글을 최신순으로 한 쪽씩: `service/board/RecentPosts.page`(볼 수 있는 게시판만, 1,000개까지), 줄은 `ArticleQueryService.withBoards(글들, 보는 회원)`(게시판 코드·이름이 붙은 `RecentArticle`)
 - 다른 모듈의 목록에 고른 글 보이기: 한 게시판의 글 요약·본문 앞부분·대표 그림은 `service/board/PostTeasers`(본문을 볼 수 있는 글만, 쿼리 하나씩)
 - 어떤 글의 댓글을 회원에게만 보이려면 그 모듈에 `service/board/comment/VisitorCommentRule` 빈(비회원에게 개수와 로그인 안내만, 웹·앱·MCP·댓글 사진 공통)
 - 글 화면의 제목·본문과 댓글 칸: `fragments/post :: header`·`text`, `fragments/comments :: section(pageUrl)`과 그 스크립트 `fragments/comment-scripts :: scripts`(`board.js` 뒤에; 게시판 글 화면과 내 글 모음이 함께 씀)
