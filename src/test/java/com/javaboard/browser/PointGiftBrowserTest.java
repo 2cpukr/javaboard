@@ -58,8 +58,8 @@ class PointGiftBrowserTest extends BrowserTestSupport {
         siteSettings().set("point.gift_enabled", "true");
         siteSettings().set("point.message_send", "-5");
         siteSettings().set("point.login", "0");
-        var group = groupRepository.save(new BoardGroup("brg_group", "선물 그룹", 0, true));
-        var board = boardRepository.save(new Board(group, "brg_free", new BoardSettings("자유게시판", null, 15,
+        var group = groupRepository.save(new BoardGroup("bpg_group", "선물 그룹", 0, true));
+        var board = boardRepository.save(new Board(group, "bpg_free", new BoardSettings("자유게시판", null, 15,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, new BoardVoting(true, true, true), true)));
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission,
@@ -69,7 +69,7 @@ class PointGiftBrowserTest extends BrowserTestSupport {
                 AclSubjectType.LEVEL, "2"));
         var writer = browser();
         loginMember(writer, "brg-take", PASSWORD);
-        var path = "/boards/brg_free/write";
+        var path = "/boards/bpg_free/write";
         submitForm(writer, path, path, Map.of("title", "그래픽카드 수냉 개조 후기", "content", "사진과 함께 정리했습니다."));
         for (var giver : new String[]{"brg-give-mobile", "brg-give-desktop"}) {
             transactions.executeWithoutResult(status -> ledger.apply(new PointChange(members().id(giver),
@@ -90,7 +90,7 @@ class PointGiftBrowserTest extends BrowserTestSupport {
         page.locator("#content button[type=submit]").click();
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
 
-        page.navigate("/boards/brg_free");
+        page.navigate("/boards/bpg_free");
         page.locator("a:has-text('그래픽카드 수냉 개조 후기')").first().click();
         page.locator(".member-name:has-text('글쓴회원')").first().click();
         var gift = page.locator(".member-menu a:has-text('포인트 선물하기')");

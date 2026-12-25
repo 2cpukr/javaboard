@@ -1,5 +1,6 @@
 package com.javaboard.config.custom;
 
+import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,9 @@ class CustomFilesTest extends WebIntegrationTest {
     @Autowired
     private ITemplateEngine templates;
 
+    @Autowired
+    private SiteIcon siteIcon;
+
     private static final String PACKAGED = "custom-packaged-test";
     private static final Pattern SCRIPT_LINK = Pattern.compile("src=\"(/site-ui/custom-[0-9a-f]+\\.js)\"");
     private static final Pattern STYLE_LINK = Pattern.compile("href=\"(/site-ui/custom-[0-9a-f]+\\.css)\"");
@@ -64,6 +68,7 @@ class CustomFilesTest extends WebIntegrationTest {
             write(root.resolve("static/site-ui/extra.txt"), "CUSTOM-EXTRA");
             write(root.resolve("static/site-ui/editor.js"), "CUSTOM-EDITOR");
             write(root.resolve("static/site-ui/icons/favicon.ico"), "CUSTOM-ICON");
+            write(root.resolve("static/site-ui/icons/favicon-192.png"), "CUSTOM-ICON-192");
             write(root.resolve("templates/fragments/site-icon.html"), "<th:block th:fragment=\"links\">CUSTOM-ICON-LINKS</th:block>");
             return root;
         } catch (IOException e) {
@@ -143,6 +148,18 @@ class CustomFilesTest extends WebIntegrationTest {
             assertThat(files.isProtectedAsset("icons/" + icon)).as(icon).isFalse();
         }
         assertThat(files.isProtected("fragments/site-icon")).isTrue();
+    }
+
+    /** What the message window shows as the site's mark: the site's own file, never one javaboard shipped. */
+    @Test
+    void theSitesOwnFilesAreToldFromTheShippedOnes() {
+        assertThat(siteIcon.ownUrl()).isEqualTo("/site-ui/icons/favicon-192.png");
+
+        var files = new CustomFiles(CUSTOM.toString(), PACKAGED);
+        assertThat(files.hasOwn("icons/favicon-192.png")).as("in the folder").isTrue();
+        assertThat(files.hasOwn("packaged.txt")).as("in the jar").isTrue();
+        assertThat(files.hasOwn("icons/favicon-32.png")).as("shipped only").isFalse();
+        assertThat(files.hasOwn("editor.js")).as("there, but admin screens load it: the shipped one is used").isFalse();
     }
 
     @Test

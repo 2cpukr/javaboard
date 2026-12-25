@@ -55,7 +55,12 @@ public class AttachmentLimits implements SiteSettingDefinitions {
 
     /** The largest file a board accepts now: its own limit, at most the server's. */
     public long maxBytes(BoardAttachments rules) {
-        return Math.min(rules.maxBytes(), serverMaxBytes());
+        return maxBytes(rules.maxBytes());
+    }
+
+    /** The same for a board whose own limit is {@code boardMaxBytes} ({@code BoardSummary.fileMaxBytes}). */
+    public long maxBytes(long boardMaxBytes) {
+        return Math.min(boardMaxBytes, serverMaxBytes());
     }
 
     /** One file's ceiling for the whole site. */

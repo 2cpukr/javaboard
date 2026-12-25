@@ -15,7 +15,7 @@ git으로 javaboard를 받아 **내 사이트에 맞게 화면을 바꾸거나 �
 | 사이트 화면 동작 추가(작은 스크립트) | `custom/static/site-ui/custom.js` | 충돌 없음 |
 | 사이트 화면(HTML) 모양 바꾸기 | 기본 템플릿을 `custom/templates/`에 같은 경로로 복사해서 고침 | 충돌 없음, 기본 화면이 바뀌었는지는 직접 비교(6절) |
 | 로고·이미지·사이트 스크립트 바꾸기·추가 | `custom/static/site-ui/`에 같은 이름으로 넣음 | 충돌 없음 |
-| 브라우저 탭 아이콘(파비콘) 바꾸기 | 관리자 > 사이트 설정 맨 위 "사이트 아이콘"에서 올리기(가장 쉬움). 파일로 바꾸려면 `custom/static/site-ui/icons/`에 `favicon.ico`·`favicon-32.png`·`favicon-192.png`·`apple-touch-icon.png`를 같은 이름으로(관리자가 올린 아이콘이 있으면 그것이 먼저) | 충돌 없음 |
+| 브라우저 탭 아이콘(파비콘, 쪽지 창 머리에도 보임) 바꾸기 | 관리자 > 사이트 설정 맨 위 "사이트 아이콘"에서 올리기(가장 쉬움). 파일로 바꾸려면 `custom/static/site-ui/icons/`에 `favicon.ico`·`favicon-32.png`·`favicon-192.png`·`apple-touch-icon.png`를 같은 이름으로(관리자가 올린 아이콘이 있으면 그것이 먼저) | 충돌 없음 |
 | 사이트 이름·메뉴·배너·팝업·약관·게시판 설정 | 관리자 화면(코드 수정 아님) | 영향 없음 |
 | 내 사이트 설정 값(`application.yml`의 값) | 사이트 저장소의 `custom/application.yml`(4절, 비밀값 제외) | 충돌 없음 |
 | 새 게시판 스킨, 새 기능(쇼핑몰 등 내 사이트만의 기능) | 사이트 저장소의 Java 코드(4절·7절) — javaboard는 고치지 않음 | 충돌 없음, 확장 지점이 바뀌면 맞춰 고침 |
@@ -180,7 +180,8 @@ javaboard:
 
 - 화면이 받는 값(`${...}`)은 기본 템플릿에 쓰인 것이 전부입니다. 복사한 템플릿에서 값 이름을 바꾸거나 없는 값을 쓰면 오류가 납니다. 기본 템플릿을 복사해서 **지우거나 옮기는 방식**으로 고치는 것이 안전합니다.
 - 버튼·폼의 `id`, `class`, `data-*`, `name`은 스크립트(`/site-ui/*.js`)와 서버가 씁니다. 모양 클래스는 바꿔도 되지만 이 값들은 그대로 두세요.
-- `board/view.html`을 복사해 쓰면 `board.js`를 부르는 줄의 `th:data-seen`을 그대로 둡니다. 없으면 미리 받은 글([빠른 첫 반응](docs/features/01-first-response.md))의 조회수가 세어지지 않습니다. "목록" 버튼의 `data-list-button`도 그대로 둡니다. 없으면 보던 쪽·카테고리·검색이 아니라 늘 첫 쪽으로 갑니다.
+- `board/view.html`을 복사해 쓰면 `board.js`를 부르는 줄의 `th:data-seen`을 그대로 둡니다. 없으면 미리 받은 글([빠른 첫 반응](docs/features/01-first-response.md))의 조회수가 세어지지 않습니다. "목록" 버튼의 `data-list-button`도 그대로 둡니다. 없으면 보던 쪽·카테고리·검색이 아니라 늘 첫 쪽으로 갑니다. 댓글 스크립트는 `fragments/comment-scripts :: scripts` 한 줄로 부릅니다(예전처럼 하나씩 적은 복사본은 이 줄로 바꿈). 없으면 알림에서 댓글 자리로 가지 않고, 쓰던 댓글을 묻지 않으며, 댓글에 사진을 넣지 못합니다.
+- `messages/write.html`을 복사해 쓰면 `site-ui/unsent-text.js`를 `site-ui/messages.js`보다 먼저 부릅니다. 없으면 쪽지 창의 받는 사람 칸이 움직이지 않습니다.
 - `login.html`을 복사해 쓰면 폼의 `id="sign-in"`과 `site-ui/sign-in.js`를 부르는 줄을 그대로 둡니다. 없으면 비밀번호가 틀렸을 때 아이디가 지워지고 SNS 버튼에는 "로그인 유지"가 적용되지 않습니다.
 - 폼에는 CSRF 값이 자동으로 들어갑니다(`th:action` 사용 시). `action`을 `th:action` 없이 쓰지 마세요.
 
