@@ -4,7 +4,7 @@
 <!--/* The greeting attendance game (GreetingGame): the form, today's result and the rules card's rules. `view` is
        AttendancePage.Rules for form and rules, GreetingGame.Result for result. The page model has `form`. */-->
 <form th:fragment="form(view)" th:action="@{/attendance}" th:object="${form}"
-      method="post" novalidate class="attendance-form mt-4 space-y-3">
+      method="post" novalidate class="attendance-form flex flex-col gap-3">
     <div class="space-y-1.5">
         <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|덕담 (${view.greetingLength()}자 이내)|">덕담</label>
         <input id="greeting" th:field="*{greeting}" type="text" autocomplete="off" required
