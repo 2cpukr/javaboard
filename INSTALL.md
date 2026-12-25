@@ -879,11 +879,7 @@ sudo systemctl restart javaboard
 
 **나. nginx로 `http://<서버 IP>` (80번 포트)**
 
-나중에 HTTPS로 바꿀 구성을 미리 맞춰 보려면 nginx가 80번 포트를 받아 앱에 넘기게 합니다. `.env`에 프록시 뒤의 실제 접속 IP를 읽도록 한 줄을 더합니다(`prod`에는 이미 들어 있음).
-
-```sh
-SERVER_FORWARD_HEADERS_STRATEGY=native
-```
+나중에 HTTPS로 바꿀 구성을 미리 맞춰 보려면 nginx가 80번 포트를 받아 앱에 넘기게 합니다. `.env`에 더할 것은 없습니다: 앱은 같은 컴퓨터의 nginx가 `X-Forwarded-For`로 보낸 실제 접속 IP를 읽습니다. 내부망의 다른 컴퓨터가 보낸 값은 믿지 않으므로, 8080이 열려 있어도 IP를 꾸밀 수 없습니다. 시험 서버의 nginx가 다른 컴퓨터나 컨테이너에 있을 때만 그 주소를 `.env`에 넣습니다(예: `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES=127.0.0.0/8, 192.168.0.10/32`).
 
 ```bash
 sudo apt install -y nginx
@@ -1455,7 +1451,7 @@ timedatectl status
 
 - 관리자가 접속하는 IPv4 주소나 대역을 쉼표로 적습니다. 예: `JAVABOARD_ADMIN_ALLOWED_IPS=203.0.113.7, 198.51.100.0/24`(대역은 `/8`~`/32`).
 - 목록에 없는 주소는 관리자 주소에서 404를 받습니다. 사이트와 회원 앱은 그대로 쓸 수 있습니다.
-- nginx 같은 프록시 뒤에서는 반드시 `prod` 프로필로 실행합니다(8.4, 시험 서버는 `SERVER_FORWARD_HEADERS_STRATEGY=native`). 그래야 서버가 프록시가 아니라 방문자의 IP를 봅니다. Cloudflare처럼 프록시 앞에 또 다른 프록시가 있으면 nginx의 `real_ip` 설정으로 실제 방문자 IP를 넘겨야 합니다(부록 D).
+- 앱은 nginx가 `X-Forwarded-For`로 보낸 방문자의 IP를 봅니다(8.4의 nginx 설정에 들어 있음, 운영은 `prod` 프로필로 실행). Cloudflare처럼 프록시 앞에 또 다른 프록시가 있으면 nginx의 `real_ip` 설정으로 실제 방문자 IP를 넘겨야 합니다(부록 D).
 - 집이나 사무실 IP가 바뀌면 들어가지 못합니다. 그럴 때는 서버에서 값을 고치고 재시작합니다.
 
 ### 관리자 API는 공개하지 않음
