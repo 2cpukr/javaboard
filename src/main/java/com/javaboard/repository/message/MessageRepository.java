@@ -77,6 +77,10 @@ public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpec
             + "or (m.sender is not null and m.senderDeleted = false and m.senderKept = false)) order by m.createdAt, m.id")
     List<Message> findExpired(Instant before, Limit limit);
 
+    /** Of these photo groups, those a message still has. */
+    @Query("select distinct m.photoGroupId from Message m where m.photoGroupId in :groupIds")
+    List<Long> photoGroupsAmong(Collection<Long> groupIds);
+
     @Modifying
     @Query("delete from Message m where m.id in :ids")
     int deleteByIds(Collection<Long> ids);

@@ -7,6 +7,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageKeeping;
+import com.javaboard.service.message.MessagePhotos;
 import com.javaboard.service.message.MessageBoxNotice;
 import com.javaboard.service.notification.NotificationQueryService;
 import com.javaboard.exception.BusinessException;
@@ -37,10 +38,12 @@ public class MessagePageController {
     private final MessageKeeping keeping;
     private final MessageBoxNotice notice;
     private final NotificationQueryService notifications;
+    private final MessagePhotos photos;
 
     public MessagePageController(MessageQueryService queries, MessageService messages,
                                  com.javaboard.service.report.MessageReportService reports, MessageKeeping keeping,
-                                 MessageBoxNotice notice, NotificationQueryService notifications) {
+                                 MessageBoxNotice notice, NotificationQueryService notifications, MessagePhotos photos) {
+        this.photos = photos;
         this.notifications = notifications;
         this.keeping = keeping;
         this.notice = notice;
@@ -94,7 +97,9 @@ public class MessagePageController {
     @GetMapping("/{id}")
     public String view(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable Long id,
                        @ModelAttribute("place") MessagePlace place, Model model) {
-        model.addAttribute("message", queries.open(principal.getUserId(), id));
+        var message = queries.open(principal.getUserId(), id);
+        model.addAttribute("message", message);
+        model.addAttribute("photos", photos.of(id, message.photoGroupId()));
         model.addAttribute("messageReports", reports.enabled());
         // Read again (once for both): opening marked this one and its notification read after the page's advices read them.
         model.addAttribute("unreadMessages", queries.unreadCount(principal.getUserId()));

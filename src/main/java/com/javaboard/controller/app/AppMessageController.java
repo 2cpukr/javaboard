@@ -12,6 +12,7 @@ import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.message.MessageBoxNotice;
 import com.javaboard.service.message.MessageKeeping;
+import com.javaboard.service.message.MessagePhotos;
 import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
@@ -31,8 +32,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -56,10 +59,13 @@ public class AppMessageController {
     private final MessageReportService reports;
     private final MessageWriting writing;
     private final MessageBoxNotice notice;
+    private final MessagePhotos photos;
 
     public AppMessageController(MessageQueryService queries, MessageService messages, MessageSettings settings,
                                 AppForms forms, MemberDisplayNames names, MessageKeeping keeping, RequestKeys once,
-                                MessageReportService reports, MessageWriting writing, MessageBoxNotice notice) {
+                                MessageReportService reports, MessageWriting writing, MessageBoxNotice notice,
+                                MessagePhotos photos) {
+        this.photos = photos;
         this.writing = writing;
         this.notice = notice;
         this.reports = reports;
@@ -99,7 +105,8 @@ public class AppMessageController {
     @GetMapping("/{id}")
     @Operation(summary = "쪽지 읽기", description = "받은 쪽지는 읽음으로 바뀝니다")
     public AppMessageView view(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        return AppMessageView.of(queries.open(principal.getUserId(), id), reports.enabled());
+        var message = queries.open(principal.getUserId(), id);
+        return AppMessageView.of(message, reports.enabled(), photos.of(id, message.photoGroupId()));
     }
 
     @GetMapping("/compose")
@@ -113,7 +120,8 @@ public class AppMessageController {
         var answer = reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
         var form = new MessageForm(recipient == null ? List.of() : List.of(recipient), answer.title());
         return new AppMessageCompose(form.getRecipients(), form.getTitle(), MessageForm.MAX_RECIPIENTS, settings.dailyLimit(),
-                settings.composeNotice(), reply == null ? writing.recent(principal.getUserId()) : List.of(), answer.quote());
+                settings.composeNotice(), reply == null ? writing.recent(principal.getUserId()) : List.of(), answer.quote(),
+                photos.maxCount(), photos.maxBytes());
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -123,6 +131,23 @@ public class AppMessageController {
     public Sent send(@RequestBody MessageForm form,
                      @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                      @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        return sent(form, key, principal);
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "쪽지 보내기(사진과 함께)", description = "multipart: message(JSON, 쪽지 보내기와 같은 칸)와 files(사진 여러 "
+            + "장, 쓰기 화면 값의 photoMax장까지, 한 장 photoMaxBytes까지). 하루 업로드 한도에 들어가고, 사진의 위치 정보(GPS)는 지워서 "
+            + "저장합니다." + RequestKeys.DOCS)
+    public Sent sendWithPhotos(@RequestPart("message") MessageForm form,
+                               @RequestPart(value = "files", required = false) List<MultipartFile> files,
+                               @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
+                               @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        form.setFiles(files);
+        return sent(form, key, principal);
+    }
+
+    private Sent sent(MessageForm form, String key, DatabaseUserPrincipal principal) {
         var checked = forms.checked(form);
         return once.once(principal.getUserId(), key, "message", Sent.class,
                 () -> new Sent(messages.send(principal.getUserId(), checked)));

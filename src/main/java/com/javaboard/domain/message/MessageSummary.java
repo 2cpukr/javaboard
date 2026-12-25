@@ -48,6 +48,9 @@ public class MessageSummary {
     @Column(name = "from_site", nullable = false, insertable = false, updatable = false)
     private Boolean fromSite;
 
+    @Column(name = "photo_group_id", insertable = false, updatable = false)
+    private Long photoGroupId;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -61,6 +64,14 @@ public class MessageSummary {
     public String getTitle() { return title; }
     public Instant getReadAt() { return readAt; }
     public Instant getCreatedAt() { return createdAt; }
+    public Long getPhotoGroupId() { return photoGroupId; }
+    public boolean hasPhotos() { return photoGroupId != null; }
+
+    /** {@code userId} sent or received it and has not removed it. */
+    public boolean inBoxOf(Long userId) {
+        return receiver.getId().equals(userId) && !receiverDeleted
+                || sender != null && sender.getId().equals(userId) && !senderDeleted;
+    }
 
     public boolean isSenderKept() { return senderKept; }
     public boolean isReceiverKept() { return receiverKept; }

@@ -6,11 +6,12 @@
 //   (url: where the answer came from, after redirects; what: "파일" unless the toast should name it otherwise). A
 //   comment sends its photo with it (site-ui/comment-media.js) and the web editor its images, several at once: in place
 //   of the element near it gives { show(fraction, message), close() } of its own, for one toast for them all.
-// - A post form (data-keep-post) with newly chosen files is sent this way instead of by the browser, its send button
+// - A post form (data-keep-post), or another one marked data-upload="사진" (what its files are called), with newly chosen files is sent this way instead of by the browser, its send button
 //   locked as "올리는 중…": a redirect (the post, or the sign-in or check page when the pass ran out) is followed. The
 //   form sent back with its errors (nothing was saved) has them shown on this page (site-ui/form-errors.js), so the
 //   files stay chosen; after any other answer (an error page) the browser sends the form itself and shows that. Without
-//   files, or without this script, the form is sent as before. "javaboard:unsent" on the form says that it is still here.
+//   files, or without this script, the form is sent as before. "javaboard:unsent" on the form says that it is still here,
+//   "javaboard:sent" that the page is about to go (unsent-text.js).
 (() => {
     /** Steady while the count grows: "340KB", "5.4MB" (site-ui/byte-size.js). */
     const byteSize = (bytes) => window.javaboardByteSize(bytes, true);
@@ -52,10 +53,12 @@
 
     window.javaboardUpload = upload;
 
-    const form = document.querySelector("form[data-keep-post]");
+    const form = document.querySelector("form[data-keep-post], form[data-upload]");
     if (!form) {
         return;
     }
+    const what = form.dataset.upload || "파일";
+    const leave = () => form.dispatchEvent(new CustomEvent("javaboard:sent", { bubbles: true }));
     let sending = false;
     // On the document, so the web editor has filled the form first and a submit it held back is left alone.
     document.addEventListener("submit", async event => {
@@ -82,10 +85,11 @@
             }
             form.dispatchEvent(new CustomEvent("javaboard:unsent"));
         };
-        const near = form.querySelector(".attachment-add:not([hidden])") || files;
+        const near = form.querySelector(":is(.attachment-add, .message-photo-add):not([hidden])") || files;
         try {
-            const answer = await upload(form.action, new FormData(form), near);
+            const answer = await upload(form.action, new FormData(form), near, {}, what);
             if (answer.url && new URL(answer.url).pathname !== new URL(form.action).pathname) {
+                leave();
                 location.assign(answer.url);
                 return;
             }
@@ -94,10 +98,11 @@
                 return;
             }
             // An error page: nothing was saved, so the browser sends the form itself and shows the answer.
+            leave();
             form.submit();
         } catch (error) {
             unlock();
-            window.javaboardToast?.("파일을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.", near);
+            window.javaboardToast?.(`${what}을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.`, near);
         }
     });
 })();

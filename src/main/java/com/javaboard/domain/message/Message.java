@@ -60,6 +60,10 @@ public class Message {
     @Column(name = "from_site", nullable = false)
     private Boolean fromSite = false;
 
+    /** What its photos are kept under, shared by the messages of one sending ({@link MessagePhoto}); {@code null}: none. */
+    @Column(name = "photo_group_id")
+    private Long photoGroupId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -90,6 +94,11 @@ public class Message {
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
+    }
+
+    /** The photos of {@code groupId} came with it. */
+    public void withPhotos(Long groupId) {
+        photoGroupId = groupId;
     }
 
     public boolean isSentBy(Long userId) {
@@ -169,6 +178,7 @@ public class Message {
     public String getTitle() { return title; }
     public String getContent() { return content; }
     public String getMailingUrl() { return mailingUrl; }
+    public Long getPhotoGroupId() { return photoGroupId; }
     public Instant getReadAt() { return readAt; }
     public boolean isSenderDeleted() { return senderDeleted; }
     public boolean isReceiverDeleted() { return receiverDeleted; }

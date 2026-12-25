@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -44,10 +45,12 @@ public class MessageRetention implements SiteSettingDefinitions {
     private final StorageTimeZone storageTimeZone;
     private final NewTransaction transaction;
     private final ApplicationEventPublisher events;
+    private final MessagePhotos photos;
 
     public MessageRetention(MessageRepository messages, StoredSettings settings, UnreadCounters counters,
                             StorageTimeZone storageTimeZone, NewTransaction transaction,
-                            ApplicationEventPublisher events) {
+                            ApplicationEventPublisher events, MessagePhotos photos) {
+        this.photos = photos;
         this.events = events;
         this.messages = messages;
         this.settings = settings;
@@ -109,14 +112,17 @@ public class MessageRetention implements SiteSettingDefinitions {
         var expired = messages.findExpired(before, Limit.of(BATCH));
         events.publishEvent(new MessagesLeftInboxEvent(expired.stream()
                 .filter(message -> !message.isReceiverKept() && !message.isReceiverDeleted()).map(Message::getId).toList()));
+        var gone = new ArrayList<Long>();
         for (var message : expired) {
             if (message.expire()) {
                 counters.add(message.getReceiver().getId(), UnreadKind.MESSAGE, -1);
             }
             if (message.keptByNobody()) {
                 messages.delete(message);
+                gone.add(message.getPhotoGroupId());
             }
         }
+        photos.release(gone);
         return expired.size();
     }
 }

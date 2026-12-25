@@ -6,8 +6,11 @@ import com.javaboard.dto.common.AccountRules;
 import com.javaboard.dto.common.PlainText;
 import com.javaboard.service.board.WithinContentLimit;
 import com.javaboard.service.message.MessageContentLimit;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
+
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -16,7 +19,7 @@ import java.util.Objects;
 
 /**
  * The message form: receivers by exact nickname (each gets a one-to-one message of their own), title and text.
- * Nicknames are trimmed, blanks dropped and repeats kept once.
+ * The photos ({@code files}) come only as multipart. Nicknames are trimmed, blanks dropped and repeats kept once.
  */
 public class MessageForm {
 
@@ -37,6 +40,9 @@ public class MessageForm {
     @PlainText(multiline = true, message = "내용에 입력할 수 없는 문자(제어 문자)가 들어 있습니다.")
     @NoBannedWords
     private String content;
+
+    @JsonIgnore
+    private List<MultipartFile> files = new ArrayList<>();
 
     public MessageForm() {
     }
@@ -61,4 +67,11 @@ public class MessageForm {
     public void setTitle(String title) { this.title = title == null ? null : title.strip(); }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content == null ? null : content.stripTrailing(); }
+
+    /** The photos actually chosen. */
+    public List<MultipartFile> getFiles() {
+        return files.stream().filter(file -> file != null && !file.isEmpty()).toList();
+    }
+
+    public void setFiles(List<MultipartFile> files) { this.files = files == null ? new ArrayList<>() : new ArrayList<>(files); }
 }

@@ -31,6 +31,15 @@
             </dl>
         </header>
         <div class="message-content whitespace-pre-wrap break-words py-5 text-base leading-relaxed text-slate-800" th:text="${message.content()}">내용</div>
+        <!--/* Its photos: a small picture and the name; opening one shows the photo itself in a new tab. */-->
+        <ul th:unless="${#lists.isEmpty(photos)}" class="message-photo-files space-y-1.5 pb-3 text-sm" aria-label="붙은 사진">
+            <li th:each="photo : ${photos}">
+                <a th:href="@{${photo.url()}}" target="_blank" rel="noopener" class="inline-flex max-w-full items-center gap-2 text-indigo-600 hover:underline">
+                    <img th:src="@{${photo.url()}(size='small')}" alt="" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0 rounded object-cover">
+                    <span class="truncate" th:text="${photo.name()}">사진.jpg</span><span class="shrink-0 text-xs text-slate-500" th:text="${photo.size()}">2.4MB</span><span class="sr-only">(새 탭)</span>
+                </a>
+            </li>
+        </ul>
         <!--/* A site mailing (marketing): its own page has the formatted body and the 수신거부 button. */-->
         <p th:if="${message.mailingUrl()}" class="message-mailing py-3 text-sm">
             <a th:href="@{${message.mailingUrl()}}" class="font-medium text-indigo-600 hover:underline" th:text="${message.notice()} ? '웹에서 보기' : '웹에서 보기 · 수신거부'">웹에서 보기 · 수신거부</a>

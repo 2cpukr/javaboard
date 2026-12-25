@@ -1,7 +1,11 @@
 package com.javaboard.dto.app;
 
+import com.javaboard.dto.message.MessagePhotoView;
 import com.javaboard.dto.message.MessageView;
+import com.javaboard.service.app.AppApi;
 import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.List;
 
 /** One opened message for the app, with what the member may do with it. */
 @Schema(description = "쪽지 한 통")
@@ -21,13 +25,16 @@ public record AppMessageView(
         @Schema(description = "신고할 수 있는 쪽지(사이트가 쪽지 신고를 쓰고, 다른 회원에게 받은 쪽지). 이미 신고했는지는 신고 화면 정보의 reported")
         boolean reportable,
         @Schema(description = "사이트가 보낸 소식의 웹 화면 주소(로그인 없이 열림, 마케팅이면 수신거부 버튼이 있음), 없으면 null") String mailingUrl,
-        @Schema(description = "mailingUrl이 공지 화면(수신거부 없음)") boolean notice) {
+        @Schema(description = "mailingUrl이 공지 화면(수신거부 없음)") boolean notice,
+        @Schema(description = "함께 온 사진, 없으면 빈 목록") List<MessagePhotoView> photos) {
 
-    public static AppMessageView of(MessageView view, boolean reports) {
+    public static AppMessageView of(MessageView view, boolean reports, List<MessagePhotoView> photos) {
         return new AppMessageView(view.id(), view.box().path(), view.counterpart(), view.counterpartNickname(),
                 view.title(), view.content(), view.sentAt(), view.readAt(), view.counterpartBlocked(), view.toSelf(),
                 view.canAnswer(), view.kept(), view.fromSite(), view.blockable(),
                 reports && view.received() && view.counterpartNickname() != null && !view.toSelf(),
-                view.mailingUrl(), view.notice());
+                view.mailingUrl(), view.notice(),
+                photos.stream().map(photo -> new MessagePhotoView(photo.id(), photo.name(), photo.size(), photo.width(),
+                        photo.height(), AppApi.PREFIX + photo.url())).toList());
     }
 }
