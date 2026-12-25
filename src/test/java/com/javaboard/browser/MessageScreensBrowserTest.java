@@ -81,19 +81,37 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
     }
 
-    /** 쪽지, 알림, 마이페이지 and 로그아웃 on the profile card: one even 2×2 of icons, also with unread counts on two of them. */
-    private void expectOneSizeOfProfileButtons() {
+    /**
+     * 쪽지, 알림, 마이페이지 and 로그아웃 on the profile card: one even row of icons, also with unread counts on two of them.
+     * They are as faint as the level above them, so only the counts stand out, and dark under the mouse. The shortcut
+     * below the card (회원 순위) steps back in the same way; its name stays readable.
+     */
+    private void expectAnEvenAndFaintRowOfProfileButtons() {
         var buttons = page.locator("#profile-card :is(.message-link, .notification-link, .member-actions a, .member-actions button)");
         assertThat(buttons).hasCount(4);
         var first = buttons.first().boundingBox();
+        var faint = style(page.locator("#profile-card .level-mark"), "color");
         for (var button : buttons.all()) {
             var box = button.boundingBox();
             org.assertj.core.api.Assertions.assertThat(box.width).as("width").isCloseTo(first.width, within(0.5));
             org.assertj.core.api.Assertions.assertThat(box.height).as("height").isCloseTo(first.height, within(0.5));
+            org.assertj.core.api.Assertions.assertThat(style(button, "color")).as("tone").isEqualTo(faint);
             assertThat(button).hasAttribute("title", Pattern.compile(".+"));
         }
         assertThat(page.locator("#profile-card").getByText("쪽지", new Locator.GetByTextOptions().setExact(true))).isHidden();
         assertThat(page.locator("#profile-card").getByText("알림", new Locator.GetByTextOptions().setExact(true))).isHidden();
+        for (var count : page.locator("#profile-card :is(.message-badge, .notification-badge)").all()) {
+            org.assertj.core.api.Assertions.assertThat(List.of(style(count, "color"), style(count, "backgroundColor"))).doesNotContain(faint);
+        }
+
+        var shortcut = page.locator("#ranking-link");
+        var picture = shortcut.locator("svg");
+        var name = shortcut.locator("span");
+        org.assertj.core.api.Assertions.assertThat(style(picture, "color")).isEqualTo(faint).isNotEqualTo(style(name, "color"));
+        shortcut.hover();
+        org.assertj.core.api.Assertions.assertThat(style(picture, "color")).isEqualTo(style(name, "color")).isNotEqualTo(faint);
+        buttons.first().hover();
+        org.assertj.core.api.Assertions.assertThat(style(buttons.first(), "color")).isNotEqualTo(faint);
     }
 
     /** Clicks the ✉ link (the sidebar card's, on a phone the header's) and returns the message window it opens. */
@@ -389,7 +407,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         assertThat(badge).isVisible();
         assertThat(badge).hasText("1");
         if (screen.equals("desktop")) {
-            expectOneSizeOfProfileButtons();
+            expectAnEvenAndFaintRowOfProfileButtons();
         }
         var opener = page;
         window = openMessages();
