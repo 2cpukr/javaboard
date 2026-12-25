@@ -809,3 +809,4 @@
 - [x] 편집기 사진을 정렬 단추로 왼쪽·가운데·오른쪽에 놓기 (2026-12-26-editor-picture-align.txt)
 - [x] 편집기에 사진 설명, 사진 나란히, 코드 색과 복사 단추, 동영상 주소 붙여넣기 (2026-12-26-editor-captions-rows-code-video.txt)
 - [x] 팝업 자리를 진짜 첫 화면 위에서 끌어서 정하기 (2026-12-26-popup-place.txt)
+- [x] 팝업 통계를 브라우저마다 하루 한 번만 세기 (2026-12-26-popup-count-per-browser.txt)

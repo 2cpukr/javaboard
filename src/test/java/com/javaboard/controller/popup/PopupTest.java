@@ -280,18 +280,18 @@ class PopupTest extends BoardWebTest {
         post("/popups/" + id + "/seen", ROBOT);
         post("/popups/" + off + "/seen", "Mozilla/5.0");
         post("/popups/" + id + "/hidden", "Mozilla/5.0");
-        post("/popups/" + id + "/hidden", "Mozilla/5.0");
         var click = send(request("/popups/" + id + "/click").GET());
         assertThat(click.statusCode()).isEqualTo(302);
         assertThat(click.headers().firstValue(HttpHeaders.LOCATION)).hasValue("https://example.com/event?from=popup");
-        send(request("/popups/" + id + "/click").GET());
+        assertThat(send(request("/popups/" + id + "/click?again=true").GET()).headers().firstValue(HttpHeaders.LOCATION))
+                .hasValue("https://example.com/event?from=popup");
         assertThat(send(request("/popups/" + off + "/click").GET()).statusCode()).as("no link").isEqualTo(404);
         assertThat(number(stats(id).get("impressions"))).as("kept in memory until the batch").isZero();
 
         counter.flush();
         var counts = stats(id);
         assertThat(number(counts.get("impressions"))).isEqualTo(2);
-        assertThat(number(counts.get("clicks"))).as("once a day per visitor").isEqualTo(1);
+        assertThat(number(counts.get("clicks"))).as("not the browser's second click today").isEqualTo(1);
         assertThat(number(counts.get("hides"))).isEqualTo(1);
         assertThat(number(stats(off).get("impressions"))).as("not shown now").isZero();
 
