@@ -52,10 +52,12 @@ public class AttendanceGames implements SiteSettingDefinitions {
         return SettingGroups.FUN;
     }
 
-    /** How members attend comes first; the group's other settings follow in key order. */
+    /** The attendance settings changed most come first (user decision 2026-12-25); the group's others follow in key order. */
     @Override
     public List<String> startingOrder() {
-        return List.of(MODE_KEY);
+        return List.of(AttendanceSettings.ENABLED_KEY, MODE_KEY, AttendanceRpsSettings.PHRASES_KEY,
+                AttendanceSettings.GREETING_LENGTH_KEY, AttendanceSettings.ARRIVAL_BONUSES_KEY,
+                AttendanceRpsSettings.HOURS_KEY, AttendanceRpsSettings.IP_ONCE_KEY);
     }
 
     @Override
