@@ -108,6 +108,20 @@ class AdminMenuPermissionTest extends WebIntegrationTest {
     }
 
     @Test
+    void theFileSizeNoteOfABoardLinksToTheSettingOnlyForThoseWhoSeeTheSettings() throws Exception {
+        var boardsOnly = admin("menu-boards", AdminRole.ADMIN);
+        for (var both : List.of(false, true)) {
+            assertThat(sendJson("PUT", permissionsPath(boardsOnly), "menu-super", PASSWORD,
+                    "{\"menus\":{\"boards\":\"MANAGE\",\"settings\":\"" + (both ? "READ" : "NONE") + "\"}}").statusCode()).isEqualTo(200);
+            var client = browser();
+            login(client, "menu-boards", PASSWORD);
+            var boards = get(client, "/admin/boards").body();
+            assertThat(boards).contains("까지만 받습니다.");
+            assertThat(boards.contains("/admin/settings#setting-attachment.max_file_mb")).isEqualTo(both);
+        }
+    }
+
+    @Test
     void readOpensAMenuAndManageAlsoItsChanges() throws Exception {
         var saved = sendJson("PUT", permissionsPath(reader), "menu-super", PASSWORD, """
                 {"menus":{"settings":"READ","members":"NONE"}}
