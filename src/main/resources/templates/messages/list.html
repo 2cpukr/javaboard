@@ -57,10 +57,11 @@
                     <span class="flex min-w-0 items-center gap-1 text-xs sm:text-sm" th:classappend="${unread} ? 'text-slate-900' : 'text-slate-600'">
                         <span class="message-counterpart truncate" th:title="${row.counterpart()}" th:text="${row.counterpart()}">닉네임</span><span th:if="${row.fromSite()}" class="message-site shrink-0 rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-semibold text-indigo-700">사이트</span>
                     </span>
-                    <span class="message-subject-cell flex min-w-0 items-center gap-2">
-                        <span th:if="${unread}" class="message-unread h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-600"><span class="sr-only">새 쪽지</span></span>
+                    <span class="message-subject-cell flex min-w-0 items-center gap-1">
                         <span class="message-title truncate" th:classappend="${unread} ? 'font-semibold text-slate-900' : 'text-slate-600'"
                               th:text="${row.title()}">제목</span>
+                        <!--/* The look of a new post's "N" (fragments/board :: newMark), but it stays until the message is read. */-->
+                        <span th:if="${unread}" class="message-unread fresh-mark" title="새 쪽지"><span aria-hidden="true">N</span><span class="sr-only">새 쪽지</span></span>
                     </span>
                     <span class="flex items-center justify-end gap-3 whitespace-nowrap text-xs text-slate-500">
                         <span th:if="${keptBox and !row.received()}" class="message-sent">보냄</span>

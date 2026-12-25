@@ -57,12 +57,10 @@
     </span>
 </th:block>
 
-<!--/* The "N" of a new post, shown while the board's "새 글 표시" hours last (NewMark): a small letter high after the title,
-       with no box, so that it does not outshine the title (user decision 2026-12-25). */-->
-<span th:fragment="newMark" class="fresh-mark relative -top-1.5 shrink-0 self-center text-[0.5rem] font-bold leading-none text-rose-500" title="새 글">N</span>
-
-<!--/* The "N" of a new comment, after its time. site-ui/read-posts.js makes the same one. */-->
-<span th:fragment="newCommentMark" class="fresh-mark shrink-0 rounded bg-rose-500 px-1 text-[0.6rem] font-bold leading-4 text-white" title="새 댓글">N</span>
+<!--/* The "N" of a new post (after its title) and of a new comment (after its time), shown while the board's "새 글 표시"
+       hours last (NewMark). Its look is .fresh-mark in site.css; site-ui/read-posts.js makes the comment's one too. */-->
+<span th:fragment="newMark" class="fresh-mark" title="새 글">N</span>
+<span th:fragment="newCommentMark" class="fresh-mark" title="새 댓글">N</span>
 
 <!--/* A dot after the name of the post's own author on their comments (CommentView.byWriter): small, faint and high on
        purpose, seen only on a close look (user decision 2026-12-22). */-->

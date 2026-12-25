@@ -123,6 +123,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         page.waitForURL("**" + post);
         // Not read before: the site's own marks, and nothing at the head.
         assertThat(page.locator(".comment .fresh-mark")).hasCount(1);
+        expectASmallLetterHighAfter(page.locator(".comment .comment-time").first(), page.locator(".comment .fresh-mark"));
         assertThat(page.locator("[data-new-comments]")).isHidden();
         page.locator(".list-button").first().click();
         page.waitForURL("**" + LIST);
