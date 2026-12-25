@@ -13,7 +13,8 @@ import org.springframework.stereotype.Component;
 /**
  * Counts popup impressions, link clicks and "다시 보지 않기" presses in memory ({@link DailyCounter}) and writes them to
  * {@code popup_daily_stats} every {@code javaboard.popup.stats-flush-seconds} (default 60) and when the server stops.
- * A visitor (IP) clicking or hiding the same popup again on the same day is not counted again.
+ * Each counts once a day per browser: the browser remembers what it reported today and does not report it again
+ * ({@code site-ui/popup.js}, the member app), so people sharing an IP address count apart and nothing is kept about them.
  */
 @Component
 public class PopupCounter implements MemoryQueue {
@@ -36,12 +37,12 @@ public class PopupCounter implements MemoryQueue {
         counts.count(popupId, IMPRESSIONS);
     }
 
-    void click(Long popupId, String visitor) {
-        counts.countOnce(popupId, CLICKS, visitor);
+    void click(Long popupId) {
+        counts.count(popupId, CLICKS);
     }
 
-    void hide(Long popupId, String visitor) {
-        counts.countOnce(popupId, HIDES, visitor);
+    void hide(Long popupId) {
+        counts.count(popupId, HIDES);
     }
 
     /** Runs every second and writes the counts once the interval has passed. */

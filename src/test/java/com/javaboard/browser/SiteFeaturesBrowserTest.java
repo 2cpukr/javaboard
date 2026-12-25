@@ -70,6 +70,9 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
     }
 
+    @Autowired
+    private com.javaboard.service.popup.PopupCounter popupCounter;
+
     @AfterEach
     void removePopups() {
         jdbcTemplate.update("DELETE FROM popup_daily_stats");
@@ -122,6 +125,33 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("popup-layer-mobile");
         layer.locator("button", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("닫기")).first().click();
         assertThat(page.locator("dialog[open]")).hasCount(0);
+    }
+
+    /** Seen, clicked and hidden count once a day per browser, two browsers behind one address each for themselves. */
+    @Test
+    void aPopupCountsOnceADayInEachBrowser() throws Exception {
+        var created = sendJson("POST", "/api/admin/popups", ADMIN, PASSWORD, """
+                {"name":"세는 팝업","type":"LAYER","width":420,"height":360,"contentFormat":"TEXT","content":"하루 한 번 세는 공지",
+                 "linkUrl":"http://localhost:%d/latest","hideDays":1,"sortOrder":0,"active":true}""".formatted(port));
+        org.assertj.core.api.Assertions.assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        for (int browser = 0; browser < 2; browser++) {
+            // A headless browser names itself so and is not counted, like a robot.
+            openPage(new Browser.NewContextOptions().setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0 Safari/537.36"));
+            var layer = page.locator("dialog.site-popup");
+            for (int visit = 0; visit < 2; visit++) {
+                page.navigate("/");
+                layer.locator(".popup-body").click();
+                page.waitForURL("**/latest");
+            }
+            page.navigate("/");
+            layer.locator(".popup-hide").check();
+            // Answered before the browser is closed, so the report is not lost.
+            page.waitForResponse(response -> response.url().endsWith("/hidden"), () -> layer.locator(".popup-close").click());
+        }
+        popupCounter.flush();
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForMap(
+                "SELECT SUM(impressions) AS seen, SUM(clicks) AS clicked, SUM(hides) AS hidden FROM popup_daily_stats").values())
+                .extracting(count -> ((Number) count).intValue()).containsExactly(2, 2, 2);
     }
 
     @Test
