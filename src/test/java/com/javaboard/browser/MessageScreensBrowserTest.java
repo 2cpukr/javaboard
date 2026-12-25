@@ -85,7 +85,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     /**
      * 쪽지, 알림, 마이페이지 and 로그아웃 on the profile card: one even row of icons, also with unread counts on two of them.
      * They are as faint as the level above them, so only the counts stand out, and dark under the mouse. The shortcut
-     * below the card (회원 순위) steps back in the same way; its name stays readable.
+     * below the card (회원순위) steps back in the same way; its name stays readable.
      */
     private void expectAnEvenAndFaintRowOfProfileButtons() {
         var buttons = page.locator("#profile-card :is(.message-link, .notification-link, .member-actions a, .member-actions button)");

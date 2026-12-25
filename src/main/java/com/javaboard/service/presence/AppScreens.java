@@ -26,7 +26,7 @@ final class AppScreens {
             Map.entry("/api/v1/notifications", "알림"),
             Map.entry("/api/v1/search", "검색"),
             Map.entry("/api/v1/attendance", "출석체크"),
-            Map.entry("/api/v1/rankings", "회원 순위"),
+            Map.entry("/api/v1/rankings", "회원순위"),
             Map.entry("/api/v1/games", "미니 게임"),
             Map.entry("/api/v1/games/snail", "미니 게임"));
 

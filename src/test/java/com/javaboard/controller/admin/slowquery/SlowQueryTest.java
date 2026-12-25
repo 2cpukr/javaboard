@@ -155,7 +155,7 @@ class SlowQueryTest extends WebIntegrationTest {
         adminUsers.save(new AdminUser(users.save(new User("slowq-find", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
         record(SlowQueryKind.SLOW, 4100, "GET /search", "2026-03-10");
         record(SlowQueryKind.STATEMENT_TIMEOUT, 30200, "GET /boards/free", "2026-03-10");
-        record(SlowQueryKind.SLOW, 6300, "정기 작업: 회원 순위", "2026-03-11");
+        record(SlowQueryKind.SLOW, 6300, "정기 작업: 회원순위", "2026-03-11");
         record(SlowQueryKind.SLOW, 7400, "GET /search", "2026-03-12");
         var admin = browser();
         login(admin, "slowq-find", PASSWORD);

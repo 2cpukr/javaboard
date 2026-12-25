@@ -46,7 +46,7 @@ public class RankingBuilder {
     }
 
     @Scheduled(cron = "${javaboard.ranking.cron:0 10 * * * *}")
-    @JobLabel("회원 순위 집계")
+    @JobLabel("회원순위 집계")
     public void countFinished() {
         var today = LocalDate.now(timeZone.zone());
         for (var period : RankingPeriod.values()) {

@@ -40,7 +40,7 @@ public class GiftPointPolicy implements PointPolicySection {
             lines.add("선물은 " + rules.limitText() + "까지 보낼 수 있습니다.");
         }
         lines.add("메시지를 쓰면 쪽지로 함께 보내며, 쪽지 규칙과 비용이 그대로 적용됩니다. 서로 차단한 회원에게는 보낼 수 없습니다.");
-        lines.add("선물받은 포인트는 받은 날부터 유효기간을 새로 셉니다. 회원 순위의 얻은 포인트에는 들어가지 않습니다.");
+        lines.add("선물받은 포인트는 받은 날부터 유효기간을 새로 셉니다. 회원순위의 얻은 포인트에는 들어가지 않습니다.");
         return Optional.of(new Section("gift", "포인트 선물하기", List.copyOf(lines), List.of(), "/my/points/gift",
                 "포인트 선물하기"));
     }

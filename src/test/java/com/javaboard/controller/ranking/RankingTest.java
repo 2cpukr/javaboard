@@ -28,7 +28,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 회원 순위: counted once for a period (here the current week, which the builder can count like any other), points
+ * 회원순위: counted once for a period (here the current week, which the builder can count like any other), points
  * earned, posts and comments, ties sharing a place, secret posts and administrators left out; shown to signed-in
  * accounts only, on the web and in the app; off when the shown size is 0. Usernames start with "rank-".
  */
@@ -132,7 +132,7 @@ class RankingTest extends BoardWebTest {
         var page = page(confirmedMember("rank-a"), "/rankings");
         assertThat(page).contains("id=\"ranking-dates\"", thisWeek().toString(), "id=\"ranking-link\"");
         // The shortcut is closed: an open <a> makes the browser copy its box into the menu below.
-        assertThat(page).containsPattern("<span>회원 순위</span>\\s*</a>");
+        assertThat(page).containsPattern("<span>회원순위</span>\\s*</a>");
         assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000,000점");
         assertThat(between(page, "id=\"ranking-comments\"", null)).contains("순위나", "2개");
 
