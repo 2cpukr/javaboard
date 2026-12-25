@@ -205,7 +205,7 @@ class BoardReportTest extends BoardWebTest {
         login(admin, "rpt-admin", PASSWORD);
         var list = page(admin, "/admin/reports");
         var places = list.substring(list.indexOf("id=\"report-places\""), list.indexOf("aria-labelledby=\"list-title\""));
-        assertThat(places).contains("href=\"/admin/boards#board-" + reporting.getId() + ":comments\"", ">rpt_on</a>",
+        assertThat(places).contains("href=\"/admin/boards#board-" + reporting.getId() + ":view\"", ">rpt_on</a>",
                         "href=\"/admin/settings#setting-report.messages\"", ">사용</span>")
                 .doesNotContain("#board-" + quiet.getId() + ":", "신고 없음");
 

@@ -48,7 +48,7 @@ public interface MiniGameSettings extends SiteSettingDefinitions {
 
     @Override
     default String settingGroup() {
-        return SettingGroups.FUN;
+        return SettingGroups.MINI_GAME;
     }
 
     @Override

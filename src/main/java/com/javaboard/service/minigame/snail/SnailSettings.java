@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * The snail race's settings (admin menu 미니 게임; group 출석·미니 게임 on the site settings screen): on/off (off by
+ * The snail race's settings (admin menu 미니 게임; group 미니 게임 on the site settings screen): on/off (off by
  * default), how many snails run, the smallest and largest bet, what the first and second snail pay (times the bet), the
  * third's consolation points and how many rounds a member may play a day.
  */

@@ -26,7 +26,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <span class="w-16 text-sm text-slate-500">게시판</span>
                 <th:block th:each="board : ${reportingBoards}">
-                    <a th:if="${canBoards}" th:href="@{/admin/boards} + '#board-' + ${board.id()} + ':comments'" th:text="${board.name()}"
+                    <a th:if="${canBoards}" th:href="@{/admin/boards} + '#board-' + ${board.id()} + ':view'" th:text="${board.name()}"
                        class="report-place inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-indigo-700 hover:bg-indigo-50">자유게시판</a>
                     <span th:unless="${canBoards}" th:text="${board.name()}"
                           class="report-place inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700">자유게시판</span>

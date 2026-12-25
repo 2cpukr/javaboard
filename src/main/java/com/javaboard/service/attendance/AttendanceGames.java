@@ -49,7 +49,7 @@ public class AttendanceGames implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.FUN;
+        return SettingGroups.ATTENDANCE;
     }
 
     /** The attendance settings changed most come first (user decision 2026-12-25); the group's others follow in key order. */

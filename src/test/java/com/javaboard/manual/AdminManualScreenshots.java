@@ -242,7 +242,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         go("/admin/boards");
         openDialog(".edit-board", "board-edit");
         page.locator(".edit-board").first().click();
-        page.locator("dialog[open] button[data-tab=comments]").click();
+        page.locator("dialog[open] button[data-tab=view]").click();
         page.locator("dialog[open] input[name=useCollection]").scrollIntoViewIfNeeded();
         page.waitForTimeout(300);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("board-edit-collection.png")));
