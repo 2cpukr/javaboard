@@ -1,5 +1,6 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
@@ -10,14 +11,19 @@ import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.service.board.ArticleFlagsChangedEvent;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,6 +37,17 @@ import static org.assertj.core.api.Assertions.within;
 @BrowserTest
 class HomeScreensBrowserTest extends BrowserTestSupport {
 
+    private static final String TITLE = "첫 화면 글자 비교";
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private ApplicationEventPublisher events;
+
     @Autowired
     private BoardGroupRepository groupRepository;
 
@@ -40,10 +57,17 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         // First in the menu so the home page widgets (first boards only) include these boards.
+        var writer = members().member("browser-home-writer", null, "첫화면글쓴이");
         var group = groupRepository.save(new BoardGroup("hgap_group", "간격 그룹", -100, true));
         for (var code : new String[]{"hgap_left", "hgap_right"}) {
-            boardRepository.save(new Board(group, code, new BoardSettings("간격 " + code.substring(5), null, 15,
+            var board = boardRepository.save(new Board(group, code, new BoardSettings("간격 " + code.substring(5), null, 15,
                     DeletedCommentDisplay.SHOW_TEXT, 0, true, new BoardVoting(false, false, false), false)));
+            transactionTemplate.executeWithoutResult(status -> {
+                var article = Article.post(board, writer, TITLE + " " + code, "본문입니다.", false);
+                entityManager.persist(article);
+                article.startThread();
+                events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), article.getId()));
+            });
         }
         aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), AclPermission.LIST,
                 AclSubjectType.LEVEL, "1"));
@@ -64,6 +88,29 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
         assertThat(box("#site-sidebar").x - recent.x - recent.width).as("beside the sidebar").isCloseTo(gap, within(1.0));
         assertThat(page.locator(".board-group").first().boundingBox().y - recent.y - recent.height)
                 .as("under the newest posts").isCloseTo(gap, within(1.0));
+    }
+
+    @Test
+    void theNewestPostsLookLikeTheBoardsUnderThem() {
+        for (int width : new int[]{1280, 390}) {
+            openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
+            page.navigate("/");
+            assertThat(titleLook("#recent-posts")).as("titles at " + width).isEqualTo(titleLook(".board-widget"));
+            if (width == 1280) {
+                assertThat(row("#recent-posts").boundingBox().height).as("a row's height")
+                        .isCloseTo(row(".board-widget").boundingBox().height, within(1.0));
+            }
+        }
+    }
+
+    private Locator row(String box) {
+        return page.locator(box + " li a", new Page.LocatorOptions().setHasText(TITLE + " hgap_left"));
+    }
+
+    /** The size, line height, weight and color of a post's title in a box of the home page. */
+    private Object titleLook(String box) {
+        return row(box).locator(".post-title").evaluate("""
+                title => { const s = getComputedStyle(title); return [s.fontSize, s.lineHeight, s.fontWeight, s.color].join(' '); }""");
     }
 
     private BoundingBox box(String selector) {
