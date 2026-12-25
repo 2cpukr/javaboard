@@ -1,5 +1,6 @@
 package com.javaboard.service.settings.siteicon;
 
+import com.javaboard.config.custom.CustomFiles;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -16,21 +17,27 @@ import java.util.regex.Pattern;
  * The site icon (파비콘, setting {@code site.icon}): the file name of the 192px PNG the administrator uploaded on the
  * site settings screen ({@link SiteIconService}), empty for the bundled javaboard icon. Every page's head reads it as
  * {@code ${@siteIcon.url()}} ({@code fragments/site-icon :: links}), kept in memory for
- * {@code javaboard.settings.cache-ttl} (default 60s) and dropped as soon as the setting is saved.
+ * {@code javaboard.settings.cache-ttl} (default 60s) and dropped as soon as the setting is saved. The message window
+ * shows the site's own icon as its mark ({@link #ownUrl()}).
  */
 @Component("siteIcon")
 public class SiteIcon implements SiteSettingDefinitions {
 
     public static final String KEY = "site.icon";
+    private static final String FILE_192 = "icons/favicon-192.png";
+    /** Where the bundled 192px icon is served, or the one a site repository put in its place. */
+    public static final String BUNDLED_URL = "/site-ui/" + FILE_192;
 
     /** The names {@link SiteIconService} gives: a stored PNG. */
     private static final Pattern FILE = Pattern.compile("^[0-9a-f]{32}\\.png$");
 
     private final CachedSetting<String> setting;
     private final SiteIconStore store;
+    private final boolean siteFile;
 
-    public SiteIcon(SettingCache cache, SiteIconStore store) {
+    public SiteIcon(SettingCache cache, SiteIconStore store, CustomFiles files) {
         this.store = store;
+        this.siteFile = files.hasOwn(FILE_192);
         this.setting = cache.of(KEY, value -> Optional.of(value.strip()), "");
     }
 
@@ -56,6 +63,16 @@ public class SiteIcon implements SiteSettingDefinitions {
     public String url() {
         String name = setting.get();
         return name.isEmpty() ? null : store.urlOf(name);
+    }
+
+    /**
+     * The icon that is this site's own, to show as its mark: the uploaded one, else its repository's file
+     * ({@code custom/static/site-ui/icons/favicon-192.png}); {@code null} for a site that has only javaboard's.
+     */
+    @Transactional(readOnly = true)
+    public String ownUrl() {
+        var uploaded = url();
+        return uploaded == null && siteFile ? BUNDLED_URL : uploaded;
     }
 
     public void evict() {

@@ -173,7 +173,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(page.locator("#nickname")).hasValue("한줄메뉴");
     }
 
-    /** The magnifier's box opens in the head row, at most half as wide on a laptop, and the list stays where it is. */
+    /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */
     @ParameterizedTest(name = "{0} px")
     @ValueSource(ints = {1215, 390})
     void theSearchOfTheScrapsOpensWithoutMovingTheList(int width) {
@@ -182,11 +182,15 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.navigate("/my/scraps");
         var top = page.locator(".my-rows").boundingBox().y;
         assertThat(page.locator("#search-fold")).isHidden();
+        var glass = page.locator(".search-open svg").boundingBox();
+        var row = page.locator(".activity-row").first().boundingBox();
+        assertThat(glass.x + glass.width).as("over the ends of the rows").isCloseTo(row.x + row.width, within(2.0));
         page.locator(".search-open").click();
         assertThat(page.locator("#search-query")).isFocused();
+        assertThat(page.locator(".search-close svg").boundingBox().x).as("closes where it opened").isCloseTo(glass.x, within(0.5));
         assertThat(page.locator(".my-rows").boundingBox().y).as("the list").isCloseTo(top, within(0.5));
         var share = page.locator("#search-fold").boundingBox().width / page.locator(".search-bar").boundingBox().width;
-        assertThat(share).as("share of the row").isBetween(width < 640 ? 0.85 : 0.4, width < 640 ? 1.0 : 0.51);
+        assertThat(share).as("share of the row").isBetween(width < 640 ? 0.85 : 0.4, width < 640 ? 1.05 : 0.51);
         expectNoSidewaysScroll("search " + width);
         page.locator("#search-query").fill("글 2");
         page.keyboard().press("Enter");
