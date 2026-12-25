@@ -285,6 +285,10 @@ html {
     .box-title {
         @apply text-sm font-normal text-slate-400;
     }
+    /* The attendance page's text is one size (templates/attendance.html): the shared form button follows it there. */
+    .attendance-form button[type="submit"] {
+        @apply text-sm;
+    }
     /* A small icon button without a box that stays in the background (a comment's actions, a post's URL copy, the
        profile card's buttons): the one faint tone the pages use, dark under the mouse or the keyboard focus. */
     .faint-icon {

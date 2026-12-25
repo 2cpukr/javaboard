@@ -120,7 +120,8 @@ class AttendanceTest extends BoardWebTest {
         assertThat(attend(first, "복")).isEqualTo("/attendance?attended");
         assertThat(points("attend-first")).as("3 × 5 + first arrival 100").isEqualTo(115);
         assertThat(attend(first, "복")).contains("오늘은 이미 출석했습니다.");
-        assertThat(page(first, "/attendance")).as("the rules stay under the calendar").contains("attendance-rules-card");
+        assertThat(page(first, "/attendance")).as("the rules stay, below the day's list")
+                .satisfies(inOrder("attendance-calendar", "id=\"attendance-greetings\"", "attendance-rules-card"));
         assertThat(page(first, "/attendance")).contains("attendance-result", "입력 1 / 예상 1 맞춤!", "1등 +100점")
                 .doesNotContain("attendance-form").containsPattern("calendar-day[^\"]*attended[^\"]*today");
 

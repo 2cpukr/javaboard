@@ -24,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Site features in headless Chromium: a popup notice opens as a new window on a desktop and as a layer on a phone,
@@ -183,13 +184,34 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         signIn("/login", "browser-site-member", ":" + port + "/");
         page.navigate("/attendance");
         assertThat(page.locator(".attendance-calendar")).isVisible();
+        expectOneTextSizeOnTheAttendancePage();
         page.locator("#greeting").fill("좋은 아침");
         page.locator(".attendance-form button[type=submit]").click();
         assertThat(page.locator(".attendance-result")).isVisible();
         assertThat(page.locator("section[aria-labelledby=attendance-greetings]")).containsText("좋은 아침");
         assertThat(page.locator("[aria-labelledby=attendance-ranking]")).containsText("출석회원");
+        expectOneTextSizeOnTheAttendancePage();
         expectNoSidewaysScroll("attendance-mobile");
         screenshot("attendance-mobile");
+    }
+
+    /** Every text of the page has the size of the box titles; the month arrows, level marks and emoji are signs. */
+    private void expectOneTextSizeOnTheAttendancePage() {
+        Object others = page.evaluate("""
+                () => {
+                    const main = document.querySelector('main');
+                    const size = getComputedStyle(main.querySelector('.box-title')).fontSize;
+                    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+                    const others = [];
+                    while (texts.nextNode()) {
+                        const text = texts.currentNode.data.trim();
+                        const at = texts.currentNode.parentElement;
+                        if (!text || at.closest('.sr-only, .level-mark, .calendar-previous, .calendar-next, [aria-hidden=true]')) continue;
+                        if (getComputedStyle(at).fontSize !== size) others.push(text);
+                    }
+                    return others.join(', ');
+                }""");
+        assertThat((String) others).as("text of another size on the attendance page").isEmpty();
     }
 
     @Test
