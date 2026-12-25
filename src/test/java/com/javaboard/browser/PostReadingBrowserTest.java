@@ -206,7 +206,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                         while (texts.nextNode()) {
                             const text = texts.currentNode.data.trim(), at = texts.currentNode.parentElement;
                             if (!text || !at.getClientRects().length || at.closest(
-                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, #site-header")) continue;
+                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .quick-icon, #site-header")) continue;
                             const size = getComputedStyle(at).fontSize;
                             if (size !== "14px") others.push(size + " " + text);
                         }

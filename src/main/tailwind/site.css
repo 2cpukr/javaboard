@@ -323,7 +323,7 @@ html {
     .list-tool:is([aria-current], [aria-pressed="true"], [aria-expanded="true"]) { color: var(--brand-600); }
     .list-tool:not([aria-pressed="true"]) :is(.list-tool-gap, .list-tool-slash) { display: none; }
     .list-tool-gap { stroke: var(--jb-slate-100); stroke-width: 5; }
-    /* A shortcut of the sidebar (fragments/quick-icons): its icon in that tone, its name like ordinary small text, both dark
+    /* A shortcut of the sidebar (fragments/quick-icons): its icon in that tone, its name small (--jb-mark-size), both dark
        under the mouse or the keyboard focus. */
     .quick-icon {
         @apply text-slate-500 hover:text-slate-700 focus-visible:text-slate-700;

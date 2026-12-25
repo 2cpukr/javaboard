@@ -811,5 +811,6 @@
 - [x] 팝업 자리를 진짜 첫 화면 위에서 끌어서 정하기 (2026-12-26-popup-place.txt)
 - [x] 팝업 통계를 브라우저마다 하루 한 번만 세기 (2026-12-26-popup-count-per-browser.txt)
 - [x] 배너 통계도 브라우저마다 하루 한 번만 세고 팝업 통계에 세는 방법 설명 넣기 (2026-12-26-banner-count-per-browser.txt)
+- [x] 사이드바 바로가기(출석체크, 회원 순위)의 이름을 작은 글자 12px로 (2026-12-26-sidebar-small-text.txt)
 - [x] 팝업 이미지 맞추기 단추 둘, 가운데 기준 자리, 고쳐도 다시 안 뜨게 하기 (2026-12-26-popup-image-and-place.txt)
 - [x] 배너 등록 창에서 진짜 화면을 보며 자리 고르기, 팝업 순서를 목록에서 ▲▼로 바꾸기 (2026-12-26-banner-places-and-popup-order.txt)
