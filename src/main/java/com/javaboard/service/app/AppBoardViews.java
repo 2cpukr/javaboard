@@ -55,12 +55,16 @@ public class AppBoardViews {
         if (blocked.isEmpty()) {
             return page;
         }
-        var wide = page.globalNotices().stream().map(notice -> BlockedMembers.hides(blocked, notice.article().authorKey())
-                ? new RecentArticle(notice.boardId(), notice.boardCode(), notice.boardName(), notice.article().blocked(BlockedMembers.NAME))
-                : notice).toList();
+        var wide = posts(page.globalNotices(), blocked);
         page.rows().stream().filter(row -> BlockedMembers.hides(blocked, row.authorKey())).forEach(row -> pictures.remove(row.id()));
         return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.capped(), page.page(),
                 page.totalPages(), page.badges(), pictures);
+    }
+
+    /** Posts of several boards (the app's home, 최근 게시글) as the viewer ({@code null} for a visitor) sees them. */
+    public List<RecentArticle> posts(List<RecentArticle> posts, Long viewerId) {
+        var blocked = blockedMembers.keysOf(viewerId);
+        return blocked.isEmpty() ? posts : posts(posts, blocked);
     }
 
     /** One post as the viewer sees it ({@link AppArticleViewer#view}). */
@@ -92,6 +96,12 @@ public class AppBoardViews {
         return new ArticleComments(comments.items().stream().map(comment -> BlockedMembers.hides(blocked, comment.authorKey())
                 ? comment.blocked(BlockedMembers.NAME, BlockedMembers.COMMENT) : comment).toList(),
                 comments.count(), comments.pages());
+    }
+
+    private static List<RecentArticle> posts(List<RecentArticle> posts, Set<String> blocked) {
+        return posts.stream().map(post -> BlockedMembers.hides(blocked, post.article().authorKey())
+                ? new RecentArticle(post.boardId(), post.boardCode(), post.boardName(), post.article().blocked(BlockedMembers.NAME))
+                : post).toList();
     }
 
     private static List<ArticleRow> rows(List<ArticleRow> rows, Set<String> blocked) {

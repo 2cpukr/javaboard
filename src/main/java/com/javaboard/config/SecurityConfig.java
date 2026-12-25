@@ -189,7 +189,7 @@ public class SecurityConfig {
                                 AppEditorController.PATH, AppInquiryController.PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
                                 AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH, AppSearchController.PATH,
-                                AppHomeController.PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,
+                                AppHomeController.PATH, AppHomeController.RECENT_PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,
                                 AppSiteNoticeController.POPUPS_PATH).permitAll()
                         .requestMatchers(HttpMethod.GET, AppMiniGameController.READ_PATHS).permitAll()
                         .anyRequest().authenticated())

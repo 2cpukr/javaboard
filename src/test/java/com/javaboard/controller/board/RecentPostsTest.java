@@ -8,6 +8,7 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -97,6 +98,21 @@ class RecentPostsTest extends BoardWebTest {
                 .satisfies(inOrder("이어 보는 글 5번", "이어 보는 글 1번", "새 글 셋")).doesNotContain("이어 보는 글 6번");
         assertThat(page(reader, "/recent?page=9999")).as("past the end: the last page").contains("class=\"article-row\"");
         assertThat(page(browser(), "/recent?page=0")).contains("이어 보는 글 25번");
+    }
+
+    @Test
+    @Order(4)
+    void theAppGoesOnTheSameWay() throws Exception {
+        var visitor = appCall("GET", "/api/v1/recent?page=2", null, null);
+        assertThat(visitor.statusCode()).as(visitor.body()).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(visitor.body(), "$.page")).isEqualTo(2);
+        assertThat((Integer) JsonPath.read(visitor.body(), "$.totalPages")).isGreaterThanOrEqualTo(2);
+        assertThat(visitor.body()).satisfies(inOrder("이어 보는 글 5번", "\"boardCode\":\"rcp_plain\"", "이어 보는 글 1번", "새 글 셋"))
+                .doesNotContain("이어 보는 글 6번", "회원만 보는 새 글", "나만 보는 새 질문");
+        assertThat(appCall("GET", "/api/v1/recent", null, null).body())
+                .satisfies(inOrder("이어 보는 글 25번", "이어 보는 글 6번")).doesNotContain("이어 보는 글 5번");
+        assertThat(appCall("GET", "/api/v1/recent?page=2", appToken("rcp-reader", PASSWORD), null).body())
+                .contains("회원만 보는 새 글").doesNotContain("나만 보는 새 질문");
     }
 
     /** LIST and READ for members only (level 2), and writing. */

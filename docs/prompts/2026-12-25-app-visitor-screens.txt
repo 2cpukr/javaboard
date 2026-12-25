@@ -1,0 +1,29 @@
+비회원 관점에서 모바일 앱의 ux를 리뷰해줘. 불편한거 있는지 화면이 스크롤 많은게 아닌지 색감이 깔끔한지 등등.
+(앱을 비회원으로 써 보고 찾은 일곱 곳과 전후 시안을 보임)
+모두, 게시판 탭은 A안
+
+사용자 결정:
+- 앱의 게시판 탭은 상자 대신 게시판마다 한 줄(이름과 시각, 아래에 가장 새 글 제목 하나).
+- 앱의 "최근"은 글 10개에서 끝나지 않고 내리는 만큼 이어진다.
+- 앱의 회원가입은 웹처럼 칸 바로 밑에 규칙과 틀린 이유를 보인다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+이 저장소에서 한 것은 앱이 쓰는 회원용 API입니다. 앱 화면은 javaboard-flutter에서 만듭니다.
+
+변경 내용
+- GET /api/v1/home: groups(게시판 탭의 상자) 대신 newest. 목록을 볼 수 있는 게시판마다 가장 새 글 하나, 메뉴 순서. 첫 화면 캐시에 있는 것을 쓰므로 쿼리는 늘지 않음.
+- GET /api/v1/recent?page: "최근"의 다음 글. 웹 /recent와 같은 RecentPosts(20개씩 50쪽까지), 누구나.
+- GET /api/v1/auth/register: hints(아이디·비밀번호·닉네임 칸의 규칙). 웹 가입·비밀번호 다시 정하기·내 정보 화면도 같은 글을 한 곳에서 가져옴.
+- 고친 것: 앱의 첫 화면(최근·인기)에 차단한 회원의 이름이 그대로 나오던 것. 글 목록과 웹 첫 화면처럼 "차단한 회원"으로 보임.
+- 없앤 것: 상자로 보일 게시판과 글 수를 정하던 관리자 설정 app.home_boards, app.home_posts(2026-12-21-app-board-tab-settings.txt). 상자가 없어져 쓸 곳이 없음.
+
+재사용한 공통 코드: RecentPosts, BoardHomeService(HomeCache), BlockedMembers, NicknameLengthLimit.hint, PageNavigation.
+
+새로 분리한 공통 코드: AccountBoxRules.hint(칸 밑에 적는 규칙 글, 웹 화면 세 개와 앱이 함께 씀), AppBoardViews.posts(여러 게시판의 글 줄에서 차단한 회원 이름 가리기).
+
+custom/에 복사해 쓰는 사람용: register.html, reset-password.html, my/info.html의 규칙 글이 @accountBoxRules.hint(...)로 바뀜. 전에 복사한 화면도 그대로 됨(글이 같음).
+
+DB·설정 변경: V138이 설정 행 app.home_boards, app.home_posts를 지움.
+
+테스트: AppHomeSearchAttendanceTest(게시판마다 새 글, 비회원에게 회원 게시판은 안 보임), RecentPostsTest(앱에서 이어 받기), MemberBlockTest(앱 첫 화면·최근 글의 차단한 회원), HomeQueriesTest(쿼리 수), AppAccountTest(가입 규칙이 웹과 같음), VisitorAccessTest(여는 주소). 전체는 PR의 CI.

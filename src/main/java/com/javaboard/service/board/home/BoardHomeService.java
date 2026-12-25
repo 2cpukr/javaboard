@@ -21,8 +21,10 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The home page's board content: the newest posts of every board the visitor may list, then each group with a
@@ -86,36 +88,49 @@ public class BoardHomeService {
 
     @Transactional(readOnly = true)
     public Home home(Authentication authentication) {
-        return build(authentication, layout.placement(), null);
+        return build(authentication, layout.placement());
+    }
+
+    /** What the app's home shows: {@code newest} is each board's newest post in menu order, for its board tab. */
+    public record AppHome(List<RecentArticle> recent, List<RecentArticle> popular, List<RecentArticle> newest) {
     }
 
     /**
-     * The app's home: always the newest and the popular posts, and the newest {@code rows} posts (at most
-     * {@value #RECENT}) of the given boards, or of the web home page's boards when none is given. No skin extras.
+     * The app's home: always the newest and the popular posts, whatever the web home page shows, and the newest post
+     * of every board the viewer may list (none of an empty board and of those that list only one's own posts).
      */
     @Transactional(readOnly = true)
-    public Home appHome(Authentication authentication, Set<String> boardCodes, int rows) {
-        var web = layout.placement();
-        // How many posts the web page shows is not the app's: it has its own number.
-        var codes = !boardCodes.isEmpty() ? boardCodes : web != null ? web.boards().keySet() : null;
-        var placement = codes == null ? null : new HomeLayout.Placement(
-                codes.stream().collect(Collectors.toMap(code -> code, code -> 0)), RECENT, RECENT);
-        var home = build(authentication, placement, Math.min(rows, RECENT));
-        if (placement != null) {
-            return home;
-        }
-        // The default web home page has no popular posts; the app always shows them.
-        var listed = access.menu(authentication).stream().flatMap(group -> group.boards().stream())
-                .map(BoardMenu.Item::id).collect(Collectors.toSet());
-        return new Home(home.recent(), home.groups(), popular.on(listed, RECENT));
+    public AppHome appHome(Authentication authentication) {
+        // Before any post is read, as in build().
+        var generation = cache.generation();
+        var listed = listed(access.menu(authentication));
+        var ids = listed.stream().map(BoardMenu.Item::id).toList();
+        var posts = posts(ids, new Entities(), generation);
+        return new AppHome(newest(listed, posts, RECENT), popular.on(ids, RECENT),
+                kept(listed, posts).flatMap(board -> board.posts().stream().limit(1)).map(RecentPost::post).toList());
     }
 
-    /** The home page for this placement (null: the default one); {@code appRows} set: that many posts, no extras. */
-    private Home build(Authentication authentication, HomeLayout.Placement placement, Integer appRows) {
+    private static List<BoardMenu.Item> listed(List<BoardMenu> menu) {
+        return menu.stream().flatMap(group -> group.boards().stream()).toList();
+    }
+
+    /** What is kept of these boards, in their order (a board that is gone has nothing). */
+    private static Stream<HomeCache.BoardPosts> kept(List<BoardMenu.Item> listed, Map<Long, HomeCache.BoardPosts> posts) {
+        return listed.stream().map(board -> posts.get(board.id())).filter(Objects::nonNull);
+    }
+
+    /** The newest posts of these boards together. */
+    private static List<RecentArticle> newest(List<BoardMenu.Item> listed, Map<Long, HomeCache.BoardPosts> posts, int count) {
+        return kept(listed, posts).flatMap(board -> board.posts().stream()).sorted(RecentPost.NEWEST_FIRST).limit(count)
+                .map(RecentPost::post).toList();
+    }
+
+    /** The home page for this placement (null: the default one). */
+    private Home build(Authentication authentication, HomeLayout.Placement placement) {
         // Before any post is read: what is read is kept only if no board changed meanwhile (HomeCache.generation).
         var generation = cache.generation();
         var menu = access.menu(authentication);
-        var listed = menu.stream().flatMap(group -> group.boards().stream()).toList();
+        var listed = listed(menu);
         // Each widget's board with how many posts it shows (0: as many as its skin).
         var widgetPosts = new LinkedHashMap<Long, Integer>();
         (placement == null ? listed.stream().limit(WIDGETS)
@@ -129,7 +144,7 @@ public class BoardHomeService {
         }
         var entities = new Entities();
         var posts = posts(needed, entities, generation);
-        var widgets = widgets(widgetPosts, posts, entities, authentication, generation, appRows);
+        var widgets = widgets(widgetPosts, posts, entities, authentication, generation);
         var groups = new ArrayList<GroupWidgets>();
         for (var group : menu) {
             var shown = group.boards().stream().filter(board -> widgets.containsKey(board.id()))
@@ -141,10 +156,7 @@ public class BoardHomeService {
                 groups.add(new GroupWidgets(group.groupName(), shown));
             }
         }
-        List<RecentArticle> recent = !showsRecent ? List.of() : listed.stream()
-                .map(board -> posts.get(board.id())).filter(java.util.Objects::nonNull)
-                .flatMap(kept -> kept.posts().stream()).sorted(RecentPost.NEWEST_FIRST).limit(recentPosts)
-                .map(RecentPost::post).toList();
+        List<RecentArticle> recent = showsRecent ? newest(listed, posts, recentPosts) : List.of();
         List<RecentArticle> popularPosts = placement == null || placement.popular() == 0 ? List.of()
                 : popular.on(listed.stream().map(BoardMenu.Item::id).collect(Collectors.toSet()), placement.popular());
         return new Home(recent, groups, popularPosts);
@@ -197,22 +209,16 @@ public class BoardHomeService {
      * (kept per board, number of posts and whether the visitor may read it).
      */
     private Map<Long, Built> widgets(Map<Long, Integer> boardPosts, Map<Long, HomeCache.BoardPosts> posts, Entities entities,
-                                      Authentication authentication, long generation, Integer appRows) {
+                                      Authentication authentication, long generation) {
         var widgets = new HashMap<Long, Built>();
         var shown = boardPosts.keySet().stream().filter(id -> posts.containsKey(id) && posts.get(id).everyone()).toList();
         if (shown.isEmpty()) {
             return widgets;
         }
-        var readable = appRows != null ? Set.<Long>of() : readableIds(authentication);
+        var readable = readableIds(authentication);
         for (var id : shown) {
             var kept = posts.get(id);
             var skin = skins.of(kept.latestSkin());
-            if (appRows != null) {
-                // The app draws its own boxes: no skin fragment or extras.
-                widgets.put(id, new Built(kept.posts().stream().limit(appRows).map(post -> post.post().article())
-                        .toList(), null, Map.of()));
-                continue;
-            }
             int count = boardPosts.get(id) == 0 ? skin.posts() : boardPosts.get(id);
             var rows = kept.posts().stream().limit(count).map(post -> post.post().article()).toList();
             var key = new HomeCache.ExtrasKey(id, readable.contains(id), count);

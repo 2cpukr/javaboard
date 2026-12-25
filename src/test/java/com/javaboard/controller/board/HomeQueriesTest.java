@@ -148,6 +148,19 @@ class HomeQueriesTest extends BoardWebTest {
     }
 
     @Test
+    void theAppsHomeReadsNoPostThatIsKeptAndGoesOnInOneQuery() throws Exception {
+        appCall("GET", "/api/v1/home", null, null);
+        // Every board's newest post is there, also of the boards beyond the web's widgets.
+        var home = SqlLog.during(() -> assertThat(appCall("GET", "/api/v1/home", null, null).body()).contains("마지막 게시판 글"));
+        assertThat(newestReads(home)).as(String.join("\n", home)).isZero();
+
+        var more = SqlLog.during(() -> assertThat(appCall("GET", "/api/v1/recent", null, null).statusCode()).isEqualTo(200));
+        assertThat(newestReads(more)).as(String.join("\n", more)).isEqualTo(1);
+        assertThat(more.stream().filter(sql -> sql.contains(" from articles "))).as("and at most their number")
+                .hasSizeLessThanOrEqualTo(2);
+    }
+
+    @Test
     void theDefaultHomePageKeepsTheFirstTwelveWidgets() throws Exception {
         var home = content(page(browser(), "/"));
         assertThat(home).contains("id=\"recent-posts\"", "/boards/homeq_l\"").doesNotContain("/boards/homeq_m\"");
