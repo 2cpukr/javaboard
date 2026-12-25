@@ -32,7 +32,9 @@
                     <p class="mt-0.5 break-keep text-sm text-slate-500">
                         <span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
                         <span class="greeting-author inline-block max-w-[12rem] truncate align-bottom font-medium text-slate-700" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span>
-                        <span class="greeting-note tabular-nums" th:classappend="${'greeting-' + row.game()}" th:text="| · ${row.time()} · ${row.note()}|"> · 12-07 09:00 · 1일 연속</span>
+                        <span class="greeting-note tabular-nums" th:classappend="${'greeting-' + row.game()}"><th:block th:text="| · ${row.time()}|"> · 12-07 09:00</th:block><th:block
+                              th:if="${row.view() == null}" th:text="| · ${row.note()}|"> · 1일 연속</th:block><span th:if="${row.view() != null}" class="mt-0.5 block whitespace-nowrap sm:mt-0 sm:inline"><span class="hidden sm:inline"> · </span><th:block
+                              th:replace="~{${row.template()} :: row(${row.view()}, ${row.initial()})}"></th:block></span></span>
                     </p>
                 </div>
                 <div class="shrink-0 text-right">

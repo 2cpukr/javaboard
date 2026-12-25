@@ -15,7 +15,7 @@
     <button th:replace="~{fragments/form :: submit('출석하기')}"></button>
 </form>
 
-<dl th:fragment="result(view)" class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+<dl th:fragment="result(view)" class="mt-2 grid grid-cols-2 text-left gap-x-3 gap-y-1">
     <dt class="text-slate-500">글자수</dt>
     <dd class="attendance-lengths tabular-nums" th:text="|입력 ${view.typedLength()} / 예상 ${view.drawnLength()}${view.matched() ? ' 맞춤!' : ''}|">입력 7 / 예상 7</dd>
     <dt class="text-slate-500">랜덤</dt>
