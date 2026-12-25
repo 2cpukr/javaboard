@@ -19,9 +19,9 @@ import com.javaboard.support.WithSqlCounts;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Lists read only what their rows show: a board's list, notices and search, the post page's previous and next post,
- * the home page's newest posts, a member's posts, comments and scraps, and the message boxes never load a whole post
- * or message (with its text), only their summaries. Usernames start with "listcol-".
+ * Lists read only what their rows show: a board's list, notices and search, the home page's newest posts, a member's
+ * posts, comments and scraps, and the message boxes never load a whole post or message (with its text), only their
+ * summaries. A post's page reads no other post. Usernames start with "listcol-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @WithSqlCounts
