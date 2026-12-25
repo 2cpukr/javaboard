@@ -21,8 +21,18 @@ module.exports = {
         './src/main/java/**/*Badges.java',
     ],
     // Colours and corners come from the site theme (tailwind.theme.js), as on the site pages.
+    // Text has three sizes (src/main/tailwind/admin.css): small notes, text, titles. Every size class is one of them.
     theme: {
-        extend: theme,
+        extend: {
+            ...theme,
+            fontSize: {
+                xs: ['var(--jb-mark-size)', { lineHeight: 'calc(var(--jb-mark-size) * 4 / 3)' }],
+                ...Object.fromEntries(['sm', 'base', 'lg'].map(size =>
+                    [size, ['var(--jb-text-size)', { lineHeight: 'calc(var(--jb-text-size) * 10 / 7)' }]])),
+                ...Object.fromEntries(['xl', '2xl', '3xl'].map(size =>
+                    [size, ['var(--jb-title-size)', { lineHeight: 'calc(var(--jb-title-size) * 4 / 3)' }]])),
+            },
+        },
     },
     plugins: [],
 };
