@@ -156,6 +156,7 @@ public class BoardReadController {
         model.addAttribute("votes", shown.votes());
         model.addAttribute("scrapped", shown.scrapped());
         model.addAttribute("canLock", viewerId != null && permissions.moderate());
+        model.addAttribute("canCopy", permissions.manage() && !access.managedBeside(authentication, board).isEmpty());
         model.addAttribute("noticeScopes", access.noticeScopes(authentication, board));
         model.addAttribute("noticeSiteLimited", !BoardAccess.topAdministrator(authentication));
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));

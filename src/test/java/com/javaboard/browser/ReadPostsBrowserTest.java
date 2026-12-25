@@ -226,6 +226,23 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".list-button").first()).hasAttribute("href", "/boards/bsn_under");
     }
 
+    @Test
+    void aPostDeletedOnItsPageGoesBackToTheRecentPosts() throws Exception {
+        var reader = browser();
+        loginMember(reader, READER, PASSWORD);
+        var post = write(reader, "최근 게시글에서 열어 지울 글");
+        openDesktop();
+        signInAs(READER, PASSWORD);
+        page.navigate("/recent");
+        row(post).locator("a").first().click();
+        page.waitForURL("**" + post);
+        page.locator(".delete-button").click();
+        agree();
+        page.waitForURL("**/recent?deleted");
+        assertThat(page.locator(".site-toast")).hasText("글을 삭제했습니다.");
+        assertThat(row(post)).hasCount(0);
+    }
+
     private void expectListButtons(String address) {
         for (var button : page.locator(".list-button").all()) {
             assertThat(button).hasAttribute("href", address);

@@ -56,7 +56,7 @@
                 <button type="submit" class="line-notice-button inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
                         th:text="${row.notice} ? '공지 해제' : '공지로'">공지로</span></button>
             </form>
-            <form th:if="${row.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"
+            <form th:if="${row.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act
                   data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
                 <input type="hidden" name="page" th:value="${page}">
                 <button type="submit" class="line-delete-button rounded px-1.5 py-0.5 font-medium text-rose-700 hover:bg-rose-50">삭제</button>

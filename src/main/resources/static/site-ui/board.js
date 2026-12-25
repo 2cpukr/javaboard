@@ -58,9 +58,13 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     });
 }
 
-// Forms marked data-in-place (members only) are sent without loading the page again. Anything unexpected (signed out, no
-// answer) gives null: the form is then posted the plain way, which says why.
-async function sendInPlace(form, body = new FormData(form)) {
+// Forms marked data-in-place (members only) are sent, with the pressed button, without loading the page again. Anything
+// unexpected (signed out, no answer) gives null: the form is then posted the plain way, which says why.
+async function sendInPlace(form, button) {
+    const body = new FormData(form);
+    if (button?.name) {
+        body.set(button.name, button.value);
+    }
     try {
         const response = await fetch(form.action, {
             method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
@@ -79,6 +83,18 @@ function inPlaceAnswer(text) {
     } catch {
         return null;
     }
+}
+
+/** The plain way: the form posted with the pressed button, loading a page. */
+function postPlainly(form, button) {
+    if (button?.name) {
+        const pressed = document.createElement("input");
+        pressed.type = "hidden";
+        pressed.name = button.name;
+        pressed.value = button.value;
+        form.append(pressed);
+    }
+    form.submit();
 }
 
 /** Shows the button pressed or not: its look (data-on / data-off classes) and aria-pressed. */
@@ -101,16 +117,6 @@ function showPressed(button, pressed) {
     const counts = {UP: form.querySelector(".vote-up-count"), DOWN: form.querySelector(".vote-down-count")};
     let busy = false;
 
-    // The plain way: the form posted with the pressed button's type, loading the page again.
-    function post(button) {
-        const type = document.createElement("input");
-        type.type = "hidden";
-        type.name = "type";
-        type.value = button.value;
-        form.append(type);
-        form.submit();
-    }
-
     function show(votes) {
         for (const type of ["UP", "DOWN"]) {
             if (buttons[type]) {
@@ -130,12 +136,10 @@ function showPressed(button, pressed) {
             return;
         }
         busy = true;
-        const body = new FormData(form);
-        body.set("type", button.value);
-        const result = await sendInPlace(form, body);
+        const result = await sendInPlace(form, button);
         busy = false;
         if (!result?.votes && !result?.error) {
-            post(button);
+            postPlainly(form, button);
             return;
         }
         error.hidden = !result.error;
@@ -180,6 +184,46 @@ function showPressed(button, pressed) {
     });
 })();
 
+// Forms marked data-act (삭제, and what a board manager does with a report) are sent where the reader is. What cannot be
+// done ("답글이 달린 글은 삭제할 수 없습니다.") is said beside the pressed button and the page stays; once done it is loaded again
+// at the same place. data-act="leave" is 삭제 on the post's own page: on to the list its "목록" opens, which says so
+// (?deleted; an address of its own, so never a copy the browser fetched before the post was gone, PrefetchRules).
+for (const form of document.querySelectorAll("form[data-act]")) {
+    let busy = false;
+    form.addEventListener("submit", async (event) => {
+        // A form that asks first (data-confirm, common.js) comes here again once the reader agrees.
+        if (event.defaultPrevented) {
+            return;
+        }
+        event.preventDefault();
+        if (busy) {
+            return;
+        }
+        busy = true;
+        const button = event.submitter;
+        const result = await sendInPlace(form, button);
+        if (result?.error) {
+            window.javaboardToast?.(result.error, button);
+            busy = false;
+            return;
+        }
+        // The page goes now, with the text being written that its question named (unsent-text.js).
+        form.dispatchEvent(new CustomEvent("javaboard:leaving", {bubbles: true}));
+        if (!result?.message) {
+            postPlainly(form, button);
+        } else if (form.dataset.act === "leave") {
+            const list = document.querySelector("a.list-button").href;
+            location.replace(`${list}${list.includes("?") ? "&" : "?"}deleted`);
+        } else {
+            const here = new URL(location.href);
+            here.searchParams.delete("deleted");
+            history.replaceState(history.state, "", here);
+            window.javaboardToastNext?.(result.message);
+            location.reload();
+        }
+    });
+}
+
 // A post page the browser fetched before the click (PrefetchRules) was drawn without counting its view: it says so
 // with data-seen, the address told once the page is really shown (scripts run only then; a prerendered page waits).
 (() => {
@@ -189,11 +233,12 @@ function showPressed(button, pressed) {
     }
 })();
 
-// "목록" on a post opens the list as the reader left it: the board's list at its page, category and search, or 최근 게시글
-// (/recent) at its page. A post has one address wherever it is opened from (so the browser knows a read one, and one copy
-// is kept), so this tab remembers the list while the reader goes on to the previous or next post, writes a comment or
-// signs in. From anywhere else it is the first page. A board with its list under the post ("under") has the page and
-// search in the post's address: there only 최근 게시글 is remembered, until the reader opens another post of that list.
+// "목록" on a post opens the list as the reader left it: the board's own at its page, category and search, the managers'
+// 신고 관리 and 답변 대기, or 최근 게시글 (/recent) at its page. A post has one address wherever it is opened from (so the browser
+// knows a read one, and one copy is kept), so this tab remembers the list while the reader goes on to the previous or
+// next post, writes a comment or signs in. From anywhere else it is the first page. A board with its list under the post
+// ("under") has the page and search in the post's address: there only the other lists are remembered, until the reader
+// opens another post of the one under it.
 window.javaboardWhenShown(() => {
     const buttons = document.querySelectorAll("a[data-list-button]");
     if (buttons.length === 0) {
@@ -203,7 +248,7 @@ window.javaboardWhenShown(() => {
     const under = buttons[0].dataset.listButton === "under";
     const list = buttons[0].pathname;
     const [login, recent] = ["/login", "/recent"].map(page => list.replace(/\/boards\/.*/, page));
-    const lists = under ? [recent] : [list, recent];
+    const lists = [...(under ? [] : [list]), `${list}/reports`, `${list}/waiting`, recent];
     const came = new URL(document.referrer || "about:blank");
     const path = came.origin === location.origin ? came.pathname : "";
     const post = path.match(/.*\/boards\/[^/]+\/\d+/)?.[0] ?? "";

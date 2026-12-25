@@ -96,8 +96,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
     /** A post with this many comments; the ones at {@code mine} are the writer's. */
     private Post post(String title, int count, Integer... mine) {
+        return postBy(other, title, count, mine);
+    }
+
+    private Post postBy(User author, String title, int count, Integer... mine) {
         return transactionTemplate.execute(status -> {
-            var article = Article.post(entityManager.getReference(Board.class, board.getId()), other, title, "본문입니다.", false);
+            var article = Article.post(entityManager.getReference(Board.class, board.getId()), author, title, "본문입니다.", false);
             entityManager.persist(article);
             article.startThread();
             var ids = new ArrayList<Long>();
@@ -447,9 +451,9 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.waitForURL("**cpage=2*");
     }
 
-    /** The browser's own buttons are asked about by the browser; a page opened anew after a sign-out is not. */
+    /** The browser asks about its own buttons, not about a page opened anew after a sign-out or 삭제 of the post. */
     @Test
-    void theBrowserAsksForItsOwnButtonsButNotAfterASignOut() {
+    void theBrowserAsksForItsOwnButtonsOnly() {
         openAsWriter("desktop");
         var asked = new ArrayList<String>();
         page.onDialog(dialog -> asked.add(dialog.type()));
@@ -462,6 +466,15 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.context().clearCookies(new BrowserContext.ClearCookiesOptions().setName("XSRF-TOKEN"));
         assertThat(hidesWhenShownAgain(page)).isTrue();
         assertThat(page.locator("html")).not().hasAttribute("hidden", "");
+        assertThat(asked).hasSize(1);
+
+        // 삭제 of the post has asked itself.
+        page.navigate(postBy(writer, "댓글을 쓰다가 지울 글", 0).path());
+        newComment().fill("쓰다가 글을 지웁니다.");
+        page.locator(".delete-button").click();
+        assertThat(page.locator(".ask-box")).containsText("되돌릴 수 없습니다. 쓰던 댓글도 지워집니다.");
+        agree();
+        page.waitForURL("**?deleted");
         assertThat(asked).hasSize(1);
     }
 

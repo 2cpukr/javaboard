@@ -4,6 +4,7 @@ import java.util.Collection;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -224,6 +225,11 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     /** Of these members, those at {@code level} or above (marketing audiences). */
     @Query("select u.id from User u where u.id in :ids and u.memberLevel >= :level")
     List<Long> findIdsAtLevel(@Param("ids") Collection<Long> ids, @Param("level") int level);
+
+    /** Of these users, the ACTIVE ones at level 2 or above, by id. */
+    @Query("select u.id from User u where u.id in :ids "
+            + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE and u.memberLevel >= 2 order by u.id")
+    List<Long> findActiveIds(@Param("ids") Collection<Long> ids, Limit limit);
 
     /**
      * The member's id unless they are in {@code status}, with the row share-locked until the transaction ends: a withdrawal or purge running

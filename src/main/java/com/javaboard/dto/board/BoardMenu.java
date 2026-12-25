@@ -8,4 +8,9 @@ public record BoardMenu(Long groupId, String groupName, List<Item> boards) {
     /** {@code everyPost}: the board lists every member's posts (not only one's own, like a 1:1 문의 board). */
     public record Item(Long id, String code, String name, boolean everyPost) {
     }
+
+    /** The group without that board. */
+    public BoardMenu without(Long boardId) {
+        return new BoardMenu(groupId, groupName, boards.stream().filter(board -> !board.id().equals(boardId)).toList());
+    }
 }

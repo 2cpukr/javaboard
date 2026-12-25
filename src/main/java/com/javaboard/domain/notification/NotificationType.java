@@ -26,8 +26,8 @@ public enum NotificationType {
     LADDER("사다리", "님의 사다리 타기 결과가 나왔습니다."),
     /** The member's answer was chosen on a Q&A question (V93; target: the comment, actor: the question's author). */
     ANSWER_CHOSEN("채택", "님이 내 답변을 채택했습니다."),
-    /** A 상담 문의 came to a board the member manages (V93; target: the post; who asked is not named). */
-    INQUIRY("상담 문의", "새 상담 문의", "가 들어왔습니다."),
+    /** A question (1:1 문의, 상담 문의) came to a board the member manages (V93; target: the post; who asked is not named). */
+    INQUIRY("문의", "새 문의", "가 들어왔습니다."),
     /** A post or comment was reported on a board the member manages (V93; target: the report; the reporter is not named). */
     REPORT("신고", "새 신고", "가 들어왔습니다."),
     /** A poll the member made reached its end (V93; target: the post). */

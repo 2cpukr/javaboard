@@ -5,7 +5,9 @@ package com.javaboard.service.board.comment;
  * own checks.
  *
  * @param authorId the comment's author, or {@code null} once purged
+ * @param memberId who deletes it
  * @param byAuthor whether the comment's own author deletes it (otherwise a board manager)
  */
-public record CommentDeletingEvent(Long boardId, Long articleId, Long commentId, Long authorId, boolean byAuthor) {
+public record CommentDeletingEvent(Long boardId, Long articleId, Long commentId, Long authorId, Long memberId,
+                                   boolean byAuthor) {
 }

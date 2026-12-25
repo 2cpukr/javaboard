@@ -18,6 +18,7 @@
     <h1 id="recent-title" class="box-title ml-4 w-fit sm:ml-5"><a th:href="@{/recent}" class="hover:text-indigo-700 hover:underline">최근 게시글</a></h1>
     <section class="recent-box overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="recent-title"
              th:with="votes=${recent.recommending.isEmpty() ? '' : 'with-votes'}">
+        <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
         <div class="article-columns with-board hidden gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-center text-xs font-semibold text-slate-500 md:grid"
              th:classappend="${votes}" aria-hidden="true">
             <span>게시판</span><span class="text-left">제목</span><span>글쓴이</span><span>날짜</span><span>조회</span><span

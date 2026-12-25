@@ -44,6 +44,7 @@
   - 다른 모듈의 삭제에 따른 규칙 정리는 이벤트(`MemberGroupDeletedEvent`) + `AclSubjectCleaner`, 판정은 `MemberAclService.hasPermission`(목록 화면은 `allowedKeys`로 한 번에, 상위 찾기에 쿼리가 들면 `parentsOf` 재정의) 또는 `@PreAuthorize("hasPermission(#id, '종류', '권한')")`, 규칙 읽기(메모리에 둠)와 바꾸기는 `service/acl/AclRuleStore`(저장소에 직접 쓰지 않음),
   - 관리자 화면 권한 표는 `AclRuleService`(`/api/admin/acl/{종류}/{키}`)를 그대로 사용하고 화면은 `admin/acl :: dialog` + `common-ui/acl.js`(`adminAcl.attach`, 상위 대상은 `data-parent-*`), 대상을 지울 때 규칙은 `AclRuleService.forget`, 목록에 자기 권한 여부는 `keysWithOwnRules`.
   - 게시판 권한 대상 이름·권한 목록·새 그룹 기본 권한은 `service/board/BoardAcl`.
+  - 어떤 권한을 받은 회원을 찾기(알려 줄 사람)는 `service/acl/AclMembers.allowed(종류, 키, 권한, 최대 수)`: 이름과 회원 그룹으로 받은 활동 회원, 레벨은 빼고. 새 주체 종류가 사람을 가리키면 `AclSubjectSource.membersOf`를 구현.
   - 한 대상에 대한 요청자의 권한 전체는 `MemberAclService.permissionsOn`(상속 단계마다 쿼리 1번).
   - 권한 관리 화면에 대상을 보이려면 `AclResourceType`의 `label()`·`entries()`(표시 순서, 상위 대상)만 구현.
   - 어떤 규칙이 결정했는지는 `AclDecision.deciding`, 회원이 로그인했을 때의 주체는 `MemberAclService.subjectsOfMember`, 권한 이름은 `AclPermission.label()`.

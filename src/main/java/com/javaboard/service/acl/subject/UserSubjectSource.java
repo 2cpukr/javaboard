@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -46,11 +47,19 @@ class UserSubjectSource implements AclSubjectSource {
         return rows;
     }
 
+    @Override
+    public List<Long> membersOf(Collection<String> keys, int most) {
+        return users.activeAmong(ids(keys), most);
+    }
+
     /** Usernames of the existing members among the keys (member ids), by key; one query. */
     private Map<String, String> usernames(Collection<String> keys) {
-        var ids = keys.stream().filter(UserSubjectSource::isId).map(Long::valueOf).collect(Collectors.toSet());
-        return users.usernames(ids).entrySet().stream()
+        return users.usernames(ids(keys)).entrySet().stream()
                 .collect(Collectors.toMap(entry -> String.valueOf(entry.getKey()), Map.Entry::getValue));
+    }
+
+    private static Set<Long> ids(Collection<String> keys) {
+        return keys.stream().filter(UserSubjectSource::isId).map(Long::valueOf).collect(Collectors.toSet());
     }
 
     private static boolean isId(String key) {
