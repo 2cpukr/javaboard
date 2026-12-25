@@ -33,6 +33,7 @@ public class AttendanceAdminService {
     public static final String MENU = "attendance";
 
     private final AttendanceSettings settings;
+    private final AttendanceRpsSettings lengths;
     private final AttendanceService attendance;
     private final AttendanceCheckRepository checks;
     private final MemberDisplayNames names;
@@ -41,10 +42,11 @@ public class AttendanceAdminService {
     private final DisplayTime displayTime;
     private final SettingChanges changes;
 
-    public AttendanceAdminService(AttendanceSettings settings, AttendanceService attendance,
-                                  AttendanceCheckRepository checks, MemberDisplayNames names, MemberRecords members,
+    public AttendanceAdminService(AttendanceSettings settings, AttendanceRpsSettings lengths,
+                                  AttendanceService attendance, AttendanceCheckRepository checks, MemberDisplayNames names, MemberRecords members,
                                   AdminListSettings listSettings, DisplayTime displayTime, SettingChanges changes) {
         this.settings = settings;
+        this.lengths = lengths;
         this.attendance = attendance;
         this.checks = checks;
         this.names = names;
@@ -94,8 +96,13 @@ public class AttendanceAdminService {
         if (request.minPoints() > request.maxPoints()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "minPoints", AttendanceSettings.INVALID_RANGE);
         }
-        check(request.greetingLength(), 1, AttendanceSettings.MAX_GREETING_LENGTH, "greetingLength",
+        check(request.minLength(), 1, AttendanceSettings.MAX_GREETING_LENGTH, "minLength",
                 AttendanceSettings.INVALID_GREETING_LENGTH);
+        check(request.maxLength(), 1, AttendanceSettings.MAX_GREETING_LENGTH, "maxLength",
+                AttendanceSettings.INVALID_GREETING_LENGTH);
+        if (request.minLength() > request.maxLength()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "minLength", AttendanceSettings.INVALID_LENGTH_RANGE);
+        }
         check(request.multiplier(), 1, AttendanceSettings.MAX_MULTIPLIER, "multiplier", AttendanceSettings.INVALID_MULTIPLIER);
         var bonuses = AttendanceSettings.parseBonuses(request.arrivalBonuses()).orElseThrow(() ->
                 new BusinessException(HttpStatus.BAD_REQUEST, "arrivalBonuses", AttendanceSettings.INVALID_ARRIVAL_BONUSES));
@@ -105,7 +112,8 @@ public class AttendanceAdminService {
         var now = current();
         number(AttendanceSettings.MIN_POINTS_KEY, now.minPoints(), request.minPoints());
         number(AttendanceSettings.MAX_POINTS_KEY, now.maxPoints(), request.maxPoints());
-        number(AttendanceSettings.GREETING_LENGTH_KEY, now.greetingLength(), request.greetingLength());
+        number(AttendanceRpsSettings.MIN_LENGTH_KEY, now.minLength(), request.minLength());
+        number(AttendanceRpsSettings.MAX_LENGTH_KEY, now.maxLength(), request.maxLength());
         number(AttendanceSettings.MULTIPLIER_KEY, now.multiplier(), request.multiplier());
         changes.saveIfChanged(AttendanceSettings.ARRIVAL_BONUSES_KEY, now.arrivalBonuses(),
                 AttendanceSettings.joinBonuses(bonuses));
@@ -115,14 +123,14 @@ public class AttendanceAdminService {
         changes.saveIfChanged(AttendanceSettings.ENABLED_KEY, String.valueOf(now.enabled()),
                 String.valueOf(request.enabled()));
         return new AttendanceSettingsRequest(request.enabled(), request.minPoints(), request.maxPoints(),
-                request.greetingLength(), request.multiplier(), AttendanceSettings.joinBonuses(bonuses),
+                request.minLength(), request.maxLength(), request.multiplier(), AttendanceSettings.joinBonuses(bonuses),
                 request.streakDays(), request.streakBonus(), request.pageSize());
     }
 
     private AttendanceSettingsRequest current() {
         return new AttendanceSettingsRequest(settings.enabled(), settings.minPoints(), settings.maxPoints(),
-                settings.greetingLength(), settings.multiplier(), AttendanceSettings.joinBonuses(settings.arrivalBonuses()),
-                settings.streakDays(), settings.streakBonus(), settings.pageSize());
+                lengths.minLength(), lengths.maxLength(), settings.multiplier(),
+                AttendanceSettings.joinBonuses(settings.arrivalBonuses()), settings.streakDays(), settings.streakBonus(), settings.pageSize());
     }
 
     private void number(String key, int current, int value) {

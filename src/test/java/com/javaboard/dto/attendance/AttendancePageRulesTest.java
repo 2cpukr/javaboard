@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AttendancePageRulesTest {
 
     private static AttendancePage.Rules rules(int min, int max, List<Integer> bonuses) {
-        return new AttendancePage.Rules(20, min, max, 5, bonuses, 7, 50, true);
+        return new AttendancePage.Rules(5, 20, min, max, 5, bonuses, 7, 50, true);
     }
 
     @Test

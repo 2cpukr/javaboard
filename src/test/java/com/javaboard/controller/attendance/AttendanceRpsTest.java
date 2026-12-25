@@ -6,6 +6,7 @@ import com.javaboard.service.attendance.AttendanceLimits;
 import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceRpsRules;
 import com.javaboard.service.attendance.AttendanceRpsSettings;
+import com.javaboard.service.attendance.AttendanceRules;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -95,7 +96,7 @@ class AttendanceRpsTest extends BoardWebTest {
             assertThat(app).contains("덕담(7~33자)을 쓰면", "\"minLength\":7", "\"maxLength\":33");
         } finally {
             set(AttendanceRpsSettings.MIN_LENGTH_KEY, "5");
-            set(AttendanceRpsSettings.MAX_LENGTH_KEY, "100");
+            set(AttendanceRpsSettings.MAX_LENGTH_KEY, "20");
         }
     }
 
@@ -106,7 +107,7 @@ class AttendanceRpsTest extends BoardWebTest {
                 "이기면 5점, 비기면 3점, 지면 1점", "rps-hand", "오늘도 힘내서 출석합니다", "명예의 전당")
                 .doesNotContain("attendance-rules ");
         assertThat(attend(first, null, "오늘도 힘내서 출석합니다")).contains(AttendanceRpsRules.HAND_REQUIRED);
-        assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRpsRules.lengthText(5, 100));
+        assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRules.lengthText(5, 20));
         assertThat(attend(first, "ROCK", "오늘도 힘내서 출석합니다")).isEqualTo("/attendance?attended");
         var played = row("rps-first");
         assertThat(played.get("game")).isEqualTo("rps");

@@ -39,9 +39,14 @@
                            th:value="${attendance.settings().maxPoints()}" class="admin-input">
                 </label>
                 <label class="block">
-                    <span class="text-sm font-medium text-slate-700">덕담 글자수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input id="attendance-greeting-length" name="greetingLength" type="number" min="1" max="200" required data-label="덕담 글자수"
-                           th:value="${attendance.settings().greetingLength()}" class="admin-input">
+                    <span class="text-sm font-medium text-slate-700">덕담 최소 글자수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input id="attendance-min-length" name="minLength" type="number" min="1" max="200" required data-label="덕담 최소 글자수"
+                           th:value="${attendance.settings().minLength()}" class="admin-input">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">덕담 최대 글자수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input id="attendance-max-length" name="maxLength" type="number" min="1" max="200" required data-label="덕담 최대 글자수"
+                           th:value="${attendance.settings().maxLength()}" class="admin-input">
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">글자수 맞춤 배수<span th:replace="~{fragments/form :: requiredMark}"></span></span>

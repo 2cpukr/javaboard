@@ -106,7 +106,7 @@ class PointPolicyPageTest extends BoardWebTest {
 
         set("attendance.enabled", "true");
         set("attendance.mode", "greeting");
-        assertThat(page(visitor, "/legal/points")).contains("point-policy-attendance", "덕담을 쓰고 출석하면");
+        assertThat(page(visitor, "/legal/points")).contains("point-policy-attendance", "덕담(5~20자)을 쓰고 출석하면", "출석할 때 5~20자 중에서 뽑힌 수와 같으면");
 
         // Mini games: each while it is on.
         set("minigame.snail.enabled", "false");

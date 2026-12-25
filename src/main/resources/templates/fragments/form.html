@@ -146,20 +146,22 @@
     </dialog>
 </th:block>
 
-<!--/* The username and password inputs of the sign-in forms (members' /login, administrators' /admin/login). */-->
 <!--/* Sign-in refused after too many failures (LoginAttemptLimiter); lockMessage from LockPeriod.message. */-->
 <p th:fragment="loginLocked" class="login-error rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" role="alert"
    th:text="${lockMessage}">로그인이 차단되었습니다.</p>
 
+<!--/* The username and password inputs of the sign-in forms (members' /login, administrators' /admin/login). Inside
+       .sign-in-boxes (site.css, the members' page) the names stand in the boxes; the placeholder of one space lets the
+       style see whether a box is empty. */-->
 <th:block th:fragment="credentials">
-    <div class="space-y-1.5">
-        <label for="username" class="block text-sm font-medium text-slate-700">아이디</label>
-        <input id="username" name="username" autocomplete="username" required autocapitalize="none"
+    <div>
+        <label for="username" class="mb-1.5 block text-sm font-medium text-slate-700">아이디</label>
+        <input id="username" name="username" placeholder=" " autocomplete="username" required autocapitalize="none"
                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
     </div>
-    <div class="space-y-1.5">
-        <label for="password" class="block text-sm font-medium text-slate-700">비밀번호</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required
+    <div>
+        <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">비밀번호</label>
+        <input id="password" name="password" type="password" placeholder=" " autocomplete="current-password" required
                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
     </div>
 </th:block>

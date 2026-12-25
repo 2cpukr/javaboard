@@ -7,11 +7,12 @@
     const form = document.querySelector("#attendance-settings");
     const errors = document.querySelector("#attendance-errors");
     const labels = {
-        enabled: "사용", minPoints: "랜덤 포인트 최소", maxPoints: "랜덤 포인트 최대", greetingLength: "덕담 글자수",
-        multiplier: "글자수 맞춤 배수", arrivalBonuses: "선착순 보너스", streakDays: "연속 출석 일수",
+        enabled: "사용", minPoints: "랜덤 포인트 최소", maxPoints: "랜덤 포인트 최대", minLength: "덕담 최소 글자수",
+        maxLength: "덕담 최대 글자수", multiplier: "글자수 맞춤 배수", arrivalBonuses: "선착순 보너스", streakDays: "연속 출석 일수",
         streakBonus: "연속 출석 보너스", pageSize: "덕담 목록 수"
     };
-    const numbers = ["minPoints", "maxPoints", "greetingLength", "multiplier", "streakDays", "streakBonus", "pageSize"];
+    const numbers = ["minPoints", "maxPoints", "minLength", "maxLength", "multiplier", "streakDays", "streakBonus",
+        "pageSize"];
 
     window.adminApi.saveForm(form, {
         errors,

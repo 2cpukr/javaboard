@@ -26,7 +26,6 @@ import java.util.random.RandomGenerator;
 public class AttendanceRpsRules {
 
     public static final String HAND_REQUIRED = "가위·바위·보 중 하나를 고르세요.";
-    public static final String PHRASE_REQUIRED = "덕담을 입력하세요.";
 
     /** The server's hand and the attendance's points. */
     public record Play(RpsHand server, AttendancePoints points) {
@@ -83,21 +82,9 @@ public class AttendanceRpsRules {
         throw new BusinessException(HttpStatus.BAD_REQUEST, "greeting", HAND_REQUIRED);
     }
 
-    /** The phrase trimmed; 400 when empty, shorter than the minimum or longer than the maximum. */
+    /** The phrase trimmed; 400 when empty or its length is not within the settings' limits. */
     public String phrase(String input) {
-        var phrase = input == null ? "" : input.strip();
-        if (phrase.isEmpty()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "greeting", PHRASE_REQUIRED);
-        }
-        int length = AttendanceRules.length(phrase);
-        if (length < settings.minLength() || length > settings.maxLength()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "greeting", lengthText(settings.minLength(), settings.maxLength()));
-        }
-        return phrase;
-    }
-
-    public static String lengthText(int min, int max) {
-        return "덕담은 " + min + "~" + max + "자로 입력하세요.";
+        return AttendanceRules.greeting(input, settings.minLength(), settings.maxLength());
     }
 
     /**

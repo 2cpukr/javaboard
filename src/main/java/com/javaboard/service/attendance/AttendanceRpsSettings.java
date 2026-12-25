@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
 /**
  * The rock-paper-scissors attendance's settings ({@link RpsGame}, group 출석·미니 게임, edited on the site settings
  * screen): the points range of each result, the bonuses of N days in a row with the same result, the suggested
- * phrases (at most {@value #MAX_PHRASES}) and the phrase's length; and two limits every game shares
+ * phrases (at most {@value #MAX_PHRASES}); the greeting's length, which {@link GreetingGame} uses too (its length is
+ * also drawn from it); and two limits every game shares
  * ({@link AttendanceLimits}): one attendance per address a day and the hours members may attend. Which game the site
  * uses is {@link AttendanceGames#MODE_KEY}.
  */
@@ -43,7 +44,7 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     public static final String HOURS_KEY = "attendance.hours";
     private static final NumberSetting MIN_LENGTH = new NumberSetting(MIN_LENGTH_KEY, 5,
             1, AttendanceSettings.MAX_GREETING_LENGTH);
-    private static final NumberSetting MAX_LENGTH = new NumberSetting(MAX_LENGTH_KEY, 100,
+    private static final NumberSetting MAX_LENGTH = new NumberSetting(MAX_LENGTH_KEY, 20,
             1, AttendanceSettings.MAX_GREETING_LENGTH);
     private static final SiteSettingDefinition IP_ONCE = SiteSettingDefinition.bool(IP_ONCE_KEY, false,
             "한 IP에서 하루 한 번만 출석 (IP는 저장하지 않고 그날의 해시만 두었다가 다음 날 지움)");
@@ -130,9 +131,9 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
                 value -> lines(value).size() <= MAX_PHRASES ? Optional.of(String.join("\n", lines(value))) : Optional.empty(),
                 "덕담 보기는 " + MAX_PHRASES + "개까지 쓸 수 있습니다."));
         definitions.add(MIN_LENGTH.definition(
-                "가위바위보 출석 덕담 최소 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
+                "덕담 최소 글자수 (가위바위보와 글자수 맞히기가 함께 씀)", AttendanceSettings.INVALID_GREETING_LENGTH));
         definitions.add(MAX_LENGTH.definition(
-                "가위바위보 출석 덕담 최대 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
+                "덕담 최대 글자수 (가위바위보와 글자수 맞히기가 함께 씀, 글자수 맞히기는 최소~최대에서 뽑음)", AttendanceSettings.INVALID_GREETING_LENGTH));
         definitions.add(IP_ONCE);
         definitions.add(new SiteSettingDefinition(HOURS_KEY, "STRING", "",
                 "출석할 수 있는 시간 (예: 00:00-23:59, 서비스 시간대, 비우면 하루 종일)",

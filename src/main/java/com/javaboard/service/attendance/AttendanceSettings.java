@@ -15,8 +15,8 @@ import java.util.stream.Collectors;
 
 /**
  * The attendance settings (group 출석체크), edited on the attendance admin screen: on/off, the range of the random
- * points, the greeting's length (the drawn length is 1 to it), the multiplier for a matched length, the arrival bonus
- * of each of the first members of the day, the bonus of every N days in a row and the greetings per page.
+ * points, the multiplier for a matched length, the arrival bonus of each of the first members of the day, the bonus of
+ * every N days in a row and the greetings per page. The greeting's length is {@link AttendanceRpsSettings}'.
  */
 @Component
 public class AttendanceSettings implements SiteSettingDefinitions {
@@ -24,7 +24,6 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     public static final String ENABLED_KEY = "attendance.enabled";
     public static final String MIN_POINTS_KEY = "attendance.min_points";
     public static final String MAX_POINTS_KEY = "attendance.max_points";
-    public static final String GREETING_LENGTH_KEY = "attendance.greeting_length";
     public static final String MULTIPLIER_KEY = "attendance.multiplier";
     public static final String ARRIVAL_BONUSES_KEY = "attendance.arrival_bonuses";
     public static final String STREAK_DAYS_KEY = "attendance.streak_days";
@@ -44,6 +43,7 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     public static final String INVALID_POINTS = "포인트는 0~" + MAX_POINTS + " 사이의 정수여야 합니다.";
     public static final String INVALID_RANGE = "최소 포인트가 최대 포인트보다 클 수 없습니다.";
     public static final String INVALID_GREETING_LENGTH = "덕담 글자수는 1~" + MAX_GREETING_LENGTH + "자여야 합니다.";
+    public static final String INVALID_LENGTH_RANGE = "덕담 최소 글자수가 최대 글자수보다 클 수 없습니다.";
     public static final String INVALID_MULTIPLIER = "배수는 1~" + MAX_MULTIPLIER + " 사이의 정수여야 합니다.";
     public static final String INVALID_ARRIVAL_BONUSES = "선착순 보너스는 1등부터 쉼표로, 0~" + MAX_POINTS + "점을 "
             + MAX_ARRIVALS + "명까지 입력하세요.";
@@ -52,7 +52,6 @@ public class AttendanceSettings implements SiteSettingDefinitions {
 
     private static final NumberSetting MIN_POINTS = new NumberSetting(MIN_POINTS_KEY, 1, 0, MAX_POINTS);
     private static final NumberSetting MAX_POINTS_SETTING = new NumberSetting(MAX_POINTS_KEY, 10, 0, MAX_POINTS);
-    private static final NumberSetting GREETING_LENGTH = new NumberSetting(GREETING_LENGTH_KEY, 20, 1, MAX_GREETING_LENGTH);
     private static final NumberSetting MULTIPLIER = new NumberSetting(MULTIPLIER_KEY, 5, 1, MAX_MULTIPLIER);
     private static final NumberSetting STREAK_DAYS = new NumberSetting(STREAK_DAYS_KEY, 7, 0, MAX_STREAK_DAYS);
     private static final NumberSetting STREAK_BONUS = new NumberSetting(STREAK_BONUS_KEY, 50, 0, MAX_POINTS);
@@ -61,7 +60,6 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> minPoints;
     private final CachedSetting<Integer> maxPoints;
-    private final CachedSetting<Integer> greetingLength;
     private final CachedSetting<Integer> multiplier;
     private final CachedSetting<List<Integer>> arrivalBonuses;
     private final CachedSetting<Integer> streakDays;
@@ -72,7 +70,6 @@ public class AttendanceSettings implements SiteSettingDefinitions {
         this.enabled = cache.flag(ENABLED);
         this.minPoints = cache.number(MIN_POINTS);
         this.maxPoints = cache.number(MAX_POINTS_SETTING);
-        this.greetingLength = cache.number(GREETING_LENGTH);
         this.multiplier = cache.number(MULTIPLIER);
         this.arrivalBonuses = cache.of(ARRIVAL_BONUSES_KEY, AttendanceSettings::parseBonuses,
                 parseBonuses(DEFAULT_ARRIVAL_BONUSES).orElseThrow());
@@ -97,8 +94,6 @@ public class AttendanceSettings implements SiteSettingDefinitions {
                 ENABLED,
                 MIN_POINTS.definition("출석 랜덤 포인트 최소 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
                 MAX_POINTS_SETTING.definition("출석 랜덤 포인트 최대 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
-                GREETING_LENGTH.definition(
-                        "덕담 최대 글자수 (글자수 맞히기 방식에서만 씀, 예상 글자수는 1~이 값에서 뽑음)", INVALID_GREETING_LENGTH),
                 MULTIPLIER.definition(
                         "덕담 글자수가 예상 글자수와 같을 때 랜덤 포인트에 곱하는 배수 (글자수 맞히기 방식에서만 씀)", INVALID_MULTIPLIER),
                 new SiteSettingDefinition(ARRIVAL_BONUSES_KEY, "STRING", DEFAULT_ARRIVAL_BONUSES,
@@ -120,10 +115,6 @@ public class AttendanceSettings implements SiteSettingDefinitions {
 
     public int maxPoints() {
         return Math.max(minPoints.get(), maxPoints.get());
-    }
-
-    public int greetingLength() {
-        return greetingLength.get();
     }
 
     public int multiplier() {

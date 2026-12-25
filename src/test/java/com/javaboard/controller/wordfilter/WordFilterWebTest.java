@@ -204,20 +204,15 @@ class WordFilterWebTest extends BoardWebTest {
     @Test
     void attendanceGreetingsWithABannedWordAreSentBackLikePostTitles() throws Exception {
         lists("병신", "시발점");
-        var length = "UPDATE site_settings SET setting_value = ? WHERE setting_key = 'attendance.greeting_length'";
-        var before = jdbcTemplate.queryForObject(
-                "SELECT setting_value FROM site_settings WHERE setting_key = 'attendance.greeting_length'", String.class);
         var points = "UPDATE site_settings SET setting_value = ? WHERE setting_key = 'point.enabled'";
         var pointsBefore = jdbcTemplate.queryForObject(
                 "SELECT setting_value FROM site_settings WHERE setting_key = 'point.enabled'", String.class);
-        jdbcTemplate.update(length, "20");
         jdbcTemplate.update(points, "true");
         siteSettings().set(AttendanceGames.MODE_KEY, "greeting");
         try {
             greetings();
         } finally {
             siteSettings().set(AttendanceGames.MODE_KEY, "rps");
-            jdbcTemplate.update(length, before);
             jdbcTemplate.update(points, pointsBefore);
             // Other classes in this context count today's arrivals from the first.
             jdbcTemplate.update("DELETE FROM attendance_checks WHERE user_id = (SELECT id FROM users WHERE username = 'wf-greeter')");
