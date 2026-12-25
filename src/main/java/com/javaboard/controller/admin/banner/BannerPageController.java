@@ -2,11 +2,13 @@ package com.javaboard.controller.admin.banner;
 
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.banner.BannerDevice;
+import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerAdminService;
 import com.javaboard.service.banner.BannerGroupAdminService;
 import com.javaboard.service.banner.BannerSettings;
+import com.javaboard.service.board.VisitorSamples;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,13 +24,15 @@ public class BannerPageController {
     private final BannerAdminService banners;
     private final BannerGroupAdminService groups;
     private final BannerSettings settings;
+    private final VisitorSamples samples;
     private final ServiceTimeZone serviceTimeZone;
 
     public BannerPageController(BannerAdminService banners, BannerGroupAdminService groups, BannerSettings settings,
-                                ServiceTimeZone serviceTimeZone) {
+                                VisitorSamples samples, ServiceTimeZone serviceTimeZone) {
         this.banners = banners;
         this.groups = groups;
         this.settings = settings;
+        this.samples = samples;
         this.serviceTimeZone = serviceTimeZone;
     }
 
@@ -36,6 +40,8 @@ public class BannerPageController {
     public String banners(Model model) {
         model.addAttribute("banners", banners.findAll());
         model.addAttribute("groups", groups.findAll());
+        model.addAttribute("slots", BannerSlot.values());
+        model.addAttribute("samples", samples.find());
         model.addAttribute("devices", BannerDevice.values());
         model.addAttribute("flushSeconds", settings.flushSeconds());
         model.addAttribute("minFlushSeconds", BannerSettings.MIN_FLUSH_SECONDS);

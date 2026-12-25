@@ -11,7 +11,7 @@ const labels = {
     name: "이름", type: "여는 방식", placement: "보일 곳", audience: "보일 사람", startsAt: "게시 시작", endsAt: "게시 종료",
     width: "너비", height: "높이", positionTop: "위쪽", offsetX: "가로", backgroundImage: "배경 이미지", file: "배경 이미지",
     contentFormat: "본문", content: "본문", contentDoc: "본문", linkUrl: "링크 주소", openInNewWindow: "링크를 새 창으로 열기",
-    hideDays: "다시 보지 않기", sortOrder: "정렬 순서", active: "활성"
+    hideDays: "다시 보지 않기", active: "활성"
 };
 
 function showFormat() {
@@ -58,7 +58,7 @@ function values() {
         content: rich ? form.elements.content.value : form.elements.plainText.value,
         contentDoc: rich ? form.elements.contentDoc?.value ?? null : null,
         linkUrl: form.elements.linkUrl.value, openInNewWindow: form.elements.openInNewWindow.checked,
-        hideDays: number(form.elements.hideDays.value), sortOrder: number(form.elements.sortOrder.value),
+        hideDays: number(form.elements.hideDays.value),
         active: form.elements.active.checked
     };
 }

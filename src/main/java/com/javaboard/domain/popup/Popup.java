@@ -108,14 +108,13 @@ public class Popup {
 
     /** Where, when, to whom and how it opens. */
     public void place(String name, PopupType type, PopupPlacement placement, PopupAudience audience, Instant startsAt,
-                      Instant endsAt, int sortOrder, boolean active) {
+                      Instant endsAt, boolean active) {
         this.name = name;
         this.type = type;
         this.placement = placement;
         this.audience = audience;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
-        this.sortOrder = sortOrder;
         this.active = active;
     }
 
@@ -171,6 +170,11 @@ public class Popup {
     public PopupPlacement getPlacement() { return placement; }
     public PopupAudience getAudience() { return audience; }
     public int getSortOrder() { return sortOrder; }
+
+    /** Its place in the list, 0 first (shown on top). */
+    public void moveTo(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

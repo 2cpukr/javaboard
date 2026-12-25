@@ -816,3 +816,4 @@
 - [x] 사이드바 바로가기(출석체크, 회원 순위)의 이름을 작은 글자 12px로 (2026-12-26-sidebar-small-text.txt)
 - [x] 팝업 이미지 맞추기 단추 둘, 가운데 기준 자리, 고쳐도 다시 안 뜨게 하기 (2026-12-26-popup-image-and-place.txt)
 - [x] "회원 순위"를 "회원순위"로 붙여 씀 (2026-12-26-member-ranking-name.txt)
+- [x] 배너 등록 창에서 진짜 화면을 보며 자리 고르기, 팝업 순서를 목록에서 ▲▼로 바꾸기 (2026-12-26-banner-places-and-popup-order.txt)

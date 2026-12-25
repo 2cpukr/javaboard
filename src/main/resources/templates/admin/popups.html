@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'popups')}">
 <head>
-    <title th:text="'팝업 | ' + ${@generalSiteSettings.title()}">팝업 | Javaboard</title>
+    <title th:text="'팝업 관리 | ' + ${@generalSiteSettings.title()}">팝업 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/popups-ui/popups.js}"></script>
     </th:block>
@@ -13,7 +13,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="admin-title">팝업</h1>
+            <h1 class="admin-title">팝업 관리</h1>
             <a data-manage th:href="@{/admin/popups/new}" id="open-create"
                class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
                 <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
@@ -22,21 +22,27 @@
         </header>
 
         <section class="admin-card" aria-label="팝업 목록">
+            <p class="border-b border-slate-200 px-5 py-3 text-sm text-slate-500">여러 팝업이 함께 뜨면 목록에서 위에 있는 팝업이 화면에서도 맨 위에 보입니다. 새로 만든 팝업은 맨 위에 들어갑니다.</p>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="팝업 목록 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
+                        <th scope="col" class="px-4 py-3">순서</th>
                         <th scope="col" class="px-4 py-3">팝업</th>
                         <th scope="col" class="px-4 py-3">보일 곳</th>
                         <th scope="col" class="px-4 py-3">크기·위치</th>
                         <th scope="col" class="px-4 py-3">게시 기간</th>
-                        <th scope="col" class="px-4 py-3 text-right">순서</th>
                         <th scope="col" class="px-4 py-3">상태</th>
                         <th scope="col" class="px-4 py-3 text-right">관리</th>
                     </tr>
                     </thead>
                     <tbody id="popups" class="divide-y divide-slate-100">
-                    <tr th:each="popup : ${popups}" class="popup-row" th:attr="data-id=${popup.id}">
+                    <tr th:each="popup : ${popups}" class="popup-row" th:attr="data-id=${popup.id}"
+                        th:with="move='mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <button data-manage type="button" th:class="${move} + ' move-popup'" data-direction="UP" th:disabled="${popupStat.first}" th:aria-label="|${popup.name} 위로|">▲</button>
+                            <button data-manage type="button" th:class="${move} + ' move-popup'" data-direction="DOWN" th:disabled="${popupStat.last}" th:aria-label="|${popup.name} 아래로|">▼</button>
+                        </td>
                         <td class="px-4 py-3">
                             <p class="font-medium text-slate-900" th:text="${popup.name}">설 연휴 안내</p>
                             <p class="text-xs text-slate-500" th:text="|${popup.typeLabel} · ${popup.formatLabel}${popup.hideDays > 0 ? ' · ' + popup.hideDays + '일 보지 않기' : ''}|">레이어 · 텍스트</p>
@@ -52,7 +58,6 @@
                             <span class="block" th:text="${popup.startsAt} ?: '바로'">시작</span>
                             <span class="block" th:text="'~ ' + (${popup.endsAt} ?: '계속')">~ 종료</span>
                         </td>
-                        <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${popup.sortOrder}">0</td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span th:replace="~{admin/badges :: showing(${popup.status})}"></span>
                         </td>

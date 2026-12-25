@@ -176,7 +176,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
                 {"domains":"mailinator.com\\ntempmail.example","reason":"일회용 메일","expiresOn":null}""");
         api("POST", "/api/admin/popups", """
                 {"name":"서비스 점검 안내","type":"LAYER","placement":"HOME","audience":"ALL","width":400,"height":300,
-                 "contentFormat":"TEXT","content":"12월 20일 새벽 2시부터 4시까지 점검합니다.","hideDays":1,"sortOrder":0}""");
+                 "contentFormat":"TEXT","content":"12월 20일 새벽 2시부터 4시까지 점검합니다.","hideDays":1}""");
+        api("POST", "/api/admin/popups", """
+                {"name":"가을 정기 모임","type":"LAYER","placement":"ALL","audience":"MEMBER","width":400,"height":300,
+                 "contentFormat":"TEXT","content":"정기 모임 신청을 받습니다.","hideDays":7}""");
         long bannerGroup = id(api("POST", "/api/admin/banner-groups", """
                 {"code":"home_top","name":"홈 상단","description":"메인 화면 위","slot":"HOME_TOP","sortOrder":0}"""));
         // Error records: a server error and addresses that asked for pages that do not exist (crawlers).
@@ -240,6 +243,12 @@ class AdminManualScreenshots extends BrowserTestSupport {
             shoot(menu[0]);
         }
 
+        go("/admin/banners");
+        page.locator(".edit-banner").first().click();
+        page.frameLocator("#banner-preview-screen iframe").locator(".place-draft").waitFor();
+        page.waitForTimeout(500);
+        page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-new.png")));
+        closeDialog();
         go("/admin/boards");
         openDialog(".edit-board", "board-edit");
         page.locator(".edit-board").first().click();
@@ -375,6 +384,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
      * code and setup key are covered, as in any picture of a real screen.
      */
     private void shoot(String name) {
+        if (page.locator("#popup-preview-screen").count() > 0) { // The popup form's preview is drawn after the page.
+            page.frameLocator("#popup-preview-screen iframe").locator("#site-header").waitFor();
+            page.waitForTimeout(300);
+        }
         boolean tall = (Boolean) page.evaluate("document.documentElement.scrollHeight > 2 * window.innerHeight");
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve(name + ".png")).setFullPage(!tall)
                 .setMask(List.of(page.locator(".otp-qr img, .otp-secret"))).setMaskColor("#cbd5e1"));

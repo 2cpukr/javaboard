@@ -4,7 +4,7 @@
 // site page (POST /api/admin/popups/draft, popup/draft.html), put on the real home page and moved by dragging
 // (popup-place.js), shown here in a frame as wide as a phone or a PC and scaled to the box; 크게 보기 moves the panel
 // into a dialog as large as the window. Nothing is saved until 이대로 저장. What cannot be drawn yet (a size being typed) keeps the last
-// drawing and says why. The frame may run the site's own scripts but not open windows or leave the page.
+// drawing and says why.
 (() => {
     const SCREENS = { phone: { width: 390, height: 720 }, pc: { width: 1280, height: 800 },
         wide: { width: 1920, height: 1000 } };
@@ -32,16 +32,10 @@
         let asked = 0;
         let last = null;
 
+        const room = () => Math.max(LEAST_HEIGHT, window.innerHeight - (large.open ? ROOM_AROUND_LARGE : ROOM_AROUND));
+
         function fit(frame) {
-            const room = Math.max(LEAST_HEIGHT, window.innerHeight - (large.open ? ROOM_AROUND_LARGE : ROOM_AROUND));
-            const scale = Math.min(screen.parentElement.clientWidth - 32, room * size.width / size.height, size.width) / size.width;
-            screen.style.width = `${size.width * scale}px`;
-            screen.style.height = `${size.height * scale}px`;
-            if (frame) {
-                Object.assign(frame.style, { position: "absolute", top: "0", left: "0", border: "0",
-                    width: `${size.width}px`, height: `${size.height}px`,
-                    transform: `scale(${scale})`, transformOrigin: "0 0" });
-            }
+            window.sitePage.fit(screen, frame, size, room());
         }
 
         function across() {
@@ -74,23 +68,8 @@
             });
         }
 
-        // The new drawing takes the old one's place once it is ready, so the box does not flicker while typing.
         function show(html) {
-            const frame = document.createElement("iframe");
-            frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
-            frame.title = "팝업 미리보기 화면";
-            frame.tabIndex = -1;
-            fit(frame);
-            frame.style.visibility = "hidden";
-            frame.addEventListener("load", () => {
-                for (const older of [...screen.children].slice(0, [...screen.children].indexOf(frame))) {
-                    older.remove();
-                }
-                frame.style.visibility = "";
-                movable(frame);
-            });
-            frame.srcdoc = html;
-            screen.append(frame);
+            window.sitePage.show(screen, html, { size, room: room(), title: "팝업 미리보기 화면", ready: movable });
         }
 
         async function draw() {
@@ -105,7 +84,7 @@
                     html: true,
                     json: {
                         ...now, name: now.name.trim() || "팝업", startsAt: null, endsAt: null, linkUrl: null,
-                        sortOrder: 0, hideDays: now.hideDays ?? 0,
+                        hideDays: now.hideDays ?? 0,
                         contentDoc: rich ? content.javaboardDoc?.() ?? contentDoc.value : null
                     }
                 });
