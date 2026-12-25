@@ -182,6 +182,30 @@ class SecretArticleTest extends BoardWebTest {
     }
 
     @Test
+    void aRefusedSecretCommentIsStillSecretInTheFormThatComesBack() throws Exception {
+        var commenter = member("secret-commenter");
+        var path = post(optional, write(member("secret-writer"), optional, "비밀 댓글이 거절되는 글", false, false));
+        assertThat(secretTick(page(commenter, path))).doesNotContain("checked");
+        for (boolean secret : new boolean[]{true, false}) {
+            var fields = new LinkedHashMap<String, String>(Map.of("content", "가".repeat(2_001)));
+            if (secret) {
+                fields.put("secret", "true");
+            }
+            submitForm(commenter, path, path + "/comments", fields);
+            assertThat(secretTick(page(commenter, path)).contains("checked=\"checked\"")).isEqualTo(secret);
+            assertThat(secretTick(page(commenter, path))).as("a page opened anew").doesNotContain("checked=");
+        }
+    }
+
+    /** The "비밀 댓글" tick of the form under the comments. */
+    private static String secretTick(String page) {
+        var tick = Pattern.compile("<form id=\"comment-form\".*?(<input type=\"checkbox\" name=\"secret\"[^>]*>)비밀 댓글\\s*"
+                + "<span[^>]*>나와 관리자만 봅니다</span>", Pattern.DOTALL).matcher(page);
+        assertThat(tick.find()).isTrue();
+        return tick.group(1);
+    }
+
+    @Test
     void secretCommentsAreTheirAuthorsAndModeratorsOnly() throws Exception {
         var writer = member("secret-writer");
         long article = write(writer, optional, "댓글 받을 글", false, false);

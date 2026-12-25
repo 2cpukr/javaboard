@@ -27,8 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Comments under posts: writing, replying (two levels), editing and deleting as the board's permissions allow; a
- * deleted comment with replies shown as "삭제된 댓글입니다." or hidden as the board says, with its replies kept; posts
- * with other members' comments; comments of a purged member. Usernames start with "cmt-".
+ * deleted comment with replies shown as "삭제된 댓글입니다." or hidden as the board says, with its replies kept, and the
+ * page come back to after deleting; the answers to a comment sent in place; posts with other members' comments; comments
+ * of a purged member. Usernames start with "cmt-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BoardCommentTest extends BoardWebTest {
@@ -403,6 +404,70 @@ class BoardCommentTest extends BoardWebTest {
         assertThat(rows(reply)).isZero();
         assertThat(rows(parent)).as("the deleted comment goes with its last reply").isZero();
         assertThat(page(browser(), post(shown, article))).contains("class=\"comment-sign-in").doesNotContain("삭제된 댓글입니다.");
+    }
+
+    @Test
+    void deletingACommentComesBackToItsPageAndSaysWhichOneIsGone() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "여러 쪽 댓글 지우기", "본문");
+        var ids = new java.util.ArrayList<Long>();
+        for (int i = 1; i <= 6; i++) {
+            ids.add(comment(writer, shown, article, "지우기 전 댓글 " + i));
+        }
+        setting("comment.page_size", "5");
+        try {
+            var second = post(shown, article) + "?cpage=2";
+            assertThat(page(writer, second)).contains("name=\"cpage\" value=\"2\"").doesNotContain("data-deleted");
+            assertThat(page(writer, post(shown, article))).doesNotContain("name=\"cpage\"");
+
+            // The only one on the last page: the page is still asked for, and what is the last one now opens.
+            var deleted = send(writer, shown, article, "/comments/" + ids.getLast() + "/delete", Map.of("cpage", "2"));
+            assertThat(location(deleted)).endsWith(second + "#comments");
+            assertThat(page(writer, second)).contains("data-deleted=\"" + ids.getLast() + "\"", "지우기 전 댓글 5");
+            assertThat(page(writer, second)).as("said once").doesNotContain("data-deleted");
+
+            var onFirst = send(writer, shown, article, "/comments/" + ids.getFirst() + "/delete", Map.of());
+            assertThat(location(onFirst)).endsWith(post(shown, article) + "#comments");
+        } finally {
+            setting("comment.page_size", "50");
+        }
+    }
+
+    @Test
+    void aCommentSentInPlaceAnswersWhereItIsOrWhyItWasRefused() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "그 자리에서 보낸 댓글 글", "본문");
+        var path = post(shown, article);
+        var sent = submitInPlace(writer, path, path + "/comments", Map.of("content", "그 자리에서 보낸 댓글"));
+        assertThat(sent.statusCode()).as(sent.body()).isEqualTo(200);
+        String address = JsonPath.read(sent.body(), "$.address");
+        assertThat(address).matches(Pattern.quote(path) + "\\?c=\\d+");
+        assertThat(page(writer, address)).contains("그 자리에서 보낸 댓글");
+
+        var refused = submitInPlace(writer, path, path + "/comments", Map.of("content", "가".repeat(2_001)));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat((String) JsonPath.read(refused.body(), "$.error")).contains("2,000자");
+        assertThat((Object) JsonPath.read(refused.body(), "$.address")).isNull();
+        assertThat(page(writer, path)).as("told where it was sent, not on the page opened next").doesNotContain("comment-error");
+
+        // Who may comment is asked the same way as for a form.
+        var forbidden = post(quiet, write(writer, quiet, "그 자리에서도 못 다는 글", "본문"));
+        assertThat(submitInPlace(writer, forbidden, forbidden + "/comments", Map.of("content", "몰래 보낸 댓글")).statusCode())
+                .isEqualTo(403);
+        var visitor = submitInPlace(browser(), "/login", path + "/comments", Map.of("content", "방문자가 보낸 댓글"));
+        assertThat(visitor.statusCode()).isNotEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE content IN "
+                + "('몰래 보낸 댓글', '방문자가 보낸 댓글')", Integer.class)).isZero();
+    }
+
+    @Test
+    void visitorsAreSentToSignInAndBackToTheCommentBoxWithoutTheScriptsForWriting() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "방문자가 보는 댓글 칸", "본문");
+        assertThat(page(browser(), post(shown, article))).contains("id=\"comment-write\"", "data-return-to=\"#comment-write\"",
+                "/site-ui/comments-").doesNotContain("/site-ui/unsent-text", "/site-ui/form-errors");
+        assertThat(page(writer, post(shown, article))).contains("id=\"comment-write\"", "/site-ui/comments-",
+                "/site-ui/unsent-text-", "/site-ui/form-errors-");
     }
 
     @Test

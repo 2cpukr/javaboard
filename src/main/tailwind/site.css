@@ -114,6 +114,16 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
 @media (min-width: 640px) {
     .comment-form textarea + button { align-self: flex-end; height: var(--comment-box); }
 }
+/* The comment a reader comes to (a notification, or their own just saved: site-ui/comments.js) is tinted for a moment. */
+@keyframes comment-arrived {
+    from, 60% { background-color: color-mix(in srgb, var(--brand-500, #6366f1) 9%, transparent); }
+}
+.comment.is-arrived { animation: comment-arrived 3s ease-out; }
+/* The keyboard goes on from it, which its tint already tells. */
+.comment:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+    .comment.is-arrived { animation-timing-function: step-end; }
+}
 
 /* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
    post) does not widen the page and shift the centered frame sideways. */

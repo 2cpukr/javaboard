@@ -41,63 +41,34 @@ if (writing) {
         (refused ?? (input && !input.parentElement.querySelector("li") ? input : title.value ? body : title)).focus();
     }
 
-    // What is written is not lost to a press elsewhere: the links and 닫기 of this window ask first, and so does the page
-    // that opened it when it wants another page here (common.js); its ✉ link only brings the window to the front, as it
-    // was. The browser asks by itself for its own buttons (✕, reload).
+    // What is written is not lost to a press elsewhere: the links and 닫기 of this window ask first (unsent-text.js), and so
+    // does the page that opened it when it wants another page here (common.js); its ✉ link only brings the window to the
+    // front, as it was.
     const inbox = document.querySelector('.message-tab[href$="/messages/inbox"]');
-    let leaving = false;
-    let asking = false;
-    let field = null;
-    writing.addEventListener("focusin", event => {
-        field = event.target.matches("input, textarea") ? event.target : field;
+    const message = window.javaboardUnsentText({
+        boxes: ".message-write :is(input, textarea)",
+        unsent: sending => sending !== writing && (body.value.trim() !== "" || title.value !== title.defaultValue),
+        question: () => "쓰던 쪽지를 지우고 나갈까요?"
     });
-    const unsent = () => !leaving && (body.value.trim() !== "" || title.value !== title.defaultValue);
-    let leave;
-    const askToLeave = async (near, how) => {
-        leave = how;
-        if (!asking) {
-            asking = true;
-            leaving = await window.askBox(near, "쓰던 쪽지를 지우고 나갈까요?");
-            asking = false;
-            if (leaving) {
-                leave();
-            } else if (movesCursor) {
-                // Back to writing where they were.
-                field?.focus();
-            }
-        }
-    };
+    // Before 닫기's own handler closes the window.
     document.addEventListener("click", event => {
-        const way = event.target.closest("a[href], #popup-close");
-        if (way && unsent() && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-            event.preventDefault();
+        const close = event.target.closest("#popup-close");
+        if (close && message.unsent()) {
             event.stopPropagation();
-            askToLeave(way, () => way.click());
+            message.ask(close, () => close.click());
         }
     }, true);
     window.javaboardWriting = address => {
-        if (!unsent()) {
+        if (!message.unsent()) {
             return false;
         }
         if (address !== inbox.href) {
-            askToLeave(document.querySelector('.message-tab[aria-current="page"]'), () => {
+            message.ask(document.querySelector('.message-tab[aria-current="page"]'), () => {
                 location.href = address;
             });
         }
         return true;
     };
-    window.addEventListener("beforeunload", event => {
-        if (unsent()) {
-            event.preventDefault();
-            event.returnValue = "";
-        }
-    });
-    // On the document, so the form has held the message back first when a receiver is still being checked.
-    document.addEventListener("submit", event => {
-        if (event.target === writing && !event.defaultPrevented) {
-            leaving = true;
-        }
-    });
 }
 
 // The receivers of a new message: the exact nicknames typed go in as names in the box, on Enter, Tab or leaving it (several
