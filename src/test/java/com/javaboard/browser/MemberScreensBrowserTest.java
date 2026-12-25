@@ -164,19 +164,20 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
 
     /**
      * The login page is short enough for the button to stay above a phone's keyboard, and a box's name stands in the box:
-     * at the text's size while it is empty, small above the text once the cursor or some text is in it.
+     * in the place of the text while it is empty, above the text once the cursor or some text is in it.
      */
     @Test
     void onAPhoneTheLoginButtonStaysAboveTheKeyboardAndTheNamesStandInTheBoxes() {
         openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
         page.navigate("/login");
         var name = page.locator("label[for=username]");
-        assertThat(name).hasCSS("font-size", "16px");
+        assertThat(name).hasCSS("top", "19px");
         page.locator("#username").tap();
-        assertThat(name).hasCSS("font-size", "11px");
+        assertThat(name).hasCSS("top", "6px");
         page.keyboard().type("hong");
         page.locator("#password").tap();
-        assertThat(name).hasCSS("font-size", "11px");
+        assertThat(name).hasCSS("top", "6px");
+        assertThat(name).hasCSS("font-size", "14px");
         screenshot("mobile-login");
 
         var button = page.locator("#sign-in button[type=submit]").boundingBox();

@@ -20,13 +20,6 @@
 @import "./my-page.css";
 
 @tailwind base;
-@layer base {
-    /* Fields without a size of their own, see --jb-text-size below. */
-    input, textarea, select { font-size: 1rem; }
-    @media (min-width: 1024px) {
-        input, textarea, select { font-size: var(--jb-text-size); }
-    }
-}
 @tailwind components;
 @tailwind utilities;
 
@@ -71,19 +64,19 @@ small { font-size: var(--jb-mark-size); }
 }
 h1.text-2xl, h1.text-xl, h1.text-lg, #article-title { line-height: 1.5; }
 h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
-/* Fields that are typed in keep 16px on phones and tablets: iOS zooms the page in on smaller ones. */
-@media (max-width: 1023px) {
-    :is(input, textarea, select).text-base, .rich-input { font-size: 1rem; }
+/* What is typed in a field is as large as the text (user decision). Only an iPhone's or iPad's browser, the one that knows
+   -webkit-touch-callout, gets 16px: it zooms the page in on a field with smaller letters. */
+:root { --jb-field-size: var(--jb-text-size); }
+@supports (-webkit-touch-callout: none) {
+    @media (max-width: 1023px) { :root { --jb-field-size: 16px; } }
 }
+:is(input, textarea, select, .rich-input, .rich-ask-input, .name-box > input) { font-size: var(--jb-field-size); }
 /* Wide screens only: a 15px base (Tailwind sizes are rem, so text and spacing shrink together) and lower buttons,
-   fields and list rows (about 36px). Phones keep 16px and the taller controls: smaller text is hard to read there,
-   fields under 16px make iOS zoom, and tall controls are easier to tap. */
+   fields and list rows (about 36px). Phones keep the 16px base and the taller controls, which are easier to tap. */
 @media (min-width: 1024px) {
     /* 14, 12 and 10 of the 15px base: whole pixels, never 13.1px (user decision). */
     :root { --jb-text-size: calc(14rem / 15); --jb-mark-size: calc(12rem / 15); --jb-tiny-size: calc(10rem / 15); }
     html { font-size: 15px; }
-    .name-box > input, .rich-ask input { font-size: var(--jb-text-size); }
-    .sign-in-boxes > div > label { --sign-in-name: var(--jb-text-size); }
     #content a.rounded-lg.py-2\.5, #content button.rounded-lg.py-2\.5,
     #content input.rounded-lg.py-2\.5, #content select.rounded-lg.py-2\.5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
     main input.rounded-lg.py-3, main button.rounded-lg.py-3, main a.rounded-lg.py-3 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
@@ -411,19 +404,19 @@ html {
 .social-apple { background-color: #000; color: #fff; }
 .social-apple:hover { background-color: #1f1f1f; }
 
-/* The members' login page: the two boxes joined into one, each with its name inside. The name is small at the top of its
-   box; in an empty box the cursor is not in, it takes the place of the text (browsers without :has or :autofill keep it small). */
+/* The members' login page: the two boxes joined into one, each with its name inside. The name stands at the top of
+   its box; in an empty box the cursor is not in, it takes the place of the text (browsers without :has or :autofill keep it up). */
 .sign-in-boxes > div { position: relative; }
 .sign-in-boxes > div + div { margin-top: -1px; }
 .sign-in-boxes > div:focus-within { z-index: 1; }
 .sign-in-boxes > div > label {
     position: absolute; left: 0.8125rem; top: 0.375rem; z-index: 1; pointer-events: none;
-    font-size: 11px; line-height: 0.875rem; font-weight: 400; color: var(--jb-slate-500);
+    font-size: var(--jb-text-size); line-height: 1.125rem; font-weight: 400; color: var(--jb-slate-500);
 }
 .sign-in-boxes > div:not(:focus-within, :has(input:autofill)):has(input:placeholder-shown) > label {
-    top: 0.9375rem; font-size: var(--sign-in-name, 1rem); line-height: 1.375rem; color: var(--jb-slate-400);
+    top: 1.1875rem; color: var(--jb-slate-400);
 }
-main .sign-in-boxes input[name] { height: 3.25rem; padding-top: 1.25rem; padding-bottom: 0.25rem; }
+main .sign-in-boxes input[name] { height: 3.5rem; padding-top: 1.5rem; padding-bottom: 0.25rem; }
 .sign-in-boxes > div:first-child input { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .sign-in-boxes > div:last-child input { border-top-left-radius: 0; border-top-right-radius: 0; }
 

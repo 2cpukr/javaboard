@@ -359,16 +359,12 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("post buttons");
     }
 
-    /** An iPhone zooms in on a field with letters under 16px. */
     @ParameterizedTest
     @ValueSource(ints = {320, 820})
-    void theSearchFieldHasRoomAndLettersAPhoneDoesNotZoomInOn(int width) {
+    void theSearchFieldHasRoom(int width) {
         openPhone(width);
         page.navigate(TALK);
         var words = page.locator("#search-query");
-        for (var field : List.of(words, page.locator("#search-field"))) {
-            assertThat(Double.parseDouble(style(field, "fontSize").replace("px", ""))).isGreaterThanOrEqualTo(16);
-        }
         assertThat(words.boundingBox().width).isGreaterThanOrEqualTo(170);
         words.fill("이야기");
         page.locator(".board-search button").click();

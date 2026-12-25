@@ -206,17 +206,23 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                         while (texts.nextNode()) {
                             const text = texts.currentNode.data.trim(), at = texts.currentNode.parentElement;
                             if (!text || !at.getClientRects().length || at.closest(
-                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .sign-in-boxes, #site-header")) continue;
+                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, #site-header")) continue;
                             const size = getComputedStyle(at).fontSize;
                             if (size !== "14px") others.push(size + " " + text);
                         }
                         return others;
                     }""")).as(path + ", " + width).isEmpty();
         }
-        page.navigate("/login");
-        var field = page.locator("#username");
-        assertThat(field.evaluate("field => getComputedStyle(field).fontSize")).as("iOS zooms in on fields under 16px")
-                .isEqualTo(width < 1024 ? "16px" : "14px");
+        for (var path : List.of(BOARD, BOARD + "/" + tablePost, "/register", "/login")) {
+            page.navigate(path);
+            assertThat((List<?>) page.evaluate("""
+                    () => [...document.querySelectorAll("input, textarea, select")].filter(field => field.getClientRects().length)
+                            .filter(field => getComputedStyle(field).fontSize !== "14px").map(field => field.name)""")).as("fields of " + path).isEmpty();
+        }
+        assertThat((String) page.evaluate("""
+                () => [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).filter(rule => rule instanceof CSSSupportsRule
+                        && rule.conditionText.includes("-webkit-touch-callout")).map(rule => rule.cssText).join()"""))
+                .as("an iPhone zooms in on fields under 16px").contains("--jb-field-size: 16px");
         page.evaluate("document.documentElement.style.setProperty('--jb-button-size', '17px')");
         assertThat(page.locator("#sign-in button[type=submit]").evaluate("button => getComputedStyle(button).fontSize"))
                 .as("one place sets the buttons' size").isEqualTo("17px");
