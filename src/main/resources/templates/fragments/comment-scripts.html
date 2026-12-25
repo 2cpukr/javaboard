@@ -9,6 +9,7 @@
         <script defer th:src="@{/site-ui/unsent-text.js}"></script>
     </th:block>
     <script defer th:src="@{/site-ui/comments.js}"></script>
+    <script defer th:unless="${visitor}" th:src="@{/site-ui/comment-send.js}"></script>
     <th:block th:if="${!visitor and board.commentMedia()}">
         <script defer th:src="@{/site-ui/byte-size.js}"></script>
         <script defer th:src="@{/site-ui/photo-turn.js}"></script>

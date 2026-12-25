@@ -2,9 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
-import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.CommentForm;
-import com.javaboard.dto.board.CommentPageLinks;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
@@ -29,11 +27,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.function.Supplier;
 
 /**
- * The comment forms under a post, for signed-in members only (SecurityConfig). Each goes back to the post: to the
- * saved comment, or to the form with what was typed and why it was refused (flash attributes {@code commentError},
- * {@code commentRefused}, {@code commentDraft}, {@code commentSecret}, {@code commentParent}, {@code commentEditing}).
- * A new comment with a photo or a video link is sent by site-ui/comment-media.js, which asks for JSON and stays on the
- * page when it is refused.
+ * The comment forms under a post, for signed-in members only (SecurityConfig). The page sends them in place
+ * (site-ui/comment-send.js and board.js, which ask for JSON): it opens the post at the comment, or stays with why it was
+ * refused. A form posted the plain way goes back to the post: to the saved comment, or to the form with what was typed and
+ * why it was refused (flash attributes {@code commentError}, {@code commentRefused}, {@code commentDraft},
+ * {@code commentSecret}, {@code commentParent}, {@code commentEditing}).
  */
 @SitePage
 public class CommentController {
@@ -48,7 +46,7 @@ public class CommentController {
         this.service = service;
     }
 
-    /** Where the comment that was sent is now ({@code address}), or why it was refused ({@code error}). */
+    /** Where the post is to be opened after what was sent ({@code address}), or why it was refused ({@code error}). */
     public record CommentResult(String address, String error) {
     }
 
@@ -65,9 +63,7 @@ public class CommentController {
                                                       @Valid @ModelAttribute CommentForm form, BindingResult result,
                                                       @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                                       Authentication authentication, HttpServletRequest request) {
-        var saved = written(code, id, form, result, principal, authentication);
-        return ResponseEntity.status(saved.status()).body(new CommentResult(saved.commentId() == null ? null
-                : request.getContextPath() + PostLinks.comment(code, id, saved.commentId()), saved.error()));
+        return answer(written(code, id, form, result, principal, authentication), code, id, request);
     }
 
     private Saved written(String code, Long id, CommentForm form, BindingResult result, DatabaseUserPrincipal principal,
@@ -86,30 +82,54 @@ public class CommentController {
                        @Valid @ModelAttribute CommentForm form, BindingResult result,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        RedirectAttributes flash) {
+        return show(edited(code, id, commentId, form, result, principal, authentication), flash, code, id, form, commentId);
+    }
+
+    @PostMapping(value = "/boards/{code}/{id}/comments/{commentId}/edit", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<CommentResult> editInPlace(@PathVariable String code, @PathVariable Long id,
+                                                     @PathVariable Long commentId, @Valid @ModelAttribute CommentForm form,
+                                                     BindingResult result,
+                                                     @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                     Authentication authentication, HttpServletRequest request) {
+        return answer(edited(code, id, commentId, form, result, principal, authentication), code, id, request);
+    }
+
+    private Saved edited(String code, Long id, Long commentId, CommentForm form, BindingResult result,
+                         DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.open(code);
         BoardAccess.require(access.permissions(authentication, board).read(), "이 게시판의 글을 볼 권한이 없습니다.");
-        var saved = save(result, () -> {
+        return save(result, () -> {
             service.edit(board, id, commentId, principal.getUserId(), form);
             return commentId;
         });
-        return show(saved, flash, code, id, form, commentId);
     }
 
-    /**
-     * Goes back to the comment page it was deleted on ({@code cpage}); the flash attribute {@code commentDeleted} lets
-     * site-ui/comments.js keep the reader at its place there.
-     */
+    /** Goes back to the comment page it was deleted on ({@code cpage}). */
     @PostMapping("/boards/{code}/{id}/comments/{commentId}/delete")
     public String delete(@PathVariable String code, @PathVariable Long id, @PathVariable Long commentId,
                          @RequestParam(defaultValue = "1") int cpage,
-                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
-                         RedirectAttributes flash) {
+                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+        return "redirect:" + deleted(code, id, commentId, cpage, principal, authentication) + "#comments";
+    }
+
+    @PostMapping(value = "/boards/{code}/{id}/comments/{commentId}/delete", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<CommentResult> deleteInPlace(@PathVariable String code, @PathVariable Long id,
+                                                       @PathVariable Long commentId,
+                                                       @RequestParam(defaultValue = "1") int cpage,
+                                                       @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                       Authentication authentication, HttpServletRequest request) {
+        return answer(() -> deleted(code, id, commentId, cpage, principal, authentication), request);
+    }
+
+    private String deleted(String code, Long id, Long commentId, int cpage, DatabaseUserPrincipal principal,
+                           Authentication authentication) {
         var board = access.open(code);
         var permissions = access.permissions(authentication, board);
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         service.delete(board, id, commentId, principal.getUserId(), permissions);
-        flash.addFlashAttribute("commentDeleted", commentId);
-        return "redirect:" + BoardPages.postPath(code, id) + new CommentPageLinks(ArticleSearch.NONE, 1).link(cpage);
+        return BoardPages.postPath(code, id) + (cpage > 1 ? "?cpage=" + cpage : "");
     }
 
     /** Makes a comment secret or not (its author on a board that lets authors choose, or a moderator). */
@@ -117,12 +137,25 @@ public class CommentController {
     public String secret(@PathVariable String code, @PathVariable Long id, @PathVariable Long commentId,
                          @RequestParam boolean secret, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                          Authentication authentication) {
+        return "redirect:" + marked(code, id, commentId, secret, principal, authentication);
+    }
+
+    @PostMapping(value = "/boards/{code}/{id}/comments/{commentId}/secret", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<CommentResult> secretInPlace(@PathVariable String code, @PathVariable Long id,
+                                                       @PathVariable Long commentId, @RequestParam boolean secret,
+                                                       @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                       Authentication authentication, HttpServletRequest request) {
+        return answer(() -> marked(code, id, commentId, secret, principal, authentication), request);
+    }
+
+    private String marked(String code, Long id, Long commentId, boolean secret, DatabaseUserPrincipal principal,
+                          Authentication authentication) {
         var board = access.open(code);
         var permissions = access.permissions(authentication, board, id);
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
-        service.markSecret(board, id, commentId, principal.getUserId(), secret,
-                permissions.moderate());
-        return "redirect:" + PostLinks.comment(code, id, commentId);
+        service.markSecret(board, id, commentId, principal.getUserId(), secret, permissions.moderate());
+        return PostLinks.comment(code, id, commentId);
     }
 
     /** The saved comment, or the status and reason of a refusal that belongs on the form. */
@@ -140,6 +173,21 @@ public class CommentController {
                 throw e;
             }
             return new Saved(null, e.getStatus(), e.getMessage());
+        }
+    }
+
+    private static ResponseEntity<CommentResult> answer(Saved saved, String code, Long articleId, HttpServletRequest request) {
+        var address = saved.commentId() == null ? null
+                : request.getContextPath() + PostLinks.comment(code, articleId, saved.commentId());
+        return ResponseEntity.status(saved.status()).body(new CommentResult(address, saved.error()));
+    }
+
+    /** Does {@code act}, which gives the address to open next. */
+    private static ResponseEntity<CommentResult> answer(Supplier<String> act, HttpServletRequest request) {
+        try {
+            return ResponseEntity.ok(new CommentResult(request.getContextPath() + act.get(), null));
+        } catch (BusinessException e) {
+            return ResponseEntity.status(e.getStatus()).body(new CommentResult(null, e.getMessage()));
         }
     }
 

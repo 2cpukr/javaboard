@@ -3,8 +3,8 @@
 // A new comment's photo or video link (fragments/board :: commentMediaInput): the camera button picks a picture (a copied
 // one can also be pasted into the text box), the video button opens the address box and "넣기" takes the address. One of
 // them at a time: what was chosen shows below with "✕" to take it out, and the other button waits until then. A large
-// photo is made smaller first. A comment with either is sent from here, a photo with how far it is; refused, it says why
-// with everything still in its place. The server checks everything again (CommentForm).
+// photo is made smaller first, and sent with how far it is (commentExtras of comment-send.js). The server checks
+// everything again (CommentForm).
 const videoSites = [
     [/^(?:www\.|m\.)?youtube\.com$/, (url) => /^\/shorts\//.test(url.pathname) ? "유튜브 쇼츠" : "유튜브 동영상",
         (url) => /^\/(?:shorts|live|embed)\/[\w-]{11}\/?$/.test(url.pathname) || (url.pathname === "/watch" && /^[\w-]{11}$/.test(url.searchParams.get("v") ?? ""))],
@@ -45,14 +45,9 @@ async function photoToSend(photo, maxBytes) {
     return lighter.size <= maxBytes ? lighter : null;
 }
 
-/** What each comment form with these buttons has to send, and how it is locked meanwhile. */
-const commentMedia = new WeakMap();
-
 function startCommentMedia(box) {
     const form = box.closest("form");
     const text = form.querySelector("textarea");
-    const send = form.querySelector("button[type=submit]");
-    const sendLabel = send.textContent;
     const photoButton = box.querySelector(".comment-media-photo");
     const videoButton = box.querySelector(".comment-media-video");
     const file = box.querySelector(".comment-media-file");
@@ -189,82 +184,23 @@ function startCommentMedia(box) {
         (photoButton ?? videoButton).focus();
     });
 
-    const chip = chosen.firstElementChild;
-
-    /** Nothing can be changed or sent again while the comment is on its way. */
-    function lock(sending) {
-        send.disabled = sending;
-        send.textContent = sending ? "올리는 중…" : sendLabel;
-        text.readOnly = sending;
-        box.inert = sending;
-    }
-
-    async function sent() {
-        if (!photo) {
-            return sendInPlace(form);
-        }
-        const answer = await window.javaboardUpload(form.action, new FormData(form), chip, { Accept: "application/json" }, "사진");
-        return inPlaceAnswer(answer.text);
-    }
-
-    commentMedia.set(form, {
-        /** Whether a photo or an address goes with the comment. */
-        chosen: () => photo !== null || Boolean(url?.value.trim()),
-        /**
-         * Sends the comment. Gives the server's answer, {address} or {error}; {} when it was not sent, which has been said
-         * by then; null when the answer is a page (signed out, the check, an error).
-         */
-        async send() {
-            const withPhoto = photo !== null;
-            lock(true);
-            try {
-                await ready;
-                // Nothing goes without its photo when that turned out not to fit (takePhoto).
-                return withPhoto && !photo ? {} : await sent();
-            } catch {
-                window.javaboardToast?.("사진을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.", chip);
-                return {};
-            } finally {
-                lock(false);
+    commentExtras.set(form, {
+        async upload() {
+            if (!photo) {
+                return undefined;
             }
+            await ready;
+            // Nothing goes without its photo when that turned out not to fit (takePhoto).
+            if (!photo) {
+                return {};
+            }
+            const answer = await window.javaboardUpload(form.action, new FormData(form), chosen.firstElementChild,
+                { Accept: "application/json" }, "사진");
+            return inPlaceAnswer(answer.text);
         },
-        refused(why) {
-            window.javaboardFormErrors.reveal(window.javaboardFormErrors.show(text, why), text);
-        },
-        /** Nothing of a comment that is sent is left to lose (comments.js) or to be sent once more on the way back. */
-        empty() {
-            text.value = "";
-            text.dispatchEvent(new Event("input"));
-            empty();
-        }
+        empty
     });
 }
-
-// On the document, so the form's own checks (form-errors.js) and the question about another comment being written
-// (comments.js) come first and a submit they held back is left alone.
-const sentPlainly = new WeakSet();
-document.addEventListener("submit", async event => {
-    const form = event.target;
-    const media = commentMedia.get(form);
-    if (event.defaultPrevented || !media?.chosen() || sentPlainly.delete(form)) {
-        return;
-    }
-    event.preventDefault();
-    const answer = await media.send();
-    if (!answer) {
-        // The browser sends the form itself and shows the page that comes back.
-        sentPlainly.add(form);
-        form.requestSubmit();
-    } else if (answer.address) {
-        media.empty();
-        location.assign(answer.address);
-    } else {
-        if (answer.error) {
-            media.refused(answer.error);
-        }
-        form.dispatchEvent(new CustomEvent("javaboard:unsent", { bubbles: true }));
-    }
-});
 
 /** Starts the buttons in {@code part} of the page, e.g. a reply form made when "답글" is pressed (site-ui/board.js). */
 window.javaboardCommentMedia = part => part.querySelectorAll("[data-comment-media]").forEach(startCommentMedia);

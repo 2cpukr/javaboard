@@ -7,11 +7,10 @@
 <!--/* Comments, each followed by its replies. A deleted comment that still has replies shows as "삭제된 댓글입니다."
        or is left out (board setting); its replies stay. After a refused form the typed text comes back in it with the
        reason under the box; a reason without a form on the page (choosing an answer, a reply that may no longer be
-       written) stands above the comments. data-deleted: the comment just deleted here, whose place site-ui/comments.js
-       keeps in sight. The browser knows which are new to its reader (data-post, data-count, data-last:
+       written) stands above the comments. The browser knows which are new to its reader (data-post, data-count, data-last:
        site-ui/read-posts.js): not their own and not a deleted one (data-known). */-->
 <section th:fragment="section(pageUrl)" id="comments" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="comments-title"
-         th:attr="data-deleted=${commentDeleted}" th:data-post="${article.id}" th:data-count="${comments.count}" th:data-last="${comments.last}"
+         th:data-post="${article.id}" th:data-count="${comments.count}" th:data-last="${comments.last}"
          th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},
                   errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>

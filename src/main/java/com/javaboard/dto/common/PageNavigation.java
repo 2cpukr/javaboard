@@ -4,9 +4,10 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * Page links for admin list screens: {@code 이전 1 … 11 12 13 14 [15] 16 17 18 19 … 30 다음}.
+ * Page links under a list: {@code 이전 1 … 11 12 13 14 [15] 16 17 18 19 … 30 다음}.
  * Up to {@value #WINDOW} page numbers are shown around the current page; the first and last page are
- * always reachable, with "…" where pages are skipped. All page numbers are 1-based.
+ * always reachable, with "…" where pages are skipped. A phone has room for {@value #NEAR} numbers on one line
+ * ({@link #near}): {@code 이전 13 14 [15] 16 17 다음}. All page numbers are 1-based.
  *
  * @param pages         the page numbers shown in the middle window, in order
  * @param leadingGap    whether "…" goes between page 1 and the window
@@ -16,13 +17,14 @@ public record PageNavigation(int current, int total, boolean showFirst, boolean 
                              boolean trailingGap, boolean showLast) {
 
     public static final int WINDOW = 9;
+    private static final int NEAR = 5;
 
-    /** {@code current} is clamped to {@code 1..total}; {@code total} below 1 is treated as 1. */
     /** The zero-based index of a 1-based page number from a request ({@code ?page=}); 0 or less is the first page. */
     public static int index(int page) {
         return Math.max(page, 1) - 1;
     }
 
+    /** {@code current} is clamped to {@code 1..total}; {@code total} below 1 is treated as 1. */
     public static PageNavigation of(int current, int total) {
         int last = Math.max(total, 1);
         int page = Math.clamp(current, 1, last);
@@ -39,5 +41,11 @@ public record PageNavigation(int current, int total, boolean showFirst, boolean 
 
     public boolean hasNext() {
         return current < total;
+    }
+
+    /** Whether the page is one of the {@value #NEAR} around the current one, fewer only when there are fewer pages. */
+    public boolean near(int page) {
+        int start = Math.clamp(current - NEAR / 2, 1, Math.max(1, total - NEAR + 1));
+        return page >= start && page < start + NEAR;
     }
 }

@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="'답변 대기 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">답변 대기 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/read-posts.js}"></script>
+    </th:block>
 </head>
 <body>
 <!--/* A 1:1 문의 board's questions waiting for an answer, for its managers (InquiryWaitingController): the board's

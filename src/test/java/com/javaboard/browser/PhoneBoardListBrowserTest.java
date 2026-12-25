@@ -1,0 +1,359 @@
+package com.javaboard.browser;
+
+import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.board.ArticleFlagsChangedEvent;
+import com.javaboard.support.BrowserTest;
+import com.javaboard.support.BrowserTestSupport;
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+/**
+ * A board's list on a phone and an upright tablet in headless Chromium (user decisions 2026-12-25): every row, a notice
+ * too, is as high as the next, and what stands after a title is never cut off with it; the head is one line of the count
+ * and icons, with which the description unfolds, the notices are hidden and only the posts with a picture show; the page
+ * links and a post's buttons take one line; "목록" comes back to the post that was read. A wide screen keeps its words and
+ * its notices. Usernames start with "browser-phone-".
+ */
+@BrowserTest
+class PhoneBoardListBrowserTest extends BrowserTestSupport {
+
+    private static final String READER = "browser-phone-reader";
+    private static final String PASSWORD = "Br0wser!phone";
+    private static final String TALK = "/boards/bpl_talk";
+    private static final String NEWS = "/boards/bpl_news";
+    private static final String LONG = "서버실을 옮기면서 케이블을 모두 새로 깔았는데 생각보다 오래 걸렸고 비용도 많이 들어서 정리해 둡니다";
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private ApplicationEventPublisher events;
+
+    private Board talk;
+    private User writer;
+    /** The posts of {@link #TALK}, oldest first. */
+    private final List<Long> posts = new ArrayList<>();
+
+    @BeforeAll
+    void seed() {
+        var reader = members().member(READER, PASSWORD, "폰으로읽는이");
+        writer = members().member("browser-phone-writer", null, "아빠는서버관리중입니다");
+        long shared = transactionTemplate.execute(status -> {
+            var group = new BoardGroup("bpl_group", "폰 목록 그룹", 0, true);
+            entityManager.persist(group);
+            for (var rule : Map.of(AclPermission.LIST, "1", AclPermission.READ, "1", AclPermission.WRITE, "2",
+                    AclPermission.REPLY, "2", AclPermission.COMMENT, "2").entrySet()) {
+                entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), rule.getKey(),
+                        AclSubjectType.LEVEL, rule.getValue()));
+            }
+            talk = board(group, "bpl_talk", "자유롭게 이야기하는 곳입니다. 거래 글은 중고장터에 올려 주세요.", 20);
+            for (int i = 1; i <= 12; i++) {
+                posts.add(post(talk, i + "번째 이야기", false));
+            }
+            for (var title : List.of("표시 많은 글: " + LONG, "표시많은글" + "긴낱말".repeat(30), "표시 없는 글: " + LONG, "짧은 글")) {
+                posts.add(post(talk, title, false));
+            }
+            post(talk, "짧은 공지", true);
+            post(talk, "긴 공지: " + LONG, true);
+            var news = board(group, "bpl_news", null, 20);
+            post(news, "소식 하나", false);
+            var pages = board(group, "bpl_pages", null, 3);
+            for (int i = 1; i <= 36; i++) {
+                post(pages, "여러 쪽 글 " + i, false);
+            }
+            var pictures = board(group, "bpl_pics", null, 20);
+            for (var title : List.of("짧은 사진", "표시 많은 사진: " + LONG, "두 줄에 걸치는 조금 긴 사진 제목")) {
+                post(pictures, title, false);
+            }
+            return post(news, "그룹 모두에게 알립니다", true);
+        });
+        jdbcTemplate.update("UPDATE boards SET photo_filter = true, use_scrap = true, use_report = true WHERE code = 'bpl_talk'");
+        jdbcTemplate.update("UPDATE boards SET skin = 'gallery' WHERE code = 'bpl_pics'");
+        jdbcTemplate.update("UPDATE articles SET comment_count = 128, is_secret = true WHERE title LIKE '표시%많은%'");
+        jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('DAY', -30, created_at) WHERE title LIKE '표시 없는 글%'");
+        jdbcTemplate.update("UPDATE articles SET has_photo = true WHERE title = '짧은 글'");
+        jdbcTemplate.update("UPDATE articles SET notice_scope = 'GROUP', notice_by_id = ? WHERE id = ?", reader.getId(), shared);
+        events.publishEvent(new ArticleFlagsChangedEvent(talk.getId(), shared));
+    }
+
+    private Board board(BoardGroup group, String code, String description, int pageSize) {
+        var board = new Board(group, code, new BoardSettings("폰 " + code.substring(4), description, pageSize,
+                DeletedCommentDisplay.SHOW_TEXT, 0, true));
+        entityManager.persist(board);
+        return board;
+    }
+
+    private long post(Board board, String title, boolean notice) {
+        var article = Article.post(board, writer, title, "본문입니다.", notice);
+        entityManager.persist(article);
+        article.startThread();
+        return article.getId();
+    }
+
+    private void openPhone(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 740).setIsMobile(true).setHasTouch(true));
+    }
+
+    private void openDesktop() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+    }
+
+    private Locator notices() {
+        return page.locator(".notice-row:visible");
+    }
+
+    private Locator horn() {
+        return page.locator(".notice-toggle");
+    }
+
+    private static double middle(Locator element) {
+        var box = element.boundingBox();
+        return box.y + box.height / 2;
+    }
+
+    /** The visible ones stand on one line. */
+    private static void expectOneLine(String name, Locator elements) {
+        var middles = elements.all().stream().filter(Locator::isVisible).map(PhoneBoardListBrowserTest::middle).toList();
+        assertThat(middles).as(name).hasSizeGreaterThan(1)
+                .allSatisfy(each -> assertThat(each).isCloseTo(middles.getFirst(), within(2.0)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {320, 360, 412, 820})
+    @SuppressWarnings("unchecked")
+    void everyRowIsAsHighAsTheNextAndTheMarksAfterItsTitleStay(int width) {
+        openPhone(width);
+        for (var list : List.of(TALK, "/boards/bpl_pics")) {
+            page.navigate(list);
+            var name = list + " " + width;
+            screenshot("phone-list" + list.substring(list.lastIndexOf('_')) + "-" + width);
+            expectNoSidewaysScroll(name);
+            var rows = (List<Map<String, Object>>) page.evaluate("""
+                    () => [...document.querySelectorAll(".article-row")].map(row => {
+                        const line = row.querySelector(".title-line"), room = line.getBoundingClientRect();
+                        const marks = [...row.querySelectorAll(".secret-mark, .comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
+                        return {
+                            card: row.matches(".gallery-card"), title: row.querySelector(".post-title").textContent,
+                            height: (row.querySelector(".gallery-text") ?? row.firstElementChild).getBoundingClientRect().height,
+                            marks: marks.length,
+                            seen: marks.every(mark => mark.width > 0 && mark.bottom <= room.bottom + 1 && mark.right <= room.right + 1)
+                        };
+                    })""");
+            for (var card : List.of(false, true)) {
+                var heights = rows.stream().filter(row -> row.get("card").equals(card))
+                        .map(row -> ((Number) row.get("height")).doubleValue()).toList();
+                assertThat(heights).as(name).allSatisfy(height -> assertThat(height).isCloseTo(heights.getFirst(), within(0.6)));
+            }
+            assertThat(rows).as(name).filteredOn(row -> row.get("title").toString().startsWith("표시") && !row.get("marks").equals(0))
+                    .isNotEmpty().allSatisfy(row -> assertThat(row).containsEntry("marks", 3).containsEntry("seen", true));
+            // Cut or not, the whole title is there to be read out.
+            assertThat(rows).as(name).extracting(row -> row.get("title").toString()).anyMatch(title -> title.endsWith(LONG));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {320, 360, 412})
+    void theHeadIsOneLineOfTheCountAndIcons(int width) {
+        openPhone(width);
+        signInAs(READER, PASSWORD);
+        page.navigate(TALK);
+        var head = page.locator(".board-list-box > header");
+        var ask = head.locator(".board-about-button");
+        var photos = head.locator(".photo-filter:visible");
+        var write = head.locator(".write-link:visible");
+        assertThat(ask).hasAccessibleName("게시판 설명");
+        assertThat(horn()).hasAccessibleName("공지 숨기기");
+        assertThat(photos).hasAccessibleName("사진 글만");
+        assertThat(write).hasAccessibleName("글쓰기");
+        for (var icon : List.of(ask, horn(), photos, write)) {
+            var box = icon.boundingBox();
+            assertThat(Math.min(box.width, box.height)).as("room for a finger").isGreaterThanOrEqualTo(40);
+            assertThat(middle(icon)).as("one line").isCloseTo(middle(page.locator(".board-total")), within(2.0));
+        }
+        expectNoSidewaysScroll("list head " + width);
+
+        // The description, folded until it is asked for.
+        var about = page.locator("#board-about");
+        assertThat(about).isHidden();
+        ask.click();
+        assertThat(about).isVisible();
+        assertThat(ask).hasAttribute("aria-expanded", "true");
+        screenshot("phone-list-head-" + width);
+        ask.click();
+        assertThat(about).isHidden();
+
+        // "사진 글만", and once more for all posts.
+        photos.click();
+        page.waitForURL("**" + TALK + "?photos=true");
+        assertThat(page.locator(".article-row")).hasCount(1);
+        assertThat(photos).hasAttribute("aria-current", "true");
+        photos.click();
+        page.waitForURL("**" + TALK);
+
+        write.click();
+        page.waitForURL("**" + TALK + "/write");
+    }
+
+    @Test
+    void hiddenNoticesStayHiddenOnEveryBoardUntilTheyAreAskedForOrANewOneComes() {
+        openPhone(360);
+        page.navigate(TALK);
+        assertThat(notices()).hasCount(3);
+        assertThat(horn()).hasAttribute("aria-pressed", "false");
+        horn().click();
+        assertThat(notices()).hasCount(0);
+        assertThat(horn()).hasAttribute("aria-pressed", "true");
+        screenshot("phone-list-notices-hidden");
+        page.reload();
+        assertThat(notices()).hasCount(0);
+        assertThat(horn()).hasAttribute("aria-pressed", "true");
+
+        // The group's notice is hidden on its own board too, where it is the only one.
+        page.navigate(NEWS);
+        assertThat(page.locator(".article-row:visible")).hasCount(1);
+        assertThat(horn()).hasAttribute("aria-pressed", "true");
+
+        // One that is new shows, and hiding it leaves the others hidden.
+        long late = transactionTemplate.execute(status -> post(entityManager.getReference(Board.class, talk.getId()), "새로 올린 공지", true));
+        try {
+            page.navigate(TALK);
+            assertThat(notices()).hasCount(1);
+            assertThat(notices()).containsText("새로 올린 공지");
+            assertThat(horn()).hasAttribute("aria-pressed", "false");
+            horn().click();
+            assertThat(notices()).hasCount(0);
+
+            // A wide screen has no such button and always shows them.
+            page.setViewportSize(1280, 800);
+            assertThat(notices()).hasCount(4);
+            assertThat(horn()).isHidden();
+            page.setViewportSize(360, 740);
+            assertThat(notices()).hasCount(0);
+
+            // Shown again, in a list left open in another tab too.
+            var other = context.newPage();
+            other.navigate(TALK);
+            horn().click();
+            assertThat(notices()).hasCount(4);
+            assertThat(other.locator(".notice-row:visible")).hasCount(4);
+            assertThat(other.locator(".notice-toggle")).hasAttribute("aria-pressed", "false");
+        } finally {
+            jdbcTemplate.update("DELETE FROM articles WHERE id = ?", late);
+        }
+    }
+
+    @Test
+    void aWideScreenHasTheWordsInTheListsBox() {
+        openDesktop();
+        signInAs(READER, PASSWORD);
+        page.navigate(TALK);
+        var head = page.locator(".board-list-box > header");
+        assertThat(head.locator(".board-description")).isVisible();
+        assertThat(head.locator(".photo-filter:visible")).hasText("사진 글만");
+        assertThat(head.locator(".write-link:visible")).hasText("글쓰기");
+        assertThat(head.locator(".list-tool:visible")).hasCount(0);
+        assertThat(notices()).hasCount(3);
+        var box = page.locator(".board-list-box").boundingBox();
+        assertThat(head.boundingBox().y).as("the head is in the box").isBetween(box.y, box.y + 2);
+        // A post's row is one line there.
+        assertThat(page.locator(".article-row").last().boundingBox().height).isLessThan(60);
+    }
+
+    /** 이전 and 다음 keep their places while pages are turned. */
+    @ParameterizedTest
+    @ValueSource(ints = {320, 412})
+    void thePageLinksTakeOneLineAndStayInTheirPlaces(int width) {
+        openPhone(width);
+        var links = page.locator(".board-pagination > *");
+        var numbers = Map.of(2, "1 2 3 4 5", 6, "4 5 6 7 8", 7, "5 6 7 8 9", 11, "8 9 10 11 12");
+        var next = new ArrayList<Double>();
+        for (int at : List.of(2, 6, 7, 11)) {
+            page.navigate("/boards/bpl_pages?page=" + at);
+            expectOneLine("page " + at + ", " + width, links);
+            var seen = links.all().stream().filter(Locator::isVisible).map(link -> link.textContent().trim()).toList();
+            assertThat(String.join(" ", seen)).isEqualTo("이전 " + numbers.get(at) + " 다음");
+            next.add(page.locator(".board-pagination [rel=next]").boundingBox().x);
+            expectNoSidewaysScroll("page links " + width);
+        }
+        assertThat(next).allSatisfy(x -> assertThat(x).isCloseTo(next.getFirst(), within(0.5)));
+        screenshot("phone-page-links-" + width);
+    }
+
+    @Test
+    void theListOpensAtThePostThatWasRead() {
+        openPhone(360);
+        page.navigate(TALK);
+        var post = TALK + "/" + posts.get(3);
+        page.locator("#post-" + posts.get(3) + " a").first().click();
+        page.waitForURL("**" + post);
+        page.locator(".list-button").first().click();
+        page.waitForURL("**" + TALK + "#post-" + posts.get(3));
+        page.waitForFunction("() => window.scrollY > 0");
+        assertThat(middle(page.locator("#post-" + posts.get(3)))).as("in the middle of the screen").isBetween(740 * 0.3, 740 * 0.7);
+
+        openDesktop();
+        page.navigate(TALK);
+        page.locator("#post-" + posts.get(3) + " a").first().click();
+        page.waitForURL("**" + post);
+        page.locator(".list-button").first().click();
+        assertThat(page).hasURL(Pattern.compile(TALK + "$"));
+    }
+
+    @Test
+    void theButtonsUnderAPostTakeOneLine() {
+        openPhone(360);
+        signInAs(READER, PASSWORD);
+        page.navigate(TALK + "/" + posts.getFirst());
+        var buttons = page.locator(".post-actions :is(a, button)");
+        expectOneLine("post buttons", buttons);
+        assertThat(page.locator(".scrap-button")).hasAccessibleName("스크랩");
+        assertThat(page.locator(".post-actions .report-link")).isVisible();
+        assertThat(page.locator(".post-actions .reply-link")).isVisible();
+        expectNoSidewaysScroll("post buttons");
+    }
+
+    /** An iPhone zooms in on a field with letters under 16px. */
+    @ParameterizedTest
+    @ValueSource(ints = {320, 820})
+    void theSearchFieldHasRoomAndLettersAPhoneDoesNotZoomInOn(int width) {
+        openPhone(width);
+        page.navigate(TALK);
+        var words = page.locator("#search-query");
+        for (var field : List.of(words, page.locator("#search-field"))) {
+            assertThat(Double.parseDouble(style(field, "fontSize").replace("px", ""))).isGreaterThanOrEqualTo(16);
+        }
+        assertThat(words.boundingBox().width).isGreaterThanOrEqualTo(170);
+        words.fill("이야기");
+        page.locator(".board-search button").click();
+        assertThat(page.locator(".board-list-box > header .search-result")).containsText("12");
+        assertThat(horn()).hasCount(0);
+    }
+}

@@ -116,7 +116,8 @@
         </div>
         </th:block>
         <p th:if="${siteCollectionAllowed}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5">다시 허용했습니다. 모음 담당자가 이 글을 다시 실을 수 있습니다.</p>
-        <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+        <!--/* On a phone these take one line, and 스크랩 is its icon alone, so that the comments begin higher up (.post-actions in site.css). */-->
+        <footer class="post-actions flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
             <div class="flex flex-wrap items-center gap-2">
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
                    class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
@@ -153,8 +154,8 @@
                     <button type="submit" class="scrap-button inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-medium"
                             th:aria-pressed="${scrapped}" th:attr="data-on=${scrapOn},data-off=${scrapOff}"
                             th:classappend="${scrapped} ? ${scrapOn} : ${scrapOff}">
-                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
-                        스크랩</button>
+                        <svg class="h-5 w-5 sm:h-4 sm:w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+                        <span class="max-sm:sr-only">스크랩</span></button>
                 </form>
                 <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>

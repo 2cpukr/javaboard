@@ -78,7 +78,7 @@ window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
             askBefore(event);
         }
     }, true);
-    // The form that is sent in the end; one sent from a script (comment-media.js) stays on the page.
+    // The form that is sent in the end; one sent from a script (comment-send.js) stays on the page.
     window.addEventListener("submit", event => {
         if (!event.defaultPrevented && loadsPage(event.target)) {
             leaving = true;
@@ -90,7 +90,7 @@ window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
         leaving ||= event.target.hasAttribute("data-confirm");
     });
 
-    // Writing on, a comment that was refused (comment-media.js), or back on the page as it was left: it is asked again.
+    // Writing on, a comment that was refused (comment-send.js), or back on the page as it was left: it is asked again.
     for (const type of ["input", "javaboard:unsent", "pageshow"]) {
         window.addEventListener(type, () => {
             leaving = false;

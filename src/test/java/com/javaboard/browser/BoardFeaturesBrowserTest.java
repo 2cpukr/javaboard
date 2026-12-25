@@ -190,8 +190,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         for (var phone : new boolean[]{false, true}) {
             open(null, phone);
             page.navigate("/boards/brf_photo");
-            var button = page.locator(".photo-filter");
-            assertThat(button).hasText("사진 글만");
+            // On a phone its picture alone.
+            var button = page.locator(".photo-filter:visible");
+            assertThat(button).hasAccessibleName("사진 글만");
             assertThat(page.locator(".board-total")).hasText("전체 글 2");
             expectNoSidewaysScroll("photo filter");
             screenshot(phone ? "photo-filter-off-mobile" : "photo-filter-off");
@@ -200,11 +201,11 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(button).hasAttribute("aria-current", "true");
             assertThat(page.locator(".board-total")).hasText("전체 글 1");
             screenshot(phone ? "photo-filter-on-mobile" : "photo-filter-on");
-            // 목록 on a post goes back to it.
+            // 목록 on a post goes back to it, on a phone at that post.
             page.locator("a:has-text('조립 사진 글')").first().click();
             page.waitForURL("**/boards/brf_photo/*");
             page.locator("a:text-is('목록')").first().click();
-            page.waitForURL("**/boards/brf_photo?photos=true");
+            page.waitForURL("**/boards/brf_photo?photos=true" + (phone ? "#post-*" : ""));
             button.click();
             assertThat(page.locator(".board-total")).hasText("전체 글 2");
         }

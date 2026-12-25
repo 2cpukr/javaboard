@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -407,27 +408,30 @@ class BoardCommentTest extends BoardWebTest {
     }
 
     @Test
-    void deletingACommentComesBackToItsPageAndSaysWhichOneIsGone() throws Exception {
+    void deletingACommentComesBackToItsPage() throws Exception {
         var writer = member("cmt-writer");
         long article = write(writer, shown, "여러 쪽 댓글 지우기", "본문");
+        var path = post(shown, article);
         var ids = new java.util.ArrayList<Long>();
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 7; i++) {
             ids.add(comment(writer, shown, article, "지우기 전 댓글 " + i));
         }
         setting("comment.page_size", "5");
         try {
-            var second = post(shown, article) + "?cpage=2";
-            assertThat(page(writer, second)).contains("name=\"cpage\" value=\"2\"").doesNotContain("data-deleted");
-            assertThat(page(writer, post(shown, article))).doesNotContain("name=\"cpage\"");
+            var second = path + "?cpage=2";
+            assertThat(page(writer, second)).contains("name=\"cpage\" value=\"2\"");
+            assertThat(page(writer, path)).doesNotContain("name=\"cpage\"");
 
-            // The only one on the last page: the page is still asked for, and what is the last one now opens.
-            var deleted = send(writer, shown, article, "/comments/" + ids.getLast() + "/delete", Map.of("cpage", "2"));
+            // As a page sends it, and the plain way.
+            var inPlace = submitInPlace(writer, second, path + "/comments/" + ids.getLast() + "/delete", Map.of("cpage", "2"));
+            assertThat((String) JsonPath.read(inPlace.body(), "$.address")).isEqualTo(second);
+            // The only one left on the last page: the page is still asked for, and what is the last one now opens.
+            var deleted = send(writer, shown, article, "/comments/" + ids.get(5) + "/delete", Map.of("cpage", "2"));
             assertThat(location(deleted)).endsWith(second + "#comments");
-            assertThat(page(writer, second)).contains("data-deleted=\"" + ids.getLast() + "\"", "지우기 전 댓글 5");
-            assertThat(page(writer, second)).as("said once").doesNotContain("data-deleted");
+            assertThat(page(writer, second)).contains("지우기 전 댓글 5").doesNotContain("지우기 전 댓글 6", "지우기 전 댓글 7");
 
             var onFirst = send(writer, shown, article, "/comments/" + ids.getFirst() + "/delete", Map.of());
-            assertThat(location(onFirst)).endsWith(post(shown, article) + "#comments");
+            assertThat(location(onFirst)).endsWith(path + "#comments");
         } finally {
             setting("comment.page_size", "50");
         }
@@ -461,13 +465,45 @@ class BoardCommentTest extends BoardWebTest {
     }
 
     @Test
+    void aCommentIsChangedAndDeletedInPlaceByItsAuthorOnly() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "그 자리에서 고치고 지우는 글", "본문");
+        var path = post(shown, article);
+        long comment = comment(writer, shown, article, "그 자리에서 고칠 댓글");
+        var edit = path + "/comments/" + comment + "/edit";
+        var delete = path + "/comments/" + comment + "/delete";
+
+        var refused = submitInPlace(writer, path, edit, Map.of("content", "가".repeat(2_001)));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat((String) JsonPath.read(refused.body(), "$.error")).contains("2,000자");
+        assertThat(page(writer, path)).contains("그 자리에서 고칠 댓글").doesNotContain("comment-error");
+        var edited = submitInPlace(writer, path, edit, Map.of("content", "그 자리에서 고친 댓글"));
+        assertThat((String) JsonPath.read(edited.body(), "$.address")).isEqualTo(path + "?c=" + comment);
+        assertThat(page(writer, path)).contains("그 자리에서 고친 댓글");
+
+        var other = member("cmt-other");
+        for (var act : List.of(edit, delete)) {
+            assertThat(submitInPlace(other, path, act, Map.of("content", "남이 고친 댓글")).statusCode()).as(act).isEqualTo(403);
+            assertThat(submitInPlace(browser(), "/login", act, Map.of("content", "방문자")).statusCode()).as(act).isNotEqualTo(200);
+        }
+        assertThat(page(other, path)).contains("그 자리에서 고친 댓글");
+
+        var deleted = submitInPlace(writer, path, delete, Map.of());
+        assertThat((String) JsonPath.read(deleted.body(), "$.address")).isEqualTo(path);
+        assertThat(rows(comment)).isZero();
+        var again = submitInPlace(writer, path, delete, Map.of());
+        assertThat(again.statusCode()).isEqualTo(404);
+        assertThat((String) JsonPath.read(again.body(), "$.error")).as("said beside the button").isNotBlank();
+    }
+
+    @Test
     void visitorsAreSentToSignInAndBackToTheCommentBoxWithoutTheScriptsForWriting() throws Exception {
         var writer = member("cmt-writer");
         long article = write(writer, shown, "방문자가 보는 댓글 칸", "본문");
         assertThat(page(browser(), post(shown, article))).contains("id=\"comment-write\"", "data-return-to=\"#comment-write\"",
-                "/site-ui/comments-").doesNotContain("/site-ui/unsent-text", "/site-ui/form-errors");
+                "/site-ui/comments-").doesNotContain("/site-ui/unsent-text", "/site-ui/form-errors", "/site-ui/comment-send");
         assertThat(page(writer, post(shown, article))).contains("id=\"comment-write\"", "/site-ui/comments-",
-                "/site-ui/unsent-text-", "/site-ui/form-errors-");
+                "/site-ui/unsent-text-", "/site-ui/form-errors-", "/site-ui/comment-send-");
     }
 
     @Test
