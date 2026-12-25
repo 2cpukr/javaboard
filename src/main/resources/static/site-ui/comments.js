@@ -1,7 +1,7 @@
 "use strict";
 
 // A post's comments (fragments/comments.html): the place on the page a reader comes to, and what they are writing there.
-// The forms open and close in board.js; a photo or a video link in them is comment-media.js.
+// The forms open and close in board.js; comment-send.js sends them.
 (() => {
     const section = document.getElementById("comments");
     if (!section) {
@@ -112,32 +112,32 @@
         document.querySelector("dialog[open]")?.addEventListener("close", write, { once: true });
     }
 
-    // After deleting a comment the reader stays where they were: what is at its place now goes to the height it had. The
-    // server opens the same comment page and says which one is gone (data-deleted).
+    // After deleting a comment (board.js, data-act) the reader stays where they were: what is at its place now goes to the
+    // height it had.
     const DELETED = "javaboard-comment-deleted";
-    window.addEventListener("submit", event => {
+    window.addEventListener("javaboard:leaving", event => {
         const comment = event.target.querySelector(".comment-delete-button") && event.target.closest(".comment");
-        if (event.defaultPrevented || !comment) {
+        if (!comment) {
             return;
         }
         const around = [comment, comment.nextElementSibling, comment.previousElementSibling].map(each => each?.id ?? "");
         try {
-            sessionStorage.setItem(DELETED, JSON.stringify({ around, top: comment.getBoundingClientRect().top }));
+            sessionStorage.setItem(DELETED, JSON.stringify({ post: location.pathname, around, top: comment.getBoundingClientRect().top }));
         } catch {
-            // No storage in this browser: the top of the comments.
+            // No storage in this browser: the top of the page.
         }
     });
-    function stayAt(id) {
-        let kept = null;
+    /** The comment just deleted from this post: what was around it and how high it stood; null when there is none. */
+    function takeDeleted() {
         try {
-            kept = JSON.parse(sessionStorage.getItem(DELETED));
+            const kept = JSON.parse(sessionStorage.getItem(DELETED));
             sessionStorage.removeItem(DELETED);
+            return kept?.post === location.pathname ? kept : null;
         } catch {
-            // As above.
+            return null;
         }
-        if (kept?.around[0] !== `comment-${id}`) {
-            return;
-        }
+    }
+    function stayAt(kept) {
         // It is still there when it has replies; else the next one took its place, below the one before (or the last).
         const [itself, next, previous] = kept.around.map(each => document.getElementById(each));
         const here = itself ?? next;
@@ -158,8 +158,9 @@
         const id = new URLSearchParams(location.search).get("c");
         const comment = /^\d+$/.test(id ?? "") ? document.getElementById(`comment-${id}`) : null;
         const write = document.getElementById("comment-write");
-        if (section.dataset.deleted) {
-            stayAt(section.dataset.deleted);
+        const deleted = takeDeleted();
+        if (deleted) {
+            stayAt(deleted);
         } else if (write && location.hash === "#comment-write") {
             comeToWrite(write);
         } else if (comment && !location.hash) {
@@ -168,16 +169,12 @@
     }
 
     // A comment being written is asked about before it is lost (unsent-text.js): in an open form, changed from what the
-    // form began with ("@닉네임 " of a reply is not the writer's) or refused, and not the one sent already, which the
-    // browser shows again on the way back (the page's place in the history remembers it).
+    // form began with ("@닉네임 " of a reply is not the writer's) or refused.
     const forms = () => [...section.querySelectorAll(".comment-form")];
     function written(form) {
         const box = form.elements.content;
-        return !form.hidden && box.value.trim() !== "" && history.state?.sentComment !== form.id
+        return !form.hidden && box.value.trim() !== ""
             && (box.value !== box.defaultValue || box.getAttribute("aria-invalid") === "true");
-    }
-    function rememberSent(id) {
-        history.replaceState({ ...history.state, sentComment: id }, "");
     }
     if (forms().length > 0) {
         window.javaboardUnsentText?.({
@@ -187,16 +184,6 @@
                 ? `쓰던 ${sending.matches(".comment-form") ? "다른 " : ""}댓글이 지워집니다. 계속할까요?`
                 : "쓰던 댓글을 지우고 나갈까요?",
             note: "쓰던 댓글도 지워집니다."
-        });
-        window.addEventListener("submit", event => {
-            if (!event.defaultPrevented && event.target.matches(".comment-form")) {
-                rememberSent(event.target.id);
-            }
-        });
-        section.addEventListener("input", event => {
-            if (event.target.form && event.target.form.id === history.state?.sentComment) {
-                rememberSent(null);
-            }
         });
     }
 })();

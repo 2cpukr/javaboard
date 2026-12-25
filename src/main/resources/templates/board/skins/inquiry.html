@@ -26,7 +26,7 @@
 </div>
 
 <!--/* One question or notice; notices have no answer state. */-->
-<li th:fragment="row(row, href)" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
+<li th:fragment="row(row, href)" th:id="${'post-' + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
     <a th:href="${href}" class="article-columns with-state grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2">
         <span class="hidden text-center text-sm tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>

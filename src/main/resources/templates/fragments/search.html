@@ -2,20 +2,21 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A list search (GET field, q; a dto/common/TextSearch): where to look (search.fields(), the current one selected),
-       the words and a button. action: the list's address; classes: the form's layout classes. */-->
+       the words and a button; on a phone where to look stands above, so that the words have room. The letters are 16px but
+       on a wide screen: an iPhone zooms in on a smaller field. action: the list's address; classes: the form's layout classes. */-->
 <form th:fragment="form(action, search, classes)" th:action="${action}" method="get" role="search"
-      th:class="|list-search flex gap-2 ${classes}|">
+      th:class="|list-search flex flex-wrap gap-2 sm:flex-nowrap ${classes}|">
     <input th:if="${search.category() != null}" type="hidden" name="category" th:value="${search.category()}">
     <input th:if="${search.photos()}" type="hidden" name="photos" value="true">
     <label for="search-field" class="sr-only">검색 대상</label>
     <select id="search-field" name="field"
-            class="rounded-lg border border-slate-300 bg-white px-2 py-2.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-base text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 sm:w-auto lg:text-sm">
         <option th:each="choice : ${search.fields()}" th:value="${choice.name()}" th:text="${choice.label()}"
                 th:selected="${choice == search.field()}">제목+내용</option>
     </select>
     <label for="search-query" class="sr-only">검색어</label>
     <input id="search-query" name="q" type="search" maxlength="50" th:value="${search.query()}" placeholder="검색어"
-           class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+           class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 lg:text-sm">
     <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">검색</button>
 </form>
 

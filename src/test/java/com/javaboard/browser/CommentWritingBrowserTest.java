@@ -298,9 +298,8 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         var toast = page.locator(".site-toast");
         assertThat(toast).containsText("사진");
         assertThat(toast.locator("progress.site-toast-bar")).isVisible();
-        assertThat(send()).isDisabled();
+        assertThat(page.locator("#comment-form")).hasAttribute("inert", "");
         assertThat(send()).hasText("올리는 중…");
-        assertThat(newComment()).hasAttribute("readonly", "");
         assertThat(toast).isInViewport(WHOLE);
         if (screen.equals("desktop")) {
             var photo = chosen.boundingBox();
@@ -334,12 +333,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(send()).isEnabled();
         assertThat(page).hasURL(address);
 
-        // No connection: said by the photo, and the same again once it is back.
+        // No connection: said by the button, and the same again once it is back.
         newComment().fill("캡처한 화면입니다.");
         page.route("**/comments", Route::abort);
         expectBrokenRequest();
         send().click();
-        assertThat(page.locator(".site-toast")).hasText("사진을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.");
+        assertThat(page.locator(".site-toast")).hasText("댓글을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.");
         assertThat(name).hasText("사진 1장");
         assertThat(newComment()).hasValue("캡처한 화면입니다.");
         page.unroute("**/comments");
@@ -440,7 +439,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         agree();
         page.waitForURL("**cpage=2*");
 
-        // Nothing written, or only opened: nothing asked. Going back shows a sent comment again, which is not asked about.
+        // Nothing written, or only opened: nothing asked, nor about a comment that is sent.
         page.navigate(post.path());
         comment(post.comments().get(3)).locator(".comment-edit-button").click();
         first.locator(".comment-reply-button").click();
@@ -450,10 +449,72 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         newComment().fill("바로 보내는 댓글입니다.");
         send().click();
         page.waitForURL("**?c=*");
-        page.goBack();
+        page.locator(".list-button").first().click();
+        page.waitForURL(url -> url.contains("/boards/" + BOARD) && !url.contains(post.path()));
+    }
+
+    /** However many comments were written, changed, made secret or deleted on a post, "뒤로" is the list with one press. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void afterCommentsBackIsTheListWithOnePress(String screen) {
+        var post = post("댓글 뒤에 뒤로 " + screen, 2);
+        openAsWriter(screen);
+        page.navigate("/boards/" + BOARD);
+        page.locator("a[href='" + post.path() + "']").first().click();
         page.waitForURL("**" + post.path());
-        next.click();
-        page.waitForURL("**cpage=2*");
+        var mine = page.locator(".comment.is-arrived");
+        for (var text : List.of("첫 댓글을 씁니다.", "이어서 하나 더 씁니다.")) {
+            newComment().fill(text);
+            send().click();
+            assertThat(mine.locator(".comment-content")).hasText(text);
+            assertThat(newComment()).hasValue("");
+        }
+        mine.locator(".comment-edit-button").click();
+        mine.locator("form[id^='edit-form-'] textarea").fill("고쳐 쓴 댓글입니다.");
+        mine.locator("form[id^='edit-form-'] button[type=submit]").click();
+        assertThat(mine.locator(".comment-content")).hasText("고쳐 쓴 댓글입니다.");
+        mine.locator(".comment-secret-button").click();
+        assertThat(mine.locator(".secret-mark")).isVisible();
+        mine.locator(".comment-delete-button").click();
+        agree();
+        assertThat(page.locator(".comment")).hasCount(3);
+        page.goBack();
+        page.waitForURL("**/boards/" + BOARD);
+    }
+
+    /** A new comment, a reply and a change alike: refused or without a connection the page stays, the text in its place. */
+    @Test
+    void aCommentKeepsItsTextUntilItIsSaved() {
+        var post = post("거절되는 댓글", 2, 1);
+        openAsWriter("desktop");
+        page.navigate(post.path());
+        var first = comment(post.comments().getFirst());
+        var own = comment(post.comments().getLast());
+        first.locator(".comment-reply-button").click();
+        own.locator(".comment-edit-button").click();
+        var forms = List.of(page.locator("#comment-form"), first.locator("form[id^='reply-form-']"), own.locator("form[id^='edit-form-']"));
+        for (var form : forms) {
+            var text = form.locator("textarea");
+            text.fill("가".repeat(2_001));
+            form.locator("button[type=submit]").click();
+            assertThat(form.locator(".form-error, [role=alert]").first()).containsText("2,000자");
+            assertThat(text).isFocused();
+
+            text.fill("끊긴 뒤에도 남는 글입니다.");
+            page.route("**/comments**", Route::abort);
+            expectBrokenRequest();
+            form.locator("button[type=submit]").click();
+            assertThat(page.locator(".site-toast")).hasText("댓글을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.");
+            assertThat(form).not().hasAttribute("inert", "");
+            assertThat(text).hasValue("끊긴 뒤에도 남는 글입니다.");
+            page.unroute("**/comments**");
+            assertThat(page).hasURL(Pattern.compile(post.path() + "$"));
+            text.fill(text.evaluate("box => box.defaultValue").toString());
+        }
+        newComment().fill("다시 이어진 뒤 보냅니다.");
+        send().click();
+        page.waitForURL("**?c=*");
+        assertThat(page.locator(".comment.is-arrived .comment-content")).hasText("다시 이어진 뒤 보냅니다.");
     }
 
     /** The browser asks about its own buttons, not about a page opened anew after a sign-out or 삭제 of the post. */

@@ -4,46 +4,69 @@
 <!--/* A board's list box: head (description, count, 신고 관리, 답변 대기, 글쓰기), the skin's list body, page links and search.
        board/list.html shows it as the page; board/view.html shows it under a post when the board asks for it
        (게시판 설정 "글 아래 목록", boards.list_under_post). Needs board, permissions, list, skinList, writePath,
-       searchRefusal and globalNotices (BoardListModel). titleId names the heading above the box. */-->
-<section th:fragment="box(titleId)" class="board-list-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-         th:attr="aria-labelledby=${titleId}" th:with="base=@{/boards/{code}(code=${board.code})}">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+       searchRefusal and globalNotices (BoardListModel). titleId names the heading above the box.
+       On a wide screen the head is inside the box. On a phone and an upright tablet it stands above it (the box is then the
+       inner one: "contents" leaves the other out), one line without words: the count and icons (list-tool in site.css) that
+       unfold the description, show only the posts with a picture, hide the notices and open 글쓰기. */-->
+<section th:fragment="box(titleId)" class="board-list-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 max-lg:contents"
+         th:attr="aria-labelledby=${titleId}"
+         th:with="base=@{/boards/{code}(code=${board.code})},hasNotices=${!#lists.isEmpty(list.notices) or !#lists.isEmpty(globalNotices)}">
+    <header class="mb-1 flex flex-wrap items-center justify-between gap-x-3 px-4 sm:px-5 lg:mb-0 lg:gap-y-3 lg:border-b lg:border-slate-200 lg:py-3"
+            th:with="described=${!#strings.isEmpty(board.description)},searched=${list.search.active()}">
         <!--/* What the board is for and, faint after it, the number of posts. A searched list says there what was found; the
                description then keeps its room unseen (board-summary in site.css), so the list under it stays in its place. */-->
-        <div class="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 text-sm text-slate-500" th:with="described=${board.description != null},searched=${list.search.active()}"
-             th:classappend="${described} ? 'flex-wrap sm:flex-nowrap'">
-            <div class="board-summary min-w-0" th:classappend="${described} ? 'basis-full sm:basis-auto'">
-                <p th:if="${described or !searched}" th:classappend="${searched} ? 'invisible'"><span th:if="${described}" class="board-description mr-2" th:text="${board.description}">설명</span>
+        <div class="flex min-h-10 min-w-0 flex-1 items-center gap-x-1 text-sm text-slate-500 lg:min-h-0 lg:gap-x-3">
+            <div class="board-summary min-w-0">
+                <p th:if="${described or !searched}" th:classappend="${searched} ? 'invisible'"><span th:if="${described}" class="board-description mr-2 hidden lg:inline" th:text="${board.description}">설명</span>
                     <span class="board-total whitespace-nowrap text-slate-400"><span class="sr-only">전체 글</span> <th:block th:text="${list.totalLabel()}">0</th:block></span></p>
                 <th:block th:if="${searched}"><p th:replace="~{fragments/search :: found(${list.search}, ${list.totalLabel()}, ${base + list.search.withoutWords().link(1)}, ${photoFilter or waitingCount != null or (permissions.manage and board.reports)})}"></p></th:block>
             </div>
-            <th:block th:if="${photoFilter}"><a th:replace="~{fragments/board :: photoFilter(${base}, ${list.search})}"></a></th:block>
+            <button th:if="${described and !searched}" type="button" data-fold-toggle aria-controls="board-about" aria-expanded="false" hidden
+                    class="board-about-button list-tool -ml-1 lg:hidden" aria-label="게시판 설명" title="게시판 설명"><svg
+                    aria-hidden="true" viewBox="0 0 24 24"><path d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/></svg></button>
+            <div th:if="${photoFilter}" class="hidden lg:contents"><a th:replace="~{fragments/board :: photoFilter(${base}, ${list.search})}"></a></div>
         </div>
-        <div class="flex items-center gap-3 text-sm text-slate-500">
+        <!--/* The icons are Heroicons (MIT): question-mark-circle, photo, megaphone (struck through while the notices are hidden,
+               site-ui/hidden-notices.js) and pencil-square. */-->
+        <div class="-mr-2.5 flex items-center lg:hidden">
+            <a th:if="${photoFilter}" th:href="${base + list.search.photosOnly(!list.search.photos()).link(1)}" rel="nofollow"
+               th:aria-current="${list.search.photos()} ? 'true'" class="photo-filter list-tool" aria-label="사진 글만" title="사진 글만"><svg
+                    aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg></a>
+            <button th:if="${hasNotices}" type="button" class="notice-toggle list-tool" aria-pressed="false" hidden aria-label="공지 숨기기" title="공지 숨기기"><svg
+                    aria-hidden="true" viewBox="0 0 24 24"><path d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46"/><path class="list-tool-gap" d="m4.5 3 16 18"/><path class="list-tool-slash" d="m3.5 3.5 17 17"/></svg></button>
+            <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}" class="write-link list-tool" aria-label="글쓰기" title="글쓰기"><svg
+                    aria-hidden="true" viewBox="0 0 24 24"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></a>
+        </div>
+        <p th:if="${described and !searched}" id="board-about" class="hidden basis-full break-keep pb-2 text-sm text-slate-500 lg:hidden" th:text="${board.description}">설명</p>
+        <div class="flex basis-full items-center gap-3 text-sm text-slate-500 lg:basis-auto">
             <!--/* Board managers (MANAGE) handle this board's reports; the count is what nobody has handled yet. */-->
             <a th:if="${permissions.manage and board.reports}" th:href="@{${base + '/reports'}}"
-               class="board-reports-link inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50">
+               class="board-reports-link mb-2 inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 lg:mb-0">
                 신고 관리 <strong class="tabular-nums" th:text="${@boardReportQueryService.openCount(board.id)}">0</strong></a>
             <!--/* 1:1 문의 boards: managers see how many questions wait for an answer (InquiryBoardSkin, waitingCount). */-->
             <a th:if="${waitingCount != null}" th:href="@{${base + '/waiting'}}"
-               class="inquiry-waiting-link inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
+               class="inquiry-waiting-link mb-2 inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 lg:mb-0">
                 답변 대기 <strong class="tabular-nums" th:text="${waitingCount}">0</strong></a>
             <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}"
-               class="write-link inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500">글쓰기</a>
+               class="write-link hidden items-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500 lg:inline-flex">글쓰기</a>
         </div>
     </header>
+    <!--/* Not deferred: it stands before the notices, so that hidden ones are never seen. */-->
+    <script th:if="${hasNotices}" th:src="@{/site-ui/hidden-notices.js}"></script>
 
-    <nav th:replace="~{fragments/board :: categories(${base}, ${categories}, ${list.search})}"></nav>
-    <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
-    <p th:replace="~{fragments/search :: refused(${searchRefusal})}"></p>
+    <div class="board-list-paper rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 lg:contents">
+        <nav th:replace="~{fragments/board :: categories(${base}, ${categories}, ${list.search})}"></nav>
+        <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
+        <p th:replace="~{fragments/search :: refused(${searchRefusal})}"></p>
 
-    <!--/* The skin's list body (BoardSkin.listFragment, a fragment name set in code only). */-->
-    <th:block th:replace="~{__${skinList}__}"></th:block>
+        <!--/* The skin's list body (BoardSkin.listFragment, a fragment name set in code only). */-->
+        <th:block th:replace="~{__${skinList}__}"></th:block>
 
-    <div class="space-y-4 border-t border-slate-200 px-4 py-4 sm:px-5">
-        <nav th:replace="~{fragments/board :: pagination(${list.navigation}, ${base}, ${list.search})}"></nav>
-        <p th:replace="~{fragments/search :: more(${list.capped}, ${list.navigation}, ${base}, ${list.search})}"></p>
-        <form th:replace="~{fragments/search :: form(${base}, ${list.search}, 'board-search mx-auto max-w-lg')}"></form>
+        <div class="space-y-4 border-t border-slate-200 px-4 py-4 sm:px-5">
+            <nav th:replace="~{fragments/board :: pagination(${list.navigation}, ${base}, ${list.search})}"></nav>
+            <p th:replace="~{fragments/search :: more(${list.capped}, ${list.navigation}, ${base}, ${list.search})}"></p>
+            <form th:replace="~{fragments/search :: form(${base}, ${list.search}, 'board-search mx-auto max-w-lg')}"></form>
+        </div>
     </div>
 </section>
 </body>

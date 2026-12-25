@@ -84,7 +84,7 @@
         <li th:replace="~{fragments/board :: row(${notice.article}, @{/boards/{code}/{id}(code=${notice.boardCode},id=${notice.article.id})}, ${voting})}"></li>
     </th:block>
 </th:block>
-<li th:fragment="row(row, href, voting)" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
+<li th:fragment="row(row, href, voting)" th:id="${'post-' + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
     <a th:href="${href}"
        class="article-columns grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
        th:classappend="${voting.listed()} ? (${voting.recommend() and voting.disrecommend()} ? 'with-both-votes' : 'with-votes')">
@@ -153,24 +153,27 @@
         <span th:text="${tab.name()}">게시판</span> <span th:text="${tab.label()}">0</span></a>
 </nav>
 
-<!--/* Page links of a board list that keep the search (dto/common/TextSearch.link). base: the board's address. */-->
+<!--/* Page links of a board list that keep the search (dto/common/TextSearch.link). base: the board's address. A phone
+       shows only the pages next to this one (PageNavigation.near), on one line from edge to edge (site.css), so that 다음
+       stays in its place from page to page. */-->
 <nav th:fragment="pagination(nav, base, search)" th:if="${nav.total > 1}"
      class="board-pagination flex flex-wrap items-center justify-center gap-1 text-sm"
      th:aria-label="|페이지 이동 (${nav.current} / ${nav.total})|">
     <a th:if="${nav.hasPrevious()}" th:href="${base + search.link(nav.current - 1)}" rel="prev"
        class="inline-flex h-10 items-center rounded-lg px-3 text-slate-600 hover:bg-slate-100">이전</a>
     <a th:if="${nav.showFirst}" th:href="${base + search.link(1)}"
-       class="inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">1</a>
-    <span th:if="${nav.leadingGap}" class="px-1 text-slate-300" aria-hidden="true">…</span>
+       class="hidden h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 sm:inline-flex">1</a>
+    <span th:if="${nav.leadingGap}" class="hidden h-10 items-center px-1 text-slate-300 sm:inline-flex" aria-hidden="true">…</span>
     <th:block th:each="number : ${nav.pages}">
         <span th:if="${number == nav.current}" aria-current="page" th:text="${number}"
               class="inline-flex h-10 min-w-10 items-center justify-center rounded-lg bg-indigo-600 font-semibold text-white">1</span>
         <a th:unless="${number == nav.current}" th:href="${base + search.link(number)}" th:text="${number}"
-           class="inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">2</a>
+           class="h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+           th:classappend="${nav.near(number)} ? 'inline-flex' : 'hidden sm:inline-flex'">2</a>
     </th:block>
-    <span th:if="${nav.trailingGap}" class="px-1 text-slate-300" aria-hidden="true">…</span>
+    <span th:if="${nav.trailingGap}" class="hidden h-10 items-center px-1 text-slate-300 sm:inline-flex" aria-hidden="true">…</span>
     <a th:if="${nav.showLast}" th:href="${base + search.link(nav.total)}" th:text="${nav.total}"
-       class="inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">9</a>
+       class="hidden h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 sm:inline-flex">9</a>
     <a th:if="${nav.hasNext()}" th:href="${base + search.link(nav.current + 1)}" rel="next"
        class="inline-flex h-10 items-center rounded-lg px-3 text-slate-600 hover:bg-slate-100">다음</a>
 </nav>

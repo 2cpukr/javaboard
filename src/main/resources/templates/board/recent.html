@@ -25,7 +25,7 @@
                 th:unless="${recent.recommending.isEmpty()}">추천</span>
         </div>
         <ul class="board-list divide-y divide-slate-100" aria-label="글 목록">
-            <li th:each="post : ${recent.posts}" class="article-row" th:with="row=${post.article}">
+            <li th:each="post : ${recent.posts}" class="article-row" th:with="row=${post.article}" th:id="${'post-' + row.id}">
                 <a th:href="@{/boards/{code}/{id}(code=${post.boardCode},id=${row.id})}" th:classappend="${votes}"
                    class="article-columns with-board grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2">
                     <span class="hidden truncate text-center text-xs text-slate-400 md:block" th:title="${post.boardName}" th:text="${post.boardName}">게시판</span>

@@ -8,6 +8,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.board.SecretAccess;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -255,7 +256,9 @@ class SecretArticleTest extends BoardWebTest {
         assertThat(page(member("secret-other"), path)).contains("공개 답댓글", "비밀 댓글의 공개 답글");
         assertThat(secret("article_comments", open)).isFalse();
 
-        submitForm(commenter, path, path + "/comments/" + hidden + "/secret", Map.of("secret", "false"));
+        // As the post's page sends it: the answer says where the comment is.
+        var shown = submitInPlace(commenter, path, path + "/comments/" + hidden + "/secret", Map.of("secret", "false"));
+        assertThat((String) JsonPath.read(shown.body(), "$.address")).isEqualTo(path + "?c=" + hidden);
         assertThat(page(writer, path)).contains("글쓴이도 못 보는 댓글");
         assertThat(lastAudit("COMMENT_SECRET")).containsEntry("target_id", String.valueOf(hidden));
 
@@ -265,6 +268,9 @@ class SecretArticleTest extends BoardWebTest {
         var offPath = post(off, offArticle);
         assertThat(submitForm(commenter, offPath, offPath + "/comments/" + offComment + "/secret", Map.of("secret", "true"))
                 .statusCode()).as("authors choose only on OPTIONAL boards").isEqualTo(403);
+        assertThat(submitInPlace(commenter, offPath, offPath + "/comments/" + offComment + "/secret", Map.of("secret", "true"))
+                .statusCode()).isEqualTo(403);
+        assertThat(secret("article_comments", offComment)).isFalse();
         submitForm(member("secret-manager"), offPath, offPath + "/comments/" + offComment + "/secret", Map.of("secret", "true"));
         assertThat(secret("article_comments", offComment)).as("moderators always").isTrue();
         assertThat(page(writer, offPath)).doesNotContain("수정됨");

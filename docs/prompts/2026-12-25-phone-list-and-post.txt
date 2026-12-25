@@ -1,0 +1,46 @@
+모바일 웹에서 목록보기, 게시글 보기가 불편한 것이 있는지 ux 관점에서 봐줘. 5,6 max 모델로. 꼼꼼하게
+(360·390·412 폭에서 써 보고 찾은 일곱 곳과 전후 시안을 보임)
+모두 고치기
+게시판 목록의 경우 2줄로 하고, 제목이 짧아서 1줄이 되더라도 높이를 2줄 높이로 해줘. 높이가 변하지 않게
+모바일웹도 이렇게 만들어줘 (앱 시안: 공지도 글과 같은 두 줄 높이)
+앱과 모바일 웹의 경우 공지를 감추는 체크버튼이 있으면 어떨까?
+그런데 게시판 설명 이렇게 보이게 넣어야 해?? 설명을 빼도 되고, 넣을 거면 아이콘 눌러서 보게 해주고
+사진, 공지, 글쓰기를 글자가 아닌 아이콘으로 넣어줘. 아이콘으로 바꾸면 1줄에 다 들어갈 수 있어
+(목록 맨 위 줄에 게시판 제목을 넣은 A안과 뺀 B안의 시안을 보임)
+B안으로 하되, 빨간 영역의 박스는 없애줘 (글 수와 아이콘 줄을 감싼 상자)
+(만든 화면을 보임)
+이대로 진행해줘. 일단 만들어두고 고민하는게 나을 듯
+
+사용자 결정:
+- 목록의 제목은 두 줄까지, 줄 높이는 제목이 짧아도 공지여도 모두 같다.
+- 공지는 숨길 수 있다. 처음에는 보이고, 숨긴 것은 그 브라우저에만 기억한다. 공지마다 기억하므로 새 공지는 보인다. 컴퓨터에서는 늘 보인다.
+- 게시판 설명은 글 수 옆 물음표를 눌러야 펴진다. 컴퓨터에서는 지금처럼 보인다.
+- 목록 맨 위 줄은 상자 없이 글 수와 아이콘(사진 글만, 공지 숨기기, 글쓰기)만 한 줄. 게시판 제목은 넣지 않는다(위의 게시판 단추에 있음).
+- 하지 않는 것: 공지를 한 줄로 접기, 글과 목록의 양옆 여백 줄이기.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+휴대폰과 세운 태블릿(1024px 미만)에서
+- 목록: 두 줄 제목과 같은 줄 높이. 제목이 두 줄을 넘어도 자물쇠·댓글 수·N은 잘리지 않음(제목만 줄이고, 화면 낭독기는 전체를 읽음). 갤러리 카드의 제목도 두 줄.
+- 목록 맨 위 줄: 상자 밖 한 줄. 글 수, 설명(물음표), 사진 글만, 공지 숨기기(확성기), 글쓰기.
+- 검색: 고르는 칸을 윗줄로 옮겨 검색어 칸이 넓고, 글자가 16px이라 아이폰이 화면을 확대하지 않음.
+- 쪽 번호(640px 미만): 가까운 다섯 쪽만 한 줄. "이전"과 "다음"의 자리가 쪽마다 같음.
+- 글의 "목록": 맨 위가 아니라 읽던 글이 화면 가운데에 오게 엶.
+- 글과 댓글 사이의 버튼(640px 미만): 세 줄에서 한 줄로. 스크랩은 그림만.
+컴퓨터에서도
+- 댓글을 쓰거나 고치거나 지운 뒤 "뒤로" 한 번이면 목록. 댓글을 화면을 떠나지 않고 보내고, 새로 연 글이 보낸 화면을 대신함. 거절되거나 연결이 끊기면 쓴 글이 그대로 남음.
+
+재사용한 공통 코드: data-act·inPlaceAnswer(board.js), javaboardFormErrors, data-fold-toggle, faint 톤(--jb-faint), read-posts.js.
+
+새로 분리한 공통 코드: comment-send.js(모든 댓글 폼 보내기, 사진·동영상은 commentExtras로 붙음; comment-media.js에 있던 보내기를 옮김), hidden-notices.js, postInPlace·openSentTo(board.js), PageNavigation.near, 클래스 list-tool.
+
+없앤 것: 댓글 삭제 뒤의 플래시 commentDeleted와 #comments의 data-deleted(자리는 브라우저가 기억).
+
+custom/에 복사해 쓰는 사람용: board/list-box.html, board/view.html(post-actions), board/skins/gallery.html·inquiry.html, board/recent.html, fragments/board.html(줄의 id post-<글 번호>, 쪽 번호), fragments/search.html, fragments/comment-actions.html(data-act), fragments/comments.html, fragments/comment-scripts.html(comment-send.js). 줄의 id가 없으면 "목록"이 맨 위를 열고, comment-send.js가 없으면 댓글이 예전처럼 폼으로 감.
+
+DB·설정 변경: 없음. 서버가 새로 받거나 기록하는 것 없음.
+
+테스트: PhoneBoardListBrowserTest(새로 만듦, 320·360·412·820 폭: 줄 높이, 잘리지 않는 표시, 맨 위 줄, 공지 숨기기, 쪽 번호, "목록", 버튼 줄, 검색 칸, 이모지 가운데서 안 잘림) 16 PASS, BoardScreensBrowserTest 27 PASS, CommentWritingBrowserTest(댓글 뒤 "뒤로" 한 번, 보내는 동안의 잠금), BoardCommentTest·SecretArticleTest(그 자리에서 고치기·지우기·비밀, 남의 것은 거절), PageNavigationTest PASS. 전체는 PR의 CI.
+기존 테스트 고침: EditorPicturesBrowserTest와 PostReadingBrowserTest가 같은 게시판 코드(brp_board)를 만들어 같은 프로세스에서 돌면 실패하던 것을 bpi_board로 나눔(CI의 화면 검사에서 드러남).
+
+확인하지 못한 것: 실제 아이폰·갤럭시(시험 서버를 크롬의 휴대폰 화면으로 봄).
