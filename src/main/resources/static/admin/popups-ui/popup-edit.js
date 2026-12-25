@@ -9,7 +9,7 @@ const errors = document.querySelector("#popup-errors");
 const submit = document.querySelector("#popup-submit");
 const labels = {
     name: "이름", type: "여는 방식", placement: "보일 곳", audience: "보일 사람", startsAt: "게시 시작", endsAt: "게시 종료",
-    width: "너비", height: "높이", positionTop: "위쪽", positionLeft: "왼쪽", backgroundImage: "배경 이미지", file: "배경 이미지",
+    width: "너비", height: "높이", positionTop: "위쪽", offsetX: "가로", backgroundImage: "배경 이미지", file: "배경 이미지",
     contentFormat: "본문", content: "본문", contentDoc: "본문", linkUrl: "링크 주소", openInNewWindow: "링크를 새 창으로 열기",
     hideDays: "다시 보지 않기", sortOrder: "정렬 순서", active: "활성"
 };
@@ -41,6 +41,7 @@ document.querySelector("#background-remove").addEventListener("click", () => {
     showBackground(null);
 });
 
+const fit = window.popupFit.start(form);
 const number = value => value === "" ? null : value;
 
 // The popup as the form has it now.
@@ -51,8 +52,8 @@ function values() {
         placement: form.elements.placement.value, audience: form.elements.audience.value,
         startsAt: form.elements.startsAt.value || null, endsAt: form.elements.endsAt.value || null,
         width: number(form.elements.width.value), height: number(form.elements.height.value),
-        positionTop: number(form.elements.positionTop.value), positionLeft: number(form.elements.positionLeft.value),
-        backgroundImage: form.elements.backgroundImage.value || null,
+        positionTop: number(form.elements.positionTop.value), offsetX: number(form.elements.offsetX.value),
+        backgroundImage: form.elements.backgroundImage.value || null, imageFill: fit.filled(),
         contentFormat: form.elements.contentFormat.value,
         content: rich ? form.elements.content.value : form.elements.plainText.value,
         contentDoc: rich ? form.elements.contentDoc?.value ?? null : null,

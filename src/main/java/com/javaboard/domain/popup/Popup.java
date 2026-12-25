@@ -40,11 +40,15 @@ public class Popup {
     @Column(name = "position_top")
     private Integer positionTop;
 
-    @Column(name = "position_left")
-    private Integer positionLeft;
+    /** From the middle of the screen to the popup's own middle, to the left below 0. */
+    @Column(name = "offset_x")
+    private Integer offsetX;
 
     @Column(name = "background_image", length = 64)
     private String backgroundImage;
+
+    @Column(name = "image_fill", nullable = false)
+    private Boolean imageFill = false;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "content_format", nullable = false, length = 10)
@@ -115,13 +119,17 @@ public class Popup {
         this.active = active;
     }
 
-    /** Its box: size, position (null: centered) and background image (null: none). */
-    public void frame(int width, int height, Integer top, Integer left, String backgroundImage) {
+    /**
+     * Its box: size, place (top, and across from the middle of the screen; null: centered), background image (null: none) and whether its image (the background, or
+     * a body of nothing but an image) fills it instead of keeping its own size.
+     */
+    public void frame(int width, int height, Integer top, Integer offsetX, String backgroundImage, boolean imageFill) {
         this.width = width;
         this.height = height;
         this.positionTop = top;
-        this.positionLeft = left;
+        this.offsetX = offsetX;
         this.backgroundImage = backgroundImage;
+        this.imageFill = imageFill;
     }
 
     /** Its body: plain text, or the checked editor document with its plain text. */
@@ -151,8 +159,9 @@ public class Popup {
     public int getWidth() { return width; }
     public int getHeight() { return height; }
     public Integer getPositionTop() { return positionTop; }
-    public Integer getPositionLeft() { return positionLeft; }
+    public Integer getOffsetX() { return offsetX; }
     public String getBackgroundImage() { return backgroundImage; }
+    public boolean isImageFill() { return Boolean.TRUE.equals(imageFill); }
     public ContentFormat getContentFormat() { return contentFormat; }
     public String getContent() { return content; }
     public String getContentDoc() { return contentDoc; }

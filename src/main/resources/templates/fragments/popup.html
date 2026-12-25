@@ -17,8 +17,8 @@
 
 <dialog th:fragment="layer(popup)" class="site-popup fixed m-0 max-h-none max-w-none flex-col overflow-hidden rounded-lg bg-white p-0 text-slate-800 shadow-2xl ring-1 ring-slate-900/10 open:flex"
         th:attr="aria-label=${popup.name},data-popup=${popup.id},data-key=${popup.key},data-type=${popup.type},
-                 data-width=${popup.width},data-height=${popup.height},data-top=${popup.top},data-left=${popup.left},
-                 data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),
+                 data-width=${popup.width},data-height=${popup.height},data-top=${popup.top},data-offset-x=${popup.offsetX},
+                 data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),data-fill=${popup.imageFill},
                  data-click=(${popup.clickUrl != null} ? @{${popup.clickUrl}} : null),data-new-window=${popup.newWindow},
                  data-hide-days=${popup.hideDays},data-report=@{/popups/{id}(id=${popup.id})}">
     <th:block th:replace="~{fragments/popup :: box(${popup})}"></th:block>
@@ -29,7 +29,7 @@
 <div th:fragment="topBar(popup)" class="site-popup site-popup-top hidden w-full border-b border-slate-200 bg-white text-slate-800"
      role="region"
      th:attr="aria-label=${popup.name},data-popup=${popup.id},data-key=${popup.key},data-type=${popup.type},
-              data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),
+              data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),data-fill=${popup.imageFill},
               data-click=(${popup.clickUrl != null} ? @{${popup.clickUrl}} : null),data-new-window=${popup.newWindow},
               data-hide-days=${popup.hideDays},data-report=@{/popups/{id}(id=${popup.id})}">
     <div class="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2 sm:px-6">

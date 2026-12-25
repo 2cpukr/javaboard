@@ -10,3 +10,4 @@
 
 테스트
 - SiteIconAdminTest에 공유 그림 경우, AdminSettingsBrowserTest에 줄과 창 확인을 더함.
+- PR 검사에서 한 번 실패한 AdminSettingsBrowserTest.theCommentBotIsAMemberPutInByNickname을 고침: 저장 뒤 화면이 스스로 새로 열리는 중에 테스트가 다른 이동을 시작해 끊김(ERR_ABORTED). 새로 열린 것을 기다린 뒤 이동하게 함.
