@@ -7,7 +7,7 @@
 </head>
 <body>
 <!--/* The member's own posts or comments or their scraps (MyBoardActivity), newest first, with tabs per board. kind:
-       articles, comments or scraps. The rows look like the home page's newest posts: the title, its comment count, the
+       articles, comments or scraps. The rows look like the home page's newest posts: the title, the lock of a secret post, its comment count, the
        board's name faint, the date. A comment shows its text (escaped) with its post's title and board under it, and links to
        it on the post; a scrap has a delete button, and scraps can be searched by title (?q=). */-->
 <main id="content" class="my-page"
@@ -36,6 +36,7 @@
                     </th:block>
                     <span th:if="${row.text() == null}" class="flex items-center gap-1">
                         <span class="activity-title truncate text-slate-800" th:text="${row.title()}">제목</span>
+                        <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
                         <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
                         <span class="recent-board ml-1 hidden shrink-0 text-xs text-slate-400 sm:inline" th:text="${row.boardName()}">게시판</span>
                     </span>

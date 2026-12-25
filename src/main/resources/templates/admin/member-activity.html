@@ -63,6 +63,7 @@
                             <a th:href="@{${row.path()}}" target="_blank" rel="noopener"
                                class="activity-title font-medium text-slate-800 hover:text-indigo-700 hover:underline"
                                th:text="${row.text()} ?: ${row.title()}">제목</a>
+                            <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
                             <span th:if="${row.text()}" class="mt-0.5 block text-xs text-slate-500" th:text="${row.title()}">글 제목</span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-500" th:text="${row.date()}">날짜</td>

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The basic latest-post skin's widget body (BasicLatestSkin): title, comment count and date lines; on a phone a long
+<!--/* The basic latest-post skin's widget body (BasicLatestSkin): title, lock of a secret post, comment count and date lines; on a phone a long
        title goes on to the next line, as in a board's list. Uses widget from index.html. */-->
 <th:block th:fragment="widget">
     <ul th:unless="${#lists.isEmpty(widget.articles)}" class="mt-2 space-y-0.5">
@@ -9,8 +9,8 @@
             <a th:href="@{/boards/{code}/{id}(code=${widget.board.code},id=${row.id})}"
                class="flex items-center gap-2 py-1.5 text-sm hover:text-indigo-700">
                 <span class="title-line flex min-w-0 flex-1 items-baseline gap-1"><span class="post-title truncate text-slate-700" th:text="${row.title}">제목</span><th:block
+                        th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><th:block
                         th:replace="~{fragments/board :: commentMark(${row})}"></th:block></span>
-                <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
                 <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${row.date}">날짜</span>
             </a>
         </li>

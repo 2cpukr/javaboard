@@ -45,6 +45,7 @@
                     <a th:href="@{/boards/{code}/{id}(code=${item.boardCode()},id=${item.id()})}"
                        class="mt-0.5 block break-words font-semibold text-slate-900 hover:text-indigo-700 hover:underline">
                         <th:block th:each="part : ${item.title()}"><mark th:if="${part.match()}" class="search-mark rounded bg-amber-100 px-0.5 text-inherit" th:text="${part.text()}">단어</mark><th:block th:unless="${part.match()}" th:text="${part.text()}">제목</th:block></th:block>
+                        <th:block th:if="${item.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
                         <span th:if="${item.comments() > 0}" class="comment-mark" th:title="|댓글 ${item.comments()}개|" th:text="|[${item.comments()}]|">[1]</span>
                     </a>
                     <p class="search-snippet mt-1 break-words text-sm leading-6 text-slate-600"><th:block th:each="part : ${item.snippet()}"><mark th:if="${part.match()}" class="search-mark rounded bg-amber-100 px-0.5 text-inherit" th:text="${part.text()}">단어</mark><th:block th:unless="${part.match()}" th:text="${part.text()}">본문</th:block></th:block></p>

@@ -13,8 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -93,6 +96,21 @@ class SecretArticleTest extends BoardWebTest {
         return get(client, path).statusCode();
     }
 
+    @Test
+    void theAuthorsOwnListsAndTheSearchShowTheLockAfterTheTitle() throws Exception {
+        var writer = member("secret-writer");
+        long hidden = write(writer, optional, "자물쇠확인 비밀글", true, false);
+        write(writer, optional, "자물쇠확인 보통글", false, false);
+        submitForm(writer, post(optional, hidden), post(optional, hidden) + "/scrap", Map.of());
+
+        for (var path : List.of("/my", "/my/articles", "/my/scraps", "/search?q=" + URLEncoder.encode("자물쇠확인", StandardCharsets.UTF_8),
+                "/admin/members/" + userId("secret-writer") + "/activity")) {
+            var html = page(path.startsWith("/admin") ? admin() : writer, path);
+            assertThat(html).as(path).containsPattern(" 비밀글(</[^>]*>)?\\s*(</a>\\s*)?<span class=\"secret-mark");
+            assertThat(html).as(path + ": not on an open post").doesNotContainPattern(" 보통글(</[^>]*>)?\\s*(</a>\\s*)?<span class=\"secret-mark");
+        }
+    }
+
     private HttpClient admin() throws Exception {
         var client = browser();
         login(client, ADMIN, PASSWORD);
@@ -108,8 +126,10 @@ class SecretArticleTest extends BoardWebTest {
 
         assertThat(page(other, "/boards/" + optional.getCode())).as("the list shows its title with a lock")
                 .contains("선택한 비밀글", "secret-mark");
-        var recent = page(other, "/");
-        recent = recent.substring(recent.indexOf("id=\"recent-posts\""));
+        var home = page(other, "/");
+        // After the title in both places, not by the date.
+        assertThat(home).containsPattern("title-line[^>]*><span class=\"post-title[^>]*>선택한 비밀글</span><span class=\"secret-mark");
+        var recent = home.substring(home.indexOf("id=\"recent-posts\""));
         recent = recent.substring(recent.indexOf("선택한 비밀글"));
         assertThat(recent.substring(0, recent.indexOf("</li>"))).as("so do the home page's newest posts").contains("secret-mark");
         var refused = get(other, post(optional, hidden));
