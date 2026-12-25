@@ -16,7 +16,7 @@
         </div>
     </fieldset>
     <div class="space-y-1.5">
-        <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|한마디 (${view.minLength()}~${view.maxLength()}자)|">한마디</label>
+        <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|덕담 (${view.minLength()}~${view.maxLength()}자)|">덕담</label>
         <input id="greeting" th:field="*{greeting}" type="text" autocomplete="off" required list="rps-phrases"
                placeholder="보기에서 고르거나 직접 입력"
                th:attr="maxlength=${view.maxLength() * 2},aria-invalid=${#fields.hasErrors('greeting')}"

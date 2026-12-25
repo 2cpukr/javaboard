@@ -99,7 +99,7 @@ public class RpsGame implements AttendanceGame {
     @Override
     public List<String> ruleLines() {
         var lines = new ArrayList<>(rules.ruleLines());
-        lines.add("한마디를 지우면 받은 포인트를 돌려놓습니다.");
+        lines.add("덕담을 지우면 받은 포인트를 돌려놓습니다.");
         return lines;
     }
 

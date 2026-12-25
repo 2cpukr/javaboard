@@ -89,10 +89,10 @@ class AttendanceRpsTest extends BoardWebTest {
         set(AttendanceRpsSettings.MAX_LENGTH_KEY, "33");
         try {
             var member = member("rps-lengths");
-            assertThat(page(member, "/attendance")).contains("한마디(7~33자)를 쓰면", "한마디 (7~33자)");
-            assertThat(page(member, "/legal/points")).contains("한마디(7~33자)를 쓰면");
+            assertThat(page(member, "/attendance")).contains("덕담(7~33자)을 쓰면", "덕담 (7~33자)");
+            assertThat(page(member, "/legal/points")).contains("덕담(7~33자)을 쓰면");
             var app = appCall("GET", "/api/v1/attendance", appToken("rps-lengths", PASSWORD), null).body();
-            assertThat(app).contains("한마디(7~33자)를 쓰면", "\"minLength\":7", "\"maxLength\":33");
+            assertThat(app).contains("덕담(7~33자)을 쓰면", "\"minLength\":7", "\"maxLength\":33");
         } finally {
             set(AttendanceRpsSettings.MIN_LENGTH_KEY, "5");
             set(AttendanceRpsSettings.MAX_LENGTH_KEY, "100");
@@ -124,6 +124,9 @@ class AttendanceRpsTest extends BoardWebTest {
                 + "rps-member[^>]*>가</span>.*?>vs</span>.*?<img[^>]*rps-site", Pattern.DOTALL);
         assertThat(round.matcher(page(first, "/attendance")).results().count())
                 .as("whose hand is whose, in today's result and in the day's list").isEqualTo(2);
+
+        assertThat(page(first, "/attendance")).as("the member's own row ends with its delete button, before the points")
+                .containsPattern(Pattern.compile("greeting-line.*?>1 연[승무패]</span>.*?greeting-delete.*?\\d점</p>", Pattern.DOTALL));
 
         assertThat(attend(member("rps-second"), "PAPER", "좋은 하루 되세요 여러분")).isEqualTo("/attendance?attended");
         var visitor = page(browser(), "/attendance");

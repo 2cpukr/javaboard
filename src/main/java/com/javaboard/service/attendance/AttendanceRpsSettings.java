@@ -126,13 +126,13 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
                     "\"연속 일수:포인트\"를 쉼표로 쓰세요(예: 10:10, 15:15)."));
         }
         definitions.add(new SiteSettingDefinition(PHRASES_KEY, "STRING", DEFAULT_PHRASES,
-                "가위바위보 출석 한마디 보기 (한 줄에 하나, " + MAX_PHRASES + "개까지, 회원은 고르거나 직접 씀)",
+                "가위바위보 출석 덕담 보기 (한 줄에 하나, " + MAX_PHRASES + "개까지, 회원은 고르거나 직접 씀)",
                 value -> lines(value).size() <= MAX_PHRASES ? Optional.of(String.join("\n", lines(value))) : Optional.empty(),
-                "한마디 보기는 " + MAX_PHRASES + "개까지 쓸 수 있습니다."));
+                "덕담 보기는 " + MAX_PHRASES + "개까지 쓸 수 있습니다."));
         definitions.add(MIN_LENGTH.definition(
-                "가위바위보 출석 한마디(덕담) 최소 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
+                "가위바위보 출석 덕담 최소 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
         definitions.add(MAX_LENGTH.definition(
-                "가위바위보 출석 한마디(덕담) 최대 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
+                "가위바위보 출석 덕담 최대 글자수", AttendanceSettings.INVALID_GREETING_LENGTH));
         definitions.add(IP_ONCE);
         definitions.add(new SiteSettingDefinition(HOURS_KEY, "STRING", "",
                 "출석할 수 있는 시간 (예: 00:00-23:59, 서비스 시간대, 비우면 하루 종일)",

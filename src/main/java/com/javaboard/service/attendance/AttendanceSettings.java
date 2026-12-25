@@ -95,19 +95,19 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                MIN_POINTS.definition("출석 랜덤 포인트 최소 (덕담 방식에서만 씀)", INVALID_POINTS),
-                MAX_POINTS_SETTING.definition("출석 랜덤 포인트 최대 (덕담 방식에서만 씀)", INVALID_POINTS),
+                MIN_POINTS.definition("출석 랜덤 포인트 최소 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
+                MAX_POINTS_SETTING.definition("출석 랜덤 포인트 최대 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
                 GREETING_LENGTH.definition(
-                        "덕담 최대 글자수 (덕담 방식에서만 씀, 예상 글자수는 1~이 값에서 뽑음)", INVALID_GREETING_LENGTH),
+                        "덕담 최대 글자수 (글자수 맞히기 방식에서만 씀, 예상 글자수는 1~이 값에서 뽑음)", INVALID_GREETING_LENGTH),
                 MULTIPLIER.definition(
-                        "덕담 글자수가 예상 글자수와 같을 때 랜덤 포인트에 곱하는 배수 (덕담 방식에서만 씀)", INVALID_MULTIPLIER),
+                        "덕담 글자수가 예상 글자수와 같을 때 랜덤 포인트에 곱하는 배수 (글자수 맞히기 방식에서만 씀)", INVALID_MULTIPLIER),
                 new SiteSettingDefinition(ARRIVAL_BONUSES_KEY, "STRING", DEFAULT_ARRIVAL_BONUSES,
-                        "선착순 보너스 (덕담 방식에서만 씀, 1등부터 쉼표로, 개수가 인원)",
+                        "선착순 보너스 (글자수 맞히기 방식에서만 씀, 1등부터 쉼표로, 개수가 인원)",
                         value -> parseBonuses(value).map(AttendanceSettings::joinBonuses), INVALID_ARRIVAL_BONUSES),
                 STREAK_DAYS.definition(
-                        "연속 출석 보너스를 주는 일수 (덕담 방식에서만 씀, 이 일수마다, 0은 없음)", INVALID_STREAK_DAYS),
-                STREAK_BONUS.definition("연속 출석 보너스 포인트 (덕담 방식에서만 씀)", INVALID_POINTS),
-                PAGE_SIZE.definition("출석 목록 한 쪽에 보이는 덕담·한마디 수", INVALID_PAGE_SIZE));
+                        "연속 출석 보너스를 주는 일수 (글자수 맞히기 방식에서만 씀, 이 일수마다, 0은 없음)", INVALID_STREAK_DAYS),
+                STREAK_BONUS.definition("연속 출석 보너스 포인트 (글자수 맞히기 방식에서만 씀)", INVALID_POINTS),
+                PAGE_SIZE.definition("출석 목록 한 쪽에 보이는 덕담 수", INVALID_PAGE_SIZE));
     }
 
     public boolean enabled() {

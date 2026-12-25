@@ -26,7 +26,7 @@ import java.util.random.RandomGenerator;
 public class AttendanceRpsRules {
 
     public static final String HAND_REQUIRED = "가위·바위·보 중 하나를 고르세요.";
-    public static final String PHRASE_REQUIRED = "한마디를 입력하세요.";
+    public static final String PHRASE_REQUIRED = "덕담을 입력하세요.";
 
     /** The server's hand and the attendance's points. */
     public record Play(RpsHand server, AttendancePoints points) {
@@ -50,7 +50,7 @@ public class AttendanceRpsRules {
     /** The rules as sentences for the attendance page and the point policy. */
     public List<String> ruleLines() {
         var lines = new ArrayList<String>();
-        lines.add("하루 한 번 가위바위보를 하고 한마디(" + settings.minLength() + "~" + settings.maxLength() + "자)를 쓰면 출석합니다.");
+        lines.add("하루 한 번 가위바위보를 하고 덕담(" + settings.minLength() + "~" + settings.maxLength() + "자)을 쓰면 출석합니다.");
         lines.add("이기면 " + settings.points(RpsResult.WIN).text() + ", 비기면 " + settings.points(RpsResult.DRAW).text()
                 + ", 지면 " + settings.points(RpsResult.LOSE).text() + " 중 무작위로 받습니다.");
         var bonuses = new ArrayList<String>();
@@ -97,7 +97,7 @@ public class AttendanceRpsRules {
     }
 
     public static String lengthText(int min, int max) {
-        return "한마디는 " + min + "~" + max + "자로 입력하세요.";
+        return "덕담은 " + min + "~" + max + "자로 입력하세요.";
     }
 
     /**

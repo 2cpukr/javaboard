@@ -782,3 +782,4 @@
 - [x] 출석체크의 연속 표기를 "1 연패"로 맞추고 목록의 불필요한 글자와 선, 방법의 배경색을 뺌 (2026-12-25-attendance-less-clutter.txt)
 - [x] 출석체크 달력에서 보고 있는 날을 굵은 테두리로, 위 세 상자가 같은 높이에서 시작하게 (2026-12-25-attendance-calendar-level-cards.txt)
 - [x] 프로필 카드의 포인트를 한 줄로 두지 않고 레벨 줄 오른쪽 끝에 숫자만 (2026-12-25-points-on-name-line.txt)
+- [x] 출석 목록의 삭제 버튼을 둘째 줄 끝으로, 가위바위보의 "한마디"를 "덕담"으로 (2026-12-25-attendance-delete-place.txt)
