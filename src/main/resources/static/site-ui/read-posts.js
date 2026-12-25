@@ -5,9 +5,9 @@
 // leaves out its "N"; the post itself puts "N" on just those comments and says how many at its head ("새 댓글 3"), a link
 // to the first of them. A post opened for the first time keeps the site's own marks (the comments of the last hours).
 (() => {
-    const READ = "javaboard-read";      // localStorage: [post, comments, last comment], the latest read first
+    const READ = "javaboard-read-";     // localStorage (partOf): [post, comments, last comment], of every post ever read
     const VISITS = "javaboard-visits";  // sessionStorage: [post, last comment seen before this visit, comments since]
-    const MOST = {[READ]: 1000, [VISITS]: 50};
+    const MOST_VISITS = 50;
     const {notifications} = document.currentScript.dataset;
     const page = document.querySelector("#comments[data-post]");
 
@@ -20,19 +20,50 @@
         }
     }
 
-    function keep(storage, key, entry) {
+    /** The post's entry is put first, and no more than "most" are kept (all of them, when not given); whether it was. */
+    function keep(storage, key, entry, most) {
         try {
             const others = entries(storage, key).filter(([post]) => post !== entry[0]);
-            window[storage].setItem(key, JSON.stringify([entry, ...others].slice(0, MOST[key])));
+            window[storage].setItem(key, JSON.stringify([entry, ...others].slice(0, most)));
+            return true;
         } catch {
-            // No storage, or no room: the lists show the post as the site does.
+            return false;  // No storage, or no room.
         }
     }
 
+    /**
+     * Where a post is kept: with the 256 numbers around it. A page then reads and writes only what its own posts need,
+     * however many were read over the years; one record of them all would be read whole by every list.
+     */
+    const partOf = post => READ + Math.floor(post / 256);
+
+    /** The post's entry of when it was last read, if it was. */
+    const readOf = post => entries("localStorage", partOf(post)).find(([kept]) => kept === post);
+
+    /** Nothing is forgotten until the browser has no room left for the site; then the oldest posts, a tenth of the parts. */
+    function keepRead(entry) {
+        const key = partOf(entry[0]);
+        if (keep("localStorage", key, entry)) {
+            return;
+        }
+        try {
+            const parts = Object.keys(localStorage).filter(name => name.startsWith(READ))
+                .map(name => Number(name.slice(READ.length))).sort((one, other) => one - other);
+            parts.slice(0, Math.ceil(parts.length / 10)).forEach(part => localStorage.removeItem(READ + part));
+        } catch {
+            return;  // No storage: the lists show the post as the site does.
+        }
+        keep("localStorage", key, entry);
+    }
+
     /** The look of the site's "N" (fragments/board.html, newMark). */
-    function mark(text, title) {
+    const NEW = "fresh-mark shrink-0 rounded bg-rose-500 px-1 text-[0.6rem] font-bold leading-4 text-white";
+    /** Thinner and fainter than the comment count before it: to be found when looked for, not to outshine the title. */
+    const SINCE = "since-mark shrink-0 text-xs font-normal text-indigo-400";
+
+    function mark(look, text, title) {
         const made = document.createElement("span");
-        made.className = "fresh-mark shrink-0 rounded bg-rose-500 px-1 text-[0.6rem] font-bold leading-4 text-white";
+        made.className = look;
         made.title = title;
         made.textContent = text;
         return made;
@@ -40,18 +71,18 @@
 
     /** The read posts in the page's lists: "+3" for the comments since instead of the post's "N". May run again. */
     function markLists() {
-        const read = new Map(entries("localStorage", READ).map(([post, comments]) => [post, comments]));
         for (const link of document.querySelectorAll(":is(.article-row, .recent-list, .board-widget) a[href]")) {
-            const before = read.get(Number(link.pathname.match(/\/boards\/[^/]+\/(\d+)$/)?.[1]));
-            if (before === undefined) {
+            const post = link.pathname.match(/\/boards\/[^/]+\/(\d+)$/)?.[1];
+            const read = post && readOf(Number(post));
+            if (!read) {
                 continue;
             }
             link.classList.add("read-post");
-            link.querySelectorAll(".fresh-mark").forEach(old => old.remove());
+            link.querySelectorAll(".fresh-mark, .since-mark").forEach(old => old.remove());
             const count = link.querySelector(".comment-mark");
-            const since = count ? Number(count.textContent.replace(/\D/g, "")) - before : 0;
+            const since = count ? Number(count.textContent.replace(/\D/g, "")) - read[1] : 0;
             if (since > 0) {
-                count.after(mark(`+${since}`, `새 댓글 ${since}개`));
+                count.after(mark(SINCE, `+${since}`, `새 댓글 ${since}개`));
             }
         }
     }
@@ -62,7 +93,7 @@
             comment.querySelector(".fresh-mark")?.remove();
             const since = !comment.dataset.known && Number(comment.id.slice("comment-".length)) > last;
             if (since) {
-                comment.querySelector(".comment-time")?.after(mark("N", "새 댓글"));
+                comment.querySelector(".comment-time")?.after(mark(NEW, "N", "새 댓글"));
             }
             return since;
         });
@@ -84,9 +115,8 @@
     function openPost() {
         const post = Number(page.dataset.post);
         const comments = Number(page.dataset.count);
-        const of = ([opened]) => opened === post;
-        const read = entries("localStorage", READ).find(of);
-        const visit = goingOn() ? entries("sessionStorage", VISITS).find(of) : undefined;
+        const read = readOf(post);
+        const visit = goingOn() ? entries("sessionStorage", VISITS).find(([opened]) => opened === post) : undefined;
         const last = visit ? visit[1] : read?.[2] ?? null;
         let since = visit ? visit[2] : read ? comments - read[1] : 0;
         if (last !== null) {
@@ -102,8 +132,8 @@
             }
         }
         // Comments kept for members (no data-last) are counted only.
-        keep("localStorage", READ, [post, comments, page.dataset.last ? Number(page.dataset.last) : read?.[2] ?? null]);
-        keep("sessionStorage", VISITS, [post, last, since]);
+        keepRead([post, comments, page.dataset.last ? Number(page.dataset.last) : read?.[2] ?? null]);
+        keep("sessionStorage", VISITS, [post, last, since], MOST_VISITS);
     }
 
     window.javaboardWhenShown(() => {
@@ -120,5 +150,5 @@
 
     // A list gone back to as it was, or left open while posts are read in other tabs.
     window.addEventListener("pageshow", event => event.persisted && markLists());
-    window.addEventListener("storage", event => event.key === READ && markLists());
+    window.addEventListener("storage", event => event.newValue && event.key.startsWith(READ) && markLists());
 })();
