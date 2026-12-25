@@ -14,6 +14,11 @@ public record MemberCardView(String username, String nickname, List<MemberGroupV
 
     /** The first letter of the nickname, for the round avatar. */
     public String initial() {
+        return initial(nickname);
+    }
+
+    /** The first letter of any member's nickname, as {@link #initial()}. */
+    public static String initial(String nickname) {
         return nickname.isEmpty() ? "?" : nickname.substring(0, nickname.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT);
     }
 }

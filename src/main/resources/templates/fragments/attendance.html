@@ -54,7 +54,7 @@
                       th:replace="~{${attendance.game().template()} :: form(${attendance.game().view()})}"></th:block></th:block>
 
             <div th:if="${attendance.attend() != null and attendance.attend().result() != null}" th:with="result=${attendance.attend().result()}"
-                 class="attendance-result mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+                 class="attendance-result mt-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-700">
                 <p th:if="${result.deleted()}" class="text-slate-500">오늘 덕담은 지웠습니다.</p>
                 <th:block th:unless="${result.deleted()}">
                     <p class="text-sm font-bold tabular-nums text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</p>
