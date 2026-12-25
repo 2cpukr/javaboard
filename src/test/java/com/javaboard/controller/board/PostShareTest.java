@@ -79,6 +79,25 @@ class PostShareTest extends BoardWebTest {
         }
     }
 
+    /** The home page and a list name a picture, or a messenger would pick any on the page, such as a banner. */
+    @Test
+    void theHomePageAndAListPreviewTheSiteAndTheBoard() throws Exception {
+        var base = "http://localhost:" + port;
+        assertThat(page(browser(), "/")).contains("property=\"og:title\" content=\"Javaboard\"",
+                "property=\"og:description\" content=\"Javaboard - The origin of web community\"",
+                "property=\"og:url\" content=\"" + base + "/\"",
+                "property=\"og:image\" content=\"" + base + "/site-ui/share-picture.png\"");
+        assertThat(page(browser(), "/boards/share_free?page=1")).contains("property=\"og:title\" content=\"공유 자유\"",
+                "property=\"og:url\" content=\"" + base + "/boards/share_free\"",
+                "property=\"og:image\" content=\"" + base + "/site-ui/share-picture.png\"");
+        assertThat(get(browser(), "/site-ui/share-picture.png").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void aBoardClosedToVisitorsGivesThemNoPreview() throws Exception {
+        assertThat(get(browser(), "/boards/share_members").body()).doesNotContain("회원 전용", "og:title");
+    }
+
     private void setSiteUrl(String value) {
         var setting = siteSettings.findById(MailSettings.SITE_URL_KEY)
                 .orElseGet(() -> new SiteSetting(MailSettings.SITE_URL_KEY, value, "STRING", ""));

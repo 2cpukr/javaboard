@@ -5,6 +5,7 @@
     <!--/* Page 2 on says its page, so each page of the list has a title of its own (design review 21, R01). */-->
     <title th:text="${board.name} + ${list.navigation != null and list.navigation.current > 1 ? ' - ' + list.navigation.current + '쪽' : ''} + ' | ' + ${@generalSiteSettings.title()}">게시판 | Javaboard</title>
     <th:block th:fragment="assets">
+        <th:block th:replace="~{fragments/site-share :: site(${board.name}, ${board.description}, ${'/boards/' + board.code})}"></th:block>
         <!--/* A searched list (?q=) is not for search engines (robots.txt keeps them out too, RobotsTxt). */-->
         <meta th:if="${!#strings.isEmpty(param.q)}" name="robots" content="noindex">
         <script defer th:src="@{/site-ui/board.js}"></script>

@@ -4,6 +4,7 @@
 <head>
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
     <th:block th:fragment="assets">
+        <th:block th:replace="~{fragments/site-share :: site(null, null, '/')}"></th:block>
         <script defer th:src="@{/site-ui/read-posts.js}"></script>
     </th:block>
 </head>
