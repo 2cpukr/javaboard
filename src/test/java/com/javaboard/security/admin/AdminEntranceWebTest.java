@@ -78,12 +78,14 @@ class AdminEntranceWebTest extends WebIntegrationTest {
                     AclSubjectType.ADMIN, String.valueOf(keeper.getId())));
         }
         try (var client = browser()) {
-            var signIn = get(client, "/member-admin/login");
+            var refused = location(get(client, "/member-admin/member-groups?page=2"));
+            assertThat(refused).isEqualTo("/member-admin/login?next=/admin/member-groups?page=2");
+            var signIn = get(client, "/member-admin/login?next=/admin/member-groups");
             assertThat(signIn.statusCode()).isEqualTo(200);
             assertThat(signIn.body()).contains("회원 관리자 로그인", "action=\"/member-admin/login\"");
             var answer = submitLogin(client, "/member-admin/login", "door-keeper", PASSWORD);
             assertThat(answer.statusCode()).isEqualTo(302);
-            assertThat(location(answer)).contains("/member-admin/");
+            assertThat(location(answer)).endsWith("/member-admin/member-groups");
         }
         var site = page("/admin/dashboard", "door-keeper");
         assertThat(site.statusCode()).isEqualTo(302);

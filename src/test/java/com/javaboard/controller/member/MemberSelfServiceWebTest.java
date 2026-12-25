@@ -278,7 +278,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(info.statusCode()).isEqualTo(200);
         assertThat(info.body()).contains("아이디 self-landing<", "가입일 ", "value=\"self-landing-nick\"",
                 "value=\"self-landing@example.com\"", "id=\"withdraw-link\"");
-        assertThat(get(client, "/admin/dashboard").statusCode()).isEqualTo(403);
+        assertThat(location(get(client, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
     }
 
     /** 내 정보 opens its rows without a question; the first change carries the password, the ones after it do not. */

@@ -300,7 +300,8 @@ public class SecurityConfig {
                         .defaultAuthenticationEntryPointFor(signInForms.loginPage(AccountKind.ADMINISTRATOR), htmlRequests())
                         .defaultAuthenticationEntryPointFor(auditedUnauthorized, AnyRequestMatcher.INSTANCE)
                         .accessDeniedHandler(auditor.accessDenied(new SignedInAlreadyHandler(AccountKind.ADMINISTRATOR,
-                                new AccessDeniedHandlerImpl()))))
+                                // The sign-in ran out, or a member signed in on this browser: to the sign-in page.
+                                signInForms.notAdministrator(htmlRequests(), new AccessDeniedHandlerImpl())))))
                 // Cloudflare Turnstile on the admin sign-in form, when administrators chose it.
                 .addFilterBefore(turnstile.loginFilter(TurnstilePlace.ADMIN_LOGIN, AccountKind.ADMINISTRATOR.loginPage()),
                         UsernamePasswordAuthenticationFilter.class)

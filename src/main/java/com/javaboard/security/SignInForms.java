@@ -14,6 +14,8 @@ import org.springframework.security.web.DefaultRedirectStrategy;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -58,8 +60,10 @@ public class SignInForms {
         var failure = auditor.formLogin(kind.loginPage(), backToLoginPage(kind));
         // A sign-in whose session cannot remember the password fingerprint fails like a bad password.
         // Accounts that must use OTP stop at the OTP page; the rest of the sign-in runs after the code.
-        var signedIn = sessionAccountGuard.rememberOnLogin(otpSignIn.gate(kind, new LastLoginSuccessHandler(lastLoginService,
-                auditRecorder, kind.loginAudit(), new LandingPageSuccessHandler())), failure);
+        var landing = new LastLoginSuccessHandler(lastLoginService, auditRecorder, kind.loginAudit(),
+                new LandingPageSuccessHandler());
+        var signedIn = sessionAccountGuard.rememberOnLogin(otpSignIn.gate(kind,
+                kind == AccountKind.MEMBER ? landing : keepSignedIn.notKept(landing)), failure);
         // Members may ask to stay signed in on this browser ("로그인 유지"); administrators are never offered it.
         var success = kind == AccountKind.MEMBER ? keepSignedIn.onLogin(signedIn) : signedIn;
         return form -> form
@@ -118,26 +122,35 @@ public class SignInForms {
 
     /** Sends a browser that is not signed in to the kind's login page (audited as a refused request). */
     public AuthenticationEntryPoint loginPage(AccountKind kind) {
-        return auditor.entryPoint(kind == AccountKind.MEMBER ? new ReturningLoginEntryPoint(kind.loginPage())
-                : new LoginUrlAuthenticationEntryPoint(kind.loginPage()));
+        return auditor.entryPoint(new ReturningLoginEntryPoint(kind));
+    }
+
+    /** Sends a browser signed in as somebody else than an administrator there too (the refusal is already audited). */
+    public AccessDeniedHandler notAdministrator(RequestMatcher pageRequests, AccessDeniedHandler delegate) {
+        return new NotAdministratorHandler(pageRequests, new ReturningLoginEntryPoint(AccountKind.ADMINISTRATOR), delegate);
     }
 
     /**
-     * The member login page with {@code ?next=}: the page that was asked for (GET), or the page the visitor was on when
+     * The kind's login page with {@code ?next=}: the page that was asked for (GET), or the page the visitor was on when
      * a button there needed a sign-in (other methods, from a Referer of this site), so signing in comes back to it
-     * ({@code LoginPageController} checks the address). Nothing is kept on the server until the login page opens.
+     * (the login page's controller checks the address). An admin page says so only when it is not the one administrators
+     * land on anyway. Nothing is kept on the server until the login page opens.
      */
     private static final class ReturningLoginEntryPoint extends LoginUrlAuthenticationEntryPoint {
 
-        ReturningLoginEntryPoint(String loginPage) {
-            super(loginPage);
+        private final AccountKind kind;
+
+        ReturningLoginEntryPoint(AccountKind kind) {
+            super(kind.loginPage());
+            this.kind = kind;
         }
 
         @Override
         protected String determineUrlToUseForThisRequest(HttpServletRequest request, HttpServletResponse response,
                                                          AuthenticationException exception) {
             var next = "GET".equals(request.getMethod()) ? asked(request) : PageBefore.of(request).orElse(null);
-            return next == null ? getLoginFormUrl()
+            return next == null || kind == AccountKind.ADMINISTRATOR && !LandingPageSuccessHandler.worthReturningAdmin(next)
+                    ? getLoginFormUrl()
                     : getLoginFormUrl() + "?next=" + URLEncoder.encode(next, StandardCharsets.UTF_8);
         }
 

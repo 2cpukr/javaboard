@@ -83,7 +83,7 @@ class SessionAccountGuardTest extends WebIntegrationTest {
         try (var browser = browser()) {
             loginMember(browser, "guard-member", PASSWORD);
             // Signed in but not an administrator.
-            assertThat(get(browser, "/admin/dashboard").statusCode()).isEqualTo(403);
+            assertThat(location(get(browser, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
 
             jdbcTemplate.update("update users set password_hash = ? where id = ?", passwordEncoder.encode(NEW_PASSWORD), member.getId());
 
@@ -99,7 +99,7 @@ class SessionAccountGuardTest extends WebIntegrationTest {
             var member = userRepository.save(new User("guard-" + status.toLowerCase(), passwordEncoder.encode(PASSWORD)));
             try (var browser = browser()) {
                 loginMember(browser, member.getUsername(), PASSWORD);
-                assertThat(get(browser, "/admin/dashboard").statusCode()).isEqualTo(403);
+                assertThat(location(get(browser, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
 
                 jdbcTemplate.update("update users set status = ? where id = ?", status, member.getId());
 

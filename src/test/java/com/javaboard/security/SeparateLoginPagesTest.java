@@ -113,13 +113,13 @@ class SeparateLoginPagesTest extends WebIntegrationTest {
         loginMember(dual, "split-dual", PASSWORD);
         assertThat(lastAudit("LOGIN_SUCCESS")).containsEntry("PATH", "/login")
                 .containsEntry("USER_ID", userRepository.findByUsername("split-dual").orElseThrow().getId());
-        assertThat(get(dual, "/admin/dashboard").statusCode()).isEqualTo(403);
+        assertThat(location(get(dual, "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
     }
 
     @Test
     void pagesSendSignedOutBrowsersToTheirOwnLoginPage() throws Exception {
         assertThat(location(get(browser(), "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
-        assertThat(location(get(browser(), "/admin/members"))).isEqualTo(ADMIN_LOGIN);
+        assertThat(location(get(browser(), "/admin/members"))).isEqualTo(ADMIN_LOGIN + "?next=/admin/members");
         assertThat(location(get(browser(), "/my/profile"))).isEqualTo(MEMBER_LOGIN + "?next=/my/profile");
     }
 
