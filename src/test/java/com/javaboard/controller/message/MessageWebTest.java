@@ -1,5 +1,6 @@
 package com.javaboard.controller.message;
 
+import com.javaboard.domain.common.ImageType;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
@@ -13,6 +14,7 @@ import com.javaboard.service.message.MessageRetention;
 import com.javaboard.service.message.MessageSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.siteicon.SiteIcon;
+import com.javaboard.service.settings.siteicon.SiteIconStore;
 import com.javaboard.support.InParallel;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -49,6 +51,9 @@ class MessageWebTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Message!pass1";
     private static final String WRITE = "/messages/write";
+
+    @Autowired
+    private SiteIconStore iconStore;
 
     @Autowired
 
@@ -634,10 +639,12 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(page(dave, "/messages/inbox")).doesNotContain("message-site-icon")
                 .containsPattern("<p class=\"flex items-center [^>]*>\\s*쪽지\\s*</p>");
 
-        siteSettings().set(SiteIcon.KEY, "0123456789abcdef0123456789abcdef.png");
+        String icon = iconStore.store(new byte[]{1}, ImageType.PNG);
+        siteSettings().set(SiteIcon.KEY, icon);
         assertThat(page(dave, "/messages/inbox"))
-                .contains("class=\"message-site-icon h-7 w-7\" src=\"/site-icons/0123456789abcdef0123456789abcdef.png\"");
+                .contains("class=\"message-site-icon h-7 w-7\" src=\"" + iconStore.urlOf(icon) + "\"");
         siteSettings().set(SiteIcon.KEY, "");
+        iconStore.delete(icon);
     }
 
     @Test

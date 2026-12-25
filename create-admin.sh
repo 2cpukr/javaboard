@@ -24,4 +24,10 @@ echo "== 준비합니다. 보통 1분 안에 끝나고, 처음이면 더 걸립�
 JAVABOARD_DIR=$core ./gradlew -q --no-configuration-cache -I "$core/deploy/run-command.gradle" writeRunCommand
 { read -r java && read -r classpath; } < build/run-command
 export_env
-exec "$java" -XX:TieredStopAtLevel=1 -cp "$classpath" com.javaboard.JavaboardApplication --create-admin
+"$java" -XX:TieredStopAtLevel=1 -cp "$classpath" com.javaboard.JavaboardApplication --create-admin || exit $?
+
+# There is a super administrator now. git pull and update-build.sh go on without the file (deploy/check-source.sh).
+echo
+echo "이 파일은 이제 쓸 일이 없으니 지우세요:"
+echo "  rm $site/create-admin.sh"
+[ "$site" = "$core" ] || echo "  rm $core/create-admin.sh"

@@ -13,3 +13,4 @@
 테스트
 - SiteIconAdminTest에 파일이 없어진 경우를 더함.
 - 테스트: SiteIconAdminTest 4 PASS, CustomFilesTest 9 PASS, PostShareTest 4 PASS, SettingDefaultsTest 1 PASS.
+- MessageWebTest의 쪽지 창 아이콘 검사는 없는 파일 이름을 쓰고 있어 실제로 저장한 파일로 바꿈.

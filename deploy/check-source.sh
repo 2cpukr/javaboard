@@ -90,7 +90,8 @@ check() {
         return 0
     fi
 
-    changed=$(git_ status --porcelain --untracked-files=no
+    # create-admin.sh is deleted after the installation (INSTALL.md 6); a file that is gone adds nothing to the build.
+    changed=$(git_ status --porcelain --untracked-files=no | grep -vxF ' D create-admin.sh'
         git_ ls-files --others --exclude-standard -- src custom gradle buildSrc gradle.properties '*.gradle' '*.gradle.kts' \
             | sed 's/^/?? /')
     if [ -n "$changed" ]; then

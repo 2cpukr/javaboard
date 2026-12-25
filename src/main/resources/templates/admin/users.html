@@ -193,22 +193,30 @@
             <h2 id="permission-title" class="text-lg font-semibold text-slate-900">메뉴 권한 <span id="permission-username" class="font-mono text-sm font-normal text-slate-500"></span></h2>
             <p id="permission-hidden" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"></p>
             <div th:replace="~{admin/dialogs :: errors('permission-errors')}"></div>
+            <div class="mt-4 space-y-3 rounded-lg bg-slate-50 p-3">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-sm font-semibold text-slate-900">모든 메뉴</span>
+                    <div th:replace="~{admin/level-buttons :: all('모든 메뉴')}"></div>
+                </div>
+                <div id="permission-copy-row" hidden>
+                    <div class="flex items-center justify-between gap-3">
+                        <label for="permission-copy" class="shrink-0 text-sm font-semibold text-slate-900">다른 관리자와 같게</label>
+                        <select id="permission-copy" class="min-w-0 max-w-[14rem] rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                            <option value="">관리자 고르기</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
             <div class="mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-                <fieldset th:each="section : ${menuSections}" class="permission-group rounded-lg border border-slate-200">
-                    <legend class="ml-3 px-1 text-sm font-semibold text-slate-700" th:text="${section.name()} ?: '미분류'">사이트</legend>
-                    <div class="flex justify-end gap-1 px-3 pt-1" role="group" th:aria-label="|${section.name() ?: '미분류'} 전체|">
-                        <button type="button" class="set-group rounded px-2 py-0.5 text-xs text-slate-500 hover:bg-slate-100" data-level="NONE">없음</button>
-                        <button type="button" class="set-group rounded px-2 py-0.5 text-xs text-slate-500 hover:bg-slate-100" data-level="READ">보기</button>
-                        <button type="button" class="set-group rounded px-2 py-0.5 text-xs text-slate-500 hover:bg-slate-100" data-level="MANAGE">관리</button>
+                <fieldset th:each="section : ${menuSections}" th:with="name=${section.name() ?: '미분류'}" class="permission-group rounded-lg border border-slate-200 pb-1">
+                    <legend class="sr-only" th:text="${name}">사이트</legend>
+                    <div class="mb-1 flex items-center justify-between gap-3 rounded-t-lg bg-slate-50 px-3 py-2">
+                        <span class="text-sm font-semibold text-slate-900" aria-hidden="true" th:text="${name}">사이트</span>
+                        <div th:replace="~{admin/level-buttons :: all(${name + ' 전체'})}"></div>
                     </div>
                     <div th:each="menu : ${section.menus()}" class="flex items-center justify-between gap-3 px-3 py-1.5">
-                        <label th:for="|level-${menu.key()}|" class="text-sm text-slate-700" th:text="${menu.label()}">사이트 설정</label>
-                        <select th:id="|level-${menu.key()}|" class="menu-level rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
-                                th:attr="data-key=${menu.key()}">
-                            <option value="NONE">없음</option>
-                            <option value="READ">보기</option>
-                            <option value="MANAGE">관리</option>
-                        </select>
+                        <span class="text-sm text-slate-700" aria-hidden="true" th:text="${menu.label()}">사이트 설정</span>
+                        <div th:replace="~{admin/level-buttons :: choice(${menu.key()}, ${menu.label()})}"></div>
                     </div>
                 </fieldset>
             </div>
