@@ -4,33 +4,29 @@ import com.javaboard.domain.member.User;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSignInCodeService;
+import com.javaboard.support.AppSocialWebTest;
 import com.javaboard.support.FakeSocialServer;
-import org.springframework.beans.factory.annotation.Autowired;
-import com.javaboard.support.SocialWebTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
+import org.springframework.beans.factory.annotation.Autowired;
 
-import java.net.URI;
 import java.net.URLDecoder;
 import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * SNS sign-in and sign-up started by the member app in its browser ({@code /app/social/<provider>}): the web steps
- * (provider, sign-up page, link page) end at the app's address with a one-time code instead of a web sign-in, and the
- * app trades the code and its PKCE verifier for tokens. Provider ids and emails start with "appsns".
+ * SNS sign-in and sign-up started by the member app in its browser ({@code /app/social/<provider>}): from the provider the
+ * browser goes straight to the app's address, with a one-time code for a member, which the app trades with its PKCE
+ * verifier for tokens, or with a ticket for an SNS account without one, which the app signs up or links on its own
+ * screens. Provider ids and emails start with "appsns". What a ticket must not do is in {@code AppSocialSignupSecurityTest}.
  */
-class AppSocialSignInTest extends SocialWebTest {
+class AppSocialSignInTest extends AppSocialWebTest {
 
-    private static final String CALLBACK = "javaboard://auth";
     private static final String OWNER = "{\"password\":\"Member!pass1\"}";
 
     @Autowired
@@ -42,47 +38,10 @@ class AppSocialSignInTest extends SocialWebTest {
     @Autowired
     private AppReauthTickets tickets;
 
-    /** A PKCE pair: the verifier the app keeps and its S256 challenge. */
-    private record Pkce(String verifier, String challenge) {
-        static Pkce create() throws Exception {
-            var verifier = (UUID.randomUUID() + "-" + UUID.randomUUID()).replace("-", "");
-            var digest = MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
-            return new Pkce(verifier, Base64.getUrlEncoder().withoutPadding().encodeToString(digest));
-        }
-    }
-
-    /** Starts the app's SNS sign-in in a browser and returns where the provider's answer sends it (whole address). */
-    private String startInApp(HttpClient browser, String provider, FakeSocialServer.User user, Pkce pkce) throws Exception {
-        var start = browser.send(htmlRequest("/app/social/" + provider + "?challenge=" + pkce.challenge()).GET().build(),
-                java.net.http.HttpResponse.BodyHandlers.ofString());
-        assertThat(start.statusCode()).as(start.body()).isEqualTo(302);
-        assertThat(location(start)).isEqualTo("/oauth2/authorization/" + provider);
-        PROVIDERS.nextUser(provider, user);
-        return appAddress(providerAnswer(browser, "/oauth2/authorization/" + provider));
-    }
-
     /** Presses the button of the page that asks before linking. */
-    private java.net.http.HttpResponse<String> confirmLink(HttpClient browser, String path) throws Exception {
+    private HttpResponse<String> confirmLink(HttpClient browser, String path) throws Exception {
         return submitForm(browser, path, path.substring(0, path.indexOf('?')),
                 Map.of("ticket", URLDecoder.decode(path.substring(path.indexOf('=') + 1), StandardCharsets.UTF_8)));
-    }
-
-    /** The app address a page sent the browser to (the whole Location, scheme included). */
-    private static String appAddress(java.net.http.HttpResponse<String> response) {
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(302);
-        return response.headers().firstValue(HttpHeaders.LOCATION).orElseThrow();
-    }
-
-    private static Map<String, String> query(String appAddress) {
-        assertThat(appAddress).startsWith(CALLBACK + "?");
-        var query = URI.create(appAddress).getRawQuery();
-        var name = query.substring(0, query.indexOf('='));
-        return Map.of(name, URLDecoder.decode(query.substring(query.indexOf('=') + 1), StandardCharsets.UTF_8));
-    }
-
-    private java.net.http.HttpResponse<String> exchange(String code, String verifier) throws Exception {
-        return appCall("POST", "/api/v1/auth/social/exchange", null,
-                "{\"code\":\"" + code + "\",\"verifier\":\"" + verifier + "\",\"deviceName\":\"SNS폰\"}");
     }
 
     @Test
@@ -97,43 +56,57 @@ class AppSocialSignInTest extends SocialWebTest {
     }
 
     @Test
-    void aNewUserSignsUpInTheAppsBrowserAndTheAppTradesTheCodeOnce() throws Exception {
+    void aNewUserComesStraightBackAndSignsUpOnTheAppsScreen() throws Exception {
         var browser = browser();
         var pkce = Pkce.create();
         var user = new FakeSocialServer.User("880001", "appsns.new@example.com", "앱SNS새회원");
-        assertThat(startInApp(browser, "kakao", user, pkce)).endsWith("/register/social");
-        var done = appAddress(submitForm(browser, "/register/social", "/register/social",
-                socialSignUp(user.nickname(), user.email())));
-        var code = query(done).get("code");
-        assertThat(code).isNotBlank();
-        // The browser itself is not signed in.
-        assertThat(location(get(browser, "/my/profile"))).contains("/login");
+        var address = startInApp(browser, "kakao", user, pkce);
+        assertThat(address).as("the address tells nothing about the person").doesNotContain("880001", "appsns", "SNS");
+        var ticket = query(address).get("signup");
+        assertThat(location(get(browser, "/my/profile"))).as("the browser is not signed in").contains("/login");
+        assertThat(location(get(browser, "/register/social"))).as("nothing waits on the web").isEqualTo("/login?error=social-expired");
+
+        var screen = waiting(ticket, pkce.verifier());
+        assertThat(screen.statusCode()).as(screen.body()).isEqualTo(200);
+        Map<String, Object> shown = JsonPath.read(screen.body(), "$");
+        assertThat(shown).containsEntry("provider", "카카오").containsEntry("nickname", "앱SNS새회원")
+                .containsEntry("email", "appsns.new@example.com").containsEntry("account", null);
+
+        // A refused form tells why at each box, and the ticket stays good for the corrected one.
+        var refused = appCall("POST", REGISTER, null, signUpBody(ticket, pkce.verifier(), "", "not-an-email")
+                .replace("\"over14\":true", "\"over14\":false").replace("\"agreeTerms\":true", "\"agreeTerms\":false"));
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
+        Map<String, List<String>> errors = JsonPath.read(refused.body(), "$.errors");
+        assertThat(errors).containsOnlyKeys("nickname", "email", "agreeTerms", "over14");
+        assertThat(errors.get("over14")).containsExactly("만 14세 이상만 가입할 수 있습니다.");
+
+        var done = signUp(ticket, pkce.verifier(), "앱SNS새회원", "appsns.new@example.com");
+        assertThat(done.statusCode()).as(done.body()).isEqualTo(201);
+        assertThat((String) JsonPath.read(done.body(), "$.member.nickname")).isEqualTo("앱SNS새회원");
+        assertThat((Object) JsonPath.read(done.body(), "$.member.emailVerification")).as("nothing left to do").isNull();
+        String access = JsonPath.read(done.body(), "$.tokens.accessToken");
+        assertThat(appCall("GET", "/api/v1/me", access, null).statusCode()).isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM security_audit_logs a JOIN user_oauth_accounts o ON o.user_id = a.user_id "
+                + "WHERE a.action = 'SOCIAL_LOGIN_SUCCESS' AND a.detail LIKE '%provider=kakao, client=app%' AND o.provider_user_id = '880001'",
+                Integer.class)).as("recorded once, as an SNS sign-in of the app").isEqualTo(1);
+
+        // A member now: the next sign-in comes back with a code, good once.
+        var again = Pkce.create();
+        var code = query(startInApp(browser(), "kakao", user, again)).get("code");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM app_sign_in_codes WHERE code_hash = ?",
                 Integer.class, code)).as("only the hash is kept").isZero();
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM security_audit_logs WHERE action = 'SOCIAL_LOGIN_SUCCESS' "
-                + "AND detail LIKE '%provider=kakao, client=app%'", Integer.class)).isPositive();
-
-        var tokens = exchange(code, pkce.verifier());
+        var tokens = exchange(code, again.verifier());
         assertThat(tokens.statusCode()).as(tokens.body()).isEqualTo(200);
         assertThat((String) JsonPath.read(tokens.body(), "$.member.nickname")).isEqualTo("앱SNS새회원");
-        String access = JsonPath.read(tokens.body(), "$.tokens.accessToken");
-        assertThat(appCall("GET", "/api/v1/me", access, null).statusCode()).isEqualTo(200);
-        assertThat(exchange(code, pkce.verifier()).statusCode()).as("a code works once").isEqualTo(401);
-
-        // Linked now: the next app sign-in goes straight back to the app.
-        var again = Pkce.create();
-        var next = query(startInApp(browser(), "kakao", user, again)).get("code");
-        assertThat(exchange(next, again.verifier()).statusCode()).isEqualTo(200);
+        assertThat(exchange(code, again.verifier()).statusCode()).as("a code works once").isEqualTo(401);
     }
 
     @Test
     void aCodeNeedsTheVerifierBehindItsChallengeAndAWrongOneUsesItUp() throws Exception {
-        var pkce = Pkce.create();
         var user = new FakeSocialServer.User("appsns-pkce-1", "appsns.pkce@example.com", "앱SNS확인");
-        var browser = browser();
-        startInApp(browser, "naver", user, pkce);
-        var code = query(appAddress(submitForm(browser, "/register/social", "/register/social",
-                socialSignUp(user.nickname(), user.email())))).get("code");
+        signedUp("naver", user);
+        var pkce = Pkce.create();
+        var code = query(startInApp(browser(), "naver", user, pkce)).get("code");
 
         var wrong = exchange(code, Pkce.create().verifier());
         assertThat(wrong.statusCode()).isEqualTo(401);
@@ -142,32 +115,49 @@ class AppSocialSignInTest extends SocialWebTest {
     }
 
     @Test
-    void anAccountWithTheSameEmailIsLinkedWithItsPasswordAndThenSignedInToTheApp() throws Exception {
-        var registered = appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"appsns-owner","password":"Member!pass1","passwordConfirm":"Member!pass1",
-                 "nickname":"앱SNS주인","email":"appsns.owner@example.com","agreeTerms":true,"agreeCollection":true,
-                 "over14":true}""");
-        assertThat(registered.statusCode()).as(registered.body()).isEqualTo(201);
-
-        var browser = browser();
-        var pkce = Pkce.create();
+    void anAccountWithTheSameEmailIsLinkedWithItsPasswordOnTheAppsScreen() throws Exception {
+        member("appsns.owner", "앱SNS주인");
         var user = new FakeSocialServer.User("appsns-owner-g", "appsns.owner@example.com", "구글이름");
-        assertThat(startInApp(browser, "google", user, pkce)).endsWith("/login/social/link");
-        var linked = appAddress(submitForm(browser, "/login/social/link", "/login/social/link", Map.of("password", "Member!pass1")));
-        var tokens = exchange(query(linked).get("code"), pkce.verifier());
-        assertThat(tokens.statusCode()).isEqualTo(200);
-        assertThat((String) JsonPath.read(tokens.body(), "$.member.username")).isEqualTo("appsns-owner");
+        var pkce = Pkce.create();
+        var ticket = ticket("google", user, pkce);
+        Map<String, Object> shown = JsonPath.read(waiting(ticket, pkce.verifier()).body(), "$");
+        assertThat(shown).containsEntry("provider", "구글").containsEntry("email", null).containsEntry("nickname", "구글이름");
+        assertThat((Map<String, Object>) shown.get("account")).containsEntry("username", "app*********").containsEntry("refusal", null);
+
+        var wrong = link(ticket, pkce.verifier(), "Wrong!pass9");
+        assertThat(wrong.statusCode()).as(wrong.body()).isEqualTo(400);
+        assertThat((List<String>) JsonPath.read(wrong.body(), "$.errors.password")).hasSize(1);
+        assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("path", LINK).containsEntry("detail", "BAD_CREDENTIALS");
+
+        var linked = link(ticket, pkce.verifier(), "Member!pass1");
+        assertThat(linked.statusCode()).as(linked.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(linked.body(), "$.member.username")).isEqualTo("appsns.owner");
+        assertThat(query(startInApp(browser(), "google", user, Pkce.create()))).containsOnlyKeys("code");
     }
 
     @Test
-    void cancellingOrFailingEndsAtTheAppWithTheReason() throws Exception {
-        var browser = browser();
-        var user = new FakeSocialServer.User("880002", "appsns.cancel@example.com", "앱SNS취소");
-        startInApp(browser, "kakao", user, Pkce.create());
-        assertThat(appAddress(submitForm(browser, "/register/social", "/login/social/cancel", Map.of())))
-                .isEqualTo(CALLBACK + "?error=cancelled");
-        // The mark is gone: the web pages behave as before.
-        assertThat(location(submitForm(browser, "/login", "/login/social/cancel", Map.of()))).startsWith("/login");
+    void anAccountThatCannotBeLinkedTellsWhyAndAnotherEmailSignsUp() throws Exception {
+        signedUp("kakao", new FakeSocialServer.User("880003", "appsns.nopass@example.com", "앱SNS비번없음"));
+        var pkce = Pkce.create();
+        var ticket = ticket("google", new FakeSocialServer.User("appsns-nopass-g", "appsns.nopass@example.com", "앱SNS비번없음"), pkce);
+        Map<String, Object> shown = JsonPath.read(waiting(ticket, pkce.verifier()).body(), "$");
+        assertThat((String) ((Map<String, Object>) shown.get("account")).get("refusal")).startsWith("이 계정은 비밀번호가 없습니다.");
+        assertThat(shown).as("taken").containsEntry("nickname", null).containsEntry("email", null);
+        assertThat(link(ticket, pkce.verifier(), "Member!pass1").statusCode()).isEqualTo(400);
+
+        var other = signUp(ticket, pkce.verifier(), "앱SNS다른메일", "appsns.other@example.com");
+        assertThat(other.statusCode()).as(other.body()).isEqualTo(201);
+    }
+
+    @Test
+    void aFailedOrRefusedSignInEndsAtTheAppWithTheReason() throws Exception {
+        PROVIDERS.nextError("kakao", "access_denied");
+        assertThat(startInApp(browser(), "kakao", Pkce.create())).isEqualTo(CALLBACK + "?error=social");
+
+        var user = new FakeSocialServer.User("880002", "appsns.blocked@example.com", "앱SNS막힘");
+        signedUp("kakao", user);
+        jdbcTemplate.update("UPDATE users SET status = 'BLOCKED' WHERE id = (SELECT user_id FROM user_oauth_accounts WHERE provider_user_id = '880002')");
+        assertThat(startInApp(browser(), "kakao", user, Pkce.create())).isEqualTo(CALLBACK + "?error=social-unavailable");
     }
 
     @Test
@@ -181,11 +171,7 @@ class AppSocialSignInTest extends SocialWebTest {
 
     @Test
     void aSignedInMemberLinksAnSnsAccountThroughTheAppsBrowserAndUnlinksIt() throws Exception {
-        var registered = appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"appsns-linker","password":"Member!pass1","passwordConfirm":"Member!pass1",
-                 "nickname":"앱SNS연동","email":"appsns.linker@example.com","agreeTerms":true,"agreeCollection":true,
-                 "over14":true}""");
-        assertThat(registered.statusCode()).as(registered.body()).isEqualTo(201);
+        member("appsns-linker", "앱SNS연동");
         var token = appToken("appsns-linker", "Member!pass1");
 
         var ticket = appCall("POST", "/api/v1/me/social/naver/link", token, OWNER);
@@ -217,12 +203,7 @@ class AppSocialSignInTest extends SocialWebTest {
     @Test
     void anAccountWithoutAPasswordConfirmsWithItsSnsBeforeANewEmailOrWithdrawing() throws Exception {
         var user = new FakeSocialServer.User("880099", "appsns.reauth@example.com", "앱재확인");
-        var pkce = Pkce.create();
-        var browser = browser();
-        startInApp(browser, "kakao", user, pkce);
-        var code = query(appAddress(submitForm(browser, "/register/social", "/register/social",
-                socialSignUp(user.nickname(), user.email())))).get("code");
-        String token = JsonPath.read(exchange(code, pkce.verifier()).body(), "$.tokens.accessToken");
+        var token = signedUp("kakao", user);
 
         var options = appCall("GET", "/api/v1/me/reauth", token, null);
         assertThat(options.statusCode()).as(options.body()).isEqualTo(200);

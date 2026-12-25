@@ -2,6 +2,7 @@ package com.javaboard.controller.app;
 
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.member.AccountBoxRules;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,9 @@ class AppAccountTest extends WebIntegrationTest {
 
     @Autowired
     private SiteSettingRepository settings;
+
+    @Autowired
+    private AccountBoxRules boxRules;
 
     private static final String PASSWORD = "Member!pass1";
 
@@ -63,12 +67,23 @@ class AppAccountTest extends WebIntegrationTest {
         assertThat(get(browser(), "/register").body()).contains(hints.values());
     }
 
+    /** The app checks its boxes with the web's own rules before sending, so a reason reads the same in both. */
+    @Test
+    void theSignUpScreenGetsTheRulesTheWebsBoxesCheck() throws Exception {
+        Map<String, List<Map<String, String>>> rules = JsonPath.read(
+                appCall("GET", "/api/v1/auth/register", null, null).body(), "$.rules");
+        assertThat(rules).containsOnlyKeys("username", "password", "nickname", "email");
+        rules.forEach((box, sent) -> assertThat(sent.stream()
+                .map(rule -> new AccountBoxRules.BoxRule(rule.get("pattern"), rule.get("message"), rule.get("missing"))))
+                .as(box).isEqualTo(boxRules.of(box)));
+    }
+
     @Test
     void aMemberSignsUpInTheAppAndIsSignedInAtOnce() throws Exception {
         var response = appCall("POST", "/api/v1/auth/register", null, signUp("appacct-new", "true"));
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         assertThat((String) JsonPath.read(response.body(), "$.member.username")).isEqualTo("appacct-new");
-        assertThat((Boolean) JsonPath.read(response.body(), "$.emailVerification")).isFalse();
+        assertThat((Object) JsonPath.read(response.body(), "$.member.emailVerification")).as("no mail to wait for").isNull();
         String access = JsonPath.read(response.body(), "$.tokens.accessToken");
         assertThat(appCall("GET", "/api/v1/me", access, null).statusCode()).isEqualTo(200);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_audit_logs a JOIN users u ON u.id = a.user_id "
@@ -81,7 +96,8 @@ class AppAccountTest extends WebIntegrationTest {
         for (var over14 : new String[] {null, "false"}) {
             var refused = appCall("POST", "/api/v1/auth/register", null, signUp("appacct-young", over14));
             assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
-            assertThat(refused.body()).contains("만 14세 이상만 가입할 수 있습니다.");
+            assertThat((List<String>) JsonPath.read(refused.body(), "$.errors.over14")).as("at its own box")
+                    .containsExactly("만 14세 이상만 가입할 수 있습니다.");
         }
         var noTerms = appCall("POST", "/api/v1/auth/register", null,
                 signUp("appacct-noterms", "true").replace("\"agreeTerms\":true", "\"agreeTerms\":false"));

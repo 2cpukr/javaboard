@@ -93,6 +93,16 @@ public class EmailVerificationService implements AppliedLimits {
         return active() && profiles.findById(userId).filter(EmailVerificationService::unverified).isPresent();
     }
 
+    /**
+     * The email a member kept at level 1 still has to verify to be raised (a new member, or one who changed the email),
+     * while verification is on. Empty for anyone whose level verifying would not change, although {@link #pending}.
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> awaited(Long userId) {
+        return active() ? profiles.findById(userId).filter(EmailVerificationService::unverified)
+                .filter(profile -> profile.getUser().isLevelWaitingForEmail()).map(UserProfile::getEmail) : Optional.empty();
+    }
+
     /** Sends the mail again; 429 with {@link #WAIT} or {@link #DAILY}, 400 when nothing waits for verification. */
     @Transactional
     public void resend(Long userId) {

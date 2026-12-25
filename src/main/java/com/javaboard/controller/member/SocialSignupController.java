@@ -6,7 +6,6 @@ import com.javaboard.dto.member.SocialLinkForm;
 import com.javaboard.dto.member.SocialSignupForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.SecurityFailureAuditor;
-import com.javaboard.security.app.AppHandoff;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProfile;
 import com.javaboard.security.social.SocialProviders;
@@ -27,12 +26,14 @@ import org.springframework.web.bind.annotation.PostMapping;
  * The pages that finish an SNS sign-in the provider's answer could not finish alone ({@link SocialLoginHandler}):
  * sign-up details ({@code templates/register-social.html}) and linking to the existing account with the same email
  * ({@code templates/login-social-link.html}). Both need the SNS account waiting in the session; without it (expired,
- * or opened directly) they go back to the login page.
+ * or opened directly) they go back to the login page. The member app asks the same on its own screens
+ * ({@code AppSocialSignupController}).
  */
 @SitePage
 public class SocialSignupController {
 
-    private static final String EXPIRED = "/login?error=social-expired";
+    /** Back to the login page when the waiting SNS account is gone. */
+    private static final String EXPIRED = "redirect:/login?error=social-expired";
     private static final String SIGNUP_VIEW = "register-social";
     private static final String LINK_VIEW = "login-social-link";
 
@@ -40,25 +41,23 @@ public class SocialSignupController {
     private final SocialLinkConfirmService linkConfirmService;
     private final SocialLoginHandler socialLoginHandler;
     private final SocialProviders providers;
-    private final AppHandoff appHandoff;
     private final MemberEmailCheck emailCheck;
 
     public SocialSignupController(MemberSocialService memberSocialService, SocialLinkConfirmService linkConfirmService,
-                                  SocialLoginHandler socialLoginHandler, SocialProviders providers, AppHandoff appHandoff,
+                                  SocialLoginHandler socialLoginHandler, SocialProviders providers,
                                   MemberEmailCheck emailCheck) {
         this.emailCheck = emailCheck;
         this.memberSocialService = memberSocialService;
         this.linkConfirmService = linkConfirmService;
         this.socialLoginHandler = socialLoginHandler;
         this.providers = providers;
-        this.appHandoff = appHandoff;
     }
 
     @GetMapping(SocialLoginHandler.SIGNUP_PAGE)
     public String signupPage(HttpServletRequest request, Model model) {
         var profile = SocialSession.pending(request);
         if (profile.isEmpty()) {
-            return expired(request);
+            return EXPIRED;
         }
         model.addAttribute("form", memberSocialService.suggestedForm(profile.get()));
         return showSignup(profile.get(), model);
@@ -69,7 +68,7 @@ public class SocialSignupController {
                          HttpServletRequest request, HttpServletResponse response) {
         var profile = SocialSession.pending(request);
         if (profile.isEmpty()) {
-            return expired(request);
+            return EXPIRED;
         }
         if (result.hasErrors()) {
             return showSignup(profile.get(), model);
@@ -88,7 +87,7 @@ public class SocialSignupController {
     public String linkPage(HttpServletRequest request, Model model) {
         var profile = SocialSession.pending(request);
         if (profile.isEmpty()) {
-            return expired(request);
+            return EXPIRED;
         }
         model.addAttribute("form", new SocialLinkForm());
         return showLink(profile.get(), model);
@@ -99,14 +98,14 @@ public class SocialSignupController {
                        HttpServletRequest request, HttpServletResponse response) {
         var profile = SocialSession.pending(request);
         if (profile.isEmpty()) {
-            return expired(request);
+            return EXPIRED;
         }
         if (result.hasErrors()) {
             return showLink(profile.get(), model);
         }
         try {
-            var userId = linkConfirmService.confirm(profile.get(), form.getPassword(), request.getRemoteAddr(),
-                    SecurityFailureAuditor.userAgent(request));
+            var userId = linkConfirmService.confirm(profile.get(), form.getPassword(), SocialLinkConfirmService.PATH,
+                    request.getRemoteAddr(), SecurityFailureAuditor.userAgent(request));
             return "redirect:" + socialLoginHandler.signIn(request, response, userId, profile.get());
         } catch (BusinessException e) {
             FormErrors.reject(result, e);
@@ -114,16 +113,11 @@ public class SocialSignupController {
         }
     }
 
-    /** Drops the waiting SNS account (the member decided not to continue); the app's sign-in ends as cancelled. */
+    /** Drops the waiting SNS account (the member decided not to continue). */
     @PostMapping("/login/social/cancel")
     public String cancel(HttpServletRequest request) {
         SocialSession.clearPending(request);
-        return "redirect:" + appHandoff.route(request, "/login");
-    }
-
-    /** Back to the login page (or the app) when the waiting SNS account is gone. */
-    private String expired(HttpServletRequest request) {
-        return "redirect:" + appHandoff.route(request, EXPIRED);
+        return "redirect:/login";
     }
 
     private String showSignup(SocialProfile profile, Model model) {

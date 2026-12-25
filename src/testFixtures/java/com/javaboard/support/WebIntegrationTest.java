@@ -266,6 +266,14 @@ public abstract class WebIntegrationTest {
         return send(request);
     }
 
+    /** Sends the member app's sign-up with a username and every required agreement (201 signs in at once). */
+    protected HttpResponse<String> appSignUp(String username, String password, String nickname, String email)
+            throws IOException, InterruptedException {
+        return appCall("POST", "/api/v1/auth/register", null, """
+                {"username":"%s","password":"%s","passwordConfirm":"%s","nickname":"%s","email":"%s",
+                 "agreeTerms":true,"agreeCollection":true,"over14":true}""".formatted(username, password, password, nickname, email));
+    }
+
     /** Signs in to the member app API with username and password (device name "테스트폰"). */
     protected HttpResponse<String> appSignIn(String username, String password) throws IOException, InterruptedException {
         return appCall("POST", "/api/v1/auth/login", null,

@@ -21,10 +21,7 @@ class AppTokenReuseSecurityTest extends SocialWebTest {
     }
 
     private Tokens member(String username) throws Exception {
-        var registered = appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"%s","password":"Member!pass1","passwordConfirm":"Member!pass1","nickname":"%s-nick",
-                 "email":"%s@example.com","agreeTerms":true,"agreeCollection":true,"over14":true}"""
-                .formatted(username, username, username));
+        var registered = appSignUp(username, "Member!pass1", username + "-nick", username + "@example.com");
         assertThat(registered.statusCode()).as(registered.body()).isEqualTo(201);
         return new Tokens(JsonPath.read(registered.body(), "$.tokens.accessToken"),
                 JsonPath.read(registered.body(), "$.tokens.refreshToken"));

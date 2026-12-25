@@ -29,10 +29,7 @@ class SocialEmailLeakSecurityTest extends SocialWebTest {
     private AdminUserRepository admins;
 
     private void register(String username) throws Exception {
-        var registered = appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"%s","password":"%s","passwordConfirm":"%s","nickname":"%s","email":"%s@example.com",
-                 "agreeTerms":true,"agreeCollection":true,"over14":true}""".formatted(username, PASSWORD, PASSWORD,
-                username.replace("snsleak-", "누출"), username));
+        var registered = appSignUp(username, PASSWORD, username.replace("snsleak-", "누출"), username + "@example.com");
         assertThat(registered.statusCode()).as(registered.body()).isEqualTo(201);
     }
 

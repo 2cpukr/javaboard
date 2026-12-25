@@ -1,17 +1,13 @@
 package com.javaboard.security.social;
 
-import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.ReauthSession;
 import com.javaboard.security.ReauthTarget;
 import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.security.LandingPageSuccessHandler;
-import com.javaboard.security.LastLoginSuccessHandler;
 import com.javaboard.security.SessionSignIn;
 import com.javaboard.security.app.AppHandoff;
-import com.javaboard.service.audit.AuditRecorder;
-import com.javaboard.service.member.LastLoginService;
 import com.javaboard.service.member.MemberSocialService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,6 +23,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Optional;
 
 /**
  * What happens when an SNS provider sends the browser back. The provider's sign-in never stays in the session as it
@@ -41,8 +38,9 @@ import java.io.IOException;
  *   <li>new: the sign-up page, filled with what the provider shared, asks for the required agreements.</li>
  * </ul>
  * A provider error or a cancelled sign-in goes back to the login page ({@code ?error=social}), or to the member's page
- * when they were linking. An SNS sign-in or link the member app started ({@link AppHandoff}) takes the same steps but ends at
- * the app's address instead: with a one-time code rather than a web sign-in, or with the reason it failed.
+ * when they were linking. An SNS sign-in or link the member app started ({@link AppHandoff}) goes straight to the app's
+ * address instead of any of these pages: with a one-time code for a member, with a ticket for an account the app itself
+ * signs up or links, or with the reason it failed.
  */
 @Component
 public class SocialLoginHandler implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
@@ -58,15 +56,14 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     private final SocialProviders providers;
     private final MemberSocialService memberSocialService;
     private final SessionSignIn sessionSignIn;
-    private final LastLoginService lastLoginService;
-    private final AuditRecorder auditRecorder;
+    private final SocialSignInRecorder signIns;
     private final AppHandoff appHandoff;
     private final ReauthService reauthService;
     private final SocialSignupWait signupWait;
     private final RedirectStrategy redirects = new DefaultRedirectStrategy();
 
     public SocialLoginHandler(SocialProviders providers, MemberSocialService memberSocialService,
-                              SessionSignIn sessionSignIn, LastLoginService lastLoginService, AuditRecorder auditRecorder,
+                              SessionSignIn sessionSignIn, SocialSignInRecorder signIns,
                               AppHandoff appHandoff, ReauthService reauthService,
                               SocialSignupWait signupWait) {
         this.reauthService = reauthService;
@@ -74,8 +71,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         this.providers = providers;
         this.memberSocialService = memberSocialService;
         this.sessionSignIn = sessionSignIn;
-        this.lastLoginService = lastLoginService;
-        this.auditRecorder = auditRecorder;
+        this.signIns = signIns;
         this.appHandoff = appHandoff;
     }
 
@@ -103,18 +99,8 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
             return;
         }
         var resolution = memberSocialService.resolve(profile);
-        switch (resolution.outcome()) {
-            case LINKED -> redirects.sendRedirect(request, response, signIn(request, response, resolution.userId(), profile));
-            case EMAIL_IN_USE -> {
-                holdForSignUp(request, profile);
-                redirects.sendRedirect(request, response, LINK_PAGE);
-            }
-            case NEW -> {
-                // Every new member signs up on the page, which asks for the required agreements.
-                holdForSignUp(request, profile);
-                redirects.sendRedirect(request, response, SIGNUP_PAGE);
-            }
-        }
+        redirects.sendRedirect(request, response, appHandoff.active(request) ? toApp(request, resolution, profile)
+                : toSite(request, response, resolution, profile));
     }
 
     @Override
@@ -132,31 +118,53 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
                 : appHandoff.linking(request) ? appHandoff.routeLink(request, failedLink) : failedLink);
     }
 
+    /** The page of the site a web sign-in goes on to. */
+    private String toSite(HttpServletRequest request, HttpServletResponse response,
+                          MemberSocialService.Resolution resolution, SocialProfile profile) {
+        if (resolution.outcome() == MemberSocialService.Outcome.LINKED) {
+            return signIn(request, response, resolution.userId(), profile);
+        }
+        SocialSession.hold(request, profile, signupWait.duration());
+        // Every new member signs up on the page, which asks for the required agreements.
+        return resolution.outcome() == MemberSocialService.Outcome.NEW ? SIGNUP_PAGE : LINK_PAGE;
+    }
+
     /**
      * Signs the browser in as the member through the SNS account and records it like a form sign-in; returns where to
-     * go next. Shared with the sign-up and link pages, which finish an SNS sign-in. For the app's SNS sign-in the
-     * browser stays signed out and goes to the app's address with a one-time code.
+     * go next. Shared with the sign-up and link pages, which finish an SNS sign-in.
      */
     public String signIn(HttpServletRequest request, HttpServletResponse response, Long userId, SocialProfile profile) {
-        var principal = sessionSignIn.memberPrincipal(userId).orElse(null);
-        if (principal == null || !principal.isEnabled() || principal.getAdminUserId() != null) {
-            return appHandoff.route(request, UNAVAILABLE);
+        var member = signingIn(userId);
+        if (member.isEmpty()) {
+            return UNAVAILABLE;
         }
-        var forApp = appHandoff.active(request);
         // First: it gives the session its usual length back, which signing in may make longer ("로그인 유지").
         SocialSession.clearPending(request);
-        if (!forApp) {
-            sessionSignIn.signIn(request, response, principal);
+        sessionSignIn.signIn(request, response, member.get());
+        signIns.record(request, member.get(), profile, false);
+        return LandingPageSuccessHandler.takeReturn(request).orElse(LandingPageSuccessHandler.MEMBER_HOME);
+    }
+
+    /**
+     * The app's address for its SNS sign-in; the browser stays signed out. A new account, or one whose email an account
+     * already has, goes on in the app, which asks what the sign-up and link pages ask.
+     */
+    private String toApp(HttpServletRequest request, MemberSocialService.Resolution resolution, SocialProfile profile) {
+        if (resolution.outcome() != MemberSocialService.Outcome.LINKED) {
+            return appHandoff.signUp(request, profile);
         }
-        try {
-            memberSocialService.recordSignIn(profile);
-        } catch (RuntimeException e) {
-            log.warn("Could not record the SNS sign-in time for user id {}", userId, e);
+        var member = signingIn(resolution.userId());
+        if (member.isEmpty()) {
+            return appHandoff.route(request, UNAVAILABLE);
         }
-        LastLoginSuccessHandler.record(lastLoginService, auditRecorder, request, principal,
-                AuditAction.SOCIAL_LOGIN_SUCCESS, "provider=" + profile.provider() + (forApp ? ", client=app" : ""));
-        return forApp ? appHandoff.finish(request, userId)
-                : LandingPageSuccessHandler.takeReturn(request).orElse(LandingPageSuccessHandler.MEMBER_HOME);
+        signIns.record(request, member.get(), profile, true);
+        return appHandoff.finish(request, resolution.userId());
+    }
+
+    /** The account while it may sign in through SNS: an ACTIVE member, never an administrator only. */
+    private Optional<DatabaseUserPrincipal> signingIn(Long userId) {
+        return sessionSignIn.memberPrincipal(userId)
+                .filter(principal -> principal.isEnabled() && principal.getAdminUserId() == null);
     }
 
     private String link(HttpServletRequest request, HttpServletResponse response, Long userId, SocialProfile profile) {
@@ -195,12 +203,5 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         var principal = sessionSignIn.memberPrincipal(userId).filter(DatabaseUserPrincipal::isEnabled);
         principal.ifPresent(found -> sessionSignIn.signIn(request, response, found));
         return principal.isPresent();
-    }
-
-    /** Keeps the SNS account for the sign-up or link page, and an app's sign-in mark as long. */
-    private void holdForSignUp(HttpServletRequest request, SocialProfile profile) {
-        var wait = signupWait.duration();
-        SocialSession.hold(request, profile, wait);
-        appHandoff.keep(request, wait);
     }
 }

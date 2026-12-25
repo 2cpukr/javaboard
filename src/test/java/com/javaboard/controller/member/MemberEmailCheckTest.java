@@ -1,9 +1,9 @@
 package com.javaboard.controller.member;
 
 import com.javaboard.service.member.MemberEmailCheck;
+import com.javaboard.support.AppSocialWebTest;
 import com.javaboard.support.FakeDns;
 import com.javaboard.support.FakeSocialServer;
-import com.javaboard.support.SocialWebTest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * An email whose domain takes no mail is refused next to its field where a member types it: sign-up, SNS sign-up and
  * the member's own page, web and app. What the DNS cannot tell is let through, and an email already saved is not asked about.
  */
-class MemberEmailCheckTest extends SocialWebTest {
+class MemberEmailCheckTest extends AppSocialWebTest {
 
     private static final String PASSWORD = "MailCheck!pass1";
     private static final String SOCIAL = "/register/social";
@@ -48,9 +48,7 @@ class MemberEmailCheckTest extends SocialWebTest {
     }
 
     private HttpResponse<String> appRegister(String username, String email) throws Exception {
-        return appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"%s","password":"%s","passwordConfirm":"%s","nickname":"%s-n","email":"%s",
-                 "agreeTerms":true,"agreeCollection":true,"over14":true}""".formatted(username, PASSWORD, PASSWORD, username, email));
+        return appSignUp(username, PASSWORD, username + "-n", email);
     }
 
     private int members(String email) {
@@ -122,5 +120,16 @@ class MemberEmailCheckTest extends SocialWebTest {
         DNS.asked().clear();
         assertThat(location(submitForm(vouched, SOCIAL, SOCIAL, socialSignUp("메일확인2", "sns2@missing.test")))).isEqualTo("/");
         assertThat(DNS.asked()).isEmpty();
+    }
+
+    @Test
+    void theAppsSnsSignUpChecksTheTypedEmailTooAndKeepsItsTicket() throws Exception {
+        var pkce = Pkce.create();
+        var ticket = ticket("google", new FakeSocialServer.User("mailcheck-g3", "sns3@missing.test", "메일확인3"), pkce);
+        var refused = signUp(ticket, pkce.verifier(), "메일확인3", "typed3@missing.test");
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
+        assertThat(refused.body()).contains(MemberEmailCheck.NO_MAIL, "\"email\"");
+        assertThat(signUp(ticket, pkce.verifier(), "메일확인3", "sns3@missing.test").statusCode())
+                .as("the one the provider checked").isEqualTo(201);
     }
 }
