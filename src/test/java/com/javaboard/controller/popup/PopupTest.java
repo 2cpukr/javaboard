@@ -302,7 +302,7 @@ class PopupTest extends BoardWebTest {
         assertThat(lastAudit("POPUP_DELETE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popup_daily_stats WHERE popup_id = ?", Integer.class, id))
                 .as("the counts stay").isEqualTo(1);
-        assertThat(page(admin(), "/admin/popup-stats")).contains("zqpopcount", " 삭제</span>", "50.00%", "통계는 12개월 동안 보관합니다")
+        assertThat(page(admin(), "/admin/popup-stats")).contains("zqpopcount", " 삭제</span>", "50.00%", "최대 60초 뒤에 반영됩니다", "통계는 12개월 동안 보관합니다")
                 .satisfies(inOrder("zqpopcountoff", ">zqpopcount<", " 삭제</span>"));
         assertThat(page(admin(), "/admin/popup-stats?q=COUNTOFF")).as("part of the name, ignoring case")
                 .contains(">zqpopcountoff<").doesNotContain(">zqpopcount<");

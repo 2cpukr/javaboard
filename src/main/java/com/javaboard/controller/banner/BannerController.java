@@ -37,9 +37,10 @@ public class BannerController {
         this.images = images;
     }
 
+    /** {@code again}: this browser clicked the banner today already, which is not counted. */
     @GetMapping({SiteBanners.CLICK_PREFIX + "{id}", "/banners/{id}/click"})
-    public ResponseEntity<Void> click(@PathVariable Long id) {
-        return banners.click(id)
+    public ResponseEntity<Void> click(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean again) {
+        return banners.click(id, !again)
                 .map(link -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(link))
                         .cacheControl(CacheControl.noStore()).<Void>build())
                 .orElseGet(() -> ResponseEntity.notFound().build());

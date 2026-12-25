@@ -810,3 +810,4 @@
 - [x] 편집기에 사진 설명, 사진 나란히, 코드 색과 복사 단추, 동영상 주소 붙여넣기 (2026-12-26-editor-captions-rows-code-video.txt)
 - [x] 팝업 자리를 진짜 첫 화면 위에서 끌어서 정하기 (2026-12-26-popup-place.txt)
 - [x] 팝업 통계를 브라우저마다 하루 한 번만 세기 (2026-12-26-popup-count-per-browser.txt)
+- [x] 배너 통계도 브라우저마다 하루 한 번만 세고 팝업 통계에 세는 방법 설명 넣기 (2026-12-26-banner-count-per-browser.txt)

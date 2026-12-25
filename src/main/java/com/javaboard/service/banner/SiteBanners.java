@@ -117,7 +117,7 @@ public class SiteBanners {
     }
 
     /**
-     * The browser showed these banners (site-ui/slots.js: each took up room on the screen, once per page): an
+     * The browser showed these banners (site-ui/slots.js: each took up room on the screen, for the first time today): an
      * impression for each one inside its period, unless a robot says so. Only adds to counts; nothing of the visitor
      * is kept.
      */
@@ -140,17 +140,17 @@ public class SiteBanners {
     }
 
     /**
-     * Where a click on banner {@code id} goes: its link while it is shown (counted once a day per visitor), or still
-     * its link when a page shown earlier is clicked after it ended; empty when it has no link.
+     * Where a click on banner {@code id} goes: its link while it is shown (counted when {@code first}: the browser's first
+     * click on it today), or still its link when a page shown earlier is clicked after it ended; empty when it has no link.
      */
     @Transactional(readOnly = true)
-    public Optional<String> click(Long id) {
+    public Optional<String> click(Long id, boolean first) {
         var request = currentRequest();
         var now = Instant.now();
         var live = live().stream().filter(banner -> banner.getId().equals(id)).findFirst();
-        if (live.isPresent() && live.get().isShowingAt(now) && live.get().getLinkUrl() != null
+        if (first && live.isPresent() && live.get().isShowingAt(now) && live.get().getLinkUrl() != null
                 && !VisitorAgent.isRobot(request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null))) {
-            counter.click(id, request.map(HttpServletRequest::getRemoteAddr).orElse("-"));
+            counter.click(id);
         }
         return live.or(() -> banners.findById(id)).map(Banner::getLinkUrl);
     }
