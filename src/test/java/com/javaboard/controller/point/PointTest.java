@@ -458,7 +458,8 @@ class PointTest extends BoardWebTest {
         var gift = member("pt-gift");
         assertThat(get(gift, "/my/points").body()).contains("가입 축하", "class=\"my-point-balance ");
         assertThat(get(gift, "/notifications").body()).contains("관리자", "가 포인트를 조정했습니다.");
-        assertThat(get(gift, "/").body()).contains(" point-link ", "href=\"/my/points\"");
+        assertThat(get(gift, "/").body()).contains("class=\"point-link ", "href=\"/my/points\"",
+                "aria-label=\"포인트 %,d점\"".formatted(points("pt-gift")));
     }
 
     @Test
@@ -505,7 +506,7 @@ class PointTest extends BoardWebTest {
         long article = write(off, board, "꺼진 글", "본문");
         assertThat(points("pt-off")).isEqualTo(before);
         assertThat(get(browser(), post(article)).statusCode()).isEqualTo(200);
-        assertThat(get(off, "/").body()).doesNotContain(" point-link ");
+        assertThat(get(off, "/").body()).contains("id=\"profile-card\"").doesNotContain("point-link");
     }
 
     /**
