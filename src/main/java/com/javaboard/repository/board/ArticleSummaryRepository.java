@@ -112,18 +112,4 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     @Query("select a from ArticleSummary a where a.author.id = :authorId and a.board.id in :boardIds "
             + "order by a.createdAt desc, a.id desc")
     List<ArticleSummary> findByAuthor(Long authorId, Collection<Long> boardIds, Pageable page);
-
-    /**
-     * The post right after this one in the board's list order (older thread, or the next reply). The extra
-     * {@code threadNo >=} bound lets the list index start at this post; with only the {@code or} PostgreSQL read the
-     * board's whole index from the other end (load test: 0.14 s for a board of 100,000 posts, on every post page).
-     */
-    @Query("select a from ArticleSummary a where a.board = :board and a.threadNo >= :threadNo and (a.threadNo > :threadNo "
-            + "or (a.threadNo = :threadNo and a.replyPath > :replyPath)) order by a.threadNo, a.replyPath")
-    List<ArticleSummary> findAfter(Board board, Long threadNo, String replyPath, Pageable limit);
-
-    /** The post right before this one in the board's list order (bounded like {@link #findAfter}). */
-    @Query("select a from ArticleSummary a where a.board = :board and a.threadNo <= :threadNo and (a.threadNo < :threadNo "
-            + "or (a.threadNo = :threadNo and a.replyPath < :replyPath)) order by a.threadNo desc, a.replyPath desc")
-    List<ArticleSummary> findBefore(Board board, Long threadNo, String replyPath, Pageable limit);
 }

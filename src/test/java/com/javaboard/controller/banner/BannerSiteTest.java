@@ -169,8 +169,8 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(view.body()).as("an empty slot draws nothing").doesNotContain("data-slot=\"COMMENTS_BOTTOM\"");
         long below = createBanner(imageBanner(createGroup("site_comments", "COMMENTS_BOTTOM"), "댓글 아래 배너", uploadPng(), null, ""));
         view = page("/boards/banner_free/" + post);
-        assertThat(view.body()).as("under the comments, before the previous/next links")
-                .satisfies(inOrder("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "이전 글과 다음 글"));
+        assertThat(view.body()).as("under the comments, before the last 목록")
+                .satisfies(inOrder("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "data-list-button"));
         assertThat(slot(page("/boards/banner_free").body(), "COMMENTS_BOTTOM")).as("not on the list").isEmpty();
     }
 

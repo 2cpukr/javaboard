@@ -235,8 +235,8 @@ for (const form of document.querySelectorAll("form[data-act]")) {
 
 // "목록" on a post opens the list as the reader left it: the board's own at its page, category and search, the managers'
 // 신고 관리 and 답변 대기, or 최근 게시글 (/recent) at its page. A post has one address wherever it is opened from (so the browser
-// knows a read one, and one copy is kept), so this tab remembers the list while the reader goes on to the previous or
-// next post, writes a comment or signs in. From anywhere else it is the first page. A board with its list under the post
+// knows a read one, and one copy is kept), so this tab remembers the list while the reader goes on to another post
+// of the board, writes a comment or signs in. From anywhere else it is the first page. A board with its list under the post
 // ("under") has the page and search in the post's address: there only the other lists are remembered, until the reader
 // opens another post of the one under it.
 window.javaboardWhenShown(() => {

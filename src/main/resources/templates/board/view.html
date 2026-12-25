@@ -12,10 +12,9 @@
     </th:block>
 </head>
 <body>
-<!--/* One post: title, author, time and views, the text (plain, line breaks kept), the buttons the viewer may use, and
-       the posts before and after it in the board's list. "목록" (data-list-button) goes back to the list page and search
-       the reader came from, 최근 게시글 included: site-ui/board.js knows them, or this address does on a board with its
-       list under the post ("under"). */-->
+<!--/* One post: title, author, time and views, the text (plain, line breaks kept), the buttons the viewer may use and the
+       comments. "목록" (data-list-button) goes back to the list page and search the reader came from, 최근 게시글 included:
+       site-ui/board.js knows them, or this address does on a board with its list under the post ("under"). */-->
 <main id="content" class="space-y-4"
       th:with="base=@{/boards/{code}(code=${board.code})}, back=${search.link(page)}, postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
@@ -122,14 +121,14 @@
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
                    class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             </div>
-            <!--/* 삭제 stands alone in the middle of the row, away from the buttons people use; on a phone it is at the end of
-                   the first line. A post that cannot be deleted stays open, with the reason beside the button (data-act). */-->
-            <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
-                  data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
-                <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"><th:block
-                        th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
-            </form>
+            <!--/* 삭제 is the first of these buttons, at the far end from the ones people use most. A post that cannot be deleted
+                   stays open, with the reason beside the button (data-act). */-->
             <div class="flex flex-wrap items-center gap-2">
+                <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
+                      data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
+                    <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"><th:block
+                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
+                </form>
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
                     <input type="hidden" name="notice" th:value="${!article.notice}">
                     <button type="submit" class="notice-button inline-flex items-center gap-1 rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
@@ -222,21 +221,12 @@
 
     <th:block th:replace="~{fragments/banner :: slot('COMMENTS_BOTTOM')}"></th:block>
 
-    <!--/* The posts before and after this one, and "목록" once more for who has read down to here. With the board's list
-           under the post (below) the list stands for them. */-->
-    <nav th:if="${list == null}" class="flex items-center rounded-2xl bg-white pr-4 text-sm shadow-sm ring-1 ring-slate-200 sm:pr-5" aria-label="이전 글과 다음 글">
-        <div class="min-w-0 flex-1">
-            <a th:if="${article.previous}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.previous.id})}"
-               class="previous-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
-                <span class="shrink-0 font-medium text-slate-500">이전 글</span><span class="truncate text-slate-800" th:text="${article.previous.title}">제목</span></a>
-            <a th:if="${article.next}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.next.id})}"
-               class="next-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
-                <span class="shrink-0 font-medium text-slate-500">다음 글</span><span class="truncate text-slate-800" th:text="${article.next.title}">제목</span></a>
-            <p th:if="${article.previous == null and article.next == null}" class="px-4 py-3 text-slate-400 sm:px-5">이 게시판의 다른 글이 없습니다.</p>
-        </div>
+    <!--/* "목록" once more for who has read down to here, in line with the buttons above. A board that shows its list under
+           the post (below) needs none. */-->
+    <div th:if="${list == null}" class="flex justify-end px-4 sm:px-5">
         <a th:href="${base + back}" data-list-button="true"
-           class="list-button inline-flex shrink-0 items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-    </nav>
+           class="list-button inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+    </div>
 
     <!--/* The board's list under the post, on boards that ask for it (게시판 설정 "글 아래 목록"), at the page and search
            the post was opened from. */-->

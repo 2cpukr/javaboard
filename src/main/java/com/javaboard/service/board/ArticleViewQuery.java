@@ -1,32 +1,24 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Article;
-import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryField;
-import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.settings.DisplayTime;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 
-/**
- * One post as read, with the posts before and after it in the board's list. The view count shown includes the
- * views not yet written to the database ({@link ArticleViews}).
- */
+/** One post as read. The view count shown includes the views not yet written to the database ({@link ArticleViews}). */
 @Service
 public class ArticleViewQuery {
 
     private final ArticleQueryService posts;
-    private final ArticleSummaryRepository articles;
     private final ArticleBodyRenderer bodyRenderer;
     private final PostAuthors authors;
     private final DisplayTime displayTime;
@@ -36,15 +28,14 @@ public class ArticleViewQuery {
     private final VisitorCache visitorCache;
     private final BoardCategories categories;
 
-    public ArticleViewQuery(ArticleQueryService posts, ArticleSummaryRepository articles, ArticleBodyRenderer bodyRenderer,
-                            PostAuthors authors, DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
+    public ArticleViewQuery(ArticleQueryService posts, ArticleBodyRenderer bodyRenderer, PostAuthors authors,
+                            DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
                             EditedMark editedMark, VisitorCache visitorCache, BoardCategories categories) {
         this.categories = categories;
         this.authors = authors;
         this.visitorCache = visitorCache;
         this.editedMark = editedMark;
         this.posts = posts;
-        this.articles = articles;
         this.bodyRenderer = bodyRenderer;
         this.displayTime = displayTime;
         this.skinFields = skinFields;
@@ -86,25 +77,15 @@ public class ArticleViewQuery {
     }
 
     private ArticleView build(Board board, Article article, Long viewerId, BoardPermissions permissions) {
-        var limit = PageRequest.of(0, 1);
-        // Others' questions on a 1:1 문의 board are never pointed to, not even as the previous or next post. A board that
-        // shows its list under the post (게시판 설정 "글 아래 목록") needs no previous and next: the list has them.
-        boolean neighbours = !board.getListScope().ownOnly(permissions.manage())
-                && permissions.list() && !board.listsUnderPost();
-        var previous = neighbours ? articles.findBefore(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
-                : Optional.<ArticleSummary>empty();
-        var next = neighbours ? articles.findAfter(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
-                : Optional.<ArticleSummary>empty();
         var edited = editedMark.shows(article.getCreatedAt(), article.getUpdatedAt(), Instant.now());
         var author = authors.of(board, article);
+        boolean mine = viewerId != null && article.isWrittenBy(viewerId);
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
                 author.name(), author.level(),
                 displayTime.formatShort(article.getCreatedAt()), edited ? displayTime.formatShort(article.getUpdatedAt()) : null,
                 (int) views.shown(article), article.getDepth(), article.isNotice(),
-                article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId),
-                ArticleQueryService.canReply(board, article, permissions),
-                previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),
-                article.isSecret(), shownFields(board, article, viewerId != null && article.isWrittenBy(viewerId)), author.key(),
+                article.isFirstPost(), mine, ArticleQueryService.canReply(board, article, permissions),
+                article.isSecret(), shownFields(board, article, mine), author.key(),
                 author.showsProfile(), authors.signature(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
                 displayTime.toInput(article.getNoticeEndsAt()));
@@ -114,9 +95,5 @@ public class ArticleViewQuery {
     private List<SkinFields.Shown> shownFields(Board board, Article article, boolean mine) {
         return Stream.concat(categories.nameOf(board, article).map(name -> new SkinFields.Shown(CategoryField.LABEL, name)).stream(),
                 skinFields.shown(board, article.getExtras(), mine).stream()).toList();
-    }
-
-    private static ArticleView.Neighbour neighbour(ArticleSummary article) {
-        return new ArticleView.Neighbour(article.getId(), article.getTitle());
     }
 }

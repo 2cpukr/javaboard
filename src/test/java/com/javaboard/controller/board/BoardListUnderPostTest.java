@@ -52,7 +52,7 @@ class BoardListUnderPostTest extends BoardWebTest {
         var page = pageAsVisitor("Mozilla/5.0", "/boards/" + listed.getCode() + "/" + first);
         assertThat(page).contains("board-list-box", "id=\"board-list-title\"")
                 .satisfies(inOrder("본문 하나", "board-list-box", "배나무 이야기", "사과나무 이야기"))
-                .doesNotContain("본문 둘", "이전 글과 다음 글");
+                .doesNotContain("본문 둘", "data-list-button=\"true\"");
 
         var searched = pageAsVisitor("Mozilla/5.0", "/boards/" + listed.getCode() + "/" + second + "?field=TITLE&q="
                 + java.net.URLEncoder.encode("사과나무", java.nio.charset.StandardCharsets.UTF_8));
@@ -67,9 +67,9 @@ class BoardListUnderPostTest extends BoardWebTest {
 
         long other = write(writer, plain, "보통 글", "보통 본문");
         assertThat(pageAsVisitor("Mozilla/5.0", "/boards/" + plain.getCode() + "/" + other))
-                .contains("이전 글과 다음 글", "data-list-button=\"true\"").doesNotContain("board-list-box");
+                .contains("보통 본문", "data-list-button=\"true\"").doesNotContain("board-list-box");
         long hiddenList = write(writer, readOnly, "읽기만 글", "읽기만 본문");
         assertThat(pageAsVisitor("Mozilla/5.0", "/boards/" + readOnly.getCode() + "/" + hiddenList))
-                .contains("읽기만 본문", "이전 글과 다음 글").doesNotContain("board-list-box");
+                .contains("읽기만 본문").doesNotContain("board-list-box");
     }
 }

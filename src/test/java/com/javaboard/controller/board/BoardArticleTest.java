@@ -59,13 +59,11 @@ class BoardArticleTest extends BoardWebTest {
         var writer = member("art-writer");
         var attack = "\"><img src=x onerror=alert(1)><script>alert(1)</script>";
         long id = write(writer, free, attack, "제목 공격 본문");
-        long after = write(writer, free, "다음 글", "본문");
         var escaped = "&lt;img src=x onerror=alert(1)&gt;&lt;script&gt;alert(1)&lt;/script&gt;";
         var visitor = browser();
         var pages = Map.of(
                 "list", page(visitor, "/boards/art_free"),
                 "view", page(visitor, "/boards/art_free/" + id),
-                "previous", page(visitor, "/boards/art_free/" + after),
                 "home", page(visitor, "/"),
                 "edit form", page(writer, "/boards/art_free/" + id + "/edit"),
                 "search", page(visitor, "/boards/art_free?field=TITLE&q=" + java.net.URLEncoder.encode(attack,
@@ -190,7 +188,7 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(refused.body()).contains("직접 쓴 글만 수정할 수 있습니다.");
 
         assertThat(page(writer, "/boards/art_free/" + id)).contains("class=\"edit-link", "class=\"delete-button")
-                .as("삭제 stands apart, before the buttons people use")
+                .as("삭제 is the first of the buttons on the right")
                 .satisfies(inOrder(">목록</a>", "class=\"delete-button", "class=\"reply-link", "class=\"edit-link", ">글쓰기</a>"));
         var edit = "/boards/art_free/" + id + "/edit";
         assertThat(page(writer, edit)).contains("value=\"첫 글\"", "글 수정");
@@ -209,7 +207,7 @@ class BoardArticleTest extends BoardWebTest {
         var writer = member("art-writer");
         var other = member("art-other");
         long first = write(writer, free, "스레드 원글", "원글");
-        long second = write(writer, free, "나중 글", "나중");
+        write(writer, free, "나중 글", "나중");
         assertThat(page(other, "/boards/art_free/" + first + "/reply")).contains("value=\"Re: 스레드 원글\"");
         long reply = reply(other, free, first, "첫 답글");
         long nested = reply(writer, free, reply, "답글의 답글");
@@ -219,13 +217,7 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(page(other, "/boards/art_free")).satisfies(inOrder("나중 글", "스레드 원글", "첫 답글", "답글의 답글", "둘째 답글"));
         assertThat(jdbcTemplate.queryForList("SELECT reply_path FROM articles WHERE thread_no = ? ORDER BY reply_path",
                 String.class, -first)).containsExactly("", "00", "0000", "01");
-        assertThat(page(other, "/boards/art_free/" + nested)).contains("답글의 답글", "class=\"previous-link", "class=\"next-link");
-        assertThat(page(other, "/boards/art_free/" + nested)).as("neighbours in list order, replies included")
-                .containsPattern("href=\"/boards/art_free/" + reply + "\"\\s+class=\"previous-link")
-                .containsPattern("href=\"/boards/art_free/" + secondReply + "\"\\s+class=\"next-link");
-        assertThat(page(other, "/boards/art_free/" + first))
-                .containsPattern("href=\"/boards/art_free/" + second + "\"\\s+class=\"previous-link")
-                .containsPattern("href=\"/boards/art_free/" + reply + "\"\\s+class=\"next-link");
+        assertThat(page(other, "/boards/art_free/" + nested)).contains("답글의 답글");
 
         var refused = submitForm(writer, "/boards/art_free/" + first, "/boards/art_free/" + first + "/delete", Map.of());
         assertThat(refused.statusCode()).isEqualTo(409);
@@ -239,7 +231,6 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(gone.statusCode()).isEqualTo(200);
         assertThat(gone.body()).contains("\"message\":\"글을 삭제했습니다.\"");
         assertThat(get(other, "/boards/art_free/" + nested).statusCode()).isEqualTo(404);
-        assertThat(second).isPositive();
     }
 
     @Test

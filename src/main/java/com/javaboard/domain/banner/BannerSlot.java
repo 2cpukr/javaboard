@@ -13,8 +13,8 @@ public enum BannerSlot {
     HOME_COLUMN("첫 화면 칸", "사이트 설정 home.left·home.right에 banner:그룹코드를 적은 자리"),
     SIDEBAR_BOTTOM("사이드바 하단", "모든 화면 오른쪽 메뉴 아래(휴대폰은 메뉴 안)"),
     BOARD_TOP("게시판 상단", "게시판 목록 위"),
-    /** On a post's page under its comments, before the previous/next links (out of the reader's way; one place only). */
-    COMMENTS_BOTTOM("글 보기 댓글 아래", "글 보기의 댓글 다음, 이전·다음 글 위"),
+    /** On a post's page under its comments, before the last "목록" (out of the reader's way; one place only). */
+    COMMENTS_BOTTOM("글 보기 댓글 아래", "글 보기의 댓글 다음, 맨 아래 목록 버튼 위"),
     /** Header banners beside the logo; the shipped header does not place them, a site's own header.html does. */
     HEADER_SMALL("머리글 작은 배너", "로고 옆 작은 칸"),
     HEADER_LARGE("머리글 큰 배너", "로고 옆 큰 칸");
