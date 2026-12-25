@@ -83,7 +83,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
             }
         });
         jdbcTemplate.update("UPDATE boards SET use_scrap = true WHERE code = 'brr_pages'");
-        jdbcTemplate.update("UPDATE articles SET comment_count = 12 WHERE title LIKE '서버를 새로 맞추면서 알게 된 %'");
+        jdbcTemplate.update("UPDATE articles SET comment_count = 12, is_secret = true WHERE title LIKE '서버를 새로 맞추면서 알게 된 %'");
     }
 
     private Board board(BoardGroup group, String code, int pageSize) {
@@ -240,10 +240,10 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                     const line = row.querySelector(".title-line");
                     const words = [...row.querySelector(".post-title").getClientRects()];
                     const last = words.at(-1);
-                    const marks = [...row.querySelectorAll(".comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
+                    const marks = [...row.querySelectorAll(".secret-mark, .comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
                     return {
                         title: line.textContent, lines: words.length, cut: line.scrollHeight > line.clientHeight + 1,
-                        beside: marks.length === 2
+                        beside: marks.length === 3
                             && marks.every(mark => mark.top < last.bottom && mark.bottom > last.top && mark.left > last.left)
                     };
                 })""");
@@ -251,16 +251,26 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                 .anySatisfy(row -> assertThat(row).containsEntry("lines", 2));
     }
 
-    /** User decision 2026-12-25: small and high after the title, the "N" with no box and the count thin. */
+    /** User decision 2026-12-25: the lock, the comment count and the "N" are one size and one height, small, thin and high after the title. */
     @ParameterizedTest(name = "{0}")
     @CsvSource({"desktop, 1280, 800", "phone, 360, 740"})
-    void theCommentCountAndTheMarkOfANewPostAreSmallAndHighAfterItsTitle(String screen, int width, int height) {
+    void theMarksAfterATitleAreOneSizeAndOneHeightSmallAndHigh(String screen, int width, int height) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
         page.navigate("/boards/brr_titles");
         var row = page.locator(".article-row").first();
-        expectASmallLetterHighAfter(row.locator(".post-title"), row.locator(".fresh-mark"));
-        expectASmallLetterHighAfter(row.locator(".post-title"), row.locator(".comment-mark"));
-        assertThat(style(row.locator(".comment-mark"), "fontWeight")).as("the comment count is thin").isEqualTo("400");
+        for (var mark : List.of(".secret-mark", ".comment-mark", ".fresh-mark")) {
+            expectASmallLetterHighAfter(row.locator(".post-title"), row.locator(mark));
+            assertThat(style(row.locator(mark), "fontSize")).as(mark).isEqualTo(style(row.locator(".comment-mark"), "fontSize"));
+            assertThat(style(row.locator(mark), "fontWeight")).as(mark + " is thin").isEqualTo("400");
+        }
+        assertThat((Boolean) row.evaluate("""
+                row => {
+                    const middles = [".secret-mark svg", ".comment-mark", ".fresh-mark"].map(mark => {
+                        const box = row.querySelector(mark).getBoundingClientRect();
+                        return (box.top + box.bottom) / 2;
+                    });
+                    return Math.max(...middles) - Math.min(...middles) <= 1.5;
+                }""")).as("at one height").isTrue();
     }
 
     @ParameterizedTest(name = "the browser grows it: {0}")

@@ -1,5 +1,6 @@
 package com.javaboard.dto.search;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.javaboard.dto.common.PageNavigation;
 
 import java.util.List;
@@ -37,10 +38,11 @@ public record SiteSearchView(SiteSearch search, long total, boolean capped, List
      * @param authorKey the author's public id, {@code null} when there is no member to point at
      * @param mine written by the member searching (their own name offers no "쪽지 보내기")
      * @param authorGone the author has withdrawn: the member menu says so
+     * @param secret a secret post, for the lock on the web (not in the app's answer)
      */
     public record Result(Long id, String boardCode, String boardName, List<Highlight> title, List<Highlight> snippet,
                          String author, Integer authorLevel, String date, int comments, boolean inComments,
-                         String authorKey, boolean mine, boolean authorGone) {
+                         String authorKey, boolean mine, boolean authorGone, @JsonIgnore boolean secret) {
     }
 
     public static SiteSearchView empty(SiteSearch search) {

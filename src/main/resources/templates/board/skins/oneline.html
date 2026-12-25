@@ -41,7 +41,7 @@
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p class="line-text w-full min-w-0 break-words sm:w-auto sm:flex-1 text-base leading-7 text-slate-900">
             <th:block th:if="${row.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-5 w-5 align-text-bottom text-indigo-600', '공지')}"></svg></th:block>
-            <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
+            <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretSign}"></span></th:block>
             <span class="line-words" th:text="${row.authorKey != null and blockedKeys != null and blockedKeys.contains(row.authorKey)} ? '차단한 회원의 글입니다.' : ${row.title}">한 줄</span>
             <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
         </p>

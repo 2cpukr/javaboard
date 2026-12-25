@@ -165,7 +165,7 @@ public class MyBoardActivityService {
             var item = readable.get(article.getBoard().getId());
             return new MyBoardActivity.Row(item.code(), item.name(), article.getId(), null, article.getTitle(), null,
                     displayTime.formatShort(article.getCreatedAt()), article.getCommentCount(),
-                    article.getViewCount(), null);
+                    article.getViewCount(), null, article.isSecret());
         }).toList();
     }
 
@@ -176,7 +176,8 @@ public class MyBoardActivityService {
             var scrap = (ArticleScrap) found.get(i)[0];
             var row = articleRows.get(i);
             rows.add(new MyBoardActivity.Row(row.boardCode(), row.boardName(), row.articleId(), null, row.title(), null,
-                    displayTime.formatShort(scrap.getCreatedAt()), row.comments(), row.views(), scrap.getId()));
+                    displayTime.formatShort(scrap.getCreatedAt()), row.comments(), row.views(), scrap.getId(),
+                    row.secret()));
         }
         return rows;
     }
@@ -189,7 +190,7 @@ public class MyBoardActivityService {
             var item = readable.get(article.getBoard().getId());
             return new MyBoardActivity.Row(item.code(), item.name(), article.getId(), comment.getId(), article.getTitle(),
                     comment.isSecret() && !secretsOn.test(item.id()) ? SecretAccess.HIDDEN_COMMENT : comment.getContent(),
-                    displayTime.formatShort(comment.getCreatedAt()), 0, 0, null);
+                    displayTime.formatShort(comment.getCreatedAt()), 0, 0, null, false);
         }).toList();
     }
 }

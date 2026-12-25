@@ -115,7 +115,7 @@ public class SiteSearchService {
                     coveredTitle ? List.of() : snippet,
                     covered ? BlockedMembers.NAME : author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
                     article.getCommentCount(), !inText, author.key(),
-                    viewerId != null && viewerId.equals(article.getAuthorId()), author.gone()));
+                    viewerId != null && viewerId.equals(article.getAuthorId()), author.gone(), article.isSecret()));
         }
         return new SiteSearchView(shown, total, capped, tabs, List.copyOf(results), PageNavigation.of(matched.page(), matched.pages()));
     }

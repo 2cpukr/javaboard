@@ -1,5 +1,6 @@
 package com.javaboard.dto.member;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.common.PageNavigation;
@@ -37,9 +38,10 @@ public record MyBoardActivity(Filter filter, long total, List<Tab> tabs, List<Ro
     /**
      * A post (no {@code commentId} or {@code text}) or a comment (its text, under the post's title); {@code comments}
      * and {@code views} are the post's, for posts. A scrap carries its {@code scrapId} and the time it was scrapped.
+     * {@code secret} says a post is a secret one, for the lock on the web (not in the app's answer).
      */
     public record Row(String boardCode, String boardName, Long articleId, Long commentId, String title, String text,
-                      String date, int comments, int views, Long scrapId) {
+                      String date, int comments, int views, Long scrapId, @JsonIgnore boolean secret) {
 
         /** The post's address, at the comment for a comment. */
         public String path() {
