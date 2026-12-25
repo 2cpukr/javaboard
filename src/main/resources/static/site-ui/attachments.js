@@ -117,7 +117,7 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         size.textContent = byteSize(file.size);
         const remove = document.createElement("button");
         remove.type = "button";
-        remove.className = "attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700";
+        remove.className = "attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-[18px] text-slate-400 hover:bg-slate-100 hover:text-slate-700";
         remove.setAttribute("aria-label", `${file.name} 빼기`);
         remove.textContent = "×";
         let current = file;
@@ -135,7 +135,7 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
             let quarters = 0;
             const turn = document.createElement("button");
             turn.type = "button";
-            turn.className = "attachment-turn min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50";
+            turn.className = "attachment-turn min-h-11 min-w-11 shrink-0 rounded-lg text-[18px] text-slate-500 hover:bg-slate-100 disabled:opacity-50";
             turn.title = "오른쪽으로 90도 돌리기";
             turn.setAttribute("aria-label", `${file.name} 오른쪽으로 90도 돌리기`);
             turn.textContent = "↻";
@@ -211,7 +211,7 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
             item.classList.toggle("opacity-50", removal.checked);
             item.querySelector(".attachment-name").classList.toggle("line-through", removal.checked);
             button.textContent = removal.checked ? "되돌리기" : "×";
-            button.classList.toggle("text-lg", !removal.checked);
+            button.classList.toggle("text-[18px]", !removal.checked);
             button.classList.toggle("text-sm", removal.checked);
             button.classList.toggle("px-2", removal.checked);
             button.setAttribute("aria-label", removal.checked ? `${name} 삭제 취소` : `${name} 삭제`);

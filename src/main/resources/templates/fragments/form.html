@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* Form parts of the public and member pages. Use them inside a form with th:object; field names are properties of
-       that object. Inputs and buttons are tall (py-3, text-base) for touch screens. */-->
+       that object. Inputs and buttons are tall (py-3, inputs text-base: 16px on a phone) for touch screens. */-->
 
 <!--/* A labelled input with an optional hint and its validation errors below. Required fields get a small red *
        after the label (read out as "필수" by screen readers) and aria-required; pass null as hint for none.
@@ -133,7 +133,7 @@
             <div class="flex items-center justify-between gap-3 border-b border-slate-200 py-2 pl-6 pr-2">
                 <h2 th:id="|policy-dialog-${policy.id()}-title|" class="box-title" th:text="${policy.title()}">이용약관</h2>
                 <button type="button" data-close aria-label="닫기"
-                        class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-2xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800">&times;</button>
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[24px] leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800">&times;</button>
             </div>
             <div class="overflow-y-auto px-6 py-4">
                 <th:block th:replace="~{fragments/policy :: document(${policy})}"></th:block>

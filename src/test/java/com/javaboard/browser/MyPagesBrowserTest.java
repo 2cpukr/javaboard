@@ -98,8 +98,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             assertThat(place.card()).as(path + ": the card").isCloseTo(first.card(), within(0.5));
             assertThat((List<?>) page.evaluate("""
                     [...document.querySelectorAll('.my-tabs > a, .my-fact, .my-row-form, .my-label, .my-line')]
-                        .filter(text => innerWidth > 350 && Math.abs(parseFloat(getComputedStyle(text).fontSize)
-                            - 0.875 * parseFloat(getComputedStyle(document.documentElement).fontSize)) > 0.1)
+                        .filter(text => innerWidth > 350 && getComputedStyle(text).fontSize !== '14px')
                         .map(text => text.textContent.trim())""")).as(path + ": text of another size").isEmpty();
             assertThat((List<?>) page.evaluate("""
                     [...document.querySelectorAll('.my-tabs ~ *')].filter(box => box.getClientRects().length)

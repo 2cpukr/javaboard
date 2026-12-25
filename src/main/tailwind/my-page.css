@@ -3,7 +3,7 @@
    neither moves from page to page (user decision 2026-12-24, MyPagesBrowserTest). */
 .my-page { display: flex; flex-direction: column; gap: 1rem; }
 .my-page > * { min-width: 0; }
-.my-tabs { display: flex; gap: 1.375rem; margin-bottom: -1rem; padding: 0 1.25rem; font-size: 0.875rem; }
+.my-tabs { display: flex; gap: 1.375rem; margin-bottom: -1rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); }
 .my-tabs > a { display: flex; flex-direction: column; justify-content: center; min-height: 34px; white-space: nowrap; color: var(--jb-slate-500); }
 /* Every word is as wide chosen (bold) as not: the ones after it would move otherwise. */
 .my-tabs > a::before, .my-tabs > a::after { content: attr(data-word); height: 0; overflow: hidden; visibility: hidden; font-weight: 400; }
@@ -15,7 +15,7 @@
 /* 내 정보 (my/info.html): a row for each thing, its name, how it is and what a press does; the word stands near what it
    changes. On 마이페이지 the same rows are in a box as wide as the others and as low as their lists. */
 .my-info { overflow: hidden; padding-top: 0.5rem; }
-.my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: 0.875rem; line-height: 1.25rem; cursor: pointer; list-style: none; }
+.my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; cursor: pointer; list-style: none; }
 .my-fact::-webkit-details-marker { display: none; }
 .my-fact-name { color: var(--jb-slate-500); white-space: nowrap; }
 .my-fact-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--jb-slate-900); }
@@ -28,7 +28,7 @@
 /* A row pressed: its form takes its place, each box where the row had its value, the hint beside it. The names look as in the
    rows; every box here is required or plainly not, so the red marks stay for screen readers only. */
 .my-row[open] > summary { display: none; }
-.my-row-form { --my-box: 2.4rem; --my-name: 7.5rem; --my-gap: 1rem; display: grid; row-gap: 0.5rem; margin: 0.25rem 0; border: solid var(--jb-slate-100); border-width: 1px 0; padding: 0.875rem 1.25rem; background: var(--jb-slate-50); font-size: 0.875rem; }
+.my-row-form { --my-box: 2.4rem; --my-name: 7.5rem; --my-gap: 1rem; display: grid; row-gap: 0.5rem; margin: 0.25rem 0; border: solid var(--jb-slate-100); border-width: 1px 0; padding: 0.875rem 1.25rem; background: var(--jb-slate-50); font-size: var(--jb-text-size, 0.875rem); }
 .my-row:first-child > .my-row-form { margin-top: -0.5rem; border-top: 0; }
 .my-row-form .form-field { display: grid; grid-template-columns: var(--my-name) minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: 0.25rem var(--my-gap); }
 .my-row-form .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
@@ -49,7 +49,7 @@
 .my-row-end > a:first-child { margin-left: -0.5rem; }
 .my-row-end > .my-row-quiet { margin-left: auto; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
-.my-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-top: 0.5rem; border-top: 1px solid var(--jb-slate-100); padding: 0.375rem 1.25rem; font-size: 0.8125rem; line-height: 2rem; color: var(--jb-slate-500); }
+.my-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-top: 0.5rem; border-top: 1px solid var(--jb-slate-100); padding: 0.375rem 1.25rem; font-size: var(--jb-text-size, 0.8125rem); line-height: 2rem; color: var(--jb-slate-500); }
 .my-foot > a { margin-left: auto; }
 .my-foot > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
 
@@ -58,9 +58,9 @@
 .my-section:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
 .my-section > * { min-width: 0; }
 /* Names and lines are as large as the text of the other pages (0.875rem); titles in the lists stay 1rem, as on a board. */
-.my-label { font-size: 0.875rem; color: var(--jb-slate-500); line-height: 1.875rem; }
+.my-label { font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); line-height: 1.875rem; }
 .my-section p { word-break: keep-all; overflow-wrap: anywhere; }
-.my-line { font-size: 0.875rem; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
+.my-line { font-size: var(--jb-text-size, 0.875rem); display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
 .my-line > .my-end { margin-left: auto; flex: none; }
 .my-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 1.125rem 1.25rem 0.375rem; }
 /* A list's rows are as tall as the home page's newest posts, with the lines between them as long as the text. */
@@ -68,9 +68,9 @@
 .my-rows > li { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0; }
 .my-rows > li:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
 .my-rows > li:has(> form) { padding-top: 0; padding-bottom: 0; }
-.my-none { padding: 2rem 1.25rem; text-align: center; font-size: 0.875rem; color: var(--jb-slate-500); }
+.my-none { padding: 2rem 1.25rem; text-align: center; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
 /* A button of a row that is seldom pressed: words only. */
-.my-quiet { display: inline-flex; min-height: 2.75rem; align-items: center; cursor: pointer; font-size: 0.8125rem; color: var(--jb-slate-500); }
+.my-quiet { display: inline-flex; min-height: 2.75rem; align-items: center; cursor: pointer; font-size: var(--jb-text-size, 0.8125rem); color: var(--jb-slate-500); }
 .my-quiet:hover { color: var(--jb-slate-800); text-decoration: underline; }
 /* The form's first field starts on the line of the section's name (its hidden token takes a gap above it). */
 .my-section .form-rows:has(> .form-field) { margin-top: -1rem; }
@@ -83,7 +83,7 @@
 
 /* The row over a list: the counts per board in plain words, the chosen one in the main colour, and the magnifier of its search.
    It keeps its height when the search opens, so the list stays where it is; the boards' names make room for the box. */
-.my-list-head { display: flex; align-items: center; gap: 0.25rem; min-height: 3.25rem; padding: 0.25rem 1.25rem 0; font-size: 0.875rem; color: var(--jb-slate-500); }
+.my-list-head { display: flex; align-items: center; gap: 0.25rem; min-height: 3.25rem; padding: 0.25rem 1.25rem 0; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
 .my-card .search-tabs { min-width: 0; margin-left: -0.5rem; border-bottom: 0; padding: 0; }
 .my-list-head:has(> #search-fold:not([hidden])) .search-tab { display: none; }
 .my-card .search-tabs > a { padding: 0.25rem 0.5rem; background: none; box-shadow: none; font-weight: 500; color: var(--jb-slate-500); }
@@ -92,7 +92,7 @@
 @media (min-width: 1024px) {
     .my-section .form-rows { --form-label: 7.5rem; --form-input: minmax(0, 20rem); }
     .my-section .form-rows:has(> .form-field) { margin-top: -0.5rem; }
-    .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: 0.875rem; }
+    .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: var(--jb-text-size, 0.875rem); }
 }
 @media (max-width: 1023px) {
     .my-button { min-height: 2.75rem; }

@@ -192,6 +192,36 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** Titles, text, dates and buttons alike (site.css, --jb-text-size); only the marks beside a name or a title are smaller. */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void everyTextIsOneSize(int width) {
+        open(width, 800);
+        for (var path : List.of("/", BOARD, BOARD + "/" + textPost, BOARD + "/" + tablePost, "/login", "/register")) {
+            page.navigate(path);
+            assertThat((List<?>) page.evaluate("""
+                    () => {
+                        const others = [];
+                        const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                        while (texts.nextNode()) {
+                            const text = texts.currentNode.data.trim(), at = texts.currentNode.parentElement;
+                            if (!text || !at.getClientRects().length || at.closest(
+                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .sign-in-boxes, #site-header")) continue;
+                            const size = getComputedStyle(at).fontSize;
+                            if (size !== "14px") others.push(size + " " + text);
+                        }
+                        return others;
+                    }""")).as(path + ", " + width).isEmpty();
+        }
+        page.navigate("/login");
+        var field = page.locator("#username");
+        assertThat(field.evaluate("field => getComputedStyle(field).fontSize")).as("iOS zooms in on fields under 16px")
+                .isEqualTo(width < 1024 ? "16px" : "14px");
+        page.evaluate("document.documentElement.style.setProperty('--jb-button-size', '17px')");
+        assertThat(page.locator("#sign-in button[type=submit]").evaluate("button => getComputedStyle(button).fontSize"))
+                .as("one place sets the buttons' size").isEqualTo("17px");
+    }
+
     @Test
     void codeIsAsLargeInABlockAndAHeadingStandsByItsText() {
         open(1280, 800);

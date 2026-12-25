@@ -6,7 +6,7 @@
 <!--/* The title, the author, the times and the views, and the share buttons. */-->
 <header th:fragment="header" class="border-b border-slate-200 px-4 py-4 sm:px-5">
     <h1 id="article-title" class="break-words text-xl font-bold text-slate-900">
-        <th:block th:if="${article.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-5 w-5 align-[-0.2em] text-indigo-600', '공지')}"></svg></th:block>
+        <th:block th:if="${article.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-4 w-4 align-[-0.2em] text-indigo-600', '공지')}"></svg></th:block>
         <span th:if="${article.depth > 0}" class="mr-1 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-slate-500">답글</span>
         <span th:text="${article.title}">제목</span>
         <th:block th:if="${article.secret}"><span th:replace="~{fragments/board :: secretSign}"></span></th:block>

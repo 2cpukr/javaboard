@@ -20,6 +20,13 @@
 @import "./my-page.css";
 
 @tailwind base;
+@layer base {
+    /* Fields without a size of their own, see --jb-text-size below. */
+    input, textarea, select { font-size: 1rem; }
+    @media (min-width: 1024px) {
+        input, textarea, select { font-size: var(--jb-text-size); }
+    }
+}
 @tailwind components;
 @tailwind utilities;
 
@@ -50,16 +57,33 @@ a.bg-indigo-600[aria-current], span.bg-indigo-600[aria-current], button.bg-indig
     font-weight: 600;
     box-shadow: inset 0 0 0 1px var(--brand-300);
 }
-/* Headings: page titles 1.125rem, a post's title 1.25rem, section titles 1rem (box titles use .box-title). Headings
-   inside a post (no class) are not touched. */
-h1.text-2xl, h1.text-xl, h1.text-lg { font-size: 1.125rem; line-height: 1.5; letter-spacing: -0.01em; }
-#article-title { font-size: 1.25rem; line-height: 1.4; }
-h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-weight: 700; }
+/* Every text of the pages is one size, --jb-text-size: 14px on a PC and on a phone (user decision 2026-12-25). Titles differ by
+   weight only. Tailwind's text-xs to text-2xl all read it (tailwind.site.config.js), so a size is changed here alone.
+   Smaller on purpose: the marks after a title and a member's level (text-mark, .fresh-mark and the like). */
+:root { --jb-text-size: 0.875rem; --jb-mark-size: 0.75rem; --jb-tiny-size: 0.625rem; }
+body { font-size: var(--jb-text-size); }
+small { font-size: var(--jb-mark-size); }
+/* The words of every button, links that look like one too: change --jb-button-size alone to change them all. The buttons of a
+   single sign ("×") and the faint ones among small marks have their own size in their class. */
+:root { --jb-button-size: var(--jb-text-size); }
+:is(button:is(.rounded-lg, .rounded-md, .rounded-full), a.rounded-lg, .pc-button, .social-button, .my-quiet, .my-row-quiet):not(.text-mark, [class*="text-["]) {
+    font-size: var(--jb-button-size);
+}
+h1.text-2xl, h1.text-xl, h1.text-lg, #article-title { line-height: 1.5; }
+h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
+/* Fields that are typed in keep 16px on phones and tablets: iOS zooms the page in on smaller ones. */
+@media (max-width: 1023px) {
+    :is(input, textarea, select).text-base, .rich-input { font-size: 1rem; }
+}
 /* Wide screens only: a 15px base (Tailwind sizes are rem, so text and spacing shrink together) and lower buttons,
    fields and list rows (about 36px). Phones keep 16px and the taller controls: smaller text is hard to read there,
    fields under 16px make iOS zoom, and tall controls are easier to tap. */
 @media (min-width: 1024px) {
+    /* 14, 12 and 10 of the 15px base: whole pixels, never 13.1px (user decision). */
+    :root { --jb-text-size: calc(14rem / 15); --jb-mark-size: calc(12rem / 15); --jb-tiny-size: calc(10rem / 15); }
     html { font-size: 15px; }
+    .name-box > input, .rich-ask input { font-size: var(--jb-text-size); }
+    .sign-in-boxes > div > label { --sign-in-name: var(--jb-text-size); }
     #content a.rounded-lg.py-2\.5, #content button.rounded-lg.py-2\.5,
     #content input.rounded-lg.py-2\.5, #content select.rounded-lg.py-2\.5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
     main input.rounded-lg.py-3, main button.rounded-lg.py-3, main a.rounded-lg.py-3 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
@@ -71,7 +95,7 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
 @media (min-width: 768px) {
     .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
     .article-columns.with-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
-    .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 5rem; }
+    .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 6rem; }
     .article-columns.with-state { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 6rem 5rem; }
     .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
     .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
@@ -86,7 +110,7 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
    (site-ui/read-posts.js) and the "N" of a new post, comment or unread message. All one size and one height, small and set
    high with no box, to be found when looked for and not to outshine the title or the name before them (user decision
    2026-12-25). */
-.title-mark, .comment-mark, .since-mark, .fresh-mark { @apply relative -top-[0.3rem] shrink-0 self-center text-[0.65rem] font-normal leading-none; }
+.title-mark, .comment-mark, .since-mark, .fresh-mark { @apply relative -top-[0.3rem] shrink-0 self-center text-tiny font-normal leading-none; }
 .comment-mark, .since-mark { @apply text-indigo-400; }
 /* The lock stands on the letters' own line, its middle where a digit's is (about 0.34em above the line in every font), so
    that it is level with the "[3]" whatever font the reader has: the middle of a box is higher or lower font by font. Its
@@ -109,7 +133,7 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
     .title-line :is(.post-title, .secret-mark, .comment-mark):not(:last-child)::after { content: "\00a0"; }
     /* Cut so that its marks are still seen (site-ui/read-posts.js). */
     .title-line .post-title.is-cut::after { content: "…\00a0"; }
-    .title-line > svg { vertical-align: -0.25rem; }
+    .title-line > svg { margin-block: -0.125rem; vertical-align: -0.25rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge) { white-space: nowrap; vertical-align: 1px; }
     .title-line .secret-mark { white-space: nowrap; }
     /* In a board's list a title takes two lines at most, and a row with a shorter one is as high as with those, its lines
@@ -117,7 +141,7 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
        the title's two lines with what stands around and under them: on a phone the author, and the state of a question. */
     .article-row .title-line { -webkit-line-clamp: 2; }
     .article-row > .article-columns { min-height: calc(2.9em + 1.5rem); align-content: center; }
-    .gallery-text { min-height: calc(2.9 * 0.875rem + 1.3rem); }
+    .gallery-text { min-height: calc(2.9 * 0.875rem + 1.5rem); }
 }
 @media (max-width: 767px) {
     .article-row > .article-columns { min-height: calc(2.9em + 3rem); }
@@ -225,11 +249,11 @@ html {
 .member-actions svg { width: 1.5rem; height: 1.5rem; flex: none; }
 .member-actions :is(.message-badge, .notification-badge) {
     position: absolute; top: 0.125rem; left: calc(50% + 0.125rem); min-width: 1rem; height: 1rem; padding: 0 0.25rem;
-    font-size: 0.625rem; line-height: 1rem;
+    font-size: var(--jb-tiny-size); line-height: 1rem;
 }
 .header-icon .message-badge, .header-icon .notification-badge {
     position: absolute; top: 0.25rem; right: 0.125rem; min-width: 1rem; height: 1rem; padding: 0 0.25rem;
-    font-size: 0.625rem; line-height: 1rem;
+    font-size: var(--jb-tiny-size); line-height: 1rem;
 }
 @media (min-width: 1024px) {
     .header-actions, #site-info { display: none; }
@@ -255,7 +279,7 @@ html {
     #login-card > div { margin-top: 0; gap: 0.75rem; flex: 0 0 auto; }
     #profile-card > ul, #profile-card > .member-actions > :is(.message-link, .notification-link) { display: none; }
     #profile-card > .member-actions { margin-top: 0.75rem; width: max-content; }
-    #profile-card > .member-actions :is(a, button) { gap: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+    #profile-card > .member-actions :is(a, button) { gap: 0.375rem; padding: 0.5rem 0.75rem; font-size: var(--jb-text-size, 0.8125rem); }
     #profile-card > .member-actions .sr-only {
         position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: nowrap;
         color: var(--jb-slate-500, #64748b);
@@ -273,11 +297,11 @@ html {
 #site-info { border-radius: var(--rounded-box, 1rem); background-color: var(--jb-page, #fff); box-shadow: 0 0 0 1px var(--jb-slate-200, #e2e8f0); }
 .site-info-toggle:not([hidden]) {
     display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;
-    width: 100%; min-height: 2.75rem; padding: 0 1.25rem; font-size: 0.8125rem; color: var(--jb-slate-500, #64748b);
+    width: 100%; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.8125rem); color: var(--jb-slate-500, #64748b);
 }
 .site-info-toggle svg { width: 0.875rem; height: 0.875rem; transition: transform 0.15s; }
 .site-info-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
-#site-info-body > div { padding: 0.25rem 1.25rem 1rem; font-size: 0.8125rem; }
+#site-info-body > div { padding: 0.25rem 1.25rem 1rem; font-size: var(--jb-text-size, 0.8125rem); }
 #site-info-body #footer-top { flex-direction: column; }
 
 /* SNS sign-in buttons (templates/fragments/social.html): one .social-<id> per provider with its brand colors. */
@@ -394,10 +418,10 @@ html {
 .sign-in-boxes > div:focus-within { z-index: 1; }
 .sign-in-boxes > div > label {
     position: absolute; left: 0.8125rem; top: 0.375rem; z-index: 1; pointer-events: none;
-    font-size: 0.6875rem; line-height: 0.875rem; font-weight: 400; color: var(--jb-slate-500);
+    font-size: 11px; line-height: 0.875rem; font-weight: 400; color: var(--jb-slate-500);
 }
 .sign-in-boxes > div:not(:focus-within, :has(input:autofill)):has(input:placeholder-shown) > label {
-    top: 0.9375rem; font-size: 1rem; line-height: 1.375rem; color: var(--jb-slate-400);
+    top: 0.9375rem; font-size: var(--sign-in-name, 1rem); line-height: 1.375rem; color: var(--jb-slate-400);
 }
 main .sign-in-boxes input[name] { height: 3.25rem; padding-top: 1.25rem; padding-bottom: 0.25rem; }
 .sign-in-boxes > div:first-child input { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
@@ -411,7 +435,7 @@ main .sign-in-boxes input[name] { height: 3.25rem; padding-top: 1.25rem; padding
    note there too. Everything is 36px tall with small gaps, so that the sign-up form fits a laptop without scrolling
    (MemberScreensBrowserTest, SocialScreensBrowserTest). Phones and narrow windows keep the label above the input. */
 @media (min-width: 1024px) {
-    .form-rows, .form-rows-title { --form-label: 7.5rem; --form-input: 25rem; }
+    .form-rows, .form-rows-title { --form-label: 6.5rem; --form-input: 26.5rem; }
     .form-rows { margin-top: 0.5rem; }
     .form-rows-title { column-gap: 1rem; }
     .form-rows-title > .box-title { width: var(--form-label); flex-shrink: 0; }
@@ -421,7 +445,7 @@ main .sign-in-boxes input[name] { height: 3.25rem; padding-top: 1.25rem; padding
     .form-rows .form-field > :not([hidden]) ~ ul:not([hidden]) { grid-column: 2 / -1; margin-top: 0.25rem; }
     .form-rows .form-field input.rounded-lg { height: 36px; padding-top: 0; padding-bottom: 0; }
     main .form-rows > button.rounded-lg, .social-list .social-button { height: 36px; padding-top: 0; padding-bottom: 0; }
-    .social-list .social-button { padding-left: 0.375rem; padding-right: 0.375rem; font-size: 0.875rem; white-space: nowrap; }
+    .social-list .social-button { padding-left: 0.375rem; padding-right: 0.375rem; font-size: var(--jb-text-size, 0.875rem); white-space: nowrap; }
     /* A short message that takes the hint's place, so no line is added (site-ui/box-check.js). */
     .form-rows .form-field > .form-field-side:not([hidden]) { grid-column: 3; margin-top: 0; line-height: 1.25; word-break: keep-all; }
     .form-rows .form-field:has(> .form-field-side) > [id$="-hint"] { display: none; }
@@ -433,7 +457,7 @@ main .sign-in-boxes input[name] { height: 3.25rem; padding-top: 1.25rem; padding
     .form-rows > .policy-consent > #marketing-channels { display: flex; align-items: center; column-gap: 0.75rem; }
     .form-rows > .policy-consent > #marketing-channels > legend { float: left; }
     /* The privacy policy's line sits beside the box like a field's hint. */
-    .form-rows > .policy-consent > .policy-note { position: absolute; left: calc(100% + 1rem); top: 0.5rem; display: block; width: 14rem; font-size: 0.75rem; line-height: 1.5; word-break: keep-all; }
+    .form-rows > .policy-consent > .policy-note { position: absolute; left: calc(100% + 1rem); top: 0.5rem; display: block; width: 14rem; font-size: var(--jb-text-size); line-height: 1.5; word-break: keep-all; }
     .form-rows > .policy-consent > .policy-note > a { display: inline; padding: 0; font-size: inherit; }
     .form-rows > .policy-consent, .form-rows > button { width: var(--form-input); margin-left: calc(var(--form-label) + 1rem); }
 }
@@ -451,7 +475,7 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
 .message-write .form-field input.rounded-lg, .message-send a, .message-send button { height: 44px; padding-top: 0; padding-bottom: 0; }
 /* The receivers' names sit in the box and what is typed after them; the box is as tall as the title's until they need a second line. */
 #recipient-box { --name-box: 44px; --name-chip: 32px; padding: 5px 6px; }
-.message-write .message-text { flex: 1 0 auto; grid-template-rows: auto minmax(7rem, 1fr); align-content: stretch; }
+.message-write .message-text { flex: 1 0 auto; grid-template-rows: auto minmax(5.75rem, 1fr); align-content: stretch; }
 .message-write textarea { height: 0; min-height: 100%; padding-top: 0.5rem; padding-bottom: 0.5rem; resize: none; }
 /* The photo button keeps its place; the chosen photos wrap beside it. */
 .message-photo-row { display: flex; align-items: flex-start; gap: 0.375rem 0.5rem; }
@@ -478,10 +502,10 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .message-write .form-field > :not(label, .field-name) { grid-column: 2; }
     .message-write .form-field > label { padding: 0; }
     .message-write .form-field > label, .message-write .message-to > p { line-height: 36px; }
-    .message-write .form-field input.rounded-lg, .message-write textarea { font-size: 0.875rem; }
+    .message-write .form-field input.rounded-lg, .message-write textarea { font-size: var(--jb-text-size, 0.875rem); }
     .message-write .form-field input.rounded-lg, .message-send a, .message-send button { height: 36px; }
     #recipient-box { --name-box: 36px; --name-chip: 28px; padding: 3px 4px; }
-    #recipient-box > input { font-size: 0.875rem; }
+    #recipient-box > input { font-size: var(--jb-text-size, 0.875rem); }
     .message-write .message-text { grid-template-rows: minmax(10rem, 1fr); }
     .message-send { flex-wrap: nowrap; padding-left: 5.75rem; }
     .message-pages nav > * { height: 2rem; }
