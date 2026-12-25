@@ -28,7 +28,6 @@ public class PostShares {
     static final int DESCRIPTION = 120;
     static final String SECRET_TITLE = "비밀글입니다";
     static final String SITE_TITLE = "site.title";
-    static final String ICON = "/site-ui/icons/favicon-192.png";
     /** An editor picture as the site writes it: {@code <img src="/boards/<code>/images/<id>" ...>}. */
     private static final Pattern EDITOR_IMAGE = Pattern.compile("<img src=\"(/boards/[^/\"]+/images/\\d+)\"");
 
@@ -61,7 +60,7 @@ public class PostShares {
         var title = article.secret() ? SECRET_TITLE : article.title();
         var description = open ? excerpt(article.content()) : "";
         // No picture of its own (or not one to show): the site icon, the uploaded one when there is one.
-        var icon = Optional.ofNullable(siteIcon.url()).orElse(ICON);
+        var icon = Optional.ofNullable(siteIcon.url()).orElse(SiteIcon.BUNDLED_URL);
         // Its first attached picture, else the first picture in the web editor's text (design review 21, R09).
         var image = base + (open ? attachments.images().stream().map(view -> view.imageUrl()).filter(Objects::nonNull)
                 .findFirst().or(() -> editorImage(article.contentHtml())).orElse(icon) : icon);
