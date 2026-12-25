@@ -775,4 +775,4 @@
 - [x] 첫 관리자를 만들 때 물음이 Gradle 진행 줄과 겹치던 것, 비밀번호가 화면에 보이던 것: create-admin.sh (2026-12-25-create-admin-script.txt)
 - [x] 매뉴얼에 처음 아이디·비밀번호 만들기, 만든 뒤 create-admin.sh 지우기(지워도 업데이트 빌드가 멈추지 않게) (2026-12-25-create-admin-manual.txt)
 - [x] 관리자 메뉴 권한 창에서 모든 메뉴·묶음을 한 번에, 다른 관리자와 같게, 메뉴마다 버튼으로 (2026-12-25-menu-permission-at-once.txt)
-- [x] 사이트 설정 포인트 그룹에서 포인트 사용을 맨 위로, 처음부터 켜짐 (2026-12-25-point-on-by-default.txt)
+- [x] 사이트 설정 포인트 사용(처음부터 켜짐)과 출석체크 방식(가위바위보가 기본)을 그룹 맨 위로 (2026-12-25-point-on-by-default.txt)

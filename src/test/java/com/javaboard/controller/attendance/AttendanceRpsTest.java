@@ -52,10 +52,9 @@ class AttendanceRpsTest extends BoardWebTest {
         set(AttendanceRpsSettings.HOURS_KEY, "");
     }
 
-    /** Back to greetings, and today's rows gone: AttendanceTest counts arrival ranks from 1 in the same context. */
+    /** Today's rows gone: AttendanceTest counts arrival ranks from 1 in the same context. */
     @AfterAll
-    void greetings() {
-        set(AttendanceGames.MODE_KEY, "greeting");
+    void removeAttendances() {
         jdbcTemplate.update("DELETE FROM attendance_checks WHERE user_id IN (SELECT id FROM users WHERE username LIKE 'rps-%')");
     }
 

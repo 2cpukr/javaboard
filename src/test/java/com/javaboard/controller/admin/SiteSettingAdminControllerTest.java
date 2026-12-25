@@ -54,6 +54,10 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         // A setting with fixed values carries them for the settings screen's radio buttons.
         assertThat(json.read("$[" + keys.indexOf("attendance.mode") + "].choices[*].value", java.util.List.class))
                 .containsExactly("greeting", "rps");
+        var definition = registry.find("attendance.mode").orElseThrow();
+        assertThat(definition.defaultValue()).as("a new site starts with rock-paper-scissors").isEqualTo("rps");
+        assertThat(java.util.stream.Stream.of("attendance.arrival_bonuses", "attendance.mode", "attendance.enabled")
+                .sorted(registry.startingOrder())).as("first in its group").first().isEqualTo("attendance.mode");
         Map<String, Object> item = json.read("$[" + keys.indexOf("site.title") + "]");
         var title = repository.findById("site.title").orElseThrow();
         assertThat(item).containsOnlyKeys("settingKey", "settingValue", "valueType", "description", "updatedAt", "groupId",

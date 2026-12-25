@@ -32,7 +32,7 @@ class PointPolicyPageTest extends BoardWebTest {
 
     private static final java.util.List<String> SETTINGS = java.util.List.of(
             "point.enabled", "point.login", "point.message_send", "point.expire_days", "point.comment_article_days",
-            "attendance.enabled", "minigame.snail.enabled", "minigame.comment_bot.enabled");
+            "attendance.enabled", "attendance.mode", "minigame.snail.enabled", "minigame.comment_bot.enabled");
 
     private final java.util.Map<String, String> saved = new java.util.HashMap<>();
     private Board open;
@@ -105,6 +105,7 @@ class PointPolicyPageTest extends BoardWebTest {
         assertThat(page(visitor, "/legal/points")).as("no limit").doesNotContain("지난 글에 댓글을 달면");
 
         set("attendance.enabled", "true");
+        set("attendance.mode", "greeting");
         assertThat(page(visitor, "/legal/points")).contains("point-policy-attendance", "덕담을 쓰고 출석하면");
 
         // Mini games: each while it is on.

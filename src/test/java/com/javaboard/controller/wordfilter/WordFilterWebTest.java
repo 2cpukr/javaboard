@@ -1,5 +1,6 @@
 package com.javaboard.controller.wordfilter;
 
+import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
@@ -211,9 +212,11 @@ class WordFilterWebTest extends BoardWebTest {
                 "SELECT setting_value FROM site_settings WHERE setting_key = 'point.enabled'", String.class);
         jdbcTemplate.update(length, "20");
         jdbcTemplate.update(points, "true");
+        siteSettings().set(AttendanceGames.MODE_KEY, "greeting");
         try {
             greetings();
         } finally {
+            siteSettings().set(AttendanceGames.MODE_KEY, "rps");
             jdbcTemplate.update(length, before);
             jdbcTemplate.update(points, pointsBefore);
             // Other classes in this context count today's arrivals from the first.
