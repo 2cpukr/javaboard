@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The point system's site settings: whether it is on ({@value #ENABLED_KEY}; off, nothing is earned, charged or
+ * The point system's site settings: whether it is on ({@value #ENABLED_KEY}, on by default; off, nothing is earned, charged or
  * refused), the points for signing in (once a day) and for sending a message (up to a daily number of messages), and
  * how many days earned points stay valid (0 = forever; applies to points earned after a change), and after how many days
  * a post's comments no longer earn points (0 = always earn).
@@ -33,7 +33,7 @@ public class PointSettings implements SiteSettingDefinitions {
     static final int MAX_POINTS = 100_000;
     static final int MAX_DAILY_LIMIT = 1_000;
     static final int MAX_EXPIRE_DAYS = 3_650;
-    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
             "포인트 시스템 사용 여부");
 
     private static final NumberSetting LOGIN = new NumberSetting(LOGIN_KEY, 10, -MAX_POINTS, MAX_POINTS);
@@ -59,6 +59,12 @@ public class PointSettings implements SiteSettingDefinitions {
     @Override
     public String settingGroup() {
         return SettingGroups.POINT;
+    }
+
+    /** The switch of the whole point system comes first; the group's other settings follow in key order. */
+    @Override
+    public List<String> startingOrder() {
+        return List.of(ENABLED_KEY);
     }
 
     @Override

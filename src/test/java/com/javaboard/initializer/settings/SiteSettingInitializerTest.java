@@ -81,7 +81,7 @@ class SiteSettingInitializerTest {
         assertThat(setting("site.description").getSettingValue()).isEqualTo("Javaboard - The origin of web community");
         assertThat(setting("site.icon").getSettingValue()).isEmpty();
         assertThat(setting("site.theme").getSettingValue()).isEqualTo("javaboard");
-        assertThat(setting("point.enabled").getSettingValue()).isEqualTo("false");
+        assertThat(setting("point.enabled").getSettingValue()).isEqualTo("true");
         assertThat(setting("point.enabled").getValueType()).isEqualTo("BOOLEAN");
         assertThat(setting("point.expire_days").getSettingValue()).isEqualTo("0");
         assertThat(setting("point.comment_article_days").getSettingValue()).isEqualTo("90");
@@ -115,7 +115,9 @@ class SiteSettingInitializerTest {
         runInitializer();
 
         assertThat(keysBeside("mcp.guest_enabled")).containsExactlyElementsOf(MCP);
-        assertThat(keysBeside("point.enabled")).isSorted().hasSizeGreaterThan(1);
+        var points = keysBeside("point.enabled");
+        assertThat(points).startsWith("point.enabled").hasSizeGreaterThan(2);
+        assertThat(points.subList(1, points.size())).isSorted();
         assertThat(keysBeside("analytics.script")).containsExactly("analytics.script", "analytics.member_titles",
                 "analytics.public_titles");
         assertThat(keysBeside("site.title")).containsExactly("site.icon", "site.title", "site.description",
