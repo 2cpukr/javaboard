@@ -1,0 +1,16 @@
+// For create-admin.sh: compiles what bootRun would start, a site repository's own code included, and writes the Java and
+// the class path it uses to build/run-command (two lines), so that the script can start it on the terminal itself.
+gradle.rootProject { project ->
+    project.plugins.withId('org.springframework.boot') {
+        project.tasks.register('writeRunCommand') {
+            def run = project.tasks.named('bootRun').get()
+            def classpath = run.classpath
+            def java = run.javaLauncher.map { it.executablePath.asFile.path }
+            def command = project.layout.buildDirectory.file('run-command')
+            inputs.files(classpath)
+            outputs.file(command)
+            outputs.upToDateWhen { false }
+            doLast { command.get().asFile.text = "${java.get()}\n${classpath.asPath}\n" }
+        }
+    }
+}

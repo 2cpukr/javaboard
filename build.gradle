@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.4.49-beta'
+version = '0.4.50-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -47,7 +47,8 @@ def applyEnv = { task ->
 
 tasks.named('bootRun') {
     applyEnv(it)
-    // ./gradlew bootRun --args=--create-admin asks for the first super administrator (FirstAdminCommand).
+    // ./gradlew bootRun --args=--create-admin asks for the first super administrator (FirstAdminCommand);
+    // create-admin.sh does it without Gradle's progress lines in between.
     standardInput = System.in
 }
 
@@ -136,9 +137,9 @@ tasks.named('compileAotJava') {
 // The tests start the app the ordinary way; scripts/check-jar.sh starts the jar as it is delivered.
 ['processTestAot', 'compileAotTestJava', 'processAotTestResources'].each { name -> tasks.named(name) { enabled = false } }
 
-// A site repository's bootRun delivers nothing, so it goes without the report: the report's task does not support
+// A site repository's bootRun (and create-admin.sh's writeRunCommand) delivers nothing, so it goes without the report: the report's task does not support
 // Gradle's configuration cache and would throw it away on every start (FAQ.md, bootRun).
-def siteRunOnly = gradle.parent != null && gradle.parent.startParameter.taskNames.any { it ==~ /:?bootRun/ } \
+def siteRunOnly = gradle.parent != null && gradle.parent.startParameter.taskNames.any { it ==~ /:?(bootRun|writeRunCommand)/ } \
         && !gradle.parent.startParameter.taskNames.any { it ==~ /(?i):?(.*jar|assemble|build)/ }
 def licenseFiles = { spec ->
     spec.from('LICENSE', 'NOTICE', 'src/main/licenses/BUNDLED-NOTICES.txt')

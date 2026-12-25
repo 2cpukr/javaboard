@@ -11,7 +11,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * The terminal for {@link FirstAdminCommand}: a line is read as typed, a secret without showing it. Without a terminal
- * (input piped in) both are plain lines from standard input. Tests replace this bean.
+ * (input piped in, or bootRun, where Gradle stands between) both are plain lines from standard input. Tests replace this
+ * bean.
  */
 @Component
 public class AdminPrompt {
@@ -28,8 +29,8 @@ public class AdminPrompt {
         if (console != null) {
             return orEnd(console.readLine("%s", label));
         }
-        System.out.print(label);
-        System.out.flush();
+        // A line of its own: Gradle draws its progress over an unfinished one.
+        System.out.println(label.strip());
         try {
             return orEnd(reader().readLine());
         } catch (IOException e) {

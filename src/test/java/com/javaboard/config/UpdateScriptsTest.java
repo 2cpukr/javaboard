@@ -86,7 +86,7 @@ class UpdateScriptsTest {
     @BeforeEach
     void install() throws IOException {
         core = Files.createDirectory(temp.resolve("core"));
-        for (var script : List.of("update-build.sh", "update-switch.sh")) {
+        for (var script : List.of("update-build.sh", "update-switch.sh", "create-admin.sh")) {
             Files.copy(Path.of(script), core.resolve(script), StandardCopyOption.COPY_ATTRIBUTES);
         }
         FileSystemUtils.copyRecursively(Path.of("deploy"), core.resolve("deploy"));
@@ -214,7 +214,7 @@ class UpdateScriptsTest {
         Files.writeString(source.resolve(".env"), "# db\r\n" + DATABASE.replace("USERNAME=", "USERNAME = ")
                 + "SERVER_PORT=8123\r\nX_ODD='$HOME \\ \"q\"\r\n");
         assertThat(run(0, "update-build.sh")).contains("이 버전으로 켜려면(켜져 있으면 바꿔 켬): " + source + "/update-switch.sh");
-        assertThat(run(0, "update-switch.sh")).contains("http://localhost:8123", "--create-admin").doesNotContain("secret", "백업");
+        assertThat(run(0, "update-switch.sh")).contains("http://localhost:8123", "./create-admin.sh").doesNotContain("secret", "백업");
 
         var run = source.resolve("run");
         assertThat(run.resolve("javaboard.jar")).hasContent("new");
@@ -357,6 +357,26 @@ class UpdateScriptsTest {
         Files.writeString(source.resolve("version"), "fixed");
         run(0, "update-build.sh");
         assertThat(run(0, "update-switch.sh")).contains("사이트가 켜졌습니다");
+    }
+
+    @Test
+    void theFirstAdministratorIsAskedForByJavaItselfAfterGradleHasEnded() throws Exception {
+        executable(source.resolve("gradlew"), """
+                #!/bin/sh
+                echo "gradlew $*" >> "$T/calls"
+                mkdir -p build && printf '%s\\n' "$T/tools/java" "my classes:a.jar" > build/run-command
+                """);
+        executable(temp.resolve("tools/java"), "#!/bin/sh\nenv > \"$T/env\"; for o in \"$@\"; do echo \"java $o\" >> \"$T/calls\"; done; exit 3\n");
+
+        assertThat(run(1, "create-admin.sh")).contains(".env가 없습니다");
+        assertThat(calls()).isEmpty();
+
+        Files.writeString(source.resolve(".env"), DATABASE);
+        assertThat(run(3, "create-admin.sh")).as("the exit code of the command").contains("준비합니다").doesNotContain("secret");
+        assertThat(calls()).first().asString().endsWith("run-command.gradle writeRunCommand");
+        assertThat(calls()).endsWith("java -cp", "java my classes:a.jar", "java com.javaboard.JavaboardApplication", "java --create-admin");
+        assertThat(Files.readAllLines(temp.resolve("env"))).contains("SPRING_DATASOURCE_PASSWORD=secret", "PWD=" + source);
+        assertThat(run(1, "create-admin.sh", "admin1")).contains("사용법");
     }
 
     /** Ends what a test left running in the source folder. */

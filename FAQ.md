@@ -113,7 +113,7 @@ PostgreSQL 안에 이 프로그램만 쓰는 계정과 빈 데이터베이스를
 
 ### 처음 관리자 계정은 어떻게 만드나요?
 
-기본 관리자 계정은 자동으로 만들지 않습니다. 누구나 아는 기본 비밀번호가 생기지 않게 하려는 것입니다. `.env`가 있는 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./gradlew bootRun --args=--create-admin`을 실행하면 아이디·닉네임·비밀번호를 묻고 첫 최고 관리자를 만듭니다. 최고 관리자가 이미 있으면 아무것도 만들지 않습니다. 그다음 `/admin/login`으로 들어갑니다.
+기본 관리자 계정은 자동으로 만들지 않습니다. 누구나 아는 기본 비밀번호가 생기지 않게 하려는 것입니다. `.env`가 있는 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./create-admin.sh`를 실행하면 아이디·닉네임·비밀번호를 묻고 첫 최고 관리자를 만듭니다. 최고 관리자가 이미 있으면 아무것도 만들지 않습니다. 그다음 `/admin/login`으로 들어갑니다.
 
 자세히: [INSTALL 6. 첫 관리자 만들기](INSTALL.md#6-첫-관리자-만들기)
 
@@ -125,7 +125,7 @@ PostgreSQL 안에 이 프로그램만 쓰는 계정과 빈 데이터베이스를
 2. PostgreSQL을 설치하고 빈 DB를 만듭니다(계정 `app_user`, DB `app_db`, 비밀번호는 psql의 `\password`로). 테이블은 처음 켤 때 앱이 만듭니다.
 3. 소스 폴더에서 `cp .env.bak .env` 후 DB 세 줄만 고칩니다. 주소는 `jdbc:postgresql://127.0.0.1:5432/app_db`. `SPRING_PROFILES_ACTIVE`는 비워 둡니다(`prod`면 HTTPS 전용이라 HTTP에서 로그인이 유지되지 않음).
 4. `./gradlew bootRun` → `Started JavaboardApplication`이 보이면 윈도우 브라우저에서 `http://localhost:8080`을 엽니다(WSL2는 localhost가 윈도우와 이어져 있음).
-5. 첫 관리자는 자동으로 생기지 않습니다. [INSTALL 6](INSTALL.md#6-첫-관리자-만들기)의 명령(`--create-admin`)으로 만들고 `/admin/login`으로 들어갑니다. 회원은 사이트에서 가입하면 됩니다.
+5. 첫 관리자는 자동으로 생기지 않습니다. [INSTALL 6](INSTALL.md#6-첫-관리자-만들기)의 명령(`./create-admin.sh`)으로 만들고 `/admin/login`으로 들어갑니다. 회원은 사이트에서 가입하면 됩니다.
 
 참고:
 
