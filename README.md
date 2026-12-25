@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.4.49-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.4.50-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -101,7 +101,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    ./gradlew bootRun
    ```
 
-9. **[javaboard]** 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `.env`가 있는 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./gradlew bootRun --args=--create-admin`을 실행해 묻는 대로 아이디·닉네임·비밀번호를 넣으면 최고 관리자가 생깁니다(최고 관리자가 없을 때만). 그다음 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다(`/admin`으로 열어도 로그인 화면으로 감, 비밀 경로 `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`). ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+9. **[javaboard]** 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `.env`가 있는 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./create-admin.sh`를 실행해 묻는 대로 아이디·닉네임·비밀번호를 넣으면 최고 관리자가 생깁니다(최고 관리자가 없을 때만). 그다음 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다(`/admin`으로 열어도 로그인 화면으로 감, 비밀 경로 `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`). ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
 
 선택: 검색어는 기본으로 낱말마다 3글자 이상입니다. "자바" 같은 두 글자 검색이 필요하면 **[관리자]** 계정으로 PostgreSQL에 `pg_bigm` 확장을 소스로 설치하고, 관리자 사이트 설정 `search.bigram_enabled`를 켭니다. 서버가 설치를 확인해야 쓰이고, 결과는 관리자 화면 **시스템 상태**에 보입니다. ([INSTALL 부록 C](INSTALL.md#부록-c-두-글자-검색-pg_bigm-선택))
 

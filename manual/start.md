@@ -15,7 +15,7 @@ nav_order: 2
 
 ![관리자 로그인]({{ '/assets/images/login.png' | relative_url }})
 
-- 첫 슈퍼 관리자는 화면에서 만들지 않고 설치할 때 명령 `--create-admin`으로 만듭니다([INSTALL.md 6. 첫 관리자 만들기](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md#6-첫-관리자-만들기)).
+- 첫 슈퍼 관리자는 화면에서 만들지 않고 설치할 때 명령 `./create-admin.sh`로 만듭니다([INSTALL.md 6. 첫 관리자 만들기](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md#6-첫-관리자-만들기)).
 - 비밀번호를 여러 번 틀리면 잠시 로그인이 막힙니다. 횟수와 시간은 [사이트 설정](site.html#사이트-설정)의 로그인 그룹에서 정합니다.
 - 비밀번호가 바뀌거나 계정이 차단되면 그 계정의 다른 로그인은 다음 화면에서 끊깁니다.
 

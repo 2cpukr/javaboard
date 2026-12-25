@@ -17,7 +17,9 @@ public class JavaboardApplication {
             // --create-admin: migrate, ask for the first super administrator, and exit. server.port -1 keeps the
             // web application (its beans need it) but opens no port, so it runs beside a running site.
             var app = application();
-            app.setDefaultProperties(java.util.Map.of("server.port", "-1"));
+            // Only the questions on the terminal: what a starting site reports hid them. Errors are still printed.
+            app.setDefaultProperties(java.util.Map.of("server.port", "-1",
+                    "spring.main.banner-mode", "off", "logging.level.root", "ERROR"));
             var context = app.run(args);
             System.exit(SpringApplication.exit(context, context.getBean(FirstAdminCommand.class)));
         }

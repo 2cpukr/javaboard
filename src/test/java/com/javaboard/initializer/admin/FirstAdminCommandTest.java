@@ -17,6 +17,10 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -114,6 +118,26 @@ class FirstAdminCommandTest {
         verify(users, never()).save(any());
         assertThat(FirstAdminCommand.requested(new String[] {"--create-admin"})).isTrue();
         assertThat(FirstAdminCommand.requested(new String[] {})).isFalse();
+    }
+
+    /** bootRun and piped input: Gradle drew its progress over a question that did not end its line. */
+    @Test
+    void withoutATerminalEachQuestionIsALineOfItsOwn() {
+        var in = System.in;
+        var out = System.out;
+        var shown = new ByteArrayOutputStream();
+        try {
+            System.setIn(new ByteArrayInputStream("admin1\nS3cure!pass\n".getBytes(StandardCharsets.UTF_8)));
+            System.setOut(new PrintStream(shown, true, StandardCharsets.UTF_8));
+            var plain = new AdminPrompt();
+            assertThat(plain.line("아이디: ")).isEqualTo("admin1");
+            assertThat(plain.secret("비밀번호: ")).isEqualTo("S3cure!pass");
+            assertThatThrownBy(() -> plain.line("더: ")).isInstanceOf(AdminPrompt.EndOfInput.class);
+        } finally {
+            System.setIn(in);
+            System.setOut(out);
+        }
+        assertThat(shown.toString(StandardCharsets.UTF_8).lines()).containsExactly("아이디:", "비밀번호:", "더:");
     }
 
     /** Answers given in order; the end of them is the end of the input. */

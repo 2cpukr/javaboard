@@ -1,0 +1,17 @@
+새로 만들때, bootRun과 겹쳐서 뭐를 입력하라고 하는지 안보여. 그거도 테스트 해보고 고쳐줘
+(이어서) db를 다시 지우고 업데이트 되면 다시 말들어볼게. 수정해줘 / 테스트 해보고. 화면
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+까닭: Gradle이 화면 아래에 진행 줄을 계속 다시 그리면서, 줄이 끝나지 않은 물음("아이디: ") 위에 덮어 씀. 켜질 때의 로그도 물음 앞뒤에 섞임.
+
+변경 내용
+- create-admin.sh(새 스크립트): Gradle은 컴파일만 하고 끝난 뒤 Java를 터미널에서 바로 켜서 물음. 진행 줄이 겹치지 않고 비밀번호가 화면에 보이지 않음. .env는 bootRun과 같게 읽음. 2cpu-custom에도 같은 이름의 짧은 스크립트(그 저장소의 PR).
+- --create-admin으로 켤 때는 로그를 오류만, 배너 없이.
+- 전의 명령(bootRun --args=--create-admin)도 물음을 한 줄씩 따로 내서 읽을 수 있음.
+- 새로 분리한 공통 코드: deploy/env-file.sh(.env 읽기, run-here.sh에서 옮김), deploy/run-command.gradle(bootRun이 쓸 Java와 클래스 경로를 적음).
+- 문서: README, INSTALL 6, FAQ, DEVELOPMENT 4, 매뉴얼, 기능 문서. 버전 0.4.50-beta.
+
+DB·설정 변경: 없음.
+
+테스트: UpdateScriptsTest, FirstAdminCommandTest. 빈 PostgreSQL 16 DB로 javaboard와 2cpu-custom에서 가상 터미널(100x24)로 스크립트를, 2cpu-custom에서 전의 명령을 끝까지 돌려 화면을 확인함. run-command.gradle은 자동 테스트가 없고 이때 확인함. 전체는 PR의 CI.
