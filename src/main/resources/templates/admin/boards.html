@@ -145,8 +145,9 @@
                     <button th:replace="~{admin/tabs :: tab('list', '목록', ~{})}"></button>
                     <button th:replace="~{admin/tabs :: tab('write', '글쓰기', ~{})}"></button>
                     <button th:replace="~{admin/tabs :: tab('files', '첨부 파일', ~{})}"></button>
-                    <button th:replace="~{admin/tabs :: tab('comments', '댓글·반응', ~{})}"></button>
-                    <span class="self-center text-slate-300" aria-hidden="true">|</span>
+                    <button th:replace="~{admin/tabs :: tab('view', '글 보기', ~{})}"></button>
+                    <button th:replace="~{admin/tabs :: tab('comments', '댓글', ~{})}"></button>
+                    <span class="w-full" aria-hidden="true"></span>
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-acl">권한 <span aria-hidden="true">↗</span></button>
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-points">포인트 <span aria-hidden="true">↗</span></button>
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-write-texts">양식·안내문 <span aria-hidden="true">↗</span></button>
@@ -245,11 +246,6 @@
                         <input type="checkbox" name="photoFilter" class="admin-checkbox mt-0.5">
                         <span><span class="font-medium text-slate-700">사진 글만 보기</span>
                             <span class="block text-xs text-slate-500">목록에 "사진 글만" 단추를 보입니다. 누르면 본문이나 첨부에 사진이 있는 글만 나옵니다. 댓글 사진은 세지 않습니다.</span></span>
-                    </label>
-                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="listUnderPost" class="admin-checkbox mt-0.5">
-                        <span><span class="font-medium text-slate-700">글 아래 목록</span>
-                            <span class="block text-xs text-slate-500">글 보기 화면의 댓글 아래에 이 게시판의 글 목록을 보입니다. 목록에서 보던 쪽과 검색이 그대로 이어집니다.</span></span>
                     </label>
                     <fieldset class="sm:col-span-2">
                         <legend class="text-sm font-medium text-slate-700">인기글</legend>
@@ -405,7 +401,50 @@
                     </fieldset>
                 </div>
             </section>
-            <section class="board-setting-group" data-group="comments" aria-label="댓글·반응">
+            <section class="board-setting-group" data-group="view" aria-label="글 보기">
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">추천·비추천</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">회원이 글보기에서 누릅니다. 같은 버튼을 다시 누르면 취소되고, 자기 글에는 누를 수 없습니다.</p>
+                        <div class="mt-2 space-y-2 text-sm">
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="useRecommend" class="admin-checkbox mt-0.5">
+                                <span class="font-medium text-slate-700">추천 사용</span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="useDisrecommend" class="admin-checkbox mt-0.5">
+                                <span class="font-medium text-slate-700">비추천 사용</span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="showVotesInList" class="admin-checkbox mt-0.5">
+                                <span><span class="font-medium text-slate-700">글 목록에 추천 수 표시</span>
+                                    <span class="block text-xs text-slate-500">추천이나 비추천을 쓸 때만 목록에 칸이 생깁니다.</span></span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="useScrap" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">스크랩 가능</span>
+                            <span class="block text-xs text-slate-500">끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="useCollection" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">내 글 모음에 넣기 허용</span>
+                            <span class="block text-xs text-slate-500">회원이 이 게시판에 쓴 자기 글을 "내 글 모음"에, 담당자가 "사이트 모음"에 넣을 수 있습니다. 끄면 이 게시판의 글은 모든 모음에서 바로 안 보이고, 다시 켜면 돌아옵니다. 읽을 수 있는 사람은 게시판 권한 그대로입니다.</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="useReport" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">신고 사용</span>
+                            <span class="block text-xs text-slate-500">회원이 글·댓글을 신고할 수 있습니다. 신고 항목과 내역은 "신고 관리"에서 봅니다.</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="listUnderPost" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">글 아래 목록</span>
+                            <span class="block text-xs text-slate-500">글 보기 화면의 댓글 아래에 이 게시판의 글 목록을 보입니다. 목록에서 보던 쪽과 검색이 그대로 이어집니다.</span></span>
+                    </label>
+                </div>
+            </section>
+            <section class="board-setting-group" data-group="comments" aria-label="댓글">
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <fieldset class="sm:col-span-2">
                         <legend class="text-sm font-medium text-slate-700">삭제된 댓글 표시<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
@@ -426,25 +465,6 @@
                         </div>
                     </fieldset>
                     <fieldset class="sm:col-span-2">
-                        <legend class="text-sm font-medium text-slate-700">추천·비추천</legend>
-                        <p class="mt-0.5 text-xs text-slate-500">회원이 글보기에서 누릅니다. 같은 버튼을 다시 누르면 취소되고, 자기 글에는 누를 수 없습니다.</p>
-                        <div class="mt-2 space-y-2 text-sm">
-                            <label class="flex items-start gap-2">
-                                <input type="checkbox" name="useRecommend" class="admin-checkbox mt-0.5">
-                                <span class="font-medium text-slate-700">추천 사용</span>
-                            </label>
-                            <label class="flex items-start gap-2">
-                                <input type="checkbox" name="useDisrecommend" class="admin-checkbox mt-0.5">
-                                <span class="font-medium text-slate-700">비추천 사용</span>
-                            </label>
-                            <label class="flex items-start gap-2">
-                                <input type="checkbox" name="showVotesInList" class="admin-checkbox mt-0.5">
-                                <span><span class="font-medium text-slate-700">글 목록에 추천 수 표시</span>
-                                    <span class="block text-xs text-slate-500">추천이나 비추천을 쓸 때만 목록에 칸이 생깁니다.</span></span>
-                            </label>
-                        </div>
-                    </fieldset>
-                    <fieldset class="sm:col-span-2">
                         <legend class="text-sm font-medium text-slate-700">댓글에 넣기</legend>
                         <p class="mt-0.5 text-xs text-slate-500">켜면 댓글 입력칸 아래에 아이콘이 나옵니다. 댓글 하나에 사진 1장이나 동영상 링크 1개를 넣습니다(함께는 안 됨). 끄면 새로 넣는 것만 막고 이미 넣은 것은 그대로 보입니다.</p>
                         <div class="mt-2 space-y-2 text-sm">
@@ -460,21 +480,6 @@
                             </label>
                         </div>
                     </fieldset>
-                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="useReport" class="admin-checkbox mt-0.5">
-                        <span><span class="font-medium text-slate-700">신고 사용</span>
-                            <span class="block text-xs text-slate-500">회원이 글·댓글을 신고할 수 있습니다. 신고 항목과 내역은 "신고 관리"에서 봅니다.</span></span>
-                    </label>
-                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="useScrap" class="admin-checkbox mt-0.5">
-                        <span><span class="font-medium text-slate-700">스크랩 가능</span>
-                            <span class="block text-xs text-slate-500">끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.</span></span>
-                    </label>
-                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="useCollection" class="admin-checkbox mt-0.5">
-                        <span><span class="font-medium text-slate-700">내 글 모음에 넣기 허용</span>
-                            <span class="block text-xs text-slate-500">회원이 이 게시판에 쓴 자기 글을 "내 글 모음"에, 담당자가 "사이트 모음"에 넣을 수 있습니다. 끄면 이 게시판의 글은 모든 모음에서 바로 안 보이고, 다시 켜면 돌아옵니다. 읽을 수 있는 사람은 게시판 권한 그대로입니다.</span></span>
-                    </label>
                 </div>
             </section>
             <div th:replace="~{admin/dialogs :: requiredActions('board-submit', '저장')}"></div>
@@ -501,7 +506,8 @@
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="write" checked class="admin-checkbox"><span>글쓰기</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="files" checked class="admin-checkbox"><span>첨부 파일</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="comments" checked class="admin-checkbox"><span>댓글·반응</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="view" checked class="admin-checkbox"><span>글 보기</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="comments" checked class="admin-checkbox"><span>댓글</span></label>
                 </div>
             </fieldset>
             <fieldset class="mt-4">

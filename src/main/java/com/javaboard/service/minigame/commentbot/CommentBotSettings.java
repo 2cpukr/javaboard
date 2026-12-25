@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The comment bot's settings (admin menu 미니 게임; group 출석·미니 게임 on the site settings screen): on/off (off by default), the member account it writes as, its chance
+ * The comment bot's settings (admin menu 미니 게임; group 미니 게임 on the site settings screen): on/off (off by default), the member account it writes as, its chance
  * per new post, the smallest and largest points it gives, how many times a member may get them a day, the boards it
  * visits and its words ({@code {points}} becomes the points).
  */

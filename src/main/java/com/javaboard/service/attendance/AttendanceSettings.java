@@ -80,7 +80,7 @@ public class AttendanceSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.FUN;
+        return SettingGroups.ATTENDANCE;
     }
 
     @Override
