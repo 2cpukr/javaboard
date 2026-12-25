@@ -169,12 +169,25 @@ function prepareDialog(setting, groupId, title) {
     settingDescription.textContent = setting.description ?? "";
 }
 
+// Typing starts in the value (after what it holds), not in the key, which cannot be changed.
+function focusValue() {
+    const radios = !choiceValue.hidden ? [...choiceOptions.querySelectorAll("input")] : booleanValue.hidden ? [] : booleanRadios;
+    if (radios.length > 0) {
+        (radios.find(radio => radio.checked) ?? radios[0]).focus();
+        return;
+    }
+    const end = fields.settingValue.value.length;
+    fields.settingValue.focus();
+    fields.settingValue.setSelectionRange(end, end);
+}
+
 // The dialog with the setting's value in the input its type needs.
 function openSetting(setting, groupId) {
     prepareDialog(setting, groupId, "설정 수정");
     groupOnly = false;
     showValueInput(setting.valueType === "BOOLEAN", setting.settingValue ?? "", setting.choices ?? []);
     settingDialog.showModal();
+    focusValue();
 }
 
 // The dialog with the group alone, for a setting whose value is changed on another screen.
@@ -185,6 +198,7 @@ function openGroup(setting, groupId) {
     textValue.hidden = true;
     fields.settingValue.disabled = true;
     settingDialog.showModal();
+    fields.groupId.focus();
 }
 
 for (const button of document.querySelectorAll(".move-setting")) {
