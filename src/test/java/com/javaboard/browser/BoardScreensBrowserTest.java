@@ -318,6 +318,13 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(item).hasClass(java.util.regex.Pattern.compile("notification-unread"));
         screenshot(screen + "-notifications");
         expectNoSidewaysScroll(screen + "-notifications");
+        // The name stands above the box, as a board's does; the counts are on the tabs, in one row with the buttons, hundreds on a narrow phone too.
+        var name = page.locator("#notifications-title").boundingBox();
+        var row = page.locator(".notification-head").boundingBox();
+        assertThat(name.y + name.height).as("the name above the box").isLessThan(row.y);
+        assertThat(page.locator(".notification-filter-all")).hasText("전체 1");
+        page.locator(".notification-total, .notification-filter-unread > span").evaluateAll("all => all.forEach(count => { count.textContent = '128'; })");
+        assertThat(page.locator(".notification-head").boundingBox().height).as("still one row").isEqualTo(row.height);
         item.locator(".notification-open").click();
         page.waitForURL(url -> url.contains("?c="));
         assertThat(page.locator(".notification-badge").first()).isHidden();
@@ -326,6 +333,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         agree();
         page.waitForURL("**/notifications?cleared");
         assertThat(page.locator(".notification-list")).containsText("알림이 없습니다.");
+        assertThat(page.locator(".notification-head")).hasCount(0);
     }
 
     /**
