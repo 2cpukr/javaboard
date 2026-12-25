@@ -91,6 +91,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"users", "/admin/users"},
             new String[]{"menus", "/admin/menus"},
             new String[]{"partitions", "/admin/partitions"},
+            // db-tables.png is not here: H2 has no catalog to show.
             new String[]{"system-status", "/admin/system-status"},
             new String[]{"otp", "/admin/otp"});
 

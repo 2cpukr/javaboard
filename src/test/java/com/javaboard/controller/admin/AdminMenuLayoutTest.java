@@ -137,7 +137,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 "upload-usage", "mcp", "popular-articles", "polls", "site-collections");
         assertThat(keysIn(groupOf("popups"))).containsExactly("popups", "popup-stats");
         assertThat(keysIn(groupOf("banners"))).containsExactly("banner-groups", "banner-slots", "banners", "banner-stats");
-        assertThat(keysIn(groupOf("users"))).containsExactly("users", "partitions", "system-status", "job-runs", "emergency-alerts");
+        assertThat(keysIn(groupOf("users"))).containsExactly("users", "partitions", "db-tables", "system-status", "job-runs", "emergency-alerts");
         assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(group -> group.getName())
                 .startsWith("사이트", "차단", "회원", "게시판", "통계", "팝업", "배너", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());

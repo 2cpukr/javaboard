@@ -3,9 +3,13 @@ package com.javaboard.db;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.errorlog.NotFoundLog;
+import com.javaboard.dto.dbtable.DbTableRow;
+import com.javaboard.dto.dbtable.DbTableView;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.errorlog.NotFoundLogRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.dbtable.DbTableService;
 import com.javaboard.service.partition.MonthlyPartitions;
 import com.javaboard.service.partition.PartitionedTables;
 import com.javaboard.service.request.RequestKeys;
@@ -34,6 +38,7 @@ import java.time.YearMonth;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The features whose SQL the H2 tests cannot show, on a real PostgreSQL with the real migrations: writing, listing
@@ -60,6 +65,9 @@ class PostgresFeaturesTest extends BoardWebTest {
 
     @Autowired
     private MonthlyPartitions monthly;
+
+    @Autowired
+    private DbTableService dbTables;
 
     @Autowired
     private UpdateOrInsert updateOrInsert;
@@ -181,6 +189,31 @@ class PostgresFeaturesTest extends BoardWebTest {
 
         assertThat(tables.exists(partition)).isFalse();
         assertThat(tables.partitions(table)).extracting(PartitionedTables.Partition::name).doesNotContain(partition);
+    }
+
+    /** The DB table screen: one line for a table with its partitions, the entities' real fields and indexes, and no rows. */
+    @Test
+    void theDbTableScreenReadsTheRealCatalog() {
+        jdbcTemplate.execute("ANALYZE users");
+        var list = dbTables.tables("");
+        assertThat(list.available()).isTrue();
+        assertThat(list.tableCount()).isEqualTo(list.tables().size()).isGreaterThan(90);
+        assertThat(list.tables()).allSatisfy(table -> assertThat(table.description()).as(table.name()).isNotEmpty());
+        assertThat(list.tables()).extracting(DbTableRow::name).contains("articles", "search_logs", "flyway_schema_history")
+                .noneMatch(name -> name.matches(".*_(p\\d{6}|b\\d+|default)"));
+        assertThat(dbTables.tables("search_logs").tables().getFirst().partitions()).matches("월별 \\d+개");
+
+        var articles = dbTables.table("articles");
+        assertThat(articles.summary().partitions()).matches("게시판별 \\d+개");
+        assertThat(articles.indexes()).anySatisfy(index -> assertThat(index.kind()).isEqualTo("기본 키"))
+                .allSatisfy(index -> assertThat(index.size()).as(index.name()).isNotEqualTo("0B"));
+
+        var users = dbTables.table("users");
+        assertThat(users.summary().rowEstimate()).isEqualTo(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users", Long.class));
+        assertThat(users.fields().getFirst()).isEqualTo(new DbTableView.Field("id", "bigint", true, "자동 번호"));
+        assertThat(users.indexes().getFirst().fields()).isEqualTo("id");
+        assertThatThrownBy(() -> dbTables.table(MonthlyPartitions.partition(tables.byMonth().getFirst(), monthly.currentMonth())))
+                .isInstanceOf(BusinessException.class);
     }
 
     @Test
