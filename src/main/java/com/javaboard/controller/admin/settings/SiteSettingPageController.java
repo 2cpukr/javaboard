@@ -3,6 +3,7 @@ package com.javaboard.controller.admin.settings;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.service.settings.SiteSettingLayoutService;
+import com.javaboard.service.settings.sharepicture.SharePicture;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
@@ -15,16 +16,19 @@ public class SiteSettingPageController {
 
     private final SiteSettingLayoutService layout;
     private final SiteIcon siteIcon;
+    private final SharePicture sharePicture;
 
-    public SiteSettingPageController(SiteSettingLayoutService layout, SiteIcon siteIcon) {
+    public SiteSettingPageController(SiteSettingLayoutService layout, SiteIcon siteIcon, SharePicture sharePicture) {
         this.layout = layout;
         this.siteIcon = siteIcon;
+        this.sharePicture = sharePicture;
     }
 
     @GetMapping(value = "/admin/settings", produces = MediaType.TEXT_HTML_VALUE)
     public String settingsPage(Model model) {
         model.addAttribute("settingsPage", layout.page());
         model.addAttribute("siteIconUrl", siteIcon.url());
+        model.addAttribute("sharePictureUrl", sharePicture.url());
         return "admin/site-settings";
     }
 }

@@ -1,0 +1,19 @@
+배너를 1개 넣었더니, 사이트의 카카오톡 공유 링크에 배너가 나오고 있어. 이게 og 때문인거야?
+og를 이제 넣어줘
+게시판 목록은 게사판의 이름으로 하는게 어때?
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+이유
+- 첫 화면과 게시판 목록에 og가 없어, 카카오톡이 화면에서 그림을 스스로 골라 배너를 보여 줌(실제 사이트의 head에서 확인). 전의 "첫 화면·목록 OG 안 함" 결정을 바꿈.
+
+변경 내용
+- fragments/site-share :: site: 첫 화면은 사이트 제목·설명, 게시판 목록은 게시판 이름·설명(없으면 사이트 설명). 주소는 대표 주소(SiteAddress).
+- SharePicture: 사이트 저장소의 custom/static/site-ui/share-picture.png, 없으면 올린 사이트 아이콘, 없으면 기본 그림 site-ui/share-picture.png(1200×630 PNG). 배너 없는 사이트 모음 화면도 같은 그림.
+- 비회원이 볼 수 없는 게시판은 화면이 열리지 않아 이름이 나가지 않음.
+- index.html, board/list.html을 custom/에 복사해 쓰는 사이트는 assets 조각의 site-share 줄을 옮겨야 함.
+- 함께 찾은 버그: 올린 사이트 아이콘은 배너 폴더에 두는데, 밤마다(04:40) 도는 배너 이미지 청소가 "쓰는 곳 없음"으로 보고 하루 지난 아이콘을 지움. SiteIconInUse(BannerFolderUse)를 더해 남기게 함.
+
+테스트
+- SiteIconAdminTest에 청소가 아이콘을 남기는지 보는 경우를 더함.
+- PostShareTest에 두 경우(첫 화면·목록, 회원 전용 게시판)를 더함. PostShareTest, HomePageWebTest, SiteCollectionTest, ScreenQueriesTest, PageQueriesTest, 템플릿 검사 PASS.

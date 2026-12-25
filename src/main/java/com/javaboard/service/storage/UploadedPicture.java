@@ -5,8 +5,11 @@ import com.javaboard.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+import java.awt.Color;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -22,6 +25,8 @@ import java.util.stream.Collectors;
  * field {@code file}, worded with the {@code subject} ("아이콘").
  */
 public final class UploadedPicture {
+
+    private static final float JPEG_QUALITY = 0.9f;
 
     private UploadedPicture() {
     }
@@ -102,6 +107,31 @@ public final class UploadedPicture {
         } catch (IOException exception) {
             throw new IllegalStateException("Could not write a PNG", exception);
         }
+    }
+
+    /** The picture on white as JPEG bytes (quality {@value #JPEG_QUALITY}). */
+    public static byte[] jpeg(BufferedImage picture) {
+        var flat = new BufferedImage(picture.getWidth(), picture.getHeight(), BufferedImage.TYPE_INT_RGB);
+        var graphics = flat.createGraphics();
+        try {
+            graphics.drawImage(picture, 0, 0, Color.WHITE, null);
+        } finally {
+            graphics.dispose();
+        }
+        var writer = ImageIO.getImageWritersByFormatName("jpg").next();
+        var out = new ByteArrayOutputStream();
+        try (var stream = ImageIO.createImageOutputStream(out)) {
+            var options = writer.getDefaultWriteParam();
+            options.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            options.setCompressionQuality(JPEG_QUALITY);
+            writer.setOutput(stream);
+            writer.write(null, new IIOImage(flat, null, null), options);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not write a JPEG", exception);
+        } finally {
+            writer.dispose();
+        }
+        return out.toByteArray();
     }
 
     private static String names(Set<ImageType> accepted) {

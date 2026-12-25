@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The link preview (Open Graph) of a page that stands for the site or a board (the home page, a board's list): its
+       name and words (the site's own when null or empty) and the site's share picture (SharePicture), so that a
+       messenger does not pick a banner on the page. A post has its own (fragments/share :: meta). */-->
+<th:block th:fragment="site(title, description, path)"
+          th:with="shareBase=${@siteAddress.current()}, siteName=${@generalSiteSettings.title()},
+                   words=${#strings.isEmpty(description) ? @generalSiteSettings.description() : description}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" th:content="${siteName}">
+    <meta property="og:title" th:content="${title ?: siteName}">
+    <meta th:if="${!#strings.isEmpty(words)}" property="og:description" th:content="${words}">
+    <meta property="og:url" th:content="${shareBase + path}">
+    <meta property="og:image" th:content="${shareBase + @sharePicture.url()}">
+</th:block>
+</body>
+</html>

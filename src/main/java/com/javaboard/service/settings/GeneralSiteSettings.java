@@ -1,5 +1,6 @@
 package com.javaboard.service.settings;
 
+import com.javaboard.service.settings.sharepicture.SharePicture;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,10 +38,10 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
         return SettingGroups.SITE;
     }
 
-    /** What a new site fills in first (icon, name, description) comes first. */
+    /** What a new site fills in first (icon, name, description, share picture) comes first. */
     @Override
     public List<String> startingOrder() {
-        return List.of(SiteIcon.KEY, TITLE_KEY, DESCRIPTION_KEY, SiteLanguage.KEY, AdminListSettings.PAGE_SIZE_KEY,
+        return List.of(SiteIcon.KEY, TITLE_KEY, DESCRIPTION_KEY, SharePicture.KEY, SiteLanguage.KEY, AdminListSettings.PAGE_SIZE_KEY,
                 ServiceTimeZone.KEY, SiteTheme.KEY);
     }
 
