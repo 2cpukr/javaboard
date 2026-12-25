@@ -6,15 +6,25 @@
        document again and makes the page's HTML itself. Must sit inside the post form (it reads the form's CSRF token). */-->
 <div th:fragment="box(editor)" class="rich-editor" data-rich-editor
      th:attr="data-features=${#strings.listJoin(editor.features(), ',')},data-colors=${#strings.listJoin(editor.colors(), ',')},
-              data-upload-url=@{${editor.uploadUrl()}},data-video-url=@{/editor/video},data-image-max-bytes=${editor.imageMaxBytes()},
+              data-upload-url=@{${editor.uploadUrl()}},data-image-url=@{${editor.imageUrl()}},data-video-url=@{/editor/video},data-image-max-bytes=${editor.imageMaxBytes()},
               data-image-max-size=${editor.imageMaxSize()}">
     <input type="hidden" name="contentDoc" th:value="${editor.doc()}">
-    <!--/* The tools stay in sight while a long text scrolls (rich.css); the editor puts the table's tools below. */-->
+    <!--/* The tools, and what the editor has to say, stay in sight while a long text scrolls (rich.css); the editor puts
+           the tools of a table and of a photo in between. */-->
     <div class="rich-tools">
         <div class="rich-toolbar" role="toolbar" aria-label="서식"></div>
+        <p class="rich-notice" role="alert" hidden></p>
     </div>
     <div class="rich-surface"></div>
-    <p class="rich-notice" role="alert" hidden></p>
 </div>
+
+<!--/* The scripts of an editor that takes pictures: they are made smaller or turned in the browser (photo-turn.js) and sent
+       with their progress (upload-progress.js). The post form (board/write.html) loads them with its attachments' own. */-->
+<th:block th:fragment="scripts">
+    <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+    <script defer th:src="@{/site-ui/byte-size.js}"></script>
+    <script defer th:src="@{/site-ui/upload-progress.js}"></script>
+    <script defer th:src="@{/site-ui/editor.js}"></script>
+</th:block>
 </body>
 </html>

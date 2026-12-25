@@ -29,7 +29,9 @@ import java.util.regex.Pattern;
  * How many requests of the site's pages one member, or one address when not signed in, may make (settings group
  * "스로틀링"), so a script cannot hold the server with its heaviest pages (search): one limit for the whole site, not
  * one per feature. {@link #ALL_KEY} counts every page and data request, {@link #WRITE_KEY} only the ones that change
- * something (POST, PUT, PATCH, DELETE); each is "기간 개수" rules, one per line (e.g. "1분 120"), empty for no limit.
+ * something (POST, PUT, PATCH, DELETE), without the web editor's pictures: a post with thirty of them is thirty
+ * requests within a minute, and how many a member may send has a limit of its own ({@code UploadQuota}). Each is
+ * "기간 개수" rules, one per line (e.g. "1분 120"), empty for no limit.
  * Going over refuses every counted request of that member or address for {@link #BLOCK_KEY} minutes (0: only until
  * the window that went over ends) with 429 and {@code Retry-After}: a short page for a browser, a problem body
  * otherwise. Going over is recorded once ({@link RateLimitRecorder}, area {@link RateLimitArea#WEB}).
@@ -63,6 +65,8 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
     /** What a browser reports by itself about a popup notice, the banners or the post it showed (sendBeacon). */
     private static final Pattern REPORTS = Pattern.compile("^/popups/[^/]+/(?:seen|hidden)$|^/go/seen$"
             + "|^/boards/[^/]+/[^/]+/seen$");
+    /** Where the web editor sends the pictures of a post. */
+    private static final Pattern PICTURES_SENT = Pattern.compile("^/boards/[^/]+/images$");
 
     private static final String PAGE = """
             <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>잠시 후 다시 시도하세요</title></head>
@@ -108,7 +112,7 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 RateLimiter.rulesSetting(ALL_KEY, defaultAll, "웹 스로틀링(한 줄에 '기간 개수', 예: 1분 120): 로그인한 회원은 계정마다, 아니면 IP마다 사이트 화면 요청을 셉니다(CSS·스크립트·사진 파일과 관리자 화면은 세지 않음). 비우면 제한 없음"),
-                RateLimiter.rulesSetting(WRITE_KEY, defaultWrite, "웹 쓰기 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 글·댓글·쪽지·추천·로그인처럼 무언가 보내는 요청만 셉니다. 비우면 제한 없음"),
+                RateLimiter.rulesSetting(WRITE_KEY, defaultWrite, "웹 쓰기 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 글·댓글·쪽지·추천·로그인처럼 무언가 보내는 요청만 셉니다(웹편집기 사진은 빼고: 하루 업로드 한도가 셈). 비우면 제한 없음"),
                 RateLimiter.rulesSetting(NOT_FOUND_KEY, defaultNotFound, "없는 주소(404) 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 없는 주소를 훑는 봇을 막습니다. 404로 끝난 사이트 요청만 세고, 넘으면 아래 시간 동안 그 회원(또는 IP)의 사이트 요청을 거절합니다. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
                         "웹 스로틀링 조건을 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 사이트 요청을 거절합니다. 0이면 넘은 기간이 끝날 때까지만"));
@@ -120,7 +124,7 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
         return List.of(
                 AppliedLimit.throttle(10, "사이트 화면", "모든 요청(사진 같은 파일과 관리자 화면은 빼고)",
                         AppliedLimit.PER_MEMBER_OR_ADDRESS, all.texts(), outcome, ALL_KEY),
-                AppliedLimit.throttle(11, "사이트 화면", "쓰기 요청(글·댓글·쪽지·추천·로그인)",
+                AppliedLimit.throttle(11, "사이트 화면", "쓰기 요청(글·댓글·쪽지·추천·로그인, 웹편집기 사진은 빼고)",
                         AppliedLimit.PER_MEMBER_OR_ADDRESS, write.texts(), outcome, WRITE_KEY),
                 AppliedLimit.throttle(12, "사이트 화면", "없는 주소(404) 요청",
                         AppliedLimit.PER_MEMBER_OR_ADDRESS, notFound.texts(), outcome, NOT_FOUND_KEY));
@@ -132,6 +136,11 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
             return false;
         }
         return READS.contains(method) ? !FILES.matcher(path).matches() : !REPORTS.matcher(path).matches();
+    }
+
+    /** Whether the request, a counted one, is counted as writing too. */
+    static boolean writes(String method, String path) {
+        return !READS.contains(method) && !PICTURES_SENT.matcher(path).matches();
     }
 
     /** Runs once the session's account is known, so a signed-in member is counted by account. */
@@ -146,7 +155,7 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
             protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                     throws ServletException, IOException {
                 var member = RateLimiter.signedInMember();
-                var refused = check(member, request.getRemoteAddr(), !READS.contains(request.getMethod()));
+                var refused = check(member, request.getRemoteAddr(), writes(request.getMethod(), AdminArea.path(request)));
                 if (refused.isEmpty()) {
                     chain.doFilter(request, response);
                     if (response.getStatus() == HttpServletResponse.SC_NOT_FOUND && missed(member, request.getRemoteAddr())) {

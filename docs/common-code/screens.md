@@ -3,7 +3,7 @@
 ## 사이트 화면 스크립트·표시
 - 짧은 알림(복사함·저장함 등): 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소)(요소를 주면 그 바로 아래, 요소가 화면 밖이면 그쪽 가장자리, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
 - 파일 올리기 진행 표시: `site-ui/upload-progress.js`의 `window.javaboardUpload(주소, FormData, 가까이 둘 요소, 헤더, 이름)`(XMLHttpRequest로 보내며 막대가 있는 토스트 `window.javaboardProgressToast(요소)`(`toast.js`, `.site-toast-bar`)에 "파일 올리는 중 45% · 5.4MB / 12.0MB"를 보임, 이름은 "파일" 대신 쓸 말(댓글은 "사진"), `{status, url, text}`를 돌려줌).
-  - 글쓰기 폼의 첨부와 웹편집기 이미지가 씁니다.
+  - 글쓰기 폼의 첨부, 웹편집기 이미지, 댓글 사진이 씁니다. 여러 개를 토스트 하나로 모을 때는 요소 자리에 `{show(보낸 비율), close()}`를 줍니다(웹편집기 `src/main/editor/sending.js`).
   - 파일을 보내는 새 화면도 이것을 씁니다.
 - 상자(카드) 제목: 사이트 화면의 화면·상자 제목(h1~h3)은 모두 `box-title`(작은 옅은 회색, 보통 굵기, `src/main/tailwind/site.css`). 글 제목·쪽지 제목 등 내용 제목은 쓰지 않음. 글 보기·게시판 목록의 게시판 이름은 상자 밖 위
 - 테두리 없이 흐리게 두는 작은 아이콘 버튼(댓글의 답글·수정·신고, 글의 URL 복사): `faint-icon`(`src/main/tailwind/site.css`). 흐린 톤은 이 하나로 맞추고(사용자 결정) 새 회색을 만들지 않습니다. 다르게 할 것만 유틸리티로 더함(예: 삭제의 `hover:text-rose-600`).
@@ -32,7 +32,7 @@
 ## 정적 파일·사이트 스크립트
 - 사용자 화면 덮어쓰기: `config/custom/CustomFiles`(custom 폴더 위치와 jar 안 `custom/`(`packagedTemplates`·`packagedSiteAssets`), `isProtected`·`isProtectedAsset`, 사이트 관리자 화면 `isNewAdmin`, `hasStyle`·`hasScript`), 모든 사이트 화면 머리의 `custom.css`·`custom.js`는 `fragments/custom :: assets`(head를 직접 쓰는 화면도 이것을 넣음)
 - 테마 색 공유: Tailwind 색·모서리 대응 `tailwind.theme.js`(사이트·관리자 두 빌드가 함께 씀), 변수 `src/main/tailwind/theme-variables.css`, 사이트 테마 변수만 관리자에 전하는 `config/custom/AdminThemeVariables`.
-- 웹편집기 스타일: `static/site-ui/rich.css`(한 곳에만 둠: `site.css`가 가져오고, 관리자 팝업 폼은 직접 불러옴)
+- 웹편집기 스타일: `static/site-ui/rich.css`(한 곳에만 둠: `site.css`가 가져오고, 관리자 팝업 폼은 직접 불러옴), 스크립트는 `fragments/editor :: scripts`(글쓰기 폼은 첨부 것과 함께 직접 불러옴)
 - 글 화면의 버튼을 새로고침 없이 처리하기(추천, 스크랩, 개인정보 보기): 폼에 `data-in-place`를 붙이고 `site-ui/board.js`의 `sendInPlace(폼, 누른 버튼)`(같은 주소를 `Accept: application/json`으로, 뜻밖의 답이면 `null` → 폼을 그냥 보냄; 다른 방법으로 보낸 답은 `inPlaceAnswer(글자)`로 읽음, 서버의 오류 화면은 JSON이어도 `null`)와 `showPressed(버튼, 눌림)`(`data-on`·`data-off` 모양, `aria-pressed`)를 씀. 서버는 같은 주소에 `produces = application/json`인 처리를 하나 더 둠. 테스트는 `WebIntegrationTest.submitInPlace`
 - 목록의 한 줄을 지우거나 상태를 바꾸는 버튼(글 삭제, 한줄 삭제, 신고 처리): 폼에 `data-act`만 붙이면(물어볼 것이 있으면 `data-confirm`도) `site-ui/board.js`가 그 자리에서 보냄. 거절된 까닭은 누른 버튼 옆 토스트로 뜨고 화면은 그대로, 되면 같은 자리를 다시 불러와 토스트로 알림(다음 화면에 띄울 토스트는 `window.javaboardToastNext(문구)`). 지운 뒤 떠나야 하는 화면은 `data-act="leave"`("목록"이 여는 화면으로). 서버는 같은 주소에 `produces = application/json`인 처리를 하나 더 두고 `controller/board/ActAnswer.of(() -> 한 일 문구)`로 답함(거절은 `BusinessException`의 상태와 문구). 테스트는 `WebIntegrationTest.submitInPlace`
 - 화면이 실제로 보일 때 실행하기: `window.javaboardWhenShown(함수)`(`site-ui/common.js`). 누르기 전에 미리 그려 둔 화면이면 보일 때까지 기다림(조회수, 읽은 글, 글에서 본 알림이 씀)

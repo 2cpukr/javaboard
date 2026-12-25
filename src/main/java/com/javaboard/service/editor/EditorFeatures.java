@@ -74,11 +74,16 @@ public class EditorFeatures implements SiteSettingDefinitions {
 
     /**
      * The editor of a form starting from {@code doc} (checked JSON), with the features allowed now and the colors,
-     * uploading images to {@code uploadUrl} up to {@code imageMaxBytes}.
+     * uploading images to {@code uploadUrl} up to {@code imageMaxBytes} and showing them there too.
      */
     public EditorFormView form(String doc, String uploadUrl, long imageMaxBytes) {
+        return form(doc, uploadUrl, uploadUrl, imageMaxBytes);
+    }
+
+    /** The editor of a form whose images are shown at another address ({@code imageUrl}) than they are uploaded to. */
+    public EditorFormView form(String doc, String uploadUrl, String imageUrl, long imageMaxBytes) {
         return new EditorFormView(true, doc, List.copyOf(allowed()),
                 Arrays.stream(EditorColor.values()).map(color -> color.key() + ":" + color.label()).toList(),
-                uploadUrl, imageMaxBytes, AttachmentNames.size(imageMaxBytes), false);
+                uploadUrl, imageUrl, imageMaxBytes, AttachmentNames.size(imageMaxBytes), false);
     }
 }

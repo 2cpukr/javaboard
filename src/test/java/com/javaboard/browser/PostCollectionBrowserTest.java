@@ -76,10 +76,14 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
         assertThat(page.locator("img.pc-has-banner")).isVisible();
         page.locator("#footer .rich-input").click();
         page.keyboard().type("서버하는곰 · 집에서 서버를 굴리는 사람");
+        assertThat(page.locator("#footer .char-count-value")).hasText("22");
+        page.locator("#footer .rich-editor input[type=file]").setInputFiles(picture(80, 40, new Color(0xc9d6d2), new Color(0x30363a)));
+        assertThat(page.locator("#footer .rich-input img.rich-image")).hasJSProperty("naturalWidth", 80);
         page.locator("#footer button.pc-button-main").click();
         page.waitForURL(url -> url.endsWith("#footer"));
         assertThat(page.locator("#footer .rich-input")).containsText("집에서 서버를 굴리는 사람");
-        assertThat(page.locator("#footer .char-count-value")).hasText("22");
+        assertThat(page.locator("#footer .rich-input img.rich-image")).hasJSProperty("naturalWidth", 80);
+        assertThat(page.locator("#footer .char-count-value")).hasText("28");
         screenshot("collection-manage");
 
         page.locator("#address-input").fill("bear-server");
@@ -184,6 +188,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
                 expectNoSidewaysScroll(style + " " + width);
                 page.locator("a[href*='/collections/']", new Page.LocatorOptions().setHasText("24U")).first().click();
                 assertThat(page.locator("#collection-footer")).containsText("집에서 서버를 굴리는 사람");
+                assertThat(page.locator("#collection-footer img")).hasJSProperty("naturalWidth", 80);
                 assertThat(page.locator("#comments")).containsText("로그인하면 댓글 1개를 볼 수 있습니다");
                 screenshot("collection-post-" + width);
                 expectNoSidewaysScroll("post " + width);

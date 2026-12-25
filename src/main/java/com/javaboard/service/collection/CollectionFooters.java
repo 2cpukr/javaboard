@@ -55,7 +55,7 @@ public class CollectionFooters {
 
     /** {@code uploads}: where this footer's editor sends its pictures. */
     public EditorFormView editor(CollectionFooterForm form, String uploads) {
-        return features.form(document(form), uploads, images.maxBytes());
+        return features.form(document(form), uploads, CollectionImages.SHOWN, images.maxBytes());
     }
 
     private String document(CollectionFooterForm form) {

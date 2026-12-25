@@ -140,7 +140,7 @@ public class MarketingQueryService {
     public EditorFormView editor() {
         var form = features.form(RichDocuments.fromText(""), "/admin/marketing", 0);
         return new EditorFormView(true, form.doc(), form.features().stream().filter(key -> !LEFT_OUT.contains(key)).toList(),
-                form.colors(), form.uploadUrl(), 0, form.imageMaxSize(), false);
+                form.colors(), form.uploadUrl(), form.imageUrl(), 0, form.imageMaxSize(), false);
     }
 
     private Map<Long, String> groupNames() {
