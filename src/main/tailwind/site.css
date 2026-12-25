@@ -74,6 +74,9 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
     .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
     .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
 }
+/* A board list's description and what a search found share one place (board/list-box.html). */
+.board-summary { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.board-summary > * { grid-area: 1 / 1; }
 /* A post the reader has opened is grey in the lists, on the home page too. The browser knows which (:visited, and
    .read-post where it was opened at one of its comments: site-ui/read-posts.js); the site keeps nothing. */
 :is(.article-row, .recent-list, .board-widget) a:is(:visited, .read-post):not(:hover) .post-title { color: var(--jb-slate-500, #64748b); }
@@ -399,11 +402,9 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .search-bar:has(> #search-fold:not([hidden])) > :not(#search-fold) { display: none; }
 }
 
-/* The message window keeps no empty strip for a scrollbar (html above). When a long list does
-   scroll, the scrollbar goes into the right margin and the boxes stay as wide as on the other tabs. */
+/* The message window keeps no empty strip for a scrollbar (html above): the line under its tabs goes to the edge. */
 @media (max-width: 800px) {
     html:has(> .message-window) { scrollbar-gutter: auto; }
-    .message-window > div, .message-window > header > div { padding-right: max(0px, calc(1rem - (100vw - 100%))); }
 }
 
 /* A message box's row (templates/messages/list.html): member, title, date in one line; on a phone the title under the other two. */

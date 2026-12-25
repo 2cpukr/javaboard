@@ -19,15 +19,14 @@
     <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">검색</button>
 </form>
 
-<!--/* "'words' 검색 결과 N건 · 전체 목록" of a searched list, in place of its count (board/list-box). A long word is cut short; on
-       a phone "검색 결과" is only read out. crowded: other buttons share the row, so on a phone 전체 목록 may go to a second line,
-       no taller than those buttons; the list below stays in its place either way. What is counted is 건, or the caller's
-       th:with unit (쪽지함: 통).
+<!--/* "'words' 검색 결과 N · 전체 목록" of a searched list, in place of its count (board/list-box): the bare number, like every
+       count beside a title. A long word is cut short; on a phone "검색 결과" is only read out. crowded: other buttons share the row,
+       so on a phone 전체 목록 may go to a second line, no taller than those buttons; the list below stays in its place either way.
        total: a number or its label ("500+"); all: the list's address without the search. */-->
-<p th:fragment="found(search, total, all, crowded)" role="status" class="search-result flex min-h-5 min-w-0 items-center gap-x-1 leading-4 sm:leading-tight"
+<p th:fragment="found(search, total, all, crowded)" role="status" class="search-result flex min-h-5 min-w-0 items-center gap-x-2 leading-4 sm:gap-x-1 sm:leading-tight"
    th:classappend="${crowded} ? 'flex-wrap sm:flex-nowrap'">
     <span class="flex min-w-0 max-w-full">'<strong class="truncate" th:title="${search.query()}" th:text="${search.query()}">검색어</strong>'<span
-        class="ml-1 shrink-0 whitespace-nowrap"><span class="sr-only sm:not-sr-only">검색 결과</span> <span th:text="${total}">0</span><th:block th:text="${unit ?: '건'}">건</th:block></span></span>
+        class="ml-1 shrink-0 whitespace-nowrap"><span class="sr-only sm:not-sr-only">검색 결과</span> <span th:text="${total}">0</span></span></span>
     <span aria-hidden="true" class="hidden sm:inline">·</span>
     <a th:href="${all}" class="shrink-0 whitespace-nowrap text-indigo-600 hover:underline">전체 목록</a>
 </p>

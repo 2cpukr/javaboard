@@ -69,7 +69,7 @@ class PostCollectionTest extends CollectionWebTest {
         assertThat(put(writer, off, not)).contains("이 게시판의 글은 모음에 넣을 수 없습니다.");
         put(writer, everyone, open);
 
-        assertThat(page(writer, MINE)).contains(">3개<", "지금 열려 있습니다", address("pcol-writer"))
+        assertThat(page(writer, MINE)).contains("모음에 넣은 글 <span>3</span>", "지금 열려 있습니다", address("pcol-writer"))
                 .satisfies(inOrder("우수회원 글", "레벨 5 이상 회원만", "회원만 보는 글", "모두 보는 글", "모두 공개"));
         assertThat(lastAudit("MEMBER_COLLECTION_UPDATE")).isNotEmpty();
 
@@ -82,7 +82,7 @@ class PostCollectionTest extends CollectionWebTest {
                 .doesNotContain("회원만 보는 글", "우수회원 글", "모두 공개", "내 모음을 보고 있습니다");
 
         submitForm(writer, MINE, MINE + "/posts/" + high + "/delete", Map.of());
-        assertThat(page(writer, MINE)).contains(">2개<").doesNotContain("우수회원 글");
+        assertThat(page(writer, MINE)).contains("모음에 넣은 글 <span>2</span>").doesNotContain("우수회원 글");
         assertThat(page(writer, post(fifth, high))).as("the post itself stays").contains("우수회원 본문입니다", "모음에 넣기");
         var removed = submitForm(writer, post(membersOnly, closed), MINE + "/posts/remove",
                 Map.of("board", membersOnly.getCode(), "id", String.valueOf(closed)));

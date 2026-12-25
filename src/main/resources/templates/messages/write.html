@@ -13,7 +13,7 @@
        out, and said when something is refused. Leaving with text not sent yet asks first (site-ui/messages.js). */-->
 <main id="content">
     <form th:action="@{/messages/write} + ${place.messageQuery()}" th:object="${form}" method="post" novalidate
-          class="message-write rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          class="message-write pt-4">
         <h1 class="sr-only">쪽지 보내기</h1>
         <input th:if="${reply != null}" type="hidden" name="reply" th:value="${reply}">
         <div th:replace="~{fragments/form :: globalErrors}"></div>

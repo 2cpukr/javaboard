@@ -7,7 +7,7 @@
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="'쪽지 | ' + ${@generalSiteSettings.title()}">쪽지 | Javaboard</title>
 </head>
-<body class="message-window min-h-screen bg-slate-100 text-slate-800 antialiased" th:attr="data-unread-count=${unreadMessages},data-unread-notifications=${unreadNotifications}">
+<body class="message-window min-h-screen bg-white text-slate-800 antialiased" th:attr="data-unread-count=${unreadMessages},data-unread-notifications=${unreadNotifications}">
 <header class="sticky top-0 z-10 border-b border-slate-200 bg-white">
     <div class="mx-auto flex h-12 w-full max-w-3xl items-center justify-between gap-3 px-4">
         <!--/* The site's own icon stands before the word; a site that has only javaboard's shows the word alone. */-->
@@ -16,12 +16,12 @@
             쪽지
         </p>
         <button type="button" id="popup-close" hidden
-                class="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">닫기</button>
+                class="-mr-3 rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">닫기</button>
     </div>
     <!--/* No tabs for an account without messages (a level-1 member, MessageLevelInterceptor). */-->
     <th:block th:if="${unreadMessages != null}"><nav th:replace="~{fragments/message :: tabs(${current})}"></nav></th:block>
 </header>
-<div class="mx-auto w-full max-w-3xl px-4 py-4 sm:py-3">
+<div class="mx-auto w-full max-w-3xl px-4 pb-4">
     <main id="content" th:replace="${content}"></main>
 </div>
 </body>

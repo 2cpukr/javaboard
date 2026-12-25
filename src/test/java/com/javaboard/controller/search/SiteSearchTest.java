@@ -77,14 +77,14 @@ class SiteSearchTest extends BoardWebTest {
     @Test
     void everyWordIsFoundAndTitleMatchesComeFirst() throws Exception {
         var visitor = search(browser(), "스프링 자바빈");
-        assertThat(visitor).contains("search-total", ">2건<")
+        assertThat(visitor).contains("class=\"search-total\">2<")
                 .satisfies(inOrder("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\""))
                 .doesNotContain("/boards/srch_open/" + single + "\"", "/boards/srch_members/" + secret + "\"")
                 .contains("<mark class=\"search-mark", ">스프링</mark>", "&lt;b&gt;굵게&lt;/b&gt;")
                 .doesNotContain("<b>굵게</b>");
 
         var member = search(member("srch-reader"), "스프링 자바빈");
-        assertThat(member).contains(">3건<", "/boards/srch_members/" + secret + "\"")
+        assertThat(member).contains("class=\"search-total\">3<", "/boards/srch_members/" + secret + "\"")
                 .satisfies(inOrder("search-tab", "검색 공개", "2", "search-tab", "검색 회원", "1"));
         var onlyMembers = page(member("srch-reader"), "/search?q=" + q("스프링 자바빈") + "&board=" + members.getId());
         assertThat(onlyMembers).contains("/boards/srch_members/" + secret + "\"").doesNotContain("/boards/srch_open/" + both + "\"");
@@ -92,7 +92,7 @@ class SiteSearchTest extends BoardWebTest {
         assertThat(newest).satisfies(inOrder("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\""));
         var visitorOnMembers = page(browser(), "/search?q=" + q("스프링 자바빈") + "&board=" + members.getId());
         assertThat(visitorOnMembers).as("a board the visitor cannot read is ignored")
-                .doesNotContain("/boards/srch_members/" + secret + "\"").contains(">2건<");
+                .doesNotContain("/boards/srch_members/" + secret + "\"").contains("class=\"search-total\">2<");
     }
 
     @Test
@@ -135,20 +135,20 @@ class SiteSearchTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = 'search.count_limit'");
         try {
             var capped = search(browser(), "스프링");
-            assertThat(capped).contains(">2+건<").satisfies(inOrder("search-tab", "검색 공개", "2+"))
+            assertThat(capped).contains("class=\"search-total\">2+<").satisfies(inOrder("search-tab", "검색 공개", "2+"))
                     .contains("/boards/srch_open/", "href=\"/search?q=" + q("스프링") + "&amp;page=2\"", ">더 찾기</a>");
             assertThat(page(browser(), "/search?q=" + q("스프링") + "&page=2")).as("counted on: there are no more than three")
-                    .contains(">3건<", "/boards/srch_open/" + single + "\"").doesNotContain("더 찾기");
+                    .contains("class=\"search-total\">3<", "/boards/srch_open/" + single + "\"").doesNotContain("더 찾기");
 
             jdbcTemplate.update("UPDATE boards SET page_rows = 2 WHERE code = 'srch_open'");
-            assertThat(page(browser(), "/boards/srch_open?q=" + q("스프링"))).contains("<span>2+</span>건", ">더 찾기</a>")
+            assertThat(page(browser(), "/boards/srch_open?q=" + q("스프링"))).contains("<span>2+</span></span>", ">더 찾기</a>")
                     .contains("/boards/srch_open/" + single, "/boards/srch_open/" + both).doesNotContain("/boards/srch_open/" + split);
-            assertThat(page(browser(), "/boards/srch_open?q=" + q("스프링") + "&page=2")).contains("<span>3</span>건")
+            assertThat(page(browser(), "/boards/srch_open?q=" + q("스프링") + "&page=2")).contains("<span>3</span></span>")
                     .contains("/boards/srch_open/" + split).doesNotContain("더 찾기", "/boards/srch_open/" + single);
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '500' WHERE setting_key = 'search.count_limit'");
             jdbcTemplate.update("UPDATE boards SET page_rows = 20 WHERE code = 'srch_open'");
         }
-        assertThat(search(browser(), "스프링")).contains(">3건<").doesNotContain("3+");
+        assertThat(search(browser(), "스프링")).contains("class=\"search-total\">3<").doesNotContain("3+");
     }
 }
