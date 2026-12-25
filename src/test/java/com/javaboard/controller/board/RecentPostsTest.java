@@ -34,7 +34,7 @@ class RecentPostsTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("rcp-writer", "새글쓴이", "rcp-reader", "새글독자"));
+        members(Map.of("rcp-writer", "최근글쓴이", "rcp-reader", "최근글독자"));
         var group = openGroup("rcp_group", "새 글 그룹");
         voting = boardRepository.save(new Board(group, "rcp_voting", new BoardSettings("새 글 추천", null, 5,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, new BoardVoting(true, false, true))));
@@ -52,7 +52,7 @@ class RecentPostsTest extends BoardWebTest {
         assertThat(page(browser(), "/")).as("the way there").contains("href=\"/recent\"");
         var list = page(member("rcp-reader"), "/recent");
         assertThat(list).contains("<title>최근 게시글 | ", "name=\"robots\" content=\"noindex\"")
-                .satisfies(inOrder("href=\"/boards/rcp_plain/" + notice + "\"", ">새 글 보통</span>", "새 글 셋</span>", "새글쓴이",
+                .satisfies(inOrder("href=\"/boards/rcp_plain/" + notice + "\"", ">새 글 보통</span>", "새 글 셋</span>", "최근글쓴이",
                         "href=\"/boards/rcp_voting/" + second + "\"", ">새 글 추천</span>", "새 글 둘</span>",
                         "href=\"/boards/rcp_plain/" + first + "\"", "새 글 하나</span>"));
         // Recommendations stand in the rows of the boards that show them in their own list.
