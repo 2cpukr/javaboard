@@ -8,35 +8,14 @@
     </th:block>
 </head>
 <body>
-<!--/* The limits in force now (AppliedLimits beans), then each time an address went over a throttling limit, newest first;
-       apart from the security log. Read only: change a limit in 사이트 설정, block an address in IP 차단. */-->
+<!--/* Each time an address went over a throttling limit, newest first (apart from the security log), then the limits in
+       force now (AppliedLimits beans). Read only: change a limit in 사이트 설정, block an address in IP 차단. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">스로틀링</h1>
             <p class="mt-1 text-sm text-slate-500">사이트·앱·MCP 요청, 없는 주소 요청, 보안 실패가 조건을 넘은 때마다 한 줄씩 남습니다. 처음 넘으면 관리자 알림이 갑니다.</p>
         </header>
-
-        <section id="throttle-rules" class="admin-card" aria-labelledby="rules-title">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h2 id="rules-title" class="text-base font-semibold text-slate-900">지금 적용 중인 스로틀링</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">하나라도 넘으면 거절하고 아래 기록에 한 줄 남깁니다.</p>
-                </div>
-                <a id="throttle-settings" th:if="${settingTab != null}" th:href="@{/admin/settings} + ${settingTab}" class="text-sm font-medium text-indigo-700 hover:underline">스로틀링 설정 바꾸기 →</a>
-            </div>
-            <div th:replace="~{admin/rate-limits :: limitTable(${limits.recorded()}, '지금 적용 중인 스로틀링 표', false)}"></div>
-        </section>
-
-        <details id="feature-limits" class="admin-card">
-            <summary class="cursor-pointer px-5 py-4">
-                <span class="text-base font-semibold text-slate-900" th:text="|기능마다 따로 걸리는 제한 ${limits.featureCount()}개|">기능마다 따로 걸리는 제한 23개</span>
-                <span class="mt-0.5 block text-sm text-slate-500">로그인, 가입, 글쓰기, 쪽지, 첨부, 메일 등. 넘으면 그 기능만 거절하고 이 화면에는 기록하지 않습니다.</span>
-            </summary>
-            <div class="border-t border-slate-200">
-                <div th:replace="~{admin/rate-limits :: limitTable(${limits.features()}, '기능마다 따로 걸리는 제한 표', true)}"></div>
-            </div>
-        </details>
 
         <div class="flex flex-wrap items-end justify-between gap-3">
             <form method="get" th:action="@{/admin/rate-limits}" class="admin-filter" role="search">
@@ -88,6 +67,27 @@
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
         </section>
+
+        <section id="throttle-rules" class="admin-card" aria-labelledby="rules-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                    <h2 id="rules-title" class="text-base font-semibold text-slate-900">지금 적용 중인 스로틀링</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">하나라도 넘으면 거절하고 위 기록에 한 줄 남깁니다.</p>
+                </div>
+                <a id="throttle-settings" th:if="${settingTab != null}" th:href="@{/admin/settings} + ${settingTab}" class="text-sm font-medium text-indigo-700 hover:underline">스로틀링 설정 바꾸기 →</a>
+            </div>
+            <div th:replace="~{admin/rate-limits :: limitTable(${limits.recorded()}, '지금 적용 중인 스로틀링 표', false)}"></div>
+        </section>
+
+        <details id="feature-limits" class="admin-card">
+            <summary class="cursor-pointer px-5 py-4">
+                <span class="text-base font-semibold text-slate-900" th:text="|기능마다 따로 걸리는 제한 ${limits.featureCount()}개|">기능마다 따로 걸리는 제한 23개</span>
+                <span class="mt-0.5 block text-sm text-slate-500">로그인, 가입, 글쓰기, 쪽지, 첨부, 메일 등. 넘으면 그 기능만 거절하고 이 화면에는 기록하지 않습니다.</span>
+            </summary>
+            <div class="border-t border-slate-200">
+                <div th:replace="~{admin/rate-limits :: limitTable(${limits.features()}, '기능마다 따로 걸리는 제한 표', true)}"></div>
+            </div>
+        </details>
     </div>
 </main>
 <!--/* The limits by place; the last column (where to change it) for the features' own limits. */-->
