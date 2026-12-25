@@ -64,6 +64,16 @@ public class AccountBoxRules {
         };
     }
 
+    /** What stands under a box of this kind before anything is typed, on the site and in the app's sign-up. */
+    public String hint(String kind) {
+        return switch (kind) {
+            case "username" -> "영문 소문자·숫자·점·밑줄·하이픈, 4~50자";
+            case "password" -> "8~72자, 영문·숫자·특수문자 포함";
+            case "nickname" -> nicknameLength.hint();
+            default -> throw new IllegalArgumentException("No hint for a box of kind " + kind);
+        };
+    }
+
     private List<BoxRule> nickname(int most) {
         return List.of(new BoxRule("^.{" + NicknameLengthLimit.MIN + "," + most + "}$", nicknameLength.tooLong(most)));
     }

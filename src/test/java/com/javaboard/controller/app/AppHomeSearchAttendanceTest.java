@@ -4,7 +4,6 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.attendance.AttendanceSettings;
-import com.javaboard.service.board.home.AppHomeLayout;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,6 +28,7 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
     private final Map<String, String> before = new LinkedHashMap<>();
     private long open;
     private long hidden;
+    private long newest;
 
     @BeforeAll
     void seed() throws Exception {
@@ -42,7 +42,7 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
         var writer = member("apphs-writer");
         open = write(writer, everyone, "딸기우유 앱 첫 화면 글", "누구나 보는 내용");
         hidden = write(writer, members, "딸기우유 회원만 보는 글", "회원 내용");
-        write(writer, everyone, "앱 상자 두 번째 글", "누구나 보는 내용");
+        newest = write(writer, everyone, "앱 첫 화면 두 번째 글", "누구나 보는 내용");
         set("point.enabled", "true");
         set(AttendanceSettings.ENABLED_KEY, "true");
         set(AttendanceSettings.MIN_POINTS_KEY, "3");
@@ -68,6 +68,11 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
         return JsonPath.read(body, path);
     }
 
+    /** The board's newest post, for its line on the app's board tab. */
+    private static List<Integer> newestOn(String board, String home) {
+        return ids(home, "$.newest[?(@.boardCode == '" + board + "')].article.id");
+    }
+
     @Test
     void theHomeListsOnlyPostsTheCallerMayRead() throws Exception {
         var visitor = appCall("GET", "/api/v1/home", null, null);
@@ -76,25 +81,13 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
         assertThat((List<String>) JsonPath.read(visitor.body(), "$.recent[?(@.article.id == " + open + ")].boardCode"))
                 .containsExactly("apphs_open");
         assertThat((List<?>) JsonPath.read(visitor.body(), "$.popular")).isNotNull();
-        assertThat((List<?>) JsonPath.read(visitor.body(), "$.groups")).isNotNull();
+        assertThat(newestOn("apphs_open", visitor.body())).containsExactly((int) newest);
+        assertThat(newestOn("apphs_members", visitor.body())).isEmpty();
 
         var member = appCall("GET", "/api/v1/home", appToken("apphs-writer", PASSWORD), null);
         assertThat(ids(member.body(), "$.recent[*].article.id")).contains((int) open, (int) hidden);
-    }
-
-    @Test
-    void theAppBoardTabFollowsItsOwnSettings() throws Exception {
-        set(AppHomeLayout.BOARDS_KEY, "apphs_open");
-        set(AppHomeLayout.POSTS_KEY, "1");
-        try {
-            var body = appCall("GET", "/api/v1/home", null, null).body();
-            assertThat((List<String>) JsonPath.read(body, "$.groups[*].boards[*].code")).containsExactly("apphs_open");
-            assertThat((List<?>) JsonPath.read(body, "$.groups[0].boards[0].articles")).hasSize(1);
-            assertThat((List<?>) JsonPath.read(body, "$.popular")).isNotNull();
-        } finally {
-            set(AppHomeLayout.BOARDS_KEY, "");
-            set(AppHomeLayout.POSTS_KEY, "3");
-        }
+        assertThat(newestOn("apphs_open", member.body())).containsExactly((int) newest);
+        assertThat(newestOn("apphs_members", member.body())).containsExactly((int) hidden);
     }
 
     @Test

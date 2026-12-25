@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,6 +54,13 @@ class AppAccountTest extends WebIntegrationTest {
                 .containsExactly("/legal/marketing");
         assertThat((List<String>) JsonPath.read(form.body(), "$.channels[*].id")).isNotEmpty();
         assertThat((String) JsonPath.read(form.body(), "$.privacyUrl")).isEqualTo("/legal/privacy");
+    }
+
+    @Test
+    void theSignUpScreenTellsTheWebsRulesUnderItsBoxes() throws Exception {
+        Map<String, String> hints = JsonPath.read(appCall("GET", "/api/v1/auth/register", null, null).body(), "$.hints");
+        assertThat(hints).containsOnlyKeys("username", "password", "nickname");
+        assertThat(get(browser(), "/register").body()).contains(hints.values());
     }
 
     @Test

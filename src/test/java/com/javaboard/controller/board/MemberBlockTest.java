@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -119,6 +120,10 @@ class MemberBlockTest extends BoardWebTest {
         var token = appToken("blk-blocker", PASSWORD);
         var list = appCall("GET", "/api/v1/boards/blk_free/articles", token, null);
         assertThat(list.body()).contains("\"author\":\"차단한 회원\"").doesNotContain("\"author\":\"막힌이\"");
+        for (var screen : List.of("/api/v1/home", "/api/v1/recent")) {
+            assertThat(appCall("GET", screen, token, null).body()).as(screen).contains("막힌이의 제목", "\"author\":\"차단한 회원\"")
+                    .doesNotContain("\"author\":\"막힌이\"");
+        }
         var post = appCall("GET", "/api/v1/boards/blk_free/articles/" + id, token, null);
         assertThat(post.body()).contains("차단한 회원의 글입니다.", "차단한 회원의 댓글입니다.")
                 .doesNotContain("막힌이의 본문", "막힌이의 댓글");
