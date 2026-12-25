@@ -43,12 +43,13 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
 
         var buttons = page.locator(".social-login a.social-button");
         assertThat(buttons).hasCount(4);
-        assertThat(page.locator(".social-login")).containsText("또는 SNS 계정으로 로그인");
+        assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("네이버로 로그인"))).isVisible();
         var form = page.locator("form[action='/login']").boundingBox();
         for (int i = 0; i < 4; i++) {
             var box = buttons.nth(i).boundingBox();
             assertThat(box.y).as("below the username form").isGreaterThan(form.y + form.height);
             assertThat(box.height).as("touch target").isGreaterThanOrEqualTo(44);
+            assertThat(box.y).as("one row of icons").isEqualTo(buttons.nth(0).boundingBox().y);
         }
         assertThat(buttons.nth(0)).hasCSS("background-color", "rgb(3, 199, 90)");
         assertThat(buttons.nth(1)).hasCSS("background-color", "rgb(254, 229, 0)");

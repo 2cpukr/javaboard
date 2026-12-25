@@ -2,7 +2,7 @@
 
 - 계정: `service/member/AccountService`(users+user_profiles 생성(SNS 가입은 자동 아이디·비밀번호 없음), 아이디·이메일·닉네임 중복 확인, 이메일·닉네임·비밀번호 변경, 자동 아이디 1회 변경, 비밀번호 확인), 가입 그룹 소속은 `SignupGroups`
 - 로그인 화면 분리: 관리자 `/admin/login`·회원 `/login`은 `security/AccountKind`(화면 주소·로그아웃·감사 작업)와 `security/SignInForms`(폼 로그인·로그아웃·로그인 화면 이동 설정)로 두 보안 체인에 같은 방식으로 연결.
-  - 아이디·비밀번호 입력칸은 `fragments/form :: credentials`.
+  - 아이디·비밀번호 입력칸은 `fragments/form :: credentials`. 회원 로그인 화면처럼 이름을 칸 안에 두려면 `.sign-in-boxes`로 감쌈(`site.css`).
   - 로그인 실패 차단(비밀번호 대입 방어)은 `security/LoginAttemptLimiter`(IP·아이디별·IP별·계정별, 설정 `LoginLimitSettings`·`LoginLimits`, 계정 DB 기록 `AccountLockService`, 메모리 차단 `FailureLock`), 차단 안내 문구는 `LockPeriod.message` + `fragments/form :: loginLocked`, 막히기 전 예고는 `LoginAttemptLimiter.warning` + `LockPeriod.warning`, 새 비밀번호를 정한 회원의 차단 풀기는 `LoginAttemptLimiter.forget`
   - 브라우저가 보던 화면(이 사이트의 Referer만)은 `security/PageBefore.of`, 로그아웃 뒤 갈 곳은 `security/MemberSignOut`(홈, 비회원도 보는 화면이라고 `security/PagesForEveryone` 빈이 답하면 그대로; 게시판은 `BoardPagesForEveryone`), 로그인 뒤 갈 곳은 `LandingPageSuccessHandler.returnAfterSignIn`·`goOnTo`
 - 로그인 2단계(OTP): 비밀번호 다음 단계는 `security/otp/OtpSignIn.gate(kind, 완료 처리)`(대기 중 로그인을 세션에 두고 `kind.otpPage()`로, 코드가 맞으면 `complete`), 누구에게 묻는지는 `OtpPolicy.asksFor`, 코드 확인과 저장은 `OtpCredentials`, 등록 화면 데이터는 `OtpEnrollment`, 틀린 코드 처리는 `OtpSignInAttempts`, 비밀값 암호화는 `OtpSecretCipher`.
@@ -13,7 +13,7 @@
 - 다른 게시판에서 옮겨 온 회원의 비밀번호: 저장 값은 `security/password/MigratedPasswordEncoder.migrated(종류, 옛 해시)`, 종류는 `MigratedPasswordHash` 빈(코어 `mysql`·`mysql-old`), 첫 로그인에 bcrypt로 바뀜(`MigratedPasswordUpgrade`)
 - SNS 로그인: 새 SNS는 `security/social`에 `ConfiguredSocialProvider` 구현 빈 + application.yml 설정 + `site.css`의 `.social-<id>` 색만 추가(관리자 사용 설정 `social.<id>.enabled`는 `SocialLoginSettings`가 자동 생성). SNS 서버를 부르는 일은 `SocialCalls`(제한 시간 있음).
 - 회원이 아이디를 바꾸기(SNS 가입 때 만든 아이디, 한 번): 웹·앱 모두 `service/app/UsernameChange`(바꾼 뒤 옛 아이디의 웹 로그인 정리)
-  - 화면 버튼은 `fragments/social :: buttons(동사)`(로그인·회원가입 화면에만, 사이드바 카드에는 없음), 비밀번호 없이 로그인시키기는 `security/SessionSignIn`, SNS 로그인 기록(웹·앱)은 `security/social/SocialSignInRecorder`, 회원 쪽 처리는 `MemberSocialService`·`SocialLinkConfirmService`·`SocialAccountQueryService`.
+  - 화면 버튼은 `fragments/social :: icons(동사)`(로그인 화면, 글자 없는 아이콘 한 줄)와 `list(SNS 목록, 동사)`(회원가입 화면), 사이드바 카드에는 없음, 비밀번호 없이 로그인시키기는 `security/SessionSignIn`, SNS 로그인 기록(웹·앱)은 `security/social/SocialSignInRecorder`, 회원 쪽 처리는 `MemberSocialService`·`SocialLinkConfirmService`·`SocialAccountQueryService`.
   - 일부만 보이게 가리기(아이디 `me*****`, 이메일 `ab****@gmail.com`)는 `domain/common/Masked`
 - 가입 약관 동의: 가입 폼 DTO는 `dto/member/PolicyConsentForm`을 상속(이용약관·개인정보 수집·이용 `@AssertTrue`, 필드 이름 `agree<문서 id>`, 선택 동의 `optionalConsents`), 화면은 `fragments/form :: policyConsent`(필수 `consentItem`, 선택 `optionalConsent(문서, 입력 이름, 체크 여부)`, "보기" 팝업 `policyView(문서)`) + 페이지 assets에 `site-ui/consent.js`("전체 동의", 팝업 열기·닫기), 저장·회원 정보 화면의 선택 동의 변경은 `service/member/MemberConsentService`(`user_consents`, 이용약관은 `User.agreeToTerms`), 마케팅을 받을 회원 고르기는 `service/member/MarketingRecipients`(방법 `MarketingChannel`)
 - 회원 레벨: 목록·최고 레벨·닉네임 옆 표시는 `service/member/level/MemberLevels`(빈 `memberLevels`, 화면은 `fragments/level :: mark(level)`, 사이드바 카드의 자기 레벨은 흐린 "Lv n"인 `own(level)`), 작성자 이름과 레벨은 `MemberDisplayNames.authors`, 공개 ID로 회원 찾기는 `MemberDisplayNames.byPublicId`(앱 API에서 닉네임만, 없으면 404는 `nicknameByPublicId`), 레벨 1 회원의 회원 활동 막기는 `MemberLevelGuard.requireMember`, 최고 레벨을 낮출 때 옮길 사용처(새 기능이 "레벨 n 이상"을 저장하면 꼭 더함, 최저 레벨 설정은 `LevelSettingUsage` 상속)는 `MemberLevelUsage` 빈을 추가

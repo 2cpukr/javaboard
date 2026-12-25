@@ -184,7 +184,7 @@ class SocialLoginWebTest extends SocialWebTest {
                     "href=\"/oauth2/authorization/kakao\"", "href=\"/oauth2/authorization/google\"",
                     "href=\"/oauth2/authorization/apple\"", "social-naver", "social-kakao", "social-google", "social-apple");
         }
-        assertThat(get(browser(), "/login").body()).contains("또는 SNS 계정으로 로그인", "네이버로 로그인", "애플로 로그인");
+        assertThat(get(browser(), "/login").body()).contains("aria-label=\"네이버로 로그인\"", "aria-label=\"애플로 로그인\"");
         // Signing up with an SNS account comes first, then the form.
         assertThat(get(browser(), "/register").body())
                 .satisfies(inOrder("카카오로 가입", ">또는<", "아이디로 가입", "id=\"username\""));
