@@ -11,6 +11,6 @@ public interface RecordedAddress {
     /** The address of row {@code id}, empty when there is none. */
     Optional<String> address(long id);
 
-    /** What the block's note says. */
-    String reason();
+    /** What the note of a block made from row {@code id} says. */
+    String reason(long id);
 }

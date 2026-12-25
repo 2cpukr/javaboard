@@ -27,7 +27,7 @@ public class McpCallerAddress implements RecordedAddress {
     }
 
     @Override
-    public String reason() {
+    public String reason(long id) {
         return "AI 연결(MCP) 비회원 호출";
     }
 }

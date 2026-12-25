@@ -2,6 +2,7 @@ package com.javaboard.security.admin;
 
 import com.javaboard.security.AdminArea;
 import com.javaboard.security.menu.AdminMenuRegistry;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -127,6 +128,15 @@ public class AdminEntrances {
             return url;
         }
         return url.substring(0, at) + "/" + door.get().path() + url.substring(at + "/admin".length());
+    }
+
+    /** Whether the request that ended in an error (its error dispatch) was for the admin area, and from where it may be reached. */
+    public boolean failedInAdminArea(HttpServletRequest error, AdminAccess access) {
+        if (!(error.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) instanceof String uri)
+                || !uri.startsWith(error.getContextPath() + access.prefix() + "/") || !access.allows(error.getRemoteAddr())) {
+            return false;
+        }
+        return adminArea(uri.substring(error.getContextPath().length() + access.prefix().length()));
     }
 
     /** The admin area with the module doors' addresses. */

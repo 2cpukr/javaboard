@@ -33,7 +33,7 @@ public class RecordedAddressBlocks {
         menus.require(menu, AclPermission.READ);
         var address = record.address(id).orElseThrow(RecordedAddressBlocks::notFound);
         try {
-            blocks.create(new IpBlockRequest(address, record.reason(), null), viewerAddress);
+            blocks.create(new IpBlockRequest(address, record.reason(id), null), viewerAddress);
         } catch (BusinessException e) {
             throw e.getStatus() == HttpStatus.CONFLICT
                     ? new BusinessException(HttpStatus.CONFLICT, "이미 차단한 IP입니다.") : e;

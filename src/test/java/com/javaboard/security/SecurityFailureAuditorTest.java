@@ -23,7 +23,8 @@ class SecurityFailureAuditorTest {
     private final AuditRecorder auditService = mock(AuditRecorder.class);
     private final UserRepository users = mock(UserRepository.class);
     private final SecurityCooldown cooldown = mock(SecurityCooldown.class);
-    private final SecurityFailureAuditor auditor = new SecurityFailureAuditor(auditService, users, org.mockito.Mockito.mock(com.javaboard.service.ratelimit.RateLimitRecorder.class), cooldown, 2);
+    private final SecurityFailureAuditor auditor = new SecurityFailureAuditor(auditService, users, org.mockito.Mockito.mock(com.javaboard.service.ratelimit.RateLimitRecorder.class), cooldown,
+            org.mockito.Mockito.mock(com.javaboard.service.errorlog.NotFoundCounter.class), 2);
 
     @Test
     void floodsFromOneAddressAreAuditedOnlyUpToTheLimit() throws Exception {

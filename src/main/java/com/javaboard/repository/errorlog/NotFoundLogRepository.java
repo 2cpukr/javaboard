@@ -13,15 +13,26 @@ import java.time.LocalDate;
 
 public interface NotFoundLogRepository extends JpaRepository<NotFoundLog, Long> {
 
-    /** Adds {@code hits} to the address's row of the month, with the latest path, browser and time. */
+    /** Adds {@code hits} to the address's row of the day, with the latest path, browser and time. */
     @Modifying
     @Query("""
             update NotFoundLog n set n.hitCount = n.hitCount + :hits, n.lastPath = :path, n.userAgent = :userAgent,
                    n.lastSeenAt = :lastSeen
-            where n.ipAddress = :ip and n.monthStart = :month""")
-    int addHits(@Param("ip") String ipAddress, @Param("month") LocalDate monthStart, @Param("hits") long hits,
-                @Param("path") String lastPath, @Param("userAgent") String userAgent,
-                @Param("lastSeen") Instant lastSeenAt);
+            where n.ipAddress = :ip and n.seenOn = :day and n.status = :status and n.adminArea = :adminArea""")
+    int addHits(@Param("ip") String ipAddress, @Param("day") LocalDate seenOn, @Param("status") int status,
+                @Param("adminArea") boolean adminArea, @Param("hits") long hits, @Param("path") String lastPath,
+                @Param("userAgent") String userAgent, @Param("lastSeen") Instant lastSeenAt);
 
-    Page<NotFoundLog> findByMonthStartOrderByHitCountDescLastSeenAtDesc(LocalDate monthStart, Pageable page);
+    /** One page of the client addresses with such requests in the days, each with its days added up, most first. */
+    @Query(value = """
+            select new com.javaboard.repository.errorlog.NotFoundTotal(max(n.id), n.ipAddress, sum(n.hitCount),
+                   min(n.firstSeenAt), max(n.lastSeenAt))
+            from NotFoundLog n
+            where n.status = :status and n.adminArea = :adminArea and n.seenOn between :from and :to
+            group by n.ipAddress order by sum(n.hitCount) desc, max(n.lastSeenAt) desc, n.ipAddress""",
+            countQuery = """
+            select count(distinct n.ipAddress) from NotFoundLog n
+            where n.status = :status and n.adminArea = :adminArea and n.seenOn between :from and :to""")
+    Page<NotFoundTotal> findTotals(@Param("status") int status, @Param("adminArea") boolean adminArea,
+                                   @Param("from") LocalDate from, @Param("to") LocalDate to, Pageable page);
 }

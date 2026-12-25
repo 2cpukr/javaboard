@@ -7,6 +7,7 @@ module.exports = {
         // The required-field mark and note are shared with the site pages.
         './src/main/resources/templates/fragments/form.html',
         './src/main/resources/templates/fragments/name-box.html',
+        './src/main/resources/templates/fragments/error-picture.html',
         // The parts that dress a collection are shared with the member's own page.
         './src/main/resources/templates/collection/dressing.html',
         // The eye button of password fields is shared with the site pages.

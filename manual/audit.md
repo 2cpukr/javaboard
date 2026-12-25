@@ -27,7 +27,7 @@ nav_order: 10
 | `log.banner_stats_retention_months` | 배너 통계(날짜별 노출·클릭, 삭제한 배너 포함) | 12개월 | 3~120 |
 | `log.popup_stats_retention_months` | 팝업 통계(날짜별 노출·클릭·다시 보지 않기, 삭제한 팝업 포함) | 12개월 | 3~120 |
 | `log.mcp_usage_retention_months` | AI 연결(MCP) 호출 통계 | 24개월 | 3~120 |
-| `log.error_retention_months` | 오류 기록(서버 오류 500, 없는 주소 404) | 24개월 | 12~120 |
+| `log.error_retention_months` | 오류 기록(서버 오류 500, 없는 주소 404, 권한 없음 403) | 24개월 | 12~120 |
 | `log.slow_query_retention_months` | 느린 쿼리 기록(취소된 쿼리, 느린 쿼리) | 24개월 | 3~120 |
 | `log.mail_request_retention_months` | 메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정) | 24개월 | 12~120 |
 | `log.point_retention_months` | 포인트 내역(지울 달에 남은 포인트는 그때 소멸) | 24개월 | 12~120 |

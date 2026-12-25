@@ -1,13 +1,15 @@
 package com.javaboard.service.errorlog;
 
 import com.javaboard.config.StorageTimeZone;
+import com.javaboard.domain.errorlog.NotFoundLog;
+import com.javaboard.dto.common.DateRange;
 import com.javaboard.dto.common.PageNavigation;
-import com.javaboard.dto.common.StatsMonth;
 import com.javaboard.dto.errorlog.NotFoundView;
 import com.javaboard.dto.errorlog.ServerErrorView;
 import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.errorlog.NotFoundLogRepository;
+import com.javaboard.repository.errorlog.NotFoundTotal;
 import com.javaboard.repository.errorlog.ServerErrorRepository;
 import com.javaboard.repository.errorlog.ServerErrorSummary;
 import com.javaboard.service.block.BlockedAddresses;
@@ -24,16 +26,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * The error records for administrators (menu {@value #MENU}): server errors newest first, and per month the client
- * addresses that asked for addresses without a page, most first, with whether an IP block covers them. A page costs a
- * fixed number of queries.
+ * The error records for administrators (menu {@value #MENU}): over a period of days, the server errors newest
+ * first, or the client addresses of one of the {@link RefusedKind lists} (404, 403, the admin area's apart), most
+ * requests first, with whether an IP block covers them. A page costs a fixed number of queries.
  */
 @Service
 public class ErrorLogQueryService {
 
     public static final String MENU = "error-logs";
+    static final int DEFAULT_DAYS = 7;
+    static final int MAX_DAYS = 366;
     private static final String VISITOR = "-";
 
     private final ServerErrorRepository errors;
@@ -56,10 +62,17 @@ public class ErrorLogQueryService {
         this.storageTimeZone = storageTimeZone;
     }
 
-    /** One page (1-based) of server errors, without their stack traces ({@link #stackTrace}). */
+    /** The period asked for, as {@link DateRange#of}: the last {@value #DEFAULT_DAYS} days unless given. */
+    public DateRange period(LocalDate from, LocalDate to) {
+        return DateRange.of(from, to, LocalDate.now(storageTimeZone.zone()), DEFAULT_DAYS, MAX_DAYS);
+    }
+
+    /** One page (1-based) of the period's server errors, without their stack traces ({@link #stackTrace}). */
     @Transactional(readOnly = true)
-    public Page<ServerErrorView> serverErrors(int page) {
-        var rows = errors.findSummaries(request(page));
+    public Page<ServerErrorView> serverErrors(DateRange period, int page) {
+        var zone = storageTimeZone.zone();
+        var rows = errors.findSummaries(period.from().atStartOfDay(zone).toInstant(),
+                period.to().plusDays(1).atStartOfDay(zone).toInstant(), request(page));
         var people = names.of(rows.getContent().stream().map(ServerErrorSummary::userId).filter(Objects::nonNull).toList());
         return rows.map(row -> new ServerErrorView(row.id(), displayTime.format(row.createdAt()), row.status(),
                 row.method(), row.path(), simpleName(row.exceptionType()), row.exceptionType(),
@@ -84,24 +97,30 @@ public class ErrorLogQueryService {
                 row.getIpAddress()));
     }
 
-    /** The whole address of row {@code id} of the addresses without a page; empty when there is no such row. */
+    /** The whole address of row {@code id} of the 404s and 403s; empty when there is no such row. */
     @Transactional(readOnly = true)
     public Optional<LogPersonal> notFoundPersonal(long id) {
         return notFound.findById(id).map(row -> LogPersonal.named(null, null, row.getIpAddress()));
     }
 
-    /** The month shown: {@code yyyy-MM}, or this month when none or unreadable. */
-    public StatsMonth month(String requested) {
-        return StatsMonth.of(requested, LocalDate.now(storageTimeZone.zone()));
+    /** The list row {@code id} of the 404s and 403s is in; empty when there is no such row. */
+    @Transactional(readOnly = true)
+    public Optional<RefusedKind> kindOf(long id) {
+        return notFound.findById(id).map(row -> RefusedKind.of(row.getStatus(), row.isAdminArea()));
     }
 
-    /** One page (1-based) of the month's client addresses that asked for addresses without a page. */
+    /** One page (1-based) of the client addresses of a list in the period, their days added up. */
     @Transactional(readOnly = true)
-    public Page<NotFoundView> notFound(StatsMonth month, int page) {
-        return notFound.findByMonthStartOrderByHitCountDescLastSeenAtDesc(month.firstDay(), request(page))
-                .map(row -> new NotFoundView(row.getId(), MemberMask.ip(row.getIpAddress()), row.getHitCount(), row.getLastPath(),
-                        row.getUserAgent(), displayTime.format(row.getFirstSeenAt()),
-                        displayTime.format(row.getLastSeenAt()), blockedAddresses.isBlocked(row.getIpAddress())));
+    public Page<NotFoundView> addresses(RefusedKind kind, DateRange period, int page) {
+        var totals = notFound.findTotals(kind.status(), kind.adminArea(), period.from(), period.to(), request(page));
+        var newest = notFound.findAllById(totals.map(NotFoundTotal::newestId)).stream()
+                .collect(Collectors.toMap(NotFoundLog::getId, Function.identity()));
+        return totals.map(total -> {
+            var last = newest.get(total.newestId());
+            return new NotFoundView(total.newestId(), MemberMask.ip(total.ipAddress()), total.hits(), last.getLastPath(),
+                    last.getUserAgent(), displayTime.format(total.firstSeenAt()), displayTime.format(total.lastSeenAt()),
+                    blockedAddresses.isBlocked(total.ipAddress()));
+        });
     }
 
     private PageRequest request(int page) {

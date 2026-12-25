@@ -12,13 +12,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * The requests for addresses without any page (404) from one client address in one month (V47 {@code not_found_logs},
- * unique per address and month, {@code monthStart} the month's first day in the storage time zone): how many, the last
- * path and browser, first and last time. Written by adding the counts kept in memory ({@code NotFoundCounter}).
+ * The requests of one client address on one day (storage time zone) for addresses without any page (404) or for pages
+ * its account may not open (403), the admin area's apart from the site's (V47, V137 {@code not_found_logs}): how many,
+ * the last path and browser, first and last time. Written by adding the counts kept in memory ({@code NotFoundCounter}).
  */
 @Entity
 @Table(name = "not_found_logs", uniqueConstraints =
-        @UniqueConstraint(name = "uq_not_found_logs_ip_month", columnNames = {"ip_address", "month_start"}))
+        @UniqueConstraint(name = "uq_not_found_logs_ip_day",
+                columnNames = {"ip_address", "seen_on", "status", "admin_area"}))
 public class NotFoundLog {
 
     public static final int MAX_PATH = 300;
@@ -31,8 +32,15 @@ public class NotFoundLog {
     @Column(name = "ip_address", nullable = false, updatable = false, length = 45)
     private String ipAddress;
 
-    @Column(name = "month_start", nullable = false, updatable = false)
-    private LocalDate monthStart;
+    @Column(name = "seen_on", nullable = false, updatable = false)
+    private LocalDate seenOn;
+
+    /** 404 or 403. */
+    @Column(nullable = false, updatable = false)
+    private int status;
+
+    @Column(name = "admin_area", nullable = false, updatable = false)
+    private boolean adminArea;
 
     @Column(name = "hit_count", nullable = false)
     private long hitCount;
@@ -52,10 +60,12 @@ public class NotFoundLog {
     protected NotFoundLog() {
     }
 
-    public NotFoundLog(String ipAddress, LocalDate monthStart, long hitCount, String lastPath, String userAgent,
-                       Instant firstSeenAt, Instant lastSeenAt) {
+    public NotFoundLog(String ipAddress, LocalDate seenOn, int status, boolean adminArea, long hitCount, String lastPath,
+                       String userAgent, Instant firstSeenAt, Instant lastSeenAt) {
         this.ipAddress = ipAddress;
-        this.monthStart = monthStart;
+        this.seenOn = seenOn;
+        this.status = status;
+        this.adminArea = adminArea;
         this.hitCount = hitCount;
         this.lastPath = lastPath;
         this.userAgent = userAgent;
@@ -65,7 +75,9 @@ public class NotFoundLog {
 
     public Long getId() { return id; }
     public String getIpAddress() { return ipAddress; }
-    public LocalDate getMonthStart() { return monthStart; }
+    public LocalDate getSeenOn() { return seenOn; }
+    public int getStatus() { return status; }
+    public boolean isAdminArea() { return adminArea; }
     public long getHitCount() { return hitCount; }
     public String getLastPath() { return lastPath; }
     public String getUserAgent() { return userAgent; }

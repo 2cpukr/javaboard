@@ -44,7 +44,7 @@ public class ErrorLogApiController {
     }
 
     @PostMapping(value = "/not-found/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "없는 주소 기록의 개인정보 보기", description = "목록이 가린 IP를 그대로 돌려줍니다. 관리자 감사 로그에 남고 "
+    @Operation(summary = "없는 주소·권한 없음 기록의 개인정보 보기", description = "목록이 가린 IP를 그대로 돌려줍니다. 관리자 감사 로그에 남고 "
             + "볼 수 있는 수를 셉니다(넘으면 429).")
     public LogPersonal notFoundPersonal(@PathVariable Long id) {
         return personal.show(ErrorLogPageAdminController.NOT_FOUND, id, service::notFoundPersonal);

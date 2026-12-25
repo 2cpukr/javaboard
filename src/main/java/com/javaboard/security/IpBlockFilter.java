@@ -13,10 +13,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 /**
- * Refuses requests from addresses an administrator blocked (/admin/ip-blocks) with 403 and a short page, and those of
+ * Refuses requests from addresses an administrator blocked (/admin/ip-blocks) with 403 and a short page ({@link RefusalPage}), and those of
  * an address cooling down after too many security failures ({@link SecurityCooldown}) with 429, before any sign-in or
  * page work. The admin area ({@code /admin/**}, {@code /api/admin/**}) is never blocked, so a mistaken rule
  * cannot shut administrators out, nor is {@code /healthz}, which tells an outside watcher of a database in trouble
@@ -25,16 +24,6 @@ import java.nio.charset.StandardCharsets;
 @Component
 @Order(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 10)
 public class IpBlockFilter extends OncePerRequestFilter {
-
-    private static final String PAGE = """
-            <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>접근이 차단되었습니다</title></head>
-            <body><h1>접근이 차단되었습니다</h1><p>이 주소에서는 사이트를 이용할 수 없습니다.</p></body></html>
-            """;
-
-    private static final String COOLING = """
-            <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>잠시 후 다시 시도하세요</title></head>
-            <body><h1>잠시 후 다시 시도하세요</h1><p>이 주소에서 요청이 너무 많이 실패했습니다.</p></body></html>
-            """;
 
     private final BlockedAddresses blocked;
     private final SecurityCooldown cooldown;
@@ -54,23 +43,15 @@ public class IpBlockFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         if (blocked.isBlocked(request.getRemoteAddr())) {
-            refuse(response, HttpServletResponse.SC_FORBIDDEN, PAGE);
+            RefusalPage.BLOCKED.send(response);
             return;
         }
         var cooling = cooldown.remaining(request.getRemoteAddr());
         if (cooling.isPresent()) {
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, cooling.get().toSeconds())));
-            refuse(response, 429, COOLING);
+            RefusalPage.TOO_MANY.send(response);
             return;
         }
         chain.doFilter(request, response);
-    }
-
-    /** A short page that is never kept by a browser or proxy. */
-    static void refuse(HttpServletResponse response, int status, String page) throws IOException {
-        response.setStatus(status);
-        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-        response.setContentType("text/html;charset=UTF-8");
-        response.getOutputStream().write(page.getBytes(StandardCharsets.UTF_8));
     }
 }
