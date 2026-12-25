@@ -13,11 +13,15 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * An image uploaded through the editor, kept only as its number ({@code attrs.id}), a short description and how much
- * of the text's width it takes ({@code attrs.size}, a class in the HTML; without it as wide as the text or itself). The
+ * An image uploaded through the editor, kept only as its number ({@code attrs.id}), a short description, how much
+ * of the text's width it takes ({@code attrs.size}, a class in the HTML; without it as wide as the text or itself) and
+ * where it stands when it is narrower ({@link TextAlign}). The
  * address and size are the site's own ({@link RenderContext}): an image of another post or from elsewhere on the web
  * is never shown.
  */
@@ -72,6 +76,7 @@ public class ImageNode implements DocumentNode {
         if (size != null && size.isInt() && isSize(size.asInt())) {
             out.put("size", size.asInt());
         }
+        TextAlign.copy(attrs, out, check);
         return Optional.of(out);
     }
 
@@ -91,8 +96,10 @@ public class ImageNode implements DocumentNode {
         context.image(attrs.get("id").asLong()).ifPresent(image -> {
             var width = String.valueOf(image.width());
             var attributes = new ArrayList<>(List.of("src", image.url()));
-            if (size > 0) {
-                attributes.addAll(List.of("class", "rich-size-" + size));
+            var classes = Stream.of(size > 0 ? "rich-size-" + size : null, TextAlign.className(attrs))
+                    .filter(Objects::nonNull).collect(Collectors.joining(" "));
+            if (!classes.isEmpty()) {
+                attributes.addAll(List.of("class", classes));
             }
             if (image.width() > AttachmentStore.SMALL_WIDTH) {
                 // Small screens may take the small copy.

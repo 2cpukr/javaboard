@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.within;
  * Pictures in the web editor, as someone who reviews things puts them in: several at once stand in the order they were
  * chosen in, whichever arrives first, the writer goes on below them meanwhile and the post waits for them; writing at a
  * selected picture goes on below it; it is moved, deleted and
- * made smaller with the tools of its row, or by its corners; one that is too large is made
+ * made smaller with the tools of its row, or by its corners, and stands where the alignment buttons put it; one that is too large is made
  * smaller; and what is not taken is told under the tools, without a box to close.
  */
 @BrowserTest
@@ -160,6 +160,67 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
         page.navigate(page.url() + "/edit");
         photo(0).click();
         expectWidth(0, whole * 0.5);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aPictureStandsWhereTheAlignmentButtonsPutIt(String screen) throws Exception {
+        open(screen, "browser-pictures-" + screen);
+        startPost(BOARD, "가운데에 놓은 사진");
+        choose(pictures(800, 50));
+        expectLines(text(), "사진 800", "사진 50", "");
+        photo(0).click();
+        double whole = shownWidth(0);
+        press(page.locator(".rich-photo-tools"), "작게");
+        expectPlace(0, 0);
+        var center = align("가운데 정렬");
+        center.click();
+        assertThat(center).hasAttribute("aria-pressed", "true");
+        // It stays selected: its corners go along.
+        expectWidth(0, whole * 0.4);
+        expectPlace(0, 0.5);
+        screenshot(screen + "-editor-picture-center");
+        align("오른쪽 정렬").click();
+        expectPlace(0, 1);
+        align("왼쪽 정렬").click();
+        expectPlace(0, 0);
+        page.locator(".rich-toolbar button[aria-label='실행 취소']").click();
+        expectPlace(0, 1);
+
+        // In the middle it grows to both sides, so the corner stays under the pointer.
+        center.click();
+        dragCorner("right", "bottom", whole * 0.1);
+        expectWidth(0, whole * 0.6);
+        expectPlace(0, 0.5);
+        photo(1).click();
+        align("오른쪽 정렬").click();
+        expectPlace(1, 1);
+
+        var post = sent(BOARD);
+        org.assertj.core.api.Assertions.assertThat(place(post.locator("img").first())).isCloseTo(0.5, within(0.01));
+        org.assertj.core.api.Assertions.assertThat(place(post.locator("img").last())).isCloseTo(1, within(0.01));
+        screenshot(screen + "-post-picture-center");
+        page.navigate(page.url() + "/edit");
+        photo(0).click();
+        assertThat(center).hasAttribute("aria-pressed", "true");
+        expectPlace(0, 0.5);
+    }
+
+    private Locator align(String name) {
+        return page.locator(".rich-toolbar button[aria-label='" + name + "']");
+    }
+
+    private void expectPlace(int number, double place) {
+        org.assertj.core.api.Assertions.assertThat(place(photo(number))).isCloseTo(place, within(0.01));
+    }
+
+    /** Where the picture stands in the text's width: 0 at the left, 0.5 in the middle, 1 at the right. */
+    private static double place(Locator picture) {
+        return ((Number) picture.evaluate("picture => { const text = picture.closest('.rich-content');"
+                + " const style = getComputedStyle(text), box = text.getBoundingClientRect(), own = picture.getBoundingClientRect();"
+                + " const left = own.left - box.left - text.clientLeft - parseFloat(style.paddingLeft);"
+                + " const free = text.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - own.width;"
+                + " return left / free; }")).doubleValue();
     }
 
     private static void press(Locator tools, String size) {

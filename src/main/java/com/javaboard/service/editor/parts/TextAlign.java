@@ -12,14 +12,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Alignment of paragraphs and headings ({@code attrs.textAlign}): center, right or justify, written as a class
+ * Alignment of paragraphs, headings and images ({@code attrs.textAlign}): center, right or justify, written as a class
  * ({@code text-align-center}), never a style attribute, so the page keeps its Content-Security-Policy.
  */
 @Component
 @Order(40)
 public class TextAlign implements DocumentPart {
 
-    static final EditorFeature FEATURE = new EditorFeature("textAlign", "정렬", "문단을 가운데·오른쪽·양쪽 맞춤",
+    static final EditorFeature FEATURE = new EditorFeature("textAlign", "정렬", "문단과 사진을 가운데·오른쪽, 문단을 양쪽 맞춤",
             "class=\"text-align-center\" 등");
     private static final Set<String> VALUES = Set.of("center", "right", "justify");
 

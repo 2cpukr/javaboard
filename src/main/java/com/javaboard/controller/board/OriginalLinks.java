@@ -15,8 +15,8 @@ import java.util.regex.Pattern;
 public final class OriginalLinks {
 
     static final String ORIGINAL = "/original";
-    /** An image as {@code ImageNode} writes it, with its address and its size, which the link takes over. */
-    private static final Pattern IMAGE = Pattern.compile("<img src=\"(/boards/[^/\"]+/images/\\d+)\"(?: class=\"(rich-size-\\d+)\")?[^>]*>");
+    /** An image as {@code ImageNode} writes it, with its address and its size and alignment, which the link takes over. */
+    private static final Pattern IMAGE = Pattern.compile("<img src=\"(/boards/[^/\"]+/images/\\d+)\"(?: class=\"([a-z0-9 -]+)\")?[^>]*>");
 
     private OriginalLinks() {
     }
