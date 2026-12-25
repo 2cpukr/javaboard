@@ -11,6 +11,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.attachment.ThumbnailQueue;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
@@ -25,10 +26,11 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -58,6 +60,9 @@ public abstract class BoardWebTest extends WebIntegrationTest {
 
     @Autowired
     protected EntityManager entityManager;
+
+    @Autowired
+    protected ThumbnailQueue thumbnailQueue;
 
     /** Members with profiles: username → nickname. */
     protected void members(Map<String, String> nicknames) {
@@ -133,13 +138,27 @@ public abstract class BoardWebTest extends WebIntegrationTest {
         return fields;
     }
 
-    /** Sends the web editor's picture as the editor does; its number. */
+    /** Sends the web editor's picture as the editor does, its smaller copies made; its number. */
     protected long editorImage(HttpClient client, Board board, byte[] picture) throws Exception {
         var path = "/boards/" + board.getCode();
         var sent = submitMultipart(client, path + "/write", path + "/images", Map.of(),
                 List.of(new Part("file", "사진.png", "image/png", picture)), request(path + "/images"));
         assertThat(sent.statusCode()).as(sent.body()).isEqualTo(200);
+        makeTheCopiesLeft();
         return JsonPath.<Number>read(sent.body(), "$.id").longValue();
+    }
+
+    /**
+     * Makes the pictures' waiting smaller copies here, and waits for one a worker of the upload has taken meanwhile. A page
+     * waits only a second for it in tests, too short for the first one a slow machine makes, and shows the picture as uploaded.
+     */
+    protected void makeTheCopiesLeft() throws InterruptedException {
+        thumbnailQueue.work();
+        var giveUp = Instant.now().plusSeconds(10);
+        while (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs", Integer.class) > 0
+                && Instant.now().isBefore(giveUp)) {
+            Thread.sleep(20);
+        }
     }
 
     /** The form of a post written in the web editor that holds the picture alone. */
