@@ -18,3 +18,11 @@
 DB: 바뀐 것 없음. 관리자 API: 팝업 요청에서 sortOrder를 빼고 PATCH /api/admin/popups/{id}/place를 더함.
 
 테스트: BannerSiteTest(미리보기 화면의 자리·기기·조회수, 비회원이 볼 수 있는 글), PopupTest(순서), AdminMailAndBannersBrowserTest(자리 고르기, 맨 위 팝업).
+
+---
+
+관리자 메뉴에서 팝업을 팝업 관리로 이름을 바꿔줘. 밑에 배너 관리와 이름의 일관성
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+메뉴와 화면 제목을 "팝업 관리"로 바꿈. 이름은 코드에서 읽으므로 이미 쓰는 사이트도 업데이트하면 바뀜. 그룹 이름 "팝업"은 그대로.
