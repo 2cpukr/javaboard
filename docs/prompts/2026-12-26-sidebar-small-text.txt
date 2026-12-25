@@ -1,0 +1,11 @@
+여기 폰트 14이지? 작은 폰트로 바꿔줘. 12로 통일했었나? (사이드바의 출석체크, 회원 순위)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 사이드바 바로가기(출석체크, 회원 순위, 미니 게임)의 이름을 14px에서 작은 표시 크기 12px(--jb-mark-size)로. 상자 안에 좌우 여백이 생김.
+- 닉네임과 게시판 그룹 이름도 12px로 하는 것은 2cpu 화면이라 2cpu-custom에서 함께.
+
+DB·설정 변경: 없음.
+
+테스트: MessageScreensBrowserTest(바로가기 이름 12px), PostReadingBrowserTest. 전체는 PR의 CI.
