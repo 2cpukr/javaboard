@@ -22,7 +22,7 @@
     <ol th:unless="${#lists.isEmpty(comments.items)}" class="comment-list divide-y divide-slate-100">
         <li th:each="comment : ${comments.items}" th:id="${'comment-' + comment.id}" class="comment px-4 py-3 sm:px-5"
             th:data-known="${comment.mine or comment.deleted} ? 'true'"
-            th:classappend="${comment.reply} ? 'comment-reply bg-slate-50 pl-8 sm:pl-12'">
+            th:classappend="${comment.reply} ? 'comment-reply pl-8 sm:pl-12'">
             <p th:if="${comment.deleted}" class="comment-deleted py-1 text-sm text-slate-400">삭제된 댓글입니다.</p>
             <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.mine and !comment.hidden and (visitor or (siteMember != null and !siteMember.admin))},
                      secretToggle=${comment.mine and board.secretMode.authorChooses() or canLock},
