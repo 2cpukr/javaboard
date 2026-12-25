@@ -256,7 +256,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         page.setViewportSize(phone.width, phone.height);
     }
 
-    /** Every text of the page has the size of the box titles; the month arrows, level marks and emoji are signs. */
+    /** Every text of the page has the size of the box titles, but the smaller line under a greeting; the month arrows, level marks and emoji are signs. */
     private void expectOneTextSizeOnTheAttendancePage() {
         Object others = page.evaluate("""
                 () => {
@@ -268,7 +268,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                         const text = texts.currentNode.data.trim();
                         const at = texts.currentNode.parentElement;
                         if (!text || at.closest('.sr-only, .level-mark, .calendar-previous, .calendar-next, [aria-hidden=true]')) continue;
-                        if (getComputedStyle(at).fontSize !== size) others.push(text);
+                        const small = at.closest('.greeting-line') !== null;
+                        if (small ? parseFloat(getComputedStyle(at).fontSize) >= parseFloat(size) : getComputedStyle(at).fontSize !== size) others.push(text);
                     }
                     return others.join(', ');
                 }""");
