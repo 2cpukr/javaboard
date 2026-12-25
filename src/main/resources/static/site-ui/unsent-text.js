@@ -62,7 +62,7 @@ window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
             ask(link, () => link.click());
         }
     });
-    document.addEventListener("submit", event => {
+    function askBefore(event) {
         const form = event.target;
         const pressed = event.submitter;
         const asked = form.hasAttribute("data-confirm") && !pressed?.hasAttribute("data-no-confirm");
@@ -70,7 +70,14 @@ window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
             event.preventDefault();
             ask(pressed ?? form, () => form.requestSubmit(pressed), form);
         }
-    });
+    }
+    document.addEventListener("submit", askBefore);
+    // One that is sent in place and then loads the page again (data-act, board.js) is asked about before it is sent.
+    document.addEventListener("submit", event => {
+        if (event.target.hasAttribute("data-act")) {
+            askBefore(event);
+        }
+    }, true);
     // The form that is sent in the end; one sent from a script (comment-media.js) stays on the page.
     window.addEventListener("submit", event => {
         if (!event.defaultPrevented && loadsPage(event.target)) {

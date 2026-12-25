@@ -170,6 +170,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * What {@link #commentFragment()} needs on a post's page for the board's managers alone (e.g. under which comment a
+     * question's 답변 완료로 stands); added to the web page's model, never sent to the app, which has no managers' buttons.
+     */
+    default Map<String, Object> managerExtras(Board board, ArticleHead article) {
+        return Map.of();
+    }
+
+    /**
      * A fragment shown on a post's page under its header (e.g. a trade's status and buttons), with the model of
      * {@link #postExtras}, {@code board}, {@code article} and {@code permissions}; {@code null} for none.
      */
