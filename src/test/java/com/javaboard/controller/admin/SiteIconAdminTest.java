@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.settings.siteicon.SiteIcon;
+import com.javaboard.service.settings.siteicon.SiteIconStore;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -41,6 +42,12 @@ class SiteIconAdminTest extends WebIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private SiteIcon siteIcon;
+
+    @Autowired
+    private SiteIconStore store;
 
     @BeforeAll
     void seed() {
@@ -88,6 +95,25 @@ class SiteIconAdminTest extends WebIntegrationTest {
         // No way back to the bundled icon from the card.
         assertThat(sendJson("DELETE", API, ADMIN, PASSWORD, "").statusCode()).isIn(404, 405);
         assertThat(send(request(secondUrl)).statusCode()).isEqualTo(200);
+    }
+
+    /** 새로 설치하면서 DB만 옮기고 data 폴더를 옮기지 않은 사이트: 깨진 그림 대신 기본 아이콘. */
+    @Test
+    void aLostIconFileGivesTheBundledIcon() throws Exception {
+        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        String url = JsonPath.read(uploaded.body(), "$.url");
+        assertThat(get(browser(), "/").body()).contains(url);
+        store.delete(url.substring(SiteIconStore.URL_PREFIX.length()));
+        siteIcon.evict();
+
+        assertThat(get(browser(), "/").body()).contains("/site-ui/icons/favicon-32").doesNotContain(url);
+        assertThat(get(browser(), "/admin/login").body()).contains("/site-ui/icons/favicon-32").doesNotContain(url);
+        var settings = send(request("/admin/settings", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body();
+        assertThat(settings).containsPattern("id=\"site-icon-preview\" src=\"/site-ui/icons/favicon-192").doesNotContain(url);
+
+        var again = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
+        assertThat(get(browser(), "/").body()).contains(JsonPath.<String>read(again.body(), "$.url"));
     }
 
     @Test

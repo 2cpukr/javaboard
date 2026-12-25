@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
  * The site icon (파비콘, setting {@code site.icon}): the file name of the 192px PNG the administrator uploaded on the
  * site settings screen ({@link SiteIconService}), empty for the bundled javaboard icon. Every page's head reads it as
  * {@code ${@siteIcon.url()}} ({@code fragments/site-icon :: links}), kept in memory for
- * {@code javaboard.settings.cache-ttl} (default 60s) and dropped as soon as the setting is saved. The message window
+ * {@code javaboard.settings.cache-ttl} (default 60s) and dropped as soon as the setting is saved. A named file that is not
+ * there (the database was moved to a new install without {@code data/}) counts as empty. The message window
  * shows the site's own icon as its mark ({@link #ownUrl()}).
  */
 @Component("siteIcon")
@@ -38,7 +39,7 @@ public class SiteIcon implements SiteSettingDefinitions {
     public SiteIcon(SettingCache cache, SiteIconStore store, CustomFiles files) {
         this.store = store;
         this.siteFile = files.hasOwn(FILE_192);
-        this.setting = cache.of(KEY, value -> Optional.of(value.strip()), "");
+        this.setting = cache.of(KEY, this::stored, "");
     }
 
     @Override
@@ -77,6 +78,11 @@ public class SiteIcon implements SiteSettingDefinitions {
 
     public void evict() {
         setting.evict();
+    }
+
+    /** The name while its file is there, so that a lost file gives the bundled icon instead of a broken picture. */
+    private Optional<String> stored(String value) {
+        return Optional.of(value.strip()).filter(store::exists);
     }
 
     /** Empty, or the name of an icon this site stored (a typed name of a missing or other file is refused). */
