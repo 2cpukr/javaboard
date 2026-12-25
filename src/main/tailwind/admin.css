@@ -47,6 +47,11 @@
         @apply h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500;
     }
 
+    /* Beside a long description a box keeps its size instead of being squeezed. */
+    label > :is(input[type="checkbox"], input[type="radio"]) {
+        @apply shrink-0;
+    }
+
     /* A white box around a part of an admin screen (a table, a form section); the white is the theme's page colour.
        In a grid it stays as narrow as its column (min-w-0): a wide table scrolls inside it, not the page. */
     .admin-card {
