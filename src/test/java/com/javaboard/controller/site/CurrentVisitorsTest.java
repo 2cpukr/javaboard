@@ -17,11 +17,13 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -132,7 +134,9 @@ class CurrentVisitorsTest extends WebIntegrationTest {
     @Test
     void onlyVisitorsWithinTheAdministratorsWindowCount() throws Exception {
         // The settings calls below read their CSRF token from the sign-in page, a site page: open it once first, so
-        // this test client is already counted (and not written again) when the rows are cleared.
+        // this test client is already counted (and not written again) when the rows are cleared. An earlier class of
+        // this server may have counted it just under a minute ago, which would run out during the test: forgotten first.
+        ((Map<?, ?>) ReflectionTestUtils.getField(currentVisitors, "written")).clear();
         assertThat(send(htmlRequest("/login")).statusCode()).isEqualTo(200);
         clear();
         var now = Instant.now();

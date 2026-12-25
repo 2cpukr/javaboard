@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sums up the last test run from Gradle's result files (build/test-results/test/*.xml) as Markdown: how many tests
-ran, were skipped or failed (with the reason), in all and by kind (기능, 성능, 화면, 보안, 데이터: gradle/test-groups.properties), how many Spring contexts started and how long that took, and the slowest classes and
+ran, were skipped or failed (with the reason and the server errors logged in that class), in all and by kind (기능, 성능, 화면, 보안, 데이터: gradle/test-groups.properties), how many Spring contexts started and how long that took, and the slowest classes and
 test methods. Run it after ./gradlew test (or testChanged); the CI writes it into the run's summary.
 
     python3 scripts/test-report.py [--top 20] [--dir build/test-results/test] [--groups gradle/test-groups.properties]
@@ -17,6 +17,8 @@ STARTED = re.compile(r"Started \w+ in ([0-9.]+) seconds")
 
 GROUPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gradle", "test-groups.properties")
 REASON = 400  # characters
+SERVER_ERROR = re.compile(r"서버 오류 \d+: \S+ \S+")  # ServerErrorLog; the stack trace follows it
+SERVER_ERRORS = 5  # of one class
 KINDS = {"performance": "성능", "screen": "화면", "security": "보안", "data": "데이터"}  # any other test is 기능
 
 
@@ -44,6 +46,23 @@ def reason(problem):
     return said if len(said) <= REASON else f"{said[:REASON // 2]} ... {said[-(REASON // 2):]}"
 
 
+def server_errors(out):
+    """The server errors a class logged, one line each: the request, the exception and what caused it."""
+    found, lines = [], out.splitlines()
+    for number, line in enumerate(lines):
+        request = SERVER_ERROR.search(line)
+        if request is None:
+            continue
+        causes = []
+        for said in lines[number + 1:]:
+            if not causes and said.strip() or said.startswith("Caused by: "):
+                causes.append(said.removeprefix("Caused by: ").strip()[:REASON // 2].replace("`", "'"))
+            elif not re.match(r"\s*(at |\.\.\. |Suppressed: |$)", said) and re.match(r"\d{4}-\d\d-\d\d", said):
+                break  # the next line of the log
+        found.append(" <- ".join([request.group()] + causes))
+    return found[:SERVER_ERRORS]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--top", type=int, default=20, help="how many of the slowest classes and methods to list")
@@ -55,7 +74,7 @@ def main():
     if not files:
         print(f"No test results in {args.dir}.")
         return 0
-    classes, methods, failed = [], [], []
+    classes, methods, failed, errors = [], [], [], []
     tests = skipped = 0
     starts = []
     patterns = kind_patterns(args.groups)
@@ -77,6 +96,8 @@ def main():
                 kind[1] += 1
                 failed.append((f"{name}.{case.get('name')}", float(case.get("time")), reason(problem)))
         out = suite.findtext("system-out") or ""
+        if suite.find("testcase/failure") is not None or suite.find("testcase/error") is not None:
+            errors += [(name, error) for error in server_errors(out)]
         starts += [(float(seconds), name) for seconds in STARTED.findall(out)]
 
     total = sum(time for time, _, _ in classes)
@@ -87,6 +108,8 @@ def main():
     print(f"- Spring contexts started: {len(starts)}, {sum(s for s, _ in starts):.0f} s in all")
     for name, time, why in failed:
         print(f"- FAILED {name} ({time:.1f} s): `{why}`")
+    for name, error in errors:
+        print(f"- Server error in {name}: `{error}`")
     print()
     print("| 분류 | 테스트 | 실패 | 생략 | 초 |")
     print("|---|---:|---:|---:|---:|")

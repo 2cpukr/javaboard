@@ -53,6 +53,7 @@
 - 서버가 스스로 한 관리자 작업의 감사(예약 작업): `AuditRecorder.recordSystemAction`(관리자 없이 `system=true`)
 - 요청 안에서 한 번만 계산할 값(권한 규칙 등): `security/RequestMemo`
 - 엔티티가 JPA로 저장·삭제될 때 메모리 사본 잊기: `repository/common/EntityChanges.onChange(타입 목록, 콜백)`(바로, 그리고 트랜잭션이 끝날 때 다시 부름; 바꾸는 쪽은 몰라도 됨, 대량 JPQL 갱신은 못 봄 — `BoardDirectory`), 트랜잭션이 끝날 때 할 일 `EntityChanges.afterTransaction`
+- PostgreSQL인지 묻기(카탈로그를 읽는 화면): `service/common/DatabaseProduct.postgres()`
 - 바이트 크기 표시("12.3KB", "1.2GB"): `service/common/ByteSizes.format`(`AttachmentNames.size`도 이것을 씀)
 - 관리자가 쓴 문구의 치환어(`{아이디}` 등) 채우기: `service/common/Placeholders.fill(문구, 치환어→값)`(한 번에 왼쪽부터, 값 안의 치환어는 다시 안 바꿈; `MailTemplates`·`MarketingConsentNotice`)
 - 메모리에서 세었다가 모아 쓰는 수: `service/system/PendingCounts`(키마다 더하기 `add`, 묶음으로 쓰기 `flush`, 실패한 묶음은 되돌려 다음에 다시 씀, 실패 뒤 나머지 묶음은 `AfterFailure.STOP`(DB가 끊긴 때)·`GO_ON`(그 묶음의 행 문제), 키 상한 `hasRoom`; `UserAgentCounter`·`DailyVisitors`·`NotFoundCounter`·`McpUsageCounter`·`BoardSearchLogs` 검색어 집계·`CollectionVisits`·`DailyCounter`가 씀)

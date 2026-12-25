@@ -119,6 +119,7 @@
 ## 8. DB 파티션 (Database partitions)
 
 - [DB 파티션 (Database partitions)](features/08-database-partitions.md)
+- [DB 테이블 (Database tables)](features/08-database-tables.md)
 - [시스템 상태 (System status)](features/08-system-status.md)
 
 ## 9. 사용자 화면 폴더 (Custom screens)

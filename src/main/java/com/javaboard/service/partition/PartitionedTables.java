@@ -1,6 +1,6 @@
 package com.javaboard.service.partition;
 
-import org.springframework.jdbc.core.ConnectionCallback;
+import com.javaboard.service.common.DatabaseProduct;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -36,14 +36,15 @@ public class PartitionedTables {
     }
 
     private final JdbcTemplate jdbc;
-    private volatile Boolean postgres;
+    private final DatabaseProduct database;
 
-    public PartitionedTables(JdbcTemplate jdbc) {
+    public PartitionedTables(JdbcTemplate jdbc, DatabaseProduct database) {
         this.jdbc = jdbc;
+        this.database = database;
     }
 
     public List<PartitionedTable> all() {
-        if (!postgres()) {
+        if (!database.postgres()) {
             return List.of();
         }
         return jdbc.query(QUERY, (row, n) -> new PartitionedTable(row.getString("name"), row.getString("key_column"),
@@ -77,13 +78,5 @@ public class PartitionedTables {
     /** A quoted identifier; table names come from the catalog and the code, never from requests. */
     public static String quote(String identifier) {
         return '"' + identifier.replace("\"", "\"\"") + '"';
-    }
-
-    private boolean postgres() {
-        if (postgres == null) {
-            postgres = "PostgreSQL".equals(jdbc.execute((ConnectionCallback<String>) connection ->
-                    connection.getMetaData().getDatabaseProductName()));
-        }
-        return postgres;
     }
 }

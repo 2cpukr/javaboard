@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'db-tables')}">
+<head>
+    <title th:text="${table.summary().name()} + ' | DB 테이블 | ' + ${@generalSiteSettings.title()}">DB 테이블 | Javaboard</title>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <p class="mb-2 text-sm"><a th:href="@{/admin/db-tables}" class="font-medium text-indigo-600 hover:underline">← DB 테이블</a></p>
+        <header class="mb-6">
+            <h1 class="admin-title font-mono" th:text="${table.summary().name()}">notifications</h1>
+            <p class="mt-1 text-sm text-slate-500" th:text="${table.summary().description()}">알림</p>
+        </header>
+
+        <section aria-label="크기" class="grid gap-4 sm:grid-cols-2 md:grid-cols-4 mb-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p class="text-sm text-slate-500">행(추정)</p>
+                <p id="table-rows" class="mt-1 text-2xl font-bold text-slate-900" th:text="${table.summary().rowEstimate() == null} ? '-' : ${#numbers.formatInteger(table.summary().rowEstimate(), 1, 'COMMA')}">98,700</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p class="text-sm text-slate-500">데이터</p>
+                <p id="table-data" class="mt-1 text-2xl font-bold text-slate-900" th:text="${table.summary().dataSize()}">14MB</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p class="text-sm text-slate-500">인덱스</p>
+                <p id="table-index" class="mt-1 text-2xl font-bold text-slate-900" th:text="${table.summary().indexSize()}">11MB</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p class="text-sm text-slate-500">전체</p>
+                <p id="table-total" class="mt-1 text-2xl font-bold text-slate-900" th:text="${table.summary().totalSize()}">25MB</p>
+            </div>
+        </section>
+
+        <section id="table-fields" class="admin-card mb-4" aria-label="필드">
+            <h2 class="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900" th:text="|필드 ${#lists.size(table.fields())}|">필드 9</h2>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="필드 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-2">이름</th>
+                        <th scope="col" class="px-4 py-2">자료형</th>
+                        <th scope="col" class="px-4 py-2">필수</th>
+                        <th scope="col" class="px-4 py-2">기본값</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="field : ${table.fields()}">
+                        <td class="whitespace-nowrap px-4 py-2 font-mono text-slate-900" th:text="${field.name()}">user_id</td>
+                        <td class="whitespace-nowrap px-4 py-2 font-mono text-slate-700" th:text="${field.type()}">bigint</td>
+                        <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${field.required()} ? '필수'">필수</td>
+                        <td class="px-4 py-2 text-slate-500" th:text="${field.defaultValue()}">자동 번호</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="table-indexes" class="admin-card mb-4" aria-label="인덱스">
+            <h2 class="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900" th:text="|인덱스 ${#lists.size(table.indexes())}|">인덱스 9</h2>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="인덱스 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="px-4 py-2">이름</th>
+                        <th scope="col" class="px-4 py-2">필드</th>
+                        <th scope="col" class="px-4 py-2">종류</th>
+                        <th scope="col" class="px-4 py-2 text-right">크기</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="index : ${table.indexes()}">
+                        <td class="whitespace-nowrap px-4 py-2 font-mono text-slate-900" th:text="${index.name()}">idx_notifications_user</td>
+                        <td class="px-4 py-2 font-mono text-slate-700" th:text="${index.fields()}">user_id, id</td>
+                        <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${index.kind()}">기본 키</td>
+                        <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-slate-700" th:text="${index.size()}">4.6MB</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

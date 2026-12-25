@@ -4,6 +4,7 @@
 - AI 연결(MCP) 도구: `service/mcp/McpTool` 구현 빈(이름·설명·입력 스키마·`call`, 회원만이면 `membersOnly`), 게시판 열기·권한은 `McpBoards`, 인자는 `McpArguments`, 글 자르기 `McpTexts`
 - 사이트가 회원에게 보내는 쪽지(보낸 사람 없이 사이트 이름, 답장·차단·신고 없음): `MessageService.sendFromSite(받는 회원, 제목, 본문, 링크)`(마케팅 쪽지, 마케팅 동의 2년 안내)
 - DB 파티션(PostgreSQL): 파티션 테이블 목록·DDL 실행은 `service/partition/PartitionedTables`(카탈로그에서 읽음, H2에서는 빈 목록), 게시판 파티션 `BoardPartitions`, 월 파티션 `MonthlyPartitions`(이름↔달 `partition`·`month`, 지난 달 삭제 `drop`), 파티션 목록·크기 `PartitionedTables.partitions`, 모듈별로 지우면 안 되는 달 막기는 `PartitionDropGuard` 빈 추가.
+  - 관리자 "DB 테이블"에 보일 테이블 설명은 `service/dbtable/TableDescriptions` 빈(이름→설명, 코어는 `CoreTableDescriptions`).
   - 보관 기간이 지난 로그(감사·검색·다운로드) 달 자동 삭제는 `LogRetention`, 다른 모듈의 로그 표는 `RetainedLogs` 빈 추가(지우기 전에 행이 가진 것을 정리해야 하면 `beforeDrop`, 예: `PointRetention`이 남은 포인트 소멸).
   - 대시보드 "할 일"에 기다리는 일을 더하려면 `AdminTodoSource` 빈(`service/admin/dashboard`, 볼 수 있는 관리자에게만 이름·수·주소). 게시판을 맡은 사람이 할 일이면 `BoardTodoSource`도(게시판·글 문서의 "맡은 사람이 할 일").
   - 사이트 저장소의 감사 작업 종류는 `AuditActionType` enum + `AuditActionSource` 빈(기록은 코어와 같은 `AuditRecorder`).

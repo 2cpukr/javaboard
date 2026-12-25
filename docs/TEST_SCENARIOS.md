@@ -22,7 +22,7 @@ python3 scripts/test-report.py
 | 게시판·검색 | `./gradlew test -Pgroups=board,search,performance,quick` | 비공개 글과 게시판별 건수 |
 | 회원·관리자 인증 | `./gradlew test -Pgroups=security,rules,quick,*AdminSecurityFailureTest,*AdminDashboardAndAuditLogTest,*MemberSelfServiceWebTest` | 로그인 화면 분리, 관리자 2단계 인증 |
 | 쪽지·알림·앱 | `./gradlew test -Pgroups=message,notification,app,quick` | 수신자, 읽음 상태와 알림 내용 |
-| 한 분류만 | `./gradlew test -Pgroups=data`(feature, performance, screen, security, data) | 분류별 개수·시간은 `python3 scripts/test-report.py` |
+| 한 분류만 | `./gradlew test -Pgroups=data`(feature, performance, screen, security, data) | 분류별 개수·시간과 실패한 클래스의 서버 오류(500)는 `python3 scripts/test-report.py` |
 | DB 변경 | `python3 scripts/test-changed.py`(마이그레이션이 바뀌면 전체) | 실제 PostgreSQL은 아래 CI |
 | 공통 기반·전체 회귀 | `./gradlew test` | [전체 테스트 CI](../.github/workflows/tests.yml) 결과 확인 |
 | 코어의 공개 조각·모델 값·마이그레이션 | 위 명령 + 사이트 저장소(2cpu-custom)에서 `./gradlew build` | javaboard PR의 `site` 검사(이 변경과 합쳐 빌드)와 사이트 저장소 CI(PR마다·매일 javaboard main과 합쳐 빌드), 새 마이그레이션이면 2cpu-custom `LegacyImportWebTest` |
