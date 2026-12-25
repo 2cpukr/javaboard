@@ -121,7 +121,10 @@ public class CommentQueryService {
         }).orElse(1);
     }
 
-    /** Of these posts, those someone other than their author commented on (1:1 문의: answered). */
+    /**
+     * Of these posts, those someone other than their author commented on (a question once answered may not be changed; whether
+     * one waits for an answer now is {@code ArticleSummaryRepository.answered}).
+     */
     @Transactional(readOnly = true)
     public java.util.Set<Long> answered(Long boardId, Collection<Long> articleIds) {
         return articleIds.isEmpty() ? java.util.Set.of()

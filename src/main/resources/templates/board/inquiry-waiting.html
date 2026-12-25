@@ -12,7 +12,7 @@
         <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <a th:href="@{/boards/{code}(code=${board.code})}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
             <h1 id="board-title" class="box-title">답변 대기 <span class="waiting-total tabular-nums" th:text="${list.total}">0</span>건</h1>
-            <p class="mt-0.5 text-sm text-slate-500">글쓴이 말고는 아무도 댓글을 달지 않은 문의입니다. 답변 댓글을 달면 이 목록에서 빠집니다.</p>
+            <p class="mt-0.5 text-sm text-slate-500">답변이 없거나, 답변 뒤에 글쓴이가 다시 물은 문의입니다. 답변 댓글을 달면 이 목록에서 빠집니다.</p>
         </header>
         <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
         <div th:replace="~{board/skins/inquiry :: head}"></div>

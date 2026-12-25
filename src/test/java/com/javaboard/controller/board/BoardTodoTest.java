@@ -90,10 +90,14 @@ class BoardTodoTest extends BoardWebTest {
                 Long.valueOf(userId(username)), article);
     }
 
-    /** This member's notifications of the question. */
+    /** This member's notifications of the question, oldest first. */
     private List<Map<String, Object>> toldOfQuestion(String username, long question) {
-        return jdbcTemplate.queryForList("SELECT link, read_at FROM notifications WHERE user_id = ? AND notification_type = 'INQUIRY' "
-                + "AND target_id = ?", Long.valueOf(userId(username)), question);
+        return jdbcTemplate.queryForList("SELECT link, read_at, summary FROM notifications WHERE user_id = ? "
+                + "AND notification_type = 'INQUIRY' AND target_id = ? ORDER BY id", Long.valueOf(userId(username)), question);
+    }
+
+    private long lastComment(long question) {
+        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?", Long.class, question);
     }
 
     /** The number at the bell. */
@@ -160,8 +164,8 @@ class BoardTodoTest extends BoardWebTest {
         assertThat(waiting(named, asking)).isZero();
         assertThat(toldOfQuestion("btd-named", question).getFirst().get("READ_AT")).as("answered by another manager").isNotNull();
 
-        long answer = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?", Long.class, question);
-        submitForm(member("btd-grouped"), post(asking, question), post(asking, question) + "/comments/" + answer + "/delete", Map.of());
+        submitForm(member("btd-grouped"), post(asking, question), post(asking, question) + "/comments/" + lastComment(question)
+                + "/delete", Map.of());
         assertThat(waiting(named, asking)).as("the answer was taken back").isEqualTo(1);
 
         submitForm(named, post(asking, question), post(asking, question) + "/delete", Map.of());
@@ -169,5 +173,47 @@ class BoardTodoTest extends BoardWebTest {
         long notice = write(named, asking, "문의 전에 읽어 주세요", "안내", true);
         assertThat(waiting(named, asking)).as("a notice asks nothing").isZero();
         assertThat(toldOfQuestion("btd-grouped", notice)).isEmpty();
+    }
+
+    @Test
+    void aQuestionAskedAgainAfterItsAnswerWaitsOnceMore() throws Exception {
+        var asker = member("btd-writer");
+        var named = member("btd-named");
+        int before = waiting(named, asking);
+        long question = write(asker, asking, "교환 문의", "교환되나요");
+        comment(member("btd-grouped"), question, "네 교환됩니다");
+        assertThat(waiting(named, asking)).isEqualTo(before);
+
+        comment(asker, question, "그러면 배송비는 누가 내나요");
+        long again = lastComment(question);
+        comment(asker, question, "색상도 바꾸고 싶어요");
+        for (var manager : MANAGERS) {
+            assertThat(waiting(member(manager), asking)).as(manager).isEqualTo(before + 1);
+            assertThat(toldOfQuestion(manager, question)).as(manager + ": of the question, and once that it was asked again").hasSize(2)
+                    .last().satisfies(row -> assertThat(row).containsEntry("LINK", post(asking, question) + "?c=" + again)
+                            .containsEntry("READ_AT", null).containsEntry("SUMMARY", "답변을 받고 댓글을 남겼습니다."));
+        }
+        assertThat(page(named, "/notifications")).contains("교환 문의", "답변을 받고 댓글을 남겼습니다.").doesNotContain("배송비는 누가");
+        assertThat(page(named, "/boards/btd_ask/waiting")).contains("교환 문의");
+        assertThat(answerState(asker, asking, question)).isEqualTo("답변 대기");
+        assertThat(get(asker, post(asking, question) + "/edit").statusCode()).as("the answered question stays as it was").isEqualTo(409);
+
+        comment(named, question, "저희가 냅니다");
+        assertThat(waiting(named, asking)).isEqualTo(before);
+        assertThat(answerState(asker, asking, question)).isEqualTo("답변 완료");
+        assertThat(toldOfQuestion("btd-grouped", question)).as("answered by another manager").allSatisfy(row ->
+                assertThat(row.get("READ_AT")).isNotNull());
+
+        submitForm(asker, post(asking, question), post(asking, question) + "/comments", Map.of("content", "언제까지 보내면 되나요",
+                "parentId", String.valueOf(lastComment(question))));
+        assertThat(waiting(named, asking)).isEqualTo(before + 1);
+        assertThat(toldOfQuestion("btd-grouped", question)).hasSize(3);
+        assertThat(toldOfQuestion("btd-named", question)).as("told of the reply to their own answer instead").hasSize(2);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND notification_type = 'COMMENT_REPLY' "
+                + "AND target_id = ?", Integer.class, Long.valueOf(userId("btd-named")), lastComment(question))).isEqualTo(1);
+
+        submitForm(asker, post(asking, question), post(asking, question) + "/comments/" + lastComment(question) + "/delete", Map.of());
+        assertThat(waiting(named, asking)).as("taken back").isEqualTo(before);
+        assertThat(toldOfQuestion("btd-grouped", question).getLast().get("READ_AT")).as("nobody has to look any more").isNotNull();
     }
 }

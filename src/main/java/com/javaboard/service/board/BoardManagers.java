@@ -30,12 +30,13 @@ public class BoardManagers {
     }
 
     /**
-     * Tells each of the board's managers, except {@code actorId} (who caused it), in the caller's transaction
-     * ({@link BoardManagersToldEvent}, made into notifications by the notification module).
+     * Tells each of the board's managers, except {@code except} (who caused it, who hears of it another way; a visitor
+     * is {@code null}), in the caller's transaction ({@link BoardManagersToldEvent}, made into notifications by the
+     * notification module).
      */
     @Transactional
-    public void tell(Long boardId, NotificationType type, Long actorId, Long targetId, String link, String summary) {
-        var managers = of(boardId).stream().filter(managerId -> !managerId.equals(actorId)).toList();
+    public void tell(Long boardId, NotificationType type, Collection<Long> except, Long targetId, String link, String summary) {
+        var managers = of(boardId).stream().filter(managerId -> !except.contains(managerId)).toList();
         if (!managers.isEmpty()) {
             events.publishEvent(new BoardManagersToldEvent(managers, type, targetId, link, summary));
         }

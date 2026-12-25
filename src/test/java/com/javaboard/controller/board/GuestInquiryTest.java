@@ -206,6 +206,22 @@ class GuestInquiryTest extends BoardWebTest {
     }
 
     @Test
+    void aMembersQuestionWaitsAgainWhenTheyCommentAfterTheAnswer() throws Exception {
+        var member = member("giq-member");
+        var manager = member("giq-manager");
+        submitForm(member, FORM, FORM, inquiry("다시 묻는 문의", "문의회원", "010-5555-6666", true));
+        long id = ((Number) last().get("ID")).longValue();
+        var question = LIST + "/" + id;
+        submitForm(manager, question, question + "/comments", Map.of("content", "전화로 답해 드렸습니다"));
+        assertThat(answerState(manager, desk, id)).isEqualTo("답변 완료");
+        submitForm(member, question, question + "/comments", Map.of("content", "하나 더 궁금합니다"));
+        assertThat(answerState(manager, desk, id)).isEqualTo("답변 대기");
+        assertThat(jdbcTemplate.queryForList("SELECT summary FROM notifications WHERE notification_type = 'INQUIRY' AND target_id = ? "
+                + "AND read_at IS NULL", String.class, id)).as("the answer was read of, the new comment is told")
+                .containsExactly("답변을 받고 댓글을 남겼습니다.");
+    }
+
+    @Test
     void theSkinNeedsOwnListsAndSecretPosts() {
         var plain = new BoardSettings("문의", null, 5, DeletedCommentDisplay.SHOW_TEXT, 0, true);
         assertThatThrownBy(() -> skinChoices.require(settings(plain, SecretMode.ALWAYS, ListScope.ALL)))
