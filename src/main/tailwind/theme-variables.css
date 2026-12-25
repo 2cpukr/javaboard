@@ -20,6 +20,8 @@
     --jb-slate-800: color-mix(in oklab, var(--jb-text) 92%, var(--jb-page));
     --jb-slate-900: var(--jb-text);
     --jb-slate-950: var(--jb-text);
+    /* The one faint tone of small icons and marks that stay in the background (text-faint: .faint-icon, the lock). */
+    --jb-faint: color-mix(in oklab, var(--jb-slate-900) 32%, var(--jb-page));
     --jb-primary: oklch(var(--p));
     --brand-50: color-mix(in oklab, var(--jb-primary) 7%, var(--jb-page));
     --brand-100: color-mix(in oklab, var(--jb-primary) 14%, var(--jb-page));
