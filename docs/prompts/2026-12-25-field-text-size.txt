@@ -1,0 +1,13 @@
+로그인박스와 같은 입력창의 폰트 사이즈도 정리해줘
+기본은 14px
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 회원 화면의 입력칸(로그인, 회원가입, 검색, 댓글, 글쓰기, 쪽지) 글자는 PC와 휴대폰 모두 14px(site.css의 --jb-field-size, 기본은 --jb-text-size).
+- 아이폰·아이패드(폭 1024px 미만)에서만 16px: 더 작으면 칸을 누를 때 화면이 확대됨. 이 브라우저만 아는 -webkit-touch-callout으로 구분.
+- 로그인 칸 안의 이름(아이디·비밀번호)은 위로 올라가도 14px. 두 줄이 들어가게 칸 높이를 52px에서 56px로(PC는 49px에서 52.5px).
+
+DB·설정 변경: 없음.
+
+테스트: PostReadingBrowserTest(목록·글·가입·로그인의 입력칸, 아이폰 규칙), MemberScreensBrowserTest(로그인 이름), PhoneBoardListBrowserTest. 전체는 PR의 CI.
