@@ -58,12 +58,13 @@ const ICONS = {
     redo: 'M15 14l5-5-5-5M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13',
 };
 
-/** Alignment of paragraphs and headings, written as a class (text-align-center). */
+/** Alignment of paragraphs, headings and pictures, written as a class (text-align-center). */
+const ALIGNED = ['paragraph', 'heading', 'image'];
 const TextAlign = Extension.create({
     name: 'textAlign',
     addGlobalAttributes() {
         return [{
-            types: ['paragraph', 'heading'],
+            types: ALIGNED,
             attributes: {
                 textAlign: {
                     default: null,
@@ -75,9 +76,17 @@ const TextAlign = Extension.create({
     },
     addCommands() {
         return {
-            setTextAlign: (value) => ({ commands }) => {
+            setTextAlign: (value) => ({ tr, dispatch }) => {
                 const align = ALIGNMENTS.includes(value) ? value : null;
-                return ['paragraph', 'heading'].map((type) => commands.updateAttributes(type, { textAlign: align })).some(Boolean);
+                const { from, to } = tr.selection;
+                let found = false;
+                tr.doc.nodesBetween(from, to, (node, position) => {
+                    if (!ALIGNED.includes(node.type.name)) return;
+                    found = true;
+                    // Only the attribute, so a selected picture stays selected.
+                    if (dispatch && node.attrs.textAlign !== align) tr.setNodeAttribute(position, 'textAlign', align);
+                });
+                return found;
             },
         };
     },

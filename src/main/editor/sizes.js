@@ -7,6 +7,7 @@ const STEP = 5;
 const SMALLEST = 20;
 const FULL = 100;
 const NAME = 'rich-size-';
+const ALIGN = 'text-align-';
 const CORNERS = [['left', 'top'], ['right', 'top'], ['left', 'bottom'], ['right', 'bottom']];
 
 /** The buttons' sizes. */
@@ -18,7 +19,8 @@ function kept(share) {
     return size < FULL ? size : null;
 }
 
-const classOf = (size) => (size ? 'rich-image ' + NAME + size : 'rich-image');
+const sizeClass = (size) => (size ? [NAME + size] : []);
+const alignClass = (align) => (align ? [ALIGN + align] : []);
 
 /** The picture's attribute (editor.js). */
 export const sizeAttribute = {
@@ -27,14 +29,14 @@ export const sizeAttribute = {
         const name = [...element.classList].find((one) => one.startsWith(NAME));
         return name ? kept(Number(name.slice(NAME.length)) || FULL) : null;
     },
-    renderHTML: ({ size }) => ({ class: classOf(size) }),
+    renderHTML: ({ size }) => ({ class: ['rich-image', ...sizeClass(size)].join(' ') }),
 };
 
-/** A picture in the text that keeps its element while its size changes, so it does not blink. */
+/** A picture in the text that keeps its element while its size or alignment changes, so it does not blink. */
 export function pictureView(node, addressOf) {
-    const { id, alt, width, height, size } = node.attrs;
+    const { id, alt, width, height, size, textAlign } = node.attrs;
     const dom = document.createElement('img');
-    dom.className = classOf(size);
+    dom.classList.add('rich-image', ...sizeClass(size), ...alignClass(textAlign));
     dom.dataset.editorImageId = id;
     dom.alt = alt || '';
     if (width) dom.setAttribute('width', width);
@@ -44,9 +46,11 @@ export function pictureView(node, addressOf) {
     return {
         dom,
         update(next) {
-            if (!next.hasMarkup(shown.type, { ...shown.attrs, size: next.attrs.size })) return false;
+            const { size: newSize, textAlign: newAlign } = next.attrs;
+            if (!next.hasMarkup(shown.type, { ...shown.attrs, size: newSize, ...('textAlign' in next.attrs && { textAlign: newAlign }) })) return false;
             shown = next;
-            show(dom, next.attrs.size);
+            show(dom, newSize);
+            swap(dom, ALIGN, alignClass(newAlign));
             return true;
         },
         // The size being dragged is shown on the element first, and the app puts its pictures in there itself.
@@ -54,11 +58,14 @@ export function pictureView(node, addressOf) {
     };
 }
 
-/** Shows the picture in this size; what else is said about it (that it is selected) stays. */
-function show(picture, size) {
-    picture.classList.remove(...[...picture.classList].filter((name) => name.startsWith(NAME)));
-    if (size) picture.classList.add(NAME + size);
+/** Puts these classes in the place of those that start so; what else is said about the picture (that it is selected) stays. */
+function swap(picture, start, names) {
+    picture.classList.remove(...[...picture.classList].filter((name) => name.startsWith(start)));
+    picture.classList.add(...names);
 }
+
+/** Shows the picture in this size. */
+const show = (picture, size) => swap(picture, NAME, sizeClass(size));
 
 /** Gives the selected picture this size. */
 export function resize(view, size) {
@@ -106,7 +113,9 @@ export function corners(view, surface) {
         if (event.button || !picture) return;
         event.preventDefault();
         const corner = event.currentTarget;
-        const { size: before } = view.state.selection.node.attrs;
+        const { size: before, textAlign } = view.state.selection.node.attrs;
+        // A picture in the middle grows to both sides: its corner stays under the pointer.
+        const sides = textAlign === 'center' ? 2 : 1;
         const whole = room();
         const from = { x: event.clientX, width: picture.getBoundingClientRect().width };
         let size = before;
@@ -117,7 +126,7 @@ export function corners(view, surface) {
             place();
         };
         const move = (moved) => {
-            const wider = (moved.clientX - from.x) * (side === 'left' ? -1 : 1);
+            const wider = (moved.clientX - from.x) * (side === 'left' ? -1 : 1) * sides;
             if (wider || size !== before) preview(kept((from.width + wider) / whole * 100));
             label.hidden = false;
         };

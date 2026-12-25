@@ -15,9 +15,11 @@ import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -137,6 +139,24 @@ class RichDocumentsTest {
                 "null", "null", "null", "null", "null", "null", "null", "null", "null");
         // A phone takes a copy as large as it shows.
         assertThat(html).contains("sizes=\"(max-width: 1200px) 40vw, 1200px\"", "sizes=\"(max-width: 1200px) 100vw, 1200px\"");
+    }
+
+    @Test
+    void aPictureStandsWhereTheAlignmentPutsIt() {
+        var picture = "{\"type\":\"image\",\"attrs\":{\"id\":7%s}}";
+        var written = doc(Stream.of(",\"size\":40,\"textAlign\":\"center\"", ",\"textAlign\":\"right\"",
+                ",\"textAlign\":\"left\"", ",\"textAlign\":\"center\\\" onload=\\\"x\"", "")
+                .map(picture::formatted).collect(Collectors.joining(",")));
+        assertThat(pictureClasses(written)).containsExactly("rich-size-40 text-align-center", "text-align-right", "", "", "");
+        allowed.remove("textAlign");
+        assertThat(pictureClasses(written)).containsExactly("rich-size-40", "", "", "", "");
+    }
+
+    private List<String> pictureClasses(String written) {
+        var html = documents.render(documents.check(written).json(),
+                new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 1200, 800))));
+        return Pattern.compile("<img src=\"[^\"]+\"(?: class=\"([^\"]*)\")?").matcher(html).results()
+                .map(image -> Objects.requireNonNullElse(image.group(1), "")).toList();
     }
 
     @Test

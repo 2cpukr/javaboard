@@ -1,0 +1,16 @@
+팁탭에서 사진은 정렬이 안되?
+(지금은 글에만 먹는다고 답하고, 사진을 고르고 같은 정렬 단추를 누르면 왼쪽·가운데·오른쪽으로 놓이게, 글과 앱에서도 똑같이 보이게 하겠다고 함)
+ㅇㅇ
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 편집기에서 사진을 고르고 정렬 단추를 누르면 왼쪽·가운데·오른쪽에 놓임. 누른 뒤에도 사진은 골라진 채. 단추 모양은 그대로.
+- 문단과 같은 textAlign과 클래스 text-align-center를 씀. 서버가 같은 규칙으로 확인하고, 정렬 기능을 끄면 사진에서도 빠짐.
+- 원본 보기 링크도 같은 자리. 가운데 사진의 모서리를 끌면 양쪽으로 커짐.
+
+DB·설정 변경: 없음. 앱은 javaboard-flutter에서 같은 클래스를 읽어 보임.
+
+변경 파일: src/main/editor/editor.js·sizes.js, rich.css, ImageNode, TextAlign, OriginalLinks.
+
+테스트: RichDocumentsTest(허용한 정렬만, 기능을 끄면 빠짐), EditorOriginalTest(링크의 자리), EditorPicturesBrowserTest(PC·휴대폰에서 정렬, 실행 취소, 끌기, 올린 글, 다시 고치기).
