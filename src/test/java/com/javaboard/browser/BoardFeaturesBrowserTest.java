@@ -510,6 +510,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         var row = page.locator("a", new Page.LocatorOptions().setHasText("나만 보는 글")).first();
         assertThat(row).isVisible();
         assertThat(page.locator(".secret-mark").first()).isVisible();
+        assertThat(page.locator(".secret-mark").first()).hasCSS("opacity", "0.35");
         expectStatus(403);
         var refused = page.navigate(post);
         org.assertj.core.api.Assertions.assertThat(refused.status()).isEqualTo(403);

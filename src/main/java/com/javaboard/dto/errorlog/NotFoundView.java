@@ -1,7 +1,7 @@
 package com.javaboard.dto.errorlog;
 
 /**
- * The requests for addresses without a page from one client address in a month, for administrators.
+ * The requests of one client address in a list of "오류 기록" (404 or 403) over a period, for administrators.
  *
  * @param ipAddress masked (the whole one: {@code LogPersonal})
  * @param blocked whether an IP block covers the address now

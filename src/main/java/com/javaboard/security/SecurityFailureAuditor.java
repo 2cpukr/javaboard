@@ -1,6 +1,7 @@
 package com.javaboard.security;
 
 import com.javaboard.domain.ratelimit.RateLimitArea;
+import com.javaboard.service.errorlog.NotFoundCounter;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.repository.member.UserRepository;
@@ -44,6 +45,7 @@ public class SecurityFailureAuditor implements AppliedLimits {
     private final int maxRecordsPerIpPerMinute;
     private final RateLimitRecorder rateLimits;
     private final SecurityCooldown cooldown;
+    private final NotFoundCounter refused;
     private final WindowedCounter recordsByIp;
 
     /**
@@ -51,10 +53,11 @@ public class SecurityFailureAuditor implements AppliedLimits {
      *                                 counted in the application log, so anonymous floods cannot fill the audit table
      */
     public SecurityFailureAuditor(AuditRecorder auditRecorder, UserRepository users, RateLimitRecorder rateLimits,
-                                  SecurityCooldown cooldown,
+                                  SecurityCooldown cooldown, NotFoundCounter refused,
                                   @Value("${javaboard.security.audit.max-failures-per-ip-per-minute:30}") int maxRecordsPerIpPerMinute) {
         this.rateLimits = rateLimits;
         this.cooldown = cooldown;
+        this.refused = refused;
         this.auditRecorder = auditRecorder;
         this.users = users;
         this.maxRecordsPerIpPerMinute = maxRecordsPerIpPerMinute;
@@ -112,6 +115,10 @@ public class SecurityFailureAuditor implements AppliedLimits {
         return (request, response, exception) -> {
             String reason = exception instanceof CsrfException ? "CSRF_REJECTED" : "INSUFFICIENT_PRIVILEGE";
             record(request, AuditAction.ACCESS_DENIED, auditPath(request), reason);
+            // An outdated form is not a page the account may not open.
+            if (!(exception instanceof CsrfException)) {
+                refused.countForbidden(request);
+            }
             delegate.handle(request, response, exception);
         };
     }

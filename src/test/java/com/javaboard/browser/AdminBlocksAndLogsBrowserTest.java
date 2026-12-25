@@ -73,13 +73,18 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
 
     @Test
     void anAddressThatKeepsAskingForPagesThatDoNotExistIsBlockedFromTheErrorRecords() {
-        var month = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).withDayOfMonth(1);
-        jdbcTemplate.update("INSERT INTO not_found_logs (ip_address, month_start, hit_count, last_path, first_seen_at, last_seen_at) "
-                + "VALUES ('203.0.113.99', ?, 640, '/wp-login.php', ?, ?)", month, month.atStartOfDay(), month.atStartOfDay());
+        var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        jdbcTemplate.update("INSERT INTO not_found_logs (ip_address, seen_on, status, admin_area, hit_count, last_path, first_seen_at, last_seen_at) "
+                + "VALUES ('203.0.113.99', ?, 404, TRUE, 640, '/admin/phpmyadmin', ?, ?)", day, day.atStartOfDay(), day.atStartOfDay());
         try {
             page.navigate("/admin/error-logs");
             assertThat(page.locator("nav[aria-label='기록 종류'] a[aria-current=page]")).hasText("서버 오류 (500)");
-            page.locator("nav[aria-label='기록 종류'] a").last().click();
+            page.locator("nav[aria-label='기록 종류'] a").getByText("관리자 404").click();
+            // Another period keeps the list.
+            page.locator("input[name=from]").fill(day.minusDays(30).toString());
+            page.locator(".admin-filter button[type=submit]").click();
+            page.waitForURL("**/admin/error-logs?*from=" + day.minusDays(30) + "*");
+            assertThat(page.locator("nav[aria-label='기록 종류'] a[aria-current=page]")).hasText("관리자 404");
             // The address is masked, also where it is asked about; the row tells the server which one is meant.
             var row = page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.*"));
             assertThat(row.locator(".address-hits")).hasText("640");

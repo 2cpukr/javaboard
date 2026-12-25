@@ -5,30 +5,33 @@
     <title th:text="'오류 기록 | ' + ${@generalSiteSettings.title()}">오류 기록 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/error-logs-ui/error-logs.js}"></script>
-        <script defer th:if="${notFoundView}" th:src="@{/admin/common-ui/block-address.js}"></script>
+        <script defer th:if="${kind}" th:src="@{/admin/common-ui/block-address.js}"></script>
         <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* Server errors (500) with their stack traces, or per month the client addresses that asked for addresses without
-       a page (404), most first, with a button that adds an IP block. 401 and 403 are in the security log. */-->
+<!--/* Over a period, server errors (500) with their stack traces, or the client addresses of one list (404, 403, the
+       admin area's apart: RefusedKind), most requests first, with a button that adds an IP block. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <h1 class="admin-title">오류 기록</h1>
-            <a th:href="@{/admin/security-logs}" class="security-log-link text-sm font-medium text-indigo-700 hover:underline">401·403 보안 로그 →</a>
+            <a th:href="@{/admin/security-logs}" class="security-log-link text-sm font-medium text-indigo-700 hover:underline">보안 로그 →</a>
         </header>
 
-        <nav class="flex gap-1 text-sm" aria-label="기록 종류">
-            <a th:href="@{/admin/error-logs}" th:aria-current="${!notFoundView} ? 'page'"
+        <nav class="flex flex-wrap gap-1 text-sm" aria-label="기록 종류">
+            <a th:href="@{/admin/error-logs(from=${period.from()}, to=${period.to()})}" th:aria-current="${kind == null} ? 'page'"
                class="view-tab rounded-md px-3 py-1.5 font-medium"
-               th:classappend="${!notFoundView} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">서버 오류 (500)</a>
-            <a th:href="@{/admin/error-logs(view='not-found')}" th:aria-current="${notFoundView} ? 'page'"
-               class="view-tab rounded-md px-3 py-1.5 font-medium"
-               th:classappend="${notFoundView} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">없는 주소 (404)</a>
+               th:classappend="${kind == null} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">서버 오류 (500)</a>
+            <a th:each="each : ${kinds}" th:href="@{/admin/error-logs(view=${each.view()}, from=${period.from()}, to=${period.to()})}"
+               th:aria-current="${each == kind} ? 'page'" class="view-tab rounded-md px-3 py-1.5 font-medium"
+               th:classappend="${each == kind} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+               th:text="${each.tab()}">없는 주소 (404)</a>
         </nav>
 
-        <section th:unless="${notFoundView}" class="admin-card" aria-labelledby="errors-title">
+        <form th:replace="~{admin/stats :: listPeriodForm('/admin/error-logs', ${period.from()}, ${period.to()}, 'view', ${kind?.view()})}"></form>
+
+        <section th:unless="${kind}" class="admin-card" aria-labelledby="errors-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="errors-title" class="text-base font-semibold text-slate-900">서버 오류</h2>
                 <p class="mt-0.5 text-sm text-slate-500">
@@ -57,28 +60,23 @@
                         <pre class="error-stack admin-ink mt-2 max-h-96 overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">불러오는 중...</pre>
                     </details>
                 </li>
-                <li th:if="${errors.content.isEmpty()}" class="px-5 py-8 text-center text-sm text-slate-500">서버 오류가 없습니다.</li>
+                <li th:if="${errors.content.isEmpty()}" class="px-5 py-8 text-center text-sm text-slate-500">이 기간에는 서버 오류가 없습니다.</li>
             </ul>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
         </section>
 
-        <section th:if="${notFoundView}" class="admin-card" aria-labelledby="addresses-title">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h2 id="addresses-title" class="text-base font-semibold text-slate-900" th:text="|${month.month()} 없는 주소|">없는 주소</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">
-                        IP <span class="address-total" th:text="${addresses.totalElements}">0</span>개,
-                        <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
-                    </p>
-                </div>
-                <div class="flex gap-2 text-sm">
-                    <a th:href="@{/admin/error-logs(view='not-found', month=${month.previous()})}" class="month-previous rounded-md border border-slate-300 px-2.5 py-1 text-slate-700 hover:bg-slate-50">이전 달</a>
-                    <a th:if="${month.next() != null}" th:href="@{/admin/error-logs(view='not-found', month=${month.next()})}" class="month-next rounded-md border border-slate-300 px-2.5 py-1 text-slate-700 hover:bg-slate-50">다음 달</a>
-                </div>
+        <section th:if="${kind}" class="admin-card" aria-labelledby="addresses-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="addresses-title" class="text-base font-semibold text-slate-900" th:text="${kind.title()}">없는 주소</h2>
+                <p class="mt-0.5 text-sm text-slate-500">
+                    IP <span class="address-total" th:text="${addresses.totalElements}">0</span>개,
+                    <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
+                </p>
+                <p class="mt-0.5 text-sm text-slate-500" th:text="${kind.help()}">관리자 주소는 '관리자 404'에 있습니다.</p>
             </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="없는 주소 표">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="IP 표" th:attr="aria-label=${kind.title() + ' 표'}">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
@@ -111,7 +109,7 @@
                         </td>
                     </tr>
                     <tr th:if="${addresses.content.isEmpty()}">
-                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">없는 주소 요청이 없습니다.</td>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">이 기간에는 기록이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -120,10 +118,10 @@
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
         </section>
-        <noscript th:if="${notFoundView}"><p class="text-sm text-red-700">IP를 차단하려면 JavaScript를 활성화하세요.</p></noscript>
+        <noscript th:if="${kind}"><p class="text-sm text-red-700">IP를 차단하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 
-    <th:block th:if="${notFoundView}"><dialog th:replace="~{admin/block-address :: dialog}"></dialog></th:block>
+    <th:block th:if="${kind}"><dialog th:replace="~{admin/block-address :: dialog}"></dialog></th:block>
 </main>
 </body>
 </html>

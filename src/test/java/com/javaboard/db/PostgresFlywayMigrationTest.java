@@ -296,17 +296,17 @@ class PostgresFlywayMigrationTest {
         var listed = partitionAdmin.tables();
         assertThat(listed).extracting(PartitionTableView::name).contains("error_logs", "not_found_logs");
         assertThat(exists(MonthlyPartitions.partition(new PartitionedTable("error_logs", "created_at", false), month))).isTrue();
-        assertThat(exists(MonthlyPartitions.partition(new PartitionedTable("not_found_logs", "month_start", false), month))).isTrue();
-        assertThat(constraint("uq_not_found_logs_ip_month")).isEqualTo("UNIQUE (ip_address, month_start)");
+        assertThat(exists(MonthlyPartitions.partition(new PartitionedTable("not_found_logs", "seen_on", false), month))).isTrue();
+        assertThat(constraint("uq_not_found_logs_ip_day")).isEqualTo("UNIQUE (ip_address, seen_on, status, admin_area)");
 
         jdbcTemplate.update("INSERT INTO error_logs (status, method, path, exception_type, ip_address, created_at) "
                 + "VALUES (500, 'GET', '/v48', 'java.lang.IllegalStateException', '192.0.2.48', ?)",
                 month.atDay(2).atStartOfDay());
-        jdbcTemplate.update("INSERT INTO not_found_logs (ip_address, month_start, hit_count, last_path, first_seen_at, "
-                + "last_seen_at) VALUES ('192.0.2.48', ?, 3, '/wp-admin', ?, ?)", month.atDay(1),
+        jdbcTemplate.update("INSERT INTO not_found_logs (ip_address, seen_on, status, admin_area, hit_count, last_path, first_seen_at, "
+                + "last_seen_at) VALUES ('192.0.2.48', ?, 404, FALSE, 3, '/wp-admin', ?, ?)", month.atDay(1),
                 month.atDay(2).atStartOfDay(), month.atDay(2).atStartOfDay());
-        assertThatThrownBy(() -> jdbcTemplate.update("INSERT INTO not_found_logs (ip_address, month_start, hit_count, "
-                + "last_path, first_seen_at, last_seen_at) VALUES ('192.0.2.48', ?, 1, '/.env', ?, ?)", month.atDay(1),
+        assertThatThrownBy(() -> jdbcTemplate.update("INSERT INTO not_found_logs (ip_address, seen_on, status, admin_area, hit_count, "
+                + "last_path, first_seen_at, last_seen_at) VALUES ('192.0.2.48', ?, 404, FALSE, 1, '/.env', ?, ?)", month.atDay(1),
                 month.atDay(3).atStartOfDay(), month.atDay(3).atStartOfDay()))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM error_logs WHERE path = '/v48'", Integer.class)).isOne();

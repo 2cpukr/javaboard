@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-/** Blocking an address that asked for addresses without a page, by its row. */
+/** Blocking an address of the 404 and 403 lists, by its row. */
 @Component
 public class NotFoundAddress implements RecordedAddress {
 
@@ -27,7 +27,7 @@ public class NotFoundAddress implements RecordedAddress {
     }
 
     @Override
-    public String reason() {
-        return "없는 주소(404) 반복";
+    public String reason(long id) {
+        return errorLogs.kindOf(id).map(RefusedKind::blockReason).orElse(null);
     }
 }

@@ -10,7 +10,7 @@ package com.javaboard.dto.board;
  * @param authorLevel the author's member level, {@code null} once they are gone
  * @param recommends    its recommendations (추천)
  * @param disrecommends its not-recommendations (비추천)
- * @param secret  marked 🔒; the title is listed, the post opens only for its author and moderators
+ * @param secret  marked with a lock; the title is listed, the post opens only for its author and moderators
  * @param mine    written by the member looking at the list (who may change it in place on a one-line board)
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none

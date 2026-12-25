@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org">
+<!--/* What a browser sees when a request ends in an error no page explains itself (controller/site/ErrorViews: an address
+       no page has, a page the account may not open, a server error): one box, without the menus, whose data may be what
+       failed. Administrators in the admin area get admin/error.html. */-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title th:text="'안내 | ' + ${@generalSiteSettings.title()}">안내 | Javaboard</title>
+    <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
+    <link rel="stylesheet" th:href="@{/site-ui/site.css}">
+    <th:block th:replace="~{fragments/custom :: assets}"></th:block>
+</head>
+<body class="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 text-slate-800 antialiased">
+<main id="content" class="w-full max-w-sm">
+    <section class="break-keep rounded-2xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200">
+        <svg th:replace="~{fragments/error-picture :: picture(${errorCode})}"></svg>
+        <h1 class="error-message mt-6 text-xl font-bold text-slate-900" th:text="${errorMessage}">찾는 화면이 없습니다</h1>
+        <p th:if="${errorHelp}" class="mt-2 text-sm text-slate-500" th:text="${errorHelp}">주소가 바뀌었거나 없어진 화면입니다.</p>
+        <div class="mt-6 flex flex-wrap justify-center gap-2">
+            <a th:href="@{/}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">홈으로</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -7,6 +7,7 @@ module.exports = {
         // The required-field mark and note are shared with the site pages.
         './src/main/resources/templates/fragments/form.html',
         './src/main/resources/templates/fragments/name-box.html',
+        './src/main/resources/templates/fragments/error-picture.html',
         // The parts that dress a collection are shared with the member's own page.
         './src/main/resources/templates/collection/dressing.html',
         // The eye button of password fields is shared with the site pages.
@@ -15,7 +16,7 @@ module.exports = {
         './src/main/resources/templates/fragments/level.html',
         './src/main/resources/static/admin/**/*.js',
         // The lock of a secret post (fragments/board.html :: secretMark), the only part of that file shown here.
-        {raw: 'opacity-50 align-[-0.125em]'},
+        {raw: 'opacity-35 align-[-0.125em]'},
         // Badge colors kept in Java (AuditActionBadges). Its Java keywords add one unused rule (.static).
         './src/main/java/**/*Badges.java',
     ],

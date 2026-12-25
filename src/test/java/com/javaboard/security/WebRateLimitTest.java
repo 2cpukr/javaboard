@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -90,7 +93,13 @@ class WebRateLimitTest extends BoardWebTest {
         assertThat(send(htmlRequest(BOARD)).statusCode()).isEqualTo(200);
         var refused = send(htmlRequest(BOARD));
         assertThat(retryAfter(refused)).isBetween(1L, 60L);
-        assertThat(refused.body()).contains("요청이 너무 많습니다");
+        assertThat(refused.body()).contains("요청이 너무 많았습니다.").doesNotContain("href=", "src=");
+        // The page carries its own style, the only thing its policy allows.
+        var style = refused.body().substring(refused.body().indexOf("<style>") + 7, refused.body().indexOf("</style>"));
+        var hash = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256")
+                .digest(style.getBytes(StandardCharsets.UTF_8)));
+        assertThat(refused.headers().allValues("Content-Security-Policy")).singleElement().asString()
+                .startsWith("default-src 'none'; style-src 'sha256-" + hash + "'");
         assertThat(refused.headers().firstValue("Content-Type").orElse("")).startsWith("text/html");
         // Going over is kept once in the throttling records, not for every request refused after.
         assertThat(retryAfter(send(htmlRequest(BOARD)))).isBetween(1L, 60L);

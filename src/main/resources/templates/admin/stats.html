@@ -16,9 +16,13 @@
 </th:block>
 
 <!--/* A statistics screen's period form. */-->
-<form th:fragment="periodForm(action, from, to)" method="get" th:action="@{${action}}"
+<form th:fragment="periodForm(action, from, to)" th:replace="~{admin/stats :: listPeriodForm(${action}, ${from}, ${to}, null, null)}"></form>
+
+<!--/* The same for a screen of several lists: the one shown (keyName=keyValue, e.g. view=not-found; null: none) is kept. */-->
+<form th:fragment="listPeriodForm(action, from, to, keyName, keyValue)" method="get" th:action="@{${action}}"
       class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <th:block th:replace="~{admin/stats :: period(${from}, ${to})}"></th:block>
+    <input th:if="${keyValue}" type="hidden" th:name="${keyName}" th:value="${keyValue}">
     <button type="submit"
             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
     <span class="admin-filter-text text-xs text-slate-500">한 번에 최대 366일</span>

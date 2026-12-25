@@ -30,7 +30,7 @@ class SystemStatusTest extends WebIntegrationTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("시스템 상태", "메모리에 모았다가 저장하는 것", "예약 작업", "지금 바쁜 정도")
                 .contains("글 조회수", "배너 노출·클릭", "팝업 노출·클릭·닫기", "하루 방문자 수", "User-Agent 통계",
-                        "404 횟수(주소별)", "검색 기록·검색어 집계")
+                        "404·403 횟수(주소별)", "검색 기록·검색어 집계")
                 .contains("글 조회수 쓰기", "ArticleViews.tick", "1초마다", "다음 달 파티션 미리 만들기", "cron 0 0 3 * * *")
                 .contains("DB 연결", "2개는 연결을 이미 쓰는 요청의 몫으로 남겨 둡니다.", "썸네일 만들기", "두 글자 검색 (pg_bigm)", "설치 안 됨, 설정 꺼짐 (검색어 3글자 이상)");
     }

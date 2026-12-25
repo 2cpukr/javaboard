@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/sign-in :: page(~{::title}, ~{::section})}">
+<head>
+    <title th:text="'안내 | ' + ${@generalSiteSettings.title()}">안내 | Javaboard</title>
+</head>
+<!--/* The error page (error.html) of a signed-in administrator in the admin area, in the frame of the sign-in pages. */-->
+<body>
+<section class="break-keep text-center">
+    <svg th:replace="~{fragments/error-picture :: picture(${errorCode})}"></svg>
+    <h1 class="error-message mt-6 text-xl font-bold text-slate-900" th:text="${errorMessage}">권한이 없습니다</h1>
+    <p th:if="${errorHelp}" class="mt-2 text-sm text-slate-500" th:text="${errorHelp}">최고 관리자에게 메뉴 권한을 부탁하세요.</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-2">
+        <a th:href="@{/admin/dashboard}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">대시보드로</a>
+    </div>
+</section>
+</body>
+</html>

@@ -68,11 +68,6 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
     /** Where the web editor sends the pictures of a post. */
     private static final Pattern PICTURES_SENT = Pattern.compile("^/boards/[^/]+/images$");
 
-    private static final String PAGE = """
-            <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>잠시 후 다시 시도하세요</title></head>
-            <body><h1>잠시 후 다시 시도하세요</h1><p>요청이 너무 많습니다. 잠시 후 다시 시도하세요.</p></body></html>
-            """;
-
     private final String defaultAll;
     private final String defaultWrite;
     private final String defaultNotFound;
@@ -169,7 +164,7 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
                 var accept = request.getHeader(HttpHeaders.ACCEPT);
                 if (accept != null && accept.contains("text/html")) {
                     response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(RateLimiter.seconds(refused.get().retryAfter())));
-                    IpBlockFilter.refuse(response, 429, PAGE);
+                    RefusalPage.TOO_MANY.send(response);
                 } else {
                     RateLimiter.refuse(request, response, problems, refused.get().retryAfter());
                 }

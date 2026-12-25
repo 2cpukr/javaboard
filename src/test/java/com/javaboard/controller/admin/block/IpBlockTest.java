@@ -87,7 +87,7 @@ class IpBlockTest extends WebIntegrationTest {
 
         var refused = get(browser(), "/");
         assertThat(refused.statusCode()).isEqualTo(403);
-        assertThat(refused.body()).contains("접근이 차단되었습니다").doesNotContain("테스트 봇");
+        assertThat(refused.body()).contains("접속이 차단되었습니다", "관리자에게 문의해 주세요.").doesNotContain("테스트 봇");
         assertThat(refused.headers().firstValue(HttpHeaders.CACHE_CONTROL)).hasValue("no-store");
         for (var path : new String[]{"/login", "/register", "/boards/none", "/site-ui/common.js", "/messages/inbox"}) {
             assertThat(siteStatus(path)).as(path).isEqualTo(403);
