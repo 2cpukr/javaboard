@@ -118,7 +118,7 @@ class PopupTest extends BoardWebTest {
     @Test
     void popupsShowWhereWhenAndToWhomTheyAreMeantFor() throws Exception {
         long home = create(popup("zqpophome", ""));
-        long everywhere = create(popup("zqpopall", ",\"placement\":\"ALL\",\"positionTop\":40,\"positionLeft\":60,\"hideDays\":7"));
+        long everywhere = create(popup("zqpopall", ",\"placement\":\"ALL\",\"positionTop\":40,\"offsetX\":-60,\"hideDays\":7"));
         long members = create(popup("zqpopmember", ",\"placement\":\"ALL\",\"audience\":\"MEMBER\""));
         long visitors = create(popup("zqpopvisitor", ",\"audience\":\"VISITOR\",\"hideDays\":0"));
         long ended = create(popup("zqpopended", ",\"startsAt\":\"2020-01-01T00:00\",\"endsAt\":\"2020-02-01T00:00\""));
@@ -128,7 +128,7 @@ class PopupTest extends BoardWebTest {
 
         var visitorHome = visitorPage("/");
         assertThat(visitorHome).contains("data-popup=\"" + home + "\"", "zqpophome 내용", "오늘 하루 보지 않기",
-                        "data-popup=\"" + everywhere + "\"", "data-top=\"40\"", "data-left=\"60\"", "7일 동안 보지 않기",
+                        "data-popup=\"" + everywhere + "\"", "data-top=\"40\"", "data-offset-x=\"-60\"", "7일 동안 보지 않기",
                         "data-popup=\"" + visitors + "\"", "site-ui/popup", "data-report=\"/popups/" + home + "\"")
                 .doesNotContain("zqpopmember", "zqpopended", "zqpoplater", "zqpopoff", "style=");
         var visitorBox = visitorHome.substring(visitorHome.indexOf("data-popup=\"" + visitors + "\""));
@@ -142,7 +142,7 @@ class PopupTest extends BoardWebTest {
         assertThat(visitorPage("/login")).as("narrow pages too").contains("zqpopall");
 
         var list = page(admin(), "/admin/popups");
-        assertThat(list).contains("zqpophome", "게시 중", "예정", "종료", "꺼짐", "/admin/popups/" + home + "/edit",
+        assertThat(list).contains("zqpophome", "게시 중", "예정", "종료", "꺼짐", "가운데에서 왼쪽 60", "/admin/popups/" + home + "/edit",
                 "/admin/popups/" + home + "/preview");
         assertThat(page(admin(), "/admin/popups/" + home + "/edit")).contains("zqpophome 내용", "data-rich-editor",
                 "data-upload-url=\"/admin/popup-images\"", "site-ui/rich");
@@ -206,6 +206,7 @@ class PopupTest extends BoardWebTest {
         assertThat(call("POST", POPUPS, popup("x", "").replace("\"width\":420", "\"width\":50")).statusCode()).isEqualTo(400);
         assertThat(call("POST", POPUPS, popup("x", "").replace("\"hideDays\":1", "\"hideDays\":400")).statusCode()).isEqualTo(400);
         assertThat(call("POST", POPUPS, popup("x", ",\"positionTop\":-1")).statusCode()).isEqualTo(400);
+        assertThat(call("POST", POPUPS, popup("x", ",\"offsetX\":-5001")).statusCode()).isEqualTo(400);
         assertThat(call("POST", POPUPS, popup("x", ",\"backgroundImage\":\"0123456789abcdef0123456789abcdef.png\""))
                 .statusCode()).as("not uploaded").isEqualTo(400);
         assertThat(call("PUT", POPUPS + "/999999", popup("x", "")).statusCode()).isEqualTo(404);
@@ -329,7 +330,7 @@ class PopupTest extends BoardWebTest {
         assertThat(first).containsEntry("name", "zqapphome").containsEntry("text", "zqapphome 내용")
                 .containsEntry("clickUrl", "/popups/" + home + "/click").containsEntry("hideDays", 1)
                 .containsEntry("hideLabel", "오늘 하루 보지 않기").containsEntry("reportPath", "/popups/" + home);
-        assertThat(String.valueOf(first.get("key"))).startsWith(home + "-");
+        assertThat(first.get("key")).as("remembered by its number, so an edited popup stays hidden").isEqualTo(String.valueOf(home));
 
         var visitorElsewhere = appCall("GET", "/api/v1/popups", null, null);
         assertThat(JsonPath.<List<Integer>>read(visitorElsewhere.body(), "$.popups[*].id")).containsExactly((int) everywhere);

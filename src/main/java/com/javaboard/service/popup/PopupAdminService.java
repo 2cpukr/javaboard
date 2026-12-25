@@ -67,14 +67,14 @@ public class PopupAdminService {
     public PopupEditView edit(Long id) {
         var popup = id == null ? null : find(id);
         if (popup == null) {
-            return new PopupEditView(null, "", "LAYER", "HOME", "ALL", "", "", 400, 400, null, null, null, null,
+            return new PopupEditView(null, "", "LAYER", "HOME", "ALL", "", "", 400, 400, null, null, null, null, false,
                     "TEXT", "", body.editor(null), "", false, 1, 0, true);
         }
         return new PopupEditView(popup.getId(), popup.getName(), popup.getType().name(), popup.getPlacement().name(),
                 popup.getAudience().name(), displayTime.toInput(popup.getStartsAt()),
                 displayTime.toInput(popup.getEndsAt()), popup.getWidth(), popup.getHeight(), popup.getPositionTop(),
-                popup.getPositionLeft(), popup.getBackgroundImage(), PopupImageStore.url(popup.getBackgroundImage()),
-                popup.getContentFormat().name(), popup.getContent(), body.editor(popup),
+                popup.getOffsetX(), popup.getBackgroundImage(), PopupImageStore.url(popup.getBackgroundImage()),
+                popup.isImageFill(), popup.getContentFormat().name(), popup.getContent(), body.editor(popup),
                 Objects.toString(popup.getLinkUrl(), ""), popup.isOpenInNewWindow(), popup.getHideDays(),
                 popup.getSortOrder(), popup.isActive());
     }
@@ -132,8 +132,8 @@ public class PopupAdminService {
         var checked = body.check(request);
         popup.place(request.name(), request.type(), request.placement(), request.audience(), startsAt, endsAt,
                 request.sortOrder(), request.active());
-        popup.frame(request.width(), request.height(), request.positionTop(), request.positionLeft(),
-                request.backgroundImage());
+        popup.frame(request.width(), request.height(), request.positionTop(), request.offsetX(),
+                request.backgroundImage(), request.imageFill());
         popup.write(checked.format(), checked.text(), checked.doc());
         popup.behave(LinkUrls.checked(request.linkUrl()), request.openInNewWindow(), request.hideDays());
         return checked;
@@ -142,7 +142,7 @@ public class PopupAdminService {
     private PopupAdminView toView(Popup popup, Instant now) {
         return new PopupAdminView(popup.getId(), popup.getName(), popup.getType().name(), popup.getType().label(),
                 popup.getPlacement().label(), popup.getAudience().label(), popup.getWidth(), popup.getHeight(),
-                popup.getPositionTop(), popup.getPositionLeft(), popup.getContentFormat().label(), popup.getHideDays(),
+                popup.getPositionTop(), popup.getOffsetX(), popup.getContentFormat().label(), popup.getHideDays(),
                 displayTime.formatMinutes(popup.getStartsAt()), displayTime.formatMinutes(popup.getEndsAt()),
                 popup.getSortOrder(), popup.isActive(),
                 ShowingStatus.of(popup.isActive(), popup.getStartsAt(), popup.getEndsAt(), now).name());

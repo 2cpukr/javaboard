@@ -99,8 +99,8 @@ public class SitePopups {
         var checked = body.check(request);
         var popup = new Popup(request.name());
         popup.place(request.name(), request.type(), request.placement(), request.audience(), null, null, 0, true);
-        popup.frame(request.width(), request.height(), request.positionTop(), request.positionLeft(),
-                request.backgroundImage());
+        popup.frame(request.width(), request.height(), request.positionTop(), request.offsetX(),
+                request.backgroundImage(), request.imageFill());
         popup.write(checked.format(), checked.text(), checked.doc());
         popup.behave(null, false, request.hideDays());
         return toShown(popup, "draft", body.html(popup, images.shownInDraft(id, checked.images())));
@@ -162,13 +162,13 @@ public class SitePopups {
     }
 
     private static ShownPopup toShown(Popup popup, String html) {
-        return toShown(popup, popup.getId() + "-" + popup.getUpdatedAt().toEpochMilli(), html);
+        return toShown(popup, String.valueOf(popup.getId()), html);
     }
 
     private static ShownPopup toShown(Popup popup, String key, String html) {
         return new ShownPopup(popup.getId(), key, popup.getName(),
                 popup.getType().name(), popup.getWidth(), popup.getHeight(), popup.getPositionTop(),
-                popup.getPositionLeft(), PopupImageStore.url(popup.getBackgroundImage()), html != null, html,
+                popup.getOffsetX(), PopupImageStore.url(popup.getBackgroundImage()), popup.isImageFill(), html != null, html,
                 popup.getContent(), popup.getLinkUrl() == null ? null : "/popups/" + popup.getId() + "/click",
                 popup.isOpenInNewWindow(), popup.getHideDays(), ShownPopup.hideLabel(popup.getHideDays()));
     }

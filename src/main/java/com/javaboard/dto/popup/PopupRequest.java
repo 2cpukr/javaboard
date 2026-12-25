@@ -42,12 +42,15 @@ public record PopupRequest(
         @Min(value = 0, message = POSITION_MESSAGE) @Max(value = MAX_POSITION, message = POSITION_MESSAGE)
         @Schema(description = "위쪽 위치(px), 없으면 가운데")
         Integer positionTop,
-        @Min(value = 0, message = POSITION_MESSAGE) @Max(value = MAX_POSITION, message = POSITION_MESSAGE)
-        @Schema(description = "왼쪽 위치(px), 없으면 가운데")
-        Integer positionLeft,
+        @Min(value = -MAX_POSITION, message = OFFSET_MESSAGE) @Max(value = MAX_POSITION, message = OFFSET_MESSAGE)
+        @Schema(description = "가로 위치(px): 화면 가운데에서 팝업 가운데까지, 왼쪽은 음수. 없으면 가운데. 휴대폰에서는 늘 가운데")
+        Integer offsetX,
         @Pattern(regexp = PublicImageStore.FILE_NAME, message = "배경 이미지를 다시 올려 주세요.")
         @Schema(description = "POST /api/admin/popups/backgrounds가 돌려준 파일 이름, 없으면 배경 이미지 없음")
         String backgroundImage,
+        @Schema(description = "이미지(배경, 또는 이미지 하나뿐인 본문)를 팝업에 채우기: true면 늘리거나 줄여 꽉 채우고 넘치는 가장자리는 잘림, "
+                + "false면 원래 크기. 없으면 false")
+        Boolean imageFill,
         @Schema(description = "TEXT(텍스트) 또는 RICH(웹편집기), 없으면 TEXT", example = "TEXT")
         ContentFormat contentFormat,
         @Size(max = MAX_CONTENT, message = "내용은 10,000자 이하로 입력하세요.")
@@ -78,6 +81,7 @@ public record PopupRequest(
     public static final int MAX_CONTENT = 10_000;
     static final String SIZE_MESSAGE = "팝업 크기는 100~2000px이어야 합니다.";
     static final String POSITION_MESSAGE = "위치는 0~5000px이어야 합니다.";
+    static final String OFFSET_MESSAGE = "가로 위치는 -5000~5000px이어야 합니다.";
     static final String HIDE_MESSAGE = "다시 보지 않기 일수는 0~365여야 합니다.";
 
     public PopupRequest {
@@ -86,6 +90,7 @@ public record PopupRequest(
         placement = placement == null ? PopupPlacement.HOME : placement;
         audience = audience == null ? PopupAudience.ALL : audience;
         backgroundImage = Codes.optional(backgroundImage);
+        imageFill = Boolean.TRUE.equals(imageFill);
         contentFormat = contentFormat == null ? ContentFormat.TEXT : contentFormat;
         content = content == null ? "" : content.strip();
         contentDoc = Codes.optional(contentDoc);
