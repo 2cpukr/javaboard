@@ -129,7 +129,7 @@ public class BoardReadController {
         }
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var article = opened.article();
+        var article = OriginalLinks.add(board, permissions, opened.article());
         model.addAttribute("article", article);
         model.addAttribute("reportSeen", ahead);
         if (article.secret()) {
@@ -155,6 +155,7 @@ public class BoardReadController {
         model.addAttribute("votes", shown.votes());
         model.addAttribute("scrapped", shown.scrapped());
         model.addAttribute("canLock", viewerId != null && permissions.moderate());
+        model.addAttribute("canCopy", permissions.manage() && !access.managedBeside(authentication, board).isEmpty());
         model.addAttribute("noticeScopes", access.noticeScopes(authentication, board));
         model.addAttribute("noticeSiteLimited", !BoardAccess.topAdministrator(authentication));
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));

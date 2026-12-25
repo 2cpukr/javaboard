@@ -84,9 +84,13 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     }
 })();
 
-// Forms marked data-in-place (members only) are sent without loading the page again. Anything unexpected (signed out, no
-// answer) gives null: the form is then posted the plain way, which says why.
-async function sendInPlace(form, body = new FormData(form)) {
+// Forms marked data-in-place (members only) are sent, with the pressed button, without loading the page again. Anything
+// unexpected (signed out, no answer) gives null: the form is then posted the plain way, which says why.
+async function sendInPlace(form, button) {
+    const body = new FormData(form);
+    if (button?.name) {
+        body.set(button.name, button.value);
+    }
     try {
         const response = await fetch(form.action, {
             method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
@@ -95,6 +99,18 @@ async function sendInPlace(form, body = new FormData(form)) {
     } catch {
         return null;
     }
+}
+
+/** The plain way: the form posted with the pressed button, loading a page. */
+function postPlainly(form, button) {
+    if (button?.name) {
+        const pressed = document.createElement("input");
+        pressed.type = "hidden";
+        pressed.name = button.name;
+        pressed.value = button.value;
+        form.append(pressed);
+    }
+    form.submit();
 }
 
 /** Shows the button pressed or not: its look (data-on / data-off classes) and aria-pressed. */
@@ -117,16 +133,6 @@ function showPressed(button, pressed) {
     const counts = {UP: form.querySelector(".vote-up-count"), DOWN: form.querySelector(".vote-down-count")};
     let busy = false;
 
-    // The plain way: the form posted with the pressed button's type, loading the page again.
-    function post(button) {
-        const type = document.createElement("input");
-        type.type = "hidden";
-        type.name = "type";
-        type.value = button.value;
-        form.append(type);
-        form.submit();
-    }
-
     function show(votes) {
         for (const type of ["UP", "DOWN"]) {
             if (buttons[type]) {
@@ -146,12 +152,10 @@ function showPressed(button, pressed) {
             return;
         }
         busy = true;
-        const body = new FormData(form);
-        body.set("type", button.value);
-        const result = await sendInPlace(form, body);
+        const result = await sendInPlace(form, button);
         busy = false;
         if (!result?.votes && !result?.error) {
-            post(button);
+            postPlainly(form, button);
             return;
         }
         error.hidden = !result.error;
@@ -196,6 +200,42 @@ function showPressed(button, pressed) {
     });
 })();
 
+// Forms marked data-act (삭제, and what a board manager does with a report) are sent where the reader is. What cannot be
+// done ("답글이 달린 글은 삭제할 수 없습니다.") is said beside the pressed button and the page stays; once done it is loaded again
+// at the same place. data-act="leave" is 삭제 on the post's own page: on to the list its "목록" opens, which says so
+// (?deleted; an address of its own, so never a copy the browser fetched before the post was gone, PrefetchRules).
+for (const form of document.querySelectorAll("form[data-act]")) {
+    let busy = false;
+    form.addEventListener("submit", async (event) => {
+        // A form that asks first (data-confirm, common.js) comes here again once the reader agrees.
+        if (event.defaultPrevented) {
+            return;
+        }
+        event.preventDefault();
+        if (busy) {
+            return;
+        }
+        busy = true;
+        const button = event.submitter;
+        const result = await sendInPlace(form, button);
+        if (result?.error) {
+            window.javaboardToast?.(result.error, button);
+            busy = false;
+        } else if (!result?.message) {
+            postPlainly(form, button);
+        } else if (form.dataset.act === "leave") {
+            const list = document.querySelector("a.list-button").href;
+            location.replace(`${list}${list.includes("?") ? "&" : "?"}deleted`);
+        } else {
+            const here = new URL(location.href);
+            here.searchParams.delete("deleted");
+            history.replaceState(history.state, "", here);
+            window.javaboardToastNext?.(result.message);
+            location.reload();
+        }
+    });
+}
+
 /** Runs at once, or once a page drawn ahead of the click is really shown. */
 function whenShown(run) {
     if (document.prerendering) {
@@ -214,9 +254,10 @@ function whenShown(run) {
     }
 })();
 
-// "목록" on a post opens the list as the reader left it: its page, category and search. A post has one address wherever
-// it is opened from (so the browser knows a read one, and one copy is kept), so this tab remembers the list while the
-// reader goes on to another post of the board, writes a comment or signs in. From anywhere else it is the first page.
+// "목록" on a post opens the list as the reader left it: its page, category and search, or the managers' 신고 관리 and 답변
+// 대기. A post has one address wherever it is opened from (so the browser knows a read one, and one copy is kept), so this
+// tab remembers the list while the reader goes on to another post of the board, writes a comment or signs in. From
+// anywhere else it is the first page.
 whenShown(() => {
     const buttons = document.querySelectorAll("a[data-list-button]");
     if (buttons.length === 0) {
@@ -224,19 +265,20 @@ whenShown(() => {
     }
     const KEY = "javaboard-list";
     const list = buttons[0].pathname;
+    const lists = [list, `${list}/reports`, `${list}/waiting`];
     const came = new URL(document.referrer || "about:blank");
     const path = came.origin === location.origin ? came.pathname : "";
     const goingOn = path === list.replace(/\/boards\/.*/, "/login")
         || path.startsWith(list) && /^\/\d/.test(path.slice(list.length));
     try {
-        if (path === list) {
+        if (lists.includes(path)) {
             came.searchParams.delete("deleted");
-            sessionStorage.setItem(KEY, list + came.search);
+            sessionStorage.setItem(KEY, path + came.search);
         } else if (!goingOn) {
             sessionStorage.removeItem(KEY);
         }
         const kept = sessionStorage.getItem(KEY);
-        if (kept?.split("?")[0] === list) {
+        if (lists.includes(kept?.split("?")[0])) {
             buttons.forEach(button => {
                 button.href = kept;
             });

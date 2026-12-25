@@ -5,10 +5,14 @@ import com.javaboard.domain.attachment.StoredFile;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardAttachments;
+import com.javaboard.domain.board.BoardEditor;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.ContentFormat;
 import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.board.ImagePosition;
 import com.javaboard.domain.common.ImageType;
 import com.javaboard.domain.editor.EditorImage;
 import com.javaboard.domain.security.AclPermission;
@@ -83,12 +87,14 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         transactionTemplate.executeWithoutResult(status -> {
             var group = new BoardGroup("brp_group", "글 읽기 그룹", 0, true);
             entityManager.persist(group);
-            for (var permission : List.of(AclPermission.LIST, AclPermission.READ)) {
+            for (var permission : List.of(AclPermission.LIST, AclPermission.READ, AclPermission.DOWNLOAD)) {
                 entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
                         AclSubjectType.LEVEL, "1"));
             }
             var board = new Board(group, "brp_board", new BoardSettings("글 읽기", null, 15,
-                    DeletedCommentDisplay.SHOW_TEXT, 0, true));
+                    DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
+                    new BoardAttachments(true, 5, 5120, "", false, ImagePosition.TOP, 800, true),
+                    new BoardEditor(ContentFormat.RICH, 10_000)));
             entityManager.persist(board);
 
             var text = Article.post(board, writer, "십 년 동안 켜 둔 서버 두 대를 한 대로 합치면서 배운 이야기",
@@ -223,6 +229,9 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         });
         assertThat(after.get(2).width()).as("a lying one keeps its width").isCloseTo(line, within(1.0));
         assertThat(after.get(3)).as("a long capture is read from top to bottom, at its own size").isEqualTo(LONG_CAPTURE);
+        assertThat(page.locator(".rich-original").evaluateAll("""
+                links => links.map(link => link.offsetWidth - link.firstElementChild.offsetWidth)
+                """)).as("a click beside a picture opens nothing").isEqualTo(List.of(0, 0, 0));
     }
 
     @Test

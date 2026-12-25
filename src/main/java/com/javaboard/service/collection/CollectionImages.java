@@ -31,6 +31,8 @@ public class CollectionImages {
 
     /** The kind of {@code ThumbnailQueue} jobs of these pictures. */
     public static final String THUMBNAILS = "COLLECTION";
+    /** Where they are shown: this address and the picture's number. */
+    public static final String SHOWN = "/collections/images";
     static final long MAX_BYTES = 5L * 1024 * 1024;
     /** Footer pictures not in a saved footer a member may have at once. */
     static final int MAX_LOOSE = 20;
@@ -62,7 +64,7 @@ public class CollectionImages {
     }
 
     static String url(Long imageId) {
-        return "/collections/images/" + imageId;
+        return SHOWN + "/" + imageId;
     }
 
     /** The new logo or banner (400 on {@code file} when it is not a picture we take). */

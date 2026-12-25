@@ -1,0 +1,173 @@
+package com.javaboard.controller.board;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.member.UserGroup;
+import com.javaboard.domain.member.UserGroupMember;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.member.UserGroupMemberRepository;
+import com.javaboard.repository.member.UserGroupRepository;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.net.http.HttpClient;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * What waits on a board for its managers (a report, a question without an answer): each of them, given the board by name
+ * or through a member group, is told once, and the menu shows how much waits next to the board's name, to them alone.
+ * Once one of them has dealt with it the number goes down and everyone's notification is read. Usernames start with
+ * "btd-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class BoardTodoTest extends BoardWebTest {
+
+    private static final List<String> MANAGERS = List.of("btd-named", "btd-grouped");
+    private static final Pattern NUMBER = Pattern.compile("class=\"board-todo .*?할 일 </span>(\\d+)<span", Pattern.DOTALL);
+
+    @Autowired
+    private UserGroupRepository userGroups;
+
+    @Autowired
+    private UserGroupMemberRepository memberships;
+
+    private Board free;
+    private Board asking;
+
+    @BeforeAll
+    void seed() {
+        members(Map.of("btd-writer", "맡은일글쓴이", "btd-one", "할일신고1", "btd-two", "할일신고2", "btd-named", "이름으로맡음",
+                "btd-grouped", "그룹으로맡음", "btd-plain", "할일일반"));
+        var staff = userGroups.save(new UserGroup("BTD_STAFF", "할일운영진", null));
+        memberships.save(new UserGroupMember(userRepository.findByUsername("btd-grouped").orElseThrow(), staff));
+        var group = openGroup("btd_group", "할일 모음");
+        free = boardRepository.save(new Board(group, "btd_free", new BoardSettings("할일 자유", null, 5,
+                DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, true)));
+        asking = board(group, "btd_ask", "할일 문의", true);
+        jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE id = ?",
+                asking.getId());
+        for (var board : List.of(free, asking)) {
+            grantDefaults("BOARD", board.getId());
+            allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("btd-named"));
+            allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.GROUP, "BTD_STAFF");
+        }
+    }
+
+    private static String post(Board board, long id) {
+        return "/boards/" + board.getCode() + "/" + id;
+    }
+
+    private void report(String username, long article) throws Exception {
+        submitForm(member(username), post(free, article), post(free, article) + "/report", Map.of("reason", "도배"));
+    }
+
+    private void comment(HttpClient client, long question, String content) throws Exception {
+        submitForm(client, post(asking, question), post(asking, question) + "/comments", Map.of("content", content));
+    }
+
+    /** The number next to the board's name in the menu of this member's pages; 0 without one. */
+    private int waiting(HttpClient client, Board board) throws Exception {
+        var menu = page(client, "/search");
+        menu = menu.substring(menu.indexOf("id=\"board-menu\""));
+        var link = menu.substring(menu.indexOf("href=\"/boards/" + board.getCode() + "\""));
+        var number = NUMBER.matcher(link.substring(0, link.indexOf("</a>")));
+        return number.find() ? Integer.parseInt(number.group(1)) : 0;
+    }
+
+    /** This member's notifications of reports of the post, oldest first. */
+    private List<Map<String, Object>> toldOfReports(String username, long article) {
+        return jdbcTemplate.queryForList("SELECT link, read_at FROM notifications WHERE user_id = ? AND notification_type = 'REPORT' "
+                + "AND target_id IN (SELECT id FROM board_reports WHERE target_type = 'ARTICLE' AND target_id = ?) ORDER BY id",
+                Long.valueOf(userId(username)), article);
+    }
+
+    /** This member's notifications of the question. */
+    private List<Map<String, Object>> toldOfQuestion(String username, long question) {
+        return jdbcTemplate.queryForList("SELECT link, read_at FROM notifications WHERE user_id = ? AND notification_type = 'INQUIRY' "
+                + "AND target_id = ?", Long.valueOf(userId(username)), question);
+    }
+
+    /** The number at the bell. */
+    private int unread(String username) {
+        return jdbcTemplate.queryForObject("SELECT unread_notifications FROM users WHERE username = ?", Integer.class, username);
+    }
+
+    @Test
+    void everyManagerIsToldOnceOfAReportedPostAndSeesItInTheMenuUntilOneHandlesIt() throws Exception {
+        long article = write(member("btd-writer"), free, "신고될 글", "본문");
+        int before = waiting(member("btd-named"), free);
+        var unread = MANAGERS.stream().map(this::unread).toList();
+        report("btd-one", article);
+        report("btd-two", article);
+        for (var manager : MANAGERS) {
+            assertThat(toldOfReports(manager, article)).as(manager + ": once while it waits").hasSize(1).first()
+                    .satisfies(row -> assertThat(row).containsEntry("LINK", "/boards/btd_free/reports").containsEntry("READ_AT", null));
+            assertThat(unread(manager)).isEqualTo(unread.get(MANAGERS.indexOf(manager)) + 1);
+            assertThat(waiting(member(manager), free)).as("one post, however many reported it").isEqualTo(before + 1);
+        }
+        assertThat(toldOfReports("btd-plain", article)).isEmpty();
+        assertThat(page(member("btd-plain"), "/boards/btd_free")).doesNotContain("board-todo");
+        assertThat(page(browser(), "/boards/btd_free")).doesNotContain("board-todo");
+
+        long second = jdbcTemplate.queryForObject("SELECT MAX(id) FROM board_reports WHERE target_id = ?", Long.class, article);
+        var reports = "/boards/btd_free/reports";
+        submitForm(member("btd-grouped"), reports, reports + "/" + second + "/status", Map.of("status", "NO_ACTION"));
+        for (var manager : MANAGERS) {
+            assertThat(toldOfReports(manager, article).getFirst().get("READ_AT")).as(manager + ": nobody has to look any more").isNotNull();
+            assertThat(unread(manager)).isEqualTo(unread.get(MANAGERS.indexOf(manager)));
+            assertThat(waiting(member(manager), free)).isEqualTo(before);
+        }
+
+        members(Map.of("btd-three", "할일신고3"));
+        report("btd-three", article);
+        assertThat(toldOfReports("btd-named", article)).as("reported again after it was handled").hasSize(2);
+        assertThat(waiting(member("btd-named"), free)).isEqualTo(before + 1);
+    }
+
+    @Test
+    void aManagerIsNotToldOfTheirOwnReport() throws Exception {
+        long article = write(member("btd-writer"), free, "맡은 사람이 신고한 글", "본문");
+        report("btd-named", article);
+        assertThat(toldOfReports("btd-named", article)).isEmpty();
+        assertThat(toldOfReports("btd-grouped", article)).hasSize(1);
+    }
+
+    @Test
+    void aQuestionWaitsUntilSomeoneElseAnswersIt() throws Exception {
+        var asker = member("btd-writer");
+        var named = member("btd-named");
+        long question = write(asker, asking, "배송 문의", "언제 오나요");
+        for (var manager : MANAGERS) {
+            assertThat(toldOfQuestion(manager, question)).hasSize(1).first().satisfies(row -> assertThat(row)
+                    .containsEntry("LINK", post(asking, question)).containsEntry("READ_AT", null));
+            assertThat(waiting(member(manager), asking)).isEqualTo(1);
+        }
+        assertThat(page(named, "/notifications")).contains("새 문의", "가 들어왔습니다.", "배송 문의");
+        assertThat(waiting(asker, asking)).as("the asker looks after nothing").isZero();
+
+        comment(asker, question, "빨리 알려 주세요");
+        assertThat(waiting(named, asking)).as("the asker's own words are no answer").isEqualTo(1);
+        comment(member("btd-grouped"), question, "내일 도착합니다");
+        assertThat(waiting(named, asking)).isZero();
+        assertThat(toldOfQuestion("btd-named", question).getFirst().get("READ_AT")).as("answered by another manager").isNotNull();
+
+        long answer = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?", Long.class, question);
+        submitForm(member("btd-grouped"), post(asking, question), post(asking, question) + "/comments/" + answer + "/delete", Map.of());
+        assertThat(waiting(named, asking)).as("the answer was taken back").isEqualTo(1);
+
+        submitForm(named, post(asking, question), post(asking, question) + "/delete", Map.of());
+        assertThat(waiting(named, asking)).as("deleted").isZero();
+        long notice = write(named, asking, "문의 전에 읽어 주세요", "안내", true);
+        assertThat(waiting(named, asking)).as("a notice asks nothing").isZero();
+        assertThat(toldOfQuestion("btd-grouped", notice)).isEmpty();
+    }
+}

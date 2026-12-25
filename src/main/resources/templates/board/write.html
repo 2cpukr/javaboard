@@ -13,6 +13,8 @@
         <script th:unless="${#strings.isEmpty(quote)}" defer th:src="@{/site-ui/quote-button.js}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
         <script defer th:src="@{/site-ui/box-check.js}"></script>
+        <script defer th:src="@{/site-ui/enter-next.js}"></script>
+        <script defer th:src="@{/site-ui/stay-signed-in.js}"></script>
     </th:block>
 </head>
 <body>
@@ -31,7 +33,8 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <!--/* The form shows what it is (a reply's title starts with "Re: ", an edit's button says 수정하기); the heading is for screen readers. */-->
         <h1 id="form-title" class="sr-only" th:text="${mode.title()}">글쓰기</h1>
-        <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-5">
+        <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post
+              th:data-signed-in-url="@{/signed-in}" class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
             <th:block th:replace="~{fragments/board :: titleField}"></th:block>

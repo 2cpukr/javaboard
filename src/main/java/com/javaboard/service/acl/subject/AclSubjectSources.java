@@ -4,8 +4,10 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.security.acl.AclSubject;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -40,6 +42,21 @@ public class AclSubjectSources {
     /** The kinds member resources can be granted to. */
     public Set<AclSubjectType> types() {
         return types;
+    }
+
+    /**
+     * The members these subjects stand for, at most {@code most}: those named themselves before a group's (the kinds in
+     * the opposite of table order, the narrowest first). Levels are nobody here ({@link AclSubjectSource#membersOf}).
+     */
+    public List<Long> membersOf(Collection<AclSubject> asked, int most) {
+        var found = new LinkedHashSet<Long>();
+        for (var source : sources.reversed()) {
+            var keys = asked.stream().filter(subject -> subject.type() == source.type()).map(AclSubject::key).toList();
+            if (!keys.isEmpty() && found.size() < most) {
+                found.addAll(source.membersOf(keys, most));
+            }
+        }
+        return found.stream().limit(most).toList();
     }
 
     /** Every subject the requester counts as, from every kind. */

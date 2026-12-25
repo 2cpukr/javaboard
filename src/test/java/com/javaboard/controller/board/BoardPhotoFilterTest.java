@@ -48,7 +48,7 @@ class BoardPhotoFilterTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("photo-writer", "사진쓴이", "photo-other", "사진다른이", "photo-manager", "사진지기"));
+        members(Map.of("photo-writer", "거르기쓴이", "photo-other", "사진다른이", "photo-manager", "거르기지기"));
         group = openGroup("photo_group", "사진 그룹");
     }
 
@@ -145,13 +145,7 @@ class BoardPhotoFilterTest extends BoardWebTest {
         var board = board("photo_rich", ContentFormat.RICH, true);
         var target = board("photo_copy", ContentFormat.RICH, true);
         var writer = member("photo-writer");
-        var images = path(board) + "/images";
-        var sent = submitMultipart(writer, path(board) + "/write", images, Map.of(),
-                List.of(new Part("file", "사진.png", "image/png", png(4, 3))), request(images));
-        var id = JsonPath.<Number>read(sent.body(), "$.id").longValue();
-        var rich = fields("편집기 사진 글", "글자", false);
-        rich.put("contentDoc", "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"id\":" + id + "}}]}");
-        long article = writeWith(writer, board, rich);
+        long article = writeWith(writer, board, pictureFields("편집기 사진 글", editorImage(writer, board, png(4, 3))));
         assertThat(hasPhoto(article)).isTrue();
 
         for (var each : List.of(board, target)) {

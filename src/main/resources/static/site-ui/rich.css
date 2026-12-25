@@ -38,6 +38,7 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .rich-tool:focus-visible, .rich-color:focus-visible { outline: 2px solid var(--brand-500, #6366f1); outline-offset: 1px; }
 .rich-tool[aria-pressed="true"] { background-color: var(--brand-100, #e0e7ff); color: var(--brand-800, #3730a3);
     border-color: var(--brand-200, #c7d2fe); }
+.rich-tool:disabled { opacity: 0.35; background-color: transparent; }
 .rich-color { border-color: var(--jb-slate-200, #e2e8f0); }
 .rich-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.25rem 0.375rem;
     border-bottom: 1px solid var(--jb-slate-200, #e2e8f0); background-color: var(--brand-50, #eef2ff); }
@@ -59,8 +60,14 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .rich-ask-put:disabled { opacity: 0.6; }
 .rich-ask-remove { margin-right: auto; color: var(--jb-error-800, #9f1239); }
 .rich-input { min-height: 18rem; padding: 0.75rem; outline: none; white-space: pre-wrap; word-wrap: break-word; }
-.rich-notice { margin: 0.5rem; border-radius: 0.375rem; background-color: var(--jb-error-50, #fef2f2); padding: 0.5rem 0.75rem;
-    font-size: 0.875rem; color: var(--jb-error-800, #9f1239); }
+/* What did not work, below the tools; several reasons are a line each. */
+.rich-notice { border-bottom: 1px solid var(--jb-slate-200, #e2e8f0); background-color: var(--jb-error-50, #fef2f2);
+    padding: 0.5rem 0.75rem; font-size: 0.875rem; white-space: pre-line; color: var(--jb-error-800, #9f1239); }
+/* The places of pictures on their way. */
+.rich-arriving > * + * { margin-top: 0.75rem; }
+.rich-arriving-one { display: flex; align-items: center; justify-content: center; height: 6rem; border-radius: 0.5rem;
+    background-color: var(--jb-slate-100, #f1f5f9); color: var(--jb-slate-400, #94a3b8); }
+.rich-arriving-one .rich-icon { width: 1.75rem; height: 1.75rem; margin: 0; stroke-width: 1.5; }
 .ProseMirror { position: relative; white-space: pre-wrap; word-wrap: break-word; font-variant-ligatures: none; }
 .ProseMirror [contenteditable="false"] { white-space: normal; }
 .ProseMirror-selectednode { outline: 2px solid var(--brand-500, #6366f1); }
@@ -88,6 +95,8 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .rich-content hr { border: 0; border-top: 1px solid var(--jb-slate-200, #e2e8f0); margin: 1.25rem 0; }
 .rich-content a { color: var(--brand-700, #4338ca); text-decoration: underline; }
 .rich-content img { display: block; max-width: 100%; height: auto; border-radius: 0.5rem; }
+/* A picture that opens its original (OriginalLinks): the link is as wide as the picture. */
+.rich-content .rich-original { display: block; width: fit-content; max-width: 100%; cursor: zoom-in; }
 .rich-content .editor-youtube { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; }
 .rich-content .editor-youtube iframe, .rich-content .editor-tiktok iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
     border-radius: 0.5rem; }

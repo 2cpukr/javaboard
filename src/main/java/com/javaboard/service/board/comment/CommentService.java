@@ -147,7 +147,7 @@ public class CommentService {
         boolean own = comment.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 쓴 댓글만 삭제할 수 있습니다.");
         events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(),
-                own && !comment.isNote())); // the site's note earned and costs its manager nothing
+                memberId, own && !comment.isNote())); // the site's note earned and costs its manager nothing
         boolean kept = comments.hasReplies(board.getId(), commentId);
         posts.addComments(board.getId(), articleId, -1); // a parent removed below was deleted already: not counted
         var photo = comment.getImageId();

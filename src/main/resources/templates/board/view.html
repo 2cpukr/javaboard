@@ -122,9 +122,10 @@
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? null : 'true'"
                    class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             </div>
-            <!--/* 삭제 is the first of these buttons, at the far end from the ones people use most. */-->
+            <!--/* 삭제 is the first of these buttons, at the far end from the ones people use most. A post that cannot be deleted
+                   stays open, with the reason beside the button (data-act). */-->
             <div class="flex flex-wrap items-center gap-2">
-                <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"
+                <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
                       data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
                     <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"><th:block
                             th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
@@ -139,7 +140,7 @@
                     <button type="submit" class="secret-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
                             th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</span></button>
                 </form>
-                <a th:if="${permissions.manage}" th:href="${postUrl + '/copy'}"
+                <a th:if="${canCopy}" th:href="${postUrl + '/copy'}"
                    class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>복사·이동</a>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}"
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">답글</a>

@@ -171,7 +171,7 @@ class RichDocumentsTest {
         assertThat(html).isEqualTo("<div class=\"rich-table\"><table><tbody>"
                 + "<tr><th><p>부품</p></th><td><p>가격</p></td></tr>"
                 + "<tr><td><p>떠돌이</p></td></tr>"
-                + "<tr><td><p>&lt;CPU&gt;</p></td><td><p></p></td></tr>"
+                + "<tr><td><p>&lt;CPU&gt;</p></td><td><p><br></p></td></tr>"
                 + "</tbody></table></div><p>밖의 칸</p>");
 
         // At most 30 rows of 10 cells.
@@ -239,8 +239,26 @@ class RichDocumentsTest {
     @Test
     void plainTextBecomesOneParagraphPerLine() {
         var json = RichDocuments.fromText("첫 줄\n\n<b>셋째</b>");
-        assertThat(documents.render(json, RenderContext.NONE)).isEqualTo("<p>첫 줄</p><p></p><p>&lt;b&gt;셋째&lt;/b&gt;</p>");
+        assertThat(documents.render(json, RenderContext.NONE)).isEqualTo("<p>첫 줄</p><p><br></p><p>&lt;b&gt;셋째&lt;/b&gt;</p>");
         assertThat(documents.check(json).text()).isEqualTo("첫 줄\n\n<b>셋째</b>");
+    }
+
+    /** A blank line has a height only with a break in it; the ones around the whole text are left out. */
+    @Test
+    void blankLinesShowAsTheyWereWritten() {
+        var blank = "{\"type\":\"paragraph\"}";
+        var lineBreak = "{\"type\":\"hardBreak\"}";
+        assertThat(html(doc(blank + "," + paragraph(text("위")) + "," + blank + "," + paragraph(text("  ")) + ","
+                + paragraph(text("아래")) + "," + blank + "," + paragraph(lineBreak) + "," + blank)))
+                .isEqualTo("<p>위</p><p><br></p><p>  <br></p><p>아래</p>");
+        // Shift+Enter: a line begun at the end of a paragraph is a blank line too.
+        assertThat(html(doc(paragraph(text("위") + "," + lineBreak + "," + text("가운데") + "," + lineBreak) + ","
+                + paragraph(text("아래"))))).isEqualTo("<p>위<br>가운데<br><br></p><p>아래</p>");
+        // Only blank lines: nothing to show.
+        assertThat(html(doc(blank + "," + blank))).isEmpty();
+        // A blank item keeps its line in a list.
+        assertThat(html(doc("{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[" + blank + "]}]}")))
+                .isEqualTo("<ul><li><p><br></p></li></ul>");
     }
 
     @Test

@@ -260,7 +260,7 @@ class EditorBrowserTest extends BrowserTestSupport {
      * two, and turns made before are not uploaded again. Leaves the picture lying and the cursor in the line after it.
      */
     private void turnThePicture(Locator surface, String screen) {
-        var photoTools = page.locator(".rich-table-tools[aria-label='사진 돌리기']");
+        var photoTools = page.locator(".rich-table-tools[aria-label='사진']");
         var right = photoTools.locator("button[aria-label='사진을 오른쪽으로 90도 돌리기']");
         var left = photoTools.locator("button[aria-label='사진을 왼쪽으로 90도 돌리기']");
         var uploads = new AtomicInteger();
@@ -530,8 +530,11 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => told.some((message) => message.type === 'pickImages')");
         page.evaluate("(address) => javaboardApp.insertImage(8, 'cat.png', address)", picture);
         assertThat(surface.locator("img")).hasCount(2);
-        // This app did not say that it can turn pictures.
-        assertThat(page.locator(".rich-table-tools")).hasCount(0);
+        // This app did not say that it can turn pictures; the page moves and deletes them by itself.
+        surface.locator("img").last().click();
+        var photoTools = page.locator(".rich-table-tools[aria-label='사진'] button");
+        assertThat(photoTools).hasCount(3);
+        assertThat(photoTools.first()).hasAttribute("aria-label", "사진을 위로 옮기기");
         screenshot("mobile-app-editor");
         expectNoSidewaysScroll("mobile-app-editor");
 

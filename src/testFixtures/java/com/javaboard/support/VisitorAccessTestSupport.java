@@ -27,6 +27,7 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /", "GET /search", "GET /attendance", "GET /games", "GET /games/snail", "GET /legal/", "GET /legal/points",
             "GET /report-policy", "GET /site-footer", "GET /robots.txt", "GET /healthz",
             "GET /boards/{code}", "GET /boards/{code}/{id}", "GET /boards/{code}/images/{imageId}",
+            "GET /boards/{code}/images/{imageId}/original",
             "GET /boards/{code}/{id}/comment-images/{imageId}", "GET /boards/{code}/{id}/copy",
             "GET /boards/{code}/{id}/files/{fileId}", "GET /boards/{code}/{id}/files/{fileId}/image",
             "GET /boards/{code}/{id}/files/{fileId}/original",

@@ -14,9 +14,8 @@
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">신고 관리</h1>
-            <p class="mt-1 text-sm text-slate-500">신고를 쓰는 게시판(게시판 관리에서 "신고 사용")에서 회원이 글·댓글을 신고한 내역입니다.
-                신고만으로 글이 숨겨지지는 않으며, 필요하면 글을 열어 직접 처리한 뒤 처리 상태를 바꾸세요.
-                같은 글·댓글에 대한 신고는 모두 함께 바뀝니다. 게시판 관리자도 자기 게시판의 신고를 게시판 화면에서 처리할 수 있습니다.</p>
+            <p class="mt-1 text-sm text-slate-500">회원이 신고한 글·댓글입니다. 신고만으로 숨겨지지는 않고, 글을 열어 삭제하면 신고도 처리 완료가 됩니다.
+                게시판 관리자도 자기 게시판의 신고를 게시판 화면에서 처리할 수 있습니다.</p>
         </header>
 
         <!--/* Where members may report. A board opens its settings on 게시판 관리 and 받은 쪽지 신고 its setting on 사이트 설정
@@ -74,27 +73,28 @@
                    class="report-status-tab inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" data-status="ALL">전체</a>
             </nav>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="신고 내역 표">
-                <table class="admin-table">
-                    <thead class="admin-table-head">
+                <!--/* Each reported post, comment or message is one part of the table, with a line for each reason beside the
+                       members who gave it. */-->
+                <table id="reports" class="admin-table divide-slate-100">
+                    <thead class="admin-table-head border-b border-slate-200">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">신고 시각</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">게시판</th>
                         <th scope="col" class="px-4 py-3">신고된 글 · 댓글</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">항목 · 사유</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">신고자</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">처리 상태</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">처리</th>
                     </tr>
                     </thead>
-                    <tbody id="reports" class="divide-y divide-slate-100">
-                    <tr th:each="report : ${reports.content}" class="report-row align-top hover:bg-slate-50/60" th:attr="data-id=${report.id()}">
-                        <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${report.reportedAt()}">2026-01-01 00:00:00</td>
-                        <td class="whitespace-nowrap px-4 py-3 text-slate-700" th:text="${report.board()}">자유게시판</td>
-                        <td class="min-w-[16rem] max-w-md px-4 py-3">
+                    <tbody th:each="report : ${reports.content}" class="report-row align-top hover:bg-slate-50/60" th:attr="data-id=${report.id()}">
+                    <tr th:each="said, at : ${report.reasons()}">
+                        <td th:if="${at.first}" th:rowspan="${at.size}" class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${report.reportedAt()}">2026-01-01 00:00:00</td>
+                        <td th:if="${at.first}" th:rowspan="${at.size}" class="min-w-[16rem] max-w-md px-4 py-3">
                             <div class="flex flex-wrap items-center gap-1.5">
+                                <span th:if="${report.board()}" class="report-board text-xs text-slate-600" th:text="${report.board()}">자유게시판</span>
                                 <span class="report-target inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600" th:text="${report.target()}">게시글</span>
-                                <span th:if="${report.targetCount() > 1}" class="report-count inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200"
-                                      th:text="|신고 ${report.targetCount()}건|">신고 2건</span>
-                                <span th:if="${report.link() == null and report.target() != '쪽지'}" class="report-gone text-xs text-slate-400">(삭제됨)</span>
+                                <span th:if="${report.count() > 1}" class="report-count inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200"
+                                      th:text="|신고 ${report.count()}건|">신고 2건</span>
+                                <span th:if="${report.gone()}" class="report-gone text-xs text-slate-400">(삭제됨)</span>
                             </div>
                             <a th:if="${report.link()}" th:href="${report.link()}" target="_blank" rel="noopener"
                                class="report-summary mt-1 block break-words font-medium text-indigo-700 hover:underline" th:text="${report.summary()}">신고된 글</a>
@@ -103,36 +103,39 @@
                                     th:href="@{/admin/reports/authors/{id}(id=${report.authorId()})}" title="이 회원의 글·댓글 모아 보기"
                                     th:text="${report.author()}">회원</a><span th:unless="${report.authorId()}" class="report-author" th:text="${report.author()}">회원</span></span>
                         </td>
-                        <td class="max-w-xs px-4 py-3">
-                            <span class="report-reason font-medium text-slate-800" th:text="${report.reason()}">스팸·광고</span>
-                            <p th:if="${report.detail()}" class="report-detail mt-0.5 whitespace-pre-wrap break-words text-xs text-slate-600" th:text="${report.detail()}">사유</p>
+                        <td class="max-w-xs px-4 pb-3" th:classappend="${at.first} ? 'pt-3'">
+                            <span class="report-reason font-medium text-slate-800" th:text="${said.reason()}">스팸·광고</span>
+                            <p th:if="${said.detail()}" class="report-detail mt-0.5 whitespace-pre-wrap break-words text-xs text-slate-600" th:text="${said.detail()}">사유</p>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3 text-slate-700">
-                            <span class="report-reporter" th:text="${report.reporter()}">회원</span>
-                            <span th:if="${report.falseReport()}" class="report-false mt-0.5 block text-xs font-semibold text-amber-700">허위신고</span>
-                            <!--/* reports.js sends PUT /api/admin/reports/{id}/false: a warning to the reporter (ReportLimits). */-->
-                            <button type="button" class="report-false-toggle mt-1 block rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                                    th:attr="data-false=${!report.falseReport()}"
-                                    th:text="${report.falseReport()} ? '허위신고 취소' : '허위신고'">허위신고</button>
+                        <td class="space-y-1 whitespace-nowrap px-4 pb-3 text-slate-700" th:classappend="${at.first} ? 'pt-3'">
+                            <!--/* reports.js sends PUT /api/admin/reports/{id}/false for the member's report: a warning to them (ReportLimits). */-->
+                            <div th:each="reporter : ${said.reporters()}" class="report-reporter flex items-center justify-between gap-2" th:attr="data-id=${reporter.id()}">
+                                <span><th:block th:text="${reporter.name()}">회원</th:block> <span th:if="${reporter.falseReport()}"
+                                      class="report-false text-xs font-semibold text-amber-700">허위신고</span></span>
+                                <button data-manage type="button" class="report-false-toggle shrink-0 rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                        th:attr="data-false=${!reporter.falseReport()},aria-label=${reporter.falseReport()} ? '허위신고 취소' : null"
+                                        th:text="${reporter.falseReport()} ? '취소' : '허위신고'">허위신고</button>
+                            </div>
+                            <p th:if="${at.last and report.left() > 0}" class="report-left text-xs text-slate-500" th:text="|외 ${report.left()}명|">외 3명</p>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3">
-                            <span class="report-status font-medium" th:text="${report.statusLabel()}"
-                                  th:classappend="${report.status() == 'OPEN'} ? 'text-rose-700' : 'text-slate-700'">미처리</span>
-                            <span th:if="${report.handledAt()}" class="report-handled mt-0.5 block text-xs text-slate-500"
-                                  th:text="|${report.handler()} · ${report.handledAt()}|">관리자 · 2026-01-01 00:00:00</span>
-                            <!--/* reports.js sends the choice to PUT /api/admin/reports/{id}/status and reloads the list. */-->
-                            <div class="mt-1.5 flex items-center gap-1.5">
-                                <label class="sr-only" th:for="|status-${report.id()}|">처리 상태 바꾸기</label>
-                                <select th:id="|status-${report.id()}|" class="report-status-select rounded-md border border-slate-300 px-2 py-1 text-xs">
-                                    <option th:each="status : ${statuses}" th:value="${status.name()}" th:text="${status.label()}"
-                                            th:selected="${status.name() == report.status()}">미처리</option>
-                                </select>
-                                <button type="button" class="report-status-save rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">저장</button>
+                        <td th:if="${at.first}" th:rowspan="${at.size}" class="whitespace-nowrap px-4 py-3">
+                            <!--/* Where it stands: said once somebody has handled it, under 전체, and to who has no buttons. */-->
+                            <p th:if="${report.handledAt() != null or filter.status() == null or adminReadOnly}" class="mb-1.5 text-xs text-slate-500">
+                                <span class="report-status text-sm font-medium" th:text="${report.status().label()}"
+                                      th:classappend="${report.status().name() == 'OPEN'} ? 'text-rose-700' : 'text-slate-700'">미처리</span>
+                                <span th:if="${report.handledAt()}" class="report-handled mt-0.5 block"
+                                      th:text="|${report.handler()} · ${report.handledAt()}|">관리자 · 2026-01-01 00:00:00</span></p>
+                            <!--/* reports.js sends the pressed one to PUT /api/admin/reports/{id}/status and loads the list again. */-->
+                            <div data-manage class="flex gap-1.5">
+                                <button th:each="choice : ${report.choices()}" type="button" th:attr="data-status=${choice.name()}" th:text="${choice.label()}"
+                                        class="report-status-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">처리 완료</button>
                             </div>
                         </td>
                     </tr>
-                    <tr th:if="${reports.content.isEmpty()}">
-                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">신고 내역이 없습니다.</td>
+                    </tbody>
+                    <tbody th:if="${reports.content.isEmpty()}">
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">신고 내역이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>

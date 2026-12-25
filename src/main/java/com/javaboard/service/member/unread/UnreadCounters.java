@@ -85,12 +85,12 @@ public class UnreadCounters {
     }
 
     /**
-     * Lowers one count for each unread item removed at once: {@code owners} holds the member of each such item (a
-     * member once per item), in the caller's transaction.
+     * Lowers one count for each unread item removed or read at once: {@code owners} holds the member of each such item (a
+     * member once per item), in the caller's transaction; in id order, so two at once cannot wait for each other.
      */
     @Transactional
     public void removed(UnreadKind kind, java.util.Collection<Long> owners) {
-        var byMember = new java.util.HashMap<Long, Integer>();
+        var byMember = new java.util.TreeMap<Long, Integer>();
         owners.forEach(userId -> byMember.merge(userId, 1, Integer::sum));
         byMember.forEach((userId, count) -> add(userId, kind, -count));
     }

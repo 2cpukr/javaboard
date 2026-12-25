@@ -92,15 +92,16 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
    too long for a line is still cut: break-words). */
 #article-title, .article-content, .comment-content { word-break: keep-all; }
 /* On a wide screen a picture taller than it is wide is no taller than the window, so that all of it is seen at once. Its
-   shape (width over height) comes from its attributes, so the page keeps the right room for it before it arrives.
-   Wide pictures keep their width, and so do very long ones (screen captures, shape under 0.42): those are read from top
-   to bottom. Browsers that cannot count with attributes here show every picture as wide as the text. */
-@supports (max-width: attr(width type(<number>))) {
+   shape (width over height) comes from its attributes, so the page keeps the right room for it before it arrives, and a
+   link around it is as wide as what is seen. Wide pictures keep their width, and so do very long ones (screen captures,
+   shape under 0.42): those are read from top to bottom. Browsers that cannot count with attributes here show every
+   picture as wide as the text. */
+@supports (width: attr(width type(<number>))) {
     @media (min-width: 1024px) {
         :is(.article-content, .attachment-image) img[width][height] {
             --shape: calc(attr(width type(<number>)) / attr(height type(<number>)));
             --keep-width: calc((max(0, 0.42 - var(--shape)) + max(0, var(--shape) - 1)) * 1000000px);
-            max-width: min(100%, 88vh * var(--shape) + var(--keep-width));
+            width: min(attr(width type(<number>)) * 1px, 88vh * var(--shape) + var(--keep-width));
         }
     }
 }
