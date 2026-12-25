@@ -91,6 +91,12 @@ class AdminSecretPathTest extends WebIntegrationTest {
     void signedOutVisitorsAreSentToTheSecretSignInPage() throws Exception {
         try (var browser = browser()) {
             assertThat(location(get(browser, DOOR + "/admin/dashboard"))).isEqualTo(DOOR + "/admin/login");
+
+            // Back to the screen that was asked for, at the secret address.
+            var next = DOOR + "/admin/login?next=/admin/members";
+            assertThat(location(get(browser, DOOR + "/admin/members"))).isEqualTo(next);
+            assertThat(location(submitForm(browser, next, DOOR + "/admin/login",
+                    java.util.Map.of("username", USERNAME, "password", PASSWORD)))).isEqualTo(DOOR + "/admin/members");
         }
     }
 

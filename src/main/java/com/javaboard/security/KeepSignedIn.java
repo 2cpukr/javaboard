@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -45,8 +46,11 @@ public class KeepSignedIn implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> days;
     private final KeptSignInDay signInDay;
+    private final Duration usual;
 
-    public KeepSignedIn(SettingCache settings, KeptSignInDay signInDay) {
+    public KeepSignedIn(SettingCache settings, KeptSignInDay signInDay,
+                        @Value("${spring.session.timeout:30m}") Duration usual) {
+        this.usual = usual;
         this.signInDay = signInDay;
         this.enabled = settings.flag(ENABLED);
         this.days = settings.number(DAYS);
@@ -72,6 +76,17 @@ public class KeepSignedIn implements SiteSettingDefinitions {
     public AuthenticationSuccessHandler onLogin(AuthenticationSuccessHandler next) {
         return (request, response, authentication) -> {
             keep(request);
+            next.onAuthenticationSuccess(request, response, authentication);
+        };
+    }
+
+    /**
+     * Before {@code next}, for administrators: an ordinary session. One that signs in on a browser where a member is
+     * kept signed in goes on in that member's session, which must not stay open for weeks with admin rights.
+     */
+    AuthenticationSuccessHandler notKept(AuthenticationSuccessHandler next) {
+        return (request, response, authentication) -> {
+            request.getSession().setMaxInactiveInterval((int) usual.toSeconds());
             next.onAuthenticationSuccess(request, response, authentication);
         };
     }
