@@ -2,12 +2,12 @@ package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppInfoView;
 import com.javaboard.dto.app.AppLoginRequest;
+import com.javaboard.dto.app.AppMemberView;
 import com.javaboard.dto.app.AppRefreshRequest;
 import com.javaboard.dto.app.AppSocialExchangeRequest;
 import com.javaboard.dto.app.AppSocialProviderView;
 import com.javaboard.dto.app.AppSignInView;
 import com.javaboard.dto.app.AppTokens;
-import com.javaboard.dto.member.MemberCardView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SecurityFailureAuditor;
@@ -16,12 +16,12 @@ import com.javaboard.security.app.AppHandoff;
 import com.javaboard.security.app.AppSignIn;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.security.social.SocialProviders;
+import com.javaboard.service.app.AppMembers;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.app.AppSettings;
 import com.javaboard.service.app.AppTextLimits;
 import com.javaboard.service.app.AppSignInCodeService;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
-import com.javaboard.service.member.MemberCardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.ServletException;
@@ -51,19 +51,19 @@ public class AppAuthController {
     private final AppSettings settings;
     private final AppSignIn signIn;
     private final AppSessionService sessions;
-    private final MemberCardService cards;
+    private final AppMembers members;
     private final SocialProviders providers;
     private final AccountRecoveryService recovery;
     private final AppSignInCodeService signInCodes;
     private final AppTextLimits textLimits;
 
-    public AppAuthController(AppSettings settings, AppSignIn signIn, AppSessionService sessions, MemberCardService cards,
+    public AppAuthController(AppSettings settings, AppSignIn signIn, AppSessionService sessions, AppMembers members,
                              SocialProviders providers, AccountRecoveryService recovery, AppSignInCodeService signInCodes,
                              AppTextLimits textLimits) {
         this.settings = settings;
         this.signIn = signIn;
         this.sessions = sessions;
-        this.cards = cards;
+        this.members = members;
         this.providers = providers;
         this.recovery = recovery;
         this.signInCodes = signInCodes;
@@ -93,9 +93,9 @@ public class AppAuthController {
     @PostMapping(value = "/api/v1/auth/social/exchange", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "SNS 로그인 코드 교환", description = "SNS 로그인은 앱 브라우저에서 socialProviders의 startPath에 "
-            + "challenge(PKCE S256: verifier의 SHA-256을 Base64URL, 43자)를 붙여 엽니다. 가입이 필요하면 약관 동의·이메일 입력, "
-            + "같은 이메일 회원이 있으면 그 계정 비밀번호 확인(연동) 화면이 이어집니다. 끝나면 브라우저가 signInCallback?code=... "
-            + "(실패·취소면 ?error=...)를 엽니다. 받은 code와 verifier로 토큰을 받습니다. 코드는 한 번, 몇 분만 씁니다.")
+            + "challenge(PKCE S256: verifier의 SHA-256을 Base64URL, 43자)를 붙여 엽니다. SNS에서 돌아오면 브라우저가 바로 "
+            + "signInCallback을 엽니다: 회원이면 ?code=..., 회원이 아니면 ?signup=...(SNS 가입 화면), 실패하면 ?error=.... "
+            + "받은 code와 verifier로 토큰을 받습니다. 코드는 한 번, 몇 분만 씁니다.")
     public AppSignInView socialExchange(@Valid @RequestBody AppSocialExchangeRequest exchange, HttpServletRequest request) {
         var userId = signInCodes.redeem(exchange.code(), exchange.verifier());
         return signIn.handedOver(userId, exchange.deviceName(), request);
@@ -117,9 +117,9 @@ public class AppAuthController {
     }
 
     @GetMapping(value = "/api/v1/me", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "내 정보", description = "로그인한 회원의 아이디, 닉네임, 레벨, 그룹")
-    public MemberCardView me(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        return cards.card(principal.getUserId(), false)
+    @Operation(summary = "내 정보", description = "로그인한 회원의 아이디, 닉네임, 레벨, 그룹, 인증해야 할 이메일")
+    public AppMemberView me(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        return members.of(principal.getUserId())
                 .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
     }
 }

@@ -197,10 +197,7 @@ class ReauthTest extends SocialWebTest {
 
     @Test
     void theAppGetsAOneTimeTicketForTheMailedCode() throws Exception {
-        var registered = appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"rea-app","password":"Member!pass1","passwordConfirm":"Member!pass1",
-                 "nickname":"rea앱","email":"rea.app@example.com","agreeTerms":true,"agreeCollection":true,
-                 "over14":true}""");
+        var registered = appSignUp("rea-app", "Member!pass1", "rea앱", "rea.app@example.com");
         assertThat(registered.statusCode()).as(registered.body()).isEqualTo(201);
         jdbcTemplate.update("UPDATE user_profiles SET email_verified = TRUE WHERE email = 'rea.app@example.com'");
         var token = appToken("rea-app", "Member!pass1");

@@ -16,12 +16,14 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 /**
  * The SNS buttons in headless Chromium with the four providers configured ({@link FakeSocialServer}): their place and
- * size on the login page (phone), the sidebar card leading there without SNS buttons of its own (desktop), and a
- * whole Naver sign-up clicked through to the member's page. Screenshots go to build/browser-screenshots.
+ * size on the login page (phone), the sidebar card leading there without SNS buttons of its own (desktop), a
+ * whole Naver sign-up clicked through to the member's page, and a sign-in the member app started coming back to it.
+ * Screenshots go to build/browser-screenshots.
  */
 @BrowserTest
 class SocialScreensBrowserTest extends BrowserTestSupport {
@@ -183,11 +185,20 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#info-notice")).hasText("SNS 계정을 연동했습니다.");
     }
 
+    /** The app's own screens ask the rest: a page of the site in between could not lead to the app (CSP form-action). */
+    @Test
+    void anSnsSignInTheAppStartedLeavesForTheAppStraightFromTheProvider() {
+        PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-browser-app", "naver.app@example.com", "앱브라우저"));
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        var app = page.waitForRequest(request -> request.url().startsWith("javaboard://"),
+                () -> assertThatThrownBy(() -> page.navigate("/app/social/naver?challenge=" + "c".repeat(43)))
+                        .as("no app here to open").hasMessageContaining("ERR_ABORTED"));
+        assertThat(app.url()).startsWith("javaboard://auth?signup=");
+    }
+
     @Test
     void theAppsLinkPageNamesTheMemberAndGoesOnToTheProvider() throws Exception {
-        appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"applink-screen","password":"Member!pass1","passwordConfirm":"Member!pass1","nickname":"컴퓨터좋아",
-                 "email":"applink-screen@example.com","agreeTerms":true,"agreeCollection":true,"over14":true}""");
+        appSignUp("applink-screen", "Member!pass1", "컴퓨터좋아", "applink-screen@example.com");
         String path = JsonPath.read(appCall("POST", "/api/v1/me/social/naver/link", appToken("applink-screen", "Member!pass1"),
                 "{\"password\":\"Member!pass1\"}").body(), "$.path");
         openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));

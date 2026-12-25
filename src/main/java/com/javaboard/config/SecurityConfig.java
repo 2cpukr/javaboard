@@ -48,6 +48,7 @@ import com.javaboard.controller.app.AppReportController;
 import com.javaboard.controller.app.AppSignupFormController;
 import com.javaboard.controller.app.AppSearchController;
 import com.javaboard.controller.app.AppSiteNoticeController;
+import com.javaboard.controller.app.AppSocialSignupController;
 import com.javaboard.security.app.AppGate;
 import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpOAuthChallenge;
@@ -183,7 +184,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, AppGate.INFO, AppSignupFormController.PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register",
-                                "/api/v1/auth/social/exchange", "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
+                                "/api/v1/auth/social/exchange", AppSocialSignupController.WAITING, AppSocialSignupController.REGISTER,
+                                AppSocialSignupController.LINK, "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppGiveawayController.FORM_PATH,
                                 AppEditorController.PATH, AppInquiryController.PATH).authenticated()

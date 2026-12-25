@@ -7,6 +7,7 @@ import com.javaboard.service.member.UnverifiedMemberCleanup;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.support.WithRecordedMail;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -87,6 +88,11 @@ class UnverifiedSignupTest extends BoardWebTest {
         return id;
     }
 
+    /** What the app is told when it starts: the email still to verify, or null. */
+    private Map<String, Object> awaited(String username) throws Exception {
+        return JsonPath.read(appCall("GET", "/api/v1/me", appToken(username, PASSWORD), null).body(), "$.emailVerification");
+    }
+
     private void assertKeptAtLevelOne(Long id) {
         assertThat(cleanup.cancelsAt(id)).as("no day is announced").isEmpty();
         purge.cancelUnverified(id, Instant.now());
@@ -102,16 +108,18 @@ class UnverifiedSignupTest extends BoardWebTest {
 
         assertKeptAtLevelOne(id);
         assertThat(page(client, "/my/profile")).contains("이메일 인증 전입니다.").doesNotContain("signup-cancel-date");
+        assertThat(awaited("uvs-before")).containsEntry("email", "uvs-before2@example.test").containsEntry("cancelDate", null);
     }
 
     @Test
-    void aMemberAnAdministratorPutsOnLevelOneIsKept() {
+    void aMemberAnAdministratorPutsOnLevelOneIsKept() throws Exception {
         var id = memberFromBefore("uvs-lowered", "내려간회원");
         users.findById(id).ifPresent(user -> {
             user.changeMemberLevel(1);
             users.save(user);
         });
         assertKeptAtLevelOne(id);
+        assertThat(awaited("uvs-lowered")).as("verifying would not raise them").isNull();
     }
 
     @Test
@@ -128,6 +136,10 @@ class UnverifiedSignupTest extends BoardWebTest {
         }
         assertThat(page(member("uvs-changed"), "/my/profile")).contains("이메일 인증 전입니다.")
                 .doesNotContain("signup-cancel-date");
+        // The app shows the same: where the mail went, and the day.
+        assertThat(awaited("uvs-new")).containsEntry("email", "새로온회원@example.test")
+                .containsEntry("cancelDate", displayTime.formatDate(cancelsAt));
+        assertThat(awaited("uvs-level2")).as("writes already").isNull();
 
         var oldId = state("가입만한회원").get("id");
         assertThat(cleanup.cancelDue()).isEqualTo(1);

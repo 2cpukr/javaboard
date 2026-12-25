@@ -64,6 +64,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /api/v1/games", "GET /api/v1/games/snail", "GET /api/v1/banners", "GET /api/v1/popups", "GET /api/v1/points/policy",
             "GET /api/v1/members/", "GET /api/v1/auth/register", "POST /api/v1/auth/register", "POST /api/v1/auth/login",
             "POST /api/v1/auth/refresh", "POST /api/v1/auth/social/exchange", "POST /api/v1/auth/find-username",
+            // An SNS account's first sign-in from the app: the ticket with its verifier is the proof (AppSocialSignupSecurityTest).
+            "POST /api/v1/auth/social/signup", "POST /api/v1/auth/social/register", "POST /api/v1/auth/social/link",
             "POST /api/v1/auth/find-password", "GET /api/v1/boards", "GET /api/v1/boards/{code}",
             "GET /api/v1/boards/{code}/articles", "GET /api/v1/boards/{code}/articles/{id}",
             "GET /api/v1/boards/{code}/articles/{id}/comments", "GET /api/v1/boards/{code}/articles/{id}/giveaway",

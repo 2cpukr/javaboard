@@ -1,7 +1,7 @@
 package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppRegisterRequest;
-import com.javaboard.dto.app.AppRegisteredView;
+import com.javaboard.dto.app.AppSignInView;
 import com.javaboard.dto.member.FindPasswordForm;
 import com.javaboard.dto.member.FindUsernameForm;
 import com.javaboard.dto.member.WithdrawForm;
@@ -16,7 +16,6 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
-import com.javaboard.service.member.verification.EmailVerificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,7 +38,6 @@ public class AppAccountController {
 
     private final MemberSelfService members;
     private final SignupLimit signupLimit;
-    private final EmailVerificationService emailVerification;
     private final AccountRecoveryService recovery;
     private final AppSignIn signIn;
     private final AppSessionService sessions;
@@ -47,15 +45,13 @@ public class AppAccountController {
     private final AppReauthTickets reauth;
     private final MemberEmailCheck emailCheck;
 
-    public AppAccountController(MemberSelfService members, SignupLimit signupLimit,
-                                EmailVerificationService emailVerification, AccountRecoveryService recovery,
+    public AppAccountController(MemberSelfService members, SignupLimit signupLimit, AccountRecoveryService recovery,
                                 AppSignIn signIn, AppSessionService sessions, AppForms forms, AppReauthTickets reauth,
                                 MemberEmailCheck emailCheck) {
         this.emailCheck = emailCheck;
         this.reauth = reauth;
         this.members = members;
         this.signupLimit = signupLimit;
-        this.emailVerification = emailVerification;
         this.recovery = recovery;
         this.signIn = signIn;
         this.sessions = sessions;
@@ -68,14 +64,12 @@ public class AppAccountController {
     @Operation(summary = "회원가입", description = "웹 가입과 같은 칸과 규칙(아이디, 비밀번호와 확인, 닉네임, 이메일, "
             + "필수 약관 agreeTerms·agreeCollection, 선택 동의 optionalConsents)에 만 14세 이상 확인(over14)을 더합니다. "
             + "웹과 같은 가입 횟수 제한이 있습니다. 가입하면 바로 로그인된 토큰을 줍니다.")
-    public AppRegisteredView register(@RequestBody AppRegisterRequest form, HttpServletRequest request) {
+    public AppSignInView register(@RequestBody AppRegisterRequest form, HttpServletRequest request) {
         // Every submission counts, invalid ones too, as on the sign-up page (SignupLimit).
         signupLimit.count(AuditRecorder.currentOrigin().ipAddress());
         forms.checked(form);
         emailCheck.requireTakesMail(form.getEmail());
-        var user = members.register(form);
-        var signedIn = signIn.signUp(user.getId(), form.getDeviceName(), request);
-        return new AppRegisteredView(signedIn.tokens(), signedIn.member(), emailVerification.active());
+        return signIn.signUp(members.register(form).getId(), form.getDeviceName(), request);
     }
 
     @PostMapping(value = "/api/v1/auth/find-username", consumes = MediaType.APPLICATION_JSON_VALUE)

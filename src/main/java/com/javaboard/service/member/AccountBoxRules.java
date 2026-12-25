@@ -7,7 +7,8 @@ import java.util.List;
 
 /**
  * The rules of the account boxes as the page checks them when a box is left ({@code site-ui/box-check.js}), so that each
- * tells what is wrong. The patterns work in Java and in JavaScript. {@link AccountRules} and {@link NicknameLengthLimit}
+ * tells what is wrong, and the member app before it sends a sign-up ({@code AppSignupFormController}). The patterns work
+ * in Java, JavaScript and Dart. {@link AccountRules} and {@link NicknameLengthLimit}
  * decide when the form is sent; {@code AccountBoxRulesTest} keeps the two alike. Templates use
  * {@code fragments/form :: boxRules(kind, box)}.
  */

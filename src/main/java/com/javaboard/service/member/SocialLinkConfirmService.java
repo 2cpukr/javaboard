@@ -22,9 +22,11 @@ import java.util.Optional;
 @Service
 public class SocialLinkConfirmService {
 
+    /** Where the password is asked, as the security log keeps a wrong one: the web's page and the app's request. */
     public static final String PATH = "/login/social/link";
+    public static final String APP_PATH = "/api/v1/auth/social/link";
     public static final String ADMIN_REFUSED = "관리자 계정에는 SNS를 연동할 수 없습니다.";
-    public static final String NO_PASSWORD = "이 계정은 비밀번호가 없습니다. 연동된 SNS로 로그인한 뒤 마이페이지에서 연동하세요.";
+    public static final String NO_PASSWORD = "이 계정은 비밀번호가 없습니다. 연동된 SNS로 로그인한 뒤 내 정보에서 연동하세요.";
 
     private final UserRepository userRepository;
     private final AdminAccounts adminAccounts;
@@ -55,8 +57,10 @@ public class SocialLinkConfirmService {
     /**
      * Checks the account's password and links the SNS account to it; returns the account's id to sign in as.
      * 400 with field {@code password} for a wrong password, 429 while sign-in attempts are refused.
+     *
+     * @param path where it was asked ({@link #PATH} or {@link #APP_PATH})
      */
-    public Long confirm(SocialProfile profile, String password, String ipAddress, String userAgent) {
+    public Long confirm(SocialProfile profile, String password, String path, String ipAddress, String userAgent) {
         var user = account(profile).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "연동할 계정을 찾을 수 없습니다."));
         if (profile.emailVerified() && isAdmin(user)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, ADMIN_REFUSED);
@@ -64,7 +68,7 @@ public class SocialLinkConfirmService {
         if (!user.hasPassword()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, NO_PASSWORD);
         }
-        passwordAttempts.check(user, password, "password", PATH, ipAddress, userAgent);
+        passwordAttempts.check(user, password, "password", path, ipAddress, userAgent);
         if (isAdmin(user)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, ADMIN_REFUSED);
         }

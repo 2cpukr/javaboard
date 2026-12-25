@@ -60,7 +60,8 @@ public class SignInHistory {
             AppSignIn.PATH, "앱",
             APP_REFRESH, "앱",
             MCP_REFRESH, "AI 앱",
-            SocialLinkConfirmService.PATH, "SNS 연결 확인");
+            SocialLinkConfirmService.PATH, "SNS 연결 확인",
+            SocialLinkConfirmService.APP_PATH, "SNS 연결 확인");
 
     public record Entry(String time, boolean success, String method, String result, String ipAddress, String browser) {
     }
