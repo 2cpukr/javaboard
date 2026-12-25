@@ -258,17 +258,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
         page.navigate("/boards/brr_titles");
         var row = page.locator(".article-row").first();
-        var mark = row.locator(".fresh-mark");
-        assertThat(mark).hasText("N");
-        assertThat(style(mark, "backgroundColor")).isEqualTo("rgba(0, 0, 0, 0)");
-        assertThat((Boolean) row.evaluate("""
-                row => {
-                    const title = row.querySelector(".post-title"), mark = row.querySelector(".fresh-mark");
-                    const line = [...title.getClientRects()].at(-1), letter = mark.getBoundingClientRect();
-                    const size = element => parseFloat(getComputedStyle(element).fontSize);
-                    return size(mark) < size(title) * 0.6 && letter.left >= line.right
-                        && (letter.top + letter.bottom) / 2 < (line.top + line.bottom) / 2 - 3;
-                }""")).as("small, after the title, above its middle").isTrue();
+        expectASmallLetterHighAfter(row.locator(".post-title"), row.locator(".fresh-mark"));
     }
 
     @ParameterizedTest(name = "the browser grows it: {0}")

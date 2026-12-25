@@ -129,6 +129,18 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
         return (String) element.evaluate("(element, property) => getComputedStyle(element)[property]", property);
     }
 
+    /** The "N" of what is new (.fresh-mark): a small letter set high after the words it belongs to, with no box. */
+    protected static void expectASmallLetterHighAfter(Locator words, Locator mark) {
+        assertThat(style(mark, "backgroundColor")).as("no box").isEqualTo("rgba(0, 0, 0, 0)");
+        assertThat((Boolean) mark.evaluate("""
+                (mark, words) => {
+                    const line = [...words.getClientRects()].at(-1), letter = mark.getBoundingClientRect();
+                    const size = element => parseFloat(getComputedStyle(element).fontSize);
+                    return size(mark) < size(words) && letter.left >= line.right
+                        && (letter.top + letter.bottom) / 2 < (line.top + line.bottom) / 2 - 2;
+                }""", words.elementHandle())).as("small, after the words, above their middle").isTrue();
+    }
+
     @AfterEach
     protected void closePageAndCheckTheConsole() {
         if (context != null) {
