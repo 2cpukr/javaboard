@@ -16,5 +16,7 @@ public record AppMessageCompose(
         String notice,
         @Schema(description = "최근 쪽지를 주고받은 회원의 닉네임, 새것부터 최대 5명(지금 쪽지를 받을 수 있는 회원만; 답장이면 빈 목록)")
         List<String> recent,
-        @Schema(description = "답장할 쪽지의 내용. 쓰는 사람이 고르면 답장 아래에 그대로 붙임(빈 줄로 시작), 없으면 빈 문자열") String quote) {
+        @Schema(description = "답장할 쪽지의 내용. 쓰는 사람이 고르면 답장 아래에 그대로 붙임(빈 줄로 시작), 없으면 빈 문자열") String quote,
+        @Schema(description = "쪽지 한 통에 붙일 수 있는 사진 수(PNG·JPEG·GIF·WebP), 0이면 사진을 붙일 수 없음") int photoMax,
+        @Schema(description = "사진 한 장의 최대 크기(바이트)") long photoMaxBytes) {
 }

@@ -8,10 +8,11 @@ package com.javaboard.dto.message;
  * receiver; otherwise {@code null}.
  * {@code kept}: the viewer keeps it past the retention period. {@code fromSite}: the site sent it ({@code counterpart}
  * is the site's name; nobody to answer, block or report).
+ * {@code photoGroupId}: what its photos are kept under ({@code MessagePhotos.of}), {@code null} without any.
  */
 public record MessageView(Long id, MessageBox box, String counterpart, String counterpartNickname, String title,
                           String content, String sentAt, String readAt, boolean counterpartBlocked, boolean toSelf,
-                          String mailingUrl, boolean kept, boolean fromSite, boolean blockable) {
+                          String mailingUrl, boolean kept, boolean fromSite, boolean blockable, Long photoGroupId) {
 
     public boolean received() {
         return box == MessageBox.INBOX;

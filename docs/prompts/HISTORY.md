@@ -792,5 +792,6 @@
 - [x] 글 아래 "투표 만들기"를 "투표"로 줄이고, 나눔·사다리 만들기·모음에 넣기와 함께 옆 버튼과 같은 모양으로 (2026-12-25-poll-button-like-others.txt)
 - [x] 게시판 창의 첨부·편집기 이미지 안내에서 헷갈리는 "서버 한도"를 "사이트 설정의 한도"로, 누르면 그 설정이 열리게 (2026-12-25-site-setting-limit-wording.txt)
 - [x] 스로틀링 화면에서 IP 찾기와 기록 목록을 맨 위로 (2026-12-25-throttling-records-first.txt)
+- [x] 쪽지에 사진 첨부(단추는 늘 맨 앞, 사이트 설정으로 끄거나 개수·크기 조절) (2026-12-25-message-photos.txt)
 - [x] nginx 뒤의 시험 서버도 .env에 더하는 것 없이 방문자 IP를 기록, 같은 컴퓨터의 nginx만 믿음 (2026-12-25-visitor-ip-by-default.txt)
 - [x] 첫 화면 "최근 게시글"(과 인기글) 상자를 게시판 상자와 같은 글자·줄 높이·선으로 (2026-12-25-home-recent-like-boards.txt)

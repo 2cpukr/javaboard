@@ -10,6 +10,7 @@ import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.FilePayload;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
                     entityManager.persist(new UserProfile(user, "쪽지" + role + screen));
                 }
             }
-            for (var member : new String[]{"full", "sender"}) {
+            for (var member : new String[]{"full", "sender", "photo-mobile", "photo-desktop", "album"}) {
                 var user = userRepository.save(new User("browser-msg-" + member, passwordEncoder.encode(PASSWORD)));
                 entityManager.persist(new UserProfile(user, "쪽지" + member));
             }
@@ -239,6 +240,67 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         // Nothing written, nothing asked.
         window.locator(".message-tab[href='/messages/inbox']").click();
         window.waitForURL("**/messages/inbox");
+    }
+
+    /**
+     * Photos chosen for a message: the button keeps its place whatever is chosen, what is too many is said and left out, a
+     * refused message keeps them, and they are shown under the text once sent. The form still fits its window.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void photosAreChosenSentAndShown(String screen) {
+        signIn(screen, "browser-msg-photo-" + screen);
+        var window = openMessageForm(screen);
+        window.setViewportSize(screen.equals("mobile") ? 360 : 760, screen.equals("mobile") ? 700 : 600);
+        window.locator("#recipient-input").fill("쪽지album");
+        window.locator("#title").fill("사진 쪽지 " + screen);
+        assertThat(window.locator(".recipient-chip")).hasCount(1);
+        var add = window.locator(".message-photo-add");
+        var place = add.boundingBox();
+        var files = new FilePayload[]{picture("메인보드_앞면.png"), picture("메인보드_뒷면.png"),
+                picture("이름이 아주 길어서 한 줄에 다 들어가지 않는 사진 파일 이름입니다 정말로.png"), picture("넷째.png")};
+        window.locator("#message-files").setInputFiles(files);
+        assertThat(window.locator(".message-photo")).hasCount(3);
+        assertThat(window.locator(".message-photo-notice")).hasText("사진은 3장까지 붙일 수 있습니다.");
+        assertThat(add).isDisabled();
+        window.locator(".message-photo button").nth(1).click();
+        assertThat(window.locator(".message-photo-notice")).isEmpty();
+        window.locator("#message-files").setInputFiles(picture("옆면.png"));
+        assertThat(window.locator(".message-photo-name")).hasCount(3);
+        assertThat(window.locator(".message-photo img").last()).hasAttribute("src", Pattern.compile("^data:image/jpeg.*"));
+        org.assertj.core.api.Assertions.assertThat(add.boundingBox().x).as("the button stays in front").isEqualTo(place.x);
+        org.assertj.core.api.Assertions.assertThat(add.boundingBox().width).isEqualTo(place.width);
+        org.assertj.core.api.Assertions.assertThat(window.evaluate("""
+                () => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]"""))
+                .as("nothing to scroll").isEqualTo(List.of(0, 0));
+        screenshotOf(window, "message-photos-" + screen);
+
+        // Refused (no text): said at its box, with the photos still there.
+        window.locator(".message-send button").click();
+        assertThat(window.locator("#content-error")).isVisible();
+        assertThat(window.locator(".message-photo")).hasCount(3);
+        assertThat(window.locator(".message-send button")).isEnabled();
+        window.locator("#message-body").fill("사진 보냅니다.");
+        window.locator(".message-send button").click();
+        window.waitForURL("**/messages/sent?sent=1");
+        assertThat(window.locator(".message-has-photos").first()).isVisible();
+        screenshotOf(window, "message-photos-list-" + screen);
+        window.locator(".message-line").first().click();
+        assertThat(window.locator(".message-photo-files a")).hasCount(3);
+        window.waitForFunction("[...document.querySelectorAll('.message-photo-files img')].every(image => image.naturalWidth > 0)");
+        screenshotOf(window, "message-photos-view-" + screen);
+    }
+
+    private static FilePayload picture(String name) {
+        try {
+            var image = new java.awt.image.BufferedImage(800, 600, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            image.createGraphics().fillRect(100, 100, 400, 300);
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(image, "png", out);
+            return new FilePayload(name, "image/png", out.toByteArray());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** Leaving the box while a Korean syllable is still being put together adds the name once, whole. */

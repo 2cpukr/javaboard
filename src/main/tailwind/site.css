@@ -453,6 +453,16 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
 #recipient-box { --name-box: 44px; --name-chip: 32px; padding: 5px 6px; }
 .message-write .message-text { flex: 1 0 auto; grid-template-rows: auto minmax(7rem, 1fr); align-content: stretch; }
 .message-write textarea { height: 0; min-height: 100%; padding-top: 0.5rem; padding-bottom: 0.5rem; resize: none; }
+/* The photo button keeps its place; the chosen photos wrap beside it. */
+.message-photo-row { display: flex; align-items: flex-start; gap: 0.375rem 0.5rem; }
+.message-photo-add { flex: none; height: 36px; }
+.message-photo-list { display: flex; flex: 1; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
+.message-photo { display: flex; align-items: center; gap: 0.375rem; max-width: 100%; height: 36px; padding-left: 0.375rem; border-radius: 0.375rem; }
+.message-photo > img { flex: none; width: 24px; height: 24px; border-radius: 0.25rem; }
+.message-photo > small { flex: none; }
+.message-photo > button { flex: none; width: 32px; height: 36px; }
+.message-write .message-photo-notice:empty { display: none; }
+.message-write .message-photo-notice:not(:empty) { margin-top: 0.375rem; }
 .message-send { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .message-send > p { word-break: keep-all; }
 @media (max-width: 639px) {

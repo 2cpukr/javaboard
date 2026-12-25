@@ -1,0 +1,18 @@
+쪽지에 파일첨부 가능하게 해줘. 이거는 설정에서 바꿔야 하나?
+
+(설정만으로는 안 되어 새로 만든다고 답하고 시안 A·B를 보여 드림) → A안, 사진만 → B안으로 해줘
+→ B안으로 하되, 파일첨부 버튼은 항상 앞에 있게 해줘. 지금처럼 뒤로 밀리지 않고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 쪽지 쓰기에 "첨부" 줄: "사진 첨부" 단추는 늘 맨 앞, 고른 사진은 그 뒤(작은 그림·이름·크기·✕), 다 차면 단추가 흐려짐. 거절되어도 고른 사진이 남음.
+- 쪽지 화면의 내용 아래에 사진(누르면 새 탭에 원본), 목록 제목 뒤에 클립.
+- 보낸 회원과 받은 회원만 볼 수 있고, 여러 명에게 보내도 한 벌만 저장, 마지막 쪽지가 지워지면 파일도 지움.
+- 받을 회원 확인을 MessageService에서 MessageReceivers로 나눔. upload-progress.js는 data-upload를 붙인 폼도 보냄.
+
+DB: V141(message_photos, messages.photo_group_id)
+설정(그룹 쪽지): message.photo_enabled(켬), message.photo_max_count(3), message.photo_max_mb(10)
+API: 쪽지 보내기 multipart(message, files), compose의 photoMax·photoMaxBytes, 읽기의 photos, 목록 행의 photos, GET /api/v1/messages/{id}/photos/{사진}
+
+테스트: MessagePhotoTest, MessagePhotoSecurityTest, MessagePhotoCleanupTest, MessageScreensBrowserTest(PC·휴대폰) PASS.

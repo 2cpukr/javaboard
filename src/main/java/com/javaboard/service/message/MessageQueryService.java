@@ -91,7 +91,7 @@ public class MessageQueryService {
                     : MemberDisplayNames.nameOf(names, idOf(counterpart(message, received))),
                     message.getTitle(), displayTime.formatShort(message.getCreatedAt()),
                     displayTime.format(message.getReadAt()), received,
-                    received ? message.isReceiverKept() : message.isSenderKept(), fromSite);
+                    received ? message.isReceiverKept() : message.isSenderKept(), fromSite, message.hasPhotos());
         }).toList();
         return new MessagePage(box, rows, result.getTotalElements(),
                 PageNavigation.of(result.getNumber() + 1, Math.max(result.getTotalPages(), 1)), search);
@@ -142,7 +142,7 @@ public class MessageQueryService {
                 displayTime.format(message.getCreatedAt()), displayTime.format(message.getReadAt()),
                 otherId != null && blocks.hasBlocked(userId, otherId), userId.equals(otherId),
                 box == MessageBox.INBOX ? message.getMailingUrl() : null,
-                received ? message.isReceiverKept() : message.isSenderKept(), fromSite, blockable);
+                received ? message.isReceiverKept() : message.isSenderKept(), fromSite, blockable, message.getPhotoGroupId());
     }
 
     /** A message {@code userId} received and keeps (for reporting it); 404 otherwise, without marking it read. */

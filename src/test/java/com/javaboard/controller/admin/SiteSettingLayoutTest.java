@@ -77,7 +77,8 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(groupName("agent_stats.retention_days")).isEqualTo("로그 보관");
         assertThat(groupName("word_filter.nickname")).isEqualTo("작성 제한·금지어");
         assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit",
-                "message.max_length", "message.page_size", "message.compose_notice", "message.retention_months",
+                "message.max_length", "message.photo_enabled", "message.photo_max_count", "message.photo_max_mb",
+                "message.page_size", "message.compose_notice", "message.retention_months",
                 "message.keep_limit");
         assertThat(groupName("banner.hover_effects")).isEqualTo("배너");
         assertThat(keysIn(groupOf("banner.hover_effects"))).containsExactly("banner.hover_effects", "banner.stats_flush_seconds");
@@ -170,8 +171,9 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
 
         // Within the group, and back.
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"UP\"}");
-        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.page_size",
-                "message.max_length", "message.compose_notice", "message.retention_months", "message.keep_limit");
+        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.max_length", "message.photo_enabled",
+                "message.photo_max_count", "message.page_size", "message.photo_max_mb", "message.compose_notice",
+                "message.retention_months", "message.keep_limit");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"DOWN\"}");
         assertThat(keysIn(messages)).isEqualTo(inMessages);
     }

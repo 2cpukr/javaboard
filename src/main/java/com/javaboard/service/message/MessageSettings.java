@@ -58,7 +58,8 @@ public class MessageSettings implements SiteSettingDefinitions, AppliedLimits {
     /** Sending and writing first, then how long and how many are kept (user decision 2026-12-22). */
     @Override
     public List<String> startingOrder() {
-        return List.of(DAILY_LIMIT_KEY, MessageContentLimit.KEY, PAGE_SIZE_KEY, NOTICE_KEY, MessageRetention.KEY,
+        return List.of(DAILY_LIMIT_KEY, MessageContentLimit.KEY, MessagePhotoSettings.ENABLED_KEY,
+                MessagePhotoSettings.COUNT_KEY, MessagePhotoSettings.MEGABYTES_KEY, PAGE_SIZE_KEY, NOTICE_KEY, MessageRetention.KEY,
                 MessageKeeping.LIMIT_KEY);
     }
 

@@ -7,6 +7,7 @@ import com.javaboard.dto.message.MessagePlace;
 import com.javaboard.dto.message.MessageReply;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.message.MessagePhotos;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
 import com.javaboard.service.message.MessageWriting;
@@ -36,8 +37,11 @@ public class MessageWriteController {
     private final MessageService messages;
     private final MessageWriting writing;
     private final MessageSettings settings;
+    private final MessagePhotos photos;
 
-    public MessageWriteController(MessageService messages, MessageWriting writing, MessageSettings settings) {
+    public MessageWriteController(MessageService messages, MessageWriting writing, MessageSettings settings,
+                                  MessagePhotos photos) {
+        this.photos = photos;
         this.messages = messages;
         this.writing = writing;
         this.settings = settings;
@@ -85,6 +89,9 @@ public class MessageWriteController {
         model.addAttribute("maxRecipients", MessageForm.MAX_RECIPIENTS);
         model.addAttribute("dailyLimit", settings.dailyLimit());
         model.addAttribute("composeNotice", settings.composeNotice());
+        model.addAttribute("photoMax", photos.maxCount());
+        model.addAttribute("photoMaxBytes", photos.maxBytes());
+        model.addAttribute("photoMaxSize", photos.maxSize());
         return VIEW;
     }
 }

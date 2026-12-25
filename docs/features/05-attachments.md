@@ -22,7 +22,7 @@
   - 작은 사본은 원본을 통째로 풀지 않고 사본 너비의 약 2배 이상으로 줄여 읽은 뒤(`service/storage/ImageReaders.readScaled`, 행·열 건너뛰기 subsampling) 부드럽게 줄입니다.
   - 휴대폰으로 세워 찍은 사진(JPEG·PNG의 EXIF 방향)은 사본을 바로 세워 만들고, 저장하는 너비·높이도 보이는 방향 기준입니다(`service/storage/PhotoOrientation`; WebP는 브라우저가 방향 표시를 따르지 않아 그대로). 그 전에 만든 사본은 다시 만들지 않습니다.
   - 동시에 만드는 사본 수는 사이트 설정 `attachment.thumbnail_concurrency`(기본 0 = CPU 수, 0~64, `ThumbnailSlots`)까지.
-    - 사본은 글(이미지·댓글)을 저장한 뒤에 만듭니다. 저장 트랜잭션은 파일을 쓰고 V58 `thumbnail_jobs`에 작업만 넣어(`ThumbnailQueue.later`, 대상은 `StoredFileKind` 빈: 첨부 `AttachmentKind`, 댓글 사진 `CommentImageKind`, 편집기 `EditorImageKind`, 글 모음 `CollectionImageKind`; 복사한 글도) 사진을 줄이는 동안 DB 연결을 잡지 않습니다.
+    - 사본은 글(이미지·댓글)을 저장한 뒤에 만듭니다. 저장 트랜잭션은 파일을 쓰고 V58 `thumbnail_jobs`에 작업만 넣어(`ThumbnailQueue.later`, 대상은 `StoredFileKind` 빈: 첨부 `AttachmentKind`, 댓글 사진 `CommentImageKind`, 편집기 `EditorImageKind`, 글 모음 `CollectionImageKind`, 쪽지 `MessagePhotoKind`; 복사한 글도) 사진을 줄이는 동안 DB 연결을 잡지 않습니다.
     - 커밋되면 그 서버가 바로 여러 장을 함께(위의 수까지) 만들어 행에 붙이고 작업을 지웁니다. 그 사이 온 사진 요청은 사본이 될 때까지 `javaboard.attachment.thumbnail-wait`(5초)까지 기다리고(`ThumbnailQueue.await`, 트랜잭션을 열기 전), 넘으면 원본을 보냅니다.
     - 남은 것(서버가 꺼졌거나 너무 바빴음)은 예약 작업(`javaboard.attachment.thumbnail-queue-interval` 30초)이 오래된 것부터 자리가 빌 때 만듭니다.
     - DB 표라 재시작에도 남고 서버 여러 대가 나눠 처리합니다(먼저 `claimed_at`을 잡은 서버, 10분 지나면 다시 잡음).

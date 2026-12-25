@@ -60,6 +60,7 @@
                     <span class="message-subject-cell flex min-w-0 items-center gap-1">
                         <span class="message-title truncate" th:classappend="${unread} ? 'font-semibold text-slate-900' : 'text-slate-600'"
                               th:text="${row.title()}">제목</span>
+                        <span th:if="${row.photos()}" class="message-has-photos shrink-0" title="사진 있음"><svg th:replace="~{fragments/message :: clip}"></svg><span class="sr-only">사진 있음</span></span>
                         <!--/* The look of a new post's "N" (fragments/board :: newMark), but it stays until the message is read. */-->
                         <span th:if="${unread}" class="message-unread fresh-mark" title="새 쪽지"><span aria-hidden="true">N</span><span class="sr-only">새 쪽지</span></span>
                     </span>

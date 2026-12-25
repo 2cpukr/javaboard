@@ -47,7 +47,8 @@ if (writing) {
     const inbox = document.querySelector('.message-tab[href$="/messages/inbox"]');
     const message = window.javaboardUnsentText({
         boxes: ".message-write :is(input, textarea)",
-        unsent: sending => sending !== writing && (body.value.trim() !== "" || title.value !== title.defaultValue),
+        unsent: sending => sending !== writing && (body.value.trim() !== "" || title.value !== title.defaultValue
+            || writing.querySelector(".message-photo") !== null),
         question: () => "쓰던 쪽지를 지우고 나갈까요?"
     });
     // Before 닫기's own handler closes the window.

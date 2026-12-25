@@ -92,7 +92,7 @@
     });
 
     function take(form, html) {
-        const answer = new DOMParser().parseFromString(html, "text/html").querySelector("form[data-keep-post]");
+        const answer = new DOMParser().parseFromString(html, "text/html").querySelector("form[data-keep-post], form[data-upload]");
         const whole = answer?.querySelector(":scope > [role=alert]");
         const errors = answer ? [...answer.querySelectorAll("[id$='-error']")] : [];
         if (!whole && errors.length === 0) {
@@ -114,11 +114,13 @@
         let first = null;
         for (const error of errors) {
             // The box the error stands under is the same on both pages.
-            const sent = error.parentElement.querySelector(":scope > input[id], :scope > select[id], :scope > textarea[id]");
+            const sent = error.parentElement.querySelector(":scope > input[id], :scope > select[id], :scope > textarea[id]")
+                ?? answer.querySelector(`[id][aria-describedby~="${error.id}"]`);
             const input = sent && document.getElementById(sent.id);
             if (input) {
                 error.setAttribute("role", "alert");
-                input.parentElement.append(error);
+                // A box inside another (a message's receivers, its photos) has its error under the whole field.
+                (input.closest(".message-write .form-field") ?? input.parentElement).append(error);
                 first ??= [error, input];
             }
         }

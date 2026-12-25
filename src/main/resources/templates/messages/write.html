@@ -3,7 +3,7 @@
       th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, 'write', ~{::main})}">
 <head>
     <title th:text="'쪽지 보내기 | ' + ${@generalSiteSettings.title()}">쪽지 보내기 | Javaboard</title>
-    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/unsent-text.js}"></script><script defer th:src="@{/site-ui/name-box.js}"></script><script defer th:src="@{/site-ui/messages.js}"></script><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/unsent-text.js}"></script><script defer th:src="@{/site-ui/name-box.js}"></script><th:block th:if="${photoMax > 0}"><script defer th:src="@{/site-ui/byte-size.js}"></script><script defer th:src="@{/site-ui/picture-thumb.js}"></script><script defer th:src="@{/site-ui/message-photos.js}"></script></th:block><script defer th:src="@{/site-ui/messages.js}"></script><th:block th:if="${photoMax > 0}"><script defer th:src="@{/site-ui/form-errors.js}"></script><script defer th:src="@{/site-ui/upload-progress.js}"></script></th:block><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
 </head>
 <body>
 <!--/* The message form. Receivers are exact nicknames, typed one at a time and shown as names in the box (fragments/name-box),
@@ -13,6 +13,7 @@
        out, and said when something is refused. Leaving with text not sent yet asks first (site-ui/messages.js). */-->
 <main id="content">
     <form th:action="@{/messages/write} + ${place.messageQuery()}" th:object="${form}" method="post" novalidate
+          enctype="multipart/form-data" data-upload="사진"
           class="message-write pt-4">
         <h1 class="sr-only">쪽지 보내기</h1>
         <input th:if="${reply != null}" type="hidden" name="reply" th:value="${reply}">
@@ -70,6 +71,27 @@
             <p id="content-hint" class="sr-only" th:text="|일반 텍스트, 최대 ${#numbers.formatInteger(@messageContentLimit.maxLength(), 1, 'COMMA')}자. 24시간에 ${dailyLimit}통까지 보낼 수 있습니다(받는 사람마다 1통).|">일반 텍스트</p>
             <ul th:if="${hasError}" id="content-error" class="space-y-0.5 text-sm text-rose-700">
                 <li th:each="message : ${#fields.errors('content')}" th:text="${message}">오류</li>
+            </ul>
+        </div>
+        <!--/* Photos (site settings message.photo_*): the button keeps its place at the front, the chosen ones follow it
+               (site-ui/message-photos.js). Sent in place, so a refused message keeps them (site-ui/upload-progress.js). */-->
+        <div th:if="${photoMax > 0}" class="form-field message-photos" th:with="hasError=${#fields.hasErrors('files')}"
+             th:attr="data-max=${photoMax},data-max-bytes=${photoMaxBytes},data-max-size=${photoMaxSize}">
+            <label for="message-files" class="block text-sm font-medium text-slate-700">첨부</label>
+            <div class="message-photo-row">
+                <input id="message-files" name="files" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" class="min-w-0 text-sm text-slate-700"
+                       th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'files-error' : 'files-hint'">
+                <button type="button" hidden aria-describedby="files-hint"
+                        class="message-photo-add inline-flex items-center gap-1 rounded-md border border-slate-300 pl-2 pr-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"><svg th:replace="~{fragments/message :: clip}"></svg>사진 첨부</button>
+                <ul class="message-photo-list" aria-label="붙인 사진" aria-live="polite"></ul>
+            </div>
+            <template>
+                <li class="message-photo bg-slate-100 text-sm text-slate-800"><img alt="" width="24" height="24" class="bg-slate-200" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><span class="message-photo-name truncate"></span><small class="text-xs text-slate-500"></small><button type="button" class="text-lg text-slate-500 hover:text-slate-800">×</button></li>
+            </template>
+            <p id="files-hint" class="sr-only" th:text="|PNG, JPEG, GIF, WebP 사진 ${photoMax}장까지, 한 장에 ${photoMaxSize}까지|">사진 3장까지</p>
+            <p class="message-photo-notice text-sm text-rose-700" role="status"></p>
+            <ul th:if="${hasError}" id="files-error" class="space-y-0.5 text-sm text-rose-700">
+                <li th:each="message : ${#fields.errors('files')}" th:text="${message}">오류</li>
             </ul>
         </div>
         <div class="message-send">

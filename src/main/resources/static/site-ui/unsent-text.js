@@ -90,6 +90,11 @@ window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
         leaving ||= event.target.hasAttribute("data-confirm");
     });
 
+    // Sent by a script that now loads the answer's page (upload-progress.js).
+    window.addEventListener("javaboard:sent", () => {
+        leaving = true;
+    });
+
     // Writing on, a comment that was refused (comment-send.js), or back on the page as it was left: it is asked again.
     for (const type of ["input", "javaboard:unsent", "pageshow"]) {
         window.addEventListener(type, () => {
