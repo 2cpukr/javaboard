@@ -105,9 +105,7 @@ class EditorTest extends BoardWebTest {
     }
 
     private long uploadPng(HttpClient client, int width, int height) throws Exception {
-        var response = upload(client, rich, new Part("file", "사진.png", "image/png", png(width, height)));
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        return JsonPath.<Number>read(response.body(), "$.id").longValue();
+        return editorImage(client, rich, png(width, height));
     }
 
     private static String doc(String content) {

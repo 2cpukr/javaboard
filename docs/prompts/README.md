@@ -22,6 +22,7 @@
 - AI 연결(MCP): 문서 찾기·읽기 도구(jar 안 INSTALL·FAQ·manual·docs, 기본 끔). javaboard 공식 사이트를 만들지 정한 뒤에(2026-12-21-ask-ai-docs.txt)
 
 ### 2.3 실제 서버·계정이 있어야 확인되는 것
+- 글쓰기: 실제 아이폰·갤럭시에서 사진 여러 장 넣기, 사진을 누르고 그 아래에 한글 쓰기(2026-12-25-post-writing-ease.txt).
 - 빠른 첫 반응: 운영 서버에서 새 jar(Spring AOT) 기동과 `javaboard-start.sh --prepare`로 업데이트, 실제 휴대폰 크롬의 글 미리 받기(2026-12-21-first-response.txt).
 - AI 연결(MCP): 실제 Claude·ChatGPT 연결 확인, 서버 여러 대면 사용 중 표시·호출 한도를 공유 저장소로
 - 회원 앱 API: 비밀 관리자 경로를 켠 실제 서버에서 관리자 화면 전체 확인, 실제 Firebase 푸시, 앱에서 로그인 알림 설정, 서버 여러 대면 요청 한도를 Redis로, 실제 SNS에서 앱 주소로 돌아가기

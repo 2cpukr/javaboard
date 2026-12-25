@@ -1,0 +1,172 @@
+package com.javaboard.browser;
+
+import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.FilePayload;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Random;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+/**
+ * Pictures in the web editor, as someone who reviews things puts them in: several at once stand in the order they were
+ * chosen in, whichever arrives first, the writer goes on below them meanwhile and the post waits for them; writing at a
+ * selected picture goes on below it; it is moved and deleted with the tools of its row; one that is too large is made
+ * smaller; and what is not taken is told under the tools, without a box to close.
+ */
+@BrowserTest
+class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
+
+    private static final String BOARD = "brp_board";
+
+    @BeforeAll
+    void seed() {
+        members().members(PASSWORD, Map.of("browser-pictures-mobile", "사진폰", "browser-pictures-desktop", "사진컴"));
+        board(BOARD, 300, false);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void severalStandInTheOrderChosenAndThePostWaitsForThem(String screen) throws Exception {
+        open(screen, "browser-pictures-" + screen);
+        startPost(BOARD, "쿨러 사용기");
+        page.keyboard().insertText("상자부터 봅니다.");
+        var onTheirWay = new ArrayList<Route>();
+        page.route("**/boards/" + BOARD + "/images", onTheirWay::add);
+        choose(pictures(40, 50, 60, 70));
+        assertThat(page.locator(".rich-arriving-one")).hasCount(4);
+        page.waitForCondition(() -> onTheirWay.size() == 3);
+        page.keyboard().insertText("사진 아래에 이어 쓴 글");
+        screenshot(screen + "-editor-pictures-arriving");
+        expectNoSidewaysScroll(screen + "-editor-pictures-arriving");
+
+        var label = submit().textContent();
+        submit().click();
+        assertThat(submit()).hasText("사진 올리는 중…");
+        assertThat(submit()).isDisabled();
+        arrives(onTheirWay.get(2));
+        page.waitForCondition(() -> onTheirWay.size() == 4);
+        arrives(onTheirWay.get(3));
+        arrives(onTheirWay.get(1));
+        assertThat(photo(0)).hasCount(0);
+        assertThat(page.locator(".rich-arriving-one")).hasCount(4);
+        assertThat(submit()).isDisabled();
+        onTheirWay.get(0).resume();
+        // Nobody pressed again.
+        expectLines(post(BOARD), "상자부터 봅니다.", "사진 40", "사진 50", "사진 60", "사진 70", "사진 아래에 이어 쓴 글");
+        org.assertj.core.api.Assertions.assertThat(label.strip()).isEqualTo("등록하기");
+    }
+
+    private void arrives(Route picture) {
+        page.waitForResponse(answer -> answer.request().equals(picture.request()), picture::resume);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void writingAtAPictureGoesOnBelowItAndItsToolsMoveIt(String screen) throws Exception {
+        open(screen, "browser-pictures-" + screen);
+        startPost(BOARD, "케이스 사용기");
+        page.keyboard().insertText("앞면");
+        choose(pictures(40, 50));
+        expectLines(text(), "앞면", "사진 40", "사진 50", "");
+        var keyboard = new ComposingKeyboard(page);
+        keyboard.type("ㄷ", "뒤", "뒷");
+        expectLines(text(), "앞면", "사진 40", "사진 50", "뒷");
+        photo(0).click();
+        keyboard.type("ㅇ", "여", "옆");
+        expectLines(text(), "앞면", "사진 40", "옆", "사진 50", "뒷");
+
+        var tools = page.locator(".rich-table-tools[aria-label='사진']");
+        assertThat(tools).isHidden();
+        photo(1).click();
+        assertThat(tools).isVisible();
+        screenshot(screen + "-editor-picture-tools");
+        expectNoSidewaysScroll(screen + "-editor-picture-tools");
+        var up = tools.locator("button[aria-label='사진을 위로 옮기기']");
+        var down = tools.locator("button[aria-label='사진을 아래로 옮기기']");
+        up.click();
+        expectLines(text(), "앞면", "사진 40", "사진 50", "옆", "뒷");
+        up.click();
+        up.click();
+        expectLines(text(), "사진 50", "앞면", "사진 40", "옆", "뒷");
+        assertThat(up).isDisabled();
+        for (int step = 0; step < 4; step++) {
+            down.click();
+        }
+        // At the end the editor keeps a line to go on in.
+        expectLines(text(), "앞면", "사진 40", "옆", "뒷", "사진 50", "");
+        assertThat(down).isDisabled();
+        tools.locator("button[aria-label='사진 지우기']").click();
+        expectLines(text(), "앞면", "사진 40", "옆", "뒷", "");
+        assertThat(tools).isHidden();
+        page.locator(".rich-toolbar button[aria-label='실행 취소']").click();
+        assertThat(text().locator("img.rich-image")).hasCount(2);
+    }
+
+    @Test
+    void oneTooLargeIsMadeSmallerAndWhatIsNotTakenIsTold() throws Exception {
+        open("desktop", "browser-pictures-desktop");
+        startPost(BOARD, "카메라 사용기");
+        var photo = noise(500, 400);
+        org.assertj.core.api.Assertions.assertThat(Files.size(photo)).as("over the board's 300KB").isGreaterThan(400 * 1024);
+        choose(photo);
+        expectLines(text(), "사진 500", "");
+        assertThat(notice()).isHidden();
+
+        // A GIF would stop moving.
+        page.locator(".rich-editor input[type=file]").setInputFiles(
+                new FilePayload("움직이는 그림.gif", "image/gif", new byte[400 * 1024]));
+        assertThat(notice()).hasText("움직이는 그림.gif: 이미지는 300KB까지 넣을 수 있습니다.");
+        expectLines(text(), "사진 500", "");
+    }
+
+    /** A picture no compression makes much smaller. */
+    private static Path noise(int width, int height) throws Exception {
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        var random = new Random(1);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                image.setRGB(x, y, random.nextInt());
+            }
+        }
+        var file = Files.createTempFile("editor-photo", ".png");
+        ImageIO.write(image, "png", file.toFile());
+        return file;
+    }
+
+    @Test
+    void anEndedSignInIsToldWithWhatToDo() throws Exception {
+        open("desktop", "browser-pictures-desktop");
+        page.clock().install();
+        startPost(BOARD, "오래 쓴 글");
+        page.keyboard().insertText("한 시간째 쓰는 글");
+        var boxes = new ArrayList<String>();
+        page.onDialog(box -> boxes.add(box.message()));
+        context.clearCookies();
+        expectStatus(403);
+        choose(pictures(40, 50));
+        assertThat(notice()).hasText("로그인이 풀려 사진을 올리지 못했습니다. 등록하기를 누르면 로그인한 뒤 쓰던 글로 돌아옵니다.");
+        assertThat(notice()).isInViewport();
+        org.assertj.core.api.Assertions.assertThat(boxes).isEmpty();
+        expectLines(text(), "한 시간째 쓰는 글", "");
+        screenshot("desktop-editor-signed-out");
+
+        // It stays long enough to be read, and goes once the writer has gone on.
+        page.keyboard().insertText(" 더");
+        assertThat(notice()).isVisible();
+        page.clock().fastForward(11_000);
+        assertThat(notice()).isVisible();
+        page.keyboard().insertText(" 씁니다");
+        assertThat(notice()).isHidden();
+    }
+}

@@ -12,6 +12,7 @@ import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.support.WebIntegrationTest;
+import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -129,6 +130,22 @@ public abstract class BoardWebTest extends WebIntegrationTest {
         if (notice) {
             fields.put("notice", "true");
         }
+        return fields;
+    }
+
+    /** Sends the web editor's picture as the editor does; its number. */
+    protected long editorImage(HttpClient client, Board board, byte[] picture) throws Exception {
+        var path = "/boards/" + board.getCode();
+        var sent = submitMultipart(client, path + "/write", path + "/images", Map.of(),
+                List.of(new Part("file", "사진.png", "image/png", picture)), request(path + "/images"));
+        assertThat(sent.statusCode()).as(sent.body()).isEqualTo(200);
+        return JsonPath.<Number>read(sent.body(), "$.id").longValue();
+    }
+
+    /** The form of a post written in the web editor that holds the picture alone. */
+    protected static Map<String, String> pictureFields(String title, long image) {
+        var fields = fields(title, "글자", false);
+        fields.put("contentDoc", "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"id\":" + image + "}}]}");
         return fields;
     }
 

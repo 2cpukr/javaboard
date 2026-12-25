@@ -3,7 +3,7 @@
 // Draws a chosen or uploaded photo anew in the browser; what was chosen stays as it is.
 // - javaboardTurnPhoto turns it by quarters, for the ones that lie on their side (a post's files, the web editor's
 //   pictures), as a new file of the same type and name.
-// - javaboardShrinkPhoto makes a large one small enough to send (a comment's photo).
+// - javaboardShrinkPhoto makes a large one small enough to send (a comment's photo, the web editor's pictures).
 (() => {
     const TYPES = ["image/png", "image/jpeg", "image/webp"];
     // No board shows a picture wider than this (BoardAttachments.MAX_IMAGE_WIDTH), so a shrunk one looks the same.
@@ -73,10 +73,11 @@
         ? redraw(file, file.type, file.name || "photo", { quarters, maxBytes }) : null;
 
     /**
-     * A smaller copy of the photo to send, a JPEG of at most {@code maxBytes} that looks the same on the site's pages;
-     * null when it moves (GIF, animated WebP or PNG), or the browser cannot read it or get it that small.
+     * A smaller copy of the photo to send, a JPEG of at most {@code maxBytes} and {@code maxWidth} pixels in width (left
+     * out: it looks the same on the site's pages); null when it moves (GIF, animated WebP or PNG), or the browser cannot
+     * read it or get it that small.
      */
-    window.javaboardShrinkPhoto = async (file, maxBytes) =>
+    window.javaboardShrinkPhoto = async (file, maxBytes, maxWidth = SHOWN_WIDTH) =>
         window.javaboardCanTurnPhoto(file.type) && !await moves(file).catch(() => true)
-            ? redraw(file, "image/jpeg", "photo.jpg", { maxWidth: SHOWN_WIDTH, maxBytes }) : null;
+            ? redraw(file, "image/jpeg", "photo.jpg", { maxWidth, maxBytes }) : null;
 })();

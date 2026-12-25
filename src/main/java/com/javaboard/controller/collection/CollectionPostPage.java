@@ -1,6 +1,7 @@
 package com.javaboard.controller.collection;
 
 import com.javaboard.controller.board.BoardPages;
+import com.javaboard.controller.board.OriginalLinks;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.dto.board.ArticleSearch;
@@ -53,7 +54,7 @@ class CollectionPostPage {
         var permissions = access.permissions(authentication, board, id);
         var opened = posts.open(board, id, viewerId, permissions,
                 VisitorIdentity.of(request, authentication).map(VisitorIdentity::key));
-        var article = opened.article();
+        var article = OriginalLinks.add(board, permissions, opened.article());
         var files = attachments.ofPost(board, id, BoardPages.postPath(board.getCode(), id), permissions);
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
