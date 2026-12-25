@@ -1,0 +1,14 @@
+(시험 서버의 스로틀링 기록에 바깥 방문자가 127.0.0.1로 남음. .env에서 SERVER_FORWARD_HEADERS_STRATEGY=native 줄이 #으로 꺼져 있었음)
+SERVER_FORWARD_HEADERS_STRATEGY는 # 없이 해도 되는거 아냐? 기본으로?
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- .env에 아무것도 넣지 않아도 nginx가 보낸 방문자 IP를 읽음(application.yml의 forward-headers-strategy: native). 예시 .env의 그 줄은 필요 없어져 뺌. 이미 넣은 사이트는 그대로 둬도 됨.
+- prod가 아니면 같은 컴퓨터(127.0.0.0/8)의 프록시만 믿음. 8080이 내부망에 열려 있어 Tomcat의 기본(모든 내부망 주소)대로면 내부망의 누구나 IP를 꾸밀 수 있기 때문. 시험 서버의 nginx가 다른 컴퓨터나 컨테이너에 있을 때만 SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES에 그 주소를 넣음.
+- prod의 동작은 그대로.
+- 문서: INSTALL 8.4·부록 B, FAQ, 기능 문서. 버전 0.4.69-beta.
+
+DB·설정 변경: 위 기본값. 마이그레이션 없음.
+
+테스트: ForwardedAddressSecurityTest, ProxySecretSecurityTest, ProdProfileTest, EnvSampleTest. 전체는 PR의 CI.
