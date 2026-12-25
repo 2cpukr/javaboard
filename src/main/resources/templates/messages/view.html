@@ -10,14 +10,14 @@
        may do: answer and block the sender (received), keep it past the retention period, or remove it from their box. "목록",
        removing it, keeping it and giving up an answer lead back to the box, page and search it was opened from (place). */-->
 <main id="content" th:with="from=${place.boxFrom(message.box()).path()}">
-    <p th:if="${param.blocked}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">이 회원을 차단했습니다. 서로 쪽지를 보낼 수 없습니다.</p>
-    <p th:if="${param.reported}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">신고했습니다. 관리자가 확인합니다.</p>
-    <p th:if="${param.kept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">보관했습니다. 보관 기간이 지나도 지워지지 않습니다.</p>
-    <p th:if="${param.unkept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">보관을 해제했습니다.</p>
-    <p th:if="${keepError}" role="alert" class="mb-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" th:text="${keepError}">보관 한도</p>
-    <p th:if="${param.unblocked}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
-    <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-        <header class="border-b border-slate-200 px-4 py-4">
+    <p th:if="${param.blocked}" role="status" class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">이 회원을 차단했습니다. 서로 쪽지를 보낼 수 없습니다.</p>
+    <p th:if="${param.reported}" role="status" data-toast class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">신고했습니다. 관리자가 확인합니다.</p>
+    <p th:if="${param.kept}" role="status" data-toast class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">보관했습니다. 보관 기간이 지나도 지워지지 않습니다.</p>
+    <p th:if="${param.unkept}" role="status" data-toast class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">보관을 해제했습니다.</p>
+    <p th:if="${keepError}" role="alert" class="my-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" th:text="${keepError}">보관 한도</p>
+    <p th:if="${param.unblocked}" role="status" data-toast class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
+    <article>
+        <header class="py-4">
             <h1 class="message-subject break-words text-lg font-bold text-slate-900" th:text="${message.title()}">제목</h1>
             <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 <dt class="text-slate-500" th:text="${message.received()} ? '보낸 사람' : '받는 사람'">보낸 사람</dt>
@@ -30,13 +30,13 @@
                 </th:block>
             </dl>
         </header>
-        <div class="message-content whitespace-pre-wrap break-words px-4 py-5 text-base leading-relaxed text-slate-800" th:text="${message.content()}">내용</div>
+        <div class="message-content whitespace-pre-wrap break-words py-5 text-base leading-relaxed text-slate-800" th:text="${message.content()}">내용</div>
         <!--/* A site mailing (marketing): its own page has the formatted body and the 수신거부 button. */-->
-        <p th:if="${message.mailingUrl()}" class="message-mailing border-t border-slate-100 px-4 py-3 text-sm">
+        <p th:if="${message.mailingUrl()}" class="message-mailing py-3 text-sm">
             <a th:href="@{${message.mailingUrl()}}" class="font-medium text-indigo-600 hover:underline" th:text="${message.notice()} ? '웹에서 보기' : '웹에서 보기 · 수신거부'">웹에서 보기 · 수신거부</a>
         </p>
-        <p th:if="${message.fromSite()}" class="message-site-note border-t border-slate-100 px-4 py-3 text-sm text-slate-500">사이트에서 보낸 쪽지라 답장할 수 없습니다.</p>
-        <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <p th:if="${message.fromSite()}" class="message-site-note py-3 text-sm text-slate-500">사이트에서 보낸 쪽지라 답장할 수 없습니다.</p>
+        <footer class="flex flex-wrap items-center justify-between gap-2 py-3">
             <a th:href="@{/messages/{box}(box=${from})} + ${place.listQuery()}" class="message-list rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             <!--/* The usual next step comes last, at the edge: 삭제, …, 보관, 답장 (the same order in a box, list.html). */-->
             <div class="ml-auto flex flex-wrap justify-end gap-2">
@@ -62,7 +62,7 @@
                             th:text="${message.kept()} ? '보관 해제' : '보관'">보관</button>
                 </form>
                 <a th:if="${message.canAnswer()}" th:href="@{${'/messages/write' + place.messageQuery()}(to=${message.counterpartNickname()},reply=${message.id()})}"
-                   class="message-answer rounded-lg bg-indigo-600 px-3 py-2 sm:px-4 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
+                   class="message-answer inline-flex items-center rounded-lg bg-indigo-600 px-3 py-2 sm:px-4 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
             </div>
         </footer>
     </article>

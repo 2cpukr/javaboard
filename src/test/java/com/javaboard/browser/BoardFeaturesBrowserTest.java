@@ -192,13 +192,13 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.navigate("/boards/brf_photo");
             var button = page.locator(".photo-filter");
             assertThat(button).hasText("사진 글만");
-            assertThat(page.locator(".board-total")).hasText("전체 2건");
+            assertThat(page.locator(".board-total")).hasText("전체 글 2");
             expectNoSidewaysScroll("photo filter");
             screenshot(phone ? "photo-filter-off-mobile" : "photo-filter-off");
             button.click();
             page.waitForURL("**/boards/brf_photo?photos=true");
             assertThat(button).hasAttribute("aria-current", "true");
-            assertThat(page.locator(".board-total")).hasText("전체 1건");
+            assertThat(page.locator(".board-total")).hasText("전체 글 1");
             screenshot(phone ? "photo-filter-on-mobile" : "photo-filter-on");
             // 목록 on a post goes back to it.
             page.locator("a:has-text('조립 사진 글')").first().click();
@@ -206,7 +206,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.locator("a:text-is('목록')").first().click();
             page.waitForURL("**/boards/brf_photo?photos=true");
             button.click();
-            assertThat(page.locator(".board-total")).hasText("전체 2건");
+            assertThat(page.locator(".board-total")).hasText("전체 글 2");
         }
     }
 

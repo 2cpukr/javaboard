@@ -10,26 +10,26 @@
        and kept past the retention period (the kept box lists them) or removed from this box (the other side keeps their
        copy). In the message window ten rows, the page links and the note fit without scrolling (sm: paddings). */-->
 <main id="content" th:with="inbox=${box.box().name() == 'INBOX'},keptBox=${box.box().name() == 'KEPT'}">
-    <p th:if="${param.sent}" role="status" data-toast class="mb-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+    <p th:if="${param.sent}" role="status" data-toast class="my-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
        th:text="|쪽지 ${param.sent[0]}통을 보냈습니다.|">쪽지를 보냈습니다.</p>
-    <p th:if="${param.deleted}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
+    <p th:if="${param.deleted}" role="status" data-toast class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
        th:text="|쪽지 ${param.deleted[0]}통을 삭제했습니다.|">삭제했습니다.</p>
-    <p th:if="${param.kept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
+    <p th:if="${param.kept}" role="status" data-toast class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
        th:text="|쪽지 ${param.kept[0]}통을 보관했습니다.|">보관했습니다.</p>
-    <p th:if="${param.unkept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
+    <p th:if="${param.unkept}" role="status" data-toast class="my-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
        th:text="|쪽지 ${param.unkept[0]}통의 보관을 해제했습니다.|">보관을 해제했습니다.</p>
-    <p th:if="${keepError}" role="alert" class="mb-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" th:text="${keepError}">보관 한도</p>
-    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" th:with="address=@{/messages/{path}(path=${box.box().path()})}">
+    <p th:if="${keepError}" role="alert" class="my-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" th:text="${keepError}">보관 한도</p>
+    <section th:with="address=@{/messages/{path}(path=${box.box().path()})}">
         <!--/* The tab above names the box, so the row says only how many (or what a search found), faint like the checkboxes
                and the magnifier at its end, which opens the search there. The buttons send the list's form below and show once a
                row is checked, in a place kept for them (site.css), so nothing moves. */-->
         <h1 class="sr-only" th:text="${box.box().label()}">받은 쪽지함</h1>
-        <div class="border-b border-slate-100 px-4 py-3 sm:py-1">
+        <div class="py-3 sm:py-1">
             <div class="search-bar flex items-center gap-2">
                 <div class="flex min-w-0 items-center gap-3 text-sm text-slate-500">
                     <input type="checkbox" id="select-all" aria-label="모두 선택" th:disabled="${#lists.isEmpty(box.rows())}" class="faint-check">
-                    <th:block th:if="${box.search().active()}" th:with="unit='통'"><p th:replace="~{fragments/search :: found(${box.search()}, ${box.total()}, ${address}, true)}"></p></th:block>
-                    <span th:unless="${box.search().active()}" class="message-total whitespace-nowrap text-slate-400" th:text="|${box.total()}통|">0통</span>
+                    <th:block th:if="${box.search().active()}"><p th:replace="~{fragments/search :: found(${box.search()}, ${box.total()}, ${address}, true)}"></p></th:block>
+                    <span th:unless="${box.search().active()}" class="message-total whitespace-nowrap text-slate-400"><span class="sr-only">전체 쪽지</span> <th:block th:text="${box.total()}">0</th:block></span>
                 </div>
                 <div class="message-selected flex shrink-0 gap-2 whitespace-nowrap">
                     <button type="submit" form="message-list" th:unless="${keptBox}"
@@ -46,9 +46,9 @@
         <form id="message-list" th:action="@{/messages/delete} + ${place.listQuery()}" method="post"
               data-confirm="선택한 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
         <input type="hidden" name="box" th:value="${box.box().path()}">
-        <ul class="divide-y divide-slate-100">
+        <ul>
             <!--/* One line: the other member, title, when. On a phone the title takes a line of its own under the name. */-->
-            <li th:each="row : ${box.rows()}" class="message-row flex items-center gap-3 px-4" th:with="unread=${row.received() and !row.read()}">
+            <li th:each="row : ${box.rows()}" class="message-row flex items-center gap-3" th:with="unread=${row.received() and !row.read()}">
                 <input type="checkbox" name="ids" th:value="${row.id()}" th:aria-label="|${row.title()} 선택|"
                        class="message-check faint-check">
                 <!--/* The open message's "목록" comes back to this page and search (MessagePlace). */-->
@@ -70,15 +70,15 @@
                     </span>
                 </a>
             </li>
-            <li th:if="${#lists.isEmpty(box.rows())}" class="px-4 py-12 text-center text-sm text-slate-500"
+            <li th:if="${#lists.isEmpty(box.rows())}" class="py-12 text-center text-sm text-slate-500"
                 th:text="${box.search().active()} ? '검색된 쪽지가 없습니다.' : (${keptBox} ? '보관한 쪽지가 없습니다.' : (${inbox} ? '받은 쪽지가 없습니다.' : '보낸 쪽지가 없습니다.'))">쪽지가 없습니다.</li>
         </ul>
         </form>
-        <div th:if="${box.nav().total > 1}" class="message-pages border-t border-slate-100 py-4 sm:px-4 sm:py-1.5">
+        <div th:if="${box.nav().total > 1}" class="message-pages py-4 sm:py-1.5">
             <nav th:replace="~{fragments/board :: pagination(${box.nav()}, '', ${box.search()})}"></nav>
         </div>
     </section>
-    <p class="message-retention mt-3 px-4 sm:mt-2 text-xs text-slate-500" th:text="${boxNotice}">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
+    <p class="message-retention mt-3 break-keep text-xs text-slate-500 sm:mt-2" th:text="${boxNotice}">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
 </main>
 </body>
 </html>

@@ -107,7 +107,7 @@ class BoardPhotoFilterTest extends BoardWebTest {
                 "href=\"" + path(board) + "?photos=true\"");
         for (var reader : List.of(writer, browser())) {
             assertThat(page(reader, path(board) + "?photos=true")).contains("서버 사진 글", "분류 없는 사진 글",
-                            "전체 <strong class=\"text-slate-800\">2</strong>건", "name=\"photos\" value=\"true\"",
+                            "<span class=\"sr-only\">전체 글</span> 2</span>", "name=\"photos\" value=\"true\"",
                             path(board) + "?category=" + server + "&amp;photos=true")
                     .doesNotContain("파일만 있는 글", "글자뿐인 공지");
         }

@@ -10,12 +10,9 @@
        at the bottom. */-->
 <main id="content" class="space-y-4">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="notifications-title">
-        <header class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-            <div>
-                <h1 id="notifications-title" class="box-title">알림</h1>
-                <p class="mt-0.5 text-sm text-slate-500">전체 <strong class="notification-total text-slate-800" th:text="${list.total}">0</strong>개 ·
-                    안 읽음 <strong class="notification-unread text-rose-600" th:text="${list.unread}">0</strong>개</p>
-            </div>
+        <!--/* The title and how many there are; how many of them are unread is in the red badge of the tab under it. */-->
+        <header class="flex flex-wrap items-center justify-between gap-3 px-4 pb-1 pt-4 sm:px-5">
+            <h1 id="notifications-title" class="box-title">알림 <span class="notification-total" th:text="${list.total}">0</span></h1>
             <div th:if="${list.total > 0}" class="flex flex-wrap gap-2">
                 <form th:if="${list.unread > 0}" th:action="@{/notifications/read-all}" method="post">
                     <button type="submit" class="read-all-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">모두 읽음</button>

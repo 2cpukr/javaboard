@@ -130,7 +130,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(get(author, "/my/site-collections/requests").statusCode()).as("not a manager").isEqualTo(404);
         assertThat(page(manager, desk(manager, id))).contains("fresh-requests");
         assertThat(page(manager, desk(manager, id) + "/find")).contains("글쓴이가 내림");
-        assertThat(page(manager, desk(manager, id) + "/requests")).contains("1건", "내릴 글", "내린쓴이", "새 요청", "내려감").doesNotContain("다시 넣기");
+        assertThat(page(manager, desk(manager, id) + "/requests")).contains("글 내리기 요청 <span>1</span>", "내릴 글", "내린쓴이", "새 요청", "내려감").doesNotContain("다시 넣기");
         assertThat(page(manager, desk(manager, id) + "/requests")).as("seen").doesNotContain("새 요청", "fresh-requests");
         assertThat(pick(manager, id, everyone, article)).contains("글쓴이가 내린 글입니다. 글쓴이가 다시 허용하면 넣을 수 있습니다.");
 
