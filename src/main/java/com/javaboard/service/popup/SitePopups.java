@@ -98,7 +98,7 @@ public class SitePopups {
     public ShownPopup draft(Long id, PopupRequest request) {
         var checked = body.check(request);
         var popup = new Popup(request.name());
-        popup.place(request.name(), request.type(), request.placement(), request.audience(), null, null, 0, true);
+        popup.place(request.name(), request.type(), request.placement(), request.audience(), null, null, true);
         popup.frame(request.width(), request.height(), request.positionTop(), request.offsetX(),
                 request.backgroundImage(), request.imageFill());
         popup.write(checked.format(), checked.text(), checked.doc());

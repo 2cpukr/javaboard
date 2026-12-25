@@ -1,7 +1,9 @@
 "use strict";
 
-// The popup list (admin/popups.html): deleting a popup after confirming.
+// The popup list (admin/popups.html): its order (▲▼) and deleting a popup after confirming.
 const request = window.adminApi.client("../api/admin/popups");
+
+window.adminApi.moveButtons(request, { buttons: ".move-popup", row: "tr", path: id => `${id}/place` });
 
 window.adminDialogs.confirmDelete({
     buttons: ".delete-popup",

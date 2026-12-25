@@ -1,32 +1,17 @@
 "use strict";
 
-// Where the popup stands, for the form's preview (popup-preview.js): the site's real home page behind it, and moving
-// it by dragging.
+// Where the popup stands, for the form's preview (popup-preview.js): the site's real home page behind it
+// (common-ui/site-page.js), and moving it by dragging.
 (() => {
     const MARGIN = 8; // As site-ui/popup.js keeps a layer inside the screen.
-    let home;
-
-    // The home page as a guest sees it, read once: without its scripts, so it reports no banner as seen, and marked so
-    // the server counts no visit (service/visitor/PreviewRequest). null when the site does not show it (maintenance).
-    function readHome(address) {
-        home ??= fetch(address, { credentials: "omit", headers: { Accept: "text/html", "X-Javaboard-Preview": "1" } })
-            .then(response => response.ok ? response.text() : null)
-            .then(html => {
-                const page = html && new DOMParser().parseFromString(html, "text/html");
-                return page?.querySelector("#site-header") ? page : null;
-            })
-            .catch(() => null);
-        return home;
-    }
 
     // The drawn popup (popup/draft.html) moved onto the home page; the drawing itself, on its plain page, without one.
     async function onHome(address, html) {
-        const site = (await readHome(address))?.cloneNode(true);
+        const site = await window.sitePage.read(address);
         if (!site) {
             return html;
         }
         const drawing = new DOMParser().parseFromString(html, "text/html");
-        site.querySelectorAll("script, dialog, .site-popup, meta[http-equiv]").forEach(one => one.remove());
         for (const part of site.body.children) {
             part.inert = true; // Only looked at: its links would open real pages in the frame.
         }
@@ -34,7 +19,7 @@
         site.body.dataset.popupDrawing = "";
         site.body.append(...drawing.querySelectorAll(".site-popup"));
         site.head.append(...drawing.querySelectorAll("script[src*='/site-ui/popup']"));
-        return `<!doctype html>${site.documentElement.outerHTML}`;
+        return window.sitePage.html(site);
     }
 
     // The layer in the frame follows the pointer; moved(top, across) on each step, across from the middle of the

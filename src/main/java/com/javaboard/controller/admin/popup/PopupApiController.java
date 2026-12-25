@@ -1,6 +1,7 @@
 package com.javaboard.controller.admin.popup;
 
 import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.common.MoveRequest;
 import com.javaboard.dto.popup.PopupAdminView;
 import com.javaboard.dto.popup.PopupImageView;
 import com.javaboard.dto.popup.PopupRequest;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -65,9 +67,16 @@ public class PopupApiController {
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "팝업 수정", description = "배경 이미지를 바꾸면 이전 파일은 지우고, 본문에서 뺀 편집기 이미지도 지웁니다. 수정하면 방문자가 고른 '다시 보지 않기'는 풀립니다. CSRF 토큰이 필요하고 POPUP_UPDATE로 감사 기록됩니다.")
+    @Operation(summary = "팝업 수정", description = "배경 이미지를 바꾸면 이전 파일은 지우고, 본문에서 뺀 편집기 이미지도 지웁니다. CSRF 토큰이 필요하고 POPUP_UPDATE로 감사 기록됩니다.")
     public PopupAdminView update(@PathVariable Long id, @Valid @RequestBody PopupRequest request) {
         return service.update(id, request);
+    }
+
+    @PatchMapping(value = "/{id}/place", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "팝업 순서 바꾸기", description = "목록에서 한 칸 위(UP)나 아래(DOWN)로 옮깁니다. 목록에서 위에 있는 팝업이 화면에서도 맨 위에 보입니다. 이미 끝이면 그대로입니다. CSRF 토큰이 필요하고 POPUP_PLACE로 감사 기록됩니다.")
+    public void move(@PathVariable Long id, @Valid @RequestBody MoveRequest request) {
+        service.move(id, request.direction());
     }
 
     @DeleteMapping("/{id}")

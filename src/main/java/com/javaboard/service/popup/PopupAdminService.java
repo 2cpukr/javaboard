@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.common.ShowingStatus;
 import com.javaboard.domain.popup.DeletedPopup;
 import com.javaboard.domain.popup.Popup;
+import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.dto.popup.PopupAdminView;
 import com.javaboard.dto.popup.PopupEditView;
 import com.javaboard.dto.popup.PopupRequest;
@@ -68,7 +69,7 @@ public class PopupAdminService {
         var popup = id == null ? null : find(id);
         if (popup == null) {
             return new PopupEditView(null, "", "LAYER", "HOME", "ALL", "", "", 400, 400, null, null, null, null, false,
-                    "TEXT", "", body.editor(null), "", false, 1, 0, true);
+                    "TEXT", "", body.editor(null), "", false, 1, true);
         }
         return new PopupEditView(popup.getId(), popup.getName(), popup.getType().name(), popup.getPlacement().name(),
                 popup.getAudience().name(), displayTime.toInput(popup.getStartsAt()),
@@ -76,13 +77,15 @@ public class PopupAdminService {
                 popup.getOffsetX(), popup.getBackgroundImage(), PopupImageStore.url(popup.getBackgroundImage()),
                 popup.isImageFill(), popup.getContentFormat().name(), popup.getContent(), body.editor(popup),
                 Objects.toString(popup.getLinkUrl(), ""), popup.isOpenInNewWindow(), popup.getHideDays(),
-                popup.getSortOrder(), popup.isActive());
+                popup.isActive());
     }
 
+    /** Saves a new popup first in the list, so it shows on top. */
     @Transactional
     public PopupAdminView create(PopupRequest request) {
         var popup = new Popup(request.name());
         var shown = apply(popup, request);
+        popups.moveAllDown();
         popup = popups.saveAndFlush(popup);
         images.keepOnly(popup.getId(), shown.images());
         auditRecorder.recordAdminAction(AuditAction.POPUP_CREATE, String.valueOf(popup.getId()), "type=" + popup.getType());
@@ -102,6 +105,15 @@ public class PopupAdminService {
         auditRecorder.recordAdminAction(AuditAction.POPUP_UPDATE, String.valueOf(id), "type=" + popup.getType());
         events.publishEvent(new PopupsChangedEvent());
         return toView(popup, Instant.now());
+    }
+
+    /** Moves a popup one place up or down in the list (▲▼); nothing happens when it is already at that end. */
+    @Transactional
+    public void move(Long id, MoveDirection direction) {
+        if (direction.move(popups.findAllInOrder(), find(id), Popup::moveTo)) {
+            auditRecorder.recordAdminAction(AuditAction.POPUP_PLACE, String.valueOf(id));
+            events.publishEvent(new PopupsChangedEvent());
+        }
     }
 
     @Transactional
@@ -131,7 +143,7 @@ public class PopupAdminService {
         }
         var checked = body.check(request);
         popup.place(request.name(), request.type(), request.placement(), request.audience(), startsAt, endsAt,
-                request.sortOrder(), request.active());
+                request.active());
         popup.frame(request.width(), request.height(), request.positionTop(), request.offsetX(),
                 request.backgroundImage(), request.imageFill());
         popup.write(checked.format(), checked.text(), checked.doc());
@@ -144,7 +156,7 @@ public class PopupAdminService {
                 popup.getPlacement().label(), popup.getAudience().label(), popup.getWidth(), popup.getHeight(),
                 popup.getPositionTop(), popup.getOffsetX(), popup.getContentFormat().label(), popup.getHideDays(),
                 displayTime.formatMinutes(popup.getStartsAt()), displayTime.formatMinutes(popup.getEndsAt()),
-                popup.getSortOrder(), popup.isActive(),
+                popup.isActive(),
                 ShowingStatus.of(popup.isActive(), popup.getStartsAt(), popup.getEndsAt(), now).name());
     }
 }

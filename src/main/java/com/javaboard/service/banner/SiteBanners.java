@@ -1,6 +1,7 @@
 package com.javaboard.service.banner;
 
 import com.javaboard.config.PageContentSecurityPolicy;
+import com.javaboard.service.visitor.PreviewRequest;
 import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerGroup;
@@ -87,13 +88,19 @@ public class SiteBanners {
     private List<ShownBanner> shown(Predicate<BannerGroup> groups) {
         var request = currentRequest();
         var userAgent = request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
-        boolean mobile = VisitorAgent.isMobile(userAgent);
+        boolean mobile = request.filter(PreviewRequest::is).map(PreviewRequest::phone)
+                .orElseGet(() -> VisitorAgent.isMobile(userAgent));
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
         return live().stream()
                 .filter(banner -> groups.test(banner.getGroup()) && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .map(SiteBanners::toShown).toList();
+    }
+
+    /** Whether this page marks its places without banners too: only behind an administrator's preview. */
+    public boolean marksPlaces() {
+        return currentRequest().filter(PreviewRequest::is).isPresent();
     }
 
     /** The mouse effect of {@code slot}'s banners as the stylesheet names it; {@code null} for none. */

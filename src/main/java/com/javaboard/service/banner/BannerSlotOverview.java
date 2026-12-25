@@ -41,7 +41,7 @@ public class BannerSlotOverview {
                     .map(group -> new BannerSlotView.Group(group.id(), group.code(), group.name(), group.active(),
                             live.getOrDefault(group.id(), 0L), group.bannerCount()))
                     .toList();
-            slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(), slot.siteHeaderOnly(),
+            slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(),
                     hovers.of(slot).id(), inSlot,
                     inSlot.stream().mapToLong(BannerSlotView.Group::live).sum(),
                     inSlot.stream().mapToLong(BannerSlotView.Group::total).sum()));

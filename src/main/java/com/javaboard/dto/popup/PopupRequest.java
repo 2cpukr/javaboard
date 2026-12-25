@@ -69,9 +69,6 @@ public record PopupRequest(
         @Max(value = 365, message = HIDE_MESSAGE)
         @Schema(description = "N일 동안 보지 않기(0이면 안 보임, 1이면 오늘 하루)", example = "1")
         Integer hideDays,
-        @NotNull(message = "정렬 순서를 입력하세요.") @Min(value = 0, message = "정렬 순서는 0~9999여야 합니다.")
-        @Max(value = 9999, message = "정렬 순서는 0~9999여야 합니다.")
-        Integer sortOrder,
         @Schema(description = "false면 보이지 않습니다. 없으면 true.")
         Boolean active
 ) {
