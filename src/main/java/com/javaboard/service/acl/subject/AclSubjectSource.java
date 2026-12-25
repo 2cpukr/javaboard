@@ -4,6 +4,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.security.acl.AclSubject;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,4 +33,12 @@ public interface AclSubjectSource {
      * among {@code keysWithRules} (keys that have rules on the resource).
      */
     Map<String, String> rows(Collection<String> keysWithRules);
+
+    /**
+     * The members these keys stand for who can hold a permission (ACTIVE, level 2 or above), at most {@code most}, to
+     * tell them about the resource; one query for all. Empty for a kind that can be everyone (a level).
+     */
+    default List<Long> membersOf(Collection<String> keys, int most) {
+        return List.of();
+    }
 }

@@ -28,9 +28,9 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Board managers copying and moving posts: only to boards they manage, a copy keeps the author, text, times, counts,
- * votes, comments, files and poll, a move then deletes the original (never with replies), and the comment saying
- * where it came from follows the site setting. Usernames start with "copy-".
+ * Board managers copying and moving posts: only to other boards they manage (move is chosen at first), a copy keeps the
+ * author, text, times, counts, votes, comments, files and poll, a move then deletes the original (never with replies),
+ * and the comment saying where it came from follows the site setting. Usernames start with "copy-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ArticleCopyTest extends BoardWebTest {
@@ -114,8 +114,8 @@ class ArticleCopyTest extends BoardWebTest {
         var manager = member("copy-manager");
         assertThat(page(manager, post(source, article))).contains("class=\"copy-link ");
         assertThat(page(author, post(source, article))).doesNotContain("copy-link");
-        assertThat(page(manager, post(source, article) + "/copy")).contains("value=\"copy_dst\"", "value=\"copy_src\"")
-                .doesNotContain("value=\"copy_other\"");
+        assertThat(page(manager, post(source, article) + "/copy")).as("the board it is on is no place to go")
+                .contains("value=\"copy_dst\"").doesNotContain("value=\"copy_src\"", "value=\"copy_other\"");
         assertThat(get(author, post(source, article) + "/copy").statusCode()).isEqualTo(403);
 
         jdbcTemplate.update("UPDATE articles SET recommend_count = 1, view_count = 7 WHERE id = ?", article);
@@ -151,8 +151,37 @@ class ArticleCopyTest extends BoardWebTest {
         assertThat(lastAudit("ARTICLE_COPY")).containsEntry("TARGET_ID", String.valueOf(copied));
         assertThat(lastAudit("ARTICLE_COPY").get("DETAIL").toString()).contains("from=copy_src/" + article);
         assertThat(page(manager, post(target, copied))).contains("복사할 글", "복사 첫 댓글");
-        // A copy may stay on the same board.
-        assertThat(location(copy(manager, article, source, false))).contains("/boards/copy_src/");
+    }
+
+    @Test
+    void movingIsChosenAtFirstAndTheOnlyOtherBoardToo() throws Exception {
+        var path = post(source, write(member("copy-author"), source, "잘못 올린 글", "본문")) + "/copy";
+        var form = page(member("copy-manager"), path);
+        assertThat(form).containsPattern("<input type=\"radio\" value=\"true\"[^>]* checked=\"checked\"")
+                .doesNotContainPattern("<input type=\"radio\" value=\"false\"[^>]* checked")
+                .contains("<option value=\"copy_dst\" selected=\"selected\"")
+                .doesNotContain("게시판을 고르세요");
+
+        members(Map.of("copy-many", "복사여럿"));
+        for (var board : List.of(source, target, other)) {
+            allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("copy-many"));
+        }
+        assertThat(page(member("copy-many"), path)).as("several: nothing is chosen for them")
+                .contains("게시판을 고르세요", "value=\"copy_dst\"", "value=\"copy_other\"")
+                .doesNotContainPattern("<option value=\"copy_[a-z]+\"[^>]* selected");
+    }
+
+    @Test
+    void aManagerWithNoOtherBoardIsNotOfferedIt() throws Exception {
+        members(Map.of("copy-single", "복사하나만"));
+        allow("BOARD", source.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("copy-single"));
+        long article = write(member("copy-author"), source, "옮길 곳이 없는 글", "본문");
+        var single = member("copy-single");
+        assertThat(page(single, post(source, article))).contains("삭제").doesNotContain("copy-link");
+        assertThat(get(single, post(source, article) + "/copy").statusCode()).isEqualTo(403);
+        assertThat(submitForm(single, post(source, article), post(source, article) + "/copy",
+                Map.of("target", target.getCode(), "move", "true")).statusCode()).isEqualTo(403);
+        assertThat(page(member("copy-manager"), post(source, article))).contains("옮길 곳이 없는 글");
     }
 
     @Test
@@ -162,7 +191,8 @@ class ArticleCopyTest extends BoardWebTest {
         reply(member("copy-commenter"), source, replied, "답글");
         assertThat(copy(manager, replied, target, true).body()).contains("답글이 달린 글은 이동할 수 없습니다.");
         assertThat(copy(manager, replied, other, false).body()).contains("관리하는 게시판으로만 복사·이동할 수 있습니다.");
-        assertThat(copy(manager, replied, source, true).body()).contains("같은 게시판으로는 이동할 수 없습니다.");
+        assertThat(copy(manager, replied, source, true).body()).contains("다른 게시판을 고르세요.");
+        assertThat(copy(manager, replied, source, false).body()).as("a second one of the same post").contains("다른 게시판을 고르세요.");
 
         long article = postWithFile("옮길 글");
         var storedName = jdbcTemplate.queryForObject("SELECT stored_name FROM article_attachments WHERE article_id = ?",

@@ -2,42 +2,57 @@ package com.javaboard.service.report;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.domain.report.BoardReport;
 import com.javaboard.domain.report.ReportStatus;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.BoardManagers;
+import com.javaboard.service.board.BoardTodos;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Handling reports (신고 처리): setting a report's {@link ReportStatus}, with who did it and when. One report stands for
  * its post or comment, so the status goes to every report of that target at once (people reporting the same thing are
  * handled together; a report that arrives afterwards starts {@link ReportStatus#OPEN} and asks to look again).
  * Administrators with the reports menu set any report (admin log {@code REPORT_STATUS_UPDATE}) and mark a report false
- * ({@code REPORT_FALSE_MARK}); a board's managers set
- * only their board's (board log {@code REPORT_HANDLE}). Both in the same transaction as the change.
+ * ({@code REPORT_FALSE_MARK}); a board's managers set only their board's (board log {@code REPORT_HANDLE}), and deleting
+ * what was reported finishes its reports ({@link DeletedReports}). All in the same transaction as the change; the
+ * managers' notifications of what is handled are read, and the number in their menu follows ({@link BoardTodos}).
  */
 @Service
 public class ReportHandlingService {
+
+    /** Said to who does not manage the board. */
+    public static final String DENIED = "게시판 관리자만 신고를 처리할 수 있습니다.";
 
     private final BoardReportRepository reports;
     private final MemberRecords users;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
+    private final BoardManagers managers;
+    private final BoardTodos todos;
 
     public ReportHandlingService(BoardReportRepository reports, MemberRecords users, CurrentAdmin currentAdmin,
-                                 AuditRecorder auditRecorder) {
+                                 AuditRecorder auditRecorder, BoardManagers managers, BoardTodos todos) {
         this.reports = reports;
         this.users = users;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
+        this.managers = managers;
+        this.todos = todos;
     }
 
     /** An administrator (the reports menu, checked by the caller) sets the status; returns how many reports changed. */
@@ -56,13 +71,9 @@ public class ReportHandlingService {
      */
     @Transactional
     public int setOnBoard(Board board, Long reportId, ReportStatus status, Long memberId, boolean manage) {
-        BoardAccess.require(manage, "게시판 관리자만 신고를 처리할 수 있습니다.");
-        var report = find(reportId);
-        if (!board.getId().equals(report.getBoardId())) {
-            throw missing();
-        }
-        var member = users.find(memberId).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN,
-                "게시판 관리자만 신고를 처리할 수 있습니다."));
+        BoardAccess.require(manage, DENIED);
+        var report = on(board, reportId);
+        var member = member(memberId);
         int changed = set(report, status, member.getId());
         auditRecorder.recordBoardAction(AuditAction.REPORT_HANDLE, member, board.getId(), reportId,
                 detail("board=" + board.getCode(), report, status, changed));
@@ -81,8 +92,53 @@ public class ReportHandlingService {
                 "target=" + report.getTargetType() + ":" + report.getTargetId() + ", false=" + falseReport);
     }
 
+    /**
+     * What was reported is being deleted by {@code memberId}: its reports not finished yet (a post's with those of the
+     * comments under it, or only those of {@code commentId}) are done, handled by who deletes it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void finishDeleted(Long boardId, Long articleId, Long commentId, Long memberId) {
+        var now = Instant.now();
+        int changed = commentId == null ? reports.finishOfArticle(boardId, articleId, memberId, now)
+                : reports.finishOfComment(commentId, memberId, now);
+        if (changed == 0) {
+            return;
+        }
+        var target = commentId == null ? ReportTarget.ARTICLE : ReportTarget.COMMENT;
+        var ids = commentId == null ? reports.findIdsOfArticle(boardId, articleId) : reports.findIdsOf(target, commentId);
+        handled(ids);
+        auditRecorder.recordBoardAction(AuditAction.REPORT_HANDLE, member(memberId), boardId, ids.getFirst(),
+                "board=" + boardId + ", target=" + target + ":" + (commentId == null ? articleId : commentId)
+                        + ", status=" + ReportStatus.DONE + ", reports=" + changed + ", deleted=true");
+    }
+
     private int set(BoardReport report, ReportStatus status, Long handlerId) {
-        return reports.setStatus(report.getTargetType(), report.getTargetId(), status, handlerId, Instant.now());
+        int changed = reports.setStatus(report.getTargetType(), report.getTargetId(), status, handlerId, Instant.now());
+        if (status == ReportStatus.OPEN) {
+            todos.changed();
+        } else {
+            handled(reports.findIdsOf(report.getTargetType(), report.getTargetId()));
+        }
+        return changed;
+    }
+
+    /** Nobody has to look at these reports any more, whichever of them the managers were told of. */
+    private void handled(List<Long> reportIds) {
+        managers.done(NotificationType.REPORT, reportIds);
+        todos.changed();
+    }
+
+    /** The report, when it is of this board. */
+    BoardReport on(Board board, Long reportId) {
+        var report = find(reportId);
+        if (!board.getId().equals(report.getBoardId())) {
+            throw missing();
+        }
+        return report;
+    }
+
+    private User member(Long id) {
+        return users.find(id).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, DENIED));
     }
 
     private BoardReport find(Long reportId) {

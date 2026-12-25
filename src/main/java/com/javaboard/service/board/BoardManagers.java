@@ -1,40 +1,32 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.notification.NotificationType;
-import com.javaboard.domain.security.AclEffect;
 import com.javaboard.domain.security.AclPermission;
-import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.service.acl.AclRuleStore;
-import com.javaboard.service.acl.MemberAclService;
+import com.javaboard.service.acl.AclMembers;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashSet;
+import java.util.Collection;
 import java.util.List;
 
 /**
- * The members who look after a board, to tell them about new 상담 문의 and reports: members given MANAGE on the board
- * or its group by name (a member rule of the permission table), who still have it once every rule is weighed. Managers
- * by member group or level are not looked up (a level can be every member), nor top administrators, who use the
- * admin screens. At most {@value #MAX} members.
+ * The members who look after a board, to tell them about new questions and reports: members given MANAGE on the board
+ * (or its group, while the board follows it) by name or through a member group ({@link AclMembers}). Managers by member
+ * level are not looked up (a level can be every member), nor top administrators, who use the admin screens. At most
+ * {@value #MAX} members.
  */
 @Component
 public class BoardManagers {
 
     static final int MAX = 50;
 
-    private final BoardDirectory directory;
-    private final AclRuleStore rules;
-    private final MemberAclService acl;
+    private final AclMembers members;
     private final ApplicationEventPublisher events;
 
-    public BoardManagers(BoardDirectory directory, AclRuleStore rules, MemberAclService acl,
-                         ApplicationEventPublisher events) {
+    public BoardManagers(AclMembers members, ApplicationEventPublisher events) {
+        this.members = members;
         this.events = events;
-        this.directory = directory;
-        this.rules = rules;
-        this.acl = acl;
     }
 
     /**
@@ -49,24 +41,20 @@ public class BoardManagers {
         }
     }
 
+    /**
+     * What the managers were told of these targets needs nobody any more (a report handled, a question answered or
+     * gone), in the caller's transaction: every manager's notification of it is read ({@link BoardWorkDoneEvent}).
+     */
+    @Transactional
+    public void done(NotificationType type, Collection<Long> targetIds) {
+        if (!targetIds.isEmpty()) {
+            events.publishEvent(new BoardWorkDoneEvent(type, List.copyOf(targetIds)));
+        }
+    }
+
+    /** In id order, so that telling them of two things at once cannot wait for each other. */
     @Transactional(readOnly = true)
     public List<Long> of(Long boardId) {
-        var board = directory.byId(boardId);
-        if (board.isEmpty()) {
-            return List.of();
-        }
-        var named = new LinkedHashSet<Long>();
-        for (var resource : List.of(BoardAcl.board(boardId), BoardAcl.group(board.get().groupId()))) {
-            for (var rule : rules.rulesOf(resource)) {
-                if (rule.getAction() == AclPermission.MANAGE && rule.getEffect() == AclEffect.ALLOW
-                        && rule.getSubjectType() == AclSubjectType.USER) {
-                    BoardAcl.id(rule.getSubjectKey()).ifPresent(named::add);
-                }
-            }
-        }
-        var key = String.valueOf(boardId);
-        return named.stream()
-                .filter(userId -> acl.permissionsOfMember(userId, BoardAcl.BOARD, key).contains(AclPermission.MANAGE))
-                .limit(MAX).toList();
+        return members.allowed(BoardAcl.BOARD, String.valueOf(boardId), AclPermission.MANAGE, MAX).stream().sorted().toList();
     }
 }

@@ -5,7 +5,7 @@
     <title th:text="'복사·이동 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">복사·이동 | Javaboard</title>
 </head>
 <body>
-<!--/* A board manager copying or moving a post to a board they manage (ArticleCopyController). */-->
+<!--/* A board manager copying or moving a post to another board they manage (ArticleCopyController). */-->
 <main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6"
       th:with="postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
@@ -21,6 +21,7 @@
                         th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'target-error' : null"
                         class="block w-full rounded-lg border px-3 py-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                         th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
+                    <option th:if="${targets.size() > 1 or targets[0].boards().size() > 1}" value="">게시판을 고르세요</option>
                     <optgroup th:each="group : ${targets}" th:label="${group.groupName()}">
                         <option th:each="item : ${group.boards()}" th:value="${item.code()}" th:text="${item.name()}">자유게시판</option>
                     </optgroup>

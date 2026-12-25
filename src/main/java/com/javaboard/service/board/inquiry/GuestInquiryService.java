@@ -8,9 +8,7 @@ import com.javaboard.dto.board.GuestInquiryForm;
 import com.javaboard.dto.policy.PolicyDocumentView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
-import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.service.board.ArticleService;
-import com.javaboard.service.board.BoardManagers;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.service.board.text.WriteTemplates;
 import com.javaboard.service.policy.PolicyDocumentService;
@@ -29,8 +27,7 @@ import java.util.Optional;
  * Takes a 상담 문의 ({@link GuestInquiryBoardSkin}) as a post of the visitor ({@code null}) or member who asks: saved
  * like any post (the visitor or member writing limits, the skin's checks of name and contact, audited without them),
  * always secret, with the consent kept in the post ({@link GuestInquiryBoardSkin#CONSENT}: when, and the day the
- * consent text was last changed), and the board's managers are told ({@link NotificationType#INQUIRY}, with the title
- * but not who asked). Refused while the consent text is not written.
+ * consent text was last changed). Refused while the consent text is not written.
  */
 @Service
 public class GuestInquiryService {
@@ -39,12 +36,10 @@ public class GuestInquiryService {
     private final PolicyDocumentService policies;
     private final UserProfileRepository profiles;
     private final EntityManager entityManager;
-    private final BoardManagers managers;
     private final GuestInquiryMine mine;
 
     public GuestInquiryService(ArticleService articles, PolicyDocumentService policies, UserProfileRepository profiles,
-                               EntityManager entityManager, BoardManagers managers, GuestInquiryMine mine) {
-        this.managers = managers;
+                               EntityManager entityManager, GuestInquiryMine mine) {
         this.mine = mine;
         this.articles = articles;
         this.policies = policies;
@@ -97,6 +92,5 @@ public class GuestInquiryService {
         if (password != null) {
             mine.keep(id, password);
         }
-        managers.tell(board.getId(), NotificationType.INQUIRY, memberId, id, "/boards/" + board.getCode() + "/" + id, null);
     }
 }
