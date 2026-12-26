@@ -68,7 +68,7 @@
         <form th:if="${giveaway.canApply}" th:action="${postUrl + '/giveaway/apply'}" method="post"
               th:attr="data-confirm=${giveaway.costPoints > 0} ? |나눔을 신청할까요? 당첨되면 ${giveaway.costPoints}점, 안 되면 ${giveaway.loserFee}점이 빠집니다.| : null">
             <button type="submit" class="giveaway-apply rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
-                    th:text="${giveaway.ladder != null} ? '사다리 참가' : '나눔 신청'">나눔 신청</button>
+                    th:text="${giveaway.ladder != null} ? '사다리 참가' : '신청'">신청</button>
         </form>
         <form th:if="${giveaway.canWithdraw}" th:action="${postUrl + '/giveaway/withdraw'}" method="post">
             <button type="submit" class="giveaway-withdraw rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">신청 취소</button>

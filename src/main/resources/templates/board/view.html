@@ -159,7 +159,7 @@
                     <button type="submit" class="scrap-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:attr="data-scrapped=${scrapped}">
                         <th:block th:replace="~{fragments/post-action :: icon('scrap')}"></th:block>
-                        <span class="max-sm:sr-only" data-on="스크랩취소" data-off="스크랩" th:text="${scrapped} ? '스크랩취소' : '스크랩'">스크랩</span></button>
+                        <span class="max-sm:sr-only" data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
                 </form>
                 <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('report')}"></th:block><span class="max-sm:sr-only">신고</span></a>

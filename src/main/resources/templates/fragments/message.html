@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The message window's tabs (layouts/popup.html); current is write, inbox, sent, kept or blocks. 쪽지 보내기 comes
+<!--/* The message window's tabs (layouts/popup.html); current is write, inbox, sent, kept or blocks. 쪽지 쓰기 comes
        first so a phone shows it without scrolling the tabs. */-->
 <nav th:fragment="tabs(current)" aria-label="쪽지 메뉴" class="mx-auto flex w-full max-w-3xl gap-1 overflow-x-auto px-1.5">
     <a th:href="@{/messages/write}" th:aria-current="${current == 'write'} ? 'page' : null"
        class="message-tab shrink-0 border-b-2 px-2.5 py-2.5 text-sm font-medium"
-       th:classappend="${current == 'write'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">쪽지 보내기</a>
+       th:classappend="${current == 'write'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">쪽지 쓰기</a>
     <a th:href="@{/messages/inbox}" th:aria-current="${current == 'inbox'} ? 'page' : null"
        class="message-tab flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2.5 text-sm font-medium"
        th:classappend="${current == 'inbox'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">

@@ -228,7 +228,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
             assertThat(body).isFocused();
         }
 
-        // So does another member's "쪽지 보내기" on the page behind.
+        // So does another member's "쪽지 쓰기" on the page behind.
         page.evaluate("document.querySelectorAll('.message-link').forEach(link => link.href = '/messages/write?to=' + encodeURIComponent('쪽지todesktop'))");
         page.locator(".message-link:visible").click();
         assertThat(asked).hasCount(1);

@@ -15,7 +15,7 @@ import java.util.function.Supplier;
  * receive them, except the top administrator ({@link AdminRole#SUPER_ADMIN}), who has none (user decision,
  * 2026-12-19), and level-1 members, who are treated like visitors and may not open them at all (user decision
  * 2026-12-20, {@code MessageLevelInterceptor}; the messages they receive wait until their level is raised). Pages use {@link #usesMessages} for the ✉
- * link and the member menu's "쪽지 보내기".
+ * link and the member menu's "쪽지 쓰기".
  */
 @Component
 public class MessageAuthorizationManager implements AuthorizationManager<RequestAuthorizationContext> {

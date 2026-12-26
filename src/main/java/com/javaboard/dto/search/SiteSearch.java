@@ -14,7 +14,7 @@ import java.util.ArrayList;
 public record SiteSearch(String query, Long board, Sort sort) {
 
     public enum Sort {
-        RELEVANCE("정확도순"), RECENT("최신순");
+        RELEVANCE("정확도"), RECENT("최신");
 
         private final String label;
 

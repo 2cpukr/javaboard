@@ -13,7 +13,7 @@ public class UrlCopyShare implements ShareTarget {
 
     @Override
     public String label() {
-        return "URL 복사";
+        return "URL";
     }
 
     /** A small link icon on the post's information line (user request 2026-12-19, not a text button by 목록). */

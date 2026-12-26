@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A member's name that opens the member menu (site-ui/common.js builds it from the data-member-* links): Only for signed-in accounts (siteMember): to a
-       visitor every name is plain text (user decision 2026-12-19). "쪽지 보내기" when messaging (messageMenu: anyone but
+       visitor every name is plain text (user decision 2026-12-19). "쪽지 쓰기" when messaging (messageMenu: anyone but
        the top administrator, and not on their own name), "포인트 선물하기" beside it while gifting is on (pointGifts,
        PointAdvice), "작성글 보기" on the board boardCode
        (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
@@ -12,7 +12,7 @@
        nothing (site-ui/common.js; user decision 2026-12-19). Without a key (a visitor's name) or any menu item, and not gone, it is plain text.
        icon: the member's nickname icon shown instead of the name (null for none).
        A member the viewer blocked (blockedKeys, BlockedMembersAdvice) is named "차단한 회원", without icon, profile or
-       "쪽지 보내기"; signed-in accounts with messages get "차단하기" (GET /members/{key}/block, the block form in the
+       "쪽지 쓰기"; signed-in accounts with messages get "차단하기" (GET /members/{key}/block, the block form in the
        message window) only while they may block (blockAllowed, BlockLimits) and not on an administrator's name
        (unblockableKeys), or, for one they blocked, "차단 풀기" (the block list).
        nameClass: the classes of the name itself (e.g. "article-author"). A span with role="button", not a button,

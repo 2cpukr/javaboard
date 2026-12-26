@@ -57,7 +57,7 @@ class PostShareTest extends BoardWebTest {
                 "property=\"og:description\" content=\"첫 줄 둘째 줄 가가", "…\"",
                 "property=\"og:image\" content=\"http://localhost:" + port + "/site-ui/icons/favicon-192.png\"",
                 "property=\"og:site_name\" content=\"Javaboard\"",
-                "data-share=\"url\"", "aria-label=\"URL 복사\"", "/site-ui/share", "/site-ui/toast");
+                "data-share=\"url\"", "aria-label=\"URL\"", "/site-ui/share", "/site-ui/toast");
         // An icon on the post's information line, not a button beside 목록.
         assertThat(html.indexOf("data-share=\"url\"")).isBetween(html.indexOf("article-views"), html.indexOf("</header>", html.indexOf("article-views")));
         assertThat(html).as("no SNS or phone share sheet on the web").doesNotContain("data-share=\"kakao\"",

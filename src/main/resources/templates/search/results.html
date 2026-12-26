@@ -8,7 +8,7 @@
 </head>
 <body>
 <!--/* Site search results (SiteSearchView): one list from every readable board, tabs per board with their counts, the
-       order (정확도순/최신순), each post's board, title and a snippet with the words marked (always escaped). */-->
+       order (정확도/최신), each post's board, title and a snippet with the words marked (always escaped). */-->
 <main id="content" class="space-y-4" th:with="search=${result.search}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="search-title">
         <header class="space-y-3 border-b border-slate-200 px-4 py-4 sm:px-5">
@@ -37,7 +37,7 @@
             <div class="flex justify-end gap-3 px-4 pt-3 text-sm sm:px-5" aria-label="정렬">
                 <a th:each="sort : ${search.sorts()}" th:href="@{/search} + ${search.sortedBy(sort).link(1)}" th:text="${sort.label()}"
                    th:aria-current="${sort == search.sort()} ? 'true'"
-                   class="search-sort" th:classappend="${sort == search.sort()} ? 'font-semibold text-slate-900' : 'text-slate-500 hover:text-slate-800'">정확도순</a>
+                   class="search-sort" th:classappend="${sort == search.sort()} ? 'font-semibold text-slate-900' : 'text-slate-500 hover:text-slate-800'">정확도</a>
             </div>
             <ol class="search-results divide-y divide-slate-100" aria-label="검색 결과">
                 <li th:each="item : ${result.results}" class="search-result px-4 py-4 sm:px-5">
