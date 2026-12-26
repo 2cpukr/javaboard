@@ -236,6 +236,19 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         var status = page.locator("#banner-preview-status");
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP] .place-draft img")).hasAttribute("src", Pattern.compile("[0-9a-f]{32}\\.png$"));
         assertThat(places().locator(".site-slot[data-slot=HEADER_LARGE]")).hasText("머리글 큰 배너");
+        // The small header banner is right beside the large one, and at the right end without it.
+        org.assertj.core.api.Assertions.assertThat((String) places().locator(".header-slots").evaluate("""
+                row => {
+                    const [small, large] = ["small", "large"].map(size => row.querySelector(`.header-slot-${size}`));
+                    const edge = box => Math.round(box.getBoundingClientRect().right);
+                    const gap = Math.round(large.getBoundingClientRect().left) - edge(small);
+                    const end = edge(large);
+                    const slot = large.firstElementChild;
+                    slot.remove();
+                    const alone = edge(small);
+                    large.append(slot);
+                    return `${gap > 0 && gap <= 20} ${Math.abs(alone - end) <= 1}`;
+                }""")).isEqualTo("true true");
         // A place no group shows in says so and keeps the choice.
         places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
         assertThat(status).hasText("'머리글 큰 배너' 자리에는 배너 그룹이 없습니다.");

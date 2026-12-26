@@ -14,11 +14,11 @@
         <form th:replace="~{fragments/site-search :: form('header-search-query', '', 'ml-auto flex min-w-0 max-w-sm flex-1 gap-1.5')}"></form>
         <div th:replace="~{fragments/header-actions :: actions}"></div>
     </div>
-    <!--/* The header's banner slots (관리자 > 배너 그룹의 "머리글 작은 배너"·"머리글 큰 배너"), on wider screens; nothing
-           is drawn, and no room kept, while they are empty. */-->
+    <!--/* The header's banner slots (관리자 > 배너 그룹의 "머리글 작은 배너"·"머리글 큰 배너"), on wider screens, side by side at the
+           right end; nothing is drawn, and no room kept, while they are empty. */-->
     <div class="header-slots mx-auto hidden w-full max-w-6xl items-center gap-4 px-4 sm:px-6 md:flex">
-        <div class="header-slot-small"><th:block th:replace="~{fragments/banner :: slot('HEADER_SMALL')}"></th:block></div>
-        <div class="header-slot-large ml-auto hidden lg:block"><th:block th:replace="~{fragments/banner :: slot('HEADER_LARGE')}"></th:block></div>
+        <div class="header-slot-small ml-auto"><th:block th:replace="~{fragments/banner :: slot('HEADER_SMALL')}"></th:block></div>
+        <div class="header-slot-large hidden lg:block"><th:block th:replace="~{fragments/banner :: slot('HEADER_LARGE')}"></th:block></div>
     </div>
 </header>
 
