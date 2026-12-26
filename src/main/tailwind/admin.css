@@ -253,3 +253,8 @@ html {
 .admin-ink-bg {
     background-color: var(--jb-ink);
 }
+
+/* The red * of a box a script made optional (the email of an account that has none, admin/account-fields.html). */
+label:has(input:not(:required)) .when-required {
+    display: none;
+}

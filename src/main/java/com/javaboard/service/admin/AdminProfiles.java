@@ -61,7 +61,6 @@ public class AdminProfiles {
         requireAllowed(nickname, user.getUsername());
         var profile = of(user).orElse(null);
         if (profile == null) {
-            accountService.requireEmailFree(email);
             return accountService.createProfile(user, nickname, email);
         }
         accountService.changeNickname(profile, nickname);

@@ -24,7 +24,8 @@
   - 화면은 `admin/member-info`(버튼·안내 줄) + `admin/members-ui/member-info.js`, 정보 수정 창도 이 주소로 읽음(사용자 결정 2026-12-20).
   - 검색은 닉네임·아이디·이메일을 정확히 넣어야 되고 결과는 가린 채로.
 - 관리자 회원 정보 수정 창의 계정 부분(`MemberAccountApiController`, 메뉴 `members`, 사용자 결정 2026-12-20): `GET /api/admin/members/{id}/account`(`MemberAccountAdminService`: 이메일 인증 여부·시각, 비밀번호 유무, `SocialAccountQueryService.links` — SNS 이메일은 저장 때부터 가린 값).
-  - "이메일 인증됨" 칸은 저장 때 바뀐 경우만 `PUT .../email-verified`(감사 `MEMBER_EMAIL_VERIFIED_SET`, `verified=`만; 같은 값이면 기록 없음, 끄면 인증 시각도 지움; 이메일을 함께 바꾸면 정보 수정이 먼저 미인증으로 만든 뒤 칸 값을 씀).
+  - "이메일 인증됨" 칸은 저장 때 바뀐 경우만 `PUT .../email-verified`(감사 `MEMBER_EMAIL_VERIFIED_SET`, `verified=`만; 같은 값이면 기록 없음, 끄면 인증 시각도 지움; 이메일이 없으면 칸을 숨기고 400; 이메일을 함께 바꾸면 정보 수정이 먼저 미인증으로 만든 뒤 칸 값을 씀).
+  - 이메일이 원래 없는 계정(서버에서 만든 관리자, 관리자에서 해지된 회원)은 비운 채 저장(`@ChangedEmailField`, `AccountService.changeEmail`: 있던 이메일을 비우면 400). 관리자 관리의 수정 창, 회원의 내 정보, 앱도 같음. 닉네임·이메일 줄이 없던 계정은 저장할 때 만듦.
   - SNS "해제"는 바로 `DELETE .../social/{provider}`(`MemberSocialService.unlinkByAdmin`, 회원 본인 해제와 같은 규칙 — 비밀번호 없는 회원의 마지막 SNS는 400, 감사 `MEMBER_SOCIAL_ADMIN_UNLINK`).
   - 회원에게 알리지 않음.
   - 로그인 기록은 따로 만들지 않고 "로그인 기록 보기"(보안 로그 메뉴를 볼 수 있을 때만)는 `/admin/security-logs?member={id}`(회원 번호로 거른 보안 로그, 아이디는 가린 채).

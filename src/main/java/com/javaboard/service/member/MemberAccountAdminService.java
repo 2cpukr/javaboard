@@ -1,11 +1,14 @@
 package com.javaboard.service.member;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.dto.member.AdminMemberAccountView;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +51,10 @@ public class MemberAccountAdminService {
     public AdminMemberAccountView setEmailVerified(Long memberId, boolean verified) {
         currentAdmin.require();
         var user = members.requireChangeable(memberId);
-        var profile = profiles.findById(user.getId()).orElseThrow();
+        var profile = profiles.findById(user.getId()).orElse(null);
+        if (profile == null || profile.getEmail() == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "이메일이 없는 회원입니다. 이메일을 먼저 넣어 주세요.");
+        }
         if (Boolean.TRUE.equals(profile.getEmailVerified()) != verified) {
             profile.setEmailVerified(verified);
             profile.setEmailVerifiedAt(verified ? Instant.now() : null);
@@ -62,9 +68,9 @@ public class MemberAccountAdminService {
     }
 
     private AdminMemberAccountView viewOf(Long userId, boolean hasPassword) {
-        var profile = profiles.findById(userId).orElseThrow();
-        var at = profile.getEmailVerifiedAt();
-        return new AdminMemberAccountView(Boolean.TRUE.equals(profile.getEmailVerified()),
+        var profile = profiles.findById(userId);
+        var at = profile.map(UserProfile::getEmailVerifiedAt).orElse(null);
+        return new AdminMemberAccountView(profile.map(UserProfile::getEmailVerified).orElse(false),
                 at == null ? null : displayTime.formatMinutes(at), hasPassword, socialLinks.links(userId));
     }
 }

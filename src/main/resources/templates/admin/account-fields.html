@@ -16,8 +16,9 @@
     <span th:if="${explained}" class="mt-1 block text-xs text-slate-500"
           th:text="${@nicknameLengthLimit.hint() + '. 글과 댓글에 보이는 이름이라 아이디와 달라야 합니다.'}">2~30자</span>
 </label>
+<!--/* An edit dialog takes "required" off the box, and the mark goes with it, for an account that never had an email. */-->
 <label th:fragment="email" class="block">
-    <span class="text-sm font-medium text-slate-700">이메일<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+    <span class="text-sm font-medium text-slate-700">이메일<span class="when-required"><span th:replace="~{fragments/form :: requiredMark}"></span></span></span>
     <input name="email" type="email" required autocomplete="off" maxlength="120"
            class="admin-input">
 </label>

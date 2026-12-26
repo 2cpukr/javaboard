@@ -296,6 +296,22 @@ class AdminUserManagementTest extends WebIntegrationTest {
         assertThat(send(request("/api/admin/settings", "keep-password", "S3cure!pass")).statusCode()).isEqualTo(200);
     }
 
+    /** The first super administrator is made on the server without an email. */
+    @Test
+    void anAdministratorWhoNeverHadAnEmailIsSavedWithoutOne() throws Exception {
+        var target = members().admin("no-email-admin", PASSWORD, AdminRole.ADMIN);
+        for (var nickname : new String[]{"메일없는관리자", "메일없는관리자2"}) {
+            assertThat(put("users-super", target.getId(), "{\"nickname\":\"" + nickname + "\",\"email\":\"\"}", true)
+                    .statusCode()).isEqualTo(200);
+            var profile = profileRepository.findById(target.getUser().getId()).orElseThrow();
+            assertThat(profile.getNickname()).isEqualTo(nickname);
+            assertThat(profile.getEmail()).isNull();
+        }
+        var withEmail = createAdmin("keep-email");
+        assertThat(put("users-super", withEmail, "{\"nickname\":\"keep-email 닉네임\",\"email\":\"\"}", true).statusCode())
+                .isEqualTo(400);
+    }
+
     @Test
     void updateValidatesInputAndRejectsDuplicateEmail() throws Exception {
         var target = createAdmin("update-checks");

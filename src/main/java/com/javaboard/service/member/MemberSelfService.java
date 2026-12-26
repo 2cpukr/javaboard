@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Objects;
 
 /**
  * What members do with their own account: sign up, change their profile (and a username generated at SNS sign-up)
@@ -108,7 +109,7 @@ public class MemberSelfService {
         var profile = rules.profile(user);
         if (user.hasPassword()) {
             requirePassword(user, form.getCurrentPassword(), "currentPassword", "/api/v1/me/profile");
-        } else if (form.getNewPassword() != null || !form.getEmail().equals(profile.getEmail())) {
+        } else if (form.getNewPassword() != null || !Objects.requireNonNullElse(form.getEmail(), "").equals(Objects.requireNonNullElse(profile.getEmail(), ""))) {
             requireReauth(user, reauth);
         }
         change(user, profile, form.getNickname(), form.getEmail(), form.getNewPassword());

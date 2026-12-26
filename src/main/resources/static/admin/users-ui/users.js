@@ -58,6 +58,7 @@ for (const button of document.querySelectorAll(".edit-user")) {
         // Empty when there is none yet or it is the username: a new one has to be chosen.
         editForm.elements.nickname.value = button.dataset.nickname ?? "";
         editForm.elements.email.value = button.dataset.email ?? "";
+        editForm.elements.email.required = Boolean(button.dataset.email);
         // A super administrator always uses OTP when it is required, so the box is hidden for one.
         editForm.querySelector(".otp-exempt-box").hidden = button.dataset.protected === "true";
         editForm.elements.otpExempt.checked = button.dataset.otpExempt === "true";
