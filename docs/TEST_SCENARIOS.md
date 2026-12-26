@@ -17,6 +17,8 @@ python3 scripts/test-report.py
 
 여러 영역을 직접 고를 때는 한 번의 Gradle 실행에 쉼표로 묶는다. [그룹 정의](../gradle/test-groups.properties)의 quick, rules, browser와 [다섯 분류](#다섯-분류) 말고는 패키지 이름이 그룹이다. 패키지 그룹은 `com.javaboard.*.<이름>.*`이라 생각보다 넓다(예: `admin`은 관리자 하위 기능 테스트 약 50개 클래스 전부). 좁게 보려면 `*`가 든 클래스 패턴을 섞는다.
 
+`test-changed.py`는 바뀐 코드의 기능 폴더에 있는 테스트, 다른 폴더에서 그 기능의 서비스를 쓰는 테스트, 앱이 쓰는 기능이면 앱 테스트(`app`)를 고른다. 컨트롤러는 그것이 부르는 서비스의 기능도 함께 고른다. `build.gradle`은 버전 줄만 바뀌었으면 세지 않고, 설정·마이그레이션·공통 조각이나 모르는 경로가 바뀌면 전체를 돌린다. 폴더로 고르므로 **테스트는 코드와 같은 이름의 기능 폴더에 둔다**(`controller/admin/member`의 코드는 `controller/admin/member`, 투표는 `controller/poll`). `controller/admin` 바로 아래에는 관리자 화면 전체를 보는 `Admin*` 테스트만 둔다. 어긋나면 `TestChangedScriptTest`가 실패한다. 파일 하나로 무엇이 골라지는지는 `python3 scripts/test-changed.py --files <파일>`로 본다(실행하지 않음).
+
 | 작업 | 실행 예시 | 추가 확인 |
 |---|---|---|
 | 게시판·검색 | `./gradlew test -Pgroups=board,search,performance,quick` | 비공개 글과 게시판별 건수 |
@@ -94,7 +96,7 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 
 | 주제 | 결과 |
 |---|---|
-| 코드 구조(중복·결합·모듈 경계) | #317·#322·#323 머지. 남은 서비스 서로 참조는 `ModuleBoundaryTest`의 `KNOWN_CYCLES`(풀 때마다 줄임) |
+| 코드 구조(중복·결합·모듈 경계) | #317·#322·#323 머지. 서비스끼리 서로 참조하는 고리는 없고, 생기면 `ModuleBoundaryTest`가 실패 |
 | 큰 클래스·공통화 | 별도 리뷰, 항목별 결정 대기([다음 진행 작업](prompts/README.md)) |
 | 과잉 설계·불필요한 기능 | #318~#321, 2cpu-custom #46 머지 |
 | 접근성 | 초점 표시·휴대폰 머리글만 고침(2cpu-custom #44), 나머지는 하지 않기로 결정 |

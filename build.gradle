@@ -170,6 +170,9 @@ tasks.named('test') {
     inputs.property('browserTests', System.getenv('JAVABOARD_BROWSER_TESTS') ?: '')
     inputs.property('postgresTests', System.getenv('JAVABOARD_PG_TEST_URL') ? 'on' : '')
     inputs.property('manualScreenshots', System.getenv('JAVABOARD_MANUAL_SCREENSHOTS') ?: '')
+    // Files outside src/ that tests read: without them a change there alone would reuse the earlier result.
+    inputs.files(fileTree('scripts') { exclude '**/__pycache__/**' }, fileTree('deploy'), fileTree('.') { include '*.sh' },
+            'gradle/test-groups.properties', '.env.bak').withPropertyName('filesTestsRead').withPathSensitivity(PathSensitivity.RELATIVE)
     // -Pgroups=board,security,performance: the tests of those groups in one run (gradle/test-groups.properties);
     // "feature" is every test the other four kinds do not name; a package name is a group too, and an entry with a dot or * is a test class pattern. Without it every test runs.
     def groups = findProperty('groups')
