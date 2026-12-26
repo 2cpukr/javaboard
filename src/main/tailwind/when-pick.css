@@ -1,0 +1,32 @@
+/* When something begins and ends (site-ui/when-pick.js), on the site and the admin pages. The form's own boxes and their
+   hints go once the script has made its parts. */
+.when-ready input[type="datetime-local"], .when-ready [id$="-hint"] { display: none; }
+.when-parts { margin-top: 0.375rem; }
+.when-parts [hidden] { display: none; }
+.when-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.when-row + .when-row, .when-row + div { margin-top: 0.5rem; }
+.when-box { min-height: 2.5rem; max-width: 100%; padding: 0 0.625rem; border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.5rem;
+    background-color: var(--jb-page, #fff); font-size: var(--jb-field-size, var(--jb-text-size, 0.875rem)); color: var(--jb-slate-900, #0f172a); }
+/* One quiet line, as in the other fields. */
+.when-box:focus { outline: none; border-color: var(--brand-300, #a5b4fc); }
+.when-choice { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; margin-right: 0.75rem;
+    font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-700, #334155); cursor: pointer; }
+.when-radio { width: 1.125rem; height: 1.125rem; accent-color: var(--brand-600, #4f46e5); }
+.when-length { min-height: 2.25rem; padding: 0 0.875rem; border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.5rem;
+    background-color: var(--jb-page, #fff); font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-700, #334155); }
+.when-length:hover { background-color: var(--jb-slate-50, #f8fafc); }
+.when-length:focus-visible { outline: 2px solid var(--brand-500, #6366f1); outline-offset: 1px; }
+.when-length[aria-pressed="true"] { border-color: var(--brand-600, #4f46e5); background-color: var(--brand-50, #eef2ff);
+    font-weight: 600; color: var(--brand-700, #4338ca); }
+.when-says { padding: 0.625rem 0.75rem; border-radius: 0.5rem; background-color: var(--jb-slate-50, #f8fafc);
+    font-size: var(--jb-text-size, 0.875rem); line-height: 1.5; word-break: keep-all; color: var(--jb-slate-700, #334155); }
+.when-says strong { font-weight: 600; color: var(--jb-slate-900, #0f172a); }
+.when-says.is-wrong { color: var(--jb-error-800, #9f1239); }
+/* The three boxes stay on one line on a phone. */
+@media (max-width: 479px) {
+    .when-row { gap: 0.25rem; }
+    .when-row > .when-box { padding: 0 0.25rem; }
+    .when-row > input.when-box { width: 8.25rem; }
+}
+/* A notice taken down has no period (board/view.html). */
+form:has([name="scope"][value=""]:checked) [data-when] { display: none; }

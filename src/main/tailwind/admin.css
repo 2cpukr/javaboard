@@ -4,6 +4,8 @@
 @import "./theme-variables.css";
 /* The box that asks yes or no by the pressed button. */
 @import "./ask-box.css";
+/* When something begins and ends. */
+@import "./when-pick.css";
 /* The banner slots' mouse effects. */
 @import "./slot-hover.css";
 /* The tint of the row that was saved. */

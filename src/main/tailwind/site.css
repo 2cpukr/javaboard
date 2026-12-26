@@ -18,6 +18,10 @@
 @import "./name-box.css";
 /* 내 글 모음: members' own pages. */
 @import "./collection.css";
+/* When something begins and ends. */
+@import "./when-pick.css";
+/* A post's form in a window over it. */
+@import "./form-window.css";
 /* 마이페이지: the member's own pages. */
 @import "./my-page.css";
 

@@ -143,6 +143,37 @@ class PollTest extends BoardWebTest {
                 .doesNotContain("투표한이");
     }
 
+    /** As the window over the post sends it (site-ui/form-window.js). */
+    private HttpResponse<String> inPlace(HttpClient client, long article, String what, Map<String, Object> fields) throws Exception {
+        return submitInPlace(client, "/", post(polls, article) + "/poll/" + what, fields);
+    }
+
+    @Test
+    void sentFromTheWindowOverThePostItSaysWhereThePollIsOrWhyNot() throws Exception {
+        var writer = member("poll-writer");
+        long article = write(writer, polls, "창에서 만들기", "본문");
+        var fields = poll("창 투표", List.of("가", "나"), 1, "ALWAYS");
+
+        var untitled = inPlace(writer, article, "new", poll(" ", List.of("가", "나"), 1, "ALWAYS"));
+        assertThat(untitled.statusCode()).isEqualTo(400);
+        assertThat(untitled.body()).contains("투표 제목을 입력하세요.").doesNotContain("\"address\":\"");
+        assertThat(inPlace(writer, article, "new", poll("하나", List.of("가"), 1, "ALWAYS")).statusCode()).isEqualTo(409);
+        assertThat(inPlace(member("poll-voter"), article, "new", fields).statusCode()).as("not theirs").isEqualTo(403);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM polls WHERE article_id = ?", Integer.class, article)).isZero();
+
+        var made = inPlace(writer, article, "new", fields);
+        assertThat(made.statusCode()).isEqualTo(200);
+        assertThat(made.body()).contains("\"address\":\"" + post(polls, article) + "#poll\"");
+        assertThat(inPlace(writer, article, "new", fields).statusCode()).as("one poll a post").isGreaterThanOrEqualTo(400).isLessThan(500);
+
+        assertThat(inPlace(member("poll-voter"), article, "edit", fields).statusCode()).isEqualTo(403);
+        assertThat(inPlace(writer, article, "edit", poll("고친 투표", List.of("가", "나"), 1, "ALWAYS")).statusCode()).isEqualTo(200);
+        vote(member("poll-voter"), article, List.of(optionIds(article).getFirst()));
+        // Members voted: only the end is taken.
+        assertThat(inPlace(writer, article, "edit", poll("몰래 바꾼 제목", List.of("다", "라"), 1, "ALWAYS")).statusCode()).isEqualTo(200);
+        assertThat(page(writer, post(polls, article))).contains("고친 투표").doesNotContain("몰래 바꾼 제목");
+    }
+
     @Test
     void aMembersVotesSentInParallelCountOnce() throws Exception {
         long article = postWithPoll("동시 투표", List.of("가", "나"), 1, "ALWAYS");
