@@ -309,6 +309,17 @@ class BoardArticleTest extends BoardWebTest {
     }
 
     @Test
+    void aProgramsOutputInATextPostStandsInABoxBetweenTheTextAroundIt() throws Exception {
+        long id = write(member("art-writer"), free, "로그 있는 글",
+                "CPU  : 2699 v4\n\nID# ATTRIBUTE_NAME          VALUE  RAW\n  5 Reallocated_Sector_Ct   100    0\n\n바꿔야 할까요?");
+        assertThat(page(browser(), "/boards/art_free/" + id)).contains(">CPU  : 2699 v4\n\nID# ATTRIBUTE_NAME          VALUE  RAW");
+        long asked = write(member("art-writer"), free, "말이 앞뒤에 있는 로그 글",
+                "디스크입니다.\n\nID# ATTRIBUTE_NAME          VALUE  RAW\n  5 Reallocated_Sector_Ct   100    0\n\n바꿔야 할까요?");
+        assertThat(page(browser(), "/boards/art_free/" + asked)).contains(">디스크입니다.<pre class=\"text-columns\">"
+                + "ID# ATTRIBUTE_NAME          VALUE  RAW\n  5 Reallocated_Sector_Ct   100    0</pre>바꿔야 할까요?</div>");
+    }
+
+    @Test
     void listsArePagedAndSearchable() throws Exception {
         var writer = member("art-writer");
         for (int i = 1; i <= 6; i++) {

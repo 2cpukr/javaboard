@@ -117,13 +117,18 @@ public class CommentQueryService {
     /**
      * The first comment, as the pages order them, that someone else wrote after this one ({@code viewerId} {@code null}: a
      * visitor); empty when there is none.
+     *
+     * @param from only of those shown below this comment; {@code null} (or one that is gone) for all
      */
     @Transactional(readOnly = true)
-    public Optional<Long> firstAfter(Board board, Long articleId, long commentId, Long viewerId) {
+    public Optional<Long> firstAfter(Board board, Long articleId, long commentId, Long from, Long viewerId) {
         var byThread = Comparator.<Object[], Long>comparing(row -> (Long) row[0]);
+        var asShown = (order.newestFirst() ? byThread.reversed() : byThread).thenComparing(row -> (Long) row[1]);
+        var place = from == null ? null : comments.findOne(board.getId(), articleId, from)
+                .map(comment -> new Object[] {root(comment), comment.getId()}).orElse(null);
         return comments.findWrittenAfter(board.getId(), articleId, commentId, viewerId == null ? 0 : viewerId).stream()
-                .min((order.newestFirst() ? byThread.reversed() : byThread).thenComparing(row -> (Long) row[1]))
-                .map(row -> (Long) row[1]);
+                .filter(row -> place == null || asShown.compare(row, place) > 0)
+                .min(asShown).map(row -> (Long) row[1]);
     }
 
     /** The comment page that holds this comment of the post (its own, or its parent's for a reply); 1 when gone. */

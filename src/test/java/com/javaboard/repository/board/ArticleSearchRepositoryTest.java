@@ -11,41 +11,46 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Whichever way a search is read, its pages and counts are the same. Every page of a relevance search is the matching
- * slice of all results sorted by score, then newest, also where a page passes from posts with the word in their title to
- * those with it in their content and to those found only by a comment. Usernames start with "srank-".
+ * Whichever way a search is read, its pages and counts are the same, also with a word too short for the text indexes.
+ * Every page of a relevance search is the matching slice of all results sorted by score, then newest, also where a page
+ * passes from posts with the word in their title to those with it in their content and to those found only by a comment.
+ * Usernames start with "srank-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ArticleSearchRepositoryTest extends BoardWebTest {
 
     private static final int POSTS = 48;
+    private static final Duration TIME = Duration.ofSeconds(5);
 
     /** What a seeded post holds: the words in its title, content and comment, each a set of bits of {@link #WORDS}. */
     private record Post(long id, int title, int content, int comment) {
 
-        /** Whether each of the first {@code words} words is somewhere. */
+        /** Whether each of these words is somewhere. */
         private boolean has(int words) {
-            int all = (1 << words) - 1;
-            return ((title | content | comment) & all) == all;
+            return ((title | content | comment) & words) == words;
         }
 
         private int score(int words) {
-            int all = (1 << words) - 1;
-            return Integer.bitCount(title & all) * ArticleSearchRepository.TITLE_WEIGHT
-                    + Integer.bitCount(content & all) * ArticleSearchRepository.CONTENT_WEIGHT;
+            return Integer.bitCount(title & words) * ArticleSearchRepository.TITLE_WEIGHT
+                    + Integer.bitCount(content & words) * ArticleSearchRepository.CONTENT_WEIGHT;
         }
     }
 
-    private static final List<String> WORDS = List.of("랭크하나", "랭크둘째");
+    private static final List<String> WORDS = List.of("랭크하나", "랭크둘째", "r7");
+    /** The last of them is too short for the indexes. */
+    private static final int SHORT = 0b100;
+    /** The words searched for. */
+    private static final int[] SEARCHES = {0b001, 0b011, 0b101, 0b111};
 
     @Autowired
     private ArticleSearchRepository search;
@@ -60,9 +65,9 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
         transactionTemplate.executeWithoutResult(status -> {
             var writer = userRepository.findByUsername("srank-writer").orElseThrow();
             for (int i = 0; i < POSTS; i++) {
-                int title = i % 4 == 0 ? i / 4 % 4 : 0;
-                int content = i % 3 == 0 ? i / 3 % 4 : 0;
-                int comment = i % 5 * 7 % 4;
+                int title = (i % 4 == 0 ? i / 4 % 4 : 0) | (i % 6 == 0 ? SHORT : 0);
+                int content = (i % 3 == 0 ? i / 3 % 4 : 0) | (i % 7 == 0 ? SHORT : 0);
+                int comment = i % 5 * 7 % 4 | (i % 4 == 1 ? SHORT : 0);
                 var post = Article.post(board, writer, "제목 " + text(title), "본문 " + text(content), false);
                 entityManager.persist(post);
                 post.startThread();
@@ -75,47 +80,79 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
     }
 
     private static String text(int bits) {
-        return String.join(" ", Stream.of(0, 1).filter(word -> (bits >> word & 1) == 1).map(WORDS::get).toList());
+        return String.join(" ", wordsOf(bits));
     }
 
-    /** As the site runs it, and reading so few posts first that a page is often not among them. */
+    private static List<String> wordsOf(int bits) {
+        return IntStream.range(0, WORDS.size()).filter(word -> (bits >> word & 1) == 1).mapToObj(WORDS::get).toList();
+    }
+
+    /** As the site runs it, reading so few posts first that a page is often not among them, and with every word a common one. */
     private List<ArticleSearchRepository> repositories() {
-        return List.of(search, new ArticleSearchRepository(entityManager, 0));
+        return List.of(search, new ArticleSearchRepository(entityManager, TIME, 0, 1_000),
+                new ArticleSearchRepository(entityManager, TIME, 0, 2));
     }
 
-    private PostSearch search(ArticleSearch.Field field, int words) {
-        return new PostSearch(field, new SearchWords(WORDS.subList(0, words)), null, false, List.of(board.getId()),
+    private PostSearch searchFor(int words) {
+        return new PostSearch(ArticleSearch.Field.ALL, new SearchWords(wordsOf(words)), 3, null, false, List.of(board.getId()),
                 (root, query, cb) -> cb.conjunction(), List.of());
+    }
+
+    private List<Long> found(int words, Comparator<Post> order) {
+        return posts.stream().filter(post -> post.has(words)).sorted(order.thenComparing(Post::id, Comparator.reverseOrder()))
+                .map(Post::id).toList();
+    }
+
+    /** Newest first; as {@link #found} puts them after any order. */
+    private static int alike(Post one, Post other) {
+        return 0;
     }
 
     @Test
     void everyPageIsTheSliceOfTheWholeOrder() {
-        for (int words = 1; words <= 2; words++) {
-            int searched = words;
-            var expected = posts.stream().filter(post -> post.has(searched))
-                    .sorted(Comparator.<Post>comparingInt(post -> post.score(searched)).thenComparingLong(Post::id).reversed())
-                    .map(Post::id).toList();
-            assertThat(expected).as("some posts of every kind").hasSizeGreaterThan(words == 1 ? 25 : 10);
+        for (int words : SEARCHES) {
+            var expected = found(words, Comparator.comparingInt((Post post) -> post.score(words)).reversed());
+            assertThat(expected).as("some posts of every kind").hasSizeGreaterThan(10);
             for (var repository : repositories()) {
-                var plain = search(ArticleSearch.Field.ALL, searched);
-                for (var asked : List.of(plain, repository.narrowed(plain))) {
-                    everyPage(expected, (matching, offset, size) -> repository.relevant(asked, matching, offset, size));
+                var plain = searchFor(words);
+                everyPage(expected, List.of((long) expected.size()),
+                        (matching, offset, size) -> repository.relevant(plain, matching, offset, size));
+                if ((words & SHORT) == 0) {
+                    everyPage(expected, List.of(Long.MAX_VALUE),
+                            (matching, offset, size) -> repository.relevant(plain, matching, offset, size));
                 }
+                var narrowed = search.narrowed(plain);
+                assertThat(narrowed.found()).containsOnlyKeys(expected);
+                everyPage(expected, List.of((long) expected.size(), Long.MAX_VALUE),
+                        (matching, offset, size) -> repository.relevant(narrowed, matching, offset, size));
+            }
+        }
+    }
+
+    /** A score for all of them would have the database read every one for the short word. */
+    @Test
+    void manyPostsWithAShortWordComeWithAllWordsInTheirTitleFirstThenTheNewest() {
+        for (int words : new int[] {0b101, 0b111}) {
+            var expected = found(words, Comparator.comparingInt((Post post) -> (post.title() & words) == words ? post.score(words) : 0)
+                    .reversed());
+            for (var repository : repositories()) {
+                everyPage(expected, List.of(Long.MAX_VALUE),
+                        (matching, offset, size) -> repository.relevant(searchFor(words), matching, offset, size));
             }
         }
     }
 
     @Test
     void aPageInTheOrderOfTimeIsTheSameHoweverItIsRead() {
-        for (int words = 1; words <= 2; words++) {
-            int searched = words;
-            var expected = posts.stream().filter(post -> post.has(searched)).map(Post::id).sorted(Comparator.reverseOrder()).toList();
-            var plain = search(ArticleSearch.Field.ALL, words);
+        for (int words : SEARCHES) {
+            var expected = found(words, ArticleSearchRepositoryTest::alike);
+            var plain = searchFor(words);
             for (var repository : repositories()) {
                 // The posts are first posts, so the list's order is newest first too.
                 for (var order : ArticleSearchRepository.PageOrder.values()) {
                     for (var asked : List.of(plain, repository.narrowed(plain))) {
-                        everyPage(expected, (matching, offset, size) -> repository.page(asked, order, matching, offset, size));
+                        everyPage(expected, List.of((long) expected.size(), Long.MAX_VALUE),
+                                (matching, offset, size) -> repository.page(asked, order, matching, offset, size));
                     }
                 }
             }
@@ -124,13 +161,12 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
 
     @Test
     void countsStopOnePastTheLimit() {
-        for (int words = 1; words <= 2; words++) {
-            int searched = words;
-            int all = (int) posts.stream().filter(post -> post.has(searched)).count();
-            var plain = search(ArticleSearch.Field.ALL, words);
+        for (int words : SEARCHES) {
+            int all = found(words, ArticleSearchRepositoryTest::alike).size();
+            var plain = searchFor(words);
             for (var asked : List.of(plain, search.narrowed(plain))) {
                 for (int limit = 1; limit <= all + 1; limit++) {
-                    assertThat(search.count(asked, limit)).as("%d words to %d", words, limit).isEqualTo(Math.min(all, limit + 1));
+                    assertThat(search.count(asked, limit)).as("%s to %d", plain.words(), limit).isEqualTo(Math.min(all, limit + 1));
                 }
                 assertThat(search.count(asked, 0)).as("no limit").isEqualTo(all);
                 assertThat(search.countByBoard(asked)).isEqualTo(Map.of(board.getId(), (long) all));
@@ -139,16 +175,27 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
         }
     }
 
+    /** The database reads for a short word in every post with the others: once, not for each count and page. */
+    @Test
+    void postsWithAShortWordAreLookedUpOnceWhenTheyAreFewThoughEveryLongWordIsCommon() {
+        var plain = searchFor(0b101);
+        var few = found(0b101, ArticleSearchRepositoryTest::alike);
+        long withTheLongWord = found(0b001, ArticleSearchRepositoryTest::alike).size();
+        assertThat(withTheLongWord).isGreaterThan(few.size());
+        assertThat(new ArticleSearchRepository(entityManager, TIME, 0, few.size() + 1).narrowed(plain).found()).containsOnlyKeys(few);
+        assertThat(new ArticleSearchRepository(entityManager, TIME, 0, few.size()).narrowed(plain).found()).as("too many").isNull();
+    }
+
     /** One page of a search: how many match as far as known, how many posts to skip, how many to give. */
     private interface PageOf {
 
         List<Long> ids(long matching, int offset, int size);
     }
 
-    private static void everyPage(List<Long> expected, PageOf page) {
+    private static void everyPage(List<Long> expected, List<Long> counted, PageOf page) {
         for (int size : new int[] {1, 4, 7, 100}) {
             for (int offset = 0; offset <= expected.size() + size; offset += size) {
-                for (long matching : new long[] {expected.size(), Long.MAX_VALUE}) {
+                for (long matching : counted) {
                     assertThat(page.ids(matching, offset, size)).as("%d from %d of %d", size, offset, matching)
                             .isEqualTo(expected.stream().skip(offset).limit(size).toList());
                 }

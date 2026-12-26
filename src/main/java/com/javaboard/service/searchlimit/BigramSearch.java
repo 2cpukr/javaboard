@@ -1,4 +1,4 @@
-package com.javaboard.service.search;
+package com.javaboard.service.searchlimit;
 
 import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.settings.SettingGroups;
@@ -16,11 +16,12 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Whether two-letter search words are allowed. Search finds each word with {@code LIKE '%word%'}; the default
- * {@code pg_trgm} indexes (V35) only serve words of three letters or more, so a shorter word reads every post and
- * comment. With the PostgreSQL extension {@code pg_bigm} and its indexes (V56, INSTALL.md) two-letter words use an
- * index too. Two letters are allowed only when the administrator turns on {@value #KEY} (group "방문자·검색", off by
- * default) and this server finds the extension and its three indexes; otherwise every word needs three letters. The
+ * How long the longest word of a post search has to be. Search finds each word with {@code LIKE '%word%'}; the default
+ * {@code pg_trgm} indexes (V35) only serve words of three letters or more, so a search of shorter words alone reads every
+ * post and comment (next to a longer one they are looked for in the posts found with it, {@code PostSearch}). With the
+ * PostgreSQL extension {@code pg_bigm} and its indexes (V56, INSTALL.md) two-letter words use an index too. Two letters are
+ * enough only when the administrator turns on {@value #KEY} (group "방문자·검색", off by
+ * default) and this server finds the extension and its three indexes; otherwise one word needs three letters. The
  * check is two small catalog queries, kept {@value #CHECK_MINUTES} minutes and done again when the setting is saved.
  * Not PostgreSQL (H2 in tests): never found.
  */
@@ -34,8 +35,8 @@ public class BigramSearch implements SiteSettingDefinitions {
     static final List<String> INDEXES = List.of("idx_articles_title_bigm", "idx_articles_content_bigm",
             "idx_article_comments_content_bigm");
     private static final SiteSettingDefinition SETTING = SiteSettingDefinition.bool(KEY, false,
-            "두 글자 검색 사용 (DB에 pg_bigm을 설치한 경우만 켬. 서버가 설치를 확인해야 쓰이고, 아니면 검색어는 낱말마다 3글자 이상."
-                    + " 확인 결과는 시스템 상태 화면)");
+            "두 글자 검색 사용 (DB에 pg_bigm을 설치한 경우만 켬. 서버가 설치를 확인해야 쓰이고, 아니면 검색어에 3글자 이상인"
+                    + " 낱말이 하나는 있어야 함. 확인 결과는 시스템 상태 화면)");
 
     /** What the check found. */
     public enum Found {
@@ -81,12 +82,12 @@ public class BigramSearch implements SiteSettingDefinitions {
         return found.get(this::look);
     }
 
-    /** Two-letter words are searched. */
+    /** Two-letter words have an index. */
     public boolean usable() {
         return enabled() && found() == Found.READY;
     }
 
-    /** The fewest letters a search word needs. */
+    /** The fewest letters one word of a search needs: those the indexes find. */
     public int minWordLength() {
         return usable() ? SHORT_WORD : USUAL_WORD;
     }
