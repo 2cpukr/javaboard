@@ -11,7 +11,8 @@
 // answer); on an error the box shows it and the button works again.
 // adminApi.imageUpload({...}) uploads the image picked in a file input at once (upload(formData) resolves to
 // { imageFile, url }), keeps the name the server gives in a hidden field and shows it; the returned show(url) sets or
-// clears the preview (when a form is filled).
+// clears the preview (when a form is filled). One larger than the input's data-max-bytes (none: any size) is sent smaller
+// (site-ui/photo-turn.js, which the page loads); status, beside the input, tells so, or why it was not taken.
 (() => {
     const connectionError = "서버에 연결하지 못했습니다. 로그인 상태를 확인해 주세요.";
 
@@ -112,7 +113,16 @@
     }
 
     function imageUpload({ input, nameField, preview, status, upload, errors, labels = {} }) {
+        const LOOKS = { hint: "text-xs text-slate-500", done: "text-sm text-slate-700", refused: "text-sm font-medium text-rose-700" };
         const hint = status.textContent;
+        const most = Number(input.dataset.maxBytes);
+        const megabytes = bytes => `${Math.ceil(bytes / 1024 / 1024 * 10) / 10}MB`;
+        let signedOut = false;
+
+        function tell(text, look) {
+            status.textContent = text;
+            status.className = `mt-1 block ${LOOKS[look]}`;
+        }
 
         function show(url) {
             preview.hidden = !url;
@@ -121,7 +131,23 @@
             } else {
                 preview.removeAttribute("src");
             }
-            status.textContent = hint;
+            tell(hint, "hint");
+        }
+
+        // The file as it can be sent: itself, or a smaller copy.
+        async function fitting(file) {
+            if (!(file.size > most)) {
+                return file;
+            }
+            if (!input.accept.split(",").includes(file.type)) {
+                throw new Error("PNG, JPEG, GIF, WebP 그림만 올릴 수 있습니다.");
+            }
+            const smaller = await window.javaboardShrinkPhoto(file, most);
+            if (!smaller) {
+                throw new Error(`${file.type === "image/gif" ? "움직이는 그림은" : "이 그림은"} 줄여서 올릴 수 없습니다. `
+                    + `${megabytes(most)} 이하로 만들어 다시 골라 주세요(지금 ${megabytes(file.size)}).`);
+            }
+            return smaller;
         }
 
         input.addEventListener("change", async () => {
@@ -129,18 +155,26 @@
             if (!file) {
                 return;
             }
-            const body = new FormData();
-            body.append("file", file);
-            status.textContent = "올리는 중…";
+            tell("올리는 중…", "done");
             try {
+                const sent = await fitting(file);
+                const body = new FormData();
+                body.append("file", sent);
                 const uploaded = await upload(body);
                 nameField.value = uploaded.imageFile;
                 show(uploaded.url);
-                errors.hidden = true;
+                if (sent !== file) {
+                    tell(`${megabytes(file.size)}라서 ${megabytes(most)} 아래로 줄여 올렸습니다.`, "done");
+                }
+                errors.hidden ||= signedOut;
+                signedOut = false;
             } catch (error) {
                 input.value = "";
-                status.textContent = hint;
-                showErrors(errors, error, labels);
+                tell(error instanceof TypeError ? connectionError : error.message, "refused");
+                if (error.signedOut) {
+                    signedOut = true;
+                    showErrors(errors, error, labels); // It has the link to sign in again.
+                }
             }
         });
         return show;

@@ -9,16 +9,95 @@
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">배너 통계</h1>
-            <p id="stats-note" class="mt-1 text-sm text-slate-500"
-               th:text="|배너별 일별 노출·클릭 수입니다. 날짜는 저장 시간대 기준이며, 방금 생긴 수는 최대 ${flushSeconds}초 뒤에 반영됩니다. 노출은 브라우저가 화면에 실제로 보였다고 알린 배너만 셉니다(화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 검색 로봇은 세지 않음). 노출과 클릭은 브라우저마다(앱은 기기마다) 하루 한 번만 세므로, IP가 같아도 브라우저가 다르면 따로 셉니다. 배너를 다른 그룹으로 옮겨도 지난 수는 옛 그룹에 남습니다(옮긴 날은 먼저 세던 그룹). 통계는 ${retentionMonths}개월 동안 보관합니다(사이트 설정 log.banner_stats_retention_months).|">배너별 일별 노출·클릭 수입니다.</p>
+            <p class="mt-1 text-sm text-slate-500">한 사람이 하루에 여러 번 봐도 한 번만 셉니다. 자세한 셈법은 매뉴얼에 있습니다.</p>
         </header>
 
-        <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', 'banner', ${stats.selectedId}, ${stats.from}, ${stats.to}, ${stats.groups}, ${stats.group}, '배너 이름', ${stats.query})}"></form>
-
-        <section class="admin-card" aria-labelledby="totals-title">
+        <!--/* One banner (item), or all of them (stats). */-->
+        <th:block th:if="${item != null}">
+            <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', 'banner', ${item.id}, ${item.from}, ${item.to}, ${groups}, null, '배너 이름', null)}"></form>
+            <th:block th:replace="~{admin/stats :: item(${item}, '/admin/banner-stats', '전체 배너 보기', '광고가 나간 기간 전체', false)}"></th:block>
+            <!--/* In each place, when it has several: together, then by day; or the days of the place pressed. */-->
+            <section th:unless="${#lists.isEmpty(item.places)}" class="admin-card" aria-labelledby="places-title">
+                <div class="border-b border-slate-200 px-5 py-4">
+                    <h2 id="places-title" class="text-base font-semibold text-slate-900">위치별</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">위치를 누르면 아래 날짜별이 그 위치만 나옵니다. 한 사람이 두 위치에서 보면 위치마다 한 번씩 셉니다.</p>
+                </div>
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="places-title">
+                    <table class="admin-table">
+                        <thead class="admin-table-head">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">위치</th>
+                            <th scope="col" class="px-4 py-3 text-right">노출</th>
+                            <th scope="col" class="w-1/3 px-4 py-3"><span class="sr-only">노출 막대</span></th>
+                            <th scope="col" class="px-4 py-3 text-right">클릭</th>
+                            <th scope="col" class="px-4 py-3 text-right">클릭률</th>
+                        </tr>
+                        </thead>
+                        <tbody id="places" class="divide-y divide-slate-100">
+                        <tr th:each="place : ${item.places}" class="place-row" th:classappend="${place.key == item.chosenPlace} ? 'bg-indigo-50'">
+                            <td class="px-4 py-2 whitespace-nowrap">
+                                <a th:href="${item.whole} ? @{/admin/banner-stats(banner=${item.id},place=${place.key})} : @{/admin/banner-stats(banner=${item.id},place=${place.key},from=${item.from},to=${item.to})}"
+                                   th:aria-current="${place.key == item.chosenPlace} ? 'true' : null"
+                                   class="font-medium text-indigo-700 hover:underline" th:text="${place.label}">첫 화면 맨 위</a></td>
+                            <td class="px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(place.total.impressions, 1, 'COMMA')}">0</td>
+                            <td class="px-4 py-2">
+                                <meter class="block h-3 w-full" min="0" th:max="${item.maxInPlace() > 0 ? item.maxInPlace() : 1}"
+                                       th:value="${place.total.impressions}" th:text="${place.total.impressions}" aria-hidden="true">0</meter>
+                            </td>
+                            <td class="px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(place.total.clicks, 1, 'COMMA')}">0</td>
+                            <td class="px-4 py-2 text-right tabular-nums" th:text="${place.total.clickRate} + '%'">0.00%</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <section th:if="${!#lists.isEmpty(item.places) and item.chosenPlace == null and !#lists.isEmpty(item.days)}" class="admin-card" aria-labelledby="daily-title">
+                <div class="border-b border-slate-200 px-5 py-4">
+                    <h2 id="daily-title" class="text-base font-semibold text-slate-900">날짜별</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">칸마다 노출 / 클릭입니다.</p>
+                </div>
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="daily-title">
+                    <table class="admin-table">
+                        <thead class="admin-table-head">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">날짜</th>
+                            <th th:each="place : ${item.places}" scope="col" class="px-4 py-3 text-right whitespace-nowrap" th:text="${place.label}">첫 화면 맨 위</th>
+                            <th scope="col" class="px-4 py-3 text-right">합계</th>
+                            <th scope="col" class="px-4 py-3 text-right">클릭률</th>
+                        </tr>
+                        </thead>
+                        <tbody id="daily" class="divide-y divide-slate-100">
+                        <tr class="bg-slate-50 font-semibold text-slate-900">
+                            <th scope="row" class="px-4 py-2 text-left whitespace-nowrap">기간 합계</th>
+                            <td th:each="place : ${item.places}" class="px-4 py-2 text-right whitespace-nowrap tabular-nums"
+                                th:text="|${#numbers.formatInteger(place.total.impressions, 1, 'COMMA')} / ${#numbers.formatInteger(place.total.clicks, 1, 'COMMA')}|">0 / 0</td>
+                            <td class="px-4 py-2 text-right whitespace-nowrap tabular-nums"
+                                th:text="|${#numbers.formatInteger(item.total.impressions, 1, 'COMMA')} / ${#numbers.formatInteger(item.total.clicks, 1, 'COMMA')}|">0 / 0</td>
+                            <td class="px-4 py-2 text-right tabular-nums" th:text="${item.total.clickRate} + '%'">0.00%</td>
+                        </tr>
+                        <tr th:each="day : ${item.days}" class="daily-row">
+                            <td class="px-4 py-2 whitespace-nowrap font-mono text-xs text-slate-600" th:text="${day.day}">2026-12-05</td>
+                            <td th:each="counts : ${day.places}" class="px-4 py-2 text-right whitespace-nowrap tabular-nums"
+                                th:text="|${#numbers.formatInteger(counts.impressions, 1, 'COMMA')} / ${#numbers.formatInteger(counts.clicks, 1, 'COMMA')}|">0 / 0</td>
+                            <td class="px-4 py-2 text-right whitespace-nowrap tabular-nums"
+                                th:text="|${#numbers.formatInteger(day.impressions, 1, 'COMMA')} / ${#numbers.formatInteger(day.clicks, 1, 'COMMA')}|">0 / 0</td>
+                            <td class="px-4 py-2 text-right tabular-nums" th:text="${day.clickRate} + '%'">0.00%</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <th:block th:if="${#lists.isEmpty(item.places) or item.chosenPlace != null}">
+                <th:block th:replace="~{admin/stats :: itemDays(${item}, ${item.chosenPlace == null} ? '날짜별' : |날짜별 · ${item.chosenLabel()}|, false, ${item.chosenPlace == null} ? null : (${item.whole} ? @{/admin/banner-stats(banner=${item.id})} : @{/admin/banner-stats(banner=${item.id},from=${item.from},to=${item.to})}))}"></th:block>
+            </th:block>
+        </th:block>
+        <th:block th:if="${item == null}">
+            <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', null, null, ${stats.from}, ${stats.to}, ${stats.groups}, ${stats.group}, '배너 이름', ${stats.query})}"></form>
+        </th:block>
+        <section th:if="${item == null}" class="admin-card" aria-labelledby="totals-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="totals-title" class="text-base font-semibold text-slate-900">배너별 합계</h2>
-                <p class="mt-0.5 text-sm text-slate-500" th:text="|${stats.from} ~ ${stats.to}. 배너 이름을 누르면 일별 수를 봅니다.|">기간</p>
+                <p class="mt-0.5 text-sm text-slate-500" th:text="|${stats.from} ~ ${stats.to}. 배너 이름을 누르면 그 배너만 봅니다.|">기간</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="배너별 합계 표">
                 <table class="admin-table">
@@ -33,11 +112,9 @@
                     </tr>
                     </thead>
                     <tbody id="banner-totals" class="divide-y divide-slate-100">
-                    <tr th:each="row : ${stats.banners}" class="stats-row"
-                        th:classappend="${row.bannerId == stats.selectedId} ? 'bg-indigo-50'">
+                    <tr th:each="row : ${stats.banners}" class="stats-row">
                         <td class="px-4 py-3">
-                            <a th:href="@{/admin/banner-stats(group=${stats.group},q=${stats.query},from=${stats.from},to=${stats.to},banner=${row.bannerId})}"
-                               th:aria-current="${row.bannerId == stats.selectedId} ? 'true' : null"
+                            <a th:href="${daysChosen} ? @{/admin/banner-stats(banner=${row.bannerId},from=${stats.from},to=${stats.to})} : @{/admin/banner-stats(banner=${row.bannerId})}"
                                class="font-medium text-indigo-700 hover:underline" th:text="${row.label}">겨울 이벤트</a>
                             <span th:replace="~{admin/stats :: deleted(${row.deletedOn})}"></span>
                         </td>
@@ -59,37 +136,6 @@
                         <td class="px-4 py-3 text-right tabular-nums" th:text="${stats.total.clickRate} + '%'">0.00%</td>
                     </tr>
                     </tfoot>
-                </table>
-            </div>
-        </section>
-
-        <section th:if="${stats.selectedId}" class="admin-card" aria-labelledby="daily-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="daily-title" class="text-base font-semibold text-slate-900" th:text="|'${stats.selectedName}' 일별|">일별</h2>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="일별 노출·클릭 표">
-                <table class="admin-table">
-                    <thead class="admin-table-head">
-                    <tr>
-                        <th scope="col" class="px-4 py-3">날짜</th>
-                        <th scope="col" class="px-4 py-3 text-right">노출</th>
-                        <th scope="col" class="w-1/3 px-4 py-3"><span class="sr-only">노출 막대</span></th>
-                        <th scope="col" class="px-4 py-3 text-right">클릭</th>
-                        <th scope="col" class="px-4 py-3 text-right">클릭률</th>
-                    </tr>
-                    </thead>
-                    <tbody id="banner-daily" class="divide-y divide-slate-100">
-                    <tr th:each="day : ${stats.daily}" class="daily-row">
-                        <td class="px-4 py-2 whitespace-nowrap font-mono text-xs text-slate-600" th:text="${day.label}">2026-12-05</td>
-                        <td class="px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(day.impressions, 1, 'COMMA')}">0</td>
-                        <td class="px-4 py-2">
-                            <meter class="block h-3 w-full" min="0" th:max="${stats.maxImpressions > 0 ? stats.maxImpressions : 1}"
-                                   th:value="${day.impressions}" th:text="${day.impressions}" aria-hidden="true">0</meter>
-                        </td>
-                        <td class="px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(day.clicks, 1, 'COMMA')}">0</td>
-                        <td class="px-4 py-2 text-right tabular-nums" th:text="${day.clickRate} + '%'">0.00%</td>
-                    </tr>
-                    </tbody>
                 </table>
             </div>
         </section>

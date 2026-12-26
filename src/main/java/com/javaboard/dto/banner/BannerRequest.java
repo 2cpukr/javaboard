@@ -30,8 +30,8 @@ public record BannerRequest(
         @Pattern(regexp = IMAGE_FILE, message = "이미지를 다시 올려 주세요.")
         @Schema(description = "IMAGE: POST /api/admin/banners/images가 돌려준 파일 이름", example = "0123456789abcdef0123456789abcdef.png")
         String imageFile,
-        @Size(max = 200, message = "대체 텍스트는 200자 이하여야 합니다.")
-        @PlainText(message = "대체 텍스트에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
+        @Size(max = 200, message = "이미지 설명은 200자 이하여야 합니다.")
+        @PlainText(message = "이미지 설명에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @Schema(description = "IMAGE: 이미지 설명(화면 낭독기·이미지가 안 보일 때)", example = "겨울 이벤트 안내")
         String imageAlt,
         @Size(max = 500, message = "링크 주소는 500자 이하여야 합니다.")

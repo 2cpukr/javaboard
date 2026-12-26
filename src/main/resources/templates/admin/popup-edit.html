@@ -7,6 +7,9 @@
         <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
         <!--/* The editor first: its submit handler fills the document before popup-edit.js sends the form. */-->
         <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
+        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+        <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
         <script defer th:src="@{/admin/popups-ui/popup-place.js}"></script>
         <script defer th:src="@{/admin/popups-ui/popup-fit.js}"></script>
@@ -26,9 +29,10 @@
         </header>
 
         <div class="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_400px]">
-        <form id="popup-form" novalidate th:attr="data-id=${popup.id},data-api=@{/api/admin/popups},data-list=@{/admin/popups},data-home=@{/}"
+        <form id="popup-form" novalidate th:attr="data-id=${popup.id},data-api=@{/api/admin/popups},data-list=@{/admin/popups},data-home=@{/},data-now=${now},data-starts-at=${popup.startsAtInput},data-ends-at=${popup.endsAtInput}"
               class="admin-form space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-              th:with="field='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
+              th:with="now=${@displayTime.nowInput()},
+                       field='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                        number='mt-1 block w-32 max-w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                        check='mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500',
                        radio='h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500',
@@ -36,24 +40,61 @@
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
             <div th:replace="~{admin/dialogs :: errors('popup-errors')}"></div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <label class="block sm:col-span-2">
-                    <span th:class="${label}">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required autocomplete="off" maxlength="100" th:value="${popup.name}" th:class="${field}">
-                </label>
-                <fieldset>
-                    <legend th:class="${label}">여는 방식</legend>
-                    <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                        <label th:each="type : ${types}" class="flex items-center gap-2">
-                            <input type="radio" name="type" th:value="${type.name()}" th:checked="${type.name() == popup.type}" th:class="${radio}">
-                            <span th:class="${label}" th:text="${type.label()}">레이어</span></label>
-                    </div>
-                </fieldset>
+            <label class="block">
+                <span th:class="${label}">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                <input name="name" required autocomplete="off" maxlength="100" th:value="${popup.name}" th:class="${field}">
+            </label>
+
+            <div>
                 <label class="block">
-                    <span th:class="${label}">다시 보지 않기(일)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="hideDays" type="number" required min="0" max="365" th:value="${popup.hideDays}" th:class="${number}">
-                    <span class="mt-1 block text-xs text-slate-500">0: 없음, 1: 오늘 하루</span>
+                    <span th:class="${label}">그림</span>
+                    <input name="backgroundUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
+                           data-sends="backgroundImage" th:attr="data-max-bytes=${maxImageBytes}"
+                           class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
                 </label>
+                <input type="hidden" name="backgroundImage" th:value="${popup.backgroundImage}">
+                <span id="background-status" role="status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP. 고르면 바로 올라가고, 큰 그림은 줄여서 올립니다.</span>
+                <div class="flex items-start gap-4">
+                    <img id="background-preview" th:hidden="${popup.backgroundUrl == null}" th:src="${popup.backgroundUrl}"
+                         alt="올린 그림" class="mt-2 max-h-40 max-w-[45%] shrink-0 rounded border border-slate-200 bg-slate-50 object-contain">
+                    <div id="background-tools">
+                        <!--/* Shown while the popup has a picture; under the web editor when it is the editor's (popups-ui/popup-fit.js). */-->
+                        <div id="popup-fit" hidden class="mt-2">
+                            <p class="text-xs text-slate-500">글자가 든 그림이면 "팝업을 이미지 비율로"를 누르세요.</p>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
+                                        class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
+                                <button type="button" id="popup-ratio"
+                                        class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
+                            </div>
+                        </div>
+                        <button type="button" id="background-remove" th:hidden="${popup.backgroundUrl == null}"
+                                class="mt-2 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그림 없애기</button>
+                    </div>
+                </div>
+            </div>
+
+            <fieldset>
+                <legend th:class="${label}">글 (그림 위에 겹쳐 보입니다)</legend>
+                <div class="mt-2 flex flex-wrap gap-4 text-sm">
+                    <label class="flex items-center gap-2"><input type="radio" name="contentFormat" value="TEXT"
+                            th:checked="${popup.contentFormat == 'TEXT'}" th:class="${radio}"><span th:class="${label}">텍스트</span></label>
+                    <label class="flex items-center gap-2"><input type="radio" name="contentFormat" value="RICH"
+                            th:checked="${popup.contentFormat == 'RICH'}" th:class="${radio}"><span th:class="${label}">웹편집기</span></label>
+                </div>
+                <!--/* The hidden attribute sits on wrappers without a display class, which would override it. */-->
+                <div id="text-fields" class="mt-3">
+                    <textarea name="plainText" rows="10" maxlength="10000" aria-label="글" th:text="${popup.text}"
+                              th:class="${field}"></textarea>
+                </div>
+                <div id="rich-fields" class="mt-3">
+                    <div th:replace="~{fragments/editor :: box(${popup.editor})}"></div>
+                    <textarea name="content" hidden aria-label="글" th:text="${popup.text}"></textarea>
+                </div>
+            </fieldset>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div th:replace="~{admin/period :: fields('뜹니다')}"></div>
                 <fieldset class="block">
                     <legend th:class="${label}">보일 곳</legend>
                     <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -66,13 +107,18 @@
                         <th:block th:each="audience : ${audiences}"><label th:replace="~{fragments/form :: adminRadio('audience', ${audience.name()}, ${audience.label()}, ${audience.name() == popup.audience})}"></label></th:block>
                     </div>
                 </fieldset>
+                <fieldset>
+                    <legend th:class="${label}">여는 방식</legend>
+                    <div class="mt-2 flex flex-wrap gap-4 text-sm">
+                        <label th:each="type : ${types}" class="flex items-center gap-2">
+                            <input type="radio" name="type" th:value="${type.name()}" th:checked="${type.name() == popup.type}" th:class="${radio}">
+                            <span th:class="${label}" th:text="${type.label()}">화면 안에 뜨는 창</span></label>
+                    </div>
+                </fieldset>
                 <label class="block">
-                    <span th:class="${label}">게시 시작</span>
-                    <input name="startsAt" type="datetime-local" th:value="${popup.startsAtInput}" th:class="${field}">
-                </label>
-                <label class="block">
-                    <span th:class="${label}">게시 종료</span>
-                    <input name="endsAt" type="datetime-local" th:value="${popup.endsAtInput}" th:class="${field}">
+                    <span th:class="${label}">다시 보지 않기(일)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="hideDays" type="number" required min="0" max="365" th:value="${popup.hideDays}" th:class="${number}">
+                    <span class="mt-1 block text-xs text-slate-500">0: 없음, 1: 오늘 하루</span>
                 </label>
             </div>
 
@@ -89,16 +135,6 @@
                         <span th:class="${label}">높이<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                         <input name="height" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.height}" th:class="${number}">
                     </label>
-                    <!--/* Shown while the popup has a picture (popups-ui/popup-fit.js). */-->
-                    <div id="popup-fit" hidden class="sm:col-span-2">
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
-                                    class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
-                            <button type="button" id="popup-ratio"
-                                    class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
-                        </div>
-                        <p id="popup-fit-note" role="status" class="mt-1 text-xs text-slate-500"></p>
-                    </div>
                 </fieldset>
                 <fieldset id="popup-position" class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
                     <legend class="px-1 text-sm font-semibold text-slate-900">위치(px)</legend>
@@ -116,42 +152,6 @@
                 </fieldset>
             </div>
 
-            <div>
-                <label class="block">
-                    <span th:class="${label}">배경 이미지</span>
-                    <input name="backgroundUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
-                           class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                </label>
-                <input type="hidden" name="backgroundImage" th:value="${popup.backgroundImage}">
-                <span id="background-status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP · 2MB 이하</span>
-                <p class="mt-1 text-xs text-slate-500">본문은 이 그림 위에 겹쳐 보입니다. 글자가 든 그림이면 본문을 비우고 "팝업을 이미지 비율로"를 누르세요.</p>
-                <div class="mt-2 flex items-end gap-3">
-                    <img id="background-preview" th:hidden="${popup.backgroundUrl == null}" th:src="${popup.backgroundUrl}"
-                         alt="배경 이미지 미리보기" class="max-h-40 rounded border border-slate-200 bg-slate-50 object-contain">
-                    <button type="button" id="background-remove"
-                            class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">배경 없애기</button>
-                </div>
-            </div>
-
-            <fieldset>
-                <legend th:class="${label}">본문</legend>
-                <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                    <label class="flex items-center gap-2"><input type="radio" name="contentFormat" value="TEXT"
-                            th:checked="${popup.contentFormat == 'TEXT'}" th:class="${radio}"><span th:class="${label}">텍스트</span></label>
-                    <label class="flex items-center gap-2"><input type="radio" name="contentFormat" value="RICH"
-                            th:checked="${popup.contentFormat == 'RICH'}" th:class="${radio}"><span th:class="${label}">웹편집기</span></label>
-                </div>
-                <!--/* The hidden attribute sits on wrappers without a display class, which would override it. */-->
-                <div id="text-fields" class="mt-3">
-                    <textarea name="plainText" rows="10" maxlength="10000" aria-label="본문 텍스트" th:text="${popup.text}"
-                              th:class="${field}"></textarea>
-                </div>
-                <div id="rich-fields" class="mt-3">
-                    <div th:replace="~{fragments/editor :: box(${popup.editor})}"></div>
-                    <textarea name="content" hidden aria-label="본문" th:text="${popup.text}"></textarea>
-                </div>
-            </fieldset>
-
             <div class="grid gap-4 sm:grid-cols-2">
                 <label class="block sm:col-span-2">
                     <span th:class="${label}">링크 주소</span>
@@ -164,14 +164,18 @@
                 </label>
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="active" th:checked="${popup.active}" th:class="${check}">
-                    <span th:class="${label}">활성</span>
+                    <span><span th:class="${label}">사이트에 보이기</span>
+                        <span class="block text-xs text-slate-500">끄면 기간과 상관없이 보이지 않습니다.</span></span>
                 </label>
             </div>
         </form>
 
+        <!--/* In sight below the page's header while the form is scrolled; at the end of the page, where there is not room for all
+               of it, the buttons stay. */-->
+        <div class="min-w-0 md:sticky md:top-[4.5rem]">
         <section id="popup-preview" aria-labelledby="popup-preview-title" data-manage
-                 class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:sticky md:top-4">
-            <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                 class="overflow-clip rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div data-preview-top class="z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:sticky md:top-[4.5rem]">
                 <h2 id="popup-preview-title" class="text-sm font-semibold text-slate-900">미리보기</h2>
                 <div class="flex gap-2">
                     <button type="button" data-screen="phone" aria-pressed="true" class="admin-pill">휴대폰</button>
@@ -190,9 +194,13 @@
             <p id="popup-preview-status" role="status" class="px-4 py-3 text-xs text-slate-500">PC 화면에서 팝업을 끌어 자리를 정합니다. 저장하기 전에는 사이트에 나오지 않습니다.</p>
         </section>
         </div>
+        </div>
         <!--/* In sight at the bottom of the window however far the form is scrolled; 크게 보기 takes it along. */-->
         <div id="popup-actions" class="admin-page-actions">
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
+            <div class="min-w-0">
+                <p data-says data-manage role="status" class="break-keep text-sm text-slate-700"></p>
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+            </div>
             <div class="ml-auto flex shrink-0 gap-2">
                 <a id="popup-cancel" th:href="@{/admin/popups}"
                    class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">취소</a>
@@ -201,7 +209,7 @@
             </div>
         </div>
         <!--/* 크게 보기: popup-preview.js moves the preview in here and back. */-->
-        <dialog id="popup-large" aria-labelledby="popup-preview-title" class="admin-dialog w-[calc(100vw-3rem)] max-w-none"></dialog>
+        <dialog id="popup-large" aria-labelledby="popup-preview-title" class="admin-dialog w-[calc(100vw-3rem)] max-w-none [&_[data-preview-top]]:static"></dialog>
     </div>
 </main>
 </body>

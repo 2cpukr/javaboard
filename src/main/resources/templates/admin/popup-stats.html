@@ -11,16 +11,22 @@
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">팝업 통계</h1>
-            <p id="stats-note" class="mt-1 text-sm text-slate-500"
-               th:text="|팝업별 일별 노출·클릭·다시 보지 않기 수입니다. 날짜는 저장 시간대 기준이며, 방금 생긴 수는 최대 ${flushSeconds}초 뒤에 반영됩니다. 노출은 브라우저가 실제로 열었다고 알린 팝업만 셉니다(다시 보지 않기로 숨긴 팝업, 스크립트를 끈 방문자, 검색 로봇은 세지 않음). 노출·클릭·다시 보지 않기 모두 브라우저마다(앱은 기기마다) 하루 한 번만 세므로, IP가 같아도 브라우저가 다르면 따로 셉니다. 통계는 ${retentionMonths}개월 동안 보관합니다(사이트 설정 log.popup_stats_retention_months).|">팝업별 일별 노출·클릭·다시 보지 않기 수입니다.</p>
+            <p class="mt-1 text-sm text-slate-500">한 사람이 하루에 여러 번 봐도 한 번만 셉니다. 자세한 셈법은 매뉴얼에 있습니다.</p>
         </header>
 
-        <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', 'popup', ${stats.selectedId}, ${stats.from}, ${stats.to}, null, null, '팝업 이름', ${stats.query})}"></form>
-
-        <section class="admin-card" aria-labelledby="totals-title">
+        <!--/* One popup (item), or all of them (stats). */-->
+        <th:block th:if="${item != null}">
+            <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', 'popup', ${item.id}, ${item.from}, ${item.to}, null, null, '팝업 이름', null)}"></form>
+            <th:block th:replace="~{admin/stats :: item(${item}, '/admin/popup-stats', '전체 팝업 보기', '팝업이 뜬 기간 전체', true)}"></th:block>
+            <th:block th:replace="~{admin/stats :: itemDays(${item}, '날짜별', true, null)}"></th:block>
+        </th:block>
+        <th:block th:if="${item == null}">
+            <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', null, null, ${stats.from}, ${stats.to}, null, null, '팝업 이름', ${stats.query})}"></form>
+        </th:block>
+        <section th:if="${item == null}" class="admin-card" aria-labelledby="totals-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="totals-title" class="text-base font-semibold text-slate-900">팝업별 합계</h2>
-                <p class="mt-0.5 text-sm text-slate-500" th:text="|${stats.from} ~ ${stats.to}|">기간</p>
+                <p class="mt-0.5 text-sm text-slate-500" th:text="|${stats.from} ~ ${stats.to}. 팝업 이름을 누르면 그 팝업만 봅니다.|">기간</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="팝업별 합계 표">
                 <table class="admin-table">
@@ -35,15 +41,13 @@
                     </tr>
                     </thead>
                     <tbody id="popup-totals" class="divide-y divide-slate-100">
-                    <tr th:each="row : ${stats.popups}" class="stats-row"
-                        th:classappend="${row.popupId == stats.selectedId} ? 'bg-indigo-50'">
+                    <tr th:each="row : ${stats.popups}" class="stats-row">
                         <td class="px-4 py-3">
-                            <a th:href="@{/admin/popup-stats(q=${stats.query},from=${stats.from},to=${stats.to},popup=${row.popupId})}"
-                               th:aria-current="${row.popupId == stats.selectedId} ? 'true' : null"
+                            <a th:href="${daysChosen} ? @{/admin/popup-stats(popup=${row.popupId},from=${stats.from},to=${stats.to})} : @{/admin/popup-stats(popup=${row.popupId})}"
                                class="font-medium text-indigo-700 hover:underline" th:text="${row.label}">설 연휴 안내</a>
                             <span th:replace="~{admin/stats :: deleted(${row.deletedOn})}"></span>
                         </td>
-                        <td class="px-4 py-3 text-slate-700" th:text="${row.typeLabel}">레이어</td>
+                        <td class="px-4 py-3 text-slate-700" th:text="${row.typeLabel}">화면 안에 뜨는 창</td>
                         <th:block th:replace="~{admin/popup-stats :: counts(${row})}"></th:block>
                     </tr>
                     <tr th:if="${#lists.isEmpty(stats.popups)}">
@@ -56,36 +60,6 @@
                         <th:block th:replace="~{admin/popup-stats :: counts(${stats.total})}"></th:block>
                     </tr>
                     </tfoot>
-                </table>
-            </div>
-        </section>
-
-        <section th:if="${stats.selectedId}" class="admin-card" aria-labelledby="daily-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="daily-title" class="text-base font-semibold text-slate-900" th:text="|'${stats.selectedName}' 일별|">일별</h2>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="일별 노출·클릭·다시 보지 않기 표">
-                <table class="admin-table">
-                    <thead class="admin-table-head">
-                    <tr>
-                        <th scope="col" class="px-4 py-3">날짜</th>
-                        <th scope="col" class="w-1/4 px-4 py-3"><span class="sr-only">노출 막대</span></th>
-                        <th scope="col" class="px-4 py-3 text-right">노출</th>
-                        <th scope="col" class="px-4 py-3 text-right">클릭</th>
-                        <th scope="col" class="px-4 py-3 text-right">클릭률</th>
-                        <th scope="col" class="px-4 py-3 text-right">다시 보지 않기</th>
-                    </tr>
-                    </thead>
-                    <tbody id="popup-daily" class="divide-y divide-slate-100">
-                    <tr th:each="day : ${stats.daily}" class="daily-row">
-                        <td class="px-4 py-2 whitespace-nowrap font-mono text-xs text-slate-600" th:text="${day.label}">2026-12-05</td>
-                        <td class="px-4 py-2">
-                            <meter class="block h-3 w-full" min="0" th:max="${stats.maxImpressions > 0 ? stats.maxImpressions : 1}"
-                                   th:value="${day.impressions}" th:text="${day.impressions}" aria-hidden="true">0</meter>
-                        </td>
-                        <th:block th:replace="~{admin/popup-stats :: counts(${day})}"></th:block>
-                    </tr>
-                    </tbody>
                 </table>
             </div>
         </section>

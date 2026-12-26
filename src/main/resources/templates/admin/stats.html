@@ -53,6 +53,76 @@
 <span th:fragment="deleted(day)" th:if="${day}" class="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
       th:text="|${day} 삭제|">2026-12-10 삭제</span>
 
+<!--/* The statistics of one banner or popup (ItemStatsView): what it is, the days shown and their counts in large (its days: itemDays).
+       allLabel: the button back to every one of them (action), for the same days; whole: what all its days are called;
+       hides: whether "다시 보지 않기" is counted (popups). */-->
+<th:block th:fragment="item(item, action, allLabel, whole, hides)">
+    <section aria-labelledby="item-name" class="space-y-4">
+        <div class="flex flex-wrap items-center gap-4">
+            <img th:if="${item.imageUrl}" th:src="${item.imageUrl}" alt="" class="max-h-16 max-w-[150px] rounded-md object-contain">
+            <div class="min-w-0 flex-1">
+                <h2 id="item-name" class="text-base font-semibold text-slate-900"><span th:text="${item.name}">겨울 이벤트</span>
+                    <span th:replace="~{admin/stats :: deleted(${item.deletedOn})}"></span></h2>
+                <p id="item-days" class="mt-0.5 text-sm text-slate-500"
+                   th:text="${item.from == null} ? |${item.place} · 아직 사이트에 나온 적이 없습니다.|
+                       : |${item.place} · ${item.from} ~ ${item.to}| + (${item.cut} ? ' (최근 366일)' : (${item.whole} ? | (${whole})| : ''))">첫 화면 맨 위 · 2026-11-20 ~ 2026-11-30</p>
+            </div>
+            <a id="show-all" th:href="${item.from == null} ? @{${action}} : @{${action}(from=${item.from},to=${item.to})}" th:text="${allLabel}"
+               class="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">전체 배너 보기</a>
+        </div>
+        <dl id="item-total" class="grid gap-4" th:classappend="${hides} ? 'sm:grid-cols-4' : 'sm:grid-cols-3'">
+            <div th:replace="~{admin/stats :: tile('노출 (본 횟수)', ${#numbers.formatInteger(item.total.impressions, 1, 'COMMA')})}"></div>
+            <div th:replace="~{admin/stats :: tile('클릭 (누른 횟수)', ${#numbers.formatInteger(item.total.clicks, 1, 'COMMA')})}"></div>
+            <div th:replace="~{admin/stats :: tile('클릭률', |${item.total.clickRate}%|)}"></div>
+            <th:block th:if="${hides}"><div th:replace="~{admin/stats :: tile('다시 보지 않기', ${#numbers.formatInteger(item.total.hides, 1, 'COMMA')})}"></div></th:block>
+        </dl>
+    </section>
+</th:block>
+
+<!--/* Each day of an ItemStatsView: title: above the table; allDays: the address of the days without a place chosen, null
+       when none is. */-->
+<th:block th:fragment="itemDays(item, title, hides, allDays)">
+    <section th:unless="${#lists.isEmpty(item.days)}" class="admin-card" aria-labelledby="daily-title">
+        <div class="border-b border-slate-200 px-5 py-4">
+            <h2 id="daily-title" class="text-base font-semibold text-slate-900" th:text="${title}">날짜별</h2>
+            <a th:if="${allDays}" id="all-places" th:href="${allDays}" class="text-sm font-medium text-indigo-600 hover:underline">모든 위치 보기</a>
+        </div>
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="daily-title">
+            <table class="admin-table">
+                <thead class="admin-table-head">
+                <tr>
+                    <th scope="col" class="px-4 py-3">날짜</th>
+                    <th scope="col" class="px-4 py-3 text-right">노출</th>
+                    <th scope="col" class="w-1/3 px-4 py-3"><span class="sr-only">노출 막대</span></th>
+                    <th scope="col" class="px-4 py-3 text-right">클릭</th>
+                    <th scope="col" class="px-4 py-3 text-right">클릭률</th>
+                    <th th:if="${hides}" scope="col" class="px-4 py-3 text-right">다시 보지 않기</th>
+                </tr>
+                </thead>
+                <tbody id="daily" class="divide-y divide-slate-100">
+                <tr th:each="day : ${item.days}" class="daily-row">
+                    <td class="px-4 py-2 whitespace-nowrap font-mono text-xs text-slate-600" th:text="${day.day}">2026-12-05</td>
+                    <td class="px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(day.impressions, 1, 'COMMA')}">0</td>
+                    <td class="px-4 py-2">
+                        <meter class="block h-3 w-full" min="0" th:max="${item.maxImpressions > 0 ? item.maxImpressions : 1}"
+                               th:value="${day.impressions}" th:text="${day.impressions}" aria-hidden="true">0</meter>
+                    </td>
+                    <td class="px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(day.clicks, 1, 'COMMA')}">0</td>
+                    <td class="px-4 py-2 text-right tabular-nums" th:text="${day.clickRate} + '%'">0.00%</td>
+                    <td th:if="${hides}" class="px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(day.hides, 1, 'COMMA')}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</th:block>
+
+<!--/* A number in large with its name above it, in a <dl>. */-->
+<div th:fragment="tile(name, value)" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <dt class="text-sm text-slate-500" th:text="${name}">노출</dt>
+    <dd class="mt-1 text-2xl font-bold tabular-nums text-slate-900" th:text="${value}">0</dd>
+</div>
+
 <!--/* "전체 게시판" or one board, sent as "board"; its choices say what it is, so there is no label above it. */-->
 <select th:fragment="boardSelect(selectId, boards, boardId)" name="board" th:id="${selectId}" aria-label="게시판"
         class="block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">

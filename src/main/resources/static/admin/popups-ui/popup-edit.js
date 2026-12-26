@@ -1,17 +1,18 @@
 "use strict";
 
-// The popup form (admin/popup-edit.html): plain text or the web editor (site-ui/editor.js fills the document and its
-// text into contentDoc and content on submit, before this script sends them), the background image uploaded at once,
-// then the popup saved as JSON and the list shown again.
+// The popup form (admin/popup-edit.html): its picture uploaded at once, a text over it or the web editor (site-ui/editor.js
+// fills the document and its text into contentDoc and content on submit, before this script sends them), and the days it is
+// shown. The line above the buttons says what saving will do; then the popup is saved as JSON and the list shown again.
 const form = document.querySelector("#popup-form");
 const request = window.adminApi.client(form.dataset.api);
 const errors = document.querySelector("#popup-errors");
 const submit = document.querySelector("#popup-submit");
 const labels = {
-    name: "이름", type: "여는 방식", placement: "보일 곳", audience: "보일 사람", startsAt: "게시 시작", endsAt: "게시 종료",
-    width: "너비", height: "높이", positionTop: "위에서", offsetX: "가운데에서 옆으로", backgroundImage: "배경 이미지", file: "배경 이미지",
-    contentFormat: "본문", content: "본문", contentDoc: "본문", linkUrl: "링크 주소", openInNewWindow: "링크를 새 창으로 열기",
-    hideDays: "다시 보지 않기", active: "활성"
+    ...window.adminPeriod.labels, startsAt: "시작하는 날", endsAt: "끝나는 날",
+    name: "이름", type: "여는 방식", placement: "보일 곳", audience: "보일 사람",
+    width: "너비", height: "높이", positionTop: "위에서", offsetX: "가운데에서 옆으로",
+    backgroundImage: "그림", backgroundUpload: "그림", file: "그림", contentFormat: "글", content: "글", contentDoc: "글",
+    linkUrl: "링크 주소", openInNewWindow: "링크를 새 창으로 열기", hideDays: "다시 보지 않기", active: "사이트에 보이기"
 };
 
 function showFormat() {
@@ -36,22 +37,48 @@ for (const radio of form.elements.type) {
 }
 showFrame();
 
+const background = document.querySelector("#background-preview");
+const removeBackground = document.querySelector("#background-remove");
 const showBackground = window.adminApi.imageUpload({
     input: form.elements.backgroundUpload,
     nameField: form.elements.backgroundImage,
-    preview: document.querySelector("#background-preview"),
+    preview: background,
     status: document.querySelector("#background-status"),
     upload: body => request("backgrounds", { method: "POST", body }),
     errors,
     labels
 });
 
-document.querySelector("#background-remove").addEventListener("click", () => {
+removeBackground.addEventListener("click", () => {
     form.elements.backgroundImage.value = "";
     form.elements.backgroundUpload.value = "";
     showBackground(null);
+    form.elements.backgroundUpload.focus(); // The button is gone.
 });
+new MutationObserver(() => { removeBackground.hidden = background.hidden; })
+    .observe(background, { attributes: true, attributeFilter: ["hidden"] });
 
+const PLACES = { HOME: "첫 화면에 뜹니다.", ALL: "모든 페이지에 뜹니다." };
+const ONLY = { ALL: "", VISITOR: " (비회원에게만)", MEMBER: " (회원에게만)" };
+const period = window.adminPeriod.start(form, tell);
+period.fill(form.dataset.startsAt, form.dataset.endsAt);
+
+function tell() {
+    window.adminPeriod.say(document.querySelector("#popup-actions [data-says]"), period,
+        { where: PLACES[form.elements.placement.value] + ONLY[form.elements.audience.value] });
+}
+
+form.addEventListener("change", tell);
+tell();
+
+// A popup with neither a picture nor a text would be an empty box on the site. What the web editor holds, the server looks at.
+function empty() {
+    const { backgroundImage, contentFormat, plainText } = form.elements;
+    return contentFormat.value === "TEXT" && !backgroundImage.value && !plainText.value.trim()
+        ? { backgroundUpload: "그림을 올리거나 글을 적어 주세요." } : {};
+}
+
+const checked = window.adminFormCheck.start(form, () => ({ ...period.problems(), ...empty() }));
 const fit = window.popupFit.start(form);
 const number = value => value === "" ? null : value;
 
@@ -61,7 +88,7 @@ function values() {
     return {
         name: form.elements.name.value, type: form.elements.type.value,
         placement: form.elements.placement.value, audience: form.elements.audience.value,
-        startsAt: form.elements.startsAt.value || null, endsAt: form.elements.endsAt.value || null,
+        startsAt: period.startsAt(), endsAt: period.endsAt(),
         width: number(form.elements.width.value), height: number(form.elements.height.value),
         positionTop: number(form.elements.positionTop.value), offsetX: number(form.elements.offsetX.value),
         backgroundImage: form.elements.backgroundImage.value || null, imageFill: fit.filled(),
@@ -96,10 +123,10 @@ form.addEventListener("submit", async event => {
     const id = form.dataset.id;
     submit.disabled = true;
     try {
-        await request(id ? encodeURIComponent(id) : "", {
+        await checked(() => request(id ? encodeURIComponent(id) : "", {
             method: id ? "PUT" : "POST",
             json: values()
-        });
+        }));
         window.adminNotice.goWith(form.dataset.list,
             `팝업 '${form.elements.name.value.trim()}'을(를) ${id ? "수정" : "등록"}했습니다.`);
     } catch (error) {

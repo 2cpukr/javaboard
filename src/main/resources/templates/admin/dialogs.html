@@ -16,9 +16,19 @@
 
 <!--/* formActions for a form with required fields: the note on the red * sits on the left of the buttons. */-->
 <div th:fragment="requiredActions(submitId, label)" class="admin-dialog-actions flex flex-wrap items-center justify-between gap-2">
+    <th:block th:replace="~{admin/dialogs :: requiredRow(${submitId}, ${label})}"></th:block>
+</div>
+
+<!--/* requiredActions with a line above it that says what saving will do ([data-says], adminPeriod.say). */-->
+<div th:fragment="sayingActions(submitId, label)" class="admin-dialog-actions flex flex-wrap items-center justify-between gap-2">
+    <p data-says role="status" class="basis-full break-keep text-sm text-slate-700"></p>
+    <th:block th:replace="~{admin/dialogs :: requiredRow(${submitId}, ${label})}"></th:block>
+</div>
+
+<th:block th:fragment="requiredRow(submitId, label)">
     <p th:replace="~{fragments/form :: requiredNote}"></p>
     <div class="ml-auto flex items-center gap-2"><span data-unsaved role="status" class="text-xs font-semibold text-amber-800"></span><th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block></div>
-</div>
+</th:block>
 
 <!--/* The cancel and submit buttons of a form dialog's footer. */-->
 <th:block th:fragment="actionButtons(submitId, label)">

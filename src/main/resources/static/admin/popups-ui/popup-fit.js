@@ -1,9 +1,9 @@
 "use strict";
 
-// The popup form's two buttons for its picture (admin/popup-edit.html): the background, or the one image of the web
-// editor. 이미지를 팝업에 채우기 keeps the popup's size and is on or off (off: the picture keeps its own size);
-// 팝업을 이미지 비율로 keeps the width and sets the height to the picture's proportions plus the 닫기 bar, so filling it
-// cuts nothing. The site draws it so (site-ui/popup.js, data-fill).
+// The popup form's two buttons for its picture (admin/popup-edit.html), beside that picture: the one uploaded, or the one
+// image of the web editor. 이미지를 팝업에 채우기 keeps the popup's size and is on or off (off: the picture keeps its own
+// size); 팝업을 이미지 비율로 keeps the width and sets the height to the picture's proportions plus the 닫기 bar, so filling
+// it cuts nothing. The site draws it so (site-ui/popup.js, data-fill).
 (() => {
     const BAR = 43; // The 닫기 bar's height until the preview has drawn one.
 
@@ -11,8 +11,8 @@
         const { width, height } = form.elements;
         const box = document.querySelector("#popup-fit");
         const fill = document.querySelector("#popup-fill");
-        const note = document.querySelector("#popup-fit-note");
         const background = document.querySelector("#background-preview");
+        const tools = document.querySelector("#background-tools");
         const editor = document.querySelector("#rich-fields");
         let picture = null;
 
@@ -34,12 +34,11 @@
         function look() {
             picture = current();
             box.hidden = !picture;
-            if (picture && !picture.naturalWidth) {
-                picture.addEventListener("load", look, { once: true });
-            } else if (picture) {
-                note.textContent = `이미지 ${picture.naturalWidth}×${picture.naturalHeight}px. `
-                    + (filled() ? "비율이 다르면 넘치는 가장자리가 잘립니다."
-                        : "원래 크기로 보입니다. 팝업보다 크면 잘리고 작으면 여백이 남습니다.");
+            // Moved only from elsewhere: a button in it that is pressed would lose the focus.
+            if (picture === background && box.parentElement !== tools) {
+                tools.prepend(box);
+            } else if (picture && picture !== background && box.previousElementSibling !== editor) {
+                editor.after(box);
             }
         }
 
@@ -47,7 +46,6 @@
 
         function set(on) {
             fill.setAttribute("aria-pressed", String(on));
-            look();
             form.dispatchEvent(new Event("change")); // The preview draws again.
         }
 
@@ -64,7 +62,7 @@
         });
         new MutationObserver(look).observe(background, { attributes: true, attributeFilter: ["src", "hidden"] });
         new MutationObserver(look).observe(editor, { childList: true, subtree: true });
-        form.addEventListener("change", event => event.target !== form && look());
+        form.addEventListener("change", look);
         look();
         return { filled };
     }

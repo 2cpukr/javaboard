@@ -110,6 +110,9 @@ class AdminManualScreenshots extends BrowserTestSupport {
     @Autowired
     private com.javaboard.config.StorageTimeZone storageTimeZone;
 
+    /** A banner that has been on the site for ten days. */
+    private long eventBanner;
+
     @BeforeAll
     void seedSampleData() throws Exception {
         var admin = adminUserRepository.save(new AdminUser(
@@ -227,10 +230,18 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
         var image = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "banner.png", "image/png", bannerImage());
         assertThat(image.statusCode()).as(image.body()).isLessThan(300);
-        api("POST", "/api/admin/banners", """
+        eventBanner = id(api("POST", "/api/admin/banners", """
                 {"groupId":%d,"name":"가입 이벤트","type":"IMAGE","imageFile":"%s","imageAlt":"가입 이벤트",
-                 "linkUrl":"https://example.com/event","openInNewWindow":true,"device":"ALL","sortOrder":0,"share":80}"""
-                .formatted(bannerGroup, JsonPath.parse(image.body()).read("$.imageFile", String.class)));
+                 "linkUrl":"https://example.com/event","openInNewWindow":true,"device":"ALL","sortOrder":0,"share":80,
+                 "startsAt":"%sT00:00","endsAt":"%sT00:00"}"""
+                .formatted(bannerGroup, JsonPath.parse(image.body()).read("$.imageFile", String.class),
+                        now.toLocalDate().minusDays(9), now.toLocalDate().plusDays(21))));
+        int[][] seen = {{512, 21}, {498, 18}, {530, 24}, {301, 9}, {287, 11}, {544, 26}, {561, 22}, {539, 19}, {552, 27}, {260, 12}};
+        for (int day = 0; day < seen.length; day++) {
+            jdbc.update("INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks, banner_group_id, group_name) "
+                    + "VALUES (?, ?, ?, ?, ?, ?)", eventBanner, now.toLocalDate().minusDays(9 - day), seen[day][0], seen[day][1],
+                    bannerGroup, "첫 화면 맨 위");
+        }
         var second = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "banner2.png", "image/png", bannerImage());
         api("POST", "/api/admin/banners", """
                 {"groupId":%d,"name":"겨울 할인","type":"IMAGE","imageFile":"%s","imageAlt":"겨울 할인",
@@ -247,6 +258,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
             page.waitForLoadState();
             shoot(menu[0]);
         }
+        go("/admin/banner-stats?banner=" + eventBanner);
+        shoot("banner-stats-one");
 
         go("/admin/banner-groups");
         page.locator(".edit-group").first().click();

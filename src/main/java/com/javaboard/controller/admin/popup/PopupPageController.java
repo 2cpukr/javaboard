@@ -9,6 +9,7 @@ import com.javaboard.dto.popup.PopupRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.popup.PopupAdminService;
+import com.javaboard.service.popup.PopupImageStore;
 import com.javaboard.service.popup.SitePopups;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -25,10 +26,12 @@ public class PopupPageController {
 
     private final PopupAdminService popups;
     private final SitePopups sitePopups;
+    private final PopupImageStore images;
 
-    public PopupPageController(PopupAdminService popups, SitePopups sitePopups) {
+    public PopupPageController(PopupAdminService popups, SitePopups sitePopups, PopupImageStore images) {
         this.popups = popups;
         this.sitePopups = sitePopups;
+        this.images = images;
     }
 
     @GetMapping(value = "/admin/popups", produces = MediaType.TEXT_HTML_VALUE)
@@ -63,6 +66,7 @@ public class PopupPageController {
         model.addAttribute("minSize", PopupRequest.MIN_SIZE);
         model.addAttribute("maxSize", PopupRequest.MAX_SIZE);
         model.addAttribute("maxPosition", PopupRequest.MAX_POSITION);
+        model.addAttribute("maxImageBytes", images.maxBytes());
         return "admin/popup-edit";
     }
 }

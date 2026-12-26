@@ -2,6 +2,7 @@ package com.javaboard.repository.banner;
 
 import com.javaboard.domain.banner.BannerDailyStat;
 import com.javaboard.domain.banner.BannerDailyStatId;
+import com.javaboard.dto.common.DateRange;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -26,6 +27,11 @@ public interface BannerDailyStatRepository extends JpaRepository<BannerDailyStat
     @Query("select s.id.bannerId, s.groupName, s.id.slot, sum(s.impressions), sum(s.clicks) from BannerDailyStat s "
             + "where s.id.statDate between :from and :to group by s.id.bannerId, s.groupName, s.id.slot order by s.groupName")
     List<Object[]> totals(LocalDate from, LocalDate to);
+
+    /** The first and the last day the banner has counts of, both null without any. */
+    @Query("select new com.javaboard.dto.common.DateRange(min(s.id.statDate), max(s.id.statDate)) from BannerDailyStat s "
+            + "where s.id.bannerId = :bannerId")
+    DateRange countedDays(Long bannerId);
 
     @Query("select s from BannerDailyStat s where s.id.bannerId = :bannerId and s.id.statDate between :from and :to "
             + "order by s.id.statDate")

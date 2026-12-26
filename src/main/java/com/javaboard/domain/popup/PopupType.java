@@ -6,7 +6,7 @@ package com.javaboard.domain.popup;
  */
 public enum PopupType {
     WINDOW("새 창"),
-    LAYER("레이어"),
+    LAYER("화면 안에 뜨는 창"),
     TOP_BAR("사이트 맨 위 띠");
 
     private final String label;

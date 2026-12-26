@@ -1,0 +1,30 @@
+배너관리, 팝업관리는 it에 익숙하지 않은 영업이나 지원팀 사람들이 많이 쓰고 있어. 그런 사람들=컴터에 익숙하지 않은 사람들 관점에서, ux 개선을 해야 하는 포인트를 찾아줘. 5.6max 모델을 쓰더라도
+
+(고칠 곳 여덟 개와 작은 것 일곱 개를 시안 다섯 장과 함께 보여 드림) → 다 고쳐줘.
+
+사용자 결정:
+- 여덟 개와 작은 것 모두 시안대로 고침. 이 작업은 그 가운데 등록 창과 통계(1·2·3·5·7번, 가·나·다·라·사)이고, 목록과 저장 뒤의 창은 다음 작업.
+- 겹치는 배너는 알려 주기만 하고 막지 않음. 시각까지 정하는 것도 계속 되게.
+- 통계 내려받기(CSV)는 만들지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 게시 기간(배너·팝업): 시작하는 날과 끝나는 날(그날까지)만 묻고 "시각까지 정하기"로 시각 칸을 엶. 날짜만 적고 시각을 비우면 빈 값으로 저장돼 바로 나가던 문제를 고침. 저장 단추 위에 언제부터 언제까지 어디에 나오는지 한 문장. 목록은 "2027-01-01 / ~ 2027-01-31까지", 둘 다 비었으면 "끌 때까지 계속".
+- 겹치는 배너(5번): 고른 기간에 같은 자리에 있는 배너(예약된 것 포함)의 이름과 실제 비율을 저장 단추 위에.
+- 그림: 2MB가 넘으면 브라우저가 줄여서 올리고 칸 아래에 알림. 움직이는 그림은 줄일 수 없는 까닭을 알림.
+- 팝업: 그림도 글도 없으면 저장하지 않음(화면과 서버 모두). 이름, 그림, 글, 기간, 보일 곳·모양·크기·위치, 링크 순서로 물음. 미리보기의 휴대폰·PC 단추가 스크롤해도 보임.
+- 통계: 목록의 "통계"가 그 배너(팝업)만, 나간 기간 전체의 합계와 날짜별로 엶. 배너와 팝업이 같은 화면.
+- 빠뜨렸거나 잘못 적은 칸을 한꺼번에 알리고 테두리로 표시. "www.…" 주소를 받음. 새 배너는 "새 창으로 열기"가 켜져 있음.
+- 말: 활성 → 사이트에 보이기, 대체 텍스트 → 이미지 설명, 레이어 → 화면 안에 뜨는 창, 메인 → 첫 화면, 배경 이미지·본문 → 그림·글, "요청 필드 검증에 실패했습니다." → "입력한 내용을 확인해 주세요."(관리자 API 모두).
+
+재사용: adminDialogs.editor, adminApi.showErrors, place-map.js, photo-turn.js, DateRange, Rates, NameSearch.
+새 공통 코드: admin/period + common-ui/period.js, common-ui/form-check.js, admin/dialogs :: sayingActions, admin/stats :: item, service/common/ItemStats·ShowingPeriod, DisplayTime.periodStart·periodEnd·nowInput, adminApi.imageUpload의 줄여 올리기, LinkUrls의 "www." 주소.
+
+DB 변경 없음. API 변경: 관리자 배너·팝업 저장 요청은 그대로(startsAt·endsAt). 그림도 글도 없는 팝업은 400.
+
+분류마다 개선사항: 기능 BannerAdminTest·PopupTest·ItemStatsTest·DisplayTimeTest에 더함 / 성능 배너 하나의 통계는 배너가 몇 개든 쿼리 다섯(배너, 그룹, 센 첫날과 마지막 날, 날짜별, 그룹 이름), 전체 목록은 전과 같음 / 화면 AdminAdsBrowserTest 새로, AdminMailAndBannersBrowserTest 고침 / 보안 LinkUrlsTest(javascript: 등은 계속 거절) / 데이터 ItemStatsTest(기간과 센 날, 366일, 지운 배너).
+
+테스트: quick·rules·admin·popup·banner·settings·common 묶음 543개(ModuleBoundaryTest·TestHelperUsageTest 고친 뒤 PASS), 쿼리·목록 칸·화면 규칙(QueriesTest, ListColumnsTest, RequiredFieldMarkTest 등) PASS, 브라우저 AdminAdsBrowserTest 3·AdminMailAndBannersBrowserTest 11·AllScreensBrowserTest·SiteFeaturesBrowserTest·AdminLayoutBrowserTest PASS. 시험 사이트(PostgreSQL 16)에서 1280×632와 휴대폰 폭(390px)으로 확인.
+
+남은 일: 목록에서 켜고 끄기, 복사, 상태별 단추, 저장해도 창이 닫히지 않게 하기는 다음 작업.

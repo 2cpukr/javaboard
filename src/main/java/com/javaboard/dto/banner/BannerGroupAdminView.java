@@ -25,6 +25,6 @@ public record BannerGroupAdminView(Long id, String code, String name, String des
 
     /** Where it shows in a few words: the first place and how many more. */
     public String where() {
-        return slots.getFirst().label() + (slots.size() > 1 ? " 외 " + (slots.size() - 1) + "곳" : "");
+        return BannerSlot.brief(slots);
     }
 }

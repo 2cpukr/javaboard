@@ -243,6 +243,14 @@ class PopupTest extends BoardWebTest {
         assertThat(call("POST", POPUPS, popup("x", ",\"backgroundImage\":\"0123456789abcdef0123456789abcdef.png\""))
                 .statusCode()).as("not uploaded").isEqualTo(400);
         assertThat(call("PUT", POPUPS + "/999999", popup("x", "")).statusCode()).isEqualTo(404);
+        // Neither a picture nor any text: an empty box would open on every visitor's screen.
+        String typed = "\"contentFormat\":\"TEXT\",\"content\":\"x 내용\"";
+        for (var empty : List.of("\"contentFormat\":\"TEXT\",\"content\":\" \"", "\"contentFormat\":\"TEXT\"",
+                "\"contentFormat\":\"RICH\",\"contentDoc\":\"{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[{\\\"type\\\":\\\"paragraph\\\"}]}\"")) {
+            var refused = call("POST", POPUPS, popup("x", "").replace(typed, empty));
+            assertThat(refused.statusCode()).as(empty).isEqualTo(400);
+            assertThat(JsonPath.parse(refused.body()).read("$.errors.backgroundImage[0]", String.class)).isEqualTo("그림을 올리거나 글을 적어 주세요.");
+        }
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popups", Integer.class)).isZero();
     }
 
@@ -345,20 +353,20 @@ class PopupTest extends BoardWebTest {
         assertThat(number(stats(off).get("impressions"))).as("not shown now").isZero();
 
         var statsPage = page(admin(), "/admin/popup-stats?popup=" + id);
-        assertThat(statsPage).contains("zqpopcount", "popup-daily", "50.00%");
+        assertThat(statsPage).contains("id=\"item-name\"", "zqpopcount", "첫 화면 · ", "(팝업이 뜬 기간 전체)", "id=\"daily\"", "50.00%", "다시 보지 않기");
 
         assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("POPUP_DELETE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popup_daily_stats WHERE popup_id = ?", Integer.class, id))
                 .as("the counts stay").isEqualTo(1);
-        assertThat(page(admin(), "/admin/popup-stats")).contains("zqpopcount", " 삭제</span>", "50.00%", "최대 60초 뒤에 반영됩니다", "통계는 12개월 동안 보관합니다")
+        assertThat(page(admin(), "/admin/popup-stats")).contains("zqpopcount", " 삭제</span>", "50.00%", "팝업 이름을 누르면 그 팝업만 봅니다.")
                 .satisfies(inOrder("zqpopcountoff", ">zqpopcount<", " 삭제</span>"));
         assertThat(page(admin(), "/admin/popup-stats?q=COUNTOFF")).as("part of the name, ignoring case")
                 .contains(">zqpopcountoff<").doesNotContain(">zqpopcount<");
         assertThat(page(admin(), "/admin/popup-stats?q=nothing")).contains("찾은 팝업이 없습니다.");
         assertThat(page(admin(), "/admin/popup-stats?from=2026-01-01&to=2026-01-31")).as("no counts in the period")
                 .doesNotContain(">zqpopcount<");
-        assertThat(page(admin(), "/admin/popup-stats?popup=" + id)).contains("zqpopcount&#39; 일별");
+        assertThat(page(admin(), "/admin/popup-stats?popup=" + id)).contains("id=\"item-name\"", "zqpopcount", " 삭제</span>", "새 창 · ", "50.00%");
         assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(404);
     }
 

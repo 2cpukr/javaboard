@@ -9,7 +9,7 @@
     const SCREENS = { phone: { width: 390, height: 720 }, pc: { width: 1280, height: 800 },
         wide: { width: 1920, height: 1000 } };
     const WAIT_MS = 400;
-    const ROOM_AROUND = 220;
+    const ROOM_AROUND = 370; // The page's header, the rest of the panel and the bar with the buttons.
     const ROOM_AROUND_LARGE = 310;
     const LEAST_HEIGHT = 320;
 
@@ -140,7 +140,7 @@
         // A frame moved in the page loads again, so the drawing is shown anew on both ways.
         function move(into, label) {
             into.append(panel);
-            (large.open ? panel : beside).after(actions);
+            (large.open ? panel : beside.parentElement).after(actions);
             enlarge.textContent = label;
             buttons.find(button => button.dataset.screen === "wide").hidden = !large.open;
             look("pc");

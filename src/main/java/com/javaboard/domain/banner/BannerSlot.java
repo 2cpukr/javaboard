@@ -69,6 +69,11 @@ public enum BannerSlot {
         return size;
     }
 
+    /** Several places in a few words: the first one and how many more. */
+    public static String brief(List<BannerSlot> slots) {
+        return slots.getFirst().label + (slots.size() > 1 ? " 외 " + (slots.size() - 1) + "곳" : "");
+    }
+
     /** The room an image gets there in a few words: the fixed size, or which column it is as wide as. */
     public String room() {
         return !size.isEmpty() ? size.replaceFirst("\\(.*", "") : this == SIDEBAR_BOTTOM ? "좁은 옆 칸" : "본문 너비";

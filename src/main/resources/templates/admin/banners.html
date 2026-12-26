@@ -4,8 +4,12 @@
 <head>
     <title th:text="'배너 관리 | ' + ${@generalSiteSettings.title()}">배너 관리 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+        <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
         <script defer th:src="@{/admin/banners-ui/place-map.js}"></script>
+        <script defer th:src="@{/admin/banners-ui/banner-booking.js}"></script>
         <script defer th:src="@{/admin/banners-ui/banner-places.js}"></script>
         <script defer th:src="@{/admin/banners-ui/banners.js}"></script>
     </th:block>
@@ -71,8 +75,7 @@
                                     <span th:if="${place.hidden}" class="font-medium text-amber-800" th:text="${place.hidden}">앞 배너에 가려짐</span></th:block></span></td>
                         <td class="px-4 py-3 whitespace-nowrap text-slate-700" th:text="${banner.deviceLabel}">모두</td>
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
-                            <span class="block" th:text="${banner.startsAt} ?: '바로'">시작</span>
-                            <span class="block" th:text="'~ ' + (${banner.endsAt} ?: '계속')">~ 종료</span>
+                            <th:block th:replace="~{admin/period :: shown(${banner.startsAt}, ${banner.endsAt})}"></th:block>
                         </td>
                         <td class="px-4 py-3 text-right tabular-nums text-slate-600">
                             <span class="banner-percent" th:if="${banner.standing.percent()}" th:text="${banner.standing.percent()}">80%</span>
@@ -131,7 +134,7 @@
     <dialog id="banner-dialog" aria-labelledby="banner-title"
             class="admin-dialog w-[calc(100vw-2rem)] max-w-[80rem] lg:overflow-hidden">
       <div class="lg:grid lg:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)]">
-        <form id="banner-form" method="dialog" novalidate th:attr="data-now=${now}" class="admin-dialog-scroll p-6">
+        <form id="banner-form" method="dialog" novalidate th:with="now=${@displayTime.nowInput()}" th:attr="data-now=${now}" class="admin-dialog-scroll p-6">
             <h2 id="banner-title" class="text-lg font-semibold text-slate-900">배너 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('banner-errors')}"></div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -140,8 +143,8 @@
                     <select name="groupId" required
                             class="admin-input">
                         <option th:each="group : ${groups}" th:value="${group.id}"
-                                th:attr="data-slots=${group.slotNames()},data-sort-order=${group.sortOrder},data-code=${group.code},data-name=${group.name},data-active=${group.active}"
-                                th:text="${group.name} + ' (' + ${group.where()} + ')' + (${group.active} ? '' : ' - 비활성')">메인 (첫 화면 맨 위)</option>
+                                th:attr="data-slots=${group.slotNames()},data-sort-order=${group.sortOrder},data-code=${group.code},data-name=${group.name},data-active=${group.active},data-placed=${group.homePlaces > 0}"
+                                th:text="${group.name} + ' (' + ${group.where()} + ')' + (${group.active} ? '' : ' - 꺼 둔 그룹')">메인 (첫 화면 맨 위)</option>
                     </select>
                 </label>
                 <label class="block">
@@ -166,19 +169,20 @@
                         <label class="block">
                             <span class="text-sm font-medium text-slate-700">이미지<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                             <input name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                                   data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"
                                    class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
                         </label>
                         <input type="hidden" name="imageFile">
-                        <span id="image-status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP · 2MB 이하. 고르면 바로 올라갑니다.</span>
+                        <span id="image-status" role="status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP. 고르면 바로 올라가고, 큰 그림은 줄여서 올립니다.</span>
                         <span id="image-size" class="mt-1 block whitespace-pre-line text-xs text-slate-500"></span>
                         <img id="image-preview" hidden alt="올린 배너 이미지 미리보기"
                              class="mt-2 max-h-40 rounded border border-slate-200 bg-slate-50 object-contain">
                     </div>
                     <label class="block sm:col-span-2">
-                        <span class="text-sm font-medium text-slate-700">대체 텍스트</span>
+                        <span class="text-sm font-medium text-slate-700">이미지 설명</span>
                         <input name="imageAlt" autocomplete="off" maxlength="200"
                                class="admin-input">
-                        <span class="mt-1 block text-xs text-slate-500">이미지가 무엇인지 짧게 적습니다(화면 낭독기·이미지가 안 보일 때).</span>
+                        <span class="mt-1 block text-xs text-slate-500">그림을 볼 수 없는 분에게 읽어 주는 글입니다. 무슨 광고인지 짧게 적습니다.</span>
                     </label>
                     <label class="block sm:col-span-2">
                         <span class="text-sm font-medium text-slate-700">링크 주소</span>
@@ -187,7 +191,7 @@
                         <span class="mt-1 block text-xs text-slate-500">누르면 이동할 주소. 비우면 링크 없이 이미지만 보이고 클릭은 세지 않습니다.</span>
                     </label>
                     <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="openInNewWindow" class="admin-checkbox mt-0.5">
+                        <input type="checkbox" name="openInNewWindow" checked class="admin-checkbox mt-0.5">
                         <span class="font-medium text-slate-700">새 창으로 열기</span>
                     </label>
                 </div></div>
@@ -207,18 +211,7 @@
                     </label>
                 </div></div>
 
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">게시 시작</span>
-                    <input name="startsAt" type="datetime-local"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">비우면 바로 보입니다.</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">게시 종료</span>
-                    <input name="endsAt" type="datetime-local"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">이 시각부터 보이지 않습니다. 비우면 계속.</span>
-                </label>
+                <div th:replace="~{admin/period :: fields('나옵니다')}"></div>
                 <fieldset class="block">
                     <legend class="text-sm font-medium text-slate-700">보일 기기</legend>
                     <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -240,11 +233,11 @@
                 </label></div>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
                     <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">활성</span>
-                        <span class="block text-xs text-slate-500">해제하면 게시 기간과 상관없이 보이지 않습니다.</span></span>
+                    <span><span class="font-medium text-slate-700">사이트에 보이기</span>
+                        <span class="block text-xs text-slate-500">끄면 기간과 상관없이 보이지 않습니다.</span></span>
                 </label>
             </div>
-            <div th:replace="~{admin/dialogs :: requiredActions('banner-submit', '저장')}"></div>
+            <div th:replace="~{admin/dialogs :: sayingActions('banner-submit', '저장')}"></div>
         </form>
         <section th:replace="~{admin/banner-places :: preview('미리보기', '이 배너가 나올 자리에 배너를 넣어 보여 줍니다. 다른 점선 자리를 누르면 그 자리의 그룹으로 바뀝니다. 저장하기 전에는 사이트에 나오지 않습니다.')}"></section>
       </div>
