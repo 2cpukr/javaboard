@@ -1,0 +1,36 @@
+시스템이 bot이나 ddos에 문제되거나 약한 곳은 없는지 체크해줘
+
+(작업용 PC에 시험 사이트를 띄워 봇·DDoS 관점에서 점검하고, 실제 공격을 흉내 내 재현함. 실제 피해가 생기는 약점 1건을 찾아 사용자에게 보임: 큰 요청 본문으로 서버 메모리를 터뜨리기. 사용자가 "고치기"를 고름.)
+
+사용자 결정:
+- MCP(가능하면 앱·API) 요청 본문에 작은 상한을 두어 읽기 전에 413으로 막기.
+
+--- 답변, Claude Opus 4.8 (Claude Code)
+
+찾은 약점(재현함, -Xmx2g 시험 서버)
+- MCP 끝점(/mcp/guest·/mcp/member·/mcp/register)은 요청 본문을 크기 제한 없이 메모리로 통째로 읽음(@RequestBody String, StringHttpMessageConverter 무제한). MCP를 꺼 둔 기본 사이트에서도 본문을 다 읽은 뒤에야 404를 줌. nginx client_max_body_size(예시 100m)는 한 요청만 막아, 그 아래 본문을 동시에 여러 개 보내면 힙이 터짐: 94MB×20 동시 → 전부 실패(전원 장애), ×40 → OutOfMemoryError로 프로세스 종료. 스로틀링(분당 120)으로 못 막음(본문이 한도를 세기 전에 먼저 읽히고, 20~40 동시는 분당 한도 훨씬 아래).
+- 앱 API(/api/v1, JSON DTO)는 Jackson 토큰 한도(~20MB)로 어느 정도 막히고, 멀티파트 업로드는 UploadSizeFilter, 폼 POST는 Tomcat maxHttpFormPostSize(~2MB)로 이미 막힘. 괜찮았던 것: 웹·앱·MCP·404·로그인·가입 스로틀링, 보안 실패 쿨링타임, 검색(동시 제한·짧은 낱말 거부·캐시), DB 연결 여분·타임아웃, 핫링크 필터, nginx 문서(요청 수·동시 연결 제한, Cloudflare).
+
+변경 내용
+- security/RequestBodySizeLimit: 멀티파트가 아닌 요청의 본문이 javaboard.request.max-body-bytes(기본 2MB)를 넘으면 읽기 전에 413으로 거절하는 필터(UncaughtErrorFilter·UploadSizeFilter 바로 뒤, 보안 체인보다 먼저). 길이를 밝힌 요청은 Content-Length로 바로, 밝히지 않거나(청크) 적게 밝히고 더 보내는 요청은 한도에서 멈추는 스트림으로 막음(BodyTooLargeException). 멀티파트(자기 한도 UploadSizeFilter)와 관리자 영역(/admin, /api/admin — 로그인한 관리자가 큰 설정을 저장, 봇 경로 아님)은 뺌.
+- security/BodyTooLargeException + UncaughtErrorFilter.requestFault: 스트림이 한도에서 던진 예외를 413으로(요청 자신의 잘못이라 오류 기록·알림 없음).
+- 2MB는 어떤 JSON-RPC 메시지·앱 요청·글 본문보다 훨씬 크고, Tomcat 폼 한도와 같은 값. 동시 요청이 많아도(최대 스레드 200) 메모리가 안전.
+
+재현·확인(시험 서버, 회원 2천·글 15만, PostgreSQL 16)
+- 고치기 전: 94MB×40 동시 → OutOfMemoryError로 앱 종료. 250MB 한 개(직접 접속) → 다 읽고 404.
+- 고친 뒤: 같은 공격 → 전부 413, 앱 ALIVE, OOM 0, 첫 화면 200(18ms). 직접 접속 250MB → 즉시 413. 작은 본문은 그대로 통과.
+
+DB 변경: 없음. API 변경: 없음(2MB 넘는 본문만 413, 정상 요청은 그대로).
+
+사이트 저장소: 영향 없음(코어 필터, 2cpu-custom은 바꿀 것 없음).
+
+다섯 분류
+- 기능: RequestBodySizeLimitTest(작은 본문은 통과해 404).
+- 성능: 없음(정상 요청에 추가 비용 없음, 쿼리 없음).
+- 화면: 없음.
+- 보안: RequestBodySizeLimitTest(밝힌 길이·청크 둘 다 413, 멀티파트·관리자 영역은 뺌), RequestFaultTest(요청 자신의 잘못은 기록·알림 없이 413).
+- 데이터: 없음.
+
+테스트: RequestBodySizeLimitTest(4), RequestFaultTest(3) 통과. 전체는 PR의 CI. 버전 0.5.43→0.5.44-beta.
+
+남은 일: 없음.
