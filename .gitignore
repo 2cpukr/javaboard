@@ -28,3 +28,6 @@ build/
 
 # The site running in this folder (update-switch.sh)
 /run/
+
+# Compiled Python of the scripts
+__pycache__/

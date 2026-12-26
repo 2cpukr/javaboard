@@ -1,0 +1,30 @@
+마무리 단계에서, 시스탬의 모듈화 구조화를 리뷰 해주고, 테스트도 모듈화 그룹화 구조화 되었는지 다시 파편화 된 것은 없는지 리뷰해줘
+
+(리뷰 결과: 코드 구조와 PR의 다섯 분류는 고칠 것이 없고, 작업 중에 바뀐 곳만 고르는 scripts/test-changed.py가 다른 폴더에 있는 테스트를 빠뜨림. "작업 중에 돌리는 테스트가 빠지는 문제를 고칠까요?") 고치기
+
+사용자 결정:
+- 테스트를 코드와 같은 기능 폴더로 옮기고 고르는 스크립트를 바로잡음. 사이트 동작은 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+문제: 회원 차단 풀기와 투표 삭제를 일부러 고장 내고 test-changed.py를 돌리면 고른 테스트 215개가 모두 통과했음. 고장을 잡는 테스트가 controller/admin 바로 아래와 controller/board, controller/app에 있어 골라지지 않았음. 반대로 PR마다 바뀌는 build.gradle의 버전 줄과 src/main/tailwind 때문에 전체가 도는 일이 많았음.
+
+변경 내용
+- 테스트 폴더: controller/admin과 controller/board에 있던 파일 45개를 코드와 같은 이름의 기능 폴더로(예: controller/admin/member, controller/poll, controller/attachment). 테스트 내용은 그대로. controller/admin 바로 아래에는 관리자 화면 전체를 보는 Admin* 테스트만 남음.
+- scripts/test-changed.py: 다른 폴더에서 그 기능의 서비스를 쓰는 테스트, 앱이 쓰는 기능이면 앱 테스트, 컨트롤러가 부르는 서비스의 기능, 관리자 컨트롤러면 관리자 화면 전체 테스트도 고름. 게시판 서비스·템플릿은 첨부·편집기·투표·중고장터·Q&A·신고까지. build.gradle은 버전 줄만 바뀌면 세지 않고, src/main/tailwind는 화면 파일로 봄. BoardWebTest처럼 여러 테스트의 바탕이 바뀌면 전체. --files로 파일마다 무엇을 고르는지 봄.
+- 어긋나면 실패하는 검사 TestChangedScriptTest(quick 그룹): 고르는 결과, 버전 줄, 테스트가 있어야 할 폴더.
+- build.gradle: 테스트가 읽는 src 밖의 파일(scripts, deploy, *.sh, .env.bak, 테스트 그룹 목록)을 test 작업의 입력으로. 전에는 이것만 바꾸면 Gradle이 앞의 결과를 그대로 써 테스트가 돌지 않았음.
+- 잘못 올라가 있던 scripts/__pycache__를 빼고 .gitignore에 더함.
+- 문서: TEST_SCENARIOS(고르는 규칙, 없어진 KNOWN_CYCLES 줄), common-code/tests.md, AGENTS.md "5".
+
+재사용한 공통 코드: 없음. 새로 분리한 공통 코드: 없음.
+DB·API·설정 변경: 없음. 사이트 저장소: 바꿀 것 없음.
+
+다섯 분류
+- 기능: TestChangedScriptTest.
+- 성능: 없음.
+- 화면: 없음.
+- 보안: 없음(보안 테스트 이름과 분류는 그대로).
+- 데이터: 없음.
+
+테스트: 같은 고장을 다시 내고 돌리니 584개 중 5개가 실패해 잡힘(MemberSuspensionTest 2, MemberManagementTest, PollTest, AppBoardActionsTest). 고장 없이 옮긴 테스트와 TestChangedScriptTest 283개 통과, quick 그룹 통과. 전체는 PR의 CI.
