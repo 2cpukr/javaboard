@@ -138,7 +138,7 @@ async function save() {
     submit.disabled = true;
     try {
         await window.adminApi.uploaded(form);
-        return await window.adminDialogs.stay(actions, {
+        const told = await window.adminDialogs.stay(actions, {
             save() {
                 const { id } = form.dataset;
                 return checked(async () => {
@@ -148,12 +148,12 @@ async function save() {
                     return request(id ? encodeURIComponent(id) : "", { method: id ? "PUT" : "POST", json: values() });
                 });
             },
-            after(popup) {
-                isFor(popup);
-                return window.adminApi.drawnAnew(form);
-            },
+            after: isFor,
             message: popup => `팝업 '${popup.name}'을(를) ${adding ? "등록" : "수정"}했습니다.`
         });
+        // Not in after(): the form can be written in meanwhile, which would count as saved.
+        await window.adminApi.drawnAnew(form);
+        return told;
     } catch (error) {
         preview?.close(); // What is wrong with the form is said there.
         window.adminApi.showErrors(errors, error, labels);

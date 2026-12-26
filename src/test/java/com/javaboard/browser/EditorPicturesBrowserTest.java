@@ -1,6 +1,7 @@
 package com.javaboard.browser;
 
 import com.javaboard.support.BrowserTest;
+import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Route;
@@ -10,13 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Map;
-import java.util.Random;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -255,34 +251,20 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
     }
 
     @Test
-    void oneTooLargeIsMadeSmallerAndWhatIsNotTakenIsTold() throws Exception {
+    void oneTooLargeIsMadeSmallerAndWhatIsNotTakenIsTold() {
         open("desktop", "browser-pictures-desktop");
         startPost(BOARD, "카메라 사용기");
-        var photo = noise(500, 400);
-        org.assertj.core.api.Assertions.assertThat(Files.size(photo)).as("over the board's 300KB").isGreaterThan(400 * 1024);
-        choose(photo);
+        var files = page.locator(".rich-editor input[type=file]");
+        var photo = TestPictures.noise(500, 400);
+        org.assertj.core.api.Assertions.assertThat(photo.length).as("over the board's 300KB").isGreaterThan(400 * 1024);
+        files.setInputFiles(new FilePayload("카메라.png", "image/png", photo));
         expectLines(text(), "사진 500", "");
         assertThat(notice()).isHidden();
 
         // A GIF would stop moving.
-        page.locator(".rich-editor input[type=file]").setInputFiles(
-                new FilePayload("움직이는 그림.gif", "image/gif", new byte[400 * 1024]));
+        files.setInputFiles(new FilePayload("움직이는 그림.gif", "image/gif", new byte[400 * 1024]));
         assertThat(notice()).hasText("움직이는 그림.gif: 이미지는 300KB까지 넣을 수 있습니다.");
         expectLines(text(), "사진 500", "");
-    }
-
-    /** A picture no compression makes much smaller. */
-    private static Path noise(int width, int height) throws Exception {
-        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        var random = new Random(1);
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                image.setRGB(x, y, random.nextInt());
-            }
-        }
-        var file = Files.createTempFile("editor-photo", ".png");
-        ImageIO.write(image, "png", file.toFile());
-        return file;
     }
 
     @Test

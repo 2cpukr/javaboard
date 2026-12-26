@@ -1,6 +1,7 @@
 package com.javaboard.config;
 
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.core.Ordered;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +29,7 @@ import java.time.Duration;
  * thin proxy that reads the clock around {@code execute*} calls only.
  */
 @Component
-public class StatementWatch implements BeanPostProcessor {
+public class StatementWatch implements BeanPostProcessor, Ordered {
 
     /** Why a statement is reported. */
     public enum Outcome {
@@ -61,6 +62,12 @@ public class StatementWatch implements BeanPostProcessor {
     public void watch(Listener listener, Duration slowFrom) {
         this.slowNanos = slowFrom.isZero() || slowFrom.isNegative() ? Long.MAX_VALUE : slowFrom.toNanos();
         this.listener = listener;
+    }
+
+    /** With the other wrappers of the pool, before {@link LateConnections}. */
+    @Override
+    public int getOrder() {
+        return LateConnections.BEFORE;
     }
 
     @Override

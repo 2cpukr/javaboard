@@ -245,7 +245,7 @@ history -c && history -w
 
 > 실행 계정: **[관리자]**
 
-PostgreSQL 기본 설정은 아주 작은 서버에 맞춰져 있어, 메모리가 있어도 거의 쓰지 않습니다. 아래 두 단계로 바꿉니다. 먼저 메모리와 상관없는 공통 설정을 넣고, 서버 메모리에 맞는 추천 설정 하나(16GB 또는 32GB)를 넣은 뒤 재시작합니다. 추천값은 **앱(javaboard)과 PostgreSQL이 한 서버**에 있는 경우입니다.
+PostgreSQL 기본 설정은 아주 작은 서버에 맞춰져 있어, 메모리가 있어도 거의 쓰지 않습니다. 아래 두 단계로 바꿉니다. 먼저 메모리와 상관없는 공통 설정을 넣고, 서버 메모리에 맞는 추천 설정 하나(4·8·16·32GB)를 넣은 뒤 재시작합니다. 추천값은 **앱(javaboard)과 PostgreSQL이 한 서버**에 있는 경우입니다.
 
 1) 공통 설정(SSD 디스크 기준):
 
@@ -266,7 +266,35 @@ ALTER SYSTEM SET log_min_duration_statement = '1s';
 SQL
 ```
 
-2-A) 서버 메모리 **16GB** 추천(앱 `-Xmx4g`, 운영체제 여유 약 1GB, DB 몫 약 11GB):
+2-A) 서버 메모리 **4GB** 추천(앱 `-Xmx1g`, DB 몫 약 2.5GB):
+
+```bash
+sudo -u postgres psql <<'SQL'
+ALTER SYSTEM SET shared_buffers = '640MB';
+ALTER SYSTEM SET effective_cache_size = '1800MB';
+ALTER SYSTEM SET work_mem = '16MB';
+ALTER SYSTEM SET maintenance_work_mem = '256MB';
+ALTER SYSTEM SET max_wal_size = '2GB';
+ALTER SYSTEM SET max_connections = 50;
+SQL
+sudo systemctl restart postgresql
+```
+
+2-B) 서버 메모리 **8GB** 추천(앱 `-Xmx2g`, 운영체제 여유 약 1GB, DB 몫 약 5GB):
+
+```bash
+sudo -u postgres psql <<'SQL'
+ALTER SYSTEM SET shared_buffers = '1280MB';
+ALTER SYSTEM SET effective_cache_size = '3500MB';
+ALTER SYSTEM SET work_mem = '16MB';
+ALTER SYSTEM SET maintenance_work_mem = '256MB';
+ALTER SYSTEM SET max_wal_size = '2GB';
+ALTER SYSTEM SET max_connections = 50;
+SQL
+sudo systemctl restart postgresql
+```
+
+2-C) 서버 메모리 **16GB** 추천(앱 `-Xmx4g`, 운영체제 여유 약 1GB, DB 몫 약 11GB):
 
 ```bash
 sudo -u postgres psql <<'SQL'
@@ -280,7 +308,7 @@ SQL
 sudo systemctl restart postgresql
 ```
 
-2-B) 서버 메모리 **32GB** 추천(앱 `-Xmx6g`, 운영체제 여유 약 2GB, DB 몫 약 24GB):
+2-D) 서버 메모리 **32GB** 추천(앱 `-Xmx6g`, 운영체제 여유 약 2GB, DB 몫 약 24GB):
 
 ```bash
 sudo -u postgres psql <<'SQL'
@@ -296,12 +324,14 @@ sudo systemctl restart postgresql
 
 | 서버 메모리 | 앱 `-Xms`·`-Xmx`(8.3) | `shared_buffers` | `effective_cache_size` | `work_mem` | `maintenance_work_mem` | `max_wal_size` | `max_connections` |
 |---|---|---|---|---|---|---|---|
+| 4GB | 1g | 640MB | 1800MB | 16MB | 256MB | 2GB | 50 |
+| 8GB | 2g | 1280MB | 3500MB | 16MB | 256MB | 2GB | 50 |
 | 16GB | 4g | 3GB | 8GB | 32MB | 512MB | 4GB | 50 |
 | 32GB | 6g | 6GB | 18GB | 32MB | 1GB | 8GB | 100 |
 
 - 앱의 메모리는 8.3 서비스 파일의 `-Xms`·`-Xmx`를 표의 값으로 바꿉니다(예: 16GB면 `-Xms4g -Xmx4g`).
 - DB만 있는 서버(앱이 다른 서버)면 `shared_buffers`는 서버 메모리의 25%, `effective_cache_size`는 75%로 둡니다(16GB: 4GB·12GB, 32GB: 8GB·24GB).
-- 메모리가 이보다 작으면 같은 비율로 줄입니다. 예: 서버 4GB(앱 `-Xmx1g`, DB 몫 약 2.5GB)는 `shared_buffers` 640MB·`effective_cache_size` 1.8GB·`work_mem` 16MB·`maintenance_work_mem` 256MB·`max_wal_size` 2GB. `work_mem`은 메모리를 늘려도 32MB 정도까지만 올립니다.
+- 표에 없는 메모리는 가까운 값의 비율로 맞춥니다. `work_mem`은 메모리를 늘려도 32MB 정도까지만 올립니다.
 - 확인: `sudo -u postgres psql -c "SHOW shared_buffers;"`. 바꾼 값은 `postgresql.auto.conf`에 남고, 되돌리려면 `ALTER SYSTEM RESET <이름>;` 뒤 다시 읽거나 재시작합니다.
 - HDD면 `random_page_cost`·`effective_io_concurrency`는 기본값(4, 1)으로 둡니다.
 - 클라우드 DB(AWS RDS 등)는 `ALTER SYSTEM` 대신 파라미터 그룹에서 같은 이름으로 바꿉니다.
@@ -385,7 +415,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘·닉네임 아이콘 폴더 |
 | `JAVABOARD_MEMBER_LEDGER_FILE` | `./member-ledger.tsv` | 탈퇴·파기 기록 파일(회원 번호·종류·시각만, 30일). DB를 백업에서 되살리면 서버가 켜질 때 이 기록대로 다시 탈퇴·파기합니다. 백업·복원하는 폴더(`data`) **밖에** 둡니다(8.7) |
 | `JAVABOARD_CUSTOM_DIR` | `./custom` | 내 사이트 화면 폴더. 같은 경로의 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰입니다(관리자 화면 제외). 운영은 절대 경로 권장, 바꾼 뒤에는 재시작. [DEVELOPMENT.md](DEVELOPMENT.md) |
-| `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 5개에 하나(10이면 2개)는 이미 연결을 쓰는 요청이 하나 더 쓸 몫으로 남겨 두고, 나머지가 모두 쓰이면 다음 요청은 차례를 기다립니다(최대 5초 뒤 오류). 느린 쿼리나 잠금이 연결을 계속 잡지 못하게 쿼리 시간 제한과 잠금 대기 제한이 걸려 있습니다(관리자 사이트 설정 `db.statement_timeout_seconds` 30초, `db.lock_timeout_seconds` 10초). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
+| `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 5개에 하나(10이면 2개)는 이미 연결을 쓰는 요청이 하나 더 쓸 몫으로 남겨 두고, 나머지가 모두 쓰이면 다음 요청은 차례를 기다립니다(최대 5초 뒤 오류). 느린 쿼리나 잠금이 연결을 계속 잡지 못하게 쿼리 시간 제한과 잠금 대기 제한이 걸려 있습니다(관리자 사이트 설정 `db.statement_timeout_seconds` 30초, `db.lock_timeout_seconds` 10초). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도, 고르는 법과 메모리별 예는 [FAQ](FAQ.md#db-연결-수는-몇-개로-하고-어디서-바꾸나요)), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
 | `JAVABOARD_SETTINGS_CACHE_TTL` | `60s` | 사이트 설정과 게시판 설정을 메모리에 두는 시간. 관리자 화면에서 바꾸면 그 서버에는 바로 반영되므로, 이 시간은 다른 서버에서 바꾼 것이나 DB에서 직접 고친 것이 늦게 보이는 한도입니다. 서버가 한 대면 `1d`처럼 길게 해도 됩니다 |
 | `JAVABOARD_PRESENCE_STORE` | `db` | 현재 접속자 저장소: `db` 또는 `redis` |
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |
@@ -641,7 +671,7 @@ sudo grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' /opt/javaboard/.env | c
 sudo install -m 644 /home/javaboard/javaboard/deploy/javaboard.service /etc/systemd/system/javaboard.service
 ```
 
-- `-Xmx`는 앱이 쓸 최대 메모리입니다. PostgreSQL이 같은 서버에 있으면 3.2 표의 값(서버 16GB는 `4g`, 32GB는 `6g`)으로 두고 나머지는 DB에 남깁니다. 앱만 있는 서버면 서버 메모리의 절반 정도에서 시작합니다.
+- `-Xmx`는 앱이 쓸 최대 메모리입니다. PostgreSQL이 같은 서버에 있으면 3.2 표의 값(서버 4GB는 `1g`, 8GB는 `2g`, 16GB는 `4g`, 32GB는 `6g`)으로 두고 나머지는 DB에 남깁니다. 앱만 있는 서버면 서버 메모리의 절반 정도에서 시작합니다.
 - `-Xms`를 `-Xmx`와 같게 두면 처음부터 그 메모리를 잡아 두어, 쓰는 중에 메모리를 늘리고 줄이는 일이 없습니다.
 - `-XX:+UseCompactObjectHeaders`(Java 25)는 객체마다 붙는 머리 정보를 줄여 같은 일에 메모리를 덜 쓰고(보통 10~20%) 가비지 정리도 덜 합니다. 문제가 생기면 이 옵션만 빼면 됩니다.
 - `-XX:+ExitOnOutOfMemoryError`는 메모리가 모자라면 앱을 바로 끝내, 반쯤 멈춘 채로 남지 않고 `Restart=on-failure`로 다시 켜지게 합니다.
