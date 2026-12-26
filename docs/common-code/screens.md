@@ -67,7 +67,7 @@
   - `form-check.js`(쓰는 화면만 넣음): `adminFormCheck.start(form, problems)` → `send(요청)`. 빠뜨렸거나 잘못 적은 칸을 저장 요청 전에 한꺼번에 알리고 테두리(`.admin-invalid`)로 표시, 서버가 거절한 칸도 같게. 이름이 다른 칸은 `data-sends`
   - `period.js`(쓰는 화면만 넣음): 게시 기간 칸(`admin/period :: fields`) 채우기·읽기·확인 `adminPeriod.start(form, 바뀌면)`, 저장 단추 위 문장 `adminPeriod.say`(`saved`면 "저장했습니다. …"), 짧은 날짜 말 `adminPeriod.words`. 때 하나만 묻는 폼(새 발송)은 `adminPeriod.halfFilled(칸)`(반쯤 적은 날짜·시각), `clock(폼)`, `write(문장 자리, 조각)`만 씀. 폼의 `data-now`는 `displayTime.nowInput()`(컴퓨터 시계가 아니라 사이트 시각)
   - `read-only.js`(레이아웃이 보기만 있는 메뉴에서만 넣음): 저장하는 폼(`action` 없음)의 칸 잠그기·제출 버튼 숨기기. 변경을 시작하는 버튼·링크에는 `data-manage`(관리자 CSS가 `.admin-read-only` 아래에서 숨김)
-  - `acl.js`(권한 표가 필요한 화면만 불러옴): `adminAcl.attach(버튼)`
+  - `acl.js`(권한 창이 필요한 화면만 `admin/acl :: scripts`로 불러옴): `adminAcl.attach(버튼)`. 회원 여러 명을 닉네임으로 받는 칸은 `acl-keepers.js`의 `adminAclKeepers({box, find, changed})`(`name-box` 모양, 저장 전 `settle()`)
   - `tabs.js`(필요한 화면만 불러옴): `adminTabs.attach({nav, sections, idOf, address})`(긴 화면을 탭으로 한 묶음씩, `address`면 `#tab-<id>`에 남김; 사이트 설정, 약관·방침, 게시판 창). 탭 버튼은 `admin/tabs :: tab(id, 이름, 뒤에 붙일 조각)`·`note(글자)`
   - `notice.js`: `adminNotice.show`/`reloadWith(문구, 줄 번호)`/`goWith(주소, 문구, 줄 번호)`(다른 화면으로 가서 알림). 줄 번호(표의 `tr[data-id]`)를 넘기면 그 줄로 가서 옅은 바탕을 잠깐 비춤(`.is-arrived`, `src/main/tailwind/arrived.css`, 사이트의 댓글과 공통), 새 화면에서는 `adminNotice.row`
   - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤

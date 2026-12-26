@@ -47,7 +47,7 @@ public class CommentBotSettings implements MiniGameSettings {
     private static final NumberSetting MAX_POINTS_SETTING = new NumberSetting(MAX_POINTS_KEY, 100, 1, MAX_POINTS);
     private static final NumberSetting DAILY = new NumberSetting(DAILY_KEY, 1, 1, MAX_DAILY);
     private static final SiteSettingDefinition BOARDS =
-            SiteSettingDefinition.text(BOARDS_KEY, "", "댓글 봇 게시판 코드 (쉼표로 나눔, 비우면 모든 게시판, Q&A·한줄은 빠짐)");
+            SiteSettingDefinition.text(BOARDS_KEY, "", "댓글 봇이 다니는 게시판의 영문 주소 (쉼표로 나눔, 비우면 모든 게시판, Q&A·한줄은 빠짐)");
     private static final SiteSettingDefinition MESSAGE =
             SiteSettingDefinition.text(MESSAGE_KEY, DEFAULT_MESSAGE, "댓글 봇 축하 문구 (" + POINTS + " 자리에 포인트)");
 

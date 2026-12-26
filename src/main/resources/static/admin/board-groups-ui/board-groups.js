@@ -10,7 +10,7 @@ window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", active: "활성" },
+    labels: { code: "영문 이름", name: "이름", active: "그룹 열기" },
     readonlyWhenEditing: ["code"],
     fill(fields, data) {
         if (data) {

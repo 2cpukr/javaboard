@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface BoardRepository extends JpaRepository<Board, Long> {
 
@@ -37,6 +38,10 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
     /** The place after the group's last board (0 for an empty group). */
     @Query("select coalesce(max(b.sortOrder) + 1, 0) from Board b where b.group.id = :groupId")
     int nextSortOrder(Long groupId);
+
+    /** The boards with at least one post (one index look per board, not a count). */
+    @Query("select b.id from Board b where exists (select a.id from Article a where a.board = b)")
+    Set<Long> findIdsWithPosts();
 
     /** Number of boards per group id. */
     @Query("select b.group.id, count(b) from Board b group by b.group.id")

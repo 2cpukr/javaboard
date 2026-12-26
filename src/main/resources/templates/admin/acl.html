@@ -1,26 +1,59 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The permission table dialog of member resources (boards, board groups...), filled by admin/common-ui/acl.js
-       (adminAcl.attach). A page that uses it loads that script and adds this fragment once. */-->
+<!--/* The permission dialog of member resources (boards, board groups...), filled by admin/common-ui/acl.js
+       (adminAcl.attach). A page that uses it takes the scripts into its assets and adds the dialog once. */-->
+<th:block th:fragment="scripts">
+    <script defer th:src="@{/site-ui/name-box.js}"></script>
+    <script defer th:src="@{/admin/common-ui/acl-keepers.js}"></script>
+    <script defer th:src="@{/admin/common-ui/acl.js}"></script>
+</th:block>
+
 <dialog th:fragment="dialog" id="acl-dialog" aria-labelledby="acl-title"
-        class="w-full max-w-2xl admin-dialog">
+        class="w-full max-w-lg admin-dialog">
     <div class="p-6">
         <h2 id="acl-title" class="text-lg font-semibold text-slate-900">권한</h2>
         <p id="acl-status" class="mt-1 text-sm text-slate-600" aria-live="polite"></p>
-        <p class="mt-1 text-xs text-slate-500">목록은 글 목록, 읽기는 글 보기, 관리는 다른 사람의 글·댓글 삭제와 공지 지정입니다.
-            회원그룹은 활성 그룹만 해당합니다.</p>
         <p id="acl-hidden" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"></p>
         <div th:replace="~{admin/dialogs :: errors('acl-errors')}"></div>
-        <div class="mt-4 max-h-[60vh] overflow-auto rounded-lg border border-slate-200" tabindex="0" role="region" aria-label="권한 표">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="sticky top-0 bg-slate-50 text-xs font-semibold text-slate-600"><tr id="acl-head"></tr></thead>
-                <tbody id="acl-body" class="divide-y divide-slate-100"></tbody>
-            </table>
+        <div id="acl-content" hidden>
+            <section id="acl-keepers" class="mt-4">
+                <h3 id="acl-keepers-title" class="text-sm font-semibold text-slate-900">이 게시판을 맡은 사람</h3>
+                <p id="acl-keepers-about" class="mt-0.5 text-xs text-slate-500">남의 글·댓글을 지우고, 공지를 올리고, 비밀글을 봅니다.</p>
+                <div id="acl-keeper-box" class="name-box field-box">
+                    <input type="text" id="acl-keeper" autocomplete="off" maxlength="80" placeholder="닉네임"
+                           aria-labelledby="acl-keepers-title" aria-describedby="acl-keepers-about">
+                    <button th:replace="~{fragments/name-box :: put}"></button>
+                    <template><span class="name-chip"><th:block th:replace="~{fragments/name-box :: name('', null)}"></th:block></span></template>
+                </div>
+                <p class="name-box-status" role="status"></p>
+                <p id="acl-parent-keepers" class="mt-1 text-xs text-slate-500"></p>
+                <!--/* MANAGE given to a level: not offered here, only shown where a rule of before gives it. */-->
+                <div id="acl-level-manage" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" id="acl-level-manage-box" class="admin-checkbox">
+                        <span>"<strong id="acl-level-manage-who"></strong>"에게도 맡겨져 있어, 그 회원이 모두 남의 글을 지울 수 있습니다. 체크를 풀고 저장하면 없어집니다.</span>
+                    </label>
+                </div>
+            </section>
+            <section class="mt-5" aria-labelledby="acl-levels-title">
+                <h3 id="acl-levels-title" class="text-sm font-semibold text-slate-900">누가 쓸 수 있나요?</h3>
+                <div id="acl-levels" class="mt-2 space-y-2"></div>
+            </section>
+            <details id="acl-groups" class="mt-4 text-sm">
+                <summary class="cursor-pointer font-medium text-indigo-700">회원그룹에 따로 열어 주기</summary>
+                <p class="mt-1 text-xs text-slate-500">레벨이 모자라도 체크한 것은 할 수 있습니다. "맡김"은 게시판을 맡은 사람과 같습니다. 비활성 회원그룹에는 적용되지 않습니다.</p>
+                <div class="mt-2 overflow-x-auto rounded-lg border border-slate-200" tabindex="0" role="region" aria-label="회원그룹 권한 표">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs">
+                        <thead class="bg-slate-50 font-semibold text-slate-600"><tr id="acl-head"></tr></thead>
+                        <tbody id="acl-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </details>
         </div>
         <div class="admin-dialog-actions flex flex-wrap justify-end gap-2">
             <button type="button" id="acl-inherit" hidden
-                    class="mr-auto rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">상위 권한 따르기</button>
+                    class="mr-auto rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">그룹과 같게 하기</button>
             <button type="button" data-close
                     class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
             <button type="button" id="acl-save"

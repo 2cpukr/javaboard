@@ -128,6 +128,18 @@ public class MemberRecords {
         return names;
     }
 
+    /** Nicknames by id, in one query; ids without an account or a nickname are left out. */
+    @Transactional(readOnly = true)
+    public Map<Long, String> nicknames(Collection<Long> ids) {
+        var names = new HashMap<Long, String>();
+        if (!ids.isEmpty()) {
+            for (var row : profiles.findNicknameTexts(ids)) {
+                names.put((Long) row[0], (String) row[1]);
+            }
+        }
+        return names;
+    }
+
     /** Of these accounts, the ACTIVE ones at level 2 or above (who may be given permissions), by id, at most {@code most}. */
     @Transactional(readOnly = true)
     public List<Long> activeAmong(Collection<Long> ids, int most) {

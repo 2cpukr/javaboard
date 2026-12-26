@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** One member by id ({@code USER}): shown as a table row only once they have a rule on the resource. */
+/** One member by id ({@code USER}), named by nickname: a table row only once they have a rule on the resource. */
 @Component
 @Order(40)
 class UserSubjectSource implements AclSubjectSource {
@@ -36,26 +36,20 @@ class UserSubjectSource implements AclSubjectSource {
 
     @Override
     public Set<String> existingKeys(Collection<String> keys) {
-        return usernames(keys).keySet();
+        return users.usernames(ids(keys)).keySet().stream().map(String::valueOf).collect(Collectors.toSet());
     }
 
     @Override
     public Map<String, String> rows(Collection<String> keysWithRules) {
-        var names = usernames(keysWithRules);
+        var names = users.nicknames(ids(keysWithRules));
         var rows = new LinkedHashMap<String, String>();
-        keysWithRules.forEach(key -> rows.put(key, names.getOrDefault(key, "#" + key)));
+        keysWithRules.forEach(key -> rows.put(key, isId(key) ? names.getOrDefault(Long.valueOf(key), "#" + key) : "#" + key));
         return rows;
     }
 
     @Override
     public List<Long> membersOf(Collection<String> keys, int most) {
         return users.activeAmong(ids(keys), most);
-    }
-
-    /** Usernames of the existing members among the keys (member ids), by key; one query. */
-    private Map<String, String> usernames(Collection<String> keys) {
-        return users.usernames(ids(keys)).entrySet().stream()
-                .collect(Collectors.toMap(entry -> String.valueOf(entry.getKey()), Map.Entry::getValue));
     }
 
     private static Set<Long> ids(Collection<String> keys) {

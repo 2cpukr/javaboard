@@ -32,7 +32,7 @@ public class HomeLayout implements SiteSettingDefinitions {
     public static final String RECENT = "recent";
     public static final String POPULAR = "popular";
 
-    private static final String REFUSED = "줄마다 recent, popular, 게시판 코드(뒤에 글 수 1~" + HomeLine.MAX_POSTS
+    private static final String REFUSED = "줄마다 recent, popular, 게시판 영문 주소(뒤에 글 수 1~" + HomeLine.MAX_POSTS
             + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
 
     private final ColumnBanners banners;
@@ -50,7 +50,7 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄, 위에서부터). 하나만 쓰면 긴 상자(예: gallery 8), 가운데 |를 넣으면 반 칸 둘(예: free | qna). 쓸 수 있는 것: recent(전체 최근 글), popular(전체 인기글), 게시판 코드, banner:배너그룹코드. 뒤에 숫자는 글 수(1~30). 비우면 기본 첫 화면(메뉴 앞 12개 게시판)",
+        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄, 위에서부터). 하나만 쓰면 긴 상자(예: gallery 8), 가운데 |를 넣으면 반 칸 둘(예: free | qna). 쓸 수 있는 것: recent(전체 최근 글), popular(전체 인기글), 게시판 영문 주소(예: free), banner:배너그룹코드. 뒤에 숫자는 글 수(1~30). 비우면 기본 첫 화면(메뉴 앞 12개 게시판)",
                 this::checked, REFUSED));
     }
 
