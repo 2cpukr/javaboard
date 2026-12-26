@@ -6,14 +6,16 @@
 </head>
 <body>
 <!--/* Why a board page cannot be used (BoardErrorAdvice), with a way on: sign in (visitors refused for lack of
-       permission), the home page, or the previous page. */-->
+       permission), the board's list (listCode, listName: a post that is over) or the home page. */-->
 <main id="content">
     <section class="rounded-2xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200" role="alert">
         <p class="board-message text-lg font-semibold text-slate-900" th:text="${message}">권한이 없습니다.</p>
         <p th:if="${offerSignIn}" class="mt-2 text-sm text-slate-500">회원이라면 로그인한 뒤 다시 시도해 주세요.</p>
         <div class="mt-6 flex flex-wrap justify-center gap-2">
             <a th:if="${offerSignIn}" th:href="@{/login}" class="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-500">로그인</a>
-            <a th:href="@{/}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">홈으로</a>
+            <a th:if="${listCode != null}" th:href="@{/boards/{code}(code=${listCode})}" th:text="|${listName} 목록으로|"
+               class="board-message-list rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">목록으로</a>
+            <a th:if="${listCode == null}" th:href="@{/}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">홈으로</a>
         </div>
     </section>
 </main>

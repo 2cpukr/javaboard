@@ -39,28 +39,31 @@ public class BoardListModel {
 
     /** {@link #add} for the list's own page, which records the search that ran ({@link PostLister#record}). */
     public void addPage(Model model, Board board, BoardPermissions permissions, int page, ArticleSearch.Field field,
-                        String q, Long category, boolean photos, Long viewerId, Authentication authentication, HttpServletRequest request) {
-        lister.record(board, add(model, board, permissions, page, field, q, category, photos, viewerId, authentication),
+                        String q, Long category, boolean photos, String state, Long viewerId, Authentication authentication, HttpServletRequest request) {
+        lister.record(board, add(model, board, permissions, page, field, q, category, photos, state, viewerId, authentication),
                 page, request, authentication);
     }
 
-    /** Adds the list at this page, search and category ({@code null}: all), posts with a picture only or all, to the model and returns it. */
+    /** Adds the list at this page, search and category ({@code null}: all), posts with a picture only or all, and state, to the model and returns it. */
     public PostLister.Listed add(Model model, Board board, BoardPermissions permissions, int page,
-                                 ArticleSearch.Field field, String q, Long category, boolean photos, Long viewerId, Authentication authentication) {
-        var listed = list(board, permissions, page, searchQueries.board(field, q), category, photos, viewerId);
+                                 ArticleSearch.Field field, String q, Long category, boolean photos, String state, Long viewerId, Authentication authentication) {
+        var listed = list(board, permissions, page, searchQueries.board(field, q), category, photos, state, viewerId);
         var list = listed.list();
         model.addAttribute("searchRefusal", listed.refusal());
         model.addAttribute("list", list);
         model.addAttribute("rowBadges", listed.badges());
         model.addAttribute("photoFilter", listed.photoFilter());
+        model.addAttribute("openState", listed.openState());
         model.addAttribute("categories", listed.categories());
         model.addAttribute("categoryNames", listed.categories().stream()
                 .collect(Collectors.toMap(CategoryView::id, CategoryView::name)));
         // Like the board's own notices (ArticleQueryService.list): above the first page of the list, not of a search.
-        boolean narrowed = list.search().active() || list.search().photos();
+        boolean narrowed = list.search().active() || list.search().filtered();
         model.addAttribute("globalNotices", list.navigation().hasPrevious() ? List.of()
                 : globalNotices.on(board, authentication, narrowed));
         var skin = skins.of(board.getSkin());
+        // Names on the rows then write messages about their post (fragments/member :: name).
+        model.addAttribute("messagesNamePost", skin.messagesNamePost());
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
         model.addAllAttributes(skin.listExtras(board, list, permissions));
@@ -69,12 +72,12 @@ public class BoardListModel {
 
     /** A search that found no turn shows the plain list with the reason, like one refused for its words. */
     private PostLister.Listed list(Board board, BoardPermissions permissions, int page,
-                                   SearchQueries.Checked<ArticleSearch> checked, Long category, boolean photos, Long viewerId) {
+                                   SearchQueries.Checked<ArticleSearch> checked, Long category, boolean photos, String state, Long viewerId) {
         try {
-            return lister.list(board, permissions, page, checked, category, photos, viewerId);
+            return lister.list(board, permissions, page, checked, category, photos, state, viewerId);
         } catch (SearchBusyException busy) {
             return lister.list(board, permissions, 1, new SearchQueries.Checked<>(ArticleSearch.NONE, busy.getMessage()),
-                    category, photos, viewerId);
+                    category, photos, state, viewerId);
         }
     }
 }

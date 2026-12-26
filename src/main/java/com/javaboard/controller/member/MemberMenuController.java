@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.Optional;
+
 /**
  * The member menu's links ({@code fragments/member :: name}, opened by clicking a member's name): they point at a
  * member only by public id, never by username or numeric id, and lead to the pages that already take a nickname
@@ -39,11 +41,12 @@ public class MemberMenuController {
         return bios.byPublicId(publicId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    /** Writing a message to the member (the message window asks to sign in first). */
+    /** Writing a message to the member (the message window asks to sign in first), about a post when given: its title. */
     @GetMapping("/message")
-    public String message(@PathVariable String publicId) {
-        return "redirect:" + UriComponentsBuilder.fromPath("/messages/write")
-                .queryParam("to", nickname(publicId)).build().encode().toUriString();
+    public String message(@PathVariable String publicId, @RequestParam(required = false) String board,
+                          @RequestParam(required = false) Long post) {
+        return "redirect:" + UriComponentsBuilder.fromPath("/messages/write").queryParam("to", nickname(publicId))
+                .queryParamIfPresent("board", Optional.ofNullable(board)).queryParamIfPresent("post", Optional.ofNullable(post)).build().encode().toUriString();
     }
 
     /** Giving the member points: the gift form, filled in (it asks to sign in first; 404 while gifting is off). */

@@ -46,7 +46,7 @@
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
 - 팝업(V41): `popups`, `popup_images`, `popup_daily_stats`(V136 PostgreSQL 파티션), 지운 팝업 `deleted_popups`(V135)
 - 인기글(V43): `popular_articles`, `boards.popular_enabled`·`popular_min_recommends`·`popular_min_views`
-- 스킨 여분 칸(V44): `articles.extra_1`~`extra_5`·`extra_num_1`·`extra_num_2`·`extra_date_1`, `boards.skin_options`
+- 스킨 여분 칸(V44): `articles.extra_1`~`extra_5`(`extra_1`은 색인 `idx_articles_state (board_id, extra_1)`, V158)·`extra_num_1`·`extra_num_2`·`extra_date_1`, `boards.skin_options`
 - 글쓰기 양식·안내문(V45): `boards.write_template`·`write_template_enabled`·`post_notice`·`post_notice_position`
 - 세션: `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`
 
@@ -171,6 +171,7 @@
 - V155: 공지도 목록의 제자리에 있으므로 목록 인덱스에서 `is_notice`를 뺌. `idx_articles_order (board_id, thread_no, reply_path, id)`(V9 `idx_articles_list` 대신, 깊은 쪽의 글 번호도 이 인덱스만 읽음), `idx_articles_category_order (category_id, board_id, thread_no, reply_path)`(V119 `idx_articles_category` 대신). `idx_articles_plain_list`(V70)는 게시판의 공지를 찾는 데 씀
 - V156: `banner_groups.sort_order` 삭제: 한 자리(위치와 화면)에는 그룹이 하나라 그룹끼리 앞뒤를 정하지 않음. 겹치지 않게 막는 것은 앱(`BannerGroupAdminService`)이고 DB 제약은 없음(첫 화면 상자 사이는 여러 그룹이 쓰고, 전에 겹쳐 둔 행도 그대로 둠)
 - V157: 설정 `member.icon_max_kb` 삭제(큰 그림은 사이트가 줄이므로 닉네임 아이콘의 파일 크기를 정하지 않음)
+- V158: 중고장터의 상태별 목록 인덱스 `idx_articles_state (board_id, extra_1)`(판매중만, 내 글의 상태별 개수), `ck_notifications_type`에 TRADE_CLOSED(거래 마감)
 - V148: `rate_limit_logs`에 `blocked_until` TIMESTAMP(풀리는 시각, 안 막았으면 `created_at`과 같음), `refused_count` BIGINT(그동안 거절한 요청 수), `agent_kind` VARCHAR(20)(`PROGRAM`·`ROBOT`·`BROWSER`·`BROWSERS`), `agent_name` VARCHAR(60) 추가, 모두 예전 행은 NULL. `area` 확인 제약에 `SIGN_IN`(로그인 실패로 IP의 로그인이 막힘) 추가
 - V149: IP 모아 보기. `rate_limit_logs`에 `user_agents`·`paths` VARCHAR(2000) 추가(한 줄에 `횟수<탭>값`, 예전 행은 NULL). IP로 찾는 인덱스 `idx_attachment_downloads_ip`, `idx_member_audit_logs_ip`, `idx_error_logs_ip`(모두 `ip_address`, `created_at`)
 - V139: 출석 덕담 글자수를 모든 방식이 함께 쓰도록 `attendance.rps.min_length`를 5, `attendance.rps.max_length`를 20으로 바꾸고 `attendance.greeting_length` 행 삭제

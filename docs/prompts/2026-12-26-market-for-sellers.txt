@@ -1,0 +1,38 @@
+장터 스킨을 중고 판매를 자주하는 회원의 관점으로 사용 편의성을 리뷰해서 개선점을 찾아줘
+
+장터 스킨을 중고 판매를 자주하는 사업자의 관점으로 사용 편의성을 리뷰해서 개선점을 찾아줘
+
+장터 스킨에 넣어야 하는 추가기능이 있을까?
+
+(지난 글로 다시 올리기, 판매중만 보기, 거래가 끝나면 알림, 판매자의 거래 횟수 표시를 권함) 개선해줘.
+
+지난글 다시 올리기=재등록은 글쓰는 포인트 차감을 새글과 다르게 할 수 있을까?
+
+포인트는 직접 설정하려고
+
+(시안을 보여 드림. "시안대로 중고장터를 고칠까요?" → "1~7번 모두 만들기")
+
+사용자 결정:
+- 일곱 가지를 모두 만든다: 다시 올리기(재등록), 내 글의 거래 상태와 거르기, 장터 글에서 쓰는 쪽지의 제목, 끝난 글의 안내, 판매중만 보기, 거래 마감 알림, 판매자가 완료한 거래 수.
+- 재등록 포인트는 게시판마다 운영자가 직접 정한다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 다시 올리기: 끝난 글(완료·미판매)의 글쓴이가 글 화면이나 내 글에서 누르면 제목·내용·사진·첨부로 채운 글쓰기 화면이 열리고, 올리면 새 글이 됨. 지난 글 하나에 한 번, 새 글을 지우면 다시 할 수 있음. 스킨 설정에 재등록 포인트(새 글의 %, 처음 100)와 재등록 간격(일, 처음 0).
+- 고친 버그: 자기의 다른 글에서 복사해 붙인 사진이 올리면 말없이 빠지던 것. 이제 새 글의 사본으로 저장(모든 웹편집기 게시판). 남의 글 사진은 지금처럼 빠짐.
+- 내 글: 제목 앞에 판매중·보류·완료·미판매, 장터 탭에서 상태마다 개수가 있는 링크.
+- 장터 글의 이름 메뉴에서 쓰는 쪽지는 글 제목으로 시작.
+- 끝난 글을 못 보는 사람에게 "거래가 끝난 글입니다. (완료)"(목록에서 누르면 그 자리의 토스트, 주소로 열면 게시판 목록으로 가는 단추와 함께).
+- 목록 위 "판매중만" 단추, 글 화면의 "이 판매자가 완료한 거래 N건", 거래가 끝나면 댓글 단 회원에게 알림.
+- 앱 API: 게시판 정보의 openState, 글 목록과 내 글의 state, 다시 올리기 GET·POST .../relist. 앱 화면은 javaboard-flutter에서 따로.
+- 새로 분리한 공통 코드: BoardSkin.states(PostState)·stateBadge·relistable·endedNotice·messagesNamePost, WritePointRule(게시판 포인트와 다르게 셀 글), ArticleForm.startFrom(지난 글로 채운 새 글), PostFormPage(글쓰기 화면 채우기).
+
+DB: V158(색인 idx_articles_state, 알림 종류 TRADE_CLOSED). 재등록한 글 번호는 새 칸 없이 extra_2에. 새로 모으는 정보: 없음.
+설정: 스킨 설정 relistPercent, relistDays.
+
+사이트 저장소: custom/에 복사한 board/list-box.html, board/write.html, board/message.html, board/skins/market.html, fragments/board.html, fragments/member.html, fragments/search.html, my/activity.html이 있으면 새 화면에 맞춰야 함(2cpu-custom은 고칠 것 없음).
+
+분류마다 개선사항: 기능 재등록·상태 거르기·알림·쪽지 제목 테스트를 더함 / 성능 색인을 더했고 상태가 없는 게시판은 쿼리가 늘지 않음 / 화면 PC·휴대폰 폭에서 시안과 견줌 / 보안 남의 글 재등록과 남의 사진 복사가 거부되는지 확인 / 데이터 옛 글을 지워도 새 글의 사진·첨부가 남는지 확인.
+
+테스트: MarketSellerTest 6, MarketBoardTest 4, EditorTest 10, AppSkinActionTest 5, SecretArticleTest 8, BoardPhotoFilterTest 6, FlywayMigrationTest 9, TemplateContentSecurityPolicyTest 3, 브라우저 테스트(BoardScreens 27, BoardFeatures 17, MyPages 12, MessageScreens 9, PostForm 4, AllScreens 6, EditorPictures 10, EditorPaste 8) 모두 PASS. 전체 테스트는 PR의 CI.

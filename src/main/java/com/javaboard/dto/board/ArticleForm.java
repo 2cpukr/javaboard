@@ -49,6 +49,9 @@ public class ArticleForm {
     private boolean noticeUnsaid;
     private boolean secretUnsaid;
 
+    /** The post a new one starts from ({@link #startFrom}): its files are copied, except {@link #removeFiles}. */
+    private Long startedFrom;
+
     private List<MultipartFile> files = new ArrayList<>();
 
     private List<Long> removeFiles = new ArrayList<>();
@@ -85,6 +88,9 @@ public class ArticleForm {
         this.notice = noticeUnsaid ? postNotice : notice;
         this.secret = secretUnsaid ? postSecret : secret;
     }
+    /** This new post was made from another post of the same board (다시 올리기); no setter, so a sender cannot say it. */
+    public void startFrom(Long articleId) { this.startedFrom = articleId; }
+    public Long getStartedFrom() { return startedFrom; }
     /** The new files actually chosen. */
     public List<MultipartFile> getFiles() {
         return files.stream().filter(file -> file != null && !file.isEmpty()).toList();

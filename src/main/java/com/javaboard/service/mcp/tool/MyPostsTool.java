@@ -53,7 +53,7 @@ public class MyPostsTool implements McpTool {
 
     @Override
     public Result call(McpCaller caller, McpArguments arguments) {
-        var mine = activity.articles(caller.authentication(), caller.userId(), null,
+        var mine = activity.articles(caller.authentication(), caller.userId(), null, null,
                 (int) arguments.number("page", 1, 1000, 1));
         var rows = mine.rows().stream().filter(row -> boards.openCode(row.boardCode())).map(row -> {
             var item = new LinkedHashMap<String, Object>();

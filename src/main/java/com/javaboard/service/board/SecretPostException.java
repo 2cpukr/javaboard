@@ -7,6 +7,10 @@ import org.springframework.http.HttpStatus;
 public class SecretPostException extends BusinessException {
 
     public SecretPostException() {
-        super(HttpStatus.FORBIDDEN, SecretAccess.REFUSED);
+        this(SecretAccess.REFUSED);
+    }
+
+    protected SecretPostException(String message) {
+        super(HttpStatus.FORBIDDEN, message);
     }
 }

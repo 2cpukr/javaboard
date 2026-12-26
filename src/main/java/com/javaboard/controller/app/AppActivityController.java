@@ -90,10 +90,11 @@ public class AppActivityController {
     }
 
     @GetMapping("/articles")
-    @Operation(summary = "내 글", description = "board: 게시판 id(없으면 전체)")
-    public AppActivityPage articles(@RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page,
+    @Operation(summary = "내 글", description = "board: 게시판 id(없으면 전체), state: 그 게시판 글의 상태(응답 states의 key, 중고장터)")
+    public AppActivityPage articles(@RequestParam(required = false) Long board,
+                                    @RequestParam(required = false) String state, @RequestParam(defaultValue = "1") int page,
                                     @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        return AppActivityPage.of(activity.articles(authentication, principal.getUserId(), board, page));
+        return AppActivityPage.of(activity.articles(authentication, principal.getUserId(), board, state, page));
     }
 
     @GetMapping("/comments")

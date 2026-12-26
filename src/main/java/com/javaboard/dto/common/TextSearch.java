@@ -31,6 +31,11 @@ public interface TextSearch {
         return false;
     }
 
+    /** The state a list is narrowed to ({@code PostState.key}), kept like {@link #category}; {@code null} for all. */
+    default String stateKey() {
+        return null;
+    }
+
     default boolean active() {
         return !query().isEmpty();
     }
@@ -42,7 +47,7 @@ public interface TextSearch {
 
     /**
      * The query string that keeps this search on another page of the list, e.g. {@code ?page=2&field=TITLE&q=...};
-     * empty for the first page without a search, category or photo filter.
+     * empty for the first page without a search, category, photo filter or state.
      */
     default String link(int page) {
         var parts = new ArrayList<String>();
@@ -54,6 +59,9 @@ public interface TextSearch {
         }
         if (photos()) {
             parts.add("photos=true");
+        }
+        if (stateKey() != null) {
+            parts.add("state=" + stateKey());
         }
         if (active()) {
             parts.add("field=" + field().name());

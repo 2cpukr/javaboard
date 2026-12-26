@@ -1,0 +1,259 @@
+package com.javaboard.controller.board;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardAttachments;
+import com.javaboard.domain.board.BoardEditor;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
+import com.javaboard.domain.board.ContentFormat;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.board.ImagePosition;
+import com.javaboard.domain.point.BoardPointSettings;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.point.BoardPointSettingsRepository;
+import com.javaboard.service.market.MarketBoardSkin;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+
+import static com.javaboard.support.TextOrder.inOrder;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 중고장터 for members who sell often: a closed post is put up again once, with its pictures and files and at the
+ * board's own price and interval (다시 올리기); 내 글 shows each trade's state and narrows to one; the list narrows to
+ * what is on sale; those who commented hear that a trade ended; a message from a name on a post starts with its title.
+ * Usernames start with "mks-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class MarketSellerTest extends BoardWebTest {
+
+    private static final String LIST = "/boards/mks_market";
+
+    @Autowired
+    private BoardPointSettingsRepository boardPointSettings;
+
+    private Board market;
+
+    @BeforeAll
+    void seed() {
+        members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
+                "mks-other", "단골구경꾼", "mks-manager", "단골지기"));
+        market = boardRepository.save(new Board(openGroup("mks_group", "단골 그룹"), "mks_market", new BoardSettings("단골장터",
+                null, 20, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
+                new BoardAttachments(true, 2, 100, "txt", false, ImagePosition.BOTTOM, 800, false),
+                new BoardEditor(ContentFormat.RICH, 1))));
+        jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id = ?", MarketBoardSkin.ID, market.getId());
+        grantDefaults("BOARD", market.getId());
+        allow("BOARD", market.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("mks-manager"));
+        allow("BOARD", market.getId(), AclPermission.DOWNLOAD, AclSubjectType.LEVEL, "2");
+        var rules = new BoardPointSettings(market.getId());
+        rules.change(true, -100, 0, 0, 0, 0, 0);
+        boardPointSettings.save(rules);
+        siteSettings().set("point.enabled", true);
+        jdbcTemplate.update("UPDATE users SET points = 10000 WHERE username LIKE 'mks-%'");
+    }
+
+    @AfterEach
+    void defaults() {
+        options(null);
+    }
+
+    private void options(String options) {
+        jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", options, market.getId());
+    }
+
+    private long balance(String username) {
+        return jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = ?", Long.class, username);
+    }
+
+    private static String post(long id) {
+        return LIST + "/" + id;
+    }
+
+    private static String relist(long id) {
+        return post(id) + "/relist";
+    }
+
+    private void status(HttpClient client, long id, String status) throws Exception {
+        assertThat(location(submitForm(client, post(id), post(id) + "/market-status", Map.of("status", status)))).isEqualTo(post(id));
+    }
+
+    private long comment(HttpClient client, long id) throws Exception {
+        var at = location(submitForm(client, post(id), post(id) + "/comments", Map.of("content", "구매 원해요")));
+        return Long.parseLong(at.substring(at.indexOf("?c=") + 3).replaceAll("\\D.*", ""));
+    }
+
+    private Integer imagesOf(long article) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM editor_images WHERE article_id = ?", Integer.class, article);
+    }
+
+    @Test
+    void aClosedPostIsPutUpAgainOnceWithItsPicturesAndFiles() throws Exception {
+        var seller = member("mks-seller");
+        long image = editorImage(seller, market, png(4, 4));
+        long old = postId(submitMultipart(seller, LIST + "/write", LIST + "/write", pictureFields("서버 여러 대 팝니다", image),
+                List.of(new Part("files", "사양.txt", "text/plain", "사양".getBytes(StandardCharsets.UTF_8)))));
+        assertThat(page(seller, post(old))).doesNotContain("market-relist");
+        assertThat(get(seller, relist(old)).statusCode()).as("still on sale").isEqualTo(409);
+        status(seller, old, "SOLD");
+
+        var completed = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE author_id = ? AND extra_1 = 'SOLD'",
+                Integer.class, Long.valueOf(userId("mks-seller")));
+        assertThat(page(seller, post(old))).contains(relist(old), "다시 올리기", "이 판매자가 완료한 거래 " + completed + "건");
+        assertThat(page(member("mks-manager"), post(old))).as("the seller's alone").doesNotContain("market-relist");
+        assertThat(get(member("mks-manager"), relist(old)).statusCode()).isEqualTo(403);
+        assertThat(get(browser(), relist(old)).statusCode()).isEqualTo(302);
+
+        assertThat(page(seller, relist(old))).contains("지난 글의 제목·내용·사진을 가져왔습니다. 고칠 것만 고쳐 올리세요. 올리면 100점을 씁니다.",
+                "서버 여러 대 팝니다", "&quot;id&quot;:" + image, "사양.txt");
+        var refused = submitForm(seller, relist(old), relist(old), pictureFields("", image));
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("올리면 100점을 씁니다.", "사양.txt", "action=\"" + relist(old) + "\"");
+
+        long before = balance("mks-seller");
+        long again = postId(submitForm(seller, relist(old), relist(old), pictureFields("서버 다시 올려요", image)));
+        assertThat(balance("mks-seller")).isEqualTo(before - 100);
+        var shown = page(member("mks-other"), post(again));
+        assertThat(shown).contains("서버 다시 올려요", "판매중", "사양.txt").doesNotContain("/images/" + image + "\"");
+        assertThat(imagesOf(again)).as("its own copy").isEqualTo(1);
+        assertThat(imagesOf(old)).isEqualTo(1);
+
+        assertThat(page(seller, post(old))).contains("다시 올린 글 보기", post(again)).doesNotContain("class=\"market-relist ");
+        assertThat(get(seller, relist(old)).statusCode()).as("once").isEqualTo(409);
+
+        assertThat(location(submitForm(seller, post(old), post(old) + "/delete", Map.of()))).isEqualTo(LIST + "?deleted");
+        assertThat(page(seller, post(again))).contains("사양.txt");
+        assertThat(imagesOf(again)).as("the old post's end leaves the copies").isEqualTo(1);
+    }
+
+    @Test
+    void aFileTakenOffTheFormIsNotCopiedAndTheNewPostsEndOpensTheOldOneAgain() throws Exception {
+        var seller = member("mks-seller");
+        long old = postId(submitMultipart(seller, LIST + "/write", LIST + "/write", fields("케이블 팝니다", "길이 여러 가지", false),
+                List.of(new Part("files", "길이.txt", "text/plain", "1m".getBytes(StandardCharsets.UTF_8)))));
+        status(seller, old, "UNSOLD");
+        long file = jdbcTemplate.queryForObject("SELECT id FROM article_attachments WHERE article_id = ?", Long.class, old);
+        var fields = fields("케이블 다시", "길이 여러 가지", false);
+        fields.put("removeFiles", String.valueOf(file));
+        long again = postId(submitForm(seller, relist(old), relist(old), fields));
+        assertThat(jdbcTemplate.queryForList("SELECT id FROM article_attachments WHERE article_id = ?", again)).isEmpty();
+        assertThat(jdbcTemplate.queryForList("SELECT id FROM article_attachments WHERE article_id = ?", old))
+                .as("the old post keeps its file").hasSize(1);
+
+        submitForm(seller, post(again), post(again) + "/delete", Map.of());
+        assertThat(page(seller, post(old))).contains(relist(old));
+    }
+
+    @Test
+    void theBoardSetsThePriceAndTheIntervalOfPuttingUpAgain() throws Exception {
+        var seller = member("mks-seller");
+        long old = write(seller, market, "모니터 팝니다", "24인치 두 대");
+        status(seller, old, "UNSOLD");
+        options("relistPercent=30\nrelistDays=7");
+        assertThat(page(seller, post(old))).contains("부터 다시 올릴 수 있습니다.").doesNotContain(relist(old));
+        assertThat(get(seller, relist(old)).body()).contains("부터 다시 올릴 수 있습니다.");
+
+        jdbcTemplate.update("UPDATE articles SET created_at = created_at - INTERVAL '8' DAY WHERE id = ?", old);
+        assertThat(page(seller, relist(old))).contains("올리면 30점을 씁니다.");
+        long before = balance("mks-seller");
+        long again = postId(submitForm(seller, relist(old), relist(old), fields("모니터 또 팝니다", "24인치 두 대", false)));
+        assertThat(balance("mks-seller")).isEqualTo(before - 30);
+        status(seller, again, "SOLD");
+        assertThat(balance("mks-seller")).as("half of what it cost").isEqualTo(before - 15);
+
+        options("relistPercent=0");
+        assertThat(page(seller, relist(again))).contains("고칠 것만 고쳐 올리세요.").doesNotContain("점을 씁니다");
+    }
+
+    @Test
+    void theListAndMyPostsNarrowToATradesState() throws Exception {
+        var seller = member("mks-lister");
+        long selling = write(seller, market, "파는중인 랜카드", "두 장 있음");
+        long held = write(seller, market, "보류된 랜카드", "두 장 있음");
+        long back = write(seller, market, "도로 파는 랜카드", "두 장 있음");
+        long sold = write(seller, market, "다 팔린 랜카드", "두 장 있음");
+        status(seller, held, "HOLD");
+        status(seller, back, "HOLD");
+        status(seller, back, "SELLING");
+        status(seller, sold, "SOLD");
+        long notice = write(member("mks-manager"), market, "장터 이용 안내", "꼭 읽어 주세요", true);
+
+        var other = member("mks-other");
+        assertThat(page(other, LIST)).satisfies(inOrder("state=selling", "판매중만", "보류된 랜카드"));
+        var open = page(other, LIST + "?state=selling");
+        assertThat(open).contains("href=\"" + LIST + "\" rel=\"nofollow\"", "파는중인 랜카드", "도로 파는 랜카드", "name=\"state\" value=\"selling\"")
+                .doesNotContain("보류된 랜카드", "다 팔린 랜카드", "장터 이용 안내", post(notice));
+        assertThat(page(other, LIST + "?state=selling&field=TITLE&q=랜카드")).contains("파는중인", "도로 파는")
+                .doesNotContain("보류된");
+        assertThat(page(other, LIST + "?state=nothing")).as("one it does not have").contains("보류된 랜카드");
+        assertThat(page(other, post(selling) + "?state=selling")).contains("파는중인 랜카드").doesNotContain("보류된 랜카드");
+
+        var mine = "/my/articles?board=" + market.getId();
+        assertThat(page(seller, mine)).contains("판매중 2", "보류 1", "끝남 1", "data-tone=\"PAUSED\"", relist(sold))
+                .doesNotContain(relist(held));
+        assertThat(page(seller, "/my/articles")).as("every board").contains("activity-state").doesNotContain("끝남 1");
+        assertThat(page(seller, mine + "&state=selling")).as("newest first")
+                .satisfies(inOrder("도로 파는 랜카드", "파는중인 랜카드")).doesNotContain("보류된 랜카드");
+        assertThat(page(seller, mine + "&state=closed")).contains("다 팔린 랜카드").doesNotContain("파는중인 랜카드");
+        assertThat(page(seller, mine + "&state=nothing")).contains("다 팔린 랜카드", "파는중인 랜카드");
+    }
+
+    @Test
+    void thoseWhoCommentedHearThatTheTradeEndedAndOthersReadThatItIsOver() throws Exception {
+        var seller = member("mks-seller");
+        long id = write(seller, market, "하드디스크 팝니다", "네 개 있음");
+        var buyer = member("mks-buyer");
+        comment(buyer, id);
+        comment(buyer, id);
+        comment(seller, id);
+        var gone = member("mks-gone");
+        long taken = comment(gone, id);
+        submitForm(gone, post(id), post(id) + "/comments/" + taken + "/delete", Map.of());
+        status(seller, id, "HOLD");
+        assertThat(told(id)).as("only an end").isEmpty();
+        status(seller, id, "SOLD");
+        assertThat(told(id)).containsExactly(Long.valueOf(userId("mks-buyer")));
+        assertThat(page(buyer, "/notifications")).contains("단골판매자", "님이 거래를 마쳤습니다.", "하드디스크 팝니다", "완료");
+
+        var refused = get(member("mks-other"), post(id));
+        assertThat(refused.statusCode()).isEqualTo(403);
+        assertThat(refused.body()).contains("거래가 끝난 글입니다. (완료)", "단골장터 목록으로").doesNotContain("비밀글입니다", "네 개 있음");
+        assertThat(get(browser(), post(id)).body()).contains("거래가 끝난 글입니다. (완료)", "로그인");
+        assertThat(getJson(browser(), post(id) + "?refusal").body()).as("told on the list it is pressed in")
+                .contains("거래가 끝난 글입니다. (완료)");
+    }
+
+    private List<Long> told(long article) {
+        return jdbcTemplate.queryForList("SELECT user_id FROM notifications WHERE notification_type = 'TRADE_CLOSED' "
+                + "AND target_id = ?", Long.class, article);
+    }
+
+    @Test
+    void aMessageFromANameOnAPostStartsWithItsTitle() throws Exception {
+        long id = write(member("mks-seller"), market, "그래픽카드 & 램 팝니다", "각각 하나");
+        var buyer = member("mks-buyer");
+        var about = "/message?board=mks_market&amp;post=" + id;
+        assertThat(page(buyer, post(id))).contains(about);
+        assertThat(page(buyer, LIST)).contains(about);
+        assertThat(messageForm(buyer, id)).contains("그래픽카드 &amp; 램 팝니다", "단골판매자");
+
+        status(member("mks-seller"), id, "SOLD");
+        assertThat(messageForm(buyer, id)).as("a post not open to the writer").doesNotContain("그래픽카드");
+    }
+
+    private String messageForm(HttpClient client, long post) throws Exception {
+        var key = jdbcTemplate.queryForObject("SELECT public_id FROM users WHERE username = 'mks-seller'", String.class);
+        var form = location(get(client, "/members/" + key + "/message?board=mks_market&post=" + post));
+        return page(client, form.substring(form.indexOf("/messages/")));
+    }
+}

@@ -6,12 +6,15 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.PostState;
+import com.javaboard.dto.board.PostStateBadge;
 import com.javaboard.dto.board.RowBadge;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One built-in look of a board's list (스킨), chosen per board by administrators. Each skin is a bean with a template
@@ -208,6 +211,45 @@ public interface BoardSkin extends Skin {
      */
     default Optional<Specification<Article>> openPosts() {
         return Optional.empty();
+    }
+
+    /**
+     * The states this skin's posts are in, the one of posts still open first: the board's list offers "<label>만" for
+     * the first, and a member's own posts are narrowed to any of them. Empty for a skin without states.
+     */
+    default List<PostState> states() {
+        return List.of();
+    }
+
+    /** One of {@link #states()} by key; empty for none or another. */
+    default Optional<PostState> state(String key) {
+        return states().stream().filter(state -> state.key().equals(key)).findFirst();
+    }
+
+    /** The post's state as its author's list of posts (내 글) shows it; {@code null} for a skin without states. */
+    default PostStateBadge stateBadge(ArticleHead article) {
+        return null;
+    }
+
+    /**
+     * Which of these posts of the board their author may put up again as a new post now (다시 올리기, the page
+     * {@code /boards/<code>/<id>/relist}); none for a skin without it.
+     */
+    default Set<Long> relistable(Board board, List<? extends ArticleHead> posts) {
+        return Set.of();
+    }
+
+    /**
+     * What someone who may not open this secret post reads instead of "비밀글입니다.", when the skin made it secret
+     * because it is over (e.g. a closed trade); {@code null} for the usual words.
+     */
+    default String endedNotice(ArticleHead article) {
+        return null;
+    }
+
+    /** Whether a message written from a name on a post of this skin starts with the post's title (asking about it). */
+    default boolean messagesNamePost() {
+        return false;
     }
 
     /** The skin fields a new post's form starts with, by field name (e.g. a closing date weeks ahead). */

@@ -3,7 +3,8 @@
 <body>
 <!--/* The 중고장터 skin's part of a post's page (MarketBoardSkin.postFragment): the trade's status and, for its author or
        a board manager while it is open, the buttons that switch it (MarketController). 완료 and 미판매 close it for
-       good, confirmed first (site-ui/common.js) with the points given back. Uses trade (MarketBoardSkin.Trade),
+       good, confirmed first (site-ui/common.js) with the points given back; the seller then puts the post up again
+       (MarketRelistController), once. At the end stands how many trades the seller marked 완료 here. Uses trade (MarketBoardSkin.Trade),
        permissions, postUrl and marketError. */-->
 <section th:fragment="post" class="market-trade flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-5"
          aria-label="거래 상태" th:with="status=${trade.status()}">
@@ -25,6 +26,15 @@
             <button type="submit" class="market-unsold min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">미판매</button>
         </form>
     </th:block>
+    <th:block th:if="${trade.seller()}" th:with="relist=${trade.relist()}">
+        <a th:if="${relist.now() and permissions.write}" th:href="@{${postUrl + '/relist'}}"
+           class="market-relist inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">다시 올리기</a>
+        <a th:if="${relist.postId() != null}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${relist.postId()})}"
+           class="market-relisted text-sm text-indigo-600 hover:underline">다시 올린 글 보기</a>
+        <span th:if="${relist.from() != null}" class="market-relist-from text-sm text-slate-500" th:text="|${relist.from()}부터 다시 올릴 수 있습니다.|">다시 올릴 수 있는 때</span>
+    </th:block>
+    <p th:if="${trade.completed() != null}" class="market-completed ml-auto text-sm text-slate-500"
+       th:text="|이 판매자가 완료한 거래 ${#numbers.formatInteger(trade.completed(), 1, 'COMMA')}건|">이 판매자가 완료한 거래 0건</p>
     <p th:if="${marketError}" role="alert" class="market-error w-full text-sm text-rose-700" th:text="${marketError}">오류</p>
 </section>
 </body>

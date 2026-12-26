@@ -14,7 +14,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Board points, in the board's transaction (a refusal undoes the action): writing a post or a comment (refused when
@@ -23,7 +25,7 @@ import java.util.Optional;
  * to members who cannot pay; the author, board managers and administrators read free, as does a reader who sees the
  * post covered), and authors deleting their own
  * post or comment: what writing gave is taken back (with their own comments under a deleted post) and the deletion's
- * score applies. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
+ * score applies. A {@link WritePointRule} may set another score for writing some posts. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
  */
 @Component
 public class BoardPointListener implements OpeningCharge {
@@ -32,9 +34,11 @@ public class BoardPointListener implements OpeningCharge {
     private final PointSettings settings;
     private final BoardPointSettingsService boards;
     private final CommentQueryService comments;
+    private final List<WritePointRule> writeRules;
 
     public BoardPointListener(PointLedger ledger, PointSettings settings, BoardPointSettingsService boards,
-                              CommentQueryService comments) {
+                              CommentQueryService comments, List<WritePointRule> writeRules) {
+        this.writeRules = writeRules;
         this.ledger = ledger;
         this.settings = settings;
         this.boards = boards;
@@ -45,9 +49,14 @@ public class BoardPointListener implements OpeningCharge {
     public void onArticleSaved(ArticleSavedEvent event) {
         if (event.created() && event.memberId() != null) {
             active(event.board().getId()).ifPresent(rules -> ledger.apply(PointChange.once(event.memberId(),
-                    rules.write(), PointReason.ARTICLE_WRITE, String.valueOf(event.articleId()), event.board().getId())
+                    writePoints(event, rules.write()), PointReason.ARTICLE_WRITE, String.valueOf(event.articleId()), event.board().getId())
                     .payable()));
         }
+    }
+
+    private int writePoints(ArticleSavedEvent event, int write) {
+        return writeRules.stream().map(rule -> rule.points(event.board(), event.form(), write))
+                .filter(OptionalInt::isPresent).mapToInt(OptionalInt::getAsInt).findFirst().orElse(write);
     }
 
     @EventListener

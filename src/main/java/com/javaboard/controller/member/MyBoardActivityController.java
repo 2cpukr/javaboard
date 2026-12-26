@@ -16,7 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * The member's own posts ({@code /my/articles}), comments ({@code /my/comments}) and scraps ({@code /my/scraps},
  * each with a delete button, searched by title with {@code q}), members only like the rest of {@code /my/**};
- * {@code templates/my/activity.html}, filtered by {@code board}.
+ * {@code templates/my/activity.html}, filtered by {@code board}, and posts by {@code state} on a
+ * board whose posts have one (중고장터).
  */
 @SitePage
 public class MyBoardActivityController {
@@ -30,9 +31,10 @@ public class MyBoardActivityController {
     }
 
     @GetMapping("/my/articles")
-    public String articles(@RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page,
+    public String articles(@RequestParam(required = false) Long board, @RequestParam(required = false) String state,
+                           @RequestParam(defaultValue = "1") int page,
                            Authentication authentication, Model model) {
-        return show(model, "articles", activity.articles(authentication, userId(authentication), board, page));
+        return show(model, "articles", activity.articles(authentication, userId(authentication), board, state, page));
     }
 
     @GetMapping("/my/comments")

@@ -47,7 +47,7 @@ public class ArticleVoteController {
         var result = cast(code, id, type, principal, authentication, false);
         flash.addFlashAttribute(result.error() == null ? "voteMessage" : "voteError",
                 result.error() == null ? result.message() : result.error());
-        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q, category, photos).link(page) + "#votes";
+        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q).in(category).photosOnly(photos).link(page) + "#votes";
     }
 
     /**

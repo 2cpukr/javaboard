@@ -6,6 +6,7 @@ import com.javaboard.exception.PostNotFoundException;
 import com.javaboard.service.board.ArticleMoves;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.DeletedPosts;
+import com.javaboard.service.board.EndedPostException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -22,14 +23,15 @@ import java.util.Map;
 
 /**
  * Shows why a board page cannot be used (no permission, no such board or post, a post that cannot be deleted) on a
- * page of its own with the matching status, offering to sign in when a visitor was refused. A post page that is not
+ * page of its own with the matching status, offering to sign in when a visitor was refused and the board's list when the
+ * post is over ({@link EndedPostException}). A post page that is not
  * found at the address of a post since moved to another board answers with a permanent redirect to it
  * ({@link ArticleMoves}), and that of a deleted post ({@link DeletedPosts}) says so on a page of its own; a number no
  * post ever had gets the plain page. A page the browser only fetches ahead of a click ({@link PrefetchRequest}) is
  * refused without a page; the click itself then shows the reason.
  */
 @ControllerAdvice(assignableTypes = {BoardReadController.class, ArticleWriteController.class, CommentController.class,
-        NewCommentsController.class})
+        NewCommentsController.class, MarketRelistController.class})
 class BoardErrorAdvice {
 
     /** The post page's address pattern (BoardReadController.view). */
@@ -66,6 +68,13 @@ class BoardErrorAdvice {
         }
         if (missingOnPostPage && error instanceof PostNotFoundException && deleted.wasGiven(postId(request))) {
             return showDeleted(authentication, request, response, model);
+        }
+        if (error instanceof EndedPostException) {
+            var board = access.open(pathVariable(request, "code"));
+            if (access.permissions(authentication, board).list()) {
+                model.addAttribute("listCode", board.getCode());
+                model.addAttribute("listName", board.getName());
+            }
         }
         return show(error.getStatus().value(), error.getMessage(), authentication, response, model);
     }

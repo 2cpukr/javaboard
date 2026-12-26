@@ -1,6 +1,5 @@
 package com.javaboard.controller.board;
 
-import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.board.PostFormPage.Mode;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.Article;
@@ -8,7 +7,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryField;
-import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
@@ -31,8 +29,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-
-import java.util.function.Supplier;
 
 /**
  * Writing on a board, for signed-in members only (SecurityConfig): new posts, replies and edits share one form page
@@ -77,7 +73,7 @@ public class ArticleWriteController {
                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication, Model model) {
         var board = writable(code, authentication);
         var permissions = access.permissions(authentication, board);
-        return submit(result, model, board, permissions, Mode.WRITE, null, true, form,
+        return page.submit(result, model, board, permissions, Mode.WRITE, null, true, form,
                 () -> service.write(board, principal.getUserId(), form, permissions));
     }
 
@@ -99,7 +95,7 @@ public class ArticleWriteController {
         var permissions = access.permissions(authentication, board);
         // Checked before the form's own errors: the page they are shown on names the post.
         answerable(board, id, principal, permissions, model);
-        return submit(result, model, board, permissions, Mode.REPLY, id, false, form,
+        return page.submit(result, model, board, permissions, Mode.REPLY, id, false, form,
                 () -> service.reply(board, id, principal.getUserId(), form, permissions));
     }
 
@@ -125,7 +121,7 @@ public class ArticleWriteController {
         var article = articles.head(board, id);
         // Checked before the form's own errors: the page they are shown on has the post's stored text and files.
         service.requireEditable(board, article, principal.getUserId());
-        return submit(result, model, board, permissions, Mode.EDIT, id, article.isFirstPost(), form, () -> {
+        return page.submit(result, model, board, permissions, Mode.EDIT, id, article.isFirstPost(), form, () -> {
             service.edit(board, id, principal.getUserId(), form, permissions);
             return id;
         });
@@ -197,22 +193,6 @@ public class ArticleWriteController {
         var board = withPostPages(access.open(code));
         BoardAccess.require(access.permissions(authentication, board).write(), "이 게시판에 글을 쓸 권한이 없습니다.");
         return board;
-    }
-
-    /** Saves and goes to the post, or shows the form again with what was entered and why it was refused. */
-    private String submit(BindingResult result, Model model, Board board, BoardPermissions permissions, Mode mode,
-                          Long id, boolean firstPost, ArticleForm form, Supplier<Long> save) {
-        if (!result.hasErrors()) {
-            try {
-                return "redirect:/boards/" + board.getCode() + "/" + save.get();
-            } catch (BusinessException e) {
-                if (!FormErrors.shownOnForm(e)) {
-                    throw e;
-                }
-                FormErrors.reject(result, e);
-            }
-        }
-        return page.show(model, board, permissions, mode, id, firstPost, form);
     }
 
     private static String replyTitle(String title) {

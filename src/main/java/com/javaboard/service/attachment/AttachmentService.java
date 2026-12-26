@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.domain.board.Board;
 import com.javaboard.domain.attachment.ArticleAttachment;
 import com.javaboard.domain.attachment.StoredFile;
 import com.javaboard.domain.board.BoardAttachments;
@@ -47,21 +48,31 @@ public class AttachmentService {
     @Order(ArticleSavedEvent.FILES_ORDER)
     public void onArticleSaved(ArticleSavedEvent event) {
         var rules = event.board().getAttachments();
-        var current = event.created() ? List.<ArticleAttachment>of()
-                : attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.board().getId(), event.articleId());
+        // A post made from another one (다시 올리기) starts with that one's files, as copies.
+        var source = event.created() ? event.form().getStartedFrom() : event.articleId();
+        boolean copies = event.created() && source != null;
+        var current = source == null ? List.<ArticleAttachment>of()
+                : attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.board().getId(), source);
         var removing = new HashSet<>(event.form().getRemoveFiles());
         var kept = current.stream().filter(file -> !removing.contains(file.getId())).toList();
         var added = event.form().getFiles();
-        if (!added.isEmpty()) {
+        if (!added.isEmpty() || copies && !kept.isEmpty()) {
             check(rules, added, kept.size());
+        }
+        if (!added.isEmpty()) {
             quota.use(event.memberId(), added.size(), added.stream().mapToLong(MultipartFile::getSize).sum());
         }
-        var removed = current.stream().filter(file -> removing.contains(file.getId())).toList();
-        files.deleteFiles(removed);
-        attachments.deleteAll(removed);
         int position = 0;
-        for (var file : kept) {
-            file.moveTo(position++);
+        if (copies) {
+            copy(kept, event.board(), event.articleId());
+            position = kept.size();
+        } else {
+            var removed = current.stream().filter(file -> removing.contains(file.getId())).toList();
+            files.deleteFiles(removed);
+            attachments.deleteAll(removed);
+            for (var file : kept) {
+                file.moveTo(position++);
+            }
         }
         for (var file : added) {
             keep(new ArticleAttachment(event.board().getId(), event.articleId(), position++, write(file)),
@@ -80,10 +91,14 @@ public class AttachmentService {
     /** A copied post gets copies of the files, in their order. */
     @EventListener
     public void onArticleCopied(ArticleCopiedEvent event) {
-        for (var file : attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.sourceBoardId(), event.sourceId())) {
-            files.copy(file).ifPresent(copy -> keep(
-                    new ArticleAttachment(event.target().getId(), event.copyId(), file.getPosition(), copy),
-                    event.target().getAttachments().imageWidth()));
+        copy(attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.sourceBoardId(), event.sourceId()),
+                event.target(), event.copyId());
+    }
+
+    private void copy(List<ArticleAttachment> originals, Board board, Long articleId) {
+        for (var file : originals) {
+            files.copy(file).ifPresent(copy -> keep(new ArticleAttachment(board.getId(), articleId, file.getPosition(), copy),
+                    board.getAttachments().imageWidth()));
         }
     }
 

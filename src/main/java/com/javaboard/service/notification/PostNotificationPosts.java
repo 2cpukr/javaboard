@@ -21,7 +21,7 @@ class PostNotificationPosts implements NotificationPosts {
     @Override
     public Set<NotificationType> types() {
         return Set.of(NotificationType.INQUIRY, NotificationType.POLL_CLOSED,
-                NotificationType.COLLECTION_PICKED, NotificationType.COLLECTION_TAKEDOWN);
+                NotificationType.COLLECTION_PICKED, NotificationType.COLLECTION_TAKEDOWN, NotificationType.TRADE_CLOSED);
     }
 
     @Override
