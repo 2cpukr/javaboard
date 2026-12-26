@@ -21,7 +21,8 @@ import java.util.Set;
  * ({@link MemberIconSettings}). An upload is a PNG, JPEG, GIF or WebP up to {@link MemberIconSettings#maxBytes()}, so a
  * phone's photo as it is; the site redraws it as a PNG exactly twice the shown height and at most twice the widest width (a short, wide picture is
  * centred on a transparent band); pages show it with a "2x" srcset, at half its pixels, so it is the set height and
- * never wider than allowed. A changed size applies to icons uploaded afterwards. The
+ * never wider than allowed. A second file beside it ({@link LevelIconStore#nameBeside}) keeps the picture large enough for
+ * the profile card and 내 정보 ({@link #largeUrl}). A changed size applies to icons uploaded afterwards. The
  * redraw also drops whatever the file carried besides the picture (location, comments). Files are kept with the level
  * icons ({@link LevelIconStore}, a new name each time, so browsers may keep them); the old file goes once the change
  * commits. The name is on {@code user_profiles.icon_file}, read with the author's name.
@@ -30,6 +31,10 @@ import java.util.Set;
 public class MemberIconService {
 
     private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
+
+    /** The large picture: twice the largest it is shown at (내 정보, my-page.css {@code .my-face}). */
+    private static final int LARGE_WIDTH = 240;
+    private static final int LARGE_HEIGHT = 120;
 
     private final UserProfileRepository profiles;
     private final MemberLookup members;
@@ -59,20 +64,34 @@ public class MemberIconService {
     }
 
     /**
+     * Where the large picture of an icon file is shown from, instead of the first letter of the nickname; the small one for
+     * an icon uploaded before large ones were kept, {@code null} for none or while icons are off.
+     */
+    public String largeUrl(String iconFile) {
+        if (iconFile == null || !settings.enabled()) {
+            return null;
+        }
+        var large = LevelIconStore.nameBeside(iconFile);
+        return store.urlOf(store.exists(large) ? large : iconFile);
+    }
+
+    /**
      * Replaces the member's icon with the uploaded picture (400 on field {@code file} when it is not one we take). It is
      * drawn before the transaction, which would hold a database connection meanwhile.
      */
     public void upload(Long userId, MultipartFile file) {
         requireEnabled();
-        byte[] png = redraw(file);
-        transactions.executeWithoutResult(status -> replace(userId, png));
+        var pictures = redraw(file);
+        transactions.executeWithoutResult(status -> replace(userId, pictures));
     }
 
-    private void replace(Long userId, byte[] png) {
+    private void replace(Long userId, Pictures pictures) {
         var user = members.requireActive(userId);
         var old = profiles.findIconFile(userId).orElse(null);
-        profiles.changeIconFile(userId, store.store(png, ImageType.PNG));
-        store.deleteAfterCommit(old);
+        var name = store.store(pictures.small(), ImageType.PNG);
+        store.storeBeside(name, pictures.large());
+        profiles.changeIconFile(userId, name);
+        deleteAfterCommit(old);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_ICON_UPDATE, user);
     }
 
@@ -97,13 +116,20 @@ public class MemberIconService {
             return false;
         }
         profiles.changeIconFile(userId, null);
-        store.deleteAfterCommit(old.get());
+        deleteAfterCommit(old.get());
         return true;
     }
 
     /** The member's icon file goes once their purge commits ({@code MemberAccountDataCleaner}, before the row goes). */
     public void forget(Long userId) {
-        profiles.findIconFile(userId).ifPresent(store::deleteAfterCommit);
+        profiles.findIconFile(userId).ifPresent(this::deleteAfterCommit);
+    }
+
+    private void deleteAfterCommit(String iconFile) {
+        if (iconFile != null) {
+            store.deleteAfterCommit(iconFile);
+            store.deleteAfterCommit(LevelIconStore.nameBeside(iconFile));
+        }
     }
 
     private void requireEnabled() {
@@ -112,11 +138,16 @@ public class MemberIconService {
         }
     }
 
-    /** The picture fitted into twice the shown size, on a band exactly twice the shown height, as a PNG. */
-    private byte[] redraw(MultipartFile file) {
+    private record Pictures(byte[] small, byte[] large) {
+    }
+
+    /** As PNGs: the picture fitted into twice the shown size, on a band exactly twice the shown height, and the large one. */
+    private Pictures redraw(MultipartFile file) {
         int boxWidth = settings.maxWidth() * 2;
         int boxHeight = settings.height() * 2;
-        var picture = UploadedPicture.read(file, "아이콘", settings.maxBytes(), ACCEPTED, boxWidth, boxHeight);
-        return UploadedPicture.png(UploadedPicture.fit(picture, boxWidth, boxHeight, 0, boxHeight));
+        var picture = UploadedPicture.read(file, "아이콘", settings.maxBytes(), ACCEPTED,
+                Math.max(boxWidth, LARGE_WIDTH), Math.max(boxHeight, LARGE_HEIGHT));
+        return new Pictures(UploadedPicture.png(UploadedPicture.fit(picture, boxWidth, boxHeight, 0, boxHeight)),
+                UploadedPicture.png(UploadedPicture.fit(picture, LARGE_WIDTH, LARGE_HEIGHT, 0, 0)));
     }
 }

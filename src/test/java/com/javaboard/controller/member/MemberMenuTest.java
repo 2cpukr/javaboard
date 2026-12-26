@@ -59,7 +59,7 @@ class MemberMenuTest extends BoardWebTest {
 
         var reader = member("mnu-reader");
         for (var shown : new String[] {page(reader, path), page(reader, "/boards/mnu_board")}) {
-            assertThat(shown).contains("member-name", "data-member-message=\"/members/" + key + "/message\"",
+            assertThat(shown).contains("member-name", "data-member-name=\"메뉴글쓴이\"", "data-member-level=\"Lv 2\"", "data-member-message=\"/members/" + key + "/message\"",
                             "data-member-posts=\"/members/" + key + "/posts?board=mnu_board\"")
                     .doesNotContain("mnu-writer", "/members/" + numeric + "/");
         }

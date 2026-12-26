@@ -4,6 +4,7 @@ import com.javaboard.dto.member.MemberCardView;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.security.CheckedAccount;
+import com.javaboard.service.member.icon.MemberIconService;
 import com.javaboard.service.member.level.MemberLevels;
 import com.javaboard.domain.member.UserProfile;
 import org.springframework.stereotype.Service;
@@ -22,13 +23,15 @@ public class MemberCardService {
     private final UserProfileRepository profileRepository;
     private final ActiveGroups activeGroups;
     private final MemberLevels levels;
+    private final MemberIconService icons;
 
     public MemberCardService(UserRepository userRepository, UserProfileRepository profileRepository,
-                             ActiveGroups activeGroups, MemberLevels levels) {
+                             ActiveGroups activeGroups, MemberLevels levels, MemberIconService icons) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.activeGroups = activeGroups;
         this.levels = levels;
+        this.icons = icons;
     }
 
     /** Empty when the account no longer exists. Deactivated groups are left out. */
@@ -40,6 +43,11 @@ public class MemberCardService {
                         Boolean.TRUE.equals(user.getTotpEnabled()), user.githubLinked())));
         return account.map(found -> new MemberCardView(found.username(),
                 found.nickname() == null ? found.username() : found.nickname(), activeGroups.of(userId), admin,
-                admin ? levels.highest() : found.memberLevel()));
+                admin ? levels.highest() : found.memberLevel(), icons.largeUrl(iconFile(found))));
+    }
+
+    private String iconFile(CheckedAccount account) {
+        return account.counters() == null ? profileRepository.findIconFile(account.userId()).orElse(null)
+                : account.counters().iconFile();
     }
 }

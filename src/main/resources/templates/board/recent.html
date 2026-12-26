@@ -33,7 +33,7 @@
                             class="post-title truncate" th:text="${row.title}">제목</span><th:block th:replace="~{fragments/board :: marks(${row})}"></th:block></span></span>
                     <span class="truncate text-sm text-slate-500 md:text-center"><span class="md:hidden"><th:block th:text="${post.boardName}">게시판</th:block> · </span><span
                             th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
-                            th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${post.boardCode}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block>
+                            th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${post.boardCode}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block>
                         <span class="md:hidden"> · <th:block th:text="${row.date}">날짜</th:block></span></span>
                     <span class="hidden whitespace-nowrap text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>
                     <span class="hidden text-center text-sm tabular-nums text-slate-500 md:block" th:text="${row.views}">0</span>

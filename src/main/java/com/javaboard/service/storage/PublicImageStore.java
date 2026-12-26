@@ -1,6 +1,7 @@
 package com.javaboard.service.storage;
 
 import com.javaboard.domain.common.ImageType;
+import com.javaboard.domain.common.Sha256;
 import com.javaboard.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.unit.DataSize;
@@ -79,6 +80,23 @@ public class PublicImageStore {
         } catch (IOException exception) {
             throw new IllegalStateException("Could not store an image", exception);
         }
+    }
+
+    /** Keeps an image the site made under a name of the store's kind that goes with another image's ({@link #nameBeside}). */
+    public void storeBeside(String imageFile, byte[] content) {
+        try {
+            LocalFiles.write(content, directory.resolve(nameBeside(imageFile)));
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not store an image", exception);
+        }
+    }
+
+    /**
+     * The name of the second file kept with a stored image (the same picture in another size), worked out from its name, so
+     * the database stores only the one. Whether there is such a file: {@link #exists}.
+     */
+    public static String nameBeside(String imageFile) {
+        return Sha256.hex(imageFile).substring(0, 32) + imageFile.substring(imageFile.lastIndexOf('.'));
     }
 
     public boolean exists(String imageFile) {
