@@ -2,6 +2,7 @@ package com.javaboard.repository.popup;
 
 import com.javaboard.domain.popup.PopupDailyStat;
 import com.javaboard.domain.popup.PopupDailyStatId;
+import com.javaboard.dto.common.DateRange;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +22,11 @@ public interface PopupDailyStatRepository extends JpaRepository<PopupDailyStat, 
     @Query("select s.id.popupId, sum(s.impressions), sum(s.clicks), sum(s.hides) from PopupDailyStat s "
             + "where s.id.statDate between :from and :to group by s.id.popupId")
     List<Object[]> totals(LocalDate from, LocalDate to);
+
+    /** The first and the last day the popup has counts of, both null without any. */
+    @Query("select new com.javaboard.dto.common.DateRange(min(s.id.statDate), max(s.id.statDate)) from PopupDailyStat s "
+            + "where s.id.popupId = :popupId")
+    DateRange countedDays(Long popupId);
 
     @Query("select s from PopupDailyStat s where s.id.popupId = :popupId and s.id.statDate between :from and :to "
             + "order by s.id.statDate")

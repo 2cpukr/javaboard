@@ -3,7 +3,8 @@
 // Draws a chosen or uploaded photo anew in the browser; what was chosen stays as it is.
 // - javaboardTurnPhoto turns it by quarters, for the ones that lie on their side (a post's files, the web editor's
 //   pictures), as a new file of the same type and name.
-// - javaboardShrinkPhoto makes a large one small enough to send (a comment's photo, the web editor's pictures).
+// - javaboardShrinkPhoto makes a large one small enough to send (a comment's photo, the web editor's pictures, a banner's
+//   or popup's picture).
 (() => {
     const TYPES = ["image/png", "image/jpeg", "image/webp"];
     // No board shows a picture wider than this (BoardAttachments.MAX_IMAGE_WIDTH), so a shrunk one looks the same.

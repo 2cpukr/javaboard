@@ -23,6 +23,11 @@ public class PopupBody {
 
     /** A checked body: its format, plain text, document (RICH) and the editor images it shows. */
     public record Checked(ContentFormat format, String text, String doc, Set<Long> images) {
+
+        /** Nothing to see: no text, and no picture or video, which the plain text names. */
+        public boolean isEmpty() {
+            return text.isBlank();
+        }
     }
 
     private final RichDocuments documents;

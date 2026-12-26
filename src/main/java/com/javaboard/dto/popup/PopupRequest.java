@@ -21,11 +21,11 @@ import java.time.LocalDateTime;
 public record PopupRequest(
         @NotBlank(message = "팝업 이름을 입력하세요.") @Size(max = 100, message = "팝업 이름은 100자 이하여야 합니다.")
         @PlainText(message = "팝업 이름에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
-        @Schema(description = "관리용 이름, 레이어 팝업에서는 화면 낭독기가 읽는 이름", example = "설 연휴 배송 안내")
+        @Schema(description = "관리용 이름, 화면 안에 뜨는 창에서는 화면 낭독기가 읽는 이름", example = "설 연휴 배송 안내")
         String name,
-        @Schema(description = "WINDOW(새 창) 또는 LAYER(레이어), 없으면 LAYER", example = "LAYER")
+        @Schema(description = "WINDOW(새 창), LAYER(화면 안에 뜨는 창) 또는 TOP_BAR(사이트 맨 위 띠), 없으면 LAYER", example = "LAYER")
         PopupType type,
-        @Schema(description = "HOME(메인) 또는 ALL(모든 페이지), 없으면 HOME", example = "HOME")
+        @Schema(description = "HOME(첫 화면) 또는 ALL(모든 페이지), 없으면 HOME", example = "HOME")
         PopupPlacement placement,
         @Schema(description = "ALL·VISITOR(비회원)·MEMBER(회원), 없으면 ALL", example = "ALL")
         PopupAudience audience,
@@ -45,8 +45,8 @@ public record PopupRequest(
         @Min(value = -MAX_POSITION, message = OFFSET_MESSAGE) @Max(value = MAX_POSITION, message = OFFSET_MESSAGE)
         @Schema(description = "가로 위치(px): 화면 가운데에서 팝업 가운데까지, 왼쪽은 음수. 없으면 가운데. 휴대폰에서는 늘 가운데")
         Integer offsetX,
-        @Pattern(regexp = PublicImageStore.FILE_NAME, message = "배경 이미지를 다시 올려 주세요.")
-        @Schema(description = "POST /api/admin/popups/backgrounds가 돌려준 파일 이름, 없으면 배경 이미지 없음")
+        @Pattern(regexp = PublicImageStore.FILE_NAME, message = "그림을 다시 올려 주세요.")
+        @Schema(description = "POST /api/admin/popups/backgrounds가 돌려준 파일 이름, 없으면 그림 없음(그러면 본문이 있어야 함)")
         String backgroundImage,
         @Schema(description = "이미지(배경, 또는 이미지 하나뿐인 본문)를 팝업에 채우기: true면 늘리거나 줄여 꽉 채우고 넘치는 가장자리는 잘림, "
                 + "false면 원래 크기. 없으면 false")

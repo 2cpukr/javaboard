@@ -55,8 +55,7 @@
                                   : |위 ${popup.positionTop ?: '가운데'} · ${popup.offsetX == null or popup.offsetX == 0 ? '가운데' : popup.offsetX lt 0 ? '가운데에서 왼쪽 ' + (0 - popup.offsetX) : '가운데에서 오른쪽 ' + popup.offsetX}|">가운데</span>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
-                            <span class="block" th:text="${popup.startsAt} ?: '바로'">시작</span>
-                            <span class="block" th:text="'~ ' + (${popup.endsAt} ?: '계속')">~ 종료</span>
+                            <th:block th:replace="~{admin/period :: shown(${popup.startsAt}, ${popup.endsAt})}"></th:block>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span th:replace="~{admin/badges :: showing(${popup.status})}"></span>

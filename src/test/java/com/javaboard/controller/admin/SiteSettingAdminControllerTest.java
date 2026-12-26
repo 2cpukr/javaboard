@@ -308,7 +308,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
             assertThat(put("test-admin", body.formatted(key, value), true).statusCode()).isEqualTo(200);
 
             var response = put("test-admin", body.formatted(key, value + "x"), true);
-            var problem = assertProblem(response, 400, "요청 필드 검증에 실패했습니다.");
+            var problem = assertProblem(response, 400, "입력한 내용을 확인해 주세요.");
             List<String> errors = problem.read("$.errors.settingValue");
             assertThat(errors).isNotEmpty();
             assertThat(repository.findById(key).orElseThrow().getSettingValue()).isEqualTo(value);
@@ -356,7 +356,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                 {"settingKey":" "}
                 """, true);
 
-        var problem = assertProblem(response, 400, "요청 필드 검증에 실패했습니다.");
+        var problem = assertProblem(response, 400, "입력한 내용을 확인해 주세요.");
         Map<String, List<String>> errors = problem.read("$.errors");
         assertThat(errors).containsOnlyKeys("settingKey", "settingValue");
         assertThat(errors.get("settingKey")).isNotEmpty().allSatisfy(message -> assertThat(message).isNotBlank());

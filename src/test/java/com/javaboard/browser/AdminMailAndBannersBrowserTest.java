@@ -122,7 +122,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=name]").fill("브라우저 배너");
         dialog.locator("input[name=imageUpload]").setInputFiles(new FilePayload("not-image.png", "image/png",
                 "<svg/>".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        assertThat(page.locator("#banner-errors")).containsText("PNG, JPEG, GIF, WebP 이미지만 올릴 수 있습니다.");
+        assertThat(dialog.locator("#image-status")).containsText("PNG, JPEG, GIF, WebP 이미지만 올릴 수 있습니다.");
         dialog.locator("input[name=imageUpload]").setInputFiles(new FilePayload("banner.png", "image/png", ONE_PIXEL_PNG));
         assertThat(dialog.locator("#image-preview")).isVisible();
         assertThat(dialog.locator("input[name=imageFile]")).hasValue(java.util.regex.Pattern.compile("[0-9a-f]{32}\\.png"));
@@ -143,12 +143,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(unsaved).isEmpty();
         assertThat(dialog.locator("#image-size")).hasText(Pattern.compile("권장 크기: 가로 \\d+px\\(선명하게는 \\d+px\\), 높이는 자유"));
         assertThat(dialog.locator("#order-field")).isHidden(); // Its place's banners take turns.
-        assertThat(dialog.locator("#share-note")).containsText("늘 이 배너가 나옵니다.");
+        assertThat(dialog.locator("#share-note")).hasText("이 기간에 이 자리에는 이 배너만 나옵니다.");
         dialog.locator("input[name=share]").fill("20");
         assertThat(unsaved).hasText("아직 저장 안 됨");
-        dialog.locator("input[name=endsAt]").fill("2020-01-01T00:00");
-        assertThat(page.locator("#banner-preview-status")).hasText("게시 기간이 끝나서 저장해도 나오지 않습니다.");
-        dialog.locator("input[name=endsAt]").fill("");
+        dialog.locator("input[name=endsDay]").fill("2020-01-01");
+        assertThat(page.locator("#banner-preview-status")).hasText("끝나는 날이 지나서 저장해도 보이지 않습니다.");
+        dialog.locator("input[name=endsDay]").fill("");
         page.locator("#banner-submit").click();
         expectNotice("배너 '브라우저 배너'을(를) 수정했습니다.");
         aSecondBannerSharesThePlaceOrWaitsBehindTheFirst(dialog);
@@ -205,7 +205,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#open-create").click();
         dialog.locator("select[name=groupId]").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 배너 그룹 (첫 화면 맨 위)"));
         dialog.locator("input[name=share]").fill("80");
-        assertThat(dialog.locator("#share-note")).hasText("번갈아 하나씩 나옵니다. 지금 이 배너 80%, 브라우저 배너 20%");
+        assertThat(dialog.locator("#share-note")).hasText("번갈아 하나씩 나옵니다. 이 배너 80%, 브라우저 배너 20%");
         page.navigate("/admin/banner-slots");
         var turns = page.locator(".slot-turns[data-slot=HOME_TOP]");
         turns.selectOption("false");
@@ -530,7 +530,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         var out = new java.io.ByteArrayOutputStream();
         javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(600, 300, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
         form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("wide.png", "image/png", out.toByteArray()));
-        assertThat(page.locator("#popup-fit-note")).containsText("이미지 600×300px. 원래 크기로 보입니다.");
+        assertThat(page.locator("#popup-fit")).isVisible();
         page.locator("#popup-preview [data-screen=pc]").click();
         var drawn = page.frameLocator("#popup-preview-screen iframe:last-child").locator("dialog.site-popup");
         assertThat(drawn.locator(".popup-body")).hasCSS("background-size", "auto");

@@ -1,13 +1,16 @@
 package com.javaboard.service.banner;
 
 import com.javaboard.config.StorageTimeZone;
-import com.javaboard.domain.banner.BannerDailyStat;
+import com.javaboard.domain.banner.BannerGroup;
 import com.javaboard.dto.common.DateRange;
+import com.javaboard.dto.common.ItemStatsView;
 import com.javaboard.dto.banner.BannerStatsRow;
 import com.javaboard.dto.banner.BannerStatsView;
 import com.javaboard.repository.banner.BannerDailyStatRepository;
+import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.repository.banner.DeletedBannerRepository;
+import com.javaboard.service.common.ItemStats;
 import com.javaboard.service.common.NameSearch;
 import com.javaboard.service.common.Rates;
 import com.javaboard.service.settings.DisplayTime;
@@ -22,37 +25,36 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
 /**
- * Daily banner statistics for the admin menu {@value #MENU}: impressions, clicks and click-through rate per banner in a
- * period (at most {@value #MAX_DAYS} days, default the last {@value #DEFAULT_DAYS}), and one banner's days. Deleted
- * banners follow the others when they have counts in the period (or are the chosen one). Counts stay with the group a banner
- * was in that day: one moved to another group has a row for each. Days are dates of the storage
- * time zone; counts still in memory ({@link BannerCounter}) are not included yet.
+ * Banner statistics for the admin menu {@value #MENU}: impressions, clicks and click-through rate of every banner in a
+ * period (at most {@link ItemStats#MAX_DAYS} days, default the last {@link ItemStats#DEFAULT_DAYS}), or of one banner by day.
+ * Deleted banners follow the others when they have counts in the period. Counts stay with the group a banner was in that
+ * day: one moved to another group has a row for each. Days are dates of the storage time zone; counts still in memory
+ * ({@link BannerCounter}) are not included yet.
  */
 @Service
 public class BannerStatsQueryService {
 
     public static final String MENU = "banner-stats";
-    static final int DEFAULT_DAYS = 30;
-    static final int MAX_DAYS = 366;
 
     private final BannerDailyStatRepository stats;
     private final BannerRepository banners;
     private final DeletedBannerRepository deletedBanners;
+    private final BannerGroupRepository groups;
+    private final ItemStats itemStats;
     private final StorageTimeZone storageTimeZone;
     private final DisplayTime displayTime;
 
     public BannerStatsQueryService(BannerDailyStatRepository stats, BannerRepository banners,
-                                   DeletedBannerRepository deletedBanners, StorageTimeZone storageTimeZone,
-                                   DisplayTime displayTime) {
+                                   DeletedBannerRepository deletedBanners, BannerGroupRepository groups,
+                                   ItemStats itemStats, StorageTimeZone storageTimeZone, DisplayTime displayTime) {
         this.stats = stats;
         this.banners = banners;
         this.deletedBanners = deletedBanners;
+        this.groups = groups;
+        this.itemStats = itemStats;
         this.storageTimeZone = storageTimeZone;
         this.displayTime = displayTime;
     }
@@ -62,8 +64,8 @@ public class BannerStatsQueryService {
      * {@code group} (a group's name) and {@code query} (part of a banner's name) narrow the banners and the total.
      */
     @Transactional(readOnly = true)
-    public BannerStatsView stats(LocalDate from, LocalDate to, Long bannerId, String group, String query) {
-        var range = DateRange.of(from, to, LocalDate.now(storageTimeZone.zone()), DEFAULT_DAYS, MAX_DAYS);
+    public BannerStatsView stats(LocalDate from, LocalDate to, String group, String query) {
+        var range = DateRange.of(from, to, LocalDate.now(storageTimeZone.zone()), ItemStats.DEFAULT_DAYS, ItemStats.MAX_DAYS);
         var start = range.from();
         var end = range.to();
         Map<Long, Map<String, long[]>> totals = new HashMap<>(); // By banner, then the group it was in.
@@ -73,9 +75,6 @@ public class BannerStatsQueryService {
         }
         var all = new ArrayList<BannerStatsRow>();
         var others = new HashSet<>(totals.keySet());
-        if (bannerId != null) {
-            others.add(bannerId);
-        }
         for (var banner : banners.findAllInOrder()) {
             others.remove(banner.getId());
             addRows(all, banner.getId(), banner.getName(), banner.getGroup().getName(), banner.getType().label(), null, totals);
@@ -86,20 +85,33 @@ public class BannerStatsQueryService {
                         displayTime.formatDate(banner.getDeletedAt()), totals);
             }
         }
-        var groups = all.stream().map(BannerStatsRow::groupName).distinct().toList();
+        var groupNames = all.stream().map(BannerStatsRow::groupName).distinct().toList();
         var chosenGroup = NameSearch.text(group);
         var text = NameSearch.text(query);
         var rows = all.stream().filter(row -> chosenGroup == null || chosenGroup.equals(row.groupName()))
                 .filter(row -> NameSearch.matches(row.label(), text)).toList();
         var total = row(null, "합계", null, false, null, null, rows.stream().mapToLong(BannerStatsRow::impressions).sum(),
                 rows.stream().mapToLong(BannerStatsRow::clicks).sum());
-        var selected = bannerId == null ? null
-                : rows.stream().filter(row -> row.bannerId().equals(bannerId)).findFirst().orElse(null);
-        var daily = selected == null ? List.<BannerStatsRow>of()
-                : daily(bannerId, start, end, stat -> chosenGroup == null || chosenGroup.equals(Objects.requireNonNullElse(stat.getGroupName(), chosenGroup)));
-        long max = daily.stream().mapToLong(BannerStatsRow::impressions).max().orElse(0);
-        return new BannerStatsView(groups, chosenGroup, text, start, end, rows, total, selected == null ? null : selected.bannerId(),
-                selected == null ? null : selected.label(), daily, max);
+        return new BannerStatsView(groupNames, chosenGroup, text, start, end, rows, total);
+    }
+
+    /** One banner by day: the days asked for, or all it has been shown; empty when there never was such a banner. */
+    @Transactional(readOnly = true)
+    public Optional<ItemStatsView> one(Long id, LocalDate from, LocalDate to) {
+        return banners.findById(id)
+                .map(banner -> new ItemStats.Item(id, banner.getName(), null, BannerImageStore.url(banner.getImageFile()),
+                        banner.getGroup().getSlot().label(), banner.getCreatedAt(), banner.getStartsAt(), banner.getEndsAt()))
+                .or(() -> deletedBanners.findById(id).map(banner -> ItemStats.Item.deleted(id, banner.getName(),
+                        displayTime.formatDate(banner.getDeletedAt()), banner.getGroupName())))
+                .map(item -> itemStats.view(item, from, to, stats.countedDays(id), (start, end) -> stats.daily(id, start, end)
+                        .stream().map(day -> new ItemStats.Counts(day.getStatDate(), day.getImpressions(), day.getClicks(), 0))
+                        .toList()));
+    }
+
+    /** The names of the banner groups there are, to choose from beside one banner. */
+    @Transactional(readOnly = true)
+    public List<String> groupNames() {
+        return groups.findAllByOrderBySortOrderAscIdAsc().stream().map(BannerGroup::getName).toList();
     }
 
     /** The banner's row in the group it is in (or was when deleted), then those in groups it was moved from. */
@@ -116,19 +128,6 @@ public class BannerStatsQueryService {
                 all.add(row(id, name, before, true, type, deletedOn, counts[0], counts[1]));
             }
         });
-    }
-
-    /** Every day of the period, newest first, days without counts (or of those not {@code asked} for) as zeros. */
-    private List<BannerStatsRow> daily(Long bannerId, LocalDate start, LocalDate end, Predicate<BannerDailyStat> asked) {
-        var byDay = stats.daily(bannerId, start, end).stream().filter(asked)
-                .collect(Collectors.toMap(BannerDailyStat::getStatDate, Function.identity()));
-        var days = new ArrayList<BannerStatsRow>();
-        for (var day = end; !day.isBefore(start); day = day.minusDays(1)) {
-            var stat = byDay.get(day);
-            days.add(row(bannerId, day.toString(), null, false, null, null, stat == null ? 0 : stat.getImpressions(),
-                    stat == null ? 0 : stat.getClicks()));
-        }
-        return days;
     }
 
     private static BannerStatsRow row(Long id, String label, String group, boolean moved, String type, String deletedOn,

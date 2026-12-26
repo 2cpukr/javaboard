@@ -4,9 +4,10 @@ const request = window.adminApi.client("../api/admin/banners");
 const form = document.querySelector("#banner-form");
 const errors = document.querySelector("#banner-errors");
 const labels = {
-    groupId: "배너 그룹", name: "이름", type: "유형", imageFile: "이미지", file: "이미지", imageAlt: "대체 텍스트",
+    ...window.adminPeriod.labels, startsAt: "시작하는 날", endsAt: "끝나는 날",
+    groupId: "배너 그룹", name: "이름", type: "유형", imageUpload: "이미지", imageFile: "이미지", file: "이미지", imageAlt: "이미지 설명",
     linkUrl: "링크 주소", adsenseClient: "게시자 ID", adsenseSlot: "광고 단위 ID", device: "보일 기기",
-    startsAt: "게시 시작", endsAt: "게시 종료", sortOrder: "정렬 순서", share: "노출 비율", active: "활성"
+    sortOrder: "정렬 순서", share: "노출 비율", active: "사이트에 보이기"
 };
 
 // Shows the fields of the chosen type only.
@@ -32,6 +33,7 @@ const showImage = window.adminApi.imageUpload({
 });
 
 const places = window.bannerPlaces.start(document.querySelector("#banner-dialog"), form);
+const checked = window.adminFormCheck.start(form, places.period.problems);
 
 window.adminDialogs.editor({
     dialog: document.querySelector("#banner-dialog"),
@@ -55,29 +57,28 @@ window.adminDialogs.editor({
             fields.adsenseClient.value = data.adsenseClient ?? "";
             fields.adsenseSlot.value = data.adsenseSlot ?? "";
             fields.device.value = data.device;
-            fields.startsAt.value = data.startsAt ?? "";
-            fields.endsAt.value = data.endsAt ?? "";
             fields.sortOrder.value = data.sortOrder;
             fields.share.value = data.share;
             fields.active.checked = data.active === "true";
         }
+        places.period.fill(data?.startsAt, data?.endsAt);
         showImage(data?.imageUrl);
         showTypeFields();
         places.open(data?.id ?? null);
     },
     save(id, fields) {
         const image = fields.type.value === "IMAGE";
-        return request(id ? encodeURIComponent(id) : "", {
+        return checked(() => request(id ? encodeURIComponent(id) : "", {
             method: id ? "PUT" : "POST",
             json: {
                 groupId: fields.groupId.value, name: fields.name.value, type: fields.type.value,
                 imageFile: image ? fields.imageFile.value : null, imageAlt: image ? fields.imageAlt.value : null,
                 linkUrl: image ? fields.linkUrl.value : null, openInNewWindow: image && fields.openInNewWindow.checked,
                 adsenseClient: image ? null : fields.adsenseClient.value, adsenseSlot: image ? null : fields.adsenseSlot.value,
-                device: fields.device.value, startsAt: fields.startsAt.value || null, endsAt: fields.endsAt.value || null,
+                device: fields.device.value, startsAt: places.period.startsAt(), endsAt: places.period.endsAt(),
                 sortOrder: fields.sortOrder.value, share: fields.share.value, active: fields.active.checked
             }
-        });
+        }));
     },
     doneMessage: (fields, adding) => `배너 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`
 });
