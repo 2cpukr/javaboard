@@ -4,7 +4,7 @@
 <head>
     <title th:text="${look.title() + ' | ' + @generalSiteSettings.title()}">회원들이 남긴 좋은 글 | Javaboard</title>
     <th:block th:fragment="assets">
-        <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
+        <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/moum/theme(c=${look.palette()})}">
         <meta property="og:type" content="website">
         <meta property="og:site_name" th:content="${@generalSiteSettings.title()}">
         <meta property="og:title" th:content="${look.title()}">

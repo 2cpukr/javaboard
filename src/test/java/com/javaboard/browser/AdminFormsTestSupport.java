@@ -44,8 +44,8 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("boards", "acl-dialog", ".edit-acl[data-key='{board}']", ".acl-level").in("acl").storing(ANOTHER),
             dialog("board-groups", "acl-dialog", ".edit-acl[data-key='{boardGroup}']", ".acl-level").in("acl").storing(ANOTHER),
             dialog("acl", "acl-dialog", ".edit-acl[data-type=BOARD][data-key='{board}']", ".acl-level").storing(ANOTHER),
-            dialog("boards/{board}/notices", "site-notice-dialog", ".site-notice-edit", "[name=endsAt]").in("board-notices")
-                    .storing("2098-12-31T18:00"),
+            dialog("boards/{board}/notices", "site-notice-dialog", ".site-notice-edit", ".when-choice:has-text('나중에') input")
+                    .in("board-notices"), // Two boxes hold what the buttons choose: aNoticesPeriodChosenElsewhereStays.
             dialog("board-groups", "group-dialog", ".edit-group[data-id='{boardGroup}']", "[name=name]").storing("다른 탭 그룹"),
             dialog("banners", "banner-dialog", ".edit-banner[data-id='{banner}']", "[name=name]").storing("다른 탭 배너"),
             dialog("banner-groups", "group-dialog", ".edit-group[data-id='{bannerGroup}']", "[name=description]").storing("다른 탭 메모"),

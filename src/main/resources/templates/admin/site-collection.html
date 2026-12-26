@@ -6,10 +6,10 @@
     <th:block th:fragment="assets">
         <th:block th:if="${tab == 'LOOK'}">
             <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
-            <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
+            <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/moum/theme(c=${look.palette()})}">
             <th:block th:if="${imported != null}"><th:block th:each="choice : ${imported.choices()}">
-                <link rel="stylesheet" th:href="@{/collections/theme(c=${choice.readable().code()})}">
-                <link rel="stylesheet" th:if="${choice.changed()}" th:href="@{/collections/theme(c=${choice.found().code()})}">
+                <link rel="stylesheet" th:href="@{/moum/theme(c=${choice.readable().code()})}">
+                <link rel="stylesheet" th:if="${choice.changed()}" th:href="@{/moum/theme(c=${choice.found().code()})}">
             </th:block></th:block>
             <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
             <script defer th:src="@{/site-ui/char-count.js}"></script>

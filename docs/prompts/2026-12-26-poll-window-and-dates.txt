@@ -1,0 +1,36 @@
+투표의 날짜 입력이 아주 불편. 선택 완료가 없으면 뭐를 눌려야 할지 난감할 수 있어요.
+
+그러면 그 글에 팝업으로 나와야 하지 않을까?
+
+(시안을 보여 드리고 물음: 투표의 날짜·시간을 어떤 방식으로 고르게 할까요?) → A안. 기간 단추 + 날짜·시·분 따로
+
+사용자 결정:
+- 투표 만들기·수정은 다른 화면으로 넘어가지 않고 보던 글 위에 창으로 뜸.
+- 마감은 하루·3일·1주일·한 달 단추 한 번으로, 직접 정할 때는 날짜·시·분을 따로 고름(A안). 고르지 않은 것: "선택 완료"가 있는 달력 창(B안), 둘 다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+까닭: 컴퓨터 크롬의 날짜·시간(datetime-local) 창에는 완료 단추가 없고, 창 밖을 눌러야 닫힘.
+
+변경 내용
+- 투표 만들기·수정이 글 위의 창으로 뜸. 거절되면 창 안에 까닭이 나오고 쓴 것은 그대로, 닫았다 다시 열어도 그대로. 쓰던 댓글이 있으면 보내기 전에 물음.
+- 시작은 "지금 바로"가 골라져 있고 마감은 1주일 뒤로 채워짐. 언제부터 언제까지인지 한 문장으로 보임. 끝이 시작보다 앞이거나 날짜가 비면 보내지 않고 그 칸으로 감.
+- 항목 칸은 3개부터 보이고 "항목 더하기"로 10개까지.
+- 같은 날짜 칸을 쓰던 나눔·사다리 만들기, 글 화면과 관리자 화면의 그룹·전체 공지 기간도 같은 방식.
+- 스크립트가 없거나 새 탭으로 열면 예전 화면과 칸이 그대로 나옴. 서버가 받는 값은 바뀌지 않음.
+
+새 공통 코드: site-ui/when-pick.js(시작·끝 고르기), site-ui/form-window.js(글 위의 폼 창), site-ui/moments.js(날짜·시각을 말로, admin period.js에서 옮김).
+재사용한 공통 코드: sendInPlace, SentAnswer, askBox, javaboardUnsentNote, javaboardToastNext, DisplayTime.nowInput.
+
+custom/에 복사해 쓰는 사람용: board/poll.html(data-window-form·data-window-foot·data-window-note, data-when), board/giveaway.html(data-when), board/view.html(투표 버튼 data-form-window, 스크립트, 공지 기간 data-when), fragments/poll.html(수정 버튼).
+
+DB·설정 변경: 없음.
+
+다섯 분류
+- 기능: PollTest(창에서 보냈을 때의 답과 거부, 참여자가 생긴 뒤에는 마감만).
+- 성능: 새 스크립트는 투표를 만들거나 고칠 수 있는 글쓴이와 공지를 정할 수 있는 사람의 글 화면에서만 받음. 창의 폼은 누를 때만 받음.
+- 화면: BoardFeaturesBrowserTest(PC·휴대폰에서 창으로 만들기·고치기, 다시 열기, 앞선 끝), AdminBoardsBrowserTest(전체 공지 기간), AdminFormsBrowserTest(Esc 확인).
+- 보안: 새 주소 없음. JSON 답도 같은 권한 확인을 거침(PollTest에서 남의 글 403).
+- 데이터: 없음.
+
+돌린 테스트: 위 클래스와 GiveawayTest, GlobalNoticeTest, AdminNoticeTest, ArticleCopyTest, AdminAdsBrowserTest, 템플릿 규칙 테스트 통과. 전체는 PR의 CI.

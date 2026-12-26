@@ -161,6 +161,24 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
         return saved;
     }
 
+    /** Its days are chosen with buttons over the boxes that are saved (site-ui/when-pick.js). */
+    @Test
+    void aNoticesPeriodChosenElsewhereStays() throws Exception {
+        var article = jdbcTemplate.queryForObject("SELECT id FROM articles WHERE board_id = ?", Long.class, first);
+        var notice = "boards/" + first + "/articles/" + article + "/siteNotice";
+        var dialog = page.locator("#site-notice-dialog");
+        page.navigate("/admin/boards/" + first + "/notices");
+        page.locator(".site-notice-edit").click();
+        assertThat(dialog.locator(".when-says")).hasText("지금부터 내릴 때까지 목록 위에 보입니다.");
+        call("PUT", notice, "{\"siteNotice\":true,\"startsAt\":\"\",\"endsAt\":\"2098-12-31T18:00\"}");
+        dialog.locator("#site-notice-submit").click();
+        assertThat(dialog.locator("#site-notice-errors")).hasText(REFUSED + " 이 창을 닫고 다시 열면 지금 값이 보입니다.");
+        leaveAndLoadAgain(() -> page.keyboard().press("Escape"));
+        page.locator(".site-notice-edit").click();
+        assertThat(dialog.locator(".when-says")).hasText("지금부터 2098년 12월 31일(수) 오후 6시까지 목록 위에 보입니다.");
+        call("PUT", notice, "{\"siteNotice\":false}");
+    }
+
     /** It asked where what a level going away has moves to, while the highest one was changed elsewhere. */
     @Test
     void theHighestLevelIsNotLoweredFromAnotherOneThanItSays() throws Exception {

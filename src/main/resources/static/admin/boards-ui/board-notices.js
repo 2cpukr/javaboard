@@ -39,6 +39,7 @@
         fill(fields, data) {
             fields.startsAt.value = data.starts ?? "";
             fields.endsAt.value = data.ends ?? "";
+            window.javaboardWhen.show(dialog.querySelector("[data-when]"));
             dialog.querySelector("#site-notice-article").textContent = data.title;
             off.hidden = data.site !== "true";
             off.dataset.id = data.id;

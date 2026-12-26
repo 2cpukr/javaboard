@@ -43,14 +43,14 @@ class CollectionAddressTest extends CollectionWebTest {
         assertThat(page(first, MINE)).contains("몇 번이든 바꿀 수 있습니다");
         assertThat(choose(first, " Home-Lab ", false)).contains("모음 주소를 저장했습니다.", "value=\"home-lab\"");
         open(first, true);
-        assertThat(page(browser(), "/collections/home-lab")).contains("주소먼저의 글 모음");
+        assertThat(page(browser(), "/moum/home-lab")).contains("주소먼저의 글 모음");
         var second = member("pca-second");
         assertThat(choose(second, "home-lab", false)).contains("이미 쓰는 주소입니다", "value=\"home-lab\"");
 
         for (var next : List.of("rack-one", "rack-two", "rack-three")) {
             assertThat(choose(first, next, false)).contains("모음 주소를 저장했습니다.").doesNotContain(LAST, "예전 주소");
         }
-        assertThat(get(browser(), "/collections/home-lab").statusCode()).isEqualTo(404);
+        assertThat(get(browser(), "/moum/home-lab").statusCode()).isEqualTo(404);
         assertThat(choose(second, "home-lab", false)).contains("모음 주소를 저장했습니다.");
     }
 
@@ -68,18 +68,18 @@ class CollectionAddressTest extends CollectionWebTest {
         submitForm(writer, MINE, MINE + "/posts/" + post + "/delete", Map.of());
 
         assertThat(choose(writer, "last-name", false)).contains(LAST, "이번이 마지막입니다.", "<b>last-name</b>");
-        assertThat(address("pca-posts")).as("asked first").isEqualTo("/collections/first-name");
-        assertThat(choose(writer, "last-name", true)).contains("모음 주소를 저장했습니다.", "더 바꿀 수 없습니다", "/collections/first-name")
+        assertThat(address("pca-posts")).as("asked first").isEqualTo("/moum/first-name");
+        assertThat(choose(writer, "last-name", true)).contains("모음 주소를 저장했습니다.", "더 바꿀 수 없습니다", "/moum/first-name")
                 .doesNotContain("id=\"address-input\"");
         submitForm(writer, MINE, MINE + "/address", Map.of("address", "one-more", "confirmed", "true"));
-        assertThat(address("pca-posts")).isEqualTo("/collections/last-name");
+        assertThat(address("pca-posts")).isEqualTo("/moum/last-name");
 
         put(writer, board, post);
-        for (var old : List.of(random, "/collections/first-name")) {
-            assertThat(location(get(browser(), old))).endsWith("/collections/last-name");
-            assertThat(location(get(browser(), old + "/" + post))).endsWith("/collections/last-name/" + post);
+        for (var old : List.of(random, "/moum/first-name")) {
+            assertThat(location(get(browser(), old))).endsWith("/moum/last-name");
+            assertThat(location(get(browser(), old + "/" + post))).endsWith("/moum/last-name/" + post);
         }
-        assertThat(page(browser(), "/collections/last-name")).contains("주소 글");
+        assertThat(page(browser(), "/moum/last-name")).contains("주소 글");
         assertThat(choose(member("pca-later"), "first-name", false)).contains("이미 쓰는 주소입니다");
     }
 
@@ -104,7 +104,7 @@ class CollectionAddressTest extends CollectionWebTest {
         put(member, board, write(member, board, "닫힌 주소 글", "본문"));
         choose(member, "closed-one", false);
         choose(member, "closed-two", true);
-        var old = get(browser(), "/collections/closed-one");
+        var old = get(browser(), "/moum/closed-one");
         assertThat(old.statusCode()).isEqualTo(404);
         assertThat(old.body()).doesNotContain("closed-two");
     }
@@ -118,6 +118,6 @@ class CollectionAddressTest extends CollectionWebTest {
         var statuses = InParallel.run(clients.size(), n ->
                 submitForm(clients.get(n), MINE, MINE + "/address", Map.of("address", "wanted-one")).statusCode());
         assertThat(statuses).containsOnly(302);
-        assertThat(List.of(address("pca-race1"), address("pca-race2"))).containsOnlyOnce("/collections/wanted-one");
+        assertThat(List.of(address("pca-race1"), address("pca-race2"))).containsOnlyOnce("/moum/wanted-one");
     }
 }
