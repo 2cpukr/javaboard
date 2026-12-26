@@ -81,10 +81,6 @@ let editingGroup = "";
 let groupOnly = false;
 let warningAsked = 0;
 
-function reloadWith(message) {
-    window.adminNotice.reloadWith(message);
-}
-
 function checkedBoolean() {
     return booleanRadios.find(radio => radio.checked)?.value ?? null;
 }
@@ -186,7 +182,7 @@ function openSetting(setting, groupId) {
     prepareDialog(setting, groupId, "설정 수정");
     groupOnly = false;
     showValueInput(setting.valueType === "BOOLEAN", setting.settingValue ?? "", setting.choices ?? []);
-    settingDialog.showModal();
+    window.adminDialogs.open(settingDialog);
     focusValue();
 }
 
@@ -197,7 +193,7 @@ function openGroup(setting, groupId) {
     showValueInput(false, "");
     textValue.hidden = true;
     fields.settingValue.disabled = true;
-    settingDialog.showModal();
+    window.adminDialogs.open(settingDialog);
     fields.groupId.focus();
 }
 
@@ -213,12 +209,13 @@ for (const button of document.querySelectorAll(".edit-setting")) {
     button.addEventListener("click", async () => {
         const row = button.closest(".setting-row");
         try {
-            const setting = (await request()).find(candidate => candidate.settingKey === row.dataset.key);
-            if (!setting) {
-                reloadWith(`설정 '${row.dataset.key}'을(를) 찾을 수 없습니다.`);
-                return;
+            const settings = await window.adminDialogs.readFor(button, () => request());
+            const setting = settings?.find(candidate => candidate.settingKey === row.dataset.key);
+            if (setting) {
+                openSetting(setting, button.closest(".setting-group").dataset.groupId);
+            } else if (settings) {
+                window.adminNotice.reloadWith(`설정 '${row.dataset.key}'을(를) 찾을 수 없습니다.`);
             }
-            openSetting(setting, button.closest(".setting-group").dataset.groupId);
         } catch (error) {
             window.adminGroups.alertError(error);
         }
@@ -245,10 +242,11 @@ settingForm.addEventListener("submit", async event => {
         }
         // The group changes through its own request.
         if (moved) {
+            window.adminDialogs.outdated(settingDialog);
             await window.adminGroups.place(request, key, { groupId });
         }
         settingTabs.keep(String(groupId ?? ""));
-        reloadWith(groupOnly
+        window.adminDialogs.finish(settingDialog, groupOnly
             ? `설정 '${key}'을(를) '${fields.groupId.selectedOptions[0].textContent}' 그룹으로 옮겼습니다.`
             : `설정 '${key}'을(를) 저장했습니다.`);
     } catch (error) {

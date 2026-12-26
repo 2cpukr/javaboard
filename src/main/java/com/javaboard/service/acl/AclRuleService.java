@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -47,6 +48,7 @@ public class AclRuleService {
     /** Rules listed per side in the audit detail; more are counted. */
     static final int AUDITED_RULES = 50;
     static final String NOT_GRANTABLE = "맡길 수 없는 회원입니다(차단·탈퇴한 회원, 또는 이미 모든 것을 할 수 있는 최고 관리자).";
+    static final String NOTHING_TO_COPY = "가져올 수 있는 권한이 없습니다. 권한은 빼고 가져온 뒤 따로 정해 주세요.";
 
     private final AclPolicyRepository rules;
     private final AclRuleStore ruleStore;
@@ -87,6 +89,25 @@ public class AclRuleService {
                 .toList());
         auditRecorder.recordAdminAction(AuditAction.ACL_UPDATE, resource.toString(), changes(shown, saved));
         return view(resource, type);
+    }
+
+    /**
+     * Gives the resource the permissions another one's table shows, without those of subjects that are gone; none when
+     * that one follows its parent. Refused (400) when nothing is left of rules it does have: without any, the copy would
+     * follow its parent and be open to more people.
+     */
+    @Transactional
+    public void copy(AclResourceRef from, AclResourceRef to) {
+        authorize(from, AclPermission.READ);
+        var all = rules.findByResourceTypeAndResourceKey(from.type(), from.key());
+        var grants = shown(all, rows(all)).stream()
+                .map(rule -> new AclGrantRequest(rule.getSubjectType(), rule.getSubjectKey(), rule.getAction()))
+                .collect(Collectors.toCollection(ArrayList::new));
+        grants.removeAll(aboutNobody(grants));
+        if (grants.isEmpty() && !all.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "copy", NOTHING_TO_COPY);
+        }
+        replace(to, grants);
     }
 
     /**
@@ -154,13 +175,19 @@ public class AclRuleService {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "grants", "이 대상에는 줄 수 없는 권한입니다: " + grant.permission());
             }
         }
-        grants.stream().collect(Collectors.groupingBy(AclGrantRequest::subjectType,
-                Collectors.mapping(AclGrantRequest::subjectKey, Collectors.toSet()))).forEach((kind, keys) -> {
-            var existing = subjects.find(kind).map(source -> source.existingKeys(keys)).orElse(Set.of());
-            keys.stream().filter(key -> !existing.contains(key)).findFirst().ifPresent(key -> {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, "grants", "권한을 줄 수 없는 대상입니다: " + kind + " " + key);
-            });
+        aboutNobody(grants).stream().findFirst().ifPresent(grant -> {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "grants",
+                    "권한을 줄 수 없는 대상입니다: " + grant.subjectType() + " " + grant.subjectKey());
         });
+    }
+
+    /** The grants whose subject does not exist; one query per kind. */
+    private List<AclGrantRequest> aboutNobody(Collection<AclGrantRequest> grants) {
+        var existing = new EnumMap<AclSubjectType, Set<String>>(AclSubjectType.class);
+        grants.stream().collect(Collectors.groupingBy(AclGrantRequest::subjectType,
+                Collectors.mapping(AclGrantRequest::subjectKey, Collectors.toSet()))).forEach((kind, keys) ->
+                existing.put(kind, subjects.find(kind).map(source -> source.existingKeys(keys)).orElse(Set.of())));
+        return grants.stream().filter(grant -> !existing.get(grant.subjectType()).contains(grant.subjectKey())).toList();
     }
 
     private AclMatrixView view(AclResourceRef resource, AclResourceType type) {

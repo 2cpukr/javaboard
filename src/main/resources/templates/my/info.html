@@ -4,6 +4,7 @@
 <head>
     <title th:text="'내 정보 | ' + ${@generalSiteSettings.title()}">내 정보 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <script th:if="${!consents.isEmpty()}" defer th:src="@{/site-ui/consent.js}"></script>
         <script th:if="${ai != null}" defer th:src="@{/site-ui/copy-text.js}"></script>
         <script th:if="${ai != null}" defer th:src="@{/site-ui/send-when-picked.js}"></script>

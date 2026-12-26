@@ -7,11 +7,14 @@ import com.javaboard.dto.board.SkinOptionsView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.board.BoardCopyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 
 /**
  * A board's skin settings ({@code boards.skin_options}) for administrators: the settings its skin declares
@@ -59,6 +62,19 @@ public class SkinOptionsService {
         auditRecorder.recordAdminAction(AuditAction.BOARD_SKIN_OPTIONS_UPDATE, String.valueOf(boardId),
                 "skin=" + skin.id() + ", " + text.replace("\n", ", "));
         return view(board);
+    }
+
+    /** Only between boards of one skin that has settings; another skin's would mean nothing here. */
+    @EventListener
+    public void onBoardCopy(BoardCopyEvent event) {
+        if (!event.copy().skinOptions()) {
+            return;
+        }
+        var from = board(event.copy().from());
+        if (from.getSkin().equals(board(event.boardId()).getSkin()) && !skins.of(from.getSkin()).options().isEmpty()) {
+            save(event.boardId(), new SkinOptionsRequest(view(from).options().stream()
+                    .collect(Collectors.toMap(SkinOptionsView.Item::name, SkinOptionsView.Item::value))));
+        }
     }
 
     private SkinOptionsView view(Board board) {

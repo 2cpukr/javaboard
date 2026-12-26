@@ -1,7 +1,7 @@
 "use strict";
 
 // The bot block page: the rules, the empty User-Agent switch and robots.txt are saved together through
-// PUT ../api/admin/bot-block; the boxes then show the values as stored (trimmed, repeats merged).
+// PUT ../api/admin/bot-block; the page then shows them as stored (trimmed, repeats merged).
 const request = window.adminApi.client("../api/admin/bot-block");
 const form = document.querySelector("#bot-block-form");
 const errors = document.querySelector("#bot-block-errors");
@@ -24,7 +24,7 @@ document.querySelector("#add-recommended")?.addEventListener("click", event => {
     const missing = event.currentTarget.dataset.rules.split(",").filter(rule => !have.has(rule));
     if (missing.length) {
         rules.value = [rules.value.trimEnd(), ...missing].filter(Boolean).join("\n");
-        ruleCount.textContent = countRules(rules.value);
+        rules.dispatchEvent(new Event("input", { bubbles: true })); // As if typed: counted, and kept until it is saved.
     }
     rules.focus();
 });
@@ -36,11 +36,5 @@ window.adminApi.saveForm(form, {
         method: "PUT",
         json: { userAgents: rules.value, blockEmpty: blockEmpty.checked, robotsTxt: robots.value }
     }),
-    done: saved => {
-        rules.value = saved.userAgents;
-        robots.value = saved.robotsTxt;
-        blockEmpty.checked = saved.blockEmpty;
-        ruleCount.textContent = saved.ruleCount;
-        return "봇 차단 설정을 저장했습니다.";
-    }
+    done: "봇 차단 설정을 저장했습니다."
 });

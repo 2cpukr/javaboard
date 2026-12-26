@@ -114,6 +114,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(grant.locator(".name-chip span")).hasText("포인트받는이");
         assertThat(grant.locator("input[name=side]:checked")).isFocused();
         grant.locator("[data-close]").click();
+        agree();
         page.locator("#open-grant").click();
         assertThat(grant.locator(".name-chip")).hasCount(0);
         grant.locator("input[name=nickname]").fill("포인트받는이");

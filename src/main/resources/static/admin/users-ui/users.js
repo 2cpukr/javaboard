@@ -16,19 +16,10 @@ function showErrors(box, error) {
     window.adminApi.showErrors(box, error, fieldLabels);
 }
 
-function reloadWith(message) {
-    window.adminNotice.reloadWith(message);
-}
-
-/** After adding or appointing someone: 메뉴 관리 with their menu permissions, as they have none yet. */
-function goToPermissions(id, message) {
-    window.adminNotice.goWith(`menus#admin-${id}`, message);
-}
-
 document.querySelector("#open-create").addEventListener("click", () => {
     createForm.reset();
     createErrors.hidden = true;
-    createDialog.showModal();
+    window.adminDialogs.open(createDialog);
 });
 
 window.adminApi.saveForm(createForm, {
@@ -63,7 +54,7 @@ for (const button of document.querySelectorAll(".edit-user")) {
         editForm.querySelector(".otp-exempt-box").hidden = button.dataset.protected === "true";
         editForm.elements.otpExempt.checked = button.dataset.otpExempt === "true";
         editErrors.hidden = true;
-        editDialog.showModal();
+        window.adminDialogs.open(editDialog);
         editForm.elements.nickname.focus();
     });
 }
@@ -85,9 +76,7 @@ editForm.addEventListener("submit", async event => {
             json: { nickname: fields.nickname.value, email: fields.email.value, password: fields.password.value || null,
                 otpExempt: editForm.querySelector(".otp-exempt-box").hidden ? null : fields.otpExempt.checked }
         });
-        fields.password.value = "";
-        fields.passwordConfirm.value = "";
-        reloadWith(`관리자 '${fields.username.value}' 계정 정보를 수정했습니다.`);
+        window.adminDialogs.finish(editDialog, `관리자 '${fields.username.value}' 계정 정보를 수정했습니다.`);
     } catch (error) {
         showErrors(editErrors, error);
     } finally {
@@ -114,7 +103,7 @@ const appointSubmit = document.querySelector("#appoint-submit");
 document.querySelector("#open-appoint").addEventListener("click", () => {
     appointForm.reset();
     appointErrors.hidden = true;
-    appointDialog.showModal();
+    window.adminDialogs.open(appointDialog);
 });
 
 appointForm.addEventListener("submit", async event => {
@@ -126,7 +115,9 @@ appointForm.addEventListener("submit", async event => {
             method: "POST",
             json: { nickname: fields.nickname.value, otpExempt: fields.otpExempt.checked }
         });
-        goToPermissions(appointed.id, `회원 '${fields.nickname.value.trim()}'을(를) 관리자로 지정했습니다. 맡길 메뉴를 골라 저장하세요.`);
+        // They have no menu permissions yet: on to 메뉴 관리 with theirs.
+        window.adminDialogs.finish(appointDialog, `회원 '${fields.nickname.value.trim()}'을(를) 관리자로 지정했습니다. 맡길 메뉴를 골라 저장하세요.`,
+            `menus#admin-${appointed.id}`);
     } catch (error) {
         showErrors(appointErrors, error);
     } finally {

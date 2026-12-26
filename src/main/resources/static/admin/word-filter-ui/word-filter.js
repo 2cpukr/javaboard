@@ -1,11 +1,9 @@
 "use strict";
 
-// The word filter page: all lists are saved together through PUT ../api/admin/word-filter; the boxes then show the
-// lists as stored (trimmed, repeats merged) and the counters how many words each has.
+// The word filter page: all lists are saved together through PUT ../api/admin/word-filter; the page then shows them as
+// stored (trimmed, repeats merged). The counters say how many words each has.
 const request = window.adminApi.client("../api/admin/word-filter");
 const form = document.querySelector("#word-filter-form");
-const errors = document.querySelector("#word-filter-errors");
-const save = form.querySelector("button[type=submit]");
 const boxes = [...form.querySelectorAll("textarea")];
 
 function counter(box) {
@@ -22,25 +20,11 @@ for (const box of boxes) {
     });
 }
 
-form.addEventListener("submit", async event => {
-    event.preventDefault();
-    save.disabled = true;
-    errors.replaceChildren();
-    errors.hidden = true;
-    try {
-        const lists = Object.fromEntries(boxes.map(box => [box.name, box.value]));
-        const saved = await request("", { method: "PUT", json: { lists } });
-        for (const list of saved) {
-            const box = form.elements[list.id];
-            box.value = list.words;
-            counter(box).textContent = list.count;
-        }
-        window.adminNotice.show("금지어를 저장했습니다.");
-    } catch (error) {
-        window.adminApi.showErrors(errors, error, Object.fromEntries(boxes.map(box => [box.name, box.dataset.label])));
-    } finally {
-        save.disabled = false;
-    }
+window.adminApi.saveForm(form, {
+    errors: document.querySelector("#word-filter-errors"),
+    labels: Object.fromEntries(boxes.map(box => [box.name, box.dataset.label])),
+    send: () => request("", { method: "PUT", json: { lists: Object.fromEntries(boxes.map(box => [box.name, box.value])) } }),
+    done: "금지어를 저장했습니다."
 });
 
 // The search of everything saved for the typed words (post titles and texts, comments, nicknames, greetings): POST

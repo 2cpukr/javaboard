@@ -4,9 +4,9 @@
 // data-keep-post) copies its title, text, the board skin's fields (extras[...]) and choices into this tab's
 // sessionStorage. When the post does not go up because the Turnstile pass or the sign-in ran out, the check or the
 // login page sends the member back, and the form gets the copy again; a page in between (the home page after signing
-// in) links back to the form. The copy goes once the post is shown, when it is put back, after six hours, or with the
-// tab. Attached files are not kept. Runs before the web editor (site-ui/editor.js), which starts from the restored
-// document.
+// in) links back to the form. The copy goes once the post or an inquiry's receipt is shown, when it is put back, after six
+// hours, or with the tab. Attached files are not kept. Runs before the web editor (site-ui/editor.js), which starts from
+// the restored document.
 (() => {
     const KEY = "javaboard-unsent-post";
     const MAX_AGE = 6 * 60 * 60 * 1000;
@@ -129,7 +129,8 @@
             }
         });
     } else if (kept) {
-        if (/^\/boards\/[^/]+\/\d+$/.test(location.pathname)) {
+        // The post, or 상담 문의 without its form: the receipt (board/contact.html).
+        if (/^\/boards\/[^/]+\/(\d+|contact)$/.test(location.pathname)) {
             drop();
         } else if (!WAYPOINTS.includes(location.pathname)) {
             linkBack(kept);

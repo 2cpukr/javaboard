@@ -2,7 +2,7 @@
 
 // The profile part of the member edit dialog (admin/members.html #info-profile): on opening it shows the member's
 // profile text, signature and nickname icon (only the parts they have); on saving it sends the edited texts and the
-// icon removal (only what changed) to PUT /api/admin/members/{id}/profile. members.js calls load and save.
+// icon removal (only what changed) to PUT /api/admin/members/{id}/profile. members.js calls read, show and save.
 window.memberProfile = (() => {
     const request = window.adminApi.client("../api/admin/members");
     const box = document.querySelector("#info-profile");
@@ -16,7 +16,15 @@ window.memberProfile = (() => {
     const fields = box.closest("form").elements;
     let loaded = null;
 
-    function show(profile) {
+    /** The member's profile; null when it did not come: the dialog still edits the account, and nothing here is sent. */
+    const read = memberId => request(`${encodeURIComponent(memberId)}/profile`).catch(() => null);
+
+    function show(memberId, profile) {
+        loaded = profile && { id: memberId, profile };
+        box.hidden = true;
+        if (!profile) {
+            return;
+        }
         fields.bio.value = profile.bio;
         fields.signature.value = profile.signature;
         fields.removeIcon.checked = false;
@@ -30,19 +38,7 @@ window.memberProfile = (() => {
         box.hidden = hint.hidden && parts.icon.hidden;
     }
 
-    async function load(memberId) {
-        loaded = null;
-        box.hidden = true;
-        try {
-            const profile = await request(`${encodeURIComponent(memberId)}/profile`);
-            loaded = { id: memberId, profile };
-            show(profile);
-        } catch {
-            // Without the profile the dialog still edits the account; nothing here is sent.
-        }
-    }
-
-    // Sends what the administrator changed, nothing when nothing did.
+    // Sends what the administrator changed, nothing when nothing did; then the form shows what is stored.
     async function save(memberId) {
         if (!loaded || loaded.id !== memberId) {
             return;
@@ -56,9 +52,9 @@ window.memberProfile = (() => {
             signatureBefore: loaded.profile.signature
         };
         if (json.bio !== null || json.signature !== null || json.removeIcon) {
-            await request(`${encodeURIComponent(memberId)}/profile`, { method: "PUT", json });
+            show(memberId, await request(`${encodeURIComponent(memberId)}/profile`, { method: "PUT", json }));
         }
     }
 
-    return { load, save };
+    return { read, show, save };
 })();

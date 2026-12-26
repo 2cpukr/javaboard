@@ -3,7 +3,7 @@
 // The account part of the member edit dialog (admin/members.html): on opening it shows whether the member's email is
 // verified, their SNS links with "해제" (DELETE /api/admin/members/{id}/social/{provider}, at once) and points
 // "로그인 기록 보기" at the security log of that member; on saving it sends the verified box when it was changed
-// (PUT /api/admin/members/{id}/email-verified). members.js calls load and save.
+// (PUT /api/admin/members/{id}/email-verified). members.js calls read, show and save.
 window.memberAccount = (() => {
     const request = window.adminApi.client("../api/admin/members");
     const verifiedBox = document.querySelector("#info-email-verified");
@@ -46,10 +46,25 @@ window.memberAccount = (() => {
     const showVerified = () => { verifiedBox.hidden = !loaded || !fields.email.value.trim(); };
     fields.email.addEventListener("input", showVerified);
 
+    /** The member's account part; null when it did not come: the dialog still edits the member, and nothing here is sent. */
+    const read = memberId => request(`${encodeURIComponent(memberId)}/account`).catch(() => null);
+
     function show(memberId, account) {
+        if (signIns) {
+            signIns.href = signIns.dataset.base + encodeURIComponent(memberId);
+        }
+        loaded = account && { id: memberId, account };
+        socialBox.hidden = verifiedBox.hidden = true;
+        if (!account) {
+            return;
+        }
         fields.emailVerified.checked = account.emailVerified;
         verifiedAt.textContent = account.emailVerifiedAt ? `(${account.emailVerifiedAt} 인증)` : "";
         showVerified();
+        showLinks(memberId, account);
+    }
+
+    function showLinks(memberId, account) {
         socialList.replaceChildren(...account.links.map(link => socialRow(memberId, link)));
         socialBox.hidden = account.links.length === 0;
     }
@@ -60,30 +75,12 @@ window.memberAccount = (() => {
         }
         button.disabled = true;
         try {
-            const account = await request(`${encodeURIComponent(memberId)}/social/${encodeURIComponent(link.provider)}`,
-                { method: "DELETE" });
-            loaded = { id: memberId, account };
-            show(memberId, account);
+            showLinks(memberId, await request(`${encodeURIComponent(memberId)}/social/${encodeURIComponent(link.provider)}`,
+                { method: "DELETE" })); // The verified box stays as it was ticked.
             errors.hidden = true;
         } catch (error) {
             window.adminApi.showErrors(errors, error, {});
             button.disabled = false;
-        }
-    }
-
-    async function load(memberId) {
-        loaded = null;
-        verifiedBox.hidden = true;
-        socialBox.hidden = true;
-        if (signIns) {
-            signIns.href = signIns.dataset.base + encodeURIComponent(memberId);
-        }
-        try {
-            const account = await request(`${encodeURIComponent(memberId)}/account`);
-            loaded = { id: memberId, account };
-            show(memberId, account);
-        } catch {
-            // Without it the dialog still edits the member; nothing here is sent.
         }
     }
 
@@ -93,9 +90,9 @@ window.memberAccount = (() => {
             || fields.emailVerified.checked === loaded.account.emailVerified) {
             return;
         }
-        await request(`${encodeURIComponent(memberId)}/email-verified`,
-            { method: "PUT", json: { verified: fields.emailVerified.checked } });
+        show(memberId, await request(`${encodeURIComponent(memberId)}/email-verified`,
+            { method: "PUT", json: { verified: fields.emailVerified.checked } }));
     }
 
-    return { load, save };
+    return { read, show, save };
 })();

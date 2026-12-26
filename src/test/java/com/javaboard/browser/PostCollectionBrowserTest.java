@@ -132,6 +132,33 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
         looksAtTheVisits();
     }
 
+    /** A picked style is sent at once and loads the page again: the footer being written meanwhile stays in its editor. */
+    @Test
+    void theFooterBeingWrittenOutlivesAPickedStyle() throws Exception {
+        members().member("browser-footer", PASSWORD, "꼬리말쓰는곰");
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 900));
+        signInAs("browser-footer", PASSWORD);
+        put("brc_open", "꼬리말 시험 글", null);
+        page.navigate("/my/collection");
+        var footer = page.locator("#footer .rich-input");
+        footer.click();
+        page.keyboard().type("아직 저장 안 한 꼬리말");
+        page.locator("#footer .rich-editor input[type=file]").setInputFiles(picture(80, 40, new Color(0xc9d6d2), new Color(0x30363a)));
+        assertThat(footer.locator("img.rich-image")).hasJSProperty("naturalWidth", 80);
+        page.locator("input[name=style][value=LIST]").check();
+        assertThat(page.locator(".collection-saved")).hasCount(1);
+        assertThat(footer).containsText("아직 저장 안 한 꼬리말");
+        assertThat(footer.locator("img.rich-image")).hasJSProperty("naturalWidth", 80);
+        page.locator("input[name=style][value=TILES]").check();
+        assertThat(page.locator("input[name=style][value=TILES]")).isChecked();
+        assertThat(footer).containsText("아직 저장 안 한 꼬리말");
+        page.locator("#footer button.pc-button-main").click();
+        page.waitForURL(url -> url.endsWith("#footer"));
+        assertThat(footer).containsText("아직 저장 안 한 꼬리말");
+        Assertions.assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM post_collections WHERE footer_text LIKE '%아직 저장 안 한 꼬리말%'", Long.class)).isOne();
+    }
+
     /** The statistics over 30 days, on a desktop and a phone; the bars stand where their numbers say. */
     private void looksAtTheVisits() {
         var collection = jdbcTemplate.queryForObject("SELECT c.id FROM post_collections c JOIN users u ON u.id = c.member_id "

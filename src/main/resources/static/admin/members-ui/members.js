@@ -23,11 +23,10 @@ const fieldLabels = {
     username: "아이디", nickname: "닉네임", email: "이메일", password: "비밀번호", groupCodes: "회원그룹",
     level: "레벨", from: "레벨", to: "바꿀 레벨", bio: "자기소개", signature: "서명"
 };
-let infoLevel = null;
 let groupsTargetId = null;
+let groupsBefore = null;
 let infoTargetId = null;
 let infoBefore = null;
-let groupsBefore = null;
 
 function showErrors(box, error) {
     window.adminApi.showErrors(box, error, fieldLabels);
@@ -37,14 +36,10 @@ function checkedGroups(form) {
     return [...form.querySelectorAll("input[name=groupCodes]:checked")].map(input => input.value);
 }
 
-function reloadWith(message) {
-    window.adminNotice.reloadWith(message);
-}
-
 document.querySelector("#open-create").addEventListener("click", () => {
     createForm.reset();
     createErrors.hidden = true;
-    createDialog.showModal();
+    window.adminDialogs.open(createDialog);
 });
 
 window.adminApi.saveForm(createForm, {
@@ -74,32 +69,38 @@ for (const button of document.querySelectorAll(".edit-info")) {
         if (button.disabled) {
             return;
         }
+        const { id, level } = button.dataset;
         button.disabled = true;
-        let info;
         try {
-            info = await window.memberInfo.fetch(`${encodeURIComponent(button.dataset.id)}/info`);
+            const read = await window.adminDialogs.readFor(button, () => Promise.all([
+                window.memberInfo.fetch(`${encodeURIComponent(id)}/info`), window.memberProfile.read(id), window.memberAccount.read(id)]));
+            if (read) {
+                openInfo(id, level, ...read);
+            }
         } catch (error) {
             window.alert(error.status ? error.message : window.adminApi.connectionError);
-            return;
         } finally {
             button.disabled = false;
         }
-        infoTargetId = button.dataset.id;
-        infoUsername.textContent = info.username;
-        infoForm.reset();
-        infoForm.elements.nickname.value = info.nickname ?? "";
-        infoForm.elements.email.value = info.email ?? "";
-        infoForm.elements.email.required = Boolean(info.email); // One that never had an email is saved without it.
-        // What the dialog opened with: the server saves only the fields changed here (another administrator's
-        // change to the others stays) and refuses a field someone else changed meanwhile.
-        infoBefore = { nickname: info.nickname ?? "", email: info.email ?? "" };
-        infoForm.elements.level.value = button.dataset.level;
-        infoLevel = button.dataset.level;
-        infoErrors.hidden = true;
-        window.memberProfile.load(infoTargetId);
-        window.memberAccount.load(infoTargetId);
-        infoDialog.showModal();
     });
+}
+
+function openInfo(id, level, info, profile, account) {
+    const fields = infoForm.elements;
+    infoTargetId = id;
+    infoUsername.textContent = info.username;
+    infoForm.reset();
+    fields.nickname.value = info.nickname ?? "";
+    fields.email.value = info.email ?? "";
+    fields.email.required = Boolean(info.email); // One that never had an email is saved without it.
+    fields.level.value = level;
+    // What the dialog opened with: the server saves only the fields changed here (another administrator's
+    // change to the others stays) and refuses a field someone else changed meanwhile.
+    infoBefore = { nickname: fields.nickname.value, email: fields.email.value, level };
+    infoErrors.hidden = true;
+    window.memberProfile.show(id, profile);
+    window.memberAccount.show(id, account);
+    window.adminDialogs.open(infoDialog);
 }
 
 infoForm.addEventListener("submit", async event => {
@@ -108,22 +109,28 @@ infoForm.addEventListener("submit", async event => {
         return;
     }
     const fields = infoForm.elements;
+    const nickname = fields.nickname.value;
+    const email = fields.email.value;
     infoSubmit.disabled = true;
     try {
+        // Each part is saved by itself. When a later one is refused, saving again goes on from there: what was saved
+        // is from then on what the form opened with, and the list behind it is out of date.
         await request(encodeURIComponent(infoTargetId), {
             method: "PUT",
             json: {
-                nickname: fields.nickname.value, email: fields.email.value, password: fields.password.value,
+                nickname, email, password: fields.password.value,
                 nicknameBefore: infoBefore.nickname, emailBefore: infoBefore.email
             }
         });
+        Object.assign(infoBefore, { nickname, email });
         fields.password.value = "";
+        window.adminDialogs.outdated(infoDialog);
         await window.memberProfile.save(infoTargetId);
         await window.memberAccount.save(infoTargetId);
-        if (fields.level.value !== infoLevel) {
+        if (fields.level.value !== infoBefore.level) {
             await request(`${encodeURIComponent(infoTargetId)}/level`, { method: "PATCH", json: { level: Number(fields.level.value) } });
         }
-        reloadWith(`회원 '${infoUsername.textContent}'의 정보를 수정했습니다.`);
+        window.adminDialogs.finish(infoDialog, `회원 '${infoUsername.textContent}'의 정보를 수정했습니다.`);
     } catch (error) {
         showErrors(infoErrors, error);
     } finally {
@@ -140,7 +147,7 @@ for (const button of document.querySelectorAll(".unlock-sign-in")) {
         button.disabled = true;
         try {
             await request(`${encodeURIComponent(button.dataset.id)}/sign-in-lock`, { method: "DELETE" });
-            reloadWith(`회원 '${button.dataset.username}'의 로그인 막힘을 풀었습니다. 바로 다시 로그인할 수 있습니다.`);
+            window.adminNotice.reloadWith(`회원 '${button.dataset.username}'의 로그인 막힘을 풀었습니다. 바로 다시 로그인할 수 있습니다.`);
         } catch (error) {
             button.disabled = false;
             window.alert(error.status ? error.message : window.adminApi.connectionError);
@@ -161,7 +168,7 @@ for (const button of document.querySelectorAll(".edit-groups")) {
         }
         groupsBefore = current;
         groupsErrors.hidden = true;
-        groupsDialog.showModal();
+        window.adminDialogs.open(groupsDialog);
     });
 }
 
@@ -174,7 +181,7 @@ groupsForm.addEventListener("submit", async event => {
     groupsSubmit.disabled = true;
     try {
         await request(`${encodeURIComponent(groupsTargetId)}/groups`, { method: "PATCH", json: { groupCodes, groupCodesBefore: groupsBefore } });
-        reloadWith(`회원 '${groupsUsername.textContent}'의 회원그룹을 변경했습니다.`);
+        window.adminDialogs.finish(groupsDialog, `회원 '${groupsUsername.textContent}'의 회원그룹을 변경했습니다.`);
     } catch (error) {
         showErrors(groupsErrors, error);
     } finally {
@@ -200,7 +207,7 @@ document.querySelectorAll("#member-filter select").forEach(select =>
 document.querySelector("#open-bulk-level").addEventListener("click", () => {
     bulkForm.reset(); // Both levels start empty: a level already picked could lower everyone by mistake.
     bulkErrors.hidden = true;
-    bulkDialog.showModal();
+    window.adminDialogs.open(bulkDialog);
 });
 
 bulkForm.addEventListener("submit", async event => {
@@ -225,7 +232,7 @@ bulkForm.addEventListener("submit", async event => {
         }
         bulkSubmit.disabled = true;
         const result = await request("levels", { method: "POST", json: { from, to } });
-        reloadWith(`회원 ${result.changed.toLocaleString("ko-KR")}명의 레벨을 ${to}(으)로 바꿨습니다.`);
+        window.adminDialogs.finish(bulkDialog, `회원 ${result.changed.toLocaleString("ko-KR")}명의 레벨을 ${to}(으)로 바꿨습니다.`);
     } catch (error) {
         showErrors(bulkErrors, error);
     } finally {

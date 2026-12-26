@@ -4,6 +4,7 @@
 <head>
     <title th:text="${'사이트 모음 | ' + @generalSiteSettings.title()}">사이트 모음 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <script defer th:src="@{/site-ui/copy-text.js}"></script>
         <th:block th:if="${tab == 'LOOK'}">
             <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">

@@ -130,7 +130,10 @@ public record BoardRequest(
         @Valid @Size(max = MAX_CATEGORIES, message = "카테고리는 50개까지 만들 수 있습니다.")
         @Schema(description = "카테고리(보이는 순서대로). id가 있으면 그 카테고리를 고치고 없으면 새로 만들며, 빠진 것은 지웁니다"
                 + "(그 글은 카테고리 없이 남음). 없으면 그대로 둡니다.")
-        List<@NotNull(message = "카테고리 이름을 입력하세요.") CategoryRequest> categories
+        List<@NotNull(message = "카테고리 이름을 입력하세요.") CategoryRequest> categories,
+        @Valid
+        @Schema(description = "다른 게시판에서 함께 가져올 것. 없으면 가져오지 않습니다.")
+        BoardCopyRequest copy
 ) {
     public static final int MAX_POPULAR = 1_000_000_000;
 

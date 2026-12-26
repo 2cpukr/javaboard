@@ -596,6 +596,10 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("main form[method=post] button[type=submit]").click();
         assertThat(page.locator(".inquiry-sent")).containsText("문의가 접수되었습니다.");
         expectNoSidewaysScroll("contact-sent-mobile");
+        // It went up: neither the receipt nor the next page says that something is still to be sent.
+        assertThat(page.locator(".post-unsent")).hasCount(0);
+        page.navigate("/boards/brf_poll");
+        assertThat(page.locator(".post-unsent")).hasCount(0);
     }
 
     @Test

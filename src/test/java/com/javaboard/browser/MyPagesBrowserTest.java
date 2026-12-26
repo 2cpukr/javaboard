@@ -6,10 +6,12 @@ import com.javaboard.repository.collection.PostCollectionRepository;
 import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.SiteCollectionSwitch;
+import com.javaboard.service.member.MemberBioSwitch;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -48,6 +50,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         siteSettings().put("point.gift_enabled", "true");
         siteSettings().put(CollectionSwitch.KEY, "true");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
+        siteSettings().put(MemberBioSwitch.KEY, "true");
         var site = new SiteCollection(looks.save(PostCollection.ofSite("brm-site")), "한 줄 모음", 90);
         site.assign(member.getId());
         siteCollections.save(site);
@@ -170,6 +173,83 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(nickname.boundingBox().height).as("as it was").isCloseTo(place.height, within(0.5));
         nickname.locator("summary").click();
         assertThat(page.locator("#nickname")).hasValue("한줄메뉴");
+    }
+
+    /**
+     * Saving a row loads the page again, and so does Back: what is stored is shown, and what was typed in another row is
+     * still in its box, until 취소 takes it out. A password is not kept.
+     */
+    @Test
+    void whatIsTypedInARowOutlivesTheSaveOfAnother() {
+        openPage(new Browser.NewContextOptions());
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/profile");
+        page.locator("#row-nickname > summary").click();
+        page.locator("#nickname").fill("쓰던닉네임");
+        page.locator("#nickname-password").fill("쓰던 비밀번호");
+        page.locator("#row-bio > summary").click();
+        page.locator("#bio-content").fill("처음 쓴 소개");
+        page.locator("#bio-password").fill(PASSWORD);
+        page.locator("#save-bio").click();
+        assertThat(page.locator("#row-bio .my-fact-now")).containsText("처음 쓴 소개");
+        page.locator("#row-nickname > summary").click();
+        assertThat(page.locator("#nickname")).hasValue("쓰던닉네임");
+
+        jdbcTemplate.update("UPDATE member_bios SET content = '다른 곳에서 고친 소개' WHERE user_id = ?", members().id("brm-member"));
+        showAgain(page);
+        assertThat(page.locator("#row-bio .my-fact-now")).containsText("다른 곳에서 고친 소개");
+        assertThat(page.locator("#bio-content")).hasValue("다른 곳에서 고친 소개");
+        page.locator("#row-nickname > summary").click();
+        assertThat(page.locator("#nickname")).hasValue("쓰던닉네임");
+        page.locator("#row-nickname .my-row-close").click();
+        page.locator("#row-nickname > summary").click();
+        assertThat(page.locator("#nickname")).hasValue("한줄메뉴");
+    }
+
+    /** Left or refused, what was written is there on Back. A password does not even wait, though it was being shown. */
+    @Test
+    void whatWasWrittenIsThereOnBack() {
+        openPage(new Browser.NewContextOptions());
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/profile");
+        page.locator("#row-nickname > summary").click();
+        page.locator("#nickname").fill("쓰던닉네임");
+        page.locator("#nickname-password").fill("쓰던 비밀번호");
+        page.locator("#row-nickname .password-reveal-button").click();
+        page.navigate("/");
+        assertThat(typedAndWaiting(page)).contains("쓰던닉네임").doesNotContain("쓰던 비밀번호");
+        comeBack(page);
+        page.locator("#row-nickname > summary").click();
+        assertThat(page.locator("#nickname")).hasValue("쓰던닉네임");
+        assertThat(page.locator("#nickname-password")).hasValue("");
+
+        page.locator("#nickname").fill("brm-member");
+        page.locator("#nickname-password").fill(PASSWORD);
+        page.locator("#save-nickname").click();
+        assertThat(page.locator("#row-nickname")).containsText("아이디와 다른 닉네임을 써 주세요");
+        comeBack(page);
+        page.locator("#row-nickname > summary").click();
+        assertThat(page.locator("#nickname")).hasValue("brm-member");
+    }
+
+    /** What was typed goes with the one who typed it: it does not wait in the tab, nor is it put in the page of who signs in next. */
+    @Test
+    void whatWasTypedIsNotShownToTheNextOne() {
+        members().member("brm-next", PASSWORD, "다음사람");
+        openPage(new Browser.NewContextOptions());
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/profile");
+        page.locator("#row-nickname > summary").click();
+        page.locator("#nickname").fill("앞사람이쓰던닉네임");
+        page.navigate("/my");
+        assertThat(typedAndWaiting(page)).contains("앞사람이쓰던닉네임");
+        page.evaluate("document.querySelector(\"form[action$='/logout']\").requestSubmit()");
+        page.waitForURL(url -> !url.contains("/my"));
+        assertThat(typedAndWaiting(page)).isEmpty();
+        signInAs("brm-next", PASSWORD);
+        page.navigate("/my/profile");
+        page.locator("#row-nickname > summary").click();
+        assertThat(page.locator("#nickname")).hasValue("다음사람");
     }
 
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */
