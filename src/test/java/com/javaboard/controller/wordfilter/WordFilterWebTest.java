@@ -248,7 +248,7 @@ class WordFilterWebTest extends BoardWebTest {
     @Test
     void nicknamesAreCheckedAgainstTheirOwnListOnly() throws Exception {
         lists("병신", "badminton");
-        for (var nickname : List.of("관리자1", "진짜 운영자", "ADMIN_kim")) {
+        for (var nickname : List.of("관리자1", "진짜 운영자", "ADMIN_kim", "탈퇴한 회원", "차단한회원", "삭제된 회원1")) {
             var fields = signUpFields("wf-new", PASSWORD, nickname, "wf-new@example.com");
             var refused = submitForm(browser(), "/register", "/register", fields);
             assertThat(refused.statusCode()).as(nickname).isEqualTo(200);

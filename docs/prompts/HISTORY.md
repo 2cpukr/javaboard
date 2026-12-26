@@ -848,3 +848,4 @@
 - [x] User-Agent를 누르면 어떤 IP에서 왔는지 보고(방문자 모두, 90일), 특수한 브라우저 찾기 (2026-12-26-user-agent-addresses.txt)
 - [x] 배너 그룹·배너 수정 창을 늘 서버에 저장된 값으로 열고, 옛 값으로 덮어쓰지 않게 (2026-12-26-banner-forms-show-what-is-stored.txt)
 - [x] 이메일이 원래 없는 계정(서버에서 만든 관리자 아이디 등)을 이메일 없이 저장 (2026-12-26-save-without-email.txt)
+- [x] 닉네임에 쉼표와 두 칸 띄어쓰기 막기, "탈퇴한 회원" 등을 닉네임 금지어 기본 목록에 (2026-12-26-no-comma-in-nicknames.txt)

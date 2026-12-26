@@ -32,9 +32,9 @@ public class NicknameLengthLimit extends TextLengthLimit {
         return "닉네임은 " + MIN + "~" + maxLength() + "자여야 합니다.";
     }
 
-    /** "2~30자", the hint under nickname boxes. */
+    /** "2~30자, 쉼표(,) 제외", the hint under nickname boxes. */
     public String hint() {
-        return MIN + "~" + maxLength() + "자";
+        return MIN + "~" + maxLength() + "자, 쉼표(,) 제외";
     }
 
     /** Refuses (400 on {@code nickname}) a nickname longer than the limit. */
