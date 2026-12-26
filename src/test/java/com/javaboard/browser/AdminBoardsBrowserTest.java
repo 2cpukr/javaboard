@@ -267,7 +267,11 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         var dialog = page.locator("#site-notice-dialog");
         assertThat(dialog).isVisible();
         assertThat(dialog.locator("#site-notice-off")).isHidden();
-        dialog.locator("input[name=endsAt]").fill("2099-12-31T18:00");
+        assertThat(dialog.locator(".when-says")).hasText("지금부터 내릴 때까지 목록 위에 보입니다.");
+        dialog.getByLabel("끝나는 때 정하기").check();
+        dialog.getByLabel("끝 날짜").fill("2099-12-31");
+        dialog.getByLabel("끝 시").selectOption("18");
+        assertThat(dialog.locator(".when-says")).hasText("지금부터 2099년 12월 31일(목) 오후 6시까지 목록 위에 보입니다.");
         screenshot("admin-site-notice-dialog");
         dialog.locator("#site-notice-submit").click();
         expectNotice("전체 공지를 저장했습니다.");
@@ -276,6 +280,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-board-site-notice");
         row.locator(".site-notice-edit").click();
         assertThat(dialog.locator("input[name=endsAt]")).hasValue("2099-12-31T18:00");
+        assertThat(dialog.getByLabel("끝 날짜")).hasValue("2099-12-31");
         dialog.locator("#site-notice-off").click();
         expectNotice("전체 공지를 해제했습니다.");
         assertThat(row.locator(".site-notice-edit")).hasText("전체 공지로");

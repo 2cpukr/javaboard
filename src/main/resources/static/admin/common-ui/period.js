@@ -2,7 +2,7 @@
 
 // The days something is shown (admin/period.html :: fields, in the banner and popup forms). A day without a time is the whole
 // day: shown from its start, and the last day to its end. A moment is a text as the API takes it ("yyyy-MM-ddTHH:mm" on the
-// site's clock, not this computer's), so moments compare as they are.
+// site's clock, not this computer's), so moments compare as they are; their words are in site-ui/moments.js, loaded first.
 // adminPeriod.start(form, changed) is the period of a form (its data-now: the site's time as the page was made; its "active"
 // box: whether it is shown at all). changed() runs when other days are chosen. It returns:
 //   fill(startsAt, endsAt)   shows what is stored, "" or nothing for an open end
@@ -20,28 +20,11 @@
 //   adminPeriod.write(line, parts) puts texts, { strong } and { warning } into the line above the save button
 (() => {
     const DAY = 24 * 60 * 60 * 1000;
-    const WEEKDAYS = "일월화수목금토";
+    const { dateOf, momentOf, year, day, weekday, clock, at, clockFrom } = window.javaboardMoments;
     const labels = { startsDay: "시작하는 날", startsTime: "시작하는 시각", endsDay: "끝나는 날", endsTime: "끝나는 시각" };
 
-    const dateOf = moment => new Date(`${moment}Z`);
-    const momentOf = time => new Date(time).toISOString().slice(0, 16);
     const midnight = moment => moment.endsWith("T00:00");
     const later = (day, days) => momentOf(dateOf(`${day}T00:00`).getTime() + days * DAY).slice(0, 10);
-
-    // A day without its year is the next one of that name.
-    function year(moment, now) {
-        const nextYear = `${Number(now.slice(0, 4)) + 1}${now.slice(4)}`;
-        return moment >= now.slice(0, 10) && moment < nextYear ? "" : `${Number(moment.slice(0, 4))}년 `;
-    }
-
-    const day = (moment, now) => `${year(moment, now)}${Number(moment.slice(5, 7))}월 ${Number(moment.slice(8, 10))}일`;
-    const weekday = (moment, now) => `${day(moment, now)}(${WEEKDAYS[dateOf(moment).getUTCDay()]})`;
-
-    function clock(moment) {
-        const [hours, minutes] = moment.slice(11).split(":").map(Number);
-        const hour = hours < 12 ? `오전 ${hours}시` : hours === 12 ? "낮 12시" : `오후 ${hours - 12}시`;
-        return minutes ? `${hour} ${minutes}분` : hour;
-    }
 
     const first = (moment, now, name) => midnight(moment) ? name(moment, now) : `${name(moment, now)} ${clock(moment)}`;
     const last = (moment, now, name) =>
@@ -59,10 +42,7 @@
             : validity.rangeUnderflow || validity.rangeOverflow ? "연도를 네 자리로 적어 주세요." : null;
     }
 
-    function clockOf(form) {
-        const opened = Date.now();
-        return () => momentOf(dateOf(form.dataset.now).getTime() + Date.now() - opened);
-    }
+    const clockOf = form => clockFrom(form.dataset.now);
 
     function start(form, changed) {
         const box = form.querySelector("[data-period]");
@@ -171,7 +151,7 @@
         start, say, labels, halfFilled, write, clock: clockOf,
         words: {
             day: (moment, now) => first(moment, now, day), last: (moment, now) => last(moment, now, day), month,
-            at: (moment, now) => `${weekday(moment, now)} ${clock(moment)}`
+            at
         }
     };
 })();

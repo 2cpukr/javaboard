@@ -22,6 +22,13 @@
     </ul>
 </div>
 
+<!--/* Scripts that make a start and an end easy to choose (site-ui/when-pick.js): the boxes startsAt and endsAt
+       (datetime-local, each after its label) stand in an element with data-when. */-->
+<th:block th:fragment="whenScripts">
+    <script defer th:src="@{/site-ui/moments.js}"></script>
+    <script defer th:src="@{/site-ui/when-pick.js}"></script>
+</th:block>
+
 <!--/* The small red * after the label of a required field; screen readers hear "(필수)" instead. Shared by the site
        forms (through field) and the admin dialogs. */-->
 <!--/* One choice of a fixed set on an admin form (a radio, not a select or a text box): the group is the inputs sharing name. */-->

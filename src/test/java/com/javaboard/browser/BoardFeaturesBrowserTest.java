@@ -33,10 +33,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Board features in headless Chromium: picking a post's category and narrowing the list to one (desktop and phone), "사진 글만", a post's poll (made by its writer, voted by another member), attached files,
@@ -232,8 +231,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator(".giveaway-new-link").click();
         page.locator("input[name=method][value=LADDER]").check();
         page.locator("#ladderResults").fill("커피\n꽝\n꽝");
-        var ends = LocalDateTime.now().plusDays(1).withSecond(0).withNano(0);
-        page.locator("#endsAt").fill(ends.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        page.locator(".when-length:has-text('하루')").click();
         page.locator("#minJoinDays").fill("1");
         screenshot("ladder-new");
         page.locator("main form[method=post] button[type=submit]").click();
@@ -302,21 +300,79 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment-reply .comment-photo img")).isVisible();
     }
 
+    /** In a window over the post: closed and opened again it keeps what was written, and a refusal shows in it. */
+    private void aPollIsMadeOverThePost(String post) {
+        var window = page.locator("dialog.form-window");
+        page.locator(".poll-new-link").click();
+        assertThat(window.locator(".form-window-post")).hasText("점심 메뉴 투표");
+        assertThat(page.locator("#article-title")).isVisible();
+        assertThat(window.locator(".when-length[aria-pressed=true]")).hasText("1주일");
+        assertThat(window.locator(".when-says")).containsText("지금부터 ");
+        window.locator("#title").fill("오늘 점심은?");
+        page.keyboard().press("Escape");
+        assertThat(window).isHidden();
+        page.locator(".poll-new-link").click();
+        assertThat(window.locator("#title")).hasValue("오늘 점심은?");
+
+        expectStatus(409);
+        window.locator("button[type=submit]").click();
+        assertThat(window.locator(".form-window-problem")).hasText("투표 항목은 2~10개를 입력하세요.");
+
+        var options = window.locator("input[name=options]:visible");
+        assertThat(options).hasCount(3);
+        window.locator(".poll-option-add").click();
+        assertThat(options).hasCount(4);
+        options.nth(0).fill("김밥");
+        options.nth(1).fill("라면");
+
+        // A day before the start is not sent.
+        window.getByLabel("나중에 시작").check();
+        var starts = window.getByLabel("시작 날짜").inputValue();
+        window.getByLabel("끝 날짜").fill(starts);
+        window.getByLabel("끝 시").selectOption("08");
+        assertThat(window.locator(".when-says")).hasText("끝나는 때가 시작하는 때보다 뒤여야 합니다.");
+        window.locator("button[type=submit]").click();
+        assertThat(window.getByLabel("끝 날짜")).isFocused();
+        window.locator(".when-length:has-text('3일')").click();
+        assertThat(window.locator("[name=endsAt]")).hasValue(java.time.LocalDate.parse(starts).plusDays(3) + "T09:00");
+        window.getByLabel("지금 바로").check();
+        assertThat(window.locator("[name=startsAt]")).hasValue("");
+        screenshot("poll-new");
+        window.locator("button[type=submit]").click();
+        page.waitForURL("**" + post + "#poll");
+        assertThat(page.locator("#poll-title")).hasText("오늘 점심은?");
+        assertThat(page.locator(".site-toast")).hasText("투표를 만들었습니다.");
+    }
+
+    @Test
+    void thePollWindowFitsAPhoneAndChangesThePoll() {
+        open("browser-feat-writer", true);
+        var post = write("brf_poll", "휴대폰 투표", false);
+        var window = page.locator("dialog.form-window");
+        page.locator(".poll-new-link").click();
+        window.locator("#title").fill("어디서 볼까요?");
+        window.locator("input[name=options]").nth(0).fill("서울");
+        window.locator("input[name=options]").nth(1).fill("부산");
+        var day = window.getByLabel("끝 날짜").boundingBox();
+        assertThat(window.getByLabel("끝 분").boundingBox().y).as("the three boxes on one line").isEqualTo(day.y);
+        expectNoSidewaysScroll("poll-window-phone");
+        screenshot("poll-window-phone");
+        window.locator("button[type=submit]").click();
+        page.waitForURL("**" + post + "#poll");
+
+        page.locator(".poll-edit").click();
+        assertThat(window.locator("#title")).hasValue("어디서 볼까요?");
+        window.locator("#title").fill("어디가 좋을까요?");
+        window.locator("button[type=submit]").click();
+        assertThat(page.locator("#poll-title")).hasText("어디가 좋을까요?");
+    }
+
     @Test
     void aWriterMakesAPollAndAnotherMemberVotes() {
         open("browser-feat-writer", false);
         var post = write("brf_poll", "점심 메뉴 투표", false);
-        page.locator(".poll-new-link").click();
-        page.locator("#title").fill("오늘 점심은?");
-        var ends = LocalDateTime.now().plusDays(3).withSecond(0).withNano(0);
-        page.locator("#endsAt").fill(ends.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
-        var options = page.locator("input[name=options]");
-        options.nth(0).fill("김밥");
-        options.nth(1).fill("라면");
-        screenshot("poll-new");
-        page.locator("main form[method=post] button[type=submit]").click();
-        page.waitForURL("**" + post + "**");
-        assertThat(page.locator("#poll-title")).hasText("오늘 점심은?");
+        aPollIsMadeOverThePost(post);
+        screenshot("poll-made");
 
         open("browser-feat-reader", false);
         page.navigate(post);
