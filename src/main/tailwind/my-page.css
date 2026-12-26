@@ -114,11 +114,12 @@ summary.my-who { cursor: pointer; }
 .my-rows > li { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0; }
 .my-rows > li:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
 .my-rows > li:has(> form) { padding-top: 0; padding-bottom: 0; }
-/* A comment: its post and board, then what was written, always from the same line down the list. On a phone the post is over
+/* A comment: its post and board, then what was written, always from the same line down the list and beside the title. On a phone the post is over
    the comment, which stands in from it, and the date is at the end of the post's line. */
-.my-rows > .activity-comment { position: relative; padding: 0.625rem 0; font-size: var(--jb-text-size, 0.875rem); line-height: 1.375rem; }
-.activity-comment > .activity-link { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: center; column-gap: 1.5rem; }
+.my-rows > .activity-comment { position: relative; align-items: flex-start; padding: 0.625rem 0; font-size: var(--jb-text-size, 0.875rem); line-height: 1.375rem; }
+.activity-comment > .activity-link { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: start; column-gap: 1.5rem; }
 .activity-post { min-width: 0; }
+.activity-post > .activity-board { line-height: 1.125rem; }
 .activity-post > * { display: block; }
 .activity-comment .activity-text { overflow-wrap: anywhere; }
 .my-none { padding: 2rem 1.25rem; text-align: center; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
@@ -210,7 +211,7 @@ summary.my-who { cursor: pointer; }
     .my-head { padding: 1rem 1rem 0.25rem; }
     .my-rows { padding-left: 1rem; padding-right: 1rem; }
     .activity-comment > .activity-link { display: block; }
-    .activity-post { display: flex; gap: 0.5rem; padding-right: 6.5rem; }
+    .activity-post { display: flex; align-items: baseline; gap: 0.5rem; padding-right: 6.5rem; }
     .activity-post > .activity-board { flex: none; }
     .activity-comment .activity-text { margin-top: 0.25rem; margin-left: 1.5rem; }
     .activity-comment > :last-child { position: absolute; top: 0.625rem; right: 0; }

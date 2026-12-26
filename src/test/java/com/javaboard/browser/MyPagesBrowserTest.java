@@ -305,6 +305,8 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
                 assertThat(board.x + board.width).as("the date after the board").isLessThan(date.x);
             } else {
                 assertThat(text.x).as("beside the post").isGreaterThan(Math.max(title.x + title.width, board.x + board.width));
+                assertThat(text.y).as("on the line of the title").isCloseTo(title.y, within(1.0));
+                assertThat(date.y).as("the date on the line of the title").isCloseTo(title.y, within(1.0));
                 assertThat(text.x + text.width).as("the date after the comment").isLessThan(date.x);
             }
             assertThat(left == 0 ? text.x : left).as("the comments start on one line").isCloseTo(text.x, within(0.5));
@@ -312,6 +314,21 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         }
         expectNoSidewaysScroll("comments " + width);
         screenshot("my-pages-comments-" + width);
+    }
+
+    /** The board's name after a post is as small and as high as on the home page: the size of the comment count, raised over the title's middle. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"/my/articles", "/my/scraps"})
+    void theBoardAfterAPostIsSmallAndRaised(String path) {
+        openPage(new Browser.NewContextOptions().setViewportSize(1215, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate(path);
+        var board = page.locator(".activity-row .recent-board").first();
+        assertThat(board).hasCSS("font-size", "10px");
+        var name = board.boundingBox();
+        var title = page.locator(".activity-row .activity-title").first().boundingBox();
+        assertThat(name.y + name.height / 2).as("over the middle of the title").isLessThan(title.y + title.height / 2 - 2);
+        assertThat(name.x - title.x - title.width).as("right after the title").isBetween(4.0, 8.0);
     }
 
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */
