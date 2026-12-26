@@ -6,7 +6,7 @@ const errors = document.querySelector("#banner-errors");
 const labels = {
     groupId: "배너 그룹", name: "이름", type: "유형", imageFile: "이미지", file: "이미지", imageAlt: "대체 텍스트",
     linkUrl: "링크 주소", adsenseClient: "게시자 ID", adsenseSlot: "광고 단위 ID", device: "보일 기기",
-    startsAt: "게시 시작", endsAt: "게시 종료", sortOrder: "정렬 순서", active: "활성"
+    startsAt: "게시 시작", endsAt: "게시 종료", sortOrder: "정렬 순서", share: "노출 비율", active: "활성"
 };
 
 // Shows the fields of the chosen type only.
@@ -58,6 +58,7 @@ window.adminDialogs.editor({
             fields.startsAt.value = data.startsAt ?? "";
             fields.endsAt.value = data.endsAt ?? "";
             fields.sortOrder.value = data.sortOrder;
+            fields.share.value = data.share;
             fields.active.checked = data.active === "true";
         }
         showImage(data?.imageUrl);
@@ -74,7 +75,7 @@ window.adminDialogs.editor({
                 linkUrl: image ? fields.linkUrl.value : null, openInNewWindow: image && fields.openInNewWindow.checked,
                 adsenseClient: image ? null : fields.adsenseClient.value, adsenseSlot: image ? null : fields.adsenseSlot.value,
                 device: fields.device.value, startsAt: fields.startsAt.value || null, endsAt: fields.endsAt.value || null,
-                sortOrder: fields.sortOrder.value, active: fields.active.checked
+                sortOrder: fields.sortOrder.value, share: fields.share.value, active: fields.active.checked
             }
         });
     },

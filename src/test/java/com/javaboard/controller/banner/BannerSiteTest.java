@@ -89,8 +89,9 @@ class BannerSiteTest extends BannerTestSupport {
     void slotsShowBannersInTheirPeriodForTheVisitorsDevice() throws Exception {
         long home = createGroup("site_home", "HOME_TOP");
         long side = createGroup("site_side", "SIDEBAR_BOTTOM");
+        long board = createGroup("site_header", "HEADER_LARGE");
         long live = createBanner(imageBanner(home, "지금", uploadPng(), "https://example.com/now", ""));
-        long noLink = createBanner(imageBanner(home, "링크없음", uploadPng(), null, ",\"sortOrder\":5"));
+        long noLink = createBanner(imageBanner(board, "링크없음", uploadPng(), null, ""));
         long future = createBanner(imageBanner(home, "예정", uploadPng(), null, ",\"startsAt\":\"2099-01-01T00:00\""));
         long ended = createBanner(imageBanner(home, "종료", uploadPng(), null,
                 ",\"startsAt\":\"2000-01-01T00:00\",\"endsAt\":\"2000-01-02T00:00\""));
@@ -106,11 +107,10 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(top).doesNotContainIgnoringCase("banner").doesNotContain("/ad", "\"ad", " ad-", "ads/");
         assertThat(desktop.body()).doesNotContain("/site-ui/banner");
         assertThat(top).contains("data-item=\"" + live + "\"", "href=\"/go/" + live + "\"",
-                        "target=\"_blank\"", "rel=\"nofollow sponsored noopener\"", "alt=\"지금 안내\"",
-                        "data-item=\"" + noLink + "\"")
-                .satisfies(inOrder("data-item=\"" + live + "\"", "data-item=\"" + noLink + "\""))
-                .doesNotContain("/go/" + noLink + "\"", "data-item=\"" + future + "\"",
+                        "target=\"_blank\"", "rel=\"nofollow sponsored noopener\"", "alt=\"지금 안내\"")
+                .doesNotContain("data-item=\"" + future + "\"",
                         "data-item=\"" + ended + "\"", "data-item=\"" + off + "\"");
+        assertThat(slot(desktop.body(), "HEADER_LARGE")).contains("data-item=\"" + noLink + "\"").doesNotContain("/go/" + noLink + "\"");
         assertThat(slot(desktop.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + pc + "\"")
                 .doesNotContain("data-item=\"" + mobile + "\"");
         assertThat(desktop.body()).satisfies(inOrder("data-slot=\"HOME_TOP\"", "data-slot=\"SIDEBAR_BOTTOM\""));
@@ -120,7 +120,7 @@ class BannerSiteTest extends BannerTestSupport {
                 .doesNotContain("data-item=\"" + pc + "\"");
 
         // Behind an administrator's preview empty places are marked too, and the device is the one it shows.
-        assertThat(page("/").body()).doesNotContain("data-slot=\"HEADER_LARGE\"");
+        assertThat(page("/").body()).doesNotContain("data-slot=\"HEADER_SMALL\"");
         assertThat(preview("/", "pc")).contains("data-slot=\"HEADER_SMALL\"", "data-slot=\"HEADER_LARGE\"",
                 "data-item=\"" + live + "\"", "data-item=\"" + pc + "\"").doesNotContain("data-item=\"" + mobile + "\"");
         assertThat(preview("/", "phone")).contains("data-item=\"" + mobile + "\"").doesNotContain("data-item=\"" + pc + "\"");

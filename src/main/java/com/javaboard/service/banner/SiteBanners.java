@@ -28,7 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 /**
@@ -78,8 +78,7 @@ public class SiteBanners implements ColumnBanners {
      */
     @Transactional(readOnly = true)
     public List<ShownBanner> show(String slot) {
-        var place = BannerSlot.valueOf(slot);
-        return shown(group -> group.getSlot() == place);
+        return one(candidates(slot));
     }
 
     /**
@@ -88,14 +87,14 @@ public class SiteBanners implements ColumnBanners {
      */
     @Transactional(readOnly = true)
     public List<ShownBanner> showInColumn(String code) {
-        return shown(group -> group.getSlot() == BannerSlot.HOME_COLUMN && group.getCode().equals(code));
+        return one(candidates(columnPlace(code)));
     }
 
     /** Whether the group's place in a home column takes room on this page: it has a banner to draw, or places are marked. */
     @Override
     @Transactional(readOnly = true)
     public boolean takesRoomInColumn(String code) {
-        return marksPlaces() ? isColumnGroup(code) : !showInColumn(code).isEmpty();
+        return marksPlaces() ? isColumnGroup(code) : !candidates(columnPlace(code)).isEmpty();
     }
 
     @Override
@@ -104,8 +103,43 @@ public class SiteBanners implements ColumnBanners {
         return groups.existsByCodeAndSlot(code, BannerSlot.HOME_COLUMN);
     }
 
-    /** The banners of these groups to draw on this request: in their period, for the visitor's device. */
-    private List<ShownBanner> shown(Predicate<BannerGroup> groups) {
+    /**
+     * Where a group's banners show one at a time: its slot, or in the home columns its own place ({@code home.rows} has
+     * one for each group).
+     */
+    static String place(BannerGroup group) {
+        return group.getSlot() == BannerSlot.HOME_COLUMN ? columnPlace(group.getCode()) : group.getSlot().name();
+    }
+
+    private static String columnPlace(String group) {
+        return BannerSlot.HOME_COLUMN + ":" + group;
+    }
+
+    /**
+     * The one of these that shows now: the first where the slot keeps it, or each in turn by its share. Behind an
+     * administrator's preview always the first.
+     */
+    private List<ShownBanner> one(List<Banner> banners) {
+        if (banners.isEmpty()) {
+            return List.of();
+        }
+        boolean first = banners.size() == 1 || marksPlaces() || switches.fixed().contains(banners.getFirst().getGroup().getSlot());
+        return List.of(toShown(first ? banners.getFirst() : drawn(banners)));
+    }
+
+    private static Banner drawn(List<Banner> banners) {
+        int at = ThreadLocalRandom.current().nextInt(banners.stream().mapToInt(Banner::getShare).sum());
+        for (var banner : banners) {
+            at -= banner.getShare();
+            if (at < 0) {
+                return banner;
+            }
+        }
+        return banners.getLast();
+    }
+
+    /** The banners of the place that can show on this request, in order: in their period, for the visitor's device. */
+    private List<Banner> candidates(String place) {
         var request = currentRequest();
         var userAgent = request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
         boolean mobile = request.filter(PreviewRequest::is).map(PreviewRequest::phone)
@@ -113,9 +147,9 @@ public class SiteBanners implements ColumnBanners {
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
         return live().stream()
-                .filter(banner -> groups.test(banner.getGroup()) && banner.isShowingAt(now)
+                .filter(banner -> place(banner.getGroup()).equals(place) && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
-                .map(SiteBanners::toShown).toList();
+                .toList();
     }
 
     /** Whether this page marks its places without banners too: only behind an administrator's preview. */
@@ -137,10 +171,10 @@ public class SiteBanners implements ColumnBanners {
     @Transactional(readOnly = true)
     public List<ShownBanner> showInApp(BannerSlot place) {
         var now = Instant.now();
-        return live().stream()
+        return one(live().stream()
                 .filter(banner -> banner.getGroup().getSlot() == place && banner.isShowingAt(now)
                         && banner.getDevice().shows(true) && banner.getType() == BannerType.IMAGE)
-                .map(SiteBanners::toShown).toList();
+                .toList());
     }
 
     /**

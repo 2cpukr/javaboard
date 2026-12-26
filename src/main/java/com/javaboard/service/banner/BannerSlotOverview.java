@@ -35,7 +35,7 @@ public class BannerSlotOverview {
     @Transactional(readOnly = true)
     public List<BannerSlotView> slots() {
         var live = banners.findAll().stream()
-                .filter(banner -> ShowingStatus.LIVE.name().equals(banner.status()))
+                .filter(banner -> ShowingStatus.LIVE.name().equals(banner.status()) && banner.standing().hidden() == null)
                 .collect(Collectors.groupingBy(banner -> banner.groupId(), Collectors.counting()));
         var bySlot = groups.findAll().stream().collect(Collectors.groupingBy(group -> group.slot()));
         var slots = new ArrayList<BannerSlotView>();
@@ -43,10 +43,10 @@ public class BannerSlotOverview {
             boolean on = !switches.off().contains(slot);
             var inSlot = bySlot.getOrDefault(slot.name(), List.of()).stream()
                     .map(group -> new BannerSlotView.Group(group.id(), group.code(), group.name(), group.active(),
-                            on ? live.getOrDefault(group.id(), 0L) : 0, group.bannerCount()))
+                            group.placed(), live.getOrDefault(group.id(), 0L), group.bannerCount()))
                     .toList();
             slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(), slot.onPhones(), slot.inApp(), on,
-                    hovers.of(slot).id(), inSlot, inSlot.stream().mapToLong(BannerSlotView.Group::live).sum()));
+                    !switches.fixed().contains(slot), hovers.of(slot).id(), inSlot, inSlot.stream().mapToLong(BannerSlotView.Group::live).sum()));
         }
         return slots;
     }

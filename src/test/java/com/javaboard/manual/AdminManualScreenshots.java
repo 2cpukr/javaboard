@@ -181,7 +181,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
                 {"name":"가을 정기 모임","type":"LAYER","placement":"ALL","audience":"MEMBER","width":400,"height":300,
                  "contentFormat":"TEXT","content":"정기 모임 신청을 받습니다.","hideDays":7}""");
         long bannerGroup = id(api("POST", "/api/admin/banner-groups", """
-                {"code":"home_top","name":"홈 상단","description":"메인 화면 위","slot":"HOME_TOP","sortOrder":0}"""));
+                {"code":"home_top","name":"첫 화면 맨 위","description":"메인 화면 위","slot":"HOME_TOP","sortOrder":0}"""));
         // Error records: a server error and addresses that asked for pages that do not exist (crawlers).
         var now = java.time.LocalDateTime.now(storageTimeZone.zone());
         jdbc.update("""
@@ -229,8 +229,13 @@ class AdminManualScreenshots extends BrowserTestSupport {
         assertThat(image.statusCode()).as(image.body()).isLessThan(300);
         api("POST", "/api/admin/banners", """
                 {"groupId":%d,"name":"가입 이벤트","type":"IMAGE","imageFile":"%s","imageAlt":"가입 이벤트",
-                 "linkUrl":"https://example.com/event","openInNewWindow":true,"device":"ALL","sortOrder":0}"""
+                 "linkUrl":"https://example.com/event","openInNewWindow":true,"device":"ALL","sortOrder":0,"share":80}"""
                 .formatted(bannerGroup, JsonPath.parse(image.body()).read("$.imageFile", String.class)));
+        var second = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "banner2.png", "image/png", bannerImage());
+        api("POST", "/api/admin/banners", """
+                {"groupId":%d,"name":"겨울 할인","type":"IMAGE","imageFile":"%s","imageAlt":"겨울 할인",
+                 "linkUrl":"https://example.com/winter","openInNewWindow":true,"device":"ALL","sortOrder":1,"share":20}"""
+                .formatted(bannerGroup, JsonPath.parse(second.body()).read("$.imageFile", String.class)));
     }
 
     @Test

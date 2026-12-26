@@ -19,9 +19,10 @@ class AppBannerTest extends BannerTestSupport {
     @Test
     void theAppGetsThePhoneImageBannersOfAPlaceAndReportsThemAsSeen() throws Exception {
         long home = createGroup("app_home", "HOME_TOP");
+        long comments = createGroup("app_comments", "COMMENTS_BOTTOM");
         long board = createGroup("app_board", "BOARD_TOP");
         long linked = createBanner(imageBanner(home, "앱배너", uploadPng(), "https://example.com/app", ""));
-        long phoneOnly = createBanner(imageBanner(home, "폰전용", uploadPng(), null, ",\"device\":\"MOBILE\",\"sortOrder\":5"));
+        long phoneOnly = createBanner(imageBanner(comments, "폰전용", uploadPng(), null, ",\"device\":\"MOBILE\""));
         createBanner(imageBanner(home, "PC전용", uploadPng(), null, ",\"device\":\"PC\""));
         createBanner(imageBanner(home, "예정", uploadPng(), null, ",\"startsAt\":\"2099-01-01T00:00\""));
         createBanner(adSenseBanner(home, "광고"));
@@ -30,11 +31,13 @@ class AppBannerTest extends BannerTestSupport {
         var response = appCall("GET", "/api/v1/banners?slot=HOME_TOP", null, null);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         var json = JsonPath.parse(response.body());
-        assertThat(json.<List<Integer>>read("$.banners[*].id")).containsExactly((int) linked, (int) phoneOnly);
+        assertThat(json.<List<Integer>>read("$.banners[*].id")).as("one, and no AdSense").containsExactly((int) linked);
         assertThat(json.<String>read("$.banners[0].clickUrl")).isEqualTo("/go/" + linked);
         assertThat(json.<String>read("$.banners[0].imageUrl")).startsWith("/site-images/");
         assertThat(json.<String>read("$.banners[0].alt")).isNotBlank();
-        assertThat(json.<Object>read("$.banners[1].clickUrl")).isNull();
+        var phone = JsonPath.parse(appCall("GET", "/api/v1/banners?slot=COMMENTS_BOTTOM", null, null).body());
+        assertThat(phone.<List<Integer>>read("$.banners[*].id")).containsExactly((int) phoneOnly);
+        assertThat(phone.<Object>read("$.banners[0].clickUrl")).isNull();
         assertThat(json.<String>read("$.seenPath")).isEqualTo("/go/seen");
         assertThat(JsonPath.<List<Integer>>read(appCall("GET", "/api/v1/banners?slot=BOARD_TOP", null, null).body(),
                 "$.banners[*].id")).containsExactly((int) onBoards);

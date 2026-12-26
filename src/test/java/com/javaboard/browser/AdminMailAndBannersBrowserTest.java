@@ -139,9 +139,19 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         row.locator(".edit-banner").click();
         assertThat(dialog.locator("#image-preview")).isVisible();
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP] .slot-item")).hasCount(1); // itself, not twice
-        dialog.locator("input[name=sortOrder]").fill("3");
+        var unsaved = dialog.locator("[data-unsaved]");
+        assertThat(unsaved).isEmpty();
+        assertThat(dialog.locator("#image-size")).hasText(Pattern.compile("권장 크기: 가로 \\d+px\\(선명하게는 \\d+px\\), 높이는 자유"));
+        assertThat(dialog.locator("#order-field")).isHidden(); // Its place's banners take turns.
+        assertThat(dialog.locator("#share-note")).containsText("늘 이 배너가 나옵니다.");
+        dialog.locator("input[name=share]").fill("20");
+        assertThat(unsaved).hasText("아직 저장 안 됨");
+        dialog.locator("input[name=endsAt]").fill("2020-01-01T00:00");
+        assertThat(page.locator("#banner-preview-status")).hasText("게시 기간이 끝나서 저장해도 나오지 않습니다.");
+        dialog.locator("input[name=endsAt]").fill("");
         page.locator("#banner-submit").click();
         expectNotice("배너 '브라우저 배너'을(를) 수정했습니다.");
+        aSecondBannerSharesThePlaceOrWaitsBehindTheFirst(dialog);
 
         page.locator("#settings-form input[name=flushSeconds]").fill("2");
         page.locator("#settings-submit").click();
@@ -158,7 +168,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/banner-slots");
         var effect = page.locator(".slot-hover[data-slot=HOME_TOP]");
         effect.selectOption("lift");
-        expectNotice("홈 상단의 마우스 효과를 '떠오르기'(으)로 바꿨습니다.");
+        expectNotice("첫 화면 맨 위의 마우스 효과를 '떠오르기'(으)로 바꿨습니다.");
         page.navigate("/");
         var banner = page.locator(".site-slot[data-slot=HOME_TOP] a.slot-item");
         assertThat(banner).hasCSS("transform", "none");
@@ -169,7 +179,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.emulateMedia(new Page.EmulateMediaOptions().setReducedMotion(com.microsoft.playwright.options.ReducedMotion.NO_PREFERENCE));
         page.navigate("/admin/banner-slots");
         effect.selectOption("none");
-        expectNotice("홈 상단의 마우스 효과를 '없음'(으)로 바꿨습니다.");
+        expectNotice("첫 화면 맨 위의 마우스 효과를 '없음'(으)로 바꿨습니다.");
         aSlotIsSwitchedOffAndOn();
         page.navigate("/admin/banner-stats");
         assertThat(page.locator("#banner-totals")).containsText("브라우저 배너");
@@ -190,20 +200,42 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("배너 그룹 '브라우저 옆 그룹'을(를) 삭제했습니다.");
     }
 
+    /** What the form says of another banner of the same place while they take turns, and where the first one stays. */
+    private void aSecondBannerSharesThePlaceOrWaitsBehindTheFirst(Locator dialog) {
+        page.locator("#open-create").click();
+        dialog.locator("select[name=groupId]").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 배너 그룹 (첫 화면 맨 위)"));
+        dialog.locator("input[name=share]").fill("80");
+        assertThat(dialog.locator("#share-note")).hasText("번갈아 하나씩 나옵니다. 지금 이 배너 80%, 브라우저 배너 20%");
+        page.navigate("/admin/banner-slots");
+        var turns = page.locator(".slot-turns[data-slot=HOME_TOP]");
+        turns.selectOption("false");
+        expectNotice("첫 화면 맨 위에 배너가 여러 개면 '맨 앞 하나만 고정' 나옵니다.");
+        page.navigate("/admin/banners");
+        page.locator("#open-create").click();
+        dialog.locator("select[name=groupId]").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 배너 그룹 (첫 화면 맨 위)"));
+        assertThat(dialog.locator("#share-field")).isHidden();
+        dialog.locator("input[name=sortOrder]").fill("5");
+        assertThat(page.locator("#banner-preview-status")).containsText("앞에 있는 '브라우저 배너' 배너가 나오고 이 배너는 가려집니다.");
+        page.navigate("/admin/banner-slots");
+        turns.selectOption("true");
+        expectNotice("첫 화면 맨 위에 배너가 여러 개면 '번갈아 하나씩' 나옵니다.");
+        page.navigate("/admin/banners");
+    }
+
     /** The switch on the slots screen, and from there to the group's form. */
     private void aSlotIsSwitchedOffAndOn() {
         page.navigate("/admin/banner-slots");
         var row = page.locator(".banner-slot-row[data-slot=HOME_TOP]");
         row.locator(".slot-on").click();
-        expectNotice("홈 상단 위치를 껐습니다.");
+        expectNotice("첫 화면 맨 위 위치를 껐습니다.");
         assertThat(row.locator(".place-off")).isVisible();
         screenshot("admin-banner-slots-off");
         row.locator(".move-group").first().click();
         assertThat(page.locator("#group-dialog")).isVisible();
-        assertThat(page.locator("#banner-preview-status")).hasText("꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '홈 상단'을 켜세요.");
+        assertThat(page.locator("#banner-preview-status")).hasText("꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '첫 화면 맨 위' 위치를 켜세요.");
         page.navigate("/admin/banner-slots");
         row.locator(".slot-on").click();
-        expectNotice("홈 상단 위치를 켰습니다.");
+        expectNotice("첫 화면 맨 위 위치를 켰습니다.");
         assertThat(row.locator(".slot-on")).isChecked();
     }
 
@@ -220,11 +252,11 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
         assertThat(group.locator("select[name=slot]")).hasValue("SIDEBAR_BOTTOM");
         assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]")).hasText("이 그룹의 배너가 나올 자리");
-        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("홈 상단");
+        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("첫 화면 맨 위");
         assertThat(about.locator(".place-reach")).hasText(new String[]{"PC 웹 나옴", "모바일웹 안 나옴", "앱 안 나옴"});
         screenshot("admin-banner-group-place");
         page.locator("#banner-preview [data-screen=app]").click();
-        assertThat(status).hasText("앱 화면에는 '사이드바 하단' 자리가 나오지 않습니다.");
+        assertThat(status).hasText("앱 화면에는 '사이드바 하단' 위치가 나오지 않습니다.");
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).isVisible();
         screenshot("admin-banner-group-app");
         page.locator("#banner-preview [data-screen=pc]").click();
@@ -268,7 +300,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
 
             // Another group sees whose place it is, and Esc closes the dialog from inside the page too.
             page.locator("#open-create").click();
-            assertThat(place).hasText("첫 화면 칸 (첫 화면 배너)");
+            assertThat(place).hasText("첫 화면 상자 사이 (첫 화면 배너)");
             place.click();
             assertThat(page.locator("#banner-preview-status")).containsText("'첫 화면 배너' 그룹의 자리입니다.");
             page.keyboard().press("Escape");
@@ -278,11 +310,13 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
             assertThat(place).hasText("이 그룹의 배너가 나올 자리");
             gap(0, "LEFT").click();
+            assertThat(place).hasText("옮길 자리 (아직 저장 안 됨)");
+            assertThat(group.locator("[data-unsaved]")).hasText("아직 저장 안 됨");
             group.locator("[data-close]").first().click(); // Only the place is new: closing asks first.
             assertThat(page.getByText("저장하지 않은 내용이 있습니다.")).isVisible();
             page.keyboard().press("Escape");
             group.locator("select[name=slot]").selectOption("HOME_TOP");
-            assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("이 그룹의 배너가 나올 자리");
+            assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("옮길 자리 (아직 저장 안 됨)");
             page.locator("#group-submit").click();
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
             assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3");
@@ -326,11 +360,11 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(places().locator(".site-slot[data-slot=HEADER_LARGE] .place-draft")).isVisible();
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
         assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM] .place-draft")).isVisible();
-        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("홈 상단");
+        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("첫 화면 맨 위");
         org.assertj.core.api.Assertions.assertThat(group.inputValue()).isNotEqualTo(before);
         // Phones have no such place; the site's links lead nowhere from here.
         page.locator("#banner-preview [data-screen=phone]").click();
-        assertThat(status).hasText("모바일웹 화면에는 '사이드바 하단' 자리가 나오지 않습니다.");
+        assertThat(status).hasText("모바일웹 화면에는 '사이드바 하단' 위치가 나오지 않습니다.");
         places().locator(".site-slot[data-slot=HOME_TOP]").click();
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP] .place-draft")).isVisible();
         assertThat(group).hasValue(before);

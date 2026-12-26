@@ -1,9 +1,12 @@
 package com.javaboard.controller.banner;
 
+import com.javaboard.config.StorageTimeZone;
+import com.javaboard.dto.banner.BannerStatsRow;
 import com.javaboard.service.banner.BannerFolderUse;
 import com.javaboard.service.banner.BannerImageCleanup;
 import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.banner.BannerSettings;
+import com.javaboard.service.banner.BannerStatsQueryService;
 import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.system.FileCleanupGuard;
 import com.jayway.jsonpath.JsonPath;
@@ -11,12 +14,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Banner groups, banners, uploaded images, the statistics interval and the statistics page on the admin screens.
@@ -34,6 +40,12 @@ class BannerAdminTest extends BannerTestSupport {
 
     @Autowired
     private List<BannerFolderUse> uses;
+
+    @Autowired
+    private BannerStatsQueryService statistics;
+
+    @Autowired
+    private StorageTimeZone storageTimeZone;
 
     @Override
     protected String admin() {
@@ -53,7 +65,7 @@ class BannerAdminTest extends BannerTestSupport {
         long id = json.read("$.id", Long.class);
         assertThat(json.read("$.code", String.class)).isEqualTo("main_top");
         assertThat(json.read("$.name", String.class)).isEqualTo("메인 상단");
-        assertThat(json.read("$.slotLabel", String.class)).isEqualTo("홈 상단");
+        assertThat(json.read("$.slotLabel", String.class)).isEqualTo("첫 화면 맨 위");
         assertThat(lastAudit("BANNER_GROUP_CREATE")).containsEntry("target_id", String.valueOf(id));
 
         assertProblem(call("POST", GROUPS, """
@@ -106,7 +118,7 @@ class BannerAdminTest extends BannerTestSupport {
             for (var line : List.of("banner:nowhere", "recent | banner:home_late")) {
                 assertThat(call("PUT", "/api/admin/settings", """
                         {"settingKey":"home.rows","settingValue":"%s"}""".formatted(line)).body())
-                        .contains("배너그룹코드(표시 위치가 첫 화면 칸인 그룹)");
+                        .contains("배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹)");
             }
 
             // Moved, changed without a place, and gone from the page once it shows in another slot or is deleted.
@@ -188,6 +200,10 @@ class BannerAdminTest extends BannerTestSupport {
         var json = JsonPath.parse(created.body());
         long id = json.read("$.id", Long.class);
         assertThat(json.read("$.status", String.class)).isEqualTo("LIVE");
+        assertThat(json.read("$.share", Integer.class)).as("not given: an even share").isEqualTo(50);
+        for (int share : new int[]{0, 101}) {
+            assertThat(call("PUT", BANNERS + "/" + id, imageBanner(group, "비율", first, null, ",\"share\":" + share)).statusCode()).isEqualTo(400);
+        }
         assertThat(json.read("$.startsAtInput", String.class)).isEqualTo("2026-01-01T09:00");
         assertThat(json.read("$.deviceLabel", String.class)).isNotBlank();
         assertThat(lastAudit("BANNER_CREATE")).containsEntry("target_id", String.valueOf(id))
@@ -291,6 +307,42 @@ class BannerAdminTest extends BannerTestSupport {
     }
 
     @Test
+    void aBannerMovedToAnotherGroupLeavesItsPastCountsWithTheOldOne() throws Exception {
+        long before = createGroup("moved_from", "HOME_TOP");
+        long after = createGroup("moved_to", "BOARD_TOP");
+        String file = uploadPng();
+        long banner = createBanner(imageBanner(before, "옮긴 배너", file, "https://example.com/", ""));
+        var today = LocalDate.now(storageTimeZone.zone());
+        counter.flush();
+        var given = send(request("/go/seen?i=" + banner).header("X-App-Platform", "android").POST(HttpRequest.BodyPublishers.noBody()));
+        assertThat(send(request("/go/seen?i=" + banner).header("X-App-Platform", "android").header("X-Daily-Mark",
+                given.headers().firstValue("X-Daily-Mark").orElseThrow()).POST(HttpRequest.BodyPublishers.noBody())).statusCode()).isEqualTo(204);
+        counter.flush();
+        assertThat(jdbcTemplate.queryForObject("SELECT group_name FROM banner_daily_stats WHERE banner_id = ?", String.class, banner))
+                .isEqualTo("그룹 moved_from");
+        jdbcTemplate.update("UPDATE banner_daily_stats SET stat_date = ?, impressions = 70", java.sql.Date.valueOf(today.minusDays(1)));
+
+        assertThat(call("PUT", BANNERS + "/" + banner, imageBanner(after, "옮긴 배너", file, "https://example.com/", "")).statusCode()).isEqualTo(200);
+        jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks, banner_group_id, group_name) "
+                + "VALUES (?, ?, 8, 2, ?, '그룹 moved_to')", banner, java.sql.Date.valueOf(today), after);
+        // The old group goes by its new name, and stays in the statistics once deleted.
+        assertThat(call("PUT", GROUPS + "/" + before, """
+                {"name":"옛 그룹","slot":"HOME_TOP","sortOrder":0,"active":true}""").statusCode()).isEqualTo(200);
+        assertThat(call("DELETE", GROUPS + "/" + before, "").statusCode()).isEqualTo(204);
+
+        var all = statistics.stats(null, null, banner, null, null);
+        assertThat(all.banners()).extracting(BannerStatsRow::groupName, BannerStatsRow::moved, BannerStatsRow::impressions)
+                .containsExactly(tuple("그룹 moved_to", false, 8L), tuple("옛 그룹", true, 70L));
+        assertThat(all.total().impressions()).isEqualTo(78);
+        assertThat(all.daily()).extracting(BannerStatsRow::impressions).startsWith(8L, 70L, 0L);
+        var old = statistics.stats(null, null, banner, "옛 그룹", null);
+        assertThat(old.total().impressions()).isEqualTo(70);
+        assertThat(old.daily()).extracting(BannerStatsRow::impressions).startsWith(0L, 70L, 0L);
+        assertThat(send(request("/admin/banner-stats", admin(), PASSWORD).header("Accept", "text/html")).body())
+                .contains("옛 그룹", "옮기기 전");
+    }
+
+    @Test
     void theAdminPagesListBannersAndTheStatisticsPageShowsTotalsAndDays() throws Exception {
         long group = createGroup("stats_main", "HOME_TOP");
         long image = createBanner(imageBanner(group, "통계 배너", uploadPng(), "https://example.com/", ""));
@@ -306,7 +358,7 @@ class BannerAdminTest extends BannerTestSupport {
             var list = get(client, "/admin/banners");
             assertThat(list.statusCode()).isEqualTo(200);
             assertThat(list.body()).contains("통계 배너", "통계 광고", "그룹 stats_main", "게시 중", "name=\"flushSeconds\"");
-            assertThat(get(client, "/admin/banner-groups").body()).contains("stats_main", "홈 상단");
+            assertThat(get(client, "/admin/banner-groups").body()).contains("stats_main", "첫 화면 맨 위");
 
             var stats = get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03");
             assertThat(stats.statusCode()).isEqualTo(200);

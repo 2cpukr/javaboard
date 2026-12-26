@@ -1,7 +1,7 @@
 "use strict";
 
 // Dialog behavior shared by admin pages. Buttons marked data-close close their dialog. A form dialog (editor, loaded)
-// with changes that are not saved asks before it closes, by those buttons or by Esc; adminDialogs.close(dialog, button)
+// with changes that are not saved asks before it closes, by those buttons or by Esc, or before the page is left, and says so in its [data-unsaved]; adminDialogs.close(dialog, button)
 // closes one the same way from a script (asking by that button) and resolves to whether it did.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
 // confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. With typed (an input),
@@ -29,6 +29,7 @@
 
     function openForm(dialog, form) {
         opened.set(dialog, { form, state: stateOf(form) });
+        tell(dialog);
         dialog.showModal();
     }
 
@@ -36,6 +37,31 @@
         const start = opened.get(dialog);
         return Boolean(start) && stateOf(start.form) !== start.state;
     }
+
+    /** "아직 저장 안 됨" beside the buttons of a form dialog whose fields are not as they were. */
+    function tell(dialog) {
+        const note = dialog.querySelector("[data-unsaved]");
+        const text = unsaved(dialog) ? "아직 저장 안 됨" : "";
+        if (note && note.textContent !== text) {
+            note.textContent = text;
+        }
+    }
+
+    for (const type of ["input", "change"]) {
+        document.addEventListener(type, event => {
+            const dialog = event.target.closest?.("dialog");
+            if (opened.has(dialog)) {
+                tell(dialog);
+            }
+        });
+    }
+
+    // Reloading or leaving the page asks as closing the dialog does (in the browser's own words).
+    window.addEventListener("beforeunload", event => {
+        if ([...document.querySelectorAll("dialog[open]")].some(unsaved)) {
+            event.preventDefault();
+        }
+    });
 
     async function close(dialog, button = dialog.querySelector("[data-close]") ?? dialog) {
         const closes = !unsaved(dialog)
@@ -147,6 +173,7 @@
             submit.disabled = true;
             try {
                 const saved = await save(targetId, form.elements);
+                opened.delete(dialog);
                 window.adminNotice.reloadWith(doneMessage(form.elements, targetId === null, saved));
             } catch (error) {
                 window.adminApi.showErrors(errors, error, labels);

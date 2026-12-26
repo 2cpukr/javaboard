@@ -33,7 +33,7 @@ public class HomeLayout implements SiteSettingDefinitions {
     public static final String POPULAR = "popular";
 
     private static final String REFUSED = "줄마다 recent, popular, 게시판 코드(뒤에 글 수 1~" + HomeLine.MAX_POSTS
-            + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 칸인 그룹)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
+            + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
 
     private final ColumnBanners banners;
     private final CachedSetting<List<HomeRow>> rows;

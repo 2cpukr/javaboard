@@ -1,11 +1,21 @@
 package com.javaboard.controller.banner;
 
+import com.javaboard.dto.banner.ShownBanner;
+import com.javaboard.service.banner.SiteBanners;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.HashMap;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** 배너 위치 관리 (/admin/banner-slots): every slot, empty ones too, with its groups, how many banners show now, on or off. */
 class BannerSlotsTest extends BannerTestSupport {
+
+    @Autowired
+    private SiteBanners siteBanners;
 
     @Override
     protected String admin() {
@@ -71,9 +81,9 @@ class BannerSlotsTest extends BannerTestSupport {
                     + "AND target_id = 'banner.slots_off'", Integer.class)).isEqualTo(2);
 
             // The administrator's screens say so.
-            assertThat(admin("/admin/banner-slots")).contains("class=\"place-off ").contains("게시 중 1 / 1");
-            assertThat(admin("/admin/banner-groups")).contains("class=\"place-off ", "data-slot=\"HOME_TOP\" data-label=\"홈 상단\" data-page=\"HOME\" data-off=\"true\"");
-            assertThat(admin("/admin/banners").split("class=\"place-off ", -1)).as("the banner in the slot only").hasSize(2);
+            assertThat(admin("/admin/banner-slots")).contains("class=\"place-off ");
+            assertThat(admin("/admin/banner-groups")).contains("class=\"place-off ", "data-slot=\"HOME_TOP\" data-label=\"첫 화면 맨 위\" data-page=\"HOME\" data-off=\"true\"");
+            assertThat(admin("/admin/banners").split(">위치 꺼짐<", -1)).as("the banner in the slot only").hasSize(2);
 
             assertThat(turn("NOWHERE", "false")).isEqualTo(404);
             assertThat(turn("HOME_TOP", "null")).isEqualTo(400);
@@ -84,6 +94,74 @@ class BannerSlotsTest extends BannerTestSupport {
             assertThat(turn("BOARD_TOP", "true")).isEqualTo(204);
             assertThat(off()).isEmpty();
         }
+    }
+
+    @Test
+    void aPlaceShowsOneBannerInTurnByItsShareOrKeepsTheFirst() throws Exception {
+        long group = createGroup("turn_top", "HOME_TOP");
+        long second = createGroup("turn_top2", "HOME_TOP");
+        long often = createBanner(imageBanner(group, "자주", uploadPng(), null, ",\"share\":80"));
+        long seldom = createBanner(imageBanner(group, "가끔", uploadPng(), null, ",\"sortOrder\":1,\"share\":15"));
+        long other = createBanner(imageBanner(second, "다른 그룹", uploadPng(), null, ",\"share\":5"));
+        long phones = createBanner(imageBanner(group, "폰", uploadPng(), null, ",\"sortOrder\":2,\"device\":\"MOBILE\",\"share\":100"));
+        assertThat(turns("HOME_TOP", "true")).isEqualTo(204);
+
+        var shown = new HashMap<Long, Integer>();
+        for (int i = 0; i < 1000; i++) {
+            shown.merge(only(siteBanners.show("HOME_TOP")), 1, Integer::sum);
+        }
+        assertThat(shown).as("all of the place's groups, never a phone's on a computer").containsOnlyKeys(often, seldom, other);
+        assertThat(shown.get(often)).as("80%%").isBetween(720, 880);
+        assertThat(shown.get(seldom)).as("15%%").isBetween(90, 210);
+        assertThat(home().split("data-item=", -1)).as("one on the page").hasSize(2);
+        assertThat(JsonPath.<List<Integer>>read(send(request("/api/v1/banners?slot=HOME_TOP")).body(), "$.banners[*].id")).hasSize(1);
+        assertThat(admin("/admin/banners")).as("on both kinds of screens").contains("PC 80%, 휴대폰 40%", "PC 15%, 휴대폰 8%", ">50%<")
+                .doesNotContain("앞 배너에 가려짐");
+
+        try {
+            assertThat(turns("HOME_TOP", "false")).isEqualTo(204);
+            for (int i = 0; i < 20; i++) {
+                assertThat(only(siteBanners.show("HOME_TOP"))).isEqualTo(often);
+            }
+            assertThat(admin("/admin/banners").split("앞 배너에 가려짐", -1)).as("the other three").hasSize(4);
+            assertThat(admin("/admin/banner-slots")).contains("게시 중 1 / 3", "게시 중 0 / 1");
+
+            // Once the first one's period is over the next one shows, at once.
+            assertThat(call("PUT", BANNERS + "/" + often, imageBanner(group, "자주", uploadPng(), null,
+                    ",\"endsAt\":\"2026-01-01T00:00\"")).statusCode()).isEqualTo(200);
+            assertThat(only(siteBanners.show("HOME_TOP"))).isEqualTo(seldom);
+            assertThat(admin("/admin/banners").split("앞 배너에 가려짐", -1)).hasSize(3);
+
+            assertThat(turns("NOWHERE", "false")).isEqualTo(404);
+            assertThat(turns("HOME_TOP", "null")).isEqualTo(400);
+        } finally {
+            assertThat(turns("HOME_TOP", "true")).isEqualTo(204);
+        }
+        assertThat(phones).isPositive();
+    }
+
+    @Test
+    void theListsSayWhyABannerInItsPeriodIsNotSeen() throws Exception {
+        createBanner(imageBanner(createGroup("why_column", "HOME_COLUMN"), "자리 없는 배너", uploadPng(), null, ""));
+        createBanner(imageBanner(createGroup("why_header", "HEADER_SMALL"), "폰 배너", uploadPng(), null, ",\"device\":\"MOBILE\""));
+        createBanner(imageBanner(createGroup("why_side", "SIDEBAR_BOTTOM"), "옆 배너", uploadPng(), null, ""));
+        try {
+            assertThat(turn("SIDEBAR_BOTTOM", "false")).isEqualTo(204);
+            assertThat(admin("/admin/banners")).contains("자리 없음", "휴대폰엔 없는 위치", "위치 꺼짐").doesNotContain(">게시 중<");
+            assertThat(admin("/admin/banner-groups")).contains("자리 없음", "위치 꺼짐");
+            assertThat(admin("/admin/banner-slots")).contains("자리 없음", "게시 중 0 / 1").doesNotContain("게시 중 1 / 1");
+        } finally {
+            assertThat(turn("SIDEBAR_BOTTOM", "true")).isEqualTo(204);
+        }
+    }
+
+    private static long only(List<ShownBanner> banners) {
+        assertThat(banners).hasSize(1);
+        return banners.getFirst().id();
+    }
+
+    private int turns(String slot, String turns) throws Exception {
+        return call("PUT", "/api/admin/banner-slots/" + slot + "/turns", "{\"turns\":" + turns + "}").statusCode();
     }
 
     private int turn(String slot, String on) throws Exception {
