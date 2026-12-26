@@ -4,6 +4,7 @@
 <head>
     <title th:text="${board.name} + ' 공지 | ' + ${@generalSiteSettings.title()}">공지 | Javaboard</title>
     <th:block th:fragment="assets">
+        <th:block th:replace="~{fragments/form :: whenScripts}"></th:block>
         <script defer th:src="@{/admin/boards-ui/board-notices.js}"></script>
     </th:block>
 </head>
@@ -85,19 +86,21 @@
             <p class="mt-1 truncate text-sm text-slate-500" id="site-notice-article">글 제목</p>
             <p class="mt-2 text-sm text-slate-600">모든 게시판 목록 위에 보입니다(최고 관리자가 아니면 내가 관리하는 게시판에만).</p>
             <div th:replace="~{admin/dialogs :: errors('site-notice-errors')}"></div>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">시작</span>
-                    <input name="startsAt" type="datetime-local"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">비우면 바로 보입니다.</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">끝</span>
-                    <input name="endsAt" type="datetime-local"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">비우면 내릴 때까지 보입니다.</span>
-                </label>
+            <div class="mt-4">
+                <div class="space-y-4" th:with="now=${@displayTime.nowInput()}" th:data-when="${now}" data-when-says="목록 위에 보입니다" data-when-open="내릴 때까지">
+                    <div>
+                        <label for="site-notice-startsAt" class="text-sm font-medium text-slate-700">시작</label>
+                        <input id="site-notice-startsAt" name="startsAt" type="datetime-local"
+                               class="admin-input">
+                        <p id="site-notice-startsAt-hint" class="mt-1 text-xs text-slate-500">비우면 바로 보입니다.</p>
+                    </div>
+                    <div>
+                        <label for="site-notice-endsAt" class="text-sm font-medium text-slate-700">끝</label>
+                        <input id="site-notice-endsAt" name="endsAt" type="datetime-local"
+                               class="admin-input">
+                        <p id="site-notice-endsAt-hint" class="mt-1 text-xs text-slate-500">비우면 내릴 때까지 보입니다.</p>
+                    </div>
+                </div>
             </div>
             <div class="mt-6 flex flex-wrap items-center justify-between gap-2">
                 <button type="button" id="site-notice-off" hidden
