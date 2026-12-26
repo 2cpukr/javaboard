@@ -15,7 +15,7 @@
 - 그룹의 자리가 위치 한 벌(`banner_group_slots`의 그룹과 위치)뿐이라 PC 웹·모바일웹·앱이 함께 썼음. 화면에는 기기를 고르는 단추가 있어서 기기마다 따로 고르는 것처럼 보였지만, 모바일웹에서 하나를 빼면 PC 웹과 앱에서도 빠지고, 저장한 뒤 다른 기기를 보면 고르지 않은 값이 들어 있었음. 앞의 작업(2026-12-26-banner-forms-show-what-is-stored)은 두 탭에서 덮어쓰는 다른 문제를 고친 것이고, 이번이 탭 하나에서 값이 꼬이던 까닭임.
 
 바꾼 것
-- 그룹이 나오는 자리는 위치와 화면의 짝 `BannerSpot`(`HOME_TOP:PC`, 화면은 `BannerScreen` PC·PHONE·APP). V153이 `banner_group_slots`에 `screen`을 더하고, 있던 자리를 그 위치가 있는 화면마다 한 행씩 옮김(업데이트한 뒤에도 나오던 곳에 그대로 나옴).
+- 그룹이 나오는 자리는 위치와 화면의 짝 `BannerSpot`(`HOME_TOP:PC`, 화면은 `BannerScreen` PC·PHONE·APP). V154이 `banner_group_slots`에 `screen`을 더하고, 있던 자리를 그 위치가 있는 화면마다 한 행씩 옮김(업데이트한 뒤에도 나오던 곳에 그대로 나옴).
 - 배너 그룹 창: 위치마다 PC 웹·모바일웹·앱 체크 칸. 화면의 자리를 누르면 보고 있는 기기의 칸만 바뀜. 그 기기에 없는 위치는 "–", 고른 위치가 없는 기기는 표 아래에 알림.
 - 첫 화면 상자 사이: PC 웹과 모바일웹의 자리를 따로 정함. 한쪽만이면 `home.rows`에 `banner:코드:pc`·`:phone`으로 적히고, 같은 자리의 둘은 지금처럼 `banner:코드` 한 줄.
 - 배너 창: "그룹에 이 자리 더하기"와 "새 그룹 만들기"는 보고 있는 기기에만. 저장 전 안내, 겹치는 배너, 비율, 권장 크기도 그룹의 자리가 있는 기기로 셈함.
@@ -30,8 +30,8 @@
 재사용한 공통 코드: `banners-ui/place-map.js`(자리 지도), `banners-ui/home-places.js`, `HomeBannerPlaces`, `HomeRow`·`HomeLine`, `adminDialogs.editor`.
 새 공통 코드: `domain/banner/BannerSpot`·`BannerScreen`(위치와 화면의 짝을 읽고 쓰는 곳은 모두 이것).
 
-변경 파일: domain/banner(BannerGroup, BannerSlot, BannerSpot, BannerScreen), dto/banner, repository/banner, service/banner(BannerGroupAdminService, BannerStandings, BannerSlotOverview, SiteBanners), service/board/home(HomeBannerPlaces, HomeLayout, HomeLine, HomeRow), controller/admin/banner, V153, templates/admin(banner-groups, banner-slots, banners), static/admin(banner-groups-ui, banners-ui), 매뉴얼·사진·docs.
+변경 파일: domain/banner(BannerGroup, BannerSlot, BannerSpot, BannerScreen), dto/banner, repository/banner, service/banner(BannerGroupAdminService, BannerStandings, BannerSlotOverview, SiteBanners), service/board/home(HomeBannerPlaces, HomeLayout, HomeLine, HomeRow), controller/admin/banner, V154, templates/admin(banner-groups, banner-slots, banners), static/admin(banner-groups-ui, banners-ui), 매뉴얼·사진·docs.
 
 공개 API: 관리자 화면의 배너 그룹 API만 바뀜(`slots`가 `HOME_TOP:PC` 꼴, 화면을 빼면 전처럼 모든 화면). 앱이 쓰는 `/api/v1/banners`는 그대로라 앱은 고칠 것이 없음.
 
-테스트: BannerAdminTest, BannerSiteTest, BannerSlotsTest, AppBannerTest, HomeBannerPlacesTest, SiteMenuTest, V146·V150·V153 마이그레이션 테스트, AdminBannerValuesBrowserTest(기기를 바꿔 가며 고르고 저장하고 다시 열기, 화면이 바뀌는 동안의 누름), AdminMailAndBannersBrowserTest, AdminAdsBrowserTest PASS. PostgreSQL을 쓰는 시험 사이트에서도 PC 웹·모바일웹·앱을 번갈아 고치고 저장한 뒤 다시 열어 값이 그대로인 것을 확인. 전체 테스트는 PR의 CI.
+테스트: BannerAdminTest, BannerSiteTest, BannerSlotsTest, AppBannerTest, HomeBannerPlacesTest, SiteMenuTest, V146·V150·V154 마이그레이션 테스트, AdminBannerValuesBrowserTest(기기를 바꿔 가며 고르고 저장하고 다시 열기, 화면이 바뀌는 동안의 누름), AdminMailAndBannersBrowserTest, AdminAdsBrowserTest PASS. PostgreSQL을 쓰는 시험 사이트에서도 PC 웹·모바일웹·앱을 번갈아 고치고 저장한 뒤 다시 열어 값이 그대로인 것을 확인. 전체 테스트는 PR의 CI.

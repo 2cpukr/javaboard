@@ -12,13 +12,13 @@ import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V153 puts a banner group in its places on each kind of screen apart, and leaves it where it showed. */
-class V153BannerGroupScreensTest {
+/** V154 puts a banner group in its places on each kind of screen apart, and leaves it where it showed. */
+class V154BannerGroupScreensTest {
 
     @Test
     void groupsStayOnEveryScreenThatHasTheirPlaces() {
         var dataSource = new SingleConnectionDataSource(
-                "jdbc:h2:mem:v153-screens;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE", "sa", "", true);
+                "jdbc:h2:mem:v154-screens;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE", "sa", "", true);
         var jdbc = new JdbcTemplate(dataSource);
         var flyway = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
                 .javaMigrations(new V5__Seed_admin_menu_permissions(new StorageTimeZone("Asia/Seoul")));
@@ -29,7 +29,7 @@ class V153BannerGroupScreensTest {
             jdbc.update("INSERT INTO banner_group_slots (banner_group_id, slot) VALUES (7, ?)", slot.name());
         }
 
-        flyway.target("153").load().migrate();
+        flyway.target("154").load().migrate();
 
         assertThat(jdbc.queryForList("SELECT slot || ':' || screen FROM banner_group_slots", String.class)).containsExactlyInAnyOrderElementsOf(
                 Arrays.stream(BannerSlot.values()).flatMap(slot -> BannerSpot.everywhere(slot).stream()).map(BannerSpot::toString).toList());
