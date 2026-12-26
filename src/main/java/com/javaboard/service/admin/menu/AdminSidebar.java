@@ -17,12 +17,15 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The admin sidebar as arranged: the menus above every group, then each group with its menus, in order. Kept in
  * memory (read again after a change commits, and at least every {@link #TTL} for other servers). A declared menu
  * with no place yet is shown last above the groups, so a menu is never lost; places of menus no longer declared are
- * skipped. Templates use {@link #visible()}.
+ * skipped. Menus that start above the groups (대시보드, 메뉴 관리) are always there, and hidden menus only {@link #sections}
+ * lists. Templates use {@link #visible()}.
  */
 @Component
 public class AdminSidebar {
@@ -35,7 +38,11 @@ public class AdminSidebar {
     private final AdminMenuRegistry registry;
     private final AdminMenuAccess access;
     private final AdminEntrances entrances;
-    private final KeptValue<List<AdminMenuSection>> kept = new KeptValue<>(TTL);
+    /** The arrangement: every section, and the keys of the menus hidden from the sidebar. */
+    private record Arranged(List<AdminMenuSection> sections, Set<String> hidden) {
+    }
+
+    private final KeptValue<Arranged> kept = new KeptValue<>(TTL);
 
     public AdminSidebar(AdminMenuGroupRepository groups, AdminMenuPositionRepository positions,
                         AdminMenuRegistry registry, AdminMenuAccess access, AdminEntrances entrances) {
@@ -48,17 +55,24 @@ public class AdminSidebar {
 
     /** Every section with every menu; the first is the one above the groups (it may be empty). */
     public List<AdminMenuSection> sections() {
-        return kept.get(this::load);
+        return kept.get(this::load).sections();
+    }
+
+    /** The keys of the menus super administrators hid from the sidebar. */
+    public Set<String> hidden() {
+        return kept.get(this::load).hidden();
     }
 
     /**
      * The sections with the menus the signed-in administrator may open at the door this page was reached by
-     * ({@link AdminEntrances}); empty groups are left out. Menus above the groups that belong in one (they came with an
+     * ({@link AdminEntrances}); hidden menus and empty groups are left out. Menus above the groups that belong in one (they came with an
      * update, or their group was deleted) are shown first of all under {@link #UNGROUPED}, so they are noticed.
      */
     public List<AdminMenuSection> visible() {
         var shown = new ArrayList<AdminMenuSection>();
-        for (var section : visibleAt(entrances.current())) {
+        var hidden = hidden();
+        for (var arranged : visibleAt(entrances.current())) {
+            var section = arranged.only(menu -> !hidden.contains(menu.key()));
             if (section.groupId() == null) {
                 shown.add(new AdminMenuSection(null, UNGROUPED, section.menus()).only(menu -> !menu.startingGroup().isEmpty()));
                 shown.add(section.only(menu -> menu.startingGroup().isEmpty()));
@@ -70,7 +84,7 @@ public class AdminSidebar {
         return List.copyOf(shown);
     }
 
-    /** The arranged sections at a door: its own menus at a module door, the menus no door owns at {@code /admin}. */
+    /** The arranged sections at a door: its own menus at a module door, the menus no door owns at {@code /admin} (hidden ones too). */
     public List<AdminMenuSection> visibleAt(Optional<AdminEntrance> door) {
         return sections().stream()
                 .map(section -> section.only(menu -> entrances.shows(door, menu.key()) && access.canRead(menu.key())))
@@ -89,23 +103,24 @@ public class AdminSidebar {
         kept.clear();
     }
 
-    private List<AdminMenuSection> load() {
-        var placed = new HashSet<String>();
-        var top = new ArrayList<>(menusIn(null, placed));
+    private Arranged load() {
+        var top = new ArrayList<>(registry.all().stream().filter(menu -> menu.startingGroup().isEmpty()).toList());
+        var placed = top.stream().map(AdminMenuRegistry.Menu::key).collect(Collectors.toCollection(HashSet::new));
+        top.addAll(menusIn(null, placed));
         var sections = new ArrayList<AdminMenuSection>();
         for (var group : groups.findAllByOrderBySortOrderAscIdAsc()) {
             sections.add(new AdminMenuSection(group.getId(), group.getName(), menusIn(group.getId(), placed)));
         }
         registry.all().stream().filter(menu -> !placed.contains(menu.key())).forEach(top::add);
         sections.addFirst(new AdminMenuSection(null, null, List.copyOf(top)));
-        return List.copyOf(sections);
+        return new Arranged(List.copyOf(sections), positions.findHiddenKeys());
     }
 
     private List<AdminMenuRegistry.Menu> menusIn(Long groupId, HashSet<String> placed) {
         return positions.findInGroup(groupId).stream()
                 .map(position -> registry.find(position.getMenuKey()))
                 .flatMap(Optional::stream)
-                .peek(menu -> placed.add(menu.key()))
+                .filter(menu -> placed.add(menu.key()))
                 .toList();
     }
 }

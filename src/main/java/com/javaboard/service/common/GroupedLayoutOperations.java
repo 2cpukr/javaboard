@@ -13,7 +13,7 @@ public interface GroupedLayoutOperations {
 
     Long createGroup(GroupRequest request);
 
-    /** Renames the group ({@code name}) or moves it one place ({@code direction}). */
+    /** Renames the group ({@code name}) or moves it one place ({@code direction}) or to a place ({@code position}). */
     void updateGroup(Long id, GroupRequest request);
 
     void deleteGroup(Long id);

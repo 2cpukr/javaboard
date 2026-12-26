@@ -18,4 +18,8 @@ public interface AdminMenuPositionRepository extends JpaRepository<AdminMenuPosi
     /** Every placed menu key (one query at startup instead of one per menu, {@code AdminMenuPlacement}). */
     @Query("SELECT p.menuKey FROM AdminMenuPosition p")
     Set<String> findAllKeys();
+
+    /** The keys of the menus hidden from the sidebar. */
+    @Query("SELECT p.menuKey FROM AdminMenuPosition p WHERE p.hidden = TRUE")
+    Set<String> findHiddenKeys();
 }
