@@ -11,6 +11,7 @@ import com.javaboard.service.report.ReportReasons;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.SelectOption;
 import org.junit.jupiter.api.Test;
@@ -751,5 +752,53 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.reload();
         assertThat(write).isDisabled();
         assertThat(write).not().isChecked();
+    }
+
+    /** AI로 쓴 글·댓글: found by app, and the ones picked are deleted after a question that counts the comments along. */
+    @Test
+    void whatAnAiAppWroteIsPickedAndDeletedTogether() {
+        boardForVisitors("bmcpw_board", "에이아이 글 찾기");
+        var now = java.sql.Timestamp.from(java.time.Instant.now());
+        jdbcTemplate.update("INSERT INTO mcp_clients (client_id, client_name, redirect_uris, ip_address, has_written, created_at, updated_at) "
+                + "VALUES ('bmcpw-app', '브라우저 에이아이', 'https://ai.example.com/back', '127.0.0.1', true, ?, ?)", now, now);
+        for (int number = 1; number <= 105; number++) {
+            jdbcTemplate.update("INSERT INTO articles (board_id, thread_no, reply_path, is_notice, is_secret, title, content, "
+                    + "content_format, view_count, recommend_count, disrecommend_count, created_at, updated_at, mcp_client_id) "
+                    + "SELECT b.id, ?, '', false, false, ?, '본문', 'TEXT', 0, 0, 0, ?, ?, c.id FROM boards b, mcp_clients c "
+                    + "WHERE b.code = 'bmcpw_board' AND c.client_id = 'bmcpw-app'", number, "에이아이가 쓴 글 " + number, now, now);
+        }
+        page.navigate("/admin/mcp");
+        page.locator("#mcp-written").click();
+        page.locator("select[name=app]").selectOption(new SelectOption().setLabel("브라우저 에이아이 (ai.example.com)"));
+        page.locator("select[name=board]").selectOption(new SelectOption().setLabel("에이아이 글 찾기"));
+        page.locator("#content form button[type=submit]").click();
+        var rows = page.locator("tr.written-row");
+        assertThat(rows).hasCount(100);
+        assertThat(page.locator("#written-delete")).isDisabled();
+        page.locator("#written-all").check();
+        assertThat(page.locator("#written-picked")).hasText("100개 고름");
+        page.locator("#written-all").uncheck();
+        rows.nth(0).locator("input[name=picked]").check();
+        rows.nth(2).locator("input[name=picked]").check();
+        screenshot("admin-mcp-written");
+        expectNoSidewaysScroll("admin-mcp-written");
+        page.locator("#written-delete").click();
+        assertThat(page.locator("#written-title")).hasText("고른 글 2개를 지울까요?");
+        page.locator("#written-confirm").click();
+        expectNotice("글 2개를 지웠습니다.");
+        assertThat(page.locator("#written-total")).hasText("103");
+        assertThat(rows.first()).containsText("에이아이가 쓴 글 104");
+
+        page.locator("#written-found").click();
+        assertThat(page.locator("#found-title")).hasText("찾은 글 103개를 모두 지울까요?");
+        assertThat(page.locator("#found-confirm")).isDisabled();
+        page.locator("#found-typed").fill("10");
+        assertThat(page.locator("#found-confirm")).isDisabled();
+        page.locator("#found-typed").fill("103");
+        screenshot("admin-mcp-written-all");
+        page.locator("#found-confirm").click();
+        expectNotice("글 103개를 지웠습니다.");
+        assertThat(rows).hasCount(0);
+        assertThat(page.locator("#written-found")).hasCount(0);
     }
 }

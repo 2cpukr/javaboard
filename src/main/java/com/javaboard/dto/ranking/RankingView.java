@@ -2,7 +2,10 @@ package com.javaboard.dto.ranking;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 /** The member rankings of the last finished week or month (회원순위), for the page and the app. */
 @Schema(description = "회원순위(지난주 또는 지난달)")
@@ -12,6 +15,18 @@ public record RankingView(
         @Schema(description = "첫날(사이트 시간대), 아직 집계 전이면 null", example = "2026-12-07") String from,
         @Schema(description = "마지막 날", example = "2026-12-13") String to,
         @Schema(description = "순위 목록: 포인트, 게시글, 댓글 순") List<Board> boards) {
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("M월 d일", Locale.KOREAN);
+
+    /** The first and the last day in words, for the page; {@code null} before the first count. */
+    public String dates() {
+        return from == null ? null : DAY.format(LocalDate.parse(from)) + " ~ " + DAY.format(LocalDate.parse(to));
+    }
+
+    /** Nobody has a place in any list. */
+    public boolean nobody() {
+        return boards.stream().allMatch(board -> board.places().isEmpty());
+    }
 
     /** One list (포인트, 게시글, 댓글). */
     public record Board(@Schema(description = "종류", example = "points") String category,

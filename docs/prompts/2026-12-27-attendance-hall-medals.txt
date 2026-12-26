@@ -1,0 +1,21 @@
+출석체크에서 1연패 글자가 너무 진한 것 같아
+(사진: 출석체크 명예의 전당의 굵은 "1 연패")
+
+그리고 회원순위처럼 1.2.3등을 강조해줘
+
+(시안 두 모양과 출석 목록의 "1 연패"도 함께 바꾼 모양을 보고 고름) → A + 출석 목록도 연하게
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 명예의 전당: 1·2·3등의 등수 뒤에 회원순위와 같은 금·은·동 바탕, 닉네임은 굵게. 4등부터는 등수를 보통 굵기로.
+- "1 연패"는 명예의 전당과 출석 목록 모두 보통 굵기의 흐린 글자로.
+- 1·2·3등 표시는 공통 모양 src/main/tailwind/place-mark.css(.place-mark, .place-name, 줄의 data-rank).
+- 명예의 전당 줄의 클래스를 ranking-row에서 hall-row로(회원순위 줄과 이름이 겹치지 않게).
+
+custom/에 템플릿을 복사해 둔 사이트: fragments/attendance.html, fragments/attendance-games/rps.html이 바뀜.
+DB: 바뀐 것 없음.
+
+테스트: 출석체크·템플릿·금지어 테스트와 SiteFeaturesBrowserTest(1등 바탕색을 보는 줄 더함) 통과, 2cpu 화면을 PC와 휴대폰 폭으로 확인. 전체는 PR의 CI.
+
+남은 일: 회원순위 화면(PR 699)의 금·은·동 색도 place-mark.css 한 벌로 합치기.

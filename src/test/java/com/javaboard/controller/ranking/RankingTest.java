@@ -10,6 +10,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.domain.point.PointHistory;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.domain.ranking.RankingPeriod;
+import com.javaboard.dto.ranking.RankingView;
 import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.service.ranking.RankingBuilder;
 import com.javaboard.service.ranking.RankingSettings;
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -130,10 +132,14 @@ class RankingTest extends BoardWebTest {
         assertThat(builder.count(RankingPeriod.WEEK, thisWeek())).as("once").isFalse();
 
         var page = page(confirmedMember("rank-a"), "/rankings");
-        assertThat(page).contains("id=\"ranking-dates\"", thisWeek().toString(), "id=\"ranking-link\"");
+        assertThat(page).contains("id=\"ranking-dates\"", days(thisWeek()), "id=\"ranking-link\"", "id=\"ranking-week\"")
+                .doesNotContain("순위에 오른 회원이 없습니다");
         // The shortcut is closed: an open <a> makes the browser copy its box into the menu below.
         assertThat(page).containsPattern("<span>회원순위</span>\\s*</a>");
-        assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000,000점");
+        assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\""))
+                // The first with a picture's place (the first letter, no icon here), the next ones as rows with a tie.
+                .satisfies(inOrder("my-face-letter", ">순<", "포인트 1위", "순위다", "8,000,000점",
+                        "data-rank=\"2\"", "place-mark", "2,000,000점", "data-rank=\"2\"", "2,000,000점"));
         assertThat(between(page, "id=\"ranking-comments\"", null)).contains("순위나", "2개");
 
         // Other test classes share the database, so the places are checked for this class's members only.
@@ -152,6 +158,30 @@ class RankingTest extends BoardWebTest {
         assertThat(posts.get("순위가").get(0)).isLessThan(posts.get("순위나").get(0));
         assertThat(places(app.body(), "comments").get("순위나").get(1)).isEqualTo(2);
         size(RankingSettings.DEFAULT_SIZE);
+    }
+
+    /** A period nobody scored in says so once, not in each list; so does one not counted yet. */
+    @Test
+    void anEmptyPeriodIsOneLine() {
+        var none = java.util.stream.Stream.of("points", "articles", "comments")
+                .map(category -> new RankingView.Board(category, "포인트", "점", List.of())).toList();
+        assertThat(new RankingView("month", "지난달", "2026-11-01", "2026-11-30", none))
+                .satisfies(view -> assertThat(view.nobody()).isTrue())
+                .satisfies(view -> assertThat(view.dates()).isEqualTo("11월 1일 ~ 11월 30일"));
+        assertThat(new RankingView("month", "지난달", null, null, none).dates()).isNull();
+    }
+
+    @Test
+    void aPeriodNotCountedYetSaysSo() throws Exception {
+        jdbcTemplate.update("DELETE FROM member_ranking_periods WHERE period_type = 'MONTH'");
+        assertThat(page(confirmedMember("rank-b"), "/rankings?period=month"))
+                .contains("id=\"ranking-pending\"", "id=\"ranking-month\"").doesNotContain("ranking-lists", "ranking-picks");
+    }
+
+    private static String days(LocalDate monday) {
+        var sunday = monday.plusDays(6);
+        return "%d월 %d일 ~ %d월 %d일".formatted(monday.getMonthValue(), monday.getDayOfMonth(), sunday.getMonthValue(),
+                sunday.getDayOfMonth());
     }
 
     /** Name → [place, score] of one list in the app's answer. */

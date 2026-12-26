@@ -20,6 +20,14 @@ public interface McpClientRepository extends JpaRepository<McpClient, Long> {
             + "from McpClient c where c.id = :id")
     Optional<Addresses> findAddressesById(Long id);
 
+    /** An app a member wrote with, without its times and registration address. */
+    record Written(Long id, String name, String clientId, String redirectUris, Instant documentExpiresAt) {
+    }
+
+    @Query("select new com.javaboard.repository.mcp.McpClientRepository$Written(c.id, c.clientName, c.clientId, c.redirectUris, "
+            + "c.documentExpiresAt) from McpClient c where c.written = true order by c.clientName, c.id")
+    java.util.List<Written> findWritten();
+
     /** How many apps registered from this address since then (a cap against scripts registering apps in a loop). */
     long countByIpAddressAndCreatedAtAfter(String ipAddress, Instant since);
 
