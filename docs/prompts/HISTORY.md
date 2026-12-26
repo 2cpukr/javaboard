@@ -883,3 +883,4 @@
 - [x] 회원 MCP는 일반 회원만(관리자 계정 연결·사용 거부, 회원→관리자 전환 포함), 잘못된 토큰·막은 앱 거절을 보안 로그에 MCP 표시로 남김 (2026-12-26-mcp-members-only-and-refusal-log.txt)
 - [x] 출석 상자의 제목 줄에 출석 방식 이름, 덕담을 고른 뒤에도 보기가 모두 나오게 (2026-12-27-attendance-title-greeting-list.txt)
 - [x] 댓글·글자 글에 붙인 로그를 칸이 맞는 상자로, 짧은 낱말이 섞인 검색, 새 댓글 이어 보기, 댓글 사진 원본 보기 (2026-12-27-list-view-comment-review.txt)
+- [x] 게시판 목록의 이름 옆 글 수를 이름보다 작게(12px) (2026-12-27-board-count-size.txt)
