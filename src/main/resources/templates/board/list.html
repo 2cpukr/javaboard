@@ -19,10 +19,8 @@
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
 
-    <!--/* The board's name above the list's box, like a post's page (board/view.html): faint, lined up with the box's
-           text. A link to the list's first page without search or category, as a board's name is on every page. The count of posts and the description stand in the list's head (board/list-box). */-->
-    <h1 id="board-title" class="box-title ml-4 w-fit sm:ml-5"><a th:href="@{/boards/{code}(code=${board.code})}" class="hover:text-indigo-700 hover:underline" th:text="${board.name}">게시판</a></h1>
-    <section th:replace="~{board/list-box :: box('board-title')}"></section>
+    <!--/* Its first line, over the box, has the board's name at the very place it has on a post's page (board/view.html). */-->
+    <section th:replace="~{board/list-box :: box(false)}"></section>
 </main>
 </body>
 </html>

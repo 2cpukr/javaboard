@@ -197,6 +197,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
         // Only looked at: it closes as it always did.
         row("한빛메모리 1월").locator(".edit-banner").click();
+        assertThat(page.locator("#banner-dialog")).isVisible(); // It opens once the list was read again; "취소" is there before.
         assertThat(close).hasText("취소");
         page.keyboard().press("Escape");
         assertThat(page.locator("#banner-dialog")).isHidden();
