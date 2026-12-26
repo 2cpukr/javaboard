@@ -4,7 +4,6 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.member.BioForm;
 import com.javaboard.dto.member.SignatureForm;
 import com.javaboard.security.DatabaseUserPrincipal;
-import com.javaboard.security.ReauthRequired;
 import com.javaboard.service.member.MemberBioService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -20,10 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The rows of 내 정보 ({@link MyInfoPage}) for what others read about the member: 자기소개 and 서명 ({@link MemberBioService}).
- * Empty text is allowed and shows nothing. Not found while administrators have them off.
+ * Empty text is allowed and shows nothing. They ask for no password: a text is easily put back. Not found while administrators have them off.
  */
 @SitePage
-@ReauthRequired
 @RequestMapping("/my")
 public class MyTextsController {
 

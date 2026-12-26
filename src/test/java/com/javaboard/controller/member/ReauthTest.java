@@ -153,18 +153,21 @@ class ReauthTest extends SocialWebTest {
                 address.getPatternValues().stream().filter(path -> path.startsWith("/my")).forEach((asking ? asks : others)::add);
             }
         });
-        assertThat(asks).containsExactly("/my/bio", "/my/email", "/my/icon", "/my/icon/delete", "/my/nickname", "/my/password",
-                "/my/signature", "/my/social/{provider}/link", "/my/social/{provider}/unlink", "/my/username");
+        assertThat(asks).containsExactly("/my/email", "/my/nickname", "/my/password",
+                "/my/social/{provider}/link", "/my/social/{provider}/unlink", "/my/username");
         assertThat(others).containsExactly(
                 // Shows less of the member or ends a sign-in.
                 "/my/ai", "/my/ai/apps/{id}/delete",
+                // What others read of the member, easily put back (user decision 2026-12-26).
+                "/my/bio",
                 // Withdrawing an agreement is as easy as giving it.
                 "/my/consents",
                 // Mails the address the account already has.
                 "/my/email-verification",
+                "/my/icon", "/my/icon/delete",
                 // The confirmation itself.
                 "/my/reauth/email", "/my/reauth/email/confirm", "/my/reauth/sns/{provider}",
-                "/my/scraps/{id}/delete", "/my/sign-ins/end-others",
+                "/my/scraps/{id}/delete", "/my/sign-ins/end-others", "/my/signature",
                 // Asks for the password itself, every time.
                 "/my/withdraw");
     }

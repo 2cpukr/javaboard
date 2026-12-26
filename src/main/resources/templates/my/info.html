@@ -79,19 +79,20 @@
 
     <!--/* The picture shown instead of the nickname next to posts and comments (MyIconController, MemberIconService), only while
            administrators switch icons on. The site redraws it at twice the shown size. */-->
-    <th:block th:if="${@memberIconSettings.enabled()}"><th:block th:replace="~{fragments/my :: row('icon', '닉네임 아이콘', ~{::iconNow}, ~{::iconBoxes}, true)}">
+    <th:block th:if="${@memberIconSettings.enabled()}"><th:block th:replace="~{fragments/my :: row('icon', '닉네임 아이콘', ~{::iconNow}, ~{::iconBoxes}, false)}">
         <th:block th:fragment="iconNow"><img th:if="${profile.iconUrl != null}" class="member-icon inline-block w-auto align-middle"
                 th:srcset="|${profile.iconUrl} 2x|" th:alt="${profile.nickname}"><th:block th:unless="${profile.iconUrl != null}">없음</th:block></th:block>
-        <form th:fragment="iconBoxes" th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form">
+        <form th:fragment="iconBoxes" th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form"
+              th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}">
             <div class="form-field">
                 <label for="icon-file" class="block text-sm font-medium text-slate-700">닉네임 아이콘</label>
-                <input id="icon-file" type="file" name="file" accept="image/png,image/gif,image/webp" required
+                <input id="icon-file" type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                       th:data-max-bytes="${maxBytes}"
                        th:attr="aria-describedby=${iconError != null} ? 'icon-hint icon-error' : 'icon-hint'"
                        class="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                <p id="icon-hint" class="text-xs text-slate-500" th:text="|글과 댓글에서 닉네임 대신 보입니다. PNG·GIF·WebP, ${@memberIconSettings.maxKb()}KB 이하|">글과 댓글에서 닉네임 대신 보입니다. PNG·GIF·WebP, 50KB 이하</p>
+                <p id="icon-hint" class="text-xs text-slate-500">글과 댓글에서 닉네임 대신 보입니다. PNG·JPG·GIF·WebP, 큰 사진은 작게 줄여 씁니다.</p>
                 <p th:if="${iconError != null}" id="icon-error" role="alert" class="text-sm text-rose-700" th:text="${iconError}">오류</p>
             </div>
-            <th:block th:replace="~{fragments/my :: currentPassword('icon')}"></th:block>
             <!--/* After the other button, so that Enter saves; no picture need be chosen to take the old one away. */-->
             <div th:replace="~{fragments/my :: rowEnd('icon', ~{::removeIcon})}"><button th:fragment="removeIcon" th:if="${profile.iconUrl != null}" id="remove-icon" type="submit"
                     th:formaction="@{/my/icon/delete}" formnovalidate class="my-row-quiet">지우기</button></div>
@@ -100,7 +101,7 @@
 
     <!--/* The profile text others see (MemberBioService): in the "프로필 보기" popup of their name only, while 공개 is
            checked and the text is not empty. Plain text; web addresses become links. */-->
-    <th:block th:if="${bioForm != null}"><th:block th:replace="~{fragments/my :: row('bio', '자기소개', ~{::bioNow}, ~{::bioBoxes}, true)}">
+    <th:block th:if="${bioForm != null}"><th:block th:replace="~{fragments/my :: row('bio', '자기소개', ~{::bioNow}, ~{::bioBoxes}, false)}">
         <th:block th:fragment="bioNow"><span th:text="${#strings.isEmpty(bioForm.content)} ? '없음' : ${#strings.abbreviate(bioForm.content, 60)}">안녕하세요</span><span
                 th:if="${!#strings.isEmpty(bioForm.content) and !bioForm.open}" class="my-fact-detail"> 비공개</span></th:block>
         <form th:fragment="bioBoxes" th:action="@{/my/bio}" th:object="${bioForm}" method="post" novalidate class="my-row-form"
@@ -109,20 +110,18 @@
             <div th:replace="~{::textBox('content', 'bio-content', '자기소개', 3, ${most})}"></div>
             <div class="my-row-under"><label class="my-row-tick"><input type="checkbox" id="bio-open" th:field="*{open}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
                 내 닉네임의 “프로필 보기”에서 공개</label></div>
-            <th:block th:replace="~{fragments/my :: currentPassword('bio')}"></th:block>
             <div th:replace="~{fragments/my :: rowButtons('bio')}"></div>
         </form>
     </th:block></th:block>
 
     <!--/* The signature (MemberBioService): under each of the member's posts while not empty. Plain text; web addresses
            become links. */-->
-    <th:block th:if="${signatureForm != null}"><th:block th:replace="~{fragments/my :: row('signature', '서명', ~{::signatureNow}, ~{::signatureBoxes}, true)}">
+    <th:block th:if="${signatureForm != null}"><th:block th:replace="~{fragments/my :: row('signature', '서명', ~{::signatureNow}, ~{::signatureBoxes}, false)}">
         <th:block th:fragment="signatureNow" th:text="${#strings.isEmpty(signatureForm.signature)} ? '없음' : ${#strings.abbreviate(signatureForm.signature, 60)}">없음</th:block>
         <form th:fragment="signatureBoxes" th:action="@{/my/signature}" th:object="${signatureForm}" method="post" novalidate class="my-row-form"
               th:with="most=${@memberSignatureLimit.maxLength()}">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div th:replace="~{::textBox('signature', 'signature-text', '서명', 2, ${most})}"></div>
-            <th:block th:replace="~{fragments/my :: currentPassword('signature')}"></th:block>
             <div th:replace="~{fragments/my :: rowButtons('signature')}"></div>
         </form>
     </th:block></th:block>

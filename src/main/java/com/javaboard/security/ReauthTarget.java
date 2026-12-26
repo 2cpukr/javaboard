@@ -9,7 +9,7 @@ import java.util.Optional;
  * changed in place ({@code ?edit=<key>} opens it), the page itself, or the withdrawal page.
  */
 public enum ReauthTarget {
-    INFO, USERNAME, NICKNAME, EMAIL, PASSWORD, ICON, BIO, SIGNATURE, SOCIAL,
+    INFO, USERNAME, NICKNAME, EMAIL, PASSWORD, SOCIAL,
     WITHDRAW {
         @Override
         public String path() {

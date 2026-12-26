@@ -43,8 +43,8 @@ class AppIconTest extends BoardWebTest {
     }
 
     @AfterEach
-    void off() {
-        switchIcons(false);
+    void backOn() {
+        switchIcons(true);
     }
 
     private static List<Part> file(byte[] content, String type) {
@@ -63,18 +63,17 @@ class AppIconTest extends BoardWebTest {
 
     @Test
     void aMemberUploadsAndRemovesTheirIcon() throws Exception {
-        switchIcons(true);
         var token = appToken("appicon-writer", PASSWORD);
         var mine = appCall("GET", "/api/v1/me/icon", token, null);
         assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
         assertThat((Object) JsonPath.read(mine.body(), "$.iconUrl")).isNull();
         assertThat((Integer) JsonPath.read(mine.body(), "$.height")).isEqualTo(20);
         assertThat((Integer) JsonPath.read(mine.body(), "$.maxWidth")).isEqualTo(80);
-        assertThat((Integer) JsonPath.read(mine.body(), "$.maxKb")).isEqualTo(50);
+        assertThat((Integer) JsonPath.read(mine.body(), "$.maxKb")).isEqualTo(20 * 1024);
 
         var refused = appMultipart("POST", "/api/v1/me/icon", token, file("not a picture".getBytes(), "image/png"));
         assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
-        assertThat(refused.body()).contains("PNG, GIF, WebP");
+        assertThat(refused.body()).contains("PNG, JPEG, GIF, WebP");
 
         var saved = appMultipart("POST", "/api/v1/me/icon", token, file(png(300, 50), "image/png"));
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
