@@ -71,6 +71,6 @@ public class MemberInfoViewService {
         var profile = profiles.findById(user.getId()).orElse(null);
         auditRecorder.recordAdminAction(action, String.valueOf(user.getId()));
         return new MemberPrivateInfo(user.getId(), user.getUsername(), profile != null ? profile.getNickname() : null,
-                profile != null ? profile.getEmail() : null, user.getLastLoginIp());
+                profile != null ? profile.getEmail() : null, user.getLastLoginIp(), user.getMemberLevel());
     }
 }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -202,6 +203,47 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         assertThat(level("members", "NONE")).isChecked();
         page.setViewportSize(390, 844);
         screenshot("admin-menus-permissions-phone");
+    }
+
+    /** Every level is sent at once, so those another tab saved meanwhile are shown first, with what was chosen here. */
+    @Test
+    void levelsSavedInAnotherTabAreNotPutBack() {
+        if (userRepository.findByUsername("browser-menu-two-tabs").isEmpty()) {
+            members().admin("browser-menu-two-tabs", PASSWORD, AdminRole.ADMIN);
+        }
+        var older = page;
+        chooseTwoTabs();
+        press("members", "보기");
+        page = older.context().newPage();
+        chooseTwoTabs();
+        press("banners", "관리");
+        page.locator("#menu-granter").check();
+        page.locator("#permission-save").click();
+        expectNotice("관리자 'browser-menu-two-tabs'의 메뉴 권한을 저장했습니다.");
+
+        page.close();
+        page = older;
+        var told = new ArrayList<String>();
+        page.onDialog(dialog -> told.add(dialog.message()));
+        page.locator("#permission-save").click();
+        assertThat(level("banners", "MANAGE")).isChecked();
+        assertThat(told).singleElement().asString().contains("browser-menu-two-tabs의 권한이 바뀌어 저장하지 않았습니다.");
+        assertThat(page.locator("#menu-granter")).isChecked();
+        assertThat(level("members", "READ")).isChecked();
+        assertThat(page.locator("#permission-count")).hasText("1");
+        page.locator("#permission-save").click();
+        expectNotice("관리자 'browser-menu-two-tabs'의 메뉴 권한을 저장했습니다.");
+        page.navigate("/admin/dashboard");
+        chooseTwoTabs();
+        assertThat(level("banners", "MANAGE")).isChecked();
+        assertThat(level("members", "READ")).isChecked();
+        assertThat(page.locator("#menu-granter")).isChecked();
+    }
+
+    private void chooseTwoTabs() {
+        page.navigate("/admin/menus");
+        page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-two-tabs"));
+        assertThat(page.locator("#permission-title")).hasText("browser-menu-two-tabs의 권한");
     }
 
     /** Leaving with levels not saved is asked in our own box, never by the browser's "leave site?". */

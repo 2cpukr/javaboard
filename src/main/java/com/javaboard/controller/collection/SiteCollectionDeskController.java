@@ -18,6 +18,7 @@ import com.javaboard.service.collection.site.SiteCollectionDesk;
 import com.javaboard.service.collection.site.SiteCollectionPicks;
 import com.javaboard.service.collection.theme.ThemeImport;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
@@ -136,7 +137,15 @@ public abstract class SiteCollectionDeskController {
             model.addAttribute("nameProblem", errors.getAllErrors().getFirst().getDefaultMessage());
             return page.look(place, id, name, null, model);
         }
-        desk.dress(id, new SiteCollectionDressForm(name, style, theme));
+        try {
+            desk.dress(id, new SiteCollectionDressForm(name, style, theme));
+        } catch (BusinessException e) {
+            if (e.getStatus() != HttpStatus.CONFLICT) {
+                throw e;
+            }
+            flash.addFlashAttribute("problem", e.getMessage());
+            return "redirect:" + place.base(id) + "/look";
+        }
         return saved(flash, "저장했습니다.", place.base(id) + "/look");
     }
 

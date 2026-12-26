@@ -221,6 +221,7 @@
 
     async function send(chosen, message) {
         try {
+            window.adminApi.requireSame(matrix, await request(path()), { dialog });
             await request(path(), { method: "PUT", json: { grants: chosen } });
             window.adminDialogs.finish(dialog, message);
         } catch (error) {

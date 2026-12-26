@@ -1,7 +1,5 @@
 package com.javaboard.controller.app;
 
-import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.member.AccountBoxRules;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -20,9 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AppAccountTest extends WebIntegrationTest {
 
     @Autowired
-    private SiteSettingRepository settings;
-
-    @Autowired
     private AccountBoxRules boxRules;
 
     private static final String PASSWORD = "Member!pass1";
@@ -37,15 +32,15 @@ class AppAccountTest extends WebIntegrationTest {
     @Test
     void theSignUpScreenReadsTheWebsAgreementsWithoutSigningIn() throws Exception {
         // The optional agreements are off unless this test switches one on (whatever ran before in this context).
-        settings.findById("policy.marketing.enabled").ifPresent(settings::delete);
-        settings.findById("policy.third_party.enabled").ifPresent(settings::delete);
+        siteSettings().set("policy.marketing.enabled", "false");
+        siteSettings().set("policy.third_party.enabled", "false");
         assertThat((List<String>) JsonPath.read(appCall("GET", "/api/v1/auth/register", null, null).body(),
                 "$.consents[*].id")).as("optional agreements only when switched on").containsExactly("terms", "collection");
-        var marketing = settings.save(new SiteSetting("policy.marketing.enabled", "true", "BOOLEAN", null));
+        siteSettings().set("policy.marketing.enabled", "true");
         try {
             signUpScreenWithMarketing();
         } finally {
-            settings.delete(marketing);
+            siteSettings().set("policy.marketing.enabled", "false");
         }
     }
 

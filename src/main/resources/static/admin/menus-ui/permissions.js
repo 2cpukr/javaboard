@@ -5,6 +5,7 @@
 // another administrator has them. Nothing applies until saved.
 // An administrator trusted with this (data-deputy) gives only what they have (data-limit of a menu): a level above it
 // is shown as text and stays, and "all" or "the same" stops at it. The server checks the same.
+// Saving sends every level: when they were changed elsewhere meanwhile, those are shown first, under what was chosen here.
 // menuPermissions.leave(button) puts the administrator away, asking by that button about levels not saved, and resolves
 // to whether it did.
 (() => {
@@ -21,7 +22,7 @@
     const granter = document.querySelector("#menu-granter");
     const LEVELS = { NONE: "없음", READ: "보기", MANAGE: "관리" };
     const lower = (one, other) => Object.keys(LEVELS)[Math.min(...[one, other].map(level => Object.keys(LEVELS).indexOf(level)))];
-    // { id, name, hiddenRules, menuGranter, levels: the stored level by menu key }, or null.
+    // { id, name, view: what is stored, hiddenRules, menuGranter, levels: the stored level by menu key }, or null.
     let target = null;
 
     const readLevels = id => request(`${encodeURIComponent(id)}/menu-permissions`);
@@ -108,7 +109,7 @@
         : `화면에 보이지 않는 규칙 ${target.hiddenRules}개(거부 규칙, 다른 우선순위)는 저장해도 그대로 남고, 겹치는 선택보다 우선합니다.`;
 
     function keep(id, view) {
-        target = { id, name: nameOf(id), hiddenRules: view.hiddenRules, menuGranter: view.menuGranter, levels: levelsOf(view) };
+        target = { id, name: nameOf(id), view, hiddenRules: view.hiddenRules, menuGranter: view.menuGranter, levels: levelsOf(view) };
         markStaying();
         if (granter) {
             granter.checked = view.menuGranter;
@@ -220,6 +221,25 @@
         choose(target.levels);
     });
 
+    /** Refuses to save over what was saved meanwhile; it is stored for this screen from then on, and what was chosen here stays chosen. */
+    async function requireStored() {
+        const now = await readLevels(target.id);
+        if (JSON.stringify(now) === JSON.stringify(target.view)) {
+            return;
+        }
+        const here = chosen();
+        const mine = Object.fromEntries(changedKeys().map(key => [key, here[key]]));
+        const granting = granterChanged() ? granter.checked : now.menuGranter;
+        keep(target.id, now);
+        if (granter) {
+            granter.checked = granting;
+        }
+        warnOfHidden(ownHidden());
+        choose({ ...target.levels, ...mine });
+        throw Object.assign(new Error(`그사이 다른 창에서 ${target.name}의 권한이 바뀌어 저장하지 않았습니다. `
+            + "바뀐 권한을 화면에 넣었으니 확인하고 다시 저장하세요."), { status: 409 });
+    }
+
     /** Resolves to what was told of it, or to "" when it was not saved. */
     async function save() {
         const { id, name } = target;
@@ -227,6 +247,7 @@
         chooser.disabled = true;
         board.inert = true;
         try {
+            await requireStored();
             keep(id, await request(`${encodeURIComponent(id)}/menu-permissions`, { method: "PUT", json: changes() }));
             copyFrom.value = "";
             warnOfHidden(ownHidden());

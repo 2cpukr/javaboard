@@ -127,6 +127,7 @@
 
     <th:block th:if="${tab == 'LOOK'}">
         <form id="dress-form" th:action="@{${base + '/dress'}}" method="post" class="pc-card">
+            <input type="hidden" name="shown" th:value="${nameForm.shown}">
             <h2 class="box-title">제목과 스타일</h2>
             <p th:if="${nameProblem}" role="alert" class="name-problem pc-note pc-note-bad" th:text="${nameProblem}">제목을 입력하세요.</p>
             <div class="mt-3 space-y-3 text-sm font-medium text-slate-700">

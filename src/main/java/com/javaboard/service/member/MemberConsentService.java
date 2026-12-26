@@ -7,6 +7,7 @@ import com.javaboard.domain.member.UserConsent;
 import com.javaboard.domain.member.UserConsentId;
 import com.javaboard.dto.member.MarketingChannelView;
 import com.javaboard.dto.member.MemberConsentView;
+import com.javaboard.dto.member.OptionalConsentForm;
 import com.javaboard.dto.member.PolicyConsentForm;
 import com.javaboard.dto.policy.PolicyDocumentView;
 import com.javaboard.repository.member.UserConsentRepository;
@@ -90,12 +91,18 @@ public class MemberConsentService {
 
     /**
      * Keeps the checked optional agreements and withdraws the others (only those switched on now), and sets how the
-     * member receives marketing information ({@code marketingChannels}: ids, or {@code null} to keep the choice).
+     * member receives marketing information. What the form left as it was opened with stays as it is stored now
+     * ({@link MemberEditMerge}).
      */
     @Transactional
-    public void updateOptional(Long userId, Collection<String> agreed, Collection<String> marketingChannels) {
+    public void updateOptional(Long userId, OptionalConsentForm form) {
         var user = members.requireActive(userId);
         var stored = stored(userId);
+        var agreedNow = stored.values().stream().filter(consent -> Boolean.TRUE.equals(consent.getAgreed()))
+                .map(consent -> consent.getId().getConsentType()).toList();
+        var agreed = MemberEditMerge.choices(form.getAgreed(), form.getAgreedBefore(), agreedNow);
+        var marketingChannels = form.getChannels() == null ? null
+                : MemberEditMerge.choices(form.getChannels(), form.getChannelsBefore(), channels.chosen(stored));
         var changes = new ArrayList<String>();
         for (PolicyDocumentView document : policies.enabledOptional()) {
             boolean wanted = agreed.contains(document.id());

@@ -5,7 +5,9 @@
 // which still opens in a new tab, without scripts, or when the window cannot be made. It is sent in place
 // (board.js sendInPlace): why it is refused shows above its buttons with all that was written, and once done the post is
 // loaded again at the answer's address with data-done of the link as a toast. A window that is closed keeps what was
-// written in it for the next press. Loaded after board.js and the scripts of the forms.
+// written in it for the next press, but for one whose stored values were changed elsewhere by then (another mark in the
+// form's box "shown", dto/common/ShownValues): it could not be saved, and opens with those of now. Loaded after board.js
+// and the scripts of the forms.
 for (const link of document.querySelectorAll("a[data-form-window]")) {
     let dialog = null;
     let busy = false;
@@ -18,7 +20,13 @@ for (const link of document.querySelectorAll("a[data-form-window]")) {
             return;
         }
         busy = true;
-        dialog ??= await formWindow(link);
+        if (!dialog || shownIn(dialog)) {
+            const page = await formPage(link);
+            if (page && (!dialog || shownIn(page) !== shownIn(dialog))) {
+                dialog?.remove();
+                dialog = formWindow(link, page);
+            }
+        }
         busy = false;
         if (dialog) {
             dialog.showModal();
@@ -28,19 +36,25 @@ for (const link of document.querySelectorAll("a[data-form-window]")) {
     });
 }
 
-/** The window with the form of the link's page; null when it did not open. */
-async function formWindow(link) {
-    let page;
+/** The link's page with its form; null when it did not come. */
+async function formPage(link) {
     try {
         const response = await fetch(link.href, {credentials: "same-origin", headers: {Accept: "text/html"}});
-        page = new DOMParser().parseFromString(await response.text(), "text/html");
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        return page.querySelector("form[data-window-form]") ? page : null;
     } catch {
         return null;
     }
+}
+
+/** The mark of the stored values that the form in root shows; none for a form that adds something. */
+function shownIn(root) {
+    return root.querySelector("form[data-window-form] [name=shown]")?.value;
+}
+
+/** The window with the form of the link's page. */
+function formWindow(link, page) {
     const form = page.querySelector("form[data-window-form]");
-    if (!form) {
-        return null;
-    }
     const element = (tag, className, text = "") =>
         Object.assign(document.createElement(tag), {className, textContent: text});
 

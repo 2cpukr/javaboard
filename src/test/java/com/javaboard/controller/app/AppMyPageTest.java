@@ -50,6 +50,32 @@ class AppMyPageTest extends BoardWebTest {
                 .as("nothing is waiting for verification").isEqualTo(400);
     }
 
+    /** The app sends what its screen was opened with too; one that does not yet is taken at its word. */
+    @Test
+    void aConsentWithdrawnElsewhereIsNotGivenAgainByAnOlderScreen() throws Exception {
+        siteSettings().set("policy.marketing.enabled", "true");
+        var token = appToken("appmy-active", PASSWORD);
+        assertThat(consents(token, "{\"agreed\":[\"marketing\"],\"channels\":[\"notification\"]}")).isEqualTo("true [true,false]");
+        assertThat(consents(token, "{\"agreed\":[]}")).as("withdrawn, on the web for one").isEqualTo("false [false,false]");
+
+        var older = "\"agreedBefore\":[\"marketing\"],\"channelsBefore\":[\"notification\"]";
+        assertThat(consents(token, "{\"agreed\":[\"marketing\"],\"channels\":[\"notification\",\"message\"]," + older + "}"))
+                .as("only 쪽지 was changed there").startsWith("false");
+        assertThat(consents(token, "{\"agreed\":[\"marketing\"],\"channels\":[\"message\"],\"agreedBefore\":[],\"channelsBefore\":[]}"))
+                .as("agreed to on a screen of now").isEqualTo("true [false,true]");
+        assertThat(consents(token, "{\"agreed\":[]," + older + "}")).isEqualTo("false [false,false]");
+        assertThat(consents(token, "{\"agreed\":[\"marketing\"],\"channels\":[\"notification\"]}")).isEqualTo("true [true,false]");
+    }
+
+    /** Sends the consents and gives what the member agrees to by then: 마케팅, and whether by 알림 and 쪽지. */
+    private String consents(String token, String json) throws Exception {
+        var saved = appCall("PUT", "/api/v1/me/consents", token, json);
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        var marketing = "$.consents[?(@.document.id == 'marketing')]";
+        return JsonPath.<List<Object>>read(saved.body(), marketing + ".agreed").getFirst() + " "
+                + JsonPath.<List<Object>>read(saved.body(), marketing + ".channels[*].chosen");
+    }
+
     @Test
     void aNewPasswordKeepsThisSessionWithNewTokensAndEndsTheOthers() throws Exception {
         var other = appToken("appmy-pass", PASSWORD);

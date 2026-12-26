@@ -122,7 +122,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         // The other tab's form is still open, filled with what was there before this one saved.
         other.locator("input[name=description]").fill("다른 탭 메모");
         tab.locator("#group-submit").click();
-        assertThat(tab.locator("#group-errors")).containsText("그사이 다른 창에서 이 그룹이 바뀌었습니다.");
+        assertThat(tab.locator("#group-errors")).containsText("그사이 다른 창에서 값이 바뀌어 저장하지 않았습니다.");
         assertThat(group(FIRST).getDescription()).isEqualTo("이 탭 메모");
         leave(tab);
         tab.locator(".ask-box-yes").click();

@@ -5,12 +5,7 @@ const createDialog = document.querySelector("#create-dialog");
 const createForm = document.querySelector("#create-form");
 const createErrors = document.querySelector("#create-errors");
 const createSubmit = document.querySelector("#create-submit");
-const editDialog = document.querySelector("#edit-dialog");
-const editForm = document.querySelector("#edit-form");
-const editErrors = document.querySelector("#edit-errors");
-const editSubmit = document.querySelector("#edit-submit");
 const fieldLabels = { username: "아이디", nickname: "닉네임", email: "이메일", password: "비밀번호" };
-let editTargetId = null;
 
 function showErrors(box, error) {
     window.adminApi.showErrors(box, error, fieldLabels);
@@ -38,50 +33,36 @@ window.adminApi.saveForm(createForm, {
     done: () => `관리자 '${createForm.elements.username.value.trim().toLowerCase()}' 계정을 추가했습니다.`
 });
 
-for (const button of document.querySelectorAll(".edit-user")) {
-    button.addEventListener("click", () => {
-        if (button.disabled) {
-            return;
-        }
-        editTargetId = button.dataset.id;
-        editForm.reset();
-        editForm.elements.username.value = button.dataset.username;
+const otpExemptBox = document.querySelector("#edit-form .otp-exempt-box");
+window.adminDialogs.editor({
+    dialog: document.querySelector("#edit-dialog"),
+    title: document.querySelector("#edit-title"),
+    titles: { edit: "관리자 정보 수정" },
+    editButtons: ".edit-user",
+    errors: document.querySelector("#edit-errors"),
+    submit: document.querySelector("#edit-submit"),
+    labels: fieldLabels,
+    fill(fields, data) {
+        fields.username.value = data.username;
         // Empty when there is none yet or it is the username: a new one has to be chosen.
-        editForm.elements.nickname.value = button.dataset.nickname ?? "";
-        editForm.elements.email.value = button.dataset.email ?? "";
-        editForm.elements.email.required = Boolean(button.dataset.email);
+        fields.nickname.value = data.nickname ?? "";
+        fields.email.value = data.email ?? "";
+        fields.email.required = Boolean(data.email);
         // A super administrator always uses OTP when it is required, so the box is hidden for one.
-        editForm.querySelector(".otp-exempt-box").hidden = button.dataset.protected === "true";
-        editForm.elements.otpExempt.checked = button.dataset.otpExempt === "true";
-        editErrors.hidden = true;
-        window.adminDialogs.open(editDialog);
-        editForm.elements.nickname.focus();
-    });
-}
-
-editForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!editTargetId) {
-        return;
-    }
-    const fields = editForm.elements;
-    if (fields.password.value !== fields.passwordConfirm.value) {
-        showErrors(editErrors, { status: 400, message: "새 비밀번호와 확인 값이 일치하지 않습니다." });
-        return;
-    }
-    editSubmit.disabled = true;
-    try {
-        await request(encodeURIComponent(editTargetId), {
+        otpExemptBox.hidden = data.protected === "true";
+        fields.otpExempt.checked = data.otpExempt === "true";
+    },
+    save(id, fields) {
+        if (fields.password.value !== fields.passwordConfirm.value) {
+            throw Object.assign(new Error("새 비밀번호와 확인 값이 일치하지 않습니다."), { status: 400 });
+        }
+        return request(encodeURIComponent(id), {
             method: "PUT",
             json: { nickname: fields.nickname.value, email: fields.email.value, password: fields.password.value || null,
-                otpExempt: editForm.querySelector(".otp-exempt-box").hidden ? null : fields.otpExempt.checked }
+                otpExempt: otpExemptBox.hidden ? null : fields.otpExempt.checked }
         });
-        window.adminDialogs.finish(editDialog, `관리자 '${fields.username.value}' 계정 정보를 수정했습니다.`);
-    } catch (error) {
-        showErrors(editErrors, error);
-    } finally {
-        editSubmit.disabled = false;
-    }
+    },
+    doneMessage: fields => `관리자 '${fields.username.value}' 계정 정보를 수정했습니다.`
 });
 
 window.adminDialogs.confirmEach({
@@ -154,7 +135,7 @@ if (standingDialog) {
     window.adminDialogs.editor({
         dialog: standingDialog,
         title: document.querySelector("#standing-title"),
-        titles: { create: "역할·활성", edit: "역할·활성" },
+        titles: { edit: "역할·활성" },
         editButtons: ".edit-standing",
         errors: document.querySelector("#standing-errors"),
         submit: document.querySelector("#standing-submit"),

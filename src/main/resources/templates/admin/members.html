@@ -134,7 +134,7 @@
                                    class="member-activity inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">글·댓글</a>
                                 <button data-manage type="button"
                                         class="edit-info inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
-                                        th:attr="data-id=${member.id},data-level=${member.level}"
+                                        th:attr="data-id=${member.id}"
                                         th:disabled="${withdrawn}"
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null">정보 수정</button>
                                 <button data-manage type="button"

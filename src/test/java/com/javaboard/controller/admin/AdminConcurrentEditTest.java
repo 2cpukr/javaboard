@@ -11,7 +11,7 @@ import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.javaboard.service.member.AdminEditMerge;
+import com.javaboard.service.member.MemberEditMerge;
 import com.javaboard.support.SqlLog;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Two administrators editing one member at once: a save writes only the columns it changed, and the edit dialogs
- * keep what the other administrator changed meanwhile ({@link AdminEditMerge}).
+ * keep what the other administrator changed meanwhile ({@link MemberEditMerge}).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog")
@@ -84,7 +84,7 @@ class AdminConcurrentEditTest extends WebIntegrationTest {
         var clash = info(id, "{\"nickname\":\"둘째닉네임\",\"email\":\"third@example.com\","
                 + "\"nicknameBefore\":\"ce-info-nick\",\"emailBefore\":\"second@example.com\"}");
         assertThat(clash.statusCode()).isEqualTo(409);
-        assertThat(JsonPath.parse(clash.body()).read("$.detail", String.class)).isEqualTo(AdminEditMerge.CONFLICT);
+        assertThat(JsonPath.parse(clash.body()).read("$.detail", String.class)).isEqualTo(MemberEditMerge.CONFLICT);
         assertThat(profiles.findById(id).orElseThrow().getEmail()).isEqualTo("second@example.com");
 
         // Without the opening values the request saves what it sends, as before.
