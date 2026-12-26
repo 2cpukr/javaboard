@@ -211,7 +211,10 @@ html {
 .header-slot-large { width: 468px; }
 .header-slot-large:not(:has(.site-slot)) { display: none; } /* Its room is the small one's while it is empty. */
 .header-slots .site-slot { max-height: 60px; overflow: hidden; margin-bottom: 0.75rem; }
-.header-slots .site-slot img { max-height: 60px; width: auto; }
+/* A banner's picture is as wide as its place; in the header it is as wide as it was made, up to the slot, and at most 60px
+   high. Its room is the same before it arrives, from the size in the markup (fragments/banner), so the page under it stays. */
+.site-slot:not([data-slot^="HEADER_"]) img { width: 100%; }
+.site-slot[data-slot^="HEADER_"] img { max-height: 60px; object-fit: contain; object-position: left; }
 
 /* The header's icons on phones (fragments/header-actions): sign in, or messages and notifications with a small unread
    badge at the corner, and the menu button. Wide screens show the same on the sidebar, so the row is hidden there. */

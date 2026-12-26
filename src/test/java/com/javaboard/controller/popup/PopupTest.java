@@ -15,9 +15,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -114,12 +111,6 @@ class PopupTest extends BoardWebTest {
         return ((Number) value).longValue();
     }
 
-    private static byte[] realPng(int width, int height) throws Exception {
-        var out = new ByteArrayOutputStream();
-        ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", out);
-        return out.toByteArray();
-    }
-
     /** The list's order is the order on the screen; a new popup comes first, ▲▼ move one place. */
     @Test
     void theOrderIsChangedInTheListAndANewPopupComesFirst() throws Exception {
@@ -205,9 +196,9 @@ class PopupTest extends BoardWebTest {
     @Test
     void aDraftIsDrawnLikeTheSavedPopupButNothingIsKept() throws Exception {
         long mine = JsonPath.parse(uploadFile("/admin/popup-images", ADMIN, PASSWORD, "mine.png", "image/png",
-                realPng(30, 20)).body()).read("$.id", Long.class);
+                png(30, 20)).body()).read("$.id", Long.class);
         long other = JsonPath.parse(uploadFile("/admin/popup-images", ADMIN, PASSWORD, "other.png", "image/png",
-                realPng(5, 5)).body()).read("$.id", Long.class);
+                png(5, 5)).body()).read("$.id", Long.class);
         long saved = create(popup("zqpopsaved", ""));
         jdbcTemplate.update("UPDATE popup_images SET popup_id = ? WHERE id = ?", saved, other);
         var doc = """
@@ -262,12 +253,12 @@ class PopupTest extends BoardWebTest {
     void editorBodiesShowWithTheirOwnImagesAndBackgrounds() throws Exception {
         assertThat(uploadFile("/admin/popup-images", ADMIN, PASSWORD, "head.png", "image/png", PNG_HEAD).statusCode())
                 .as("a picture whose size cannot be read").isEqualTo(400);
-        var uploaded = uploadFile("/admin/popup-images", ADMIN, PASSWORD, "event.png", "image/png", realPng(30, 20));
+        var uploaded = uploadFile("/admin/popup-images", ADMIN, PASSWORD, "event.png", "image/png", png(30, 20));
         assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(200);
         long image = JsonPath.parse(uploaded.body()).read("$.id", Long.class);
         assertThat(JsonPath.parse(uploaded.body()).read("$.width", Integer.class)).isEqualTo(30);
         long stranger = JsonPath.parse(uploadFile("/admin/popup-images", ADMIN, PASSWORD, "other.png", "image/png",
-                realPng(5, 5)).body()).read("$.id", Long.class);
+                png(5, 5)).body()).read("$.id", Long.class);
         jdbcTemplate.update("UPDATE popup_images SET popup_id = ? WHERE id = ?", create(popup("zqpopother", "")), stranger);
         var background = uploadFile(POPUPS + "/backgrounds", ADMIN, PASSWORD, "bg.png", "image/png", PNG_HEAD);
         assertThat(background.statusCode()).as(background.body()).isEqualTo(201);
