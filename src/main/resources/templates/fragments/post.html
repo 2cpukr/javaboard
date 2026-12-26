@@ -10,13 +10,13 @@
         <span th:if="${article.depth > 0}" class="mr-1 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-slate-500">답글</span>
         <th:block th:if="${article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span th:text="${article.title}">제목</span>
     </h1>
-    <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-    <dl class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+    <div class="mt-2 flex items-center justify-between gap-2">
+    <dl class="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
         <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
             th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${messageMenu and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone}, ${article.authorLevel})}"></th:block></dd></div>
-        <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00:00</dd></div>
+        <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00</dd></div>
         <div class="flex gap-1"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
-        <div th:if="${article.editedAt}" class="flex gap-1"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00:00</dd></div>
+        <div th:if="${article.editedAt}" class="flex gap-1"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00</dd></div>
         <!--/* The comments written since this browser's reader last opened the post, a link to the first of them
                (site-ui/read-posts.js); nothing for a post they have not read. */-->
         <div hidden data-new-comments class="flex gap-1"><dt class="sr-only">읽은 뒤에 달린 댓글</dt><dd><a href="#comments" data-no-prefetch

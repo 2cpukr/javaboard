@@ -187,6 +187,29 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
                 }""", Base64.getEncoder().encodeToString(picture));
     }
 
+    /** The day and the time stay in one piece: beside the name, or under it on a phone; the post's link button stays at the right. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void timesWithTheirDayFitTheNameLine(String screen) {
+        var post = post("연월일 시각", 1);
+        jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('HOUR', -2, created_at) WHERE id = ?",
+                Long.valueOf(post.path().substring(post.path().lastIndexOf('/') + 1)));
+        jdbcTemplate.update("UPDATE article_comments SET created_at = DATEADD('HOUR', -2, created_at) WHERE id = ?", post.comments().getFirst());
+        openAsWriter(screen);
+        page.navigate(post.path());
+
+        var time = comment(post.comments().getFirst()).locator(".comment-time");
+        assertThat(time).hasText(Pattern.compile("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$"));
+        assertThat(time.boundingBox().height).as("one line").isLessThan(30);
+        assertThat(top(time.locator("xpath=..").getByText("수정됨"))).as("the marks go with the time").isCloseTo(top(time), within(6.0));
+        var share = page.locator(".post-share").boundingBox();
+        var facts = page.locator("header:has(#article-title) dl").boundingBox();
+        assertThat(share.x).isGreaterThanOrEqualTo(facts.x + facts.width);
+        assertThat(share.y).isLessThan(facts.y + facts.height);
+        assertThat((Integer) page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
+                .as("nothing runs off the side").isLessThanOrEqualTo(0);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void aRefusedSecretCommentStaysSecret(String screen) {

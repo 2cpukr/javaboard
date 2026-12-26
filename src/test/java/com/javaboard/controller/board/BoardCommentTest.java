@@ -114,6 +114,8 @@ class BoardCommentTest extends BoardWebTest {
         long kept = comment(writer, shown, article, "첫 줄\n둘째 줄");
         assertThat(jdbcTemplate.queryForObject("SELECT content FROM article_comments WHERE id = ?", String.class, kept))
                 .isEqualTo("첫 줄\n둘째 줄");
+        assertThat(page(writer, post(shown, article))).as("a comment tells its day, also today")
+                .containsPattern("comment-time[^>]*>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}<");
     }
 
     @Autowired
