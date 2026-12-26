@@ -20,7 +20,7 @@
   - 같은 검색이 겹치면 하나만 돌고 나머지는 그 답을 나눠 씁니다(`service/common/SharedReads`, `VisitorCache`와 공용). 기억해 둔 검색은 차례를 기다리지 않습니다.
 - 검색어 길이(`service/searchlimit/BigramSearch`, `SearchQueries`가 게시판 목록·사이트 검색·앱·MCP 모두에 적용, 사용자 결정 2026-12-27): 3글자 이상(`codePointCount`)인 낱말이 하나는 있어야 하고, 그보다 짧은 낱말은 그 글들 가운데서 함께 찾습니다. 짧은 낱말뿐이면 검색하지 않고 기록하지 않으며 "3글자 이상인 낱말을 하나는 넣어 주세요."(웹은 금지어 거절과 같은 자리, 앱은 400). 웹에서는 거절된 검색어가 칸에 그대로 남습니다(`searchTyped`).
   - 낱말 사이의 기호("R740 / R750"의 "/")는 찾지 않습니다(`SearchWords.ofPosts`).
-  - 글쓴이 검색(`AUTHOR`, 닉네임 찾기)은 길이 제한 없음.
+  - 글쓴이 검색(`AUTHOR`, 닉네임 찾기)과 관리자 "공지" 화면의 검색(그 게시판의 글만 읽음)은 길이 제한 없음.
   - 사이트 설정 `search.bigram_enabled`(그룹 "게시판·검색", 기본 꺼짐)를 켜고 서버가 DB에서 `pg_bigm` 확장과 V56 색인 세 개(`idx_articles_title_bigm`, `idx_articles_content_bigm`, `idx_article_comments_content_bigm`)를 찾으면 2글자부터.
   - 확인은 `pg_extension`·`pg_indexes` 두 쿼리, 10분 보관, 설정 저장 때 다시(PostgreSQL이 아니면 늘 없음).
   - 결과는 시스템 상태의 "두 글자 검색 (pg_bigm)" 줄(`BigramSearchGauge`, 켰는데 없으면 빨강).
