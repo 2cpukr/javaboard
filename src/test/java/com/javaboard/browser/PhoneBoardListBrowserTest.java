@@ -290,7 +290,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
     }
 
     @Test
-    void aWideScreenHasTheWordsInTheListsBox() {
+    void aWideScreenHasTheWordsOnTheLineOfTheBoardsName() {
         openDesktop();
         signInAs(READER, PASSWORD);
         page.navigate(TALK);
@@ -298,10 +298,22 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         assertThat(head.locator(".board-description")).isVisible();
         assertThat(head.locator(".photo-filter:visible")).hasText("사진 글만");
         assertThat(head.locator(".write-link:visible")).hasText("글쓰기");
-        assertThat(head.locator(".list-tool:visible")).hasCount(0);
+        assertThat(head.locator(".board-about-button")).isHidden();
+        assertThat(horn()).isHidden();
         assertThat(notices()).hasCount(3);
-        var box = page.locator(".board-list-box").boundingBox();
-        assertThat(head.boundingBox().y).as("the head is in the box").isBetween(box.y, box.y + 2);
+        // One line over the box, no taller than the name for its buttons (user decision 2026-12-26), however long the description.
+        for (int wide : new int[]{1280, 1024}) {
+            page.setViewportSize(wide, 800);
+            expectOneLine("list head " + wide, head.locator("#board-title, .board-total, .board-description, .photo-filter, .write-link"));
+            assertThat(head.boundingBox().height).isCloseTo(page.locator("#board-title").boundingBox().height, within(0.5));
+            var box = page.locator(".board-list-paper").boundingBox();
+            var write = head.locator(".write-link").boundingBox();
+            assertThat(write.y + write.height).as("over the box").isLessThan(box.y);
+            assertThat(write.x + write.width).as("at its right end").isCloseTo(box.x + box.width, within(1.0));
+            expectNoSidewaysScroll("list head " + wide);
+        }
+        screenshot("wide-list-head");
+        page.setViewportSize(1280, 800);
         // A post's row is one line there.
         assertThat(page.locator(".article-row").last().boundingBox().height).isLessThan(60);
     }

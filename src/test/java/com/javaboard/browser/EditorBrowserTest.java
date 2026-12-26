@@ -380,7 +380,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         // The board's name stands over the form as over the list (which has the row of boards above it as well).
         page.navigate("/boards/bre_desktop");
         var onList = page.locator("#board-title").boundingBox();
-        var listBox = page.locator("main > section").boundingBox();
+        var listBox = page.locator(".board-list-paper").boundingBox();
         page.navigate("/boards/bre_desktop/write");
         var onForm = page.locator(".board-name-link").boundingBox();
         org.assertj.core.api.Assertions.assertThat(onForm.x).isCloseTo(onList.x, org.assertj.core.api.Assertions.within(1.0));
