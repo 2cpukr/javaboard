@@ -134,7 +134,7 @@ public class PopupAdminService {
     }
 
     private PopupBody.Checked apply(Popup popup, PopupRequest request) {
-        var period = ShowingPeriod.of(request.startsAt(), request.endsAt(), displayTime);
+        var period = new ShowingPeriod(displayTime.toInstant(request.startsAt()), displayTime.toInstant(request.endsAt()));
         if (request.backgroundImage() != null && !store.exists(request.backgroundImage())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "backgroundImage", "그림을 다시 올려 주세요.");
         }

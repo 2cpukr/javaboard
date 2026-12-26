@@ -108,7 +108,7 @@ public class BannerAdminService {
     }
 
     private void apply(Banner banner, BannerRequest request) {
-        var period = ShowingPeriod.of(request.startsAt(), request.endsAt(), displayTime);
+        var period = new ShowingPeriod(displayTime.toInstant(request.startsAt()), displayTime.toInstant(request.endsAt()));
         banner.place(groups.find(request.groupId()), request.name(), request.device(), period.startsAt(), period.endsAt(),
                 request.sortOrder(), request.share(), request.active());
         if (request.type() == BannerType.IMAGE) {

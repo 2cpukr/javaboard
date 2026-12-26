@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.regex.Pattern;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -133,8 +134,8 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/popups/new");
         var form = page.locator("#popup-form");
         var names = (String) form.locator("[name]").evaluateAll("all => [...new Set(all.map(one => one.name))].join(' ')");
-        assertThat(names).as("what matters most first").containsSubsequence("name", "backgroundUpload", "plainText", "startsDay", "endsDay",
-                "placement", "type", "width", "positionTop", "linkUrl", "active");
+        assertThat(names).as("what matters most first").satisfies(inOrder("name", "backgroundUpload", "plainText", "startsDay", "endsDay",
+                "placement", "type", "width", "positionTop", "linkUrl", "active"));
         var says = page.locator("#popup-actions [data-says]");
         assertThat(says).hasText("저장하면 지금부터 끌 때까지 계속 첫 화면에 뜹니다.");
         field(form, "name").fill("연말 휴무 안내");
