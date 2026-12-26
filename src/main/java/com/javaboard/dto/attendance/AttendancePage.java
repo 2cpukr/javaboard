@@ -19,10 +19,10 @@ public record AttendancePage(Calendar calendar, Attend attend, boolean pointsOn,
                              Ranking ranking, Today today, String listDay, String listDate, boolean open) {
 
     /**
-     * The site's attendance game ({@code AttendanceGame}): its key, the template with its fragments
+     * The site's attendance game ({@code AttendanceGame}): its key and name, the template with its fragments
      * ({@code form(view)}, {@code result(view)}, {@code rules(view)}) and what they get.
      */
-    public record Game(String key, String template, Object view) {
+    public record Game(String key, String label, String template, Object view) {
     }
 
     /** The list's page links: the listed day and the page ({@code fragments/board :: pagination}). */
