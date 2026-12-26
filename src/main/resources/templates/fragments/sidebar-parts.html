@@ -22,12 +22,14 @@
 <span th:fragment="adminBadge" th:if="${siteMember.admin}"
       class="profile-admin whitespace-nowrap rounded bg-amber-50 px-1 text-[11px] font-medium leading-4 text-amber-800 ring-1 ring-inset ring-amber-200 align-middle">관리자</span>
 
-<!--/* Signed in: the initial, name lines (fragments/profile-name) with the points at their right end
+<!--/* Signed in: the nickname icon or initial, name lines (fragments/profile-name) with the points at their right end
        (fragments/point), active member groups, messages, notifications and the account buttons
        (fragments/member-actions). */-->
 <section th:fragment="profileCard" th:if="${siteMember != null}" id="profile-card" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
     <div class="flex items-center gap-3">
-        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-[18px] font-bold text-indigo-700"
+        <!--/* The member's nickname icon, as wide as it is (a wide logo is not cut), or the first letter of the nickname. */-->
+        <img th:if="${siteMember.iconUrl != null}" th:src="@{${siteMember.iconUrl}}" alt="" class="profile-icon h-12 w-auto min-w-0 max-w-[5rem] shrink-0 rounded-lg object-contain">
+        <span th:unless="${siteMember.iconUrl != null}" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-[18px] font-bold text-indigo-700"
               th:text="${siteMember.initial()}" aria-hidden="true">J</span>
         <div class="min-w-0 flex-1">
             <div th:replace="~{fragments/point :: balance}"></div>

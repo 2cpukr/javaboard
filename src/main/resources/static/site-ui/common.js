@@ -153,7 +153,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
     link.addEventListener("click", event => openInMessageWindow(link, event));
 }
 
-// Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 쓰기, 포인트 선물하기 and 차단하기 or
+// Clicking a member's name (fragments/member :: name) opens a small menu under it: whose it is (nickname and level), 쪽지 쓰기, 포인트 선물하기 and 차단하기 or
 // 차단 풀기 (in the message window) and 작성글 보기, from its data-member-* links, which name the member only by public id (a withdrawn member's
 // name, data-member-gone, says only "탈퇴한 회원입니다"). One menu for the
 // page, closed by clicking elsewhere, Escape or scrolling. The name sits in a list row's link, so a click on it never
@@ -182,6 +182,20 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
             });
         }
         return link;
+    };
+    // Whose menu it is: a name may be shown as an icon only. The menu's own name says it to screen readers.
+    const who = name => {
+        const head = document.createElement("p");
+        head.className = "member-menu-who mb-1 max-w-[16rem] break-all border-b border-slate-100 px-4 py-2 text-sm font-semibold text-slate-900";
+        head.setAttribute("aria-hidden", "true");
+        head.textContent = name.dataset.memberName;
+        if (name.dataset.memberLevel) {
+            const level = document.createElement("span");
+            level.className = "text-mark ml-1.5 whitespace-nowrap font-medium text-faint";
+            level.textContent = name.dataset.memberLevel;
+            head.append(level);
+        }
+        return head;
     };
     // "프로필 보기": the member's profile text in a small dialog, read only now (GET /members/{key}/profile). Web
     // addresses come as separate pieces and become links; text is only ever set as text. Nothing to show (private,
@@ -250,6 +264,10 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
             note.tabIndex = -1;
             note.className = "member-menu-item block whitespace-nowrap px-4 py-2 text-sm text-slate-500";
             menu.append(note);
+        }
+        if (!name.dataset.memberGone) {
+            menu.append(who(name));
+            menu.setAttribute("aria-label", [name.dataset.memberName, name.dataset.memberLevel].filter(Boolean).join(" "));
         }
         if (name.dataset.memberMessage) {
             menu.append(item("쪽지 쓰기", name.dataset.memberMessage, true));

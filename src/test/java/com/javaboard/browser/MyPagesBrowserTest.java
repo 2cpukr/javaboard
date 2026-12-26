@@ -144,6 +144,25 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
                 }))""")).doubleValue()).as("between a board's name and its count").isGreaterThan(2);
     }
 
+    /** Who the member is over the account and what they did, which stand beside each other on a laptop and under each other on a phone. */
+    @ParameterizedTest(name = "{0} px")
+    @CsvSource({"1215, 2", "390, 1"})
+    void theProfileStandsOverTheAccountAndTheActivity(int width, int columns) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/profile");
+        assertThat(page.locator("#my-profile .my-who-name")).hasText("한줄메뉴");
+        assertThat(page.locator("#my-profile .my-who-text")).containsText("Lv 2 · 아이디 brm-member");
+        assertThat(page.locator("#my-profile #row-bio")).isVisible();
+        assertThat(page.locator("#my-account #row-email")).isVisible();
+        assertThat(page.locator("#my-activity .my-fact").first()).isVisible();
+        var profile = page.locator("#my-profile").boundingBox();
+        var account = page.locator("#my-account").boundingBox();
+        var activity = page.locator("#my-activity").boundingBox();
+        assertThat(account.y).isGreaterThan(profile.y + profile.height);
+        assertThat(activity.x > account.x + account.width ? 2 : 1).as("columns").isEqualTo(columns);
+    }
+
     /** A press puts the row's form in its place, one at a time, and 취소 puts back what is stored and the row. */
     @ParameterizedTest(name = "{0} px")
     @ValueSource(ints = {1215, 390})
