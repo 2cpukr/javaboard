@@ -134,7 +134,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/menus");
         page.locator("#menu-viewer").selectOption(new SelectOption().setLabel("browser-menu-viewer"));
         assertThat(row("members")).hasClass(FADED);
-        // A crown on the menus nobody else can have.
+        // A padlock on the menus nobody else can have.
         assertThat(row("mail").locator(".super-only")).hasAttribute("title", "최고 관리자만");
         assertThat(row("members").locator(".super-only")).hasCount(0);
         screenshot("admin-menus-viewer");

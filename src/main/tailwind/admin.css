@@ -132,7 +132,7 @@ body { font-size: var(--jb-text-size); }
         @apply sticky bottom-0 z-10 flex items-center justify-between gap-2 rounded-t-xl border border-slate-200 bg-white px-5 py-3 shadow-lg sm:px-6;
     }
 
-    /* A menu on 메뉴 관리 that is not the one looked for, or that the chosen administrator does not see; the crown of a menu
+    /* A menu on 메뉴 관리 that is not the one looked for, or that the chosen administrator does not see; the padlock of a menu
        only super administrators have stays clear. */
     .menu-faded > :not(.super-only) {
         @apply opacity-30;
