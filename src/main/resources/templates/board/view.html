@@ -5,7 +5,9 @@
     <title th:text="${article.title} + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/board.js}" th:data-seen="${reportSeen} ? @{/boards/{code}/{id}/seen(code=${board.code},id=${article.id})} : null"></script>
-        <script defer th:src="@{/site-ui/read-posts.js}" th:data-notifications="${shownNotifications == null} ? null : @{/notifications/read(ids=${#strings.listJoin(shownNotifications, ',')})}"></script>
+        <th:block th:with="shown=${shownNotifications == null} ? null : @{/notifications/read(ids=${#strings.listJoin(shownNotifications, ',')})}">
+            <th:block th:replace="~{fragments/read-posts :: script(${shown})}"></th:block>
+        </th:block>
         <th:block th:replace="~{fragments/comment-scripts :: scripts}"></th:block>
         <th:block th:with="pollForm=${(board.polls and article.mine and poll == null) or (poll != null and poll.canEdit)}">
             <th:block th:if="${pollForm or !noticeScopes.isEmpty()}"><th:block th:replace="~{fragments/form :: whenScripts}"></th:block></th:block>

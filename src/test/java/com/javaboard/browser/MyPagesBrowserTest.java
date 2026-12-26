@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.sql.Timestamp;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -64,6 +65,20 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩 취소");
         }
         closePageAndCheckTheConsole();
+
+        // Two comments on posts with a short and a long title; the older one shows its whole date.
+        members().member("brm-commenter", PASSWORD, "댓글단이");
+        openPage(new Browser.NewContextOptions());
+        signInAs("brm-commenter", PASSWORD);
+        for (var title : List.of("짧은 제목", "휴대폰과 노트북의 한 줄에 다 들어가지 않을 만큼 길게 쓴 이 글의 제목입니다. 뒤는 점으로 줄여 보입니다")) {
+            write("brm_open", title, null);
+            page.locator("#comment-form textarea").fill("이 글에 단 댓글입니다. ".repeat(12));
+            page.locator("#comment-form button[type=submit]").click();
+            assertThat(page.locator("#comments")).containsText("이 글에 단 댓글입니다.");
+        }
+        closePageAndCheckTheConsole();
+        jdbcTemplate.update("UPDATE article_comments SET created_at = ? WHERE author_id = ? AND id = (SELECT MAX(id) FROM article_comments)",
+                Timestamp.valueOf("2020-01-02 03:04:05"), members().id("brm-commenter"));
     }
 
     @AfterAll
@@ -268,6 +283,35 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.navigate("/my/profile");
         page.locator("#row-nickname > summary").click();
         assertThat(page.locator("#nickname")).hasValue("다음사람");
+    }
+
+    /** A comment stands beside its post and board on a laptop, under them and further in on a phone; the date never covers a long title. */
+    @ParameterizedTest(name = "{0} px")
+    @ValueSource(ints = {1215, 640, 390, 320})
+    void aCommentStandsBesideItsPostOrUnderItOnAPhone(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-commenter", PASSWORD);
+        page.navigate("/my/comments");
+        assertThat(page.locator(".activity-comment")).hasCount(2);
+        double left = 0;
+        for (var row : page.locator(".activity-comment").all()) {
+            var title = row.locator(".activity-title").boundingBox();
+            var board = row.locator(".activity-board").boundingBox();
+            var text = row.locator(".activity-text").boundingBox();
+            var date = row.locator("> :last-child").boundingBox();
+            if (width < 640) {
+                assertThat(text.y).as("under the post").isGreaterThanOrEqualTo(title.y + title.height);
+                assertThat(text.x).as("further in").isGreaterThan(title.x + 15);
+                assertThat(board.x + board.width).as("the date after the board").isLessThan(date.x);
+            } else {
+                assertThat(text.x).as("beside the post").isGreaterThan(Math.max(title.x + title.width, board.x + board.width));
+                assertThat(text.x + text.width).as("the date after the comment").isLessThan(date.x);
+            }
+            assertThat(left == 0 ? text.x : left).as("the comments start on one line").isCloseTo(text.x, within(0.5));
+            left = text.x;
+        }
+        expectNoSidewaysScroll("comments " + width);
+        screenshot("my-pages-comments-" + width);
     }
 
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */

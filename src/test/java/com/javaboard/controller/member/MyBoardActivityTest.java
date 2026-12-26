@@ -113,6 +113,7 @@ class MyBoardActivityTest extends BoardWebTest {
         var mine = page(member("myact-writer"), "/my/comments");
         assertThat(mine).contains(">1건<", "/boards/myact_first/" + othersPost + "?c=" + commentId("남의 글에 단 댓글") + "\"",
                         "남이 쓴 글")
+                .satisfies(inOrder("activity-comment", "남이 쓴 글", "첫 게시판</span>", "남의 글에 단 댓글</span>"))
                 .doesNotContain("지울 댓글", "남이 단 댓글", "닫힐 게시판 댓글");
         assertThat(page(member("myact-other"), "/my/comments")).contains(">1건<", "남이 단 댓글");
     }

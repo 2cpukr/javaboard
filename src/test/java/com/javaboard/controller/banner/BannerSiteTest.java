@@ -2,6 +2,7 @@ package com.javaboard.controller.banner;
 
 import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.config.SecurityConfig;
+import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclPermission;
@@ -9,10 +10,13 @@ import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.visitor.PreviewRequest;
 import com.jayway.jsonpath.JsonPath;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -39,6 +43,8 @@ class BannerSiteTest extends BannerTestSupport {
     private BoardRepository boardRepository;
     @Autowired
     private TransactionTemplate transactionTemplate;
+    @Autowired
+    private SiteBanners siteBanners;
 
     private static final String PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148";
     private static final String ROBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
@@ -142,6 +148,28 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(picture(html, "HOME_TOP")).contains("width=\"1640\"", "height=\"200\"");
         assertThat(picture(html, "SIDEBAR_BOTTOM")).contains("width=\"800\"", "height=\"300\"");
         assertThat(picture(html, "HEADER_LARGE")).contains("src=").doesNotContain("width=", "height=");
+    }
+
+    /** A picture that waits is blank for a moment at every page; a phone does not fetch the ones its page hides. */
+    @Test
+    void aPictureInViewAsThePageOpensDoesNotWait() throws Exception {
+        for (var slot : List.of("HEADER_SMALL", "HEADER_LARGE", "HOME_TOP", "SIDEBAR_BOTTOM", "HOME_COLUMN")) {
+            createBanner(imageBanner(createGroup("site_wait_" + slot.toLowerCase(Locale.ROOT), slot), slot, uploadPng(), null, ""));
+        }
+        try {
+            siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_wait_home_column");
+            assertThat(waiting(page("/").body())).as("a computer").isEmpty();
+            assertThat(waiting(page("/", PHONE).body())).as("a phone").containsExactlyInAnyOrder("HEADER_SMALL", "HEADER_LARGE", "SIDEBAR_BOTTOM", "HOME_COLUMN");
+        } finally {
+            siteSettings().put(HomeLayout.ROWS, "");
+        }
+        assertThat(siteBanners.waits("COMMENTS_BOTTOM", false)).as("under a post's comments").isTrue();
+    }
+
+    /** The slots whose picture is fetched only as it comes into view. */
+    private static List<String> waiting(String html) {
+        return Arrays.stream(BannerSlot.values()).map(BannerSlot::name).filter(slot -> html.contains("data-slot=\"" + slot + "\""))
+                .filter(slot -> picture(html, slot).contains("loading=\"lazy\"")).toList();
     }
 
     /** The tag of the picture in a slot. */

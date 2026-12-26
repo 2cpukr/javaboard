@@ -52,10 +52,12 @@
 <!--/* The name itself: the member's nickname icon instead of the nickname when they have one (MemberIconService; the
        file is twice the shown size, and given only as a "2x" srcset the browser shows it at half its pixels, so no
        size is written on the page; a src would count as 1x and show it twice as big), else the nickname, cut with "…" past
-       12rem (a 30-character nickname; the whole name is the tooltip). both: the icon and then the nickname. */-->
+       12rem (a 30-character nickname; the whole name is the tooltip). both: the icon and then the nickname. The icon is not
+       loading="lazy": such a picture has no width until the page has been drawn once, and what stands after the name (the
+       nickname, the time, the views) would jump aside. */-->
 <th:block th:fragment="label(name, icon, both)"><img th:if="${icon != null}" th:srcset="|${icon} 2x|" th:alt="${both ? '' : name}"
-        th:title="${name}" loading="lazy" decoding="async"
-        class="member-icon inline-block w-auto align-middle" th:classappend="${both} ? 'mr-1.5 max-w-[80px]'"><span th:if="${icon == null or both}"
+        th:title="${name}" class="member-icon inline-block w-auto align-middle"
+        th:classappend="${both} ? 'mr-1.5 max-w-[80px]'"><span th:if="${icon == null or both}"
         class="member-nick inline-block max-w-[12rem] truncate align-bottom" th:title="${name}" th:text="${name}">글쓴이</span></th:block>
 </body>
 </html>

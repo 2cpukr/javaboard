@@ -4,7 +4,7 @@
 <head>
     <title th:text="'답변 대기 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">답변 대기 | Javaboard</title>
     <th:block th:fragment="assets">
-        <script defer th:src="@{/site-ui/read-posts.js}"></script>
+        <th:block th:replace="~{fragments/read-posts :: script(null)}"></th:block>
     </th:block>
 </head>
 <body>

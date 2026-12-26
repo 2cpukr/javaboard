@@ -6,7 +6,7 @@
     <th:block th:fragment="assets">
         <!--/* What stands on each page changes with every new post: search engines follow it to the posts and keep those. */-->
         <meta name="robots" content="noindex">
-        <script defer th:src="@{/site-ui/read-posts.js}"></script>
+        <th:block th:replace="~{fragments/read-posts :: script(null)}"></th:block>
     </th:block>
 </head>
 <body>
