@@ -102,7 +102,7 @@ public class AppBoardController {
     }
 
     @GetMapping("/{code}/articles")
-    @Operation(summary = "글 목록", description = "page는 1부터. field(ALL, TITLE_CONTENT, TITLE, CONTENT, COMMENT, AUTHOR)와 q로 검색. "
+    @Operation(summary = "글 목록", description = "page는 1부터. field(ALL, TITLE_CONTENT, TITLE, CONTENT, COMMENT, AUTHOR)와 q로 검색(글을 읽을 권한이 없으면 제목과 글쓴이만 찾음). "
             + "author(글쓴이 공개 ID, 글·댓글의 authorKey)를 주면 그 회원이 쓴 글(작성글 보기, field·q 대신), 없는 회원은 404. "
             + "category(게시판 정보의 categories의 id)를 주면 그 카테고리의 글만. "
             + "photos=true면 사진이 있는 글만(게시판 정보의 photoFilter가 true일 때, 공지는 빠짐). "

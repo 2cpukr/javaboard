@@ -14,13 +14,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Security: the notice screen of a board (게시판 관리 → 공지) lists and searches its posts; an administrator who may only
- * look at the boards menu (READ) finds no secret post by its text there and sees no 1:1 inquiry of a member.
+ * look at the boards menu (READ) finds posts by their title there, none by its text, and sees no 1:1 inquiry of a member.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AdminNoticeSearchSecurityTest extends BoardWebTest {
@@ -32,6 +34,7 @@ class AdminNoticeSearchSecurityTest extends BoardWebTest {
 
     private Board shared;
     private Board inquiry;
+    private long open;
     private long secret;
     private long question;
 
@@ -50,6 +53,7 @@ class AdminNoticeSearchSecurityTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE id = ?",
                 inquiry.getId());
         var writer = member("ntcsec-writer");
+        open = write(writer, shared, "공개 글", "연락처 010-5555-6666");
         secret = write(writer, shared, "비밀 글", "연락처 010-3333-4444");
         jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", secret);
         question = write(writer, inquiry, "환불 문의", "연락처 010-3333-4444");
@@ -59,6 +63,10 @@ class AdminNoticeSearchSecurityTest extends BoardWebTest {
     void closedPostsAreFoundOnlyByThoseWhoManageTheBoards() throws Exception {
         assertThat(finds(MANAGER, shared, "?field=ALL&q=3333-4444", secret)).isTrue();
         assertThat(finds(MANAGER, inquiry, "", question)).isTrue();
+
+        assertThat(finds(MANAGER, shared, "?field=ALL&q=5555-6666", open)).isTrue();
+        assertThat(finds(READER, shared, "?field=ALL&q=5555-6666", open)).as("they may not read the board").isFalse();
+        assertThat(finds(READER, shared, "?field=ALL&q=" + URLEncoder.encode("공개 글", StandardCharsets.UTF_8), open)).isTrue();
 
         assertThat(finds(READER, shared, "?field=ALL&q=3333-4444", secret)).isFalse();
         assertThat(finds(READER, inquiry, "?field=ALL&q=3333-4444", question)).isFalse();

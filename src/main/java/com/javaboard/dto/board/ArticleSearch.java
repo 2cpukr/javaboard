@@ -9,9 +9,11 @@ import java.util.List;
  * A board search: what to look in (title, content and comments by default) and the words (trimmed, at most 50
  * characters; each word must be found). An empty query means no search. The list may also be narrowed to
  * one category of the board ({@code category}, {@code null} for all), to posts with a picture ({@code photos}) and to
- * posts in one state of the board's skin ({@code state}, {@code null} for all), with or without words.
+ * posts in one state of the board's skin ({@code state}, {@code null} for all), with or without words. A viewer who may
+ * see the list but not read the posts looks in the titles and authors only ({@code titlesOnly}): finding a post by a
+ * word of its text would tell them the text.
  */
-public record ArticleSearch(Field field, String query, Long category, boolean photos, PostState state)
+public record ArticleSearch(Field field, String query, Long category, boolean photos, PostState state, boolean titlesOnly)
         implements TextSearch {
 
     public enum Field implements SearchField {
@@ -32,22 +34,27 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
     public static final ArticleSearch NONE = new ArticleSearch(Field.ALL, "");
 
     public ArticleSearch(Field field, String query) {
-        this(field, query, null, false, null);
+        this(field, query, null, false, null, false);
+    }
+
+    /** This search for a viewer who may read the board's posts, or only see their titles in its list. */
+    public ArticleSearch readable(boolean read) {
+        return new ArticleSearch(field, query, category, photos, state, !read);
     }
 
     /** This search within a category of the board ({@code null}: all). */
     public ArticleSearch in(Long category) {
-        return new ArticleSearch(field, query, category, photos, state);
+        return new ArticleSearch(field, query, category, photos, state, titlesOnly);
     }
 
     /** This search among the posts with a picture only, or among all. */
     public ArticleSearch photosOnly(boolean photos) {
-        return new ArticleSearch(field, query, category, photos, state);
+        return new ArticleSearch(field, query, category, photos, state, titlesOnly);
     }
 
     /** This search among the posts in this state only ({@code null}: all). */
     public ArticleSearch inState(PostState state) {
-        return new ArticleSearch(field, query, category, photos, state);
+        return new ArticleSearch(field, query, category, photos, state, titlesOnly);
     }
 
     @Override
@@ -62,16 +69,17 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
 
     /** The list this search was made in: the same category, photo filter and state without the words. */
     public ArticleSearch withoutWords() {
-        return NONE.in(category).photosOnly(photos).inState(state);
+        return NONE.readable(!titlesOnly).in(category).photosOnly(photos).inState(state);
     }
 
     public ArticleSearch {
         field = field == null ? Field.ALL : field;
+        field = titlesOnly && field != Field.AUTHOR ? Field.TITLE : field;
         query = TextSearch.normalize(query);
     }
 
     @Override
     public List<Field> fields() {
-        return List.of(Field.values());
+        return titlesOnly ? List.of(Field.TITLE, Field.AUTHOR) : List.of(Field.values());
     }
 }

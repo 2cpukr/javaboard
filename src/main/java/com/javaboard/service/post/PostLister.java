@@ -56,7 +56,8 @@ public class PostLister {
     /**
      * The list at this page for this search ({@link SearchQueries#board}), not recorded, narrowed to a category of the
      * board ({@code null} or one the board does not have: all) and, where the board offers it, to posts with a picture ({@code photos}),
-     * and to those in a state of the board's skin ({@code state}, {@code null} or one it does not have: all).
+     * and to those in a state of the board's skin ({@code state}, {@code null} or one it does not have: all). Without the
+     * right to read the posts, a search looks only in what the list shows: titles and authors.
      *
      * @throws com.javaboard.exception.SearchBusyException too many searches run at once
      */
@@ -65,7 +66,7 @@ public class PostLister {
         var skin = skins.of(board.getSkin());
         var offered = categories.of(board);
         var within = offered.stream().map(CategoryView::id).filter(id -> Objects.equals(id, category)).findFirst().orElse(null);
-        var search = checked.search().in(within).photosOnly(photos && offersPhotos(board))
+        var search = checked.search().readable(permissions.read()).in(within).photosOnly(photos && offersPhotos(board))
                 .inState(skin.state(state).orElse(null));
         var list = search.active() ? articles.searched(board, page, search, viewerId, permissions.manage())
                 : articles.list(board, page, search, viewerId, permissions.manage());
