@@ -11,9 +11,10 @@ import java.util.List;
  *
  * @param total results on every readable board (the 전체 tab), counted up to the limit on each board
  * @param capped some board has more results than the limit ({@code total} is then a lower bound)
+ * @param stoppedAt how many of the results the site lets be looked through when there are more, else 0
  */
-public record SiteSearchView(SiteSearch search, long total, boolean capped, List<Tab> tabs, List<Result> results,
-                             PageNavigation navigation) {
+public record SiteSearchView(SiteSearch search, long total, boolean capped, int stoppedAt, List<Tab> tabs,
+                             List<Result> results, PageNavigation navigation) {
 
     /** "1234", or "500+" when there are more than shown. */
     public String totalLabel() {
@@ -46,6 +47,6 @@ public record SiteSearchView(SiteSearch search, long total, boolean capped, List
     }
 
     public static SiteSearchView empty(SiteSearch search) {
-        return new SiteSearchView(search, 0, false, List.of(), List.of(), PageNavigation.of(1, 0));
+        return new SiteSearchView(search, 0, false, 0, List.of(), List.of(), PageNavigation.of(1, 0));
     }
 }

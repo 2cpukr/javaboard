@@ -57,7 +57,7 @@ public class AppBoardViews {
         }
         var wide = posts(page.globalNotices(), blocked);
         page.rows().stream().filter(row -> BlockedMembers.hides(blocked, row.authorKey())).forEach(row -> pictures.remove(row.id()));
-        return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.capped(), page.page(),
+        return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.capped(), page.stoppedAt(), page.page(),
                 page.totalPages(), page.badges(), pictures);
     }
 

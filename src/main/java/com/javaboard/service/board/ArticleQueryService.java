@@ -108,9 +108,9 @@ public class ArticleQueryService {
     public ArticleListView searched(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
         var found = searchPages.page(board, search, viewerId, moderator, page);
         // Numbered down from the last post counted; with more than that, from the end of the last page.
-        long numbered = found.capped() ? (long) found.pages() * board.getPageRows() : found.total();
+        long numbered = found.capped() || found.stoppedAt() > 0 ? (long) found.pages() * board.getPageRows() : found.total();
         var result = new PageImpl<>(found.posts(), PageRequest.of(found.page() - 1, board.getPageRows()), numbered);
-        return view(board, List.of(), result, viewerId, search).counted(found.total(), found.capped());
+        return view(board, List.of(), result, viewerId, search).counted(found.total(), found.capped(), found.stoppedAt());
     }
 
     private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator,
@@ -152,7 +152,7 @@ public class ArticleQueryService {
             rows.add(row(result.getContent().get(i), first - i, shown, board.getNewMark()));
         }
         return new ArticleListView(notices.stream().map(article -> row(article, null, shown, board.getNewMark())).toList(), List.copyOf(rows),
-                result.getTotalElements(), false, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()), search);
+                result.getTotalElements(), false, 0, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()), search);
     }
 
     /** The post with this id on this board; 404 when it is on another board or gone. */

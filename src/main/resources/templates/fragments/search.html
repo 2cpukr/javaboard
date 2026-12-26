@@ -31,9 +31,13 @@
     <span aria-hidden="true" class="hidden sm:inline">·</span>
     <a th:href="${all}" class="shrink-0 whitespace-nowrap text-indigo-600 hover:underline">전체 목록</a>
 </p>
-<!--/* On the last page of a search with more results than were counted (capped): a link to the page after it, which counts on. */-->
-<p th:fragment="more(capped, nav, base, search)" th:if="${capped and !nav.hasNext()}" class="search-more text-center text-sm">
-    <a th:href="${base + search.link(nav.current + 1)}" rel="next nofollow"
+<!--/* On the last page of a search with more results than were counted (capped): a link to the page after it, which counts on;
+       or, when that is as many as the site shows (stoppedAt, setting search.max_results; else 0), that it ends here. */-->
+<p th:fragment="more(capped, stoppedAt, nav, base, search)" th:if="${(capped or stoppedAt > 0) and !nav.hasNext()}" class="search-more text-center text-sm">
+    <span th:if="${stoppedAt > 0}" role="status" class="search-stopped block rounded-lg bg-amber-50 px-4 py-3 leading-6 text-amber-800"><strong
+        class="block font-semibold" th:text="|검색은 ${#numbers.formatInteger(stoppedAt, 1, 'COMMA')}개까지만 볼 수 있습니다.|">검색은 2,500개까지만 볼 수 있습니다.</strong>
+        찾는 글이 없으면 낱말을 더 자세히 적어 보고, 그래도 없으면 관리자에게 문의해 주세요.</span>
+    <a th:unless="${stoppedAt > 0}" th:href="${base + search.link(nav.current + 1)}" rel="next nofollow"
        class="inline-flex h-10 items-center rounded-lg px-4 font-medium text-indigo-600 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">더 찾기</a>
 </p>
 <!--/* A search refused for a word of the search banned-word list, or because too many run at once (SearchQueries, SearchRuns); nothing when message is null. */-->
