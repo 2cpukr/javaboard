@@ -13,14 +13,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.regex.Pattern;
 
 import static com.javaboard.support.TextOrder.inOrder;
@@ -70,16 +66,6 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
                 {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","linkUrl":"https://www.example.com/event","openInNewWindow":true,
                  "device":"%s","sortOrder":0,"active":true,"startsAt":"%s","endsAt":"%s"}""".formatted(group, name,
                 JsonPath.parse(image.body()).read("$.imageFile", String.class), device, startsAt, endsAt));
-    }
-
-    /** A PNG that does not compress, so it is about three bytes a pixel. */
-    private static byte[] noise(int width, int height) throws Exception {
-        var picture = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        var pixels = new Random(1).ints((long) width * height, 0, 1 << 24).toArray();
-        picture.setRGB(0, 0, width, height, pixels, 0, width);
-        var out = new ByteArrayOutputStream();
-        ImageIO.write(picture, "png", out);
-        return out.toByteArray();
     }
 
     /** The first visit, before anything is kept: the pictures' room is there while they are on their way. */
@@ -377,7 +363,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         System.arraycopy("GIF89a".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, moving, 0, 6);
         field(form, "backgroundUpload").setInputFiles(new FilePayload("moving.gif", "image/gif", moving));
         assertThat(status).hasText("움직이는 그림은 줄여서 올릴 수 없습니다. 2MB 이하로 만들어 다시 골라 주세요(지금 2.1MB).");
-        var large = noise(1200, 900);
+        var large = TestPictures.noise(1200, 900);
         assertThat(large.length).isGreaterThan(TWO_MEGABYTES);
         field(form, "backgroundUpload").setInputFiles(new FilePayload("large.png", "image/png", large));
         assertThat(status).hasText(Pattern.compile("3\\.[0-9]MB라서 2MB 아래로 줄여 올렸습니다\\."));

@@ -102,6 +102,21 @@ class SpareConnectionsTest {
         }
     }
 
+    @Test
+    void thePoolIsPressedOnceAThreadHasWaitedForAWhile() throws Exception {
+        var shared = shared(2, LONG);
+        try (var held = shared.getConnection()) {
+            var next = other(shared);
+            waitUntilWaiting(shared, 1);
+            assertThat(shared.pressed()).as("full for a moment").isFalse();
+            Thread.sleep(ConnectionPressure.SETTLE.toMillis() + 50);
+            assertThat(shared.pressed()).isTrue();
+            held.close();
+            next.get(5, TimeUnit.SECONDS).close();
+        }
+        assertThat(shared.pressed()).as("not over at once").isTrue();
+    }
+
     /** What a thread hands over and another closes is given back to where it came from. */
     @Test
     void aConnectionMayBeClosedByAnotherThread() throws Exception {

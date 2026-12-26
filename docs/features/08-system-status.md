@@ -3,7 +3,7 @@
 - 관리자 "시스템 상태"(`/admin/system-status`, 메뉴 `system-status`, 그룹 관리자; `controller/admin/system/SystemStatusPageController`, `service/system/SystemStatusService`, `dto/system/SystemStatusView`): 이 서버 메모리에서 읽기만 하고 저장하는 것은 없습니다. 서버 여러 대면 서버마다 다릅니다(화면에 호스트 이름).
 - 메모리 큐: `MemoryQueue` 빈(조회수 `ArticleViews`, 배너 `BannerCounter`, 팝업 `PopupCounter`, `DailyVisitors`, `UserAgentCounter`, `NotFoundCounter`, `BoardSearchLogs`, `McpUsageCounter`, `CollectionVisits`)이 `QueueActivity`로 대기·저장·버림·마지막 저장·마지막 실패(오류 300자)를 셉니다. 세는 일은 공통 `PendingCounts`가 하고(저장·실패도 `QueueActivity`에 알림), `DailyCounter`를 쓰는 곳은 `DailyCounter.status(label)`.
 - 예약 작업: Spring이 `@Scheduled`마다 남기는 마지막 실행·결과·다음 실행(`ScheduledTaskHolder`, `TaskExecutionOutcome`)을 보여 줍니다. 이름은 메서드의 `@JobLabel`(모든 `@Scheduled`에 필수, `JobLabelTest`). 실패가 보이게, 기록 정리 작업은 예외를 삼키지 않습니다(Spring이 ERROR 로그를 남기고 다음 주기에 다시 실행).
-- 바쁜 정도: `StatusGauge` 빈(DB 연결 `DatabasePoolGauge`(Hikari, 대기에는 아래 차례를 기다리는 요청도 셈), 보낼 메일·푸시 수 `OutboxQueue`, 썸네일 `ThumbnailSlots`, 미뤄 둔 사진 사본 `ThumbnailQueue`).
+- 바쁜 정도: `StatusGauge` 빈(DB 연결 `DatabasePoolGauge`(Hikari, 대기에는 아래 차례를 기다리는 요청도 셈), 보낼 메일·푸시 수 `OutboxQueue`, 썸네일 `ThumbnailSlots`, 미뤄 둔 사진 사본 `ThumbnailQueue`, 트래픽 대응 [`BusyTimes`](01-busy-times.md)).
 - 새 큐·작업·게이지는 각각 `MemoryQueue`·`@JobLabel`·`StatusGauge`만 붙이면 화면에 나옵니다.
 - 관리자 알림(V80 `admin_alerts`, `service/system/AdminAlerts`, 사용자 결정 "15일 작업 같은 것이 안 돌면 중대한 사고"): `raise(kind, key, title, message)`는 자기 트랜잭션에 쓰고 예외를 던지지 않습니다.
   - 같은 kind·key의 확인 안 된 알림이 있으면 새 행 대신 `occurrences`+1, `last_at`·`message`만 바꿉니다.

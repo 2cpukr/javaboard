@@ -2,6 +2,7 @@ package com.javaboard.config;
 
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.core.Ordered;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.stereotype.Component;
 
@@ -33,11 +34,17 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@code NewTransaction} inside another).
  */
 @Component
-public class SpareConnections implements BeanPostProcessor {
+public class SpareConnections implements BeanPostProcessor, Ordered {
 
     private static final int ONE_IN = 5;
     /** HikariCP's own pool size, which it only fills in when it starts and none was set. */
     private static final int HIKARI_SIZE = 10;
+
+    /** With the other wrappers of the pool, before {@link LateConnections}. */
+    @Override
+    public int getOrder() {
+        return LateConnections.BEFORE;
+    }
 
     @Override
     public Object postProcessAfterInitialization(Object bean, String beanName) {
@@ -55,6 +62,7 @@ public class SpareConnections implements BeanPostProcessor {
         private final HikariDataSource pool;
         private final int spare;
         private final Semaphore turns;
+        private final ConnectionPressure pressure = new ConnectionPressure();
         /** How many connections each thread has now. */
         private final ThreadLocal<AtomicInteger> held = ThreadLocal.withInitial(AtomicInteger::new);
 
@@ -78,6 +86,11 @@ public class SpareConnections implements BeanPostProcessor {
             return turns.getQueueLength();
         }
 
+        /** Whether requests have been waiting for a connection for a while ({@link ConnectionPressure}). */
+        public boolean pressed() {
+            return pressure.pressed(System.nanoTime());
+        }
+
         @Override
         public Connection getConnection() throws SQLException {
             var mine = held.get();
@@ -99,6 +112,10 @@ public class SpareConnections implements BeanPostProcessor {
 
         /** Fails the way HikariCP does when no connection comes free, so that logs and callers tell both alike. */
         private void takeTurn() throws SQLException {
+            if (turns.tryAcquire()) {
+                return;
+            }
+            pressure.waiting(System.nanoTime());
             long limit = pool.getConnectionTimeout();
             try {
                 if (!turns.tryAcquire(limit, TimeUnit.MILLISECONDS)) {
@@ -109,6 +126,10 @@ public class SpareConnections implements BeanPostProcessor {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new SQLException(pool.getPoolName() + " - Interrupted while waiting for a turn", e);
+            } finally {
+                if (!turns.hasQueuedThreads()) {
+                    pressure.over(System.nanoTime());
+                }
             }
         }
     }
