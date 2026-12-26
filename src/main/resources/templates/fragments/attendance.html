@@ -77,7 +77,7 @@
 <div th:fragment="greetingBox(minLength, maxLength, phrases)" class="space-y-1.5">
     <label for="greeting" class="block text-mark text-slate-500" th:text="|덕담 (${minLength}~${maxLength}자)|">덕담</label>
     <textarea id="greeting" th:field="*{greeting}" rows="2" autocomplete="off" required data-pick-list="greeting-phrases"
-              th:attr="maxlength=${maxLength * 2},aria-invalid=${#fields.hasErrors('greeting')},placeholder=${phrases.isEmpty() ? null : '보기에서 고르거나 직접 입력'}"
+              th:attr="maxlength=${maxLength * 2},aria-invalid=${#fields.hasErrors('greeting')},placeholder=${phrases.isEmpty() ? null : '고르거나 직접 입력'}"
               class="block w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-base lg:text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
     <datalist id="greeting-phrases"><option th:each="phrase : ${phrases}" th:value="${phrase}"></option></datalist>
     <script defer th:src="@{/site-ui/pick-list.js}"></script>
