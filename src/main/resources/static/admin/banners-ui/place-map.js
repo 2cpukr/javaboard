@@ -274,6 +274,7 @@
                 load();
             },
             open() {
+                window.sitePage.forget(); // It may have changed since the form was open last.
                 page = "HOME";
                 device = "pc";
                 const [first] = owner.slots();

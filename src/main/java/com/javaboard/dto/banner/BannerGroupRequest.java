@@ -38,7 +38,9 @@ public record BannerGroupRequest(
         Boolean active,
         @Valid
         @Schema(description = "첫 화면 상자 사이에서 더하거나 뺀 자리(사이트 설정 home.rows에 적음). 없으면 첫 화면 배치를 그대로 둡니다.")
-        BannerHomePlaces homePlaces
+        BannerHomePlaces homePlaces,
+        @Schema(description = "수정할 때, 입력 창을 채운 그룹의 revision. 그사이 그룹이 바뀌었으면 409. 없으면 확인하지 않습니다.")
+        String revision
 ) {
     public BannerGroupRequest {
         code = Codes.normalize(Codes.optional(code));

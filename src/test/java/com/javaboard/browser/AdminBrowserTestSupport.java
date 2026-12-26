@@ -1,14 +1,26 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.UserGroup;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
+import com.javaboard.repository.board.BoardGroupRepository;
+import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -28,6 +40,15 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
     @Autowired
     private UserGroupRepository userGroups;
 
+    @Autowired
+    private BoardGroupRepository boardGroups;
+
+    @Autowired
+    private BoardRepository boards;
+
+    @Autowired
+    private AclPolicyRepository policies;
+
     /** The administrator who signs in, and a member group (BROWSER_BASE) so the groups' screens are not empty. */
     @BeforeAll
     void seedTheAdminArea() {
@@ -36,6 +57,15 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
         }
         if (userGroups.findAllByOrderBySortOrderAscIdAsc().stream().noneMatch(group -> group.getCode().equals("BROWSER_BASE"))) {
             userGroups.save(new UserGroup("BROWSER_BASE", "브라우저기본", null));
+        }
+    }
+
+    /** A board anyone may open, in a group of its own (for the banner places on a board's list). */
+    protected void boardForVisitors(String code, String name) {
+        var group = boardGroups.save(new BoardGroup(code + "_group", name + " 그룹", 90, true));
+        var board = boards.save(new Board(group, code, new BoardSettings(name, null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+        for (var permission : List.of(AclPermission.LIST, AclPermission.READ)) {
+            policies.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission, AclSubjectType.LEVEL, "1"));
         }
     }
 

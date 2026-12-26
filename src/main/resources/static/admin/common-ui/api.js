@@ -278,10 +278,11 @@
         }
     }
 
-    // This page as the server has it now, for what may have changed on it while a dialog was open; null when it did not answer.
+    // This page as the server has it now, for what may have changed on it since it was opened; null when it did not answer
+    // or answered with another one (the sign-in page).
     async function pageNow() {
-        const html = await fetch(window.location.href, { headers: { Accept: "text/html" } })
-            .then(response => response.ok ? response.text() : null).catch(() => null);
+        const html = await fetch(window.location.href, { cache: "no-store", headers: { Accept: "text/html" } })
+            .then(response => response.ok && !response.redirected ? response.text() : null).catch(() => null);
         return html && new DOMParser().parseFromString(html, "text/html");
     }
 

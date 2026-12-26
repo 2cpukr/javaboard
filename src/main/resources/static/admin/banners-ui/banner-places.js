@@ -5,8 +5,10 @@
 // banner being made is drawn in every place of its group, and what saving does is told above the button: when and where it
 // will show, what keeps it from being seen, and what else is booked there meanwhile (banner-booking.js). The banner is not
 // saved here; a place no group shows in can be given to the chosen group, or a new one, at once.
-// bannerPlaces.start(dialog, form) returns { period, open(id), saved(id) }: the form's days (common-ui/period.js), filled
-// before open(id) is called (id: the banner, null for a new one); saved(id) once it was saved and the form stays open.
+// bannerPlaces.start(dialog, form) returns { period, take(page), open(id), saved(id) }: take(page) puts the groups and
+// banners of the page as the server has it now in the form, before it is filled; period is the form's days
+// (common-ui/period.js), filled before open(id) is called (id: the banner, null for a new one); saved(id) once it was saved
+// and the form stays open.
 (() => {
     function start(dialog, form) {
         const image = document.querySelector("#image-preview");
@@ -15,7 +17,7 @@
         const shareNote = document.querySelector("#share-note");
         const shareHint = shareNote.textContent;
         const groups = () => [...list.options];
-        const banners = [...document.querySelectorAll(".edit-banner")].map(({ dataset }) => dataset);
+        let banners = [];
         let editing = null;
         let settled = false; // Whether a group was chosen: a new banner's is only the first in the list until then.
         let pressed = null; // { slot, group }: the pressed place the chosen group is not in, and a group that is, if any.
@@ -254,10 +256,12 @@
                 made => `배너 그룹 '${made.name}'을(를) 만들었습니다.`);
         });
 
+        const groupsOn = page => page?.querySelector("#banner-form select[name=groupId]");
+
         // Groups made or changed here or in another tab are in the list once the administrator is back; what
         // was filled in stays.
         async function readGroups(wanted = list.value) {
-            const fresh = (await window.adminApi.pageNow())?.querySelector("#banner-form select[name=groupId]");
+            const fresh = groupsOn(await window.adminApi.pageNow());
             if (!fresh?.options.length || !dialog.open || fresh.innerHTML === list.innerHTML) {
                 return;
             }
@@ -275,6 +279,11 @@
 
         return {
             period,
+            take(page) {
+                list.replaceChildren(...groupsOn(page).cloneNode(true).options);
+                list.selectedIndex = 0; // Taken out of their own list one after another, the last one was left chosen.
+                banners = [...page.querySelectorAll(".edit-banner")].map(({ dataset }) => dataset);
+            },
             open(id) {
                 editing = id;
                 settled = Boolean(id);

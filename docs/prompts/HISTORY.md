@@ -843,3 +843,4 @@
 - [x] 배너 위치 "게시판 상단"을 게시판 목록 맨 위와 글 보기 맨 위로 나눔 (2026-12-26-banner-list-and-post-top.txt)
 - [x] 메뉴 권한 주기를 메뉴 관리에 합치고, 메뉴 배치에 잠금 (2026-12-26-menu-permissions-on-the-board.txt)
 - [x] IP를 누르면 그 IP가 남긴 모든 기록을 한 화면에(IP 모아 보기), 한 번 연 IP는 1시간 동안 가리지 않기 (2026-12-26-ip-overview.txt)
+- [x] 배너 그룹·배너 수정 창을 늘 서버에 저장된 값으로 열고, 옛 값으로 덮어쓰지 않게 (2026-12-26-banner-forms-show-what-is-stored.txt)

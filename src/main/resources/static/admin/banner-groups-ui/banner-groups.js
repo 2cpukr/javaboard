@@ -19,8 +19,10 @@ const slots = () => boxes.filter(one => one.checked).map(one => one.value);
 // Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked,
 // and on the home page also the gaps between its boxes (banners-ui/home-places.js). Pressing a place is ticking it in
 // the form's list, which holds the choice for every page and device.
-const names = new Map([...document.querySelectorAll(".edit-group")].map(({ dataset }) => [dataset.code, dataset.name]));
-let saved = null; // The slots of the group being changed as the list has them.
+const namesOn = page => new Map([...page.querySelectorAll(".edit-group")].map(({ dataset }) => [dataset.code, dataset.name]));
+let names = namesOn(document);
+let saved = null; // The slots of the group being changed as the server has them.
+let revision = null; // What the group was then (BannerGroupAdminView), sent back so that saving puts nothing older over it.
 let looked = null; // The slot ticked last.
 const map = window.placeMap.start(document.querySelector("#group-dialog"), {
     fields: [document.querySelector("#group-slots"), form.elements.code],
@@ -103,10 +105,14 @@ window.adminDialogs.editor({
     submit: document.querySelector("#group-submit"),
     labels: { code: "코드", name: "이름", description: "설명", slots: "표시 위치", sortOrder: "정렬 순서", active: "활성", homePlaces: "첫 화면 자리" },
     readonlyWhenEditing: ["code"],
-    fill(fields, data) {
+    fresh: true,
+    fill(fields, data, page) {
         saved = data ? data.slots.split(",") : null;
+        revision = data?.revision ?? null;
         looked = null;
-        home.clear();
+        names = namesOn(page);
+        layout = layoutOf(page);
+        home = places();
         if (data) {
             boxes.forEach(one => { one.checked = saved.includes(one.value); });
             fields.code.value = data.code;
@@ -123,7 +129,7 @@ window.adminDialogs.editor({
         json: {
             slots: slots(), code: fields.code.value, name: fields.name.value,
             description: fields.description.value, sortOrder: fields.sortOrder.value, active: fields.active.checked,
-            homePlaces: box(COLUMN).checked ? home.value() : null
+            homePlaces: box(COLUMN).checked ? home.value() : null, revision
         }
     }),
     doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
@@ -131,6 +137,7 @@ window.adminDialogs.editor({
     async stays(group) {
         const between = saved?.includes(COLUMN) || group.slots.includes(COLUMN);
         saved = group.slots;
+        revision = group.revision;
         looked = null;
         form.elements.code.value = group.code; // Chosen by the server when it was left empty.
         names.set(group.code, group.name);

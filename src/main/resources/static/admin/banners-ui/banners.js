@@ -44,7 +44,9 @@ const openForm = window.adminDialogs.editor({
     errors,
     submit: document.querySelector("#banner-submit"),
     labels,
-    fill(fields, data) {
+    fresh: true,
+    fill(fields, data, page) {
+        places.take(page);
         // reset() leaves hidden inputs as they were, so the uploaded name is always set here.
         fields.imageFile.value = data?.imageFile ?? "";
         if (data) {
@@ -87,9 +89,9 @@ const openForm = window.adminDialogs.editor({
 // 복사: a new banner like that one in its place, link and device. Its name, picture and days are its own.
 for (const button of document.querySelectorAll(".copy-banner")) {
     button.addEventListener("click", () => {
-        const { groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share } =
-            button.closest("tr").querySelector(".edit-banner").dataset;
-        openForm({ groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share, name: "", active: "true" });
+        openForm(button.closest("tr").querySelector(".edit-banner"),
+            ({ groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share }) =>
+                ({ groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share, name: "", active: "true" }), button);
     });
 }
 

@@ -64,7 +64,7 @@
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
                                     class="edit-group mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-slots=${group.slotNames()},data-sort-order=${group.sortOrder},data-active=${group.active}">수정</button>
+                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-slots=${group.slotNames()},data-sort-order=${group.sortOrder},data-active=${group.active},data-revision=${group.revision()}">수정</button>
                             <button data-manage type="button"
                                     class="delete-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${group.id},data-name=${group.name}"
