@@ -12,8 +12,8 @@
     const lock = document.querySelector("#layout-lock");
     const chooser = document.querySelector("#menu-admin");
     const actions = document.querySelector("#menu-actions");
-    const openName = window.adminGroups.nameDialog(request, async message => {
-        document.querySelector("#group-dialog").close();
+    const openName = window.adminGroups.nameDialog(request, async (message, dialog) => {
+        dialog.close();
         await refresh();
         window.adminNotice.show(message);
     });
@@ -28,7 +28,7 @@
             sidebar.replaceChildren(...fresh.querySelector("#admin-menu nav").childNodes);
             mark();
         } catch {
-            window.location.reload();
+            window.adminNotice.reloadWith();
         }
     }
 

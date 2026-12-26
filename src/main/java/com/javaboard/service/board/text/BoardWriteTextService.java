@@ -7,6 +7,8 @@ import com.javaboard.dto.board.BoardWriteTexts;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.board.BoardCopyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +49,13 @@ public class BoardWriteTextService {
                 "template=" + (request.templateEnabled() ? "on" : "off") + ", templateLength=" + length(template)
                         + ", notice=" + request.noticePosition() + ", noticeLength=" + length(notice));
         return view(board);
+    }
+
+    @EventListener
+    public void onBoardCopy(BoardCopyEvent event) {
+        if (event.copy().writeTexts()) {
+            save(event.boardId(), find(event.copy().from()));
+        }
     }
 
     private static BoardWriteTexts view(Board board) {

@@ -21,15 +21,15 @@ window.adminGroups = (function () {
         return async () => {
             try {
                 await send();
-                window.location.reload();
+                window.adminNotice.reloadWith();
             } catch (error) {
                 alertError(error);
             }
         };
     }
 
-    // The group name dialog: returns open(group), null = a new group. saved(message) runs after saving (reloads the page).
-    function nameDialog(request, saved = message => window.adminNotice.reloadWith(message)) {
+    // The group name dialog: returns open(group), null = a new group. saved(message, dialog) runs after saving (reloads the page).
+    function nameDialog(request, saved = (message, dialog) => window.adminDialogs.finish(dialog, message)) {
         const dialog = document.querySelector("#group-dialog");
         const form = document.querySelector("#group-form");
         const errors = document.querySelector("#group-errors");
@@ -43,10 +43,10 @@ window.adminGroups = (function () {
             try {
                 if (renaming) {
                     await request(`groups/${renaming.id}`, { method: "PATCH", json: { name } });
-                    saved(`그룹 '${name}'(으)로 이름을 바꿨습니다.`);
+                    saved(`그룹 '${name}'(으)로 이름을 바꿨습니다.`, dialog);
                 } else {
                     await request("groups", { method: "POST", json: { name } });
-                    saved(`그룹 '${name}'을(를) 추가했습니다.`);
+                    saved(`그룹 '${name}'을(를) 추가했습니다.`, dialog);
                 }
             } catch (error) {
                 window.adminApi.showErrors(errors, error, fieldLabels);
@@ -61,7 +61,7 @@ window.adminGroups = (function () {
             errors.hidden = true;
             document.querySelector("#group-title").textContent = group ? "그룹 이름 변경" : "그룹 추가";
             form.elements.name.value = group?.name ?? "";
-            dialog.showModal();
+            window.adminDialogs.open(dialog);
         };
     }
 

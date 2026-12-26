@@ -222,6 +222,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=share]").fill("80");
         assertThat(dialog.locator("#share-note")).hasText("번갈아 하나씩 나옵니다. 이 배너 80%, 브라우저 배너 20%");
         page.navigate("/admin/banner-slots");
+        expectTheBrowserAsked();
         var turns = page.locator(".slot-turns[data-slot=HOME_TOP]");
         turns.selectOption("false");
         expectNotice("첫 화면 맨 위에 배너가 여러 개면 '맨 앞 하나만 고정' 나옵니다.");
@@ -232,6 +233,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=sortOrder]").fill("5");
         assertThat(page.locator("#banner-preview-status")).containsText("앞에 있는 '브라우저 배너' 배너가 나오고 이 배너는 가려집니다.");
         page.navigate("/admin/banner-slots");
+        expectTheBrowserAsked();
         turns.selectOption("true");
         expectNotice("첫 화면 맨 위에 배너가 여러 개면 '번갈아 하나씩' 나옵니다.");
         page.navigate("/admin/banners");
@@ -570,6 +572,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(places().locator(".site-slot[data-slot=BOARD_TOP] .place-draft")).isVisible();
         assertThat(page.locator("#banner-form input[name=name]")).hasValue("브라우저 배너");
         page.locator("#banner-preview button[data-page=HOME]").click();
+        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).isVisible(); // Until then a press does nothing.
     }
 
     /** A group made in another tab is in the list back in this one, and nothing filled in is lost. */
@@ -619,6 +622,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/popups/new");
         page.locator("#popup-form input[name=name]").fill("그만둘 팝업");
         page.reload();
+        expectTheBrowserAsked();
         page.locator("#popup-cancel").click();
         page.waitForURL("**/admin/popups");
     }

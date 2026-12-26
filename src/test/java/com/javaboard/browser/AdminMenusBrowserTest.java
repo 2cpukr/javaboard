@@ -207,8 +207,6 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         if (userRepository.findByUsername("browser-menu-leaver").isEmpty()) {
             members().admin("browser-menu-leaver", PASSWORD, AdminRole.ADMIN);
         }
-        var browserAsked = new java.util.ArrayList<String>();
-        page.onDialog(dialog -> browserAsked.add(dialog.type()));
         page.setViewportSize(1440, 900);
         page.navigate("/admin/menus");
         page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-leaver"));
@@ -249,12 +247,10 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/menus");
         page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-leaver"));
         assertThat(level("members", "READ")).isChecked();
-        org.assertj.core.api.Assertions.assertThat(browserAsked).isEmpty();
 
-        // Closing or loading the tab again: only the browser can ask.
         press("members", "관리");
         page.reload();
-        org.assertj.core.api.Assertions.assertThat(browserAsked).containsExactly("beforeunload");
+        expectTheBrowserAsked(); // And did not before.
     }
 
     private void answer(String label) {

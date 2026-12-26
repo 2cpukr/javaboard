@@ -28,7 +28,7 @@
         current.hidden = !row;
         current.textContent = row ? `지금: ${row.cells[1].textContent.trim()}` : "";
         submit.textContent = row ? "저장" : "만들기";
-        dialog.showModal();
+        window.adminDialogs.open(dialog);
     }
 
     async function find() {
@@ -84,7 +84,7 @@
             } else {
                 await request("", { method: "POST", json: { title: form.elements.title.value, manager } });
             }
-            window.adminNotice.reloadWith(target ? "담당자를 바꿨습니다." : "모음을 만들었습니다.");
+            window.adminDialogs.finish(dialog, target ? "담당자를 바꿨습니다." : "모음을 만들었습니다.");
         } catch (error) {
             window.adminApi.showErrors(errors, error, { title: "제목", manager: "담당자" });
         } finally {

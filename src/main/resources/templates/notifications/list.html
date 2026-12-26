@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="'알림 | ' + ${@generalSiteSettings.title()}">알림 | Javaboard</title>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/stored-forms.js}"></script></th:block>
 </head>
 <body>
 <!--/* The member's notifications, newest first (all, or only unread with ?filter=unread): unread ones stand out; opening one marks it read and goes to it

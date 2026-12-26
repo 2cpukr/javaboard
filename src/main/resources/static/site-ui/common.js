@@ -76,14 +76,16 @@ for (const toggle of document.querySelectorAll("button[aria-controls][aria-expan
 }
 
 // Signing out leads home, or leaves the member on a page everyone sees (MemberSignOut), so a toast says it is done, unless
-// the button is still there: then the sign-out was refused (a page left open since an earlier sign-in). And what sign-in.js
-// keeps of a sign-in form lasts only until the next page.
+// the button is still there: then the sign-out was refused (a page left open since an earlier sign-in). What was typed on
+// their pages and waits for them (stored-forms.js) goes then. And what sign-in.js keeps of a sign-in form lasts only until
+// the next page.
 const SIGNED_OUT = "javaboard-signed-out";
 const signOutForms = document.querySelectorAll('form[action$="/logout"]');
 try {
     if (sessionStorage.getItem(SIGNED_OUT)) {
         sessionStorage.removeItem(SIGNED_OUT);
         if (signOutForms.length === 0) {
+            sessionStorage.removeItem("javaboard-typed");
             window.addEventListener("DOMContentLoaded", () => window.javaboardToast("로그아웃되었습니다."));
         }
     }
