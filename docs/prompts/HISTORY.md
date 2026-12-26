@@ -884,3 +884,4 @@
 - [x] 출석 상자의 제목 줄에 출석 방식 이름, 덕담을 고른 뒤에도 보기가 모두 나오게 (2026-12-27-attendance-title-greeting-list.txt)
 - [x] 댓글·글자 글에 붙인 로그를 칸이 맞는 상자로, 짧은 낱말이 섞인 검색, 새 댓글 이어 보기, 댓글 사진 원본 보기 (2026-12-27-list-view-comment-review.txt)
 - [x] 출석 상자의 방식 이름과 덕담 안내를 작은 글자로, 덕담 칸을 두 줄로 (2026-12-27-attendance-greeting-two-lines.txt)
+- [x] 내 댓글 목록을 왼쪽 글 제목·게시판, 오른쪽 댓글로(휴대폰은 제목 아래 들여쓰기) (2026-12-27-my-comments-list.txt)
