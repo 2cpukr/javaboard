@@ -42,18 +42,15 @@ import java.util.regex.Pattern;
  * where the WebP writer runs, otherwise JPEG, or PNG when transparent. PNG, JPEG
  * and GIF are decoded at about twice the copy's width while reading ({@link ImageReaders#readScaled}), so even a very
  * large photo takes little memory; one that would still take much, such as a very large progressive JPEG, gets no copies.
- * At most {@value #MAX_PIXELS} pixels are gone through, so a tiny file cannot make the server work on an enormous
- * picture; WebP is decoded whole, so at most {@value #MAX_WEBP_PIXELS} pixels. Only
+ * A picture of too many pixels gets none either ({@link ImageReaders#decodable}). Only
  * {@link ThumbnailSlots} copies are made at once, by {@link ThumbnailQueue} once the upload is saved.
  */
 @Component
 public class AttachmentStore {
 
-    static final long MAX_PIXELS = 250_000_000L;
     /** The width of the small copy (picture cards, phones). */
     public static final int SMALL_WIDTH = 400;
     private static final float WEBP_QUALITY = 0.8f;
-    static final long MAX_WEBP_PIXELS = 16_000_000L;
     private static final Pattern STORED_NAME = Pattern.compile("^[0-9a-f]{32}(-[ts])?$");
     private static final Logger log = LoggerFactory.getLogger(AttachmentStore.class);
 
@@ -103,17 +100,11 @@ public class AttachmentStore {
      */
     public boolean wantsCopies(StoredFile file, int maxWidth) {
         if (file.imageType() == null || file.width() == null || file.height() == null
-                || !copiable(file.imageType(), file.width(), file.height())) {
+                || !ImageReaders.decodable(file.imageType(), file.width(), file.height())) {
             return false;
         }
         return file.width() > maxWidth ? file.thumbnailName() == null
                 : file.width() > SMALL_WIDTH && find(small(file.storedName())).isEmpty();
-    }
-
-    /** Whether a picture of this type and size may be decoded for a smaller copy. */
-    static boolean copiable(ImageType type, int width, int height) {
-        long pixels = (long) width * height;
-        return pixels <= (type == ImageType.WEBP ? MAX_WEBP_PIXELS : MAX_PIXELS);
     }
 
     /**

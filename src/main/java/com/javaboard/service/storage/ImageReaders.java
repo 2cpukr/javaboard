@@ -1,5 +1,7 @@
 package com.javaboard.service.storage;
 
+import com.javaboard.domain.common.ImageType;
+
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import java.awt.image.BufferedImage;
@@ -17,6 +19,11 @@ public final class ImageReaders {
     /** The most pixels kept in memory while decoding one picture. */
     static final long MAX_HELD_PIXELS = 40_000_000L;
 
+    /** The most pixels of a picture gone through, so that a tiny file cannot make the server work on an enormous one. */
+    public static final long MAX_PIXELS = 250_000_000L;
+    /** The most pixels of a WebP, which is decoded whole. */
+    public static final long MAX_WEBP_PIXELS = 16_000_000L;
+
     /** What to read with an open reader. */
     @FunctionalInterface
     public interface ReaderWork<T> {
@@ -24,6 +31,11 @@ public final class ImageReaders {
     }
 
     private ImageReaders() {
+    }
+
+    /** Whether a picture of this type and size may be decoded for a smaller copy. */
+    public static boolean decodable(ImageType type, int width, int height) {
+        return (long) width * height <= (type == ImageType.WEBP ? MAX_WEBP_PIXELS : MAX_PIXELS);
     }
 
     /** Runs {@code work} with a reader for the picture; empty when no reader knows its format. */

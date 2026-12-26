@@ -54,7 +54,7 @@ class PhotoOrientationTest {
     @Test
     void anIconDrawnFromAPhonePhotoStands() throws Exception {
         var icon = UploadedPicture.read(new MockMultipartFile("file", "a.jpg", "image/jpeg", jpeg(6)), "아이콘", 1_000_000,
-                Set.of(ImageType.JPEG), 4000);
+                Set.of(ImageType.JPEG), 4000, 4000);
         assertThat(new Dimension(icon.getWidth(), icon.getHeight())).isEqualTo(new Dimension(HEIGHT, WIDTH));
         assertRedAt(icon, "right", "top");
     }
