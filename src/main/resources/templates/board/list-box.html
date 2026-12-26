@@ -21,7 +21,7 @@
         <!--/* The number of posts, faint and on a wide screen, beside the name, smaller than it (user decision 2026-12-27), and
                what the board is for, cut short when it is long. A searched list says there what was found instead. */-->
         <div class="flex min-h-10 min-w-0 flex-1 items-center gap-x-1 lg:min-h-0 lg:px-2">
-            <p th:unless="${searched}" class="flex min-w-0 gap-x-3"><span class="board-total shrink-0 whitespace-nowrap text-slate-400"><span class="sr-only">전체 글</span> <span class="lg:text-mark" th:text="${list.totalLabel()}">0</span></span>
+            <p th:unless="${searched}" class="flex min-w-0 gap-x-3"><span class="board-total shrink-0 whitespace-nowrap text-slate-400"><span class="lg:text-mark"><span class="sr-only">전체 글</span> <th:block th:text="${list.totalLabel()}">0</th:block></span></span>
                 <span th:if="${described}" class="board-description hidden truncate lg:block" th:title="${board.description}" th:text="${board.description}">설명</span></p>
             <th:block th:if="${searched}"><p th:replace="~{fragments/search :: found(${list.search}, ${list.totalLabel()}, ${base + list.search.withoutWords().link(1)}, ${photoFilter or openState != null or waitingCount != null or (permissions.manage and board.reports)})}"></p></th:block>
             <button th:if="${described and !searched}" type="button" data-fold-toggle aria-controls="board-about" aria-expanded="false" hidden

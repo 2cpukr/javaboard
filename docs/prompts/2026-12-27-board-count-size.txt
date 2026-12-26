@@ -12,7 +12,7 @@
 - 휴대폰과 세운 태블릿은 글 수가 이름 아래 줄에 따로 있어 그대로.
 - 고르지 않은 것: B. 목록의 댓글 수처럼 이름 오른쪽 위에 작은 파란 숫자로 붙이기.
 
-custom/에 복사해 쓰는 사람용: board/list-box.html(.board-total 안의 숫자를 lg:text-mark로 감쌈).
+custom/에 복사해 쓰는 사람용: board/list-box.html(.board-total 안의 글 수를 lg:text-mark로 감쌈).
 
 DB·설정·앱 API 변경: 없음.
 
