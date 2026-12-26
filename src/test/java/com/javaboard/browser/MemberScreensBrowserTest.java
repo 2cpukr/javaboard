@@ -121,6 +121,8 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         expectTold("username", "한글아이디", "아이디는 영문·숫자·점·밑줄·하이픈만 됩니다.", "Abcd");
         expectTold("password", "abcd1234", "비밀번호에 더 필요한 것: 특수문자", "abcd1234!");
         expectTold("nickname", "a", "닉네임은 2~30자여야 합니다.", "ab");
+        expectTold("nickname", "가,나", "닉네임에 쉼표(,)는 쓸 수 없습니다.", "가나");
+        expectTold("nickname", "가  나", "닉네임에 띄어쓰기를 두 칸 이상 이어서 쓸 수 없습니다.", "가 나");
         expectTold("email", "member", "올바른 이메일 형식이 아닙니다.", "member@example.com");
 
         // What is still missing follows the typing.

@@ -1,6 +1,7 @@
 package com.javaboard.service.member;
 
 import com.javaboard.dto.common.AccountRules;
+import com.javaboard.dto.common.NicknameLook;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -76,6 +77,8 @@ public class AccountBoxRules {
     }
 
     private List<BoxRule> nickname(int most) {
-        return List.of(new BoxRule("^.{" + NicknameLengthLimit.MIN + "," + most + "}$", nicknameLength.tooLong(most)));
+        return List.of(new BoxRule("^.{" + NicknameLengthLimit.MIN + "," + most + "}$", nicknameLength.tooLong(most)),
+                new BoxRule("^[^" + NicknameLook.COMMAS + "]*$", NicknameLook.COMMA_MESSAGE),
+                new BoxRule("^(?!.*\\S {2,}\\S)", NicknameLook.SPACES_MESSAGE));
     }
 }

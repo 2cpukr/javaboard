@@ -452,7 +452,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
             assertThat(get(client, "/my/profile").body()).doesNotContain("부터 바꿀 수 있습니다.");
             assertThat(location(changeNickname(client, "self-nickwait-b"))).isEqualTo(SAVED);
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?", NicknameChangeLimit.KEY);
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '7일' WHERE setting_key = ?", NicknameChangeLimit.KEY);
         }
         assertThat(nicknameOf("self-nickwait")).isEqualTo("self-nickwait-b");
     }

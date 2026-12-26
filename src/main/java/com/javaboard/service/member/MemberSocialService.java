@@ -85,13 +85,16 @@ public class MemberSocialService {
 
     /**
      * The sign-up form filled with what the provider shared, leaving out an email or nickname already in use, an email
-     * of a blocked domain and a nickname with a banned word.
+     * of a blocked domain and a nickname that may not be used; spaces side by side in it become one.
      */
     @Transactional(readOnly = true)
     public SocialSignupForm suggestedForm(SocialProfile profile) {
         var form = new SocialSignupForm(profile.nickname(), profile.email());
         if (form.getEmail() != null && (profileRepository.existsByEmail(form.getEmail()) || !rules.allowsOwnEmail(form.getEmail()))) {
             form.setEmail(null);
+        }
+        if (form.getNickname() != null) {
+            form.setNickname(form.getNickname().replaceAll(" {2,}", " "));
         }
         if (form.getNickname() != null && (profileRepository.existsByNickname(form.getNickname())
                 || !rules.allowsNickname(form.getNickname()))) {

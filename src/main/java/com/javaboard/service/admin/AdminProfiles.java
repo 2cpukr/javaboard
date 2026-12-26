@@ -56,10 +56,12 @@ public class AdminProfiles {
         return accountService.create(username, rawPassword, nickname, email);
     }
 
-    /** Saves the nickname and the email; an account made without a profile gets one. */
+    /** Saves the nickname (looked at only when it is a new one, or still the username) and the email; an account made without a profile gets one. */
     UserProfile save(User user, String nickname, String email) {
-        requireAllowed(nickname, user.getUsername());
         var profile = of(user).orElse(null);
+        if (needsNickname(user, profile) || !nickname.equals(profile.getNickname())) {
+            requireAllowed(nickname, user.getUsername());
+        }
         if (profile == null) {
             return accountService.createProfile(user, nickname, email);
         }

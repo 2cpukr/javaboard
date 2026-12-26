@@ -14,7 +14,9 @@ public enum WordFilterList {
             "게시판 글 제목·본문, 댓글, 쪽지 제목·내용에 들어가면 저장하지 않습니다.", ""),
     NICKNAME("nickname", "닉네임 금지어", "word_filter.nickname",
             "회원가입·SNS 가입·정보 수정 때 닉네임에 적용됩니다.",
-            String.join("\n", "admin", "administrator", "webmaster", "sysop", "관리자", "운영자", "운영진", "운영팀")),
+            String.join("\n", "admin", "administrator", "webmaster", "sysop", "관리자", "운영자", "운영진", "운영팀",
+                    // What the site shows in place of a name.
+                    "탈퇴한 회원", "차단한 회원", "삭제된 회원")),
     SEARCH("search", "검색 금지어", "word_filter.search",
             "게시판 검색과 전체 검색에 들어가면 검색하지 않으며, 글쓰기 금지어와 따로 적용됩니다.", ""),
     SEARCH_HIDDEN("search-hidden", "검색 결과 숨김어", "word_filter.search_hidden",
