@@ -16,7 +16,7 @@ module.exports = {
         './src/main/resources/templates/fragments/level.html',
         './src/main/resources/static/admin/**/*.js',
         // The lock of a secret post (fragments/board.html :: secretMark), the only part of that file shown here.
-        {raw: 'text-faint align-[-0.125em]'},
+        {raw: 'inline-block shrink-0 whitespace-nowrap text-faint h-[1.05em] w-[1.05em] align-[-0.13em]'},
         // Badge colors kept in Java (AuditActionBadges). Its Java keywords add one unused rule (.static).
         './src/main/java/**/*Badges.java',
     ],

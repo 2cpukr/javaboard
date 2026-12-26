@@ -159,7 +159,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             var rows = (List<Map<String, Object>>) page.evaluate("""
                     () => [...document.querySelectorAll(".article-row")].map(row => {
                         const line = row.querySelector(".title-line"), room = line.getBoundingClientRect();
-                        const marks = [...row.querySelectorAll(".secret-mark, .comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
+                        const marks = [...row.querySelectorAll(".comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
                         return {
                             card: row.matches(".gallery-card"), title: row.querySelector(".post-title").textContent,
                             height: (row.querySelector(".gallery-text") ?? row.firstElementChild).getBoundingClientRect().height,
@@ -173,7 +173,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                 assertThat(heights).as(name).allSatisfy(height -> assertThat(height).isCloseTo(heights.getFirst(), within(0.6)));
             }
             assertThat(rows).as(name).filteredOn(row -> row.get("title").toString().startsWith("표시") && !row.get("marks").equals(0))
-                    .isNotEmpty().allSatisfy(row -> assertThat(row).containsEntry("marks", 3).containsEntry("seen", true));
+                    .isNotEmpty().allSatisfy(row -> assertThat(row).containsEntry("marks", 2).containsEntry("seen", true));
             // Cut or not, the whole title is there to be read out.
             assertThat(rows).as(name).extracting(row -> row.get("title").toString()).anyMatch(title -> title.endsWith(LONG));
         }

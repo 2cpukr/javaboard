@@ -99,20 +99,16 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 /* A post the reader has opened is grey in the lists, on the home page too. The browser knows which (:visited, and
    .read-post where it was opened at one of its comments: site-ui/read-posts.js); the site keeps nothing. */
 :is(.article-row, .recent-list, .board-widget) a:is(:visited, .read-post):not(:hover) .post-title { color: var(--jb-slate-500, #64748b); }
-/* What may stand after a title: the lock of a secret post, its comment count "[3]", what came since it was read "+3"
+/* What may stand after a title: its comment count "[3]", what came since it was read "+3"
    (site-ui/read-posts.js) and the "N" of a new post, comment or unread message. All one size and one height, small and set
    high with no box, to be found when looked for and not to outshine the title or the name before them (user decision
    2026-12-25). */
-.title-mark, .comment-mark, .since-mark, .fresh-mark { @apply relative -top-[0.3rem] shrink-0 self-center text-tiny font-normal leading-none; }
+.comment-mark, .since-mark, .fresh-mark { @apply relative -top-[0.3rem] shrink-0 self-center text-tiny font-normal leading-none; }
 .comment-mark, .since-mark { @apply text-indigo-400; }
-/* The lock stands on the letters' own line, its middle where a digit's is (about 0.34em above the line in every font), so
-   that it is level with the "[3]" whatever font the reader has: the middle of a box is higher or lower font by font. Its
-   negative margins keep it from making the box taller. A line may break beside a picture, even at a space that does not
-   break: the joiner before it and nowrap keep it with the title. */
-.title-mark { white-space: nowrap; }
-.title-mark::before { content: "\2060"; }
-.title-mark svg { margin-block: -0.2em; vertical-align: 0.04em; }
 .fresh-mark { @apply text-rose-500; }
+/* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
+   lists: .title-line below; on a wide screen the gap does it. */
+:is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }
 /* On a phone or an upright tablet a long title goes on to the next line, on the home page up to three, instead of being cut
    after some twenty letters. Its comment count and "N" follow a space that does not break, so they stay with the last word,
    never alone on a line. */
@@ -128,7 +124,6 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .title-line .post-title.is-cut::after { content: "…\00a0"; }
     .title-line > svg { margin-block: -0.125rem; vertical-align: -0.25rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge) { white-space: nowrap; vertical-align: 1px; }
-    .title-line .secret-mark { white-space: nowrap; }
     /* In a board's list a title takes two lines at most, and a row with a shorter one is as high as with those, its lines
        together in the middle: every row, a notice too, is as high as the next (user decision 2026-12-25). The heights are
        the title's two lines with what stands around and under them: on a phone the author, and the state of a question. */

@@ -111,7 +111,7 @@
         }
         const tooLong = line => line.scrollHeight > line.clientHeight + 1;
         const lines = [...document.querySelectorAll(".title-line")].filter(line => tooLong(line)
-            && line.querySelector(".secret-mark, .comment-mark, .since-mark, .fresh-mark, .row-badge"));
+            && line.querySelector(".comment-mark, .since-mark, .fresh-mark, .row-badge"));
         const cuts = lines.map(line => {
             const title = line.querySelector(".post-title");
             return {line, title, text: title.textContent, fits: 1, over: title.textContent.length};

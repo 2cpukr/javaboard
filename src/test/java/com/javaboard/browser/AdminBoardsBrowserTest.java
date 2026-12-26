@@ -246,6 +246,13 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
         expectNotice("비밀글로 바꿨습니다.");
         assertThat(page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle")).hasText("비밀글 해제");
+        assertThat((Boolean) page.locator("tr.notice-article:has-text('알릴 글')").evaluate("""
+                row => {
+                    const lock = row.querySelector(".secret-mark svg").getBoundingClientRect();
+                    const title = row.querySelector(".notice-title").getBoundingClientRect();
+                    return lock.height > 10 && lock.height < 20 && lock.right <= title.left;
+                }""")).as("a lock as large as the letters before the title").isTrue();
+        screenshot("admin-board-notices-secret");
         page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
         expectNotice("비밀글을 해제했습니다.");
 
