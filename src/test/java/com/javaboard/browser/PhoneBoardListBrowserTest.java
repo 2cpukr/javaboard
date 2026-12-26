@@ -312,6 +312,8 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             assertThat(write.x + write.width).as("at its right end").isCloseTo(box.x + box.width, within(1.0));
             expectNoSidewaysScroll("list head " + wide);
         }
+        // The names of the columns do not outdo the titles under them (user decision 2026-12-26).
+        assertThat(page.locator(".board-list-paper .article-columns.bg-slate-50")).hasCSS("font-weight", "400");
         screenshot("wide-list-head");
         page.setViewportSize(1280, 800);
         // A post's row is one line there.
