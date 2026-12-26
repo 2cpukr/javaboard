@@ -49,7 +49,7 @@ class IpBlockTest extends WebIntegrationTest {
 
     /** The addresses that may not be blocked: the server itself from the start, which these tests block. */
     private void protect(String addresses) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'ip_block.protected_addresses'", addresses);
+        siteSettings().set("ip_block.protected_addresses", addresses);
     }
 
     @AfterEach

@@ -216,6 +216,6 @@ class ErrorLogTest extends BoardWebTest {
     }
 
     private void protect(String address) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'ip_block.protected_addresses'", address);
+        siteSettings().set("ip_block.protected_addresses", address);
     }
 }

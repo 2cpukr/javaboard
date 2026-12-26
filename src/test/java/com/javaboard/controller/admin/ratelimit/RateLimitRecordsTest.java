@@ -188,11 +188,12 @@ class RateLimitRecordsTest extends WebIntegrationTest {
     /** "스로틀링 보기" of an alert shows what caused it, not every record; the address stays out of the address bar. */
     @Test
     void anAlertOpensTheRecordsThatCausedIt() throws Exception {
+        // Not the records other tests left within the time of these alerts.
+        jdbcTemplate.update("UPDATE rate_limit_logs SET created_at = ?",
+                java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(3))));
         recorder.wentOver(RateLimitArea.APP, "192.0.2.81", null, FIVE_MINUTES);
         recorder.wentOver(RateLimitArea.MCP, "192.0.2.82", null, FIVE_MINUTES);
         recorder.wentOver(RateLimitArea.MCP, "192.0.2.82", null, FIVE_MINUTES);
-        jdbcTemplate.update("UPDATE rate_limit_logs SET created_at = ? WHERE ip_address LIKE '198.51.100.%'",
-                java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(3))));
         var app = alertOf("APP");
         assertThat(html("/admin/system-status")).contains("/admin/rate-limits?alert=" + app).doesNotContain("192.0.2.81");
 
