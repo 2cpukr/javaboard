@@ -354,7 +354,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         page.evaluate("window.samePage = true");
         button.click();
         assertThat(page.locator(".site-toast")).hasText("스크랩했습니다.");
-        assertThat(button).hasText("스크랩취소");
+        assertThat(button).hasText("스크랩 취소");
         var after = button.boundingBox();
         assertThat(List.of(after.x + after.width, after.y)).as("the line stays").isEqualTo(List.of(before.x + before.width, before.y));
         page.mouse().move(0, 0);

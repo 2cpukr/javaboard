@@ -42,7 +42,7 @@
                         <span class="tabular-nums" th:text="${row.time()}">12-07 09:00</span>
                         <span th:if="${row.view() == null}" class="greeting-note whitespace-nowrap tabular-nums" th:classappend="${'greeting-' + row.game()}" th:text="${row.note()}">1일 연속</span>
                         <form th:if="${row.mine()}" th:action="@{/attendance/{id}/delete(id=${row.id()})}" method="post"
-                              data-confirm="이 덕담을 지울까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
+                              data-confirm="이 덕담을 삭제할까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
                             <button type="submit" class="greeting-delete -mx-2 -my-1.5 rounded-md px-2 py-1.5 text-mark text-slate-400 hover:bg-slate-100">삭제</button>
                         </form>
                     </div>
