@@ -55,6 +55,10 @@ public class SiteSetting implements GroupedItem {
     }
 
     public String getSettingKey() { return settingKey; }
+
+    @Override
+    public String itemKey() { return settingKey; }
+
     public String getSettingValue() { return settingValue; }
     public String getValueType() { return valueType; }
     public String getDescription() { return description; }

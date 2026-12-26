@@ -12,7 +12,7 @@ import java.time.Instant;
 
 /**
  * Where an admin menu sits in the sidebar (V28 {@code admin_menu_positions}): its group ({@code null} = above every
- * group) and its order. The menu itself is declared by its controllers ({@code @AdminMenu}).
+ * group), its order and whether it is hidden from the sidebar (V147; hiding takes no permission away). The menu itself is declared by its controllers ({@code @AdminMenu}).
  */
 @Entity
 @Table(name = "admin_menu_positions")
@@ -27,6 +27,9 @@ public class AdminMenuPosition implements GroupedItem {
 
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
+
+    @Column(name = "hidden", nullable = false)
+    private boolean hidden;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -52,6 +55,18 @@ public class AdminMenuPosition implements GroupedItem {
     }
 
     public String getMenuKey() { return menuKey; }
+
+    @Override
+    public String itemKey() { return menuKey; }
+
+    public boolean isHidden() { return hidden; }
+
+    /** Hides the menu from the sidebar or shows it again; returns whether that changed anything. */
+    public boolean hide(boolean hidden) {
+        boolean changed = this.hidden != hidden;
+        this.hidden = hidden;
+        return changed;
+    }
 
     @Override
     public Long getGroupId() { return groupId; }
