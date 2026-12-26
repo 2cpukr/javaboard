@@ -41,6 +41,10 @@ public enum AuditAction implements AuditActionType {
     SITE_SETTING_GROUP_UPDATE("PATCH", "/api/admin/settings/groups/{id}", "SITE_SETTING_GROUP"),
     SITE_SETTING_GROUP_DELETE("DELETE", "/api/admin/settings/groups/{id}", "SITE_SETTING_GROUP"),
     ADMIN_MENU_PLACE("PATCH", "/api/admin/menus/{key}/place", "ADMIN_MENU"),
+    /** A menu hidden from the sidebar or shown again; detail {@code hidden=<true|false>}. */
+    ADMIN_MENU_HIDE("PUT", "/api/admin/menus/{key}/hidden", "ADMIN_MENU"),
+    /** Every group and menu put back as on a new site; no target. */
+    ADMIN_MENU_RESET("POST", "/api/admin/menus/reset", "ADMIN_MENU"),
     ADMIN_MENU_GROUP_CREATE("POST", "/api/admin/menus/groups", "ADMIN_MENU_GROUP"),
     ADMIN_MENU_GROUP_UPDATE("PATCH", "/api/admin/menus/groups/{id}", "ADMIN_MENU_GROUP"),
     ADMIN_MENU_GROUP_DELETE("DELETE", "/api/admin/menus/groups/{id}", "ADMIN_MENU_GROUP"),

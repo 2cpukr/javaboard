@@ -8,15 +8,15 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.common.OrderedGroupRepository;
 import org.springframework.http.HttpStatus;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
  * The rules of an admin screen arranged in groups (settings, admin menus): groups are made last, renamed (a name is
- * required and unique), moved one place and deleted (their items go last in no group); items are moved one place in
- * their group or put last in another. A feature makes one with its group table, how to make a group and how to list
+ * required and unique), moved and deleted (their items go last in no group); items are moved one place in
+ * their group, or put in a group in front of another item or last. A feature makes one with its group table, how to make a group and how to list
  * the items of a group in order ({@code null} = no group), and keeps transactions and auditing itself. Methods that
  * change something return whether anything changed, so a move that is not possible is not audited.
  */
@@ -60,17 +60,35 @@ public final class GroupedLayout<G extends OrderedGroup, T extends GroupedItem> 
         item.placeIn(groupId, last + 1);
     }
 
-    /** Moves the item one place ({@code direction}) or else last into {@code groupId} (404 for an unknown group). */
+    /**
+     * Moves the item one place ({@code direction}), or else into {@code groupId} (404 for an unknown group) in front of
+     * the item {@code before} (409 when that one is not in the group any more), or last without it.
+     */
     public boolean place(T item, PlaceRequest request) {
         if (request.direction() != null) {
             return request.direction().move(itemsIn(item.getGroupId()), item, GroupedItem::moveTo);
         }
         Long groupId = request.groupId() == null ? null : group(request.groupId()).getId();
-        if (Objects.equals(groupId, item.getGroupId())) {
+        var before = itemsIn(groupId);
+        var after = new ArrayList<>(before);
+        after.remove(item);
+        after.add(request.before() == null ? after.size() : indexOf(after, request.before()), item);
+        if (after.equals(before)) {
             return false;
         }
-        placeAtEnd(item, groupId);
+        for (int index = 0; index < after.size(); index++) {
+            after.get(index).placeIn(groupId, index);
+        }
         return true;
+    }
+
+    private int indexOf(List<T> items, String key) {
+        for (int index = 0; index < items.size(); index++) {
+            if (items.get(index).itemKey().equals(key)) {
+                return index;
+            }
+        }
+        throw new BusinessException(HttpStatus.CONFLICT, "그 사이 배치가 바뀌었습니다. 새로고침한 뒤 다시 옮기세요.");
     }
 
     /** Makes a group last; the name is required (400) and must be free (409). */
@@ -78,10 +96,20 @@ public final class GroupedLayout<G extends OrderedGroup, T extends GroupedItem> 
         return groupNamed(requireName(request, null));
     }
 
-    /** Moves the group one place ({@code direction}) or renames it ({@code name}). */
+    /** Moves the group one place ({@code direction}) or to a place ({@code position}, 0 = first), or renames it ({@code name}). */
     public boolean updateGroup(G group, GroupRequest request) {
         if (request.direction() != null) {
             return request.direction().move(groups(), group, OrderedGroup::moveTo);
+        }
+        if (request.position() != null) {
+            var before = groups();
+            var after = new ArrayList<>(before);
+            after.remove(group);
+            after.add(Math.min(request.position(), after.size()), group);
+            for (int index = 0; index < after.size(); index++) {
+                after.get(index).moveTo(index);
+            }
+            return !after.equals(before);
         }
         var name = requireName(request, group);
         if (name.equals(group.getName())) {
@@ -97,6 +125,11 @@ public final class GroupedLayout<G extends OrderedGroup, T extends GroupedItem> 
             placeAtEnd(item, null);
         }
         groups.delete(group);
+    }
+
+    /** Deletes every group, for a screen starting over (its items must be gone from them first). */
+    public void deleteAllGroups() {
+        groups.deleteAllInBatch();
     }
 
     private String requireName(GroupRequest request, G current) {
