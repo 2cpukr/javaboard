@@ -170,11 +170,12 @@
             </div>
         </form>
 
-        <!--/* In sight below the page's header while the form is scrolled. */-->
+        <!--/* In sight below the page's header while the form is scrolled; at the end of the page, where there is not room for all
+               of it, the buttons stay. */-->
         <div class="min-w-0 md:sticky md:top-[4.5rem]">
         <section id="popup-preview" aria-labelledby="popup-preview-title" data-manage
-                 class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                 class="overflow-clip rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div data-preview-top class="z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:sticky md:top-[4.5rem]">
                 <h2 id="popup-preview-title" class="text-sm font-semibold text-slate-900">미리보기</h2>
                 <div class="flex gap-2">
                     <button type="button" data-screen="phone" aria-pressed="true" class="admin-pill">휴대폰</button>
@@ -208,7 +209,7 @@
             </div>
         </div>
         <!--/* 크게 보기: popup-preview.js moves the preview in here and back. */-->
-        <dialog id="popup-large" aria-labelledby="popup-preview-title" class="admin-dialog w-[calc(100vw-3rem)] max-w-none"></dialog>
+        <dialog id="popup-large" aria-labelledby="popup-preview-title" class="admin-dialog w-[calc(100vw-3rem)] max-w-none [&_[data-preview-top]]:static"></dialog>
     </div>
 </main>
 </body>

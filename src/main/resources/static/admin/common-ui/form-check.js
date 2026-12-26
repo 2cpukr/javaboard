@@ -1,8 +1,8 @@
 "use strict";
 
 // Boxes left empty or filled in wrongly, found before a form is sent and told all at once (the server tells the empty ones
-// and the rest one after the other). Each is marked until it is changed, or until what was wrong with it is solved in
-// another box. A box out of sight is left alone: it belongs to a choice that was not made.
+// and the rest one after the other). Each is marked until it is changed, until what was wrong with it is solved in another
+// box, or until it is out of sight. A box out of sight is left alone: it belongs to a choice that was not made.
 // adminFormCheck.start(form, problems) returns send(request): runs request() when every box is fine, else throws what
 // adminApi.showErrors shows; the boxes the server refuses are marked too. problems(): what else is wrong, by the box's name.
 // A box the server knows by another name says so in data-sends; when there is a hidden box of that name, that one holds
@@ -44,7 +44,7 @@
                 return;
             }
             const still = problems();
-            const done = marked.filter(box => box === target || box.name in others && !(box.name in still));
+            const done = marked.filter(box => box === target || !box.getClientRects().length || box.name in others && !(box.name in still));
             done.forEach(box => mark(box, false));
             if (done.length === marked.length) {
                 form.querySelector("[role=alert]").hidden = true; // All it told of is done.

@@ -2,6 +2,7 @@ package com.javaboard.controller.banner;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.dto.banner.BannerStatsRow;
+import com.javaboard.dto.common.ItemDayStats;
 import com.javaboard.service.banner.BannerFolderUse;
 import com.javaboard.service.banner.BannerImageCleanup;
 import com.javaboard.service.banner.BannerImageStore;
@@ -181,13 +182,13 @@ class BannerAdminTest extends BannerTestSupport {
         String first = uploadPng();
 
         assertProblem(call("POST", BANNERS, imageBanner(group, "링크", first, "javascript:alert(1)", "")), 400, BANNERS,
-                "링크 주소는 http:// 또는 https://로 시작하는 전체 주소여야 합니다.");
+                "링크 주소를 https://www.example.com처럼 적어 주세요.");
         assertProblem(call("POST", BANNERS, imageBanner(group, "이미지", "", null, "").replace("\"imageFile\":\"\",", "")),
                 400, BANNERS, "배너 이미지를 올려 주세요.");
         assertThat(call("POST", BANNERS, imageBanner(group, "남의 파일", "../secret.png", null, "")).statusCode()).isEqualTo(400);
         assertProblem(call("POST", BANNERS, imageBanner(group, "기간", first, null,
                 ",\"startsAt\":\"2026-12-10T00:00\",\"endsAt\":\"2026-12-01T00:00\"")), 400, BANNERS,
-                "게시 종료는 게시 시작보다 뒤여야 합니다.");
+                "끝나는 때는 시작하는 때보다 뒤여야 합니다.");
         assertThat(call("POST", BANNERS, adSenseBanner(group, "광고").replace("ca-pub-1234567890123456",
                 "<script>")).statusCode()).isEqualTo(400);
         assertThat(call("POST", BANNERS, adSenseBanner(group, "광고").replace("9876543210", "1\" onload=\"x"))
@@ -330,16 +331,47 @@ class BannerAdminTest extends BannerTestSupport {
                 {"name":"옛 그룹","slot":"HOME_TOP","sortOrder":0,"active":true}""").statusCode()).isEqualTo(200);
         assertThat(call("DELETE", GROUPS + "/" + before, "").statusCode()).isEqualTo(204);
 
-        var all = statistics.stats(null, null, banner, null, null);
+        var all = statistics.stats(null, null, null, null);
         assertThat(all.banners()).extracting(BannerStatsRow::groupName, BannerStatsRow::moved, BannerStatsRow::impressions)
                 .containsExactly(tuple("그룹 moved_to", false, 8L), tuple("옛 그룹", true, 70L));
         assertThat(all.total().impressions()).isEqualTo(78);
-        assertThat(all.daily()).extracting(BannerStatsRow::impressions).startsWith(8L, 70L, 0L);
-        var old = statistics.stats(null, null, banner, "옛 그룹", null);
-        assertThat(old.total().impressions()).isEqualTo(70);
-        assertThat(old.daily()).extracting(BannerStatsRow::impressions).startsWith(0L, 70L, 0L);
+        assertThat(statistics.stats(null, null, "옛 그룹", null).total().impressions()).isEqualTo(70);
+        assertThat(statistics.one(banner, null, null).orElseThrow().days()).as("by itself: both groups together, from its first day")
+                .extracting(ItemDayStats::impressions).containsExactly(8L, 70L);
         assertThat(send(request("/admin/banner-stats", admin(), PASSWORD).header("Accept", "text/html")).body())
                 .contains("옛 그룹", "옮기기 전");
+    }
+
+    /** What an advertiser asks for: their banner by itself, on all the days it has been on the site, not the last 30. */
+    @Test
+    void aBannersStatisticsOpenWithAllTheDaysItWasShown() throws Exception {
+        long group = createGroup("whole_period", "HOME_TOP");
+        var today = LocalDate.now(storageTimeZone.zone());
+        String file = uploadPng();
+        long ended = createBanner(imageBanner(group, "끝난 광고", file, "https://example.com/",
+                ",\"startsAt\":\"%sT00:00\",\"endsAt\":\"%sT00:00\"".formatted(today.minusDays(60), today.minusDays(39))));
+        long booked = createBanner(imageBanner(group, "예약한 광고", file, null, ",\"startsAt\":\"%sT00:00\"".formatted(today.plusDays(9))));
+        jdbcTemplate.update("UPDATE banners SET created_at = ? WHERE id = ?", java.sql.Timestamp.valueOf(today.minusDays(70).atStartOfDay()), ended);
+        String insert = "INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks) VALUES (?, ?, ?, ?)";
+        jdbcTemplate.update(insert, ended, java.sql.Date.valueOf(today.minusDays(60)), 100, 3);
+        jdbcTemplate.update(insert, ended, java.sql.Date.valueOf(today.minusDays(41)), 200, 5);
+
+        try (var client = browser()) {
+            login(client, admin(), PASSWORD);
+            String address = "/admin/banner-stats?banner=" + ended;
+            assertThat(get(client, "/admin/banners").body()).contains("href=\"" + address + "\"");
+            var one = get(client, address).body();
+            assertThat(one).contains("끝난 광고", "/site-images/" + file, "2.67%", ">300<", ">8<",
+                            "첫 화면 맨 위 · " + today.minusDays(60) + " ~ " + today.minusDays(40) + " (광고가 나간 기간 전체)")
+                    .satisfies(inOrder(">" + today.minusDays(40) + "<", ">" + today.minusDays(60) + "<"));
+            assertThat(one.split("class=\"daily-row\"", -1)).as("the 21 days, those without counts too").hasSize(1 + 21);
+            assertThat(get(client, "/admin/banner-stats?banner=" + booked).body()).contains("예약한 광고", "아직 사이트에 나온 적이 없습니다.")
+                    .doesNotContain("class=\"daily-row\"");
+            // Looking for others from there leaves it, and so does one that never was.
+            for (var others : List.of(address + "&q=" + java.net.URLEncoder.encode("예약", java.nio.charset.StandardCharsets.UTF_8), "/admin/banner-stats?banner=999999")) {
+                assertThat(get(client, others).body()).contains("id=\"banner-totals\"", ">예약한 광고<").doesNotContain("id=\"item-name\"");
+            }
+        }
     }
 
     @Test
@@ -365,27 +397,29 @@ class BannerAdminTest extends BannerTestSupport {
             assertThat(stats.body()).contains("통계 배너", "1,200", "2.33%", "통계 광고", "300", "0.00%")
                     .contains("1,500", "28", "1.87%").doesNotContain("1,299");
 
-            var daily = get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03&banner=" + image);
-            assertThat(daily.body()).contains("통계 배너&#39; 일별", "2026-11-03", "2026-11-02", "2026-11-01", "2.50%", "1.50%")
-                    .satisfies(inOrder("2026-11-03", "2026-11-02", "2026-11-01")).contains("<meter");
+            var one = get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03&banner=" + image);
+            assertThat(one.body()).contains("id=\"item-name\"", "통계 배너", "첫 화면 맨 위 · 2026-11-01 ~ 2026-11-03<", "1,200", "2.33%", "2.50%", "1.50%")
+                    .satisfies(inOrder(">2026-11-03<", ">2026-11-02<", ">2026-11-01<")).contains("<meter")
+                    .doesNotContain("통계 광고", "1,500", "다시 보지 않기");
 
             // Swapped dates are put in order; a missing period is the last 30 days.
             assertThat(get(client, "/admin/banner-stats?from=2026-11-03&to=2026-11-01").body()).contains("1,200");
-            assertThat(get(client, "/admin/banner-stats").body()).contains("통계는 12개월 동안 보관합니다")
+            assertThat(get(client, "/admin/banner-stats").body()).contains("배너 이름을 누르면 그 배너만 봅니다.")
                     .doesNotContain(" 삭제</span>");
 
             // A deleted banner follows the others with its day of deletion, still in the total, even without its group.
             assertThat(call("DELETE", BANNERS + "/" + image, "").statusCode()).isEqualTo(204);
-            var after = get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03&banner=" + image);
-            assertThat(after.body()).contains("1,200", "1,500", "1.87%", "통계 배너&#39; 일별", "그룹 stats_main")
+            assertThat(get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03").body()).contains("1,200", "1,500", "1.87%", "그룹 stats_main")
                     .satisfies(inOrder(">통계 광고<", ">통계 배너<", " 삭제</span>"));
+            assertThat(get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03&banner=" + image).body())
+                    .contains("통계 배너", " 삭제</span>", "그룹 stats_main · 2026-11-01 ~ 2026-11-03<", "1,200", "2.50%");
             assertThat(call("DELETE", BANNERS + "/" + ads, "").statusCode()).isEqualTo(204);
             assertThat(call("DELETE", "/api/admin/banner-groups/" + group, "").statusCode()).isEqualTo(204);
             assertThat(get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03").body())
                     .contains(">통계 배너<", ">통계 광고<", "그룹 stats_main", "1,500");
             // Searched by part of the name and by group, deleted ones too; the total is of the banners found.
             String period = "/admin/banner-stats?from=2026-11-01&to=2026-11-03";
-            assertThat(get(client, period + "&q=" + java.net.URLEncoder.encode(" 배너 ", java.nio.charset.StandardCharsets.UTF_8)).body()).contains(">통계 배너<", "1,200", "&amp;q=")
+            assertThat(get(client, period + "&q=" + java.net.URLEncoder.encode(" 배너 ", java.nio.charset.StandardCharsets.UTF_8)).body()).contains(">통계 배너<", "1,200", "value=\"배너\"")
                     .doesNotContain(">통계 광고<", "1,500");
             assertThat(get(client, period + "&group=" + java.net.URLEncoder.encode("그룹 stats_main", java.nio.charset.StandardCharsets.UTF_8)).body())
                     .contains(">통계 배너<", ">통계 광고<", "selected=\"selected\">그룹 stats_main</option>");

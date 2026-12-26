@@ -11,7 +11,7 @@
 // answer); on an error the box shows it and the button works again.
 // adminApi.imageUpload({...}) uploads the image picked in a file input at once (upload(formData) resolves to
 // { imageFile, url }), keeps the name the server gives in a hidden field and shows it; the returned show(url) sets or
-// clears the preview (when a form is filled). One larger than the input's data-max-bytes is sent smaller
+// clears the preview (when a form is filled). One larger than the input's data-max-bytes (none: any size) is sent smaller
 // (site-ui/photo-turn.js, which the page loads); status, beside the input, tells so, or why it was not taken.
 (() => {
     const connectionError = "서버에 연결하지 못했습니다. 로그인 상태를 확인해 주세요.";
@@ -136,7 +136,7 @@
 
         // The file as it can be sent: itself, or a smaller copy.
         async function fitting(file) {
-            if (file.size <= most) {
+            if (!(file.size > most)) {
                 return file;
             }
             if (!input.accept.split(",").includes(file.type)) {
