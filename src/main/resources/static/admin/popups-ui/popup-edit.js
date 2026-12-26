@@ -99,7 +99,7 @@ function values() {
 }
 
 const preview = window.popupPreview.start({ form, request, values, labels });
-window.adminDialogs.page(actions, () => JSON.stringify(values()));
+window.adminDialogs.page(actions, () => JSON.stringify(values()), save);
 
 function tell() {
     window.adminDialogs.tell(actions);
@@ -130,13 +130,14 @@ function isFor(popup) {
 }
 
 const adding = !form.dataset.id;
-form.addEventListener("submit", async event => {
-    event.preventDefault();
+
+/** Resolves to what the list tells of it, or to "" when it was not saved. */
+async function save() {
     errors.hidden = true;
     submit.disabled = true;
     try {
         await window.adminApi.uploaded(form);
-        await window.adminDialogs.stay(actions, {
+        return await window.adminDialogs.stay(actions, {
             save() {
                 const { id } = form.dataset;
                 return checked(() => request(id ? encodeURIComponent(id) : "", { method: id ? "PUT" : "POST", json: values() }));
@@ -148,10 +149,16 @@ form.addEventListener("submit", async event => {
         preview?.close(); // What is wrong with the form is said there.
         window.adminApi.showErrors(errors, error, labels);
         errors.scrollIntoView({ block: "center" });
+        return "";
     } finally {
         submit.disabled = false;
         if (document.activeElement === document.body) {
             submit.focus(); // The button lost it while it was off.
         }
     }
+}
+
+form.addEventListener("submit", event => {
+    event.preventDefault();
+    save();
 });

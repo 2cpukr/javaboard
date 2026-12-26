@@ -28,7 +28,9 @@
     }
 
     function leave(message, row) {
-        sessionStorage.setItem(storageKey, message);
+        if (message) {
+            sessionStorage.setItem(storageKey, message);
+        }
         if (row) {
             sessionStorage.setItem(rowKey, row);
         }

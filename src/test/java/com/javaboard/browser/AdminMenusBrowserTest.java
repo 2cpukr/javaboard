@@ -188,7 +188,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         page.locator(".ask-box-no").click();
         assertThat(level("members", "READ")).isChecked();
         page.locator("#layout-lock").click();
-        page.locator(".ask-box-yes").click();
+        answer("저장 안 함");
         assertThat(page.locator("#menu-screen")).hasAttribute("data-mode", "arrange");
         assertThat(page.locator("#menu-admin")).hasValue("");
 
@@ -199,6 +199,66 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         assertThat(level("members", "NONE")).isChecked();
         page.setViewportSize(390, 844);
         screenshot("admin-menus-permissions-phone");
+    }
+
+    /** Leaving with levels not saved is asked in our own box, never by the browser's "leave site?". */
+    @Test
+    void leavingWithLevelsNotSavedOffersToSaveThem() {
+        if (userRepository.findByUsername("browser-menu-leaver").isEmpty()) {
+            members().admin("browser-menu-leaver", PASSWORD, AdminRole.ADMIN);
+        }
+        var browserAsked = new java.util.ArrayList<String>();
+        page.onDialog(dialog -> browserAsked.add(dialog.type()));
+        page.setViewportSize(1440, 900);
+        page.navigate("/admin/menus");
+        page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-leaver"));
+        press("members", "보기");
+        press("banners", "보기");
+        var asked = page.locator(".ask-box");
+        page.locator("header .menus-link").click();
+        assertThat(asked).containsText("browser-menu-leaver의 바꾼 권한 2개를 저장할까요?");
+        assertThat(asked).containsText("아직 저장하지 않았습니다.");
+        assertThat(asked.locator("button")).hasText(new String[]{"계속 고치기", "저장 안 함", "저장하고 이동"});
+        assertThat(asked.locator(".ask-box-yes")).isFocused();
+        page.keyboard().press("Tab");
+        assertThat(asked.locator(".ask-box-no")).isFocused();
+        page.keyboard().press("Shift+Tab");
+        assertThat(asked.locator(".ask-box-yes")).isFocused();
+        screenshot("admin-menus-leaving");
+        page.keyboard().press("Escape");
+        assertThat(asked).hasCount(0);
+        assertThat(level("members", "READ")).isChecked();
+
+        page.locator("header form.logout button").click();
+        answer("계속 고치기");
+        assertThat(level("members", "READ")).isChecked();
+
+        page.locator("header .menus-link").click();
+        answer("저장하고 이동");
+        expectNotice("관리자 'browser-menu-leaver'의 메뉴 권한을 저장했습니다.");
+        assertThat(page.locator("#menu-screen")).hasAttribute("data-mode", "locked");
+        page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-leaver"));
+        assertThat(level("members", "READ")).isChecked();
+        press("members", "관리");
+        page.setViewportSize(360, 740);
+        page.locator("#admin-menu-toggle").click();
+        sidebar("members").click();
+        screenshot("admin-menus-leaving-phone");
+        answer("저장 안 함");
+        page.waitForURL("**/admin/members");
+        page.navigate("/admin/menus");
+        page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-leaver"));
+        assertThat(level("members", "READ")).isChecked();
+        org.assertj.core.api.Assertions.assertThat(browserAsked).isEmpty();
+
+        // Closing or loading the tab again: only the browser can ask.
+        press("members", "관리");
+        page.reload();
+        org.assertj.core.api.Assertions.assertThat(browserAsked).containsExactly("beforeunload");
+    }
+
+    private void answer(String label) {
+        page.locator(".ask-box button:text-is('" + label + "')").click();
     }
 
     /** An administrator trusted with it by a super administrator gives others what they have, and nothing more. */

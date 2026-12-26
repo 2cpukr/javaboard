@@ -586,6 +586,16 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.keyboard().press("Escape");
         assertThat(page.locator("#popup-form input[name=name]")).hasValue("그만둘 팝업");
 
+        // Another menu's link offers to save it; one that cannot be saved yet keeps the page.
+        page.locator("header .menus-link").click();
+        assertThat(page.locator(".ask-box")).containsText("바꾼 내용을 저장할까요?");
+        page.locator(".ask-box-yes").click();
+        assertThat(page.locator("#popup-errors")).isVisible();
+        page.locator("header .menus-link").click();
+        page.locator(".ask-box button:text-is('저장 안 함')").click();
+        page.waitForURL("**/admin/menus");
+        page.navigate("/admin/popups/new");
+        page.locator("#popup-form input[name=name]").fill("그만둘 팝업");
         page.reload();
         page.locator("#popup-cancel").click();
         page.waitForURL("**/admin/popups");

@@ -4,7 +4,10 @@
 // browser's own window at the top, on the site and the admin pages. Resolves to true for 확인 and to false for 취소,
 // Escape and a press elsewhere. Forms marked data-confirm use it (common.js); it looks like the editor's address box
 // (src/main/tailwind/ask-box.css).
-window.askBox = (anchor, message) => new Promise(resolve => {
+// askBox(anchor, message, { note, answers }) asks with a plain line under the question and buttons of its own, each
+// { label, answer }: the first is also what Escape and a press elsewhere answer, the last is the main one.
+window.askBox = (anchor, message, { note = "", answers = [{ label: "취소", answer: false }, { label: "확인", answer: true }] } = {}) =>
+    new Promise(resolve => {
     const GAP = 8;
     const EDGE = 8;
     // A modal dialog, so it also shows over an open admin dialog and nothing else can be pressed meanwhile.
@@ -16,20 +19,29 @@ window.askBox = (anchor, message) => new Promise(resolve => {
     text.id = "ask-box-text";
     text.className = "ask-box-text";
     text.textContent = message;
+    const more = document.createElement("p");
+    more.id = "ask-box-note";
+    more.className = "ask-box-text";
+    more.textContent = note;
+    if (note) {
+        box.classList.add("has-note");
+        box.setAttribute("aria-describedby", more.id);
+    }
     const row = document.createElement("div");
     row.className = "ask-box-buttons";
-    const button = (label, className, answer) => {
+    const buttons = answers.map(({ label, answer }, index) => {
         const element = document.createElement("button");
         element.type = "button";
-        element.className = `ask-box-button ${className}`;
+        element.className = "ask-box-button";
+        element.classList.toggle("ask-box-no", index === 0);
+        element.classList.toggle("ask-box-yes", index === answers.length - 1);
         element.textContent = label;
         element.addEventListener("click", () => finish(answer));
         row.append(element);
         return element;
-    };
-    const no = button("취소", "ask-box-no", false);
-    const yes = button("확인", "ask-box-yes", true);
-    box.append(text, row);
+    });
+    const dismissed = answers[0].answer;
+    box.append(text, ...(note ? [more] : []), row);
 
     // Under the button, or above it when it would run past the bottom of the window, its point at the button.
     const place = () => {
@@ -57,23 +69,24 @@ window.askBox = (anchor, message) => new Promise(resolve => {
             event.preventDefault();
         } else if (event.key === "Escape") {
             event.preventDefault();
-            finish(false);
+            finish(dismissed);
         } else if (event.key === "Tab") {
             event.preventDefault();
-            (document.activeElement === yes ? no : yes).focus();
+            const next = buttons.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
+            buttons.at(next % buttons.length).focus();
         }
     });
     // A phone's back button.
     box.addEventListener("cancel", event => {
         event.preventDefault();
-        finish(false);
+        finish(dismissed);
     });
     // A press outside the box lands on the dialog's backdrop.
     box.addEventListener("click", event => {
         const area = box.getBoundingClientRect();
         if (event.target === box && (event.clientX < area.left || event.clientX > area.right
                 || event.clientY < area.top || event.clientY > area.bottom)) {
-            finish(false);
+            finish(dismissed);
         }
     });
 
@@ -82,7 +95,7 @@ window.askBox = (anchor, message) => new Promise(resolve => {
     anchor.scrollIntoView({block: "nearest"});
     box.showModal();
     place();
-    yes.focus({preventScroll: true});
+    buttons.at(-1).focus({preventScroll: true});
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
 });

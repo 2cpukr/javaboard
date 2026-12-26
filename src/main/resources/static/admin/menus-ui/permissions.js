@@ -124,9 +124,14 @@
         history.replaceState(null, "", window.location.pathname + window.location.search);
     }
 
+    const mayLeave = window.adminDialogs.leaving({
+        unsaved,
+        question: () => `${target.name}의 바꾼 권한${changedKeys().length ? ` ${changedKeys().length}개를` : "을"} 저장할까요?`,
+        save
+    });
+
     async function leave(button) {
-        if (unsaved()
-            && !await window.askBox(button, `'${target.name}'의 바꾼 권한을 저장하지 않았습니다. 저장하지 않고 넘어갈까요?`)) {
+        if (!await mayLeave(button)) {
             return false;
         }
         close();
@@ -215,7 +220,8 @@
         choose(target.levels);
     });
 
-    saveButton.addEventListener("click", async () => {
+    /** Resolves to what was told of it, or to "" when it was not saved. */
+    async function save() {
         const { id, name } = target;
         saveButton.disabled = true;
         chooser.disabled = true;
@@ -225,21 +231,20 @@
             copyFrom.value = "";
             warnOfHidden(ownHidden());
             choose(target.levels);
-            window.adminNotice.show(`관리자 '${name}'의 메뉴 권한을 저장했습니다.`);
+            const message = `관리자 '${name}'의 메뉴 권한을 저장했습니다.`;
+            window.adminNotice.show(message);
+            return message;
         } catch (error) {
             window.adminGroups.alertError(error);
+            return "";
         } finally {
             saveButton.disabled = false;
             chooser.disabled = false;
             board.inert = false;
         }
-    });
+    }
 
-    window.addEventListener("beforeunload", event => {
-        if (unsaved()) {
-            event.preventDefault();
-        }
-    });
+    saveButton.addEventListener("click", save);
 
     const asked = window.location.hash.startsWith(PREFIX) ? window.location.hash.slice(PREFIX.length) : "";
     chooser.value = nameOf(asked) && asked;

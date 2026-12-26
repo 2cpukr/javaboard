@@ -842,4 +842,5 @@
 - [x] 회원 관리 메뉴를 초보자도 쓰기 쉽게: 로그인 막힘 풀기, 포인트 주기·빼기·되돌리기, 회원끼리 차단, 말 통일 (2026-12-26-member-admin-for-beginners.txt)
 - [x] 메뉴 권한 주기를 메뉴 관리에 합치고, 메뉴 배치에 잠금 (2026-12-26-menu-permissions-on-the-board.txt)
 - [x] 메뉴 권한 주기를 다른 관리자에게 맡기기, 자기 권한까지만 (2026-12-26-menu-permission-deputy.txt)
+- [x] 저장하지 않고 다른 화면으로 갈 때 브라우저 경고 대신 누른 단추 아래 작은 창으로 묻기 (2026-12-26-ask-before-leaving.txt)
 - [x] IP를 누르면 그 IP가 남긴 모든 기록을 한 화면에(IP 모아 보기), 한 번 연 IP는 1시간 동안 가리지 않기 (2026-12-26-ip-overview.txt)
