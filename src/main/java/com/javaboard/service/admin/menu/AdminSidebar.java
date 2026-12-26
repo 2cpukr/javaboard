@@ -27,6 +27,7 @@ import java.util.Optional;
 @Component
 public class AdminSidebar {
 
+    static final String UNGROUPED = "미분류";
     static final Duration TTL = Duration.ofSeconds(30);
 
     private final AdminMenuGroupRepository groups;
@@ -52,13 +53,24 @@ public class AdminSidebar {
 
     /**
      * The sections with the menus the signed-in administrator may open at the door this page was reached by
-     * ({@link AdminEntrances}); empty groups are left out.
+     * ({@link AdminEntrances}); empty groups are left out. Menus above the groups that belong in one (they came with an
+     * update, or their group was deleted) are shown first of all under {@link #UNGROUPED}, so they are noticed.
      */
     public List<AdminMenuSection> visible() {
-        return visibleAt(entrances.current());
+        var shown = new ArrayList<AdminMenuSection>();
+        for (var section : visibleAt(entrances.current())) {
+            if (section.groupId() == null) {
+                shown.add(new AdminMenuSection(null, UNGROUPED, section.menus()).only(menu -> !menu.startingGroup().isEmpty()));
+                shown.add(section.only(menu -> menu.startingGroup().isEmpty()));
+            } else {
+                shown.add(section);
+            }
+        }
+        shown.removeIf(section -> section.menus().isEmpty());
+        return List.copyOf(shown);
     }
 
-    /** {@link #visible()} at a door: its own menus at a module door, the menus no door owns at {@code /admin}. */
+    /** The arranged sections at a door: its own menus at a module door, the menus no door owns at {@code /admin}. */
     public List<AdminMenuSection> visibleAt(Optional<AdminEntrance> door) {
         return sections().stream()
                 .map(section -> section.only(menu -> entrances.shows(door, menu.key()) && access.canRead(menu.key())))

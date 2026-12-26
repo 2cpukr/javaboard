@@ -10,7 +10,7 @@
         wide: { width: 1920, height: 1000 } };
     const WAIT_MS = 400;
     const ROOM_AROUND = 220;
-    const ROOM_AROUND_LARGE = 270;
+    const ROOM_AROUND_LARGE = 310;
     const LEAST_HEIGHT = 320;
 
     function start({ form, request, values, labels }) {
@@ -26,6 +26,7 @@
         const large = document.querySelector("#popup-large");
         const enlarge = document.querySelector("#popup-enlarge");
         const beside = panel.parentElement;
+        const actions = document.querySelector("#popup-actions");
         const { content, contentDoc, positionTop, offsetX } = form.elements;
         let size = SCREENS.phone;
         let timer = 0;
@@ -139,6 +140,7 @@
         // A frame moved in the page loads again, so the drawing is shown anew on both ways.
         function move(into, label) {
             into.append(panel);
+            (large.open ? panel : beside).after(actions);
             enlarge.textContent = label;
             buttons.find(button => button.dataset.screen === "wide").hidden = !large.open;
             look("pc");

@@ -9,6 +9,7 @@ import com.javaboard.repository.menu.AdminMenuPositionRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.menu.AdminMenuRegistry;
 import com.javaboard.service.admin.menu.AdminMenuLayoutChangedEvent;
+import com.javaboard.service.admin.menu.AdminMenuPlacement;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -54,6 +56,12 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
 
     @Autowired
     private AdminMenuRegistry registry;
+
+    @Autowired
+    private AdminMenuPlacement placement;
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     @Autowired
     private ApplicationEventPublisher events;
@@ -146,6 +154,25 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 "href=\"/admin/settings\"", "href=\"/admin/policies\"", ">회원</li>", "href=\"/admin/members\"",
                 ">관리자</li>", "href=\"/admin/users\"", ">감사 기록</li>",
                 "href=\"/admin/security-logs\""));
+    }
+
+    /** A menu that came with an update, on a site already in use: above everything under 미분류 until it is put in a group. */
+    @Test
+    void aMenuThatComesWithAnUpdateIsShownFirstUnderUngroupedUntilItIsPutInAGroup() throws Exception {
+        Long group = groupOf("banner-slots");
+        assertThat(sidebar("layout-super")).doesNotContain(">미분류</li>");
+        jdbcTemplate.update("DELETE FROM admin_menu_positions WHERE menu_key = 'banner-slots'");
+        transactions.executeWithoutResult(status -> placement.placeMissing());
+        events.publishEvent(new AdminMenuLayoutChangedEvent());
+
+        assertThat(keysIn(null)).containsExactly("dashboard", "menus", "banner-slots");
+        assertThat(sidebar("layout-super")).satisfies(inOrder(">미분류</li>", "href=\"/admin/banner-slots\"",
+                "href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>"));
+        // Only for those who may open it.
+        assertThat(sidebar("layout-reader")).doesNotContain(">미분류</li>", "href=\"/admin/banner-slots\"");
+
+        assertThat(place("banner-slots", "{\"groupId\":" + group + "}")).isEqualTo(204);
+        assertThat(sidebar("layout-super")).doesNotContain(">미분류</li>");
     }
 
     @Test

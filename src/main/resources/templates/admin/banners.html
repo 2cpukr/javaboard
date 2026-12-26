@@ -126,7 +126,7 @@
     <dialog id="banner-dialog" aria-labelledby="banner-title"
             class="admin-dialog w-[calc(100vw-2rem)] max-w-[80rem] lg:overflow-hidden">
       <div class="lg:grid lg:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)]">
-        <form id="banner-form" method="dialog" novalidate class="p-6 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto">
+        <form id="banner-form" method="dialog" novalidate class="admin-dialog-scroll p-6">
             <h2 id="banner-title" class="text-lg font-semibold text-slate-900">배너 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('banner-errors')}"></div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">

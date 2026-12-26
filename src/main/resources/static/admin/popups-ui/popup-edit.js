@@ -76,6 +76,21 @@ function values() {
 
 window.popupPreview.start({ form, request, values, labels });
 
+// 취소 is always in sight, so what was written is not thrown away by a slip (as in the form dialogs, dialogs.js).
+let written = false;
+form.addEventListener("input", () => {
+    written = true;
+});
+document.querySelector("#popup-cancel").addEventListener("click", async event => {
+    const link = event.currentTarget;
+    if (written) {
+        event.preventDefault();
+        if (await window.askBox(link, "저장하지 않은 내용이 있습니다. 저장하지 않고 나갈까요?")) {
+            window.location.assign(link.href);
+        }
+    }
+});
+
 form.addEventListener("submit", async event => {
     event.preventDefault();
     const id = form.dataset.id;

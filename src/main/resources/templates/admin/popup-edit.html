@@ -167,14 +167,6 @@
                     <span th:class="${label}">활성</span>
                 </label>
             </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <p th:replace="~{fragments/form :: requiredNote}"></p>
-                <div class="ml-auto flex gap-2">
-                    <a th:href="@{/admin/popups}"
-                       class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-                </div>
-            </div>
         </form>
 
         <section id="popup-preview" aria-labelledby="popup-preview-title" data-manage
@@ -195,12 +187,18 @@
                     <button type="button" id="popup-enlarge" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">크게 보기</button>
                 </div>
             </div>
-            <div class="flex items-center justify-between gap-3 px-4 py-3">
-                <p id="popup-preview-status" role="status" class="text-xs text-slate-500">PC 화면에서 팝업을 끌어 자리를 정합니다. 저장하기 전에는 사이트에 나오지 않습니다.</p>
-                <button type="submit" form="popup-form" id="popup-submit"
-                        class="shrink-0 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">이대로 저장</button>
-            </div>
+            <p id="popup-preview-status" role="status" class="px-4 py-3 text-xs text-slate-500">PC 화면에서 팝업을 끌어 자리를 정합니다. 저장하기 전에는 사이트에 나오지 않습니다.</p>
         </section>
+        </div>
+        <!--/* In sight at the bottom of the window however far the form is scrolled; 크게 보기 takes it along. */-->
+        <div id="popup-actions" class="admin-page-actions">
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
+            <div class="ml-auto flex shrink-0 gap-2">
+                <a id="popup-cancel" th:href="@{/admin/popups}"
+                   class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">취소</a>
+                <button type="submit" form="popup-form" id="popup-submit" data-manage
+                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">이대로 저장</button>
+            </div>
         </div>
         <!--/* 크게 보기: popup-preview.js moves the preview in here and back. */-->
         <dialog id="popup-large" aria-labelledby="popup-preview-title" class="admin-dialog w-[calc(100vw-3rem)] max-w-none"></dialog>
