@@ -9,20 +9,21 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Two administrators editing the same member at once: an edit dialog sends each field's value as it was when the
- * dialog opened ({@code ...Before}) beside the new one, and only what the administrator changed is saved. A field
- * left alone keeps what is stored now (another administrator's change stays); a field changed here that someone
- * else changed meanwhile is refused (409, {@link #CONFLICT}). Without a {@code before} value the sent value is
- * saved as it is. Callers hold the member's row ({@link MemberLookup#lockChangeable}) so two saves never interleave.
+ * The same member edited in two places at once (two administrators, or the member's own page in another tab or the
+ * app): a form sends each field's value as it was when the form opened ({@code ...Before}) beside the new one, and only
+ * what was changed in it is saved. A field left alone keeps what is stored now (the other change stays); a field changed
+ * here that someone else changed meanwhile is refused (409, {@link #CONFLICT}). Without a {@code before} value the sent
+ * value is saved as it is. Administrators' saves hold the member's row ({@link MemberLookup#lockChangeable}) so two never
+ * interleave.
  */
-public final class AdminEditMerge {
+public final class MemberEditMerge {
 
     public static final String CONFLICT = "다른 관리자가 먼저 이 회원의 정보를 바꿨습니다. 창을 닫고 다시 열어 주세요.";
 
-    private AdminEditMerge() {
+    private MemberEditMerge() {
     }
 
-    /** What to save for one text field: {@code sent}, or {@code current} when this dialog did not change it. */
+    /** What to save for one text field: {@code sent}, or {@code current} when this form did not change it. */
     public static String field(String sent, String before, String current) {
         if (sent == null || before == null) {
             return sent;
@@ -37,8 +38,8 @@ public final class AdminEditMerge {
     }
 
     /**
-     * The codes to keep for a list of choices (groups): the ones stored now, with what this dialog added and without
-     * what it removed, so another administrator's change to other choices stays.
+     * The codes to keep for a list of choices (groups, agreements): the ones stored now, with what this form added and
+     * without what it removed, so a change made elsewhere to other choices stays.
      */
     public static List<String> choices(Collection<String> sent, Collection<String> before, Collection<String> current) {
         if (before == null) {

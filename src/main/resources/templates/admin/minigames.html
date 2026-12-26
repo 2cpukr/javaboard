@@ -18,7 +18,7 @@
             <p class="mt-1 text-sm text-slate-500">미니 게임 설정을 한곳에서 고칩니다. 게임마다 저장합니다.</p>
         </header>
 
-        <form th:each="game : ${games}" class="game-form admin-card admin-form"
+        <form th:each="game : ${games}" th:id="|game-${game.key()}|" class="game-form admin-card admin-form"
               th:attr="data-game=${game.key()},data-label=${game.label()},aria-labelledby=|game-${game.key()}-title|">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>

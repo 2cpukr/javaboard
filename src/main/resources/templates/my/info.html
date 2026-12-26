@@ -147,7 +147,9 @@
             th:replace="~{fragments/my :: row('consents', ${news ? '소식 받기' : '선택 동의'}, ~{::consentsNow}, ~{::consentsBoxes}, false)}">
         <th:block th:fragment="consentsNow" th:with="agreed=${consents.?[agreed()]}, words=${news and !agreed.isEmpty() ? agreed[0].channels().?[chosen()].![label()] : agreed.![document().title()]}"
                   th:text="${!words.isEmpty()} ? ${#strings.listJoin(words, ' · ')} : (${news} ? '받지 않음' : '없음')">알림 · 쪽지</th:block>
+        <!--/* The answers it was opened with go along (agreedBefore, channelsBefore): only what was changed here is saved. */-->
         <form th:fragment="consentsBoxes" th:action="@{/my/consents}" method="post" class="my-row-form">
+            <input type="hidden" name="agreedBefore" th:value="${#strings.listJoin(consents.?[agreed()].![document().id()], ',')}">
             <div class="form-field">
                 <span class="my-row-name" th:text="${news ? '소식 받기' : '선택 동의'}">소식 받기</span>
                 <div class="my-row-wide">
@@ -161,6 +163,7 @@
                         <!--/* How marketing information comes (MarketingChannels): always sent with the form, used only while the consent above is ticked. */-->
                         <div th:if="${!consent.channels().isEmpty()}" id="marketing-channels" class="flex flex-wrap gap-x-4" role="group" aria-label="받을 방법">
                             <input type="hidden" name="_channels" value="on">
+                            <input type="hidden" name="channelsBefore" th:value="${#strings.listJoin(consent.channels().?[chosen()].![id()], ',')}">
                             <label th:each="channel : ${consent.channels()}" class="my-row-tick"><input type="checkbox" name="channels" th:id="|channel-${channel.id()}|" th:value="${channel.id()}"
                                    th:checked="${channel.chosen()}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"> <span th:text="${channel.label()}">이메일</span></label>
                         </div>

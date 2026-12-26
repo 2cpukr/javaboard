@@ -4,7 +4,7 @@
 // see it) and "게시" publishes it (POST .../publish: at once or from a day), saving it first. Published and scheduled
 // versions are read in a dialog; the current one takes a typo fix below its row (POST .../typo), an earlier one can be deleted and a
 // scheduled one taken back. The
-// counter shows the text's length as it is typed.
+// counter shows the text's length as it is typed. A text that was saved elsewhere since it was read is not saved over.
 const request = window.adminApi.client("../api/admin/policies");
 
 // One document at a time, chosen by the tabs.
@@ -58,9 +58,12 @@ publishForm.addEventListener("change", () => {
     publishHelp.textContent = publishHelpText();
 });
 
+const outdated = { again: "쓰던 글을 복사해 두고 화면을 새로 고치면" }; // It is not put back over another draft.
+
 const saveDraft = async form => {
     const content = form.elements.content;
     const text = content.value;
+    await window.adminApi.requireDrawn(form, outdated);
     await request(form.dataset.policyId, { method: "PUT", json: { content: text } });
     savedTexts.set(content, text);
 };
@@ -122,6 +125,7 @@ publishForm.addEventListener("submit", async event => {
     publishErrors.hidden = true;
     try {
         await saveDraft(publishing.form);
+        await window.adminApi.drawnAnew(publishing.form); // Publishing may be refused: the draft is saved then.
         await request(`${publishing.form.dataset.policyId}/publish`, {
             method: "POST",
             json: { effectiveDate: when === "day" ? day : null }
@@ -142,6 +146,8 @@ for (const button of document.querySelectorAll(".policy-typo")) {
     const typoText = typoForm.elements.content;
     const typoErrors = typoForm.querySelector("[role=alert]");
     const typoSave = typoForm.querySelector(".policy-typo-save");
+    const readOfficial = async () => (await request(`${button.dataset.id}/official`)).content;
+    let official = null; // The text the box was filled with.
     const close = () => {
         typoForm.hidden = true;
         button.setAttribute("aria-expanded", "false");
@@ -153,8 +159,8 @@ for (const button of document.querySelectorAll(".policy-typo")) {
         }
         button.disabled = true;
         try {
-            const official = await request(`${button.dataset.id}/official`);
-            typoText.value = official.content;
+            official = await readOfficial();
+            typoText.value = official;
             typoErrors.hidden = true;
             typoForm.hidden = false;
             button.setAttribute("aria-expanded", "true");
@@ -171,6 +177,7 @@ for (const button of document.querySelectorAll(".policy-typo")) {
         typoSave.disabled = true;
         typoErrors.hidden = true;
         try {
+            window.adminApi.requireSame(official, await readOfficial(), outdated);
             await request(`${button.dataset.id}/typo`, { method: "POST", json: { content: typoText.value } });
             window.adminNotice.reloadWith(`${typoForm.dataset.title}의 오타를 고쳤습니다. 초안은 그대로입니다.`);
         } catch (error) {
@@ -239,15 +246,16 @@ for (const box of document.querySelectorAll(".policy-enabled")) {
 }
 
 // The ways members may choose to receive marketing information: saved as soon as a box changes (at least one stays
-// ticked); on failure the boxes go back to what was saved.
+// ticked), all of them at once, unless they were changed elsewhere since; on failure the boxes go back to what was saved.
 const channelBoxes = [...document.querySelectorAll(".marketing-channel")];
 const channelErrors = document.querySelector("#marketing-channels-errors");
+const channelsOn = page => [...page.querySelectorAll(".marketing-channel")].map(box => ({ id: box.value, chosen: box.defaultChecked }));
 const showSavedChannels = saved => {
     for (const box of channelBoxes) {
         box.checked = saved.some(channel => channel.id === box.value && channel.chosen);
     }
 };
-let savedChannels = channelBoxes.map(box => ({ id: box.value, chosen: box.checked }));
+let savedChannels = channelsOn(document);
 for (const box of channelBoxes) {
     box.addEventListener("change", async () => {
         channelErrors.replaceChildren();
@@ -255,7 +263,12 @@ for (const box of channelBoxes) {
         const channels = channelBoxes.filter(other => other.checked).map(other => other.value);
         channelBoxes.forEach(other => { other.disabled = true; });
         try {
-            savedChannels = await request("marketing/channels", { method: "PUT", json: { channels } });
+            const page = await window.adminApi.pageNow();
+            if (page) {
+                window.adminApi.requireSame(savedChannels, channelsOn(page));
+            }
+            savedChannels = (await request("marketing/channels", { method: "PUT", json: { channels } }))
+                .map(({ id, chosen }) => ({ id, chosen }));
             window.adminNotice.show("마케팅 정보를 받을 방법을 저장했습니다.");
         } catch (error) {
             window.adminApi.showErrors(channelErrors, error, { channels: "받을 방법" });

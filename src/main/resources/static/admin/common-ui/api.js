@@ -9,7 +9,12 @@
 // adminApi.saveForm(form, { errors, labels, send, done }) saves a settings form, or the form of a dialog opened with
 // adminDialogs.open: on submit its button is off and the
 // error box empty while send() runs, then the page reloads with the notice done (text, or done(result) for send's
-// answer); on an error the box shows it and the button works again.
+// answer); on an error the box shows it and the button works again. A settings form (one with an id, outside a dialog) is
+// not saved when what it shows was saved elsewhere meanwhile (another tab, another administrator): it sends every value, so
+// the ones not touched here would silently go back to what they were when the page was opened. A form that a script of its
+// own saves calls requireDrawn(form) for this, and drawnAnew(form) once it was saved without the page being loaded again;
+// requireSame(was, now) is the same for what a script read by itself. adminDialogs.editor and loaded do it by themselves
+// (AdminSaveRulesTest: every script that saves over what is stored does one of these).
 // adminApi.imageUpload({...}) uploads the image picked in a file input at once (upload(formData) resolves to
 // { imageFile, url }), keeps the name the server gives in a hidden field and shows it; the returned show(url) sets or
 // clears the preview (when a form is filled). One larger than the input's data-max-bytes (none: any size) is sent smaller
@@ -232,6 +237,7 @@
             errors.replaceChildren();
             errors.hidden = true;
             try {
+                await requireDrawn(form);
                 const result = await send();
                 window.adminDialogs.finish(form.closest("dialog"), typeof done === "function" ? done(result) : done);
             } catch (error) {
@@ -287,5 +293,55 @@
         return html && new DOMParser().parseFromString(html, "text/html");
     }
 
-    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload, uploaded, saveForm, moveButtons, switches, pageNow };
+    /**
+     * What the server drew in a form, whatever was typed since: its fields as they started, its pressed buttons and its
+     * data-*. Left out is what differs each time it is drawn (the CSRF token, data-now) and what is never shown (passwords).
+     */
+    function drawnIn(form) {
+        const value = field => ["checkbox", "radio"].includes(field.type) ? [field.value, field.defaultChecked]
+            : field.options ? [...field.options].filter(option => option.defaultSelected).map(option => option.value)
+            : field.defaultValue ?? field.getAttribute("aria-pressed");
+        return [{ ...form.dataset, now: null }, [...form.elements]
+            .filter(field => field.name !== "_csrf" && !["password", "file"].includes(field.type))
+            .map(field => [field.name || field.id, value(field)])];
+    }
+
+    /** The page's own forms as they were drawn, before a script sets one of their hidden boxes; dialogs are filled by scripts. */
+    const drawn = new Map([...document.forms].filter(form => form.getAttribute("id") && !form.closest("dialog"))
+        .map(form => [form, drawnIn(form)]));
+
+    async function drawnNow(form) {
+        const now = (await pageNow())?.getElementById(form.getAttribute("id"));
+        return now && drawnIn(now);
+    }
+
+    /**
+     * Refuses (409) when was, which a form was filled from, is not what the server has now: saving would put the older values
+     * back. again says how to see the ones of now; the page behind a dialog is loaded again once the dialog is left.
+     */
+    function requireSame(was, now, { dialog = null, again = dialog ? "이 창을 닫고 다시 열면" : "화면을 새로 고치면" } = {}) {
+        if (JSON.stringify(was) !== JSON.stringify(now)) {
+            window.adminDialogs.outdated(dialog);
+            throw Object.assign(new Error(`그사이 다른 창에서 값이 바뀌어 저장하지 않았습니다. ${again} 지금 값이 보입니다.`), { status: 409 });
+        }
+    }
+
+    /** Refuses when the server draws the form with other values now. When it does not answer, saving says so itself. */
+    async function requireDrawn(form, options) {
+        const now = drawn.has(form) && await drawnNow(form);
+        if (now) {
+            requireSame(drawn.get(form), now, options);
+        }
+    }
+
+    /** The form was saved and stays: from now on it goes by what is stored now. */
+    async function drawnAnew(form) {
+        const now = await drawnNow(form);
+        if (now) {
+            drawn.set(form, now);
+        }
+    }
+
+    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload, uploaded, saveForm, moveButtons, switches,
+        pageNow, requireSame, requireDrawn, drawnAnew };
 })();

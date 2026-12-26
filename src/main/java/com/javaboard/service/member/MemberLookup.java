@@ -123,7 +123,7 @@ public class MemberLookup {
 
     /**
      * {@link #requireChangeable}, with the member's row re-read and locked until the transaction ends: an edit that
-     * merges what two administrators changed ({@link AdminEditMerge}) must not interleave with another one.
+     * merges what two administrators changed ({@link MemberEditMerge}) must not interleave with another one.
      */
     public User lockChangeable(Long memberId) {
         var user = require(memberId);

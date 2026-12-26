@@ -21,6 +21,7 @@
         </header>
         <form th:action="${action}" th:object="${form}" method="post" novalidate class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <input th:if="${editing}" type="hidden" th:field="*{shown}">
 
             <th:block th:if="${locked}">
                 <dl class="poll-summary space-y-2 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">

@@ -84,8 +84,7 @@ public class SiteCollectionDeskPage {
                 Model model) {
         var site = frame(place, id, Tab.LOOK, model);
         var collection = site.getCollection();
-        model.addAttribute("nameForm", refusedName != null ? refusedName
-                : new SiteCollectionNameForm(site.getTitle(), site.getIntro()));
+        model.addAttribute("nameForm", refusedName != null ? refusedName : SiteCollectionDesk.nameForm(site));
         model.addAttribute("titleMax", SiteCollection.TITLE_LENGTH);
         model.addAttribute("introMax", SiteCollection.INTRO_LENGTH);
         model.addAttribute("chosenTheme", collection.getTheme() == null ? "" : collection.getTheme());

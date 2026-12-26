@@ -3,12 +3,16 @@ package com.javaboard.service.collection.site;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.dto.collection.SiteCollectionDressForm;
+import com.javaboard.dto.collection.SiteCollectionNameForm;
+import com.javaboard.dto.common.ShownValues;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.collection.CollectionChanger;
 import com.javaboard.service.collection.CollectionEditor;
 import com.javaboard.service.member.MemberLookup;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -95,12 +99,24 @@ public class SiteCollectionDesk {
         change(id, open ? "opened" : "closed", site -> site.getCollection().open(open));
     }
 
-    /** The title, the introduction, the style and the theme, saved together. */
+    /** The title and the introduction as they are stored, with the mark of all that {@link #dress} saves. */
+    public static SiteCollectionNameForm nameForm(SiteCollection site) {
+        var form = new SiteCollectionNameForm(site.getTitle(), site.getIntro());
+        var collection = site.getCollection();
+        form.setShown(ShownValues.mark(site.getTitle(), site.getIntro(), collection.getStyle(), collection.getTheme()));
+        return form;
+    }
+
+    /** The title, the introduction, the style and the theme, saved together; not over what someone else saved meanwhile. */
     @Transactional
     public void dress(Long id, SiteCollectionDressForm form) {
         boolean keepsColors = SiteCollectionDressForm.IMPORTED.equals(form.theme());
         var theme = keepsColors ? null : editor.checkedTheme(form.theme());
         change(id, "name, style=" + form.style() + (keepsColors ? "" : ", theme=" + (theme == null ? "site" : theme)), site -> {
+            if (ShownValues.changed(form.name().getShown(), nameForm(site).getShown())) {
+                throw new BusinessException(HttpStatus.CONFLICT,
+                        "그사이 다른 창에서 제목이나 스타일이 바뀌어 저장하지 않았습니다. 아래에 보이는 지금 값에서 다시 고쳐 주세요.");
+            }
             site.name(form.name().getTitle(), form.name().getIntro());
             site.getCollection().changeStyle(form.style());
             if (!keepsColors) {

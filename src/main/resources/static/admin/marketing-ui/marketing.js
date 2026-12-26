@@ -27,20 +27,14 @@
         name => `'${name}' 발송을 삭제했습니다.`);
 
     // A settings form (#<kind>-form, -errors, -submit) saved with PUT <path>.
-    function saveForm(kind, path, json, labels, doneMessage) {
+    function saveForm(kind, path, json, labels, done) {
         const form = document.querySelector(`#${kind}-form`);
-        const errors = document.querySelector(`#${kind}-errors`);
-        const save = document.querySelector(`#${kind}-submit`);
-        form.addEventListener("submit", async event => {
-            event.preventDefault();
-            save.disabled = true;
-            try {
-                await request(path, { method: "PUT", json: json(form) });
-                window.adminNotice.reloadWith(doneMessage);
-            } catch (error) {
-                window.adminApi.showErrors(errors, error, labels);
-                save.disabled = false;
-            }
+        window.adminApi.saveForm(form, {
+            button: document.querySelector(`#${kind}-submit`),
+            errors: document.querySelector(`#${kind}-errors`),
+            labels,
+            send: () => request(path, { method: "PUT", json: json(form) }),
+            done
         });
     }
     saveForm("footer", "footer", form => ({ footer: form.elements.footer.value }), { footer: "공통 아래 문구" },

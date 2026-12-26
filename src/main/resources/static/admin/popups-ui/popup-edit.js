@@ -2,7 +2,8 @@
 
 // The popup form (admin/popup-edit.html): its picture uploaded at once, a text over it or the web editor (site-ui/editor.js),
 // and the days it is shown. The line above the buttons says what saving will do. The popup is saved as JSON and the page
-// stays, from then on as the one of that popup; 닫기 leads to the list, at its row.
+// stays, from then on as the one of that popup; 닫기 leads to the list, at its row. One that was saved elsewhere meanwhile
+// is not saved over.
 const form = document.querySelector("#popup-form");
 const request = window.adminApi.client(form.dataset.api);
 const errors = document.querySelector("#popup-errors");
@@ -140,9 +141,17 @@ async function save() {
         return await window.adminDialogs.stay(actions, {
             save() {
                 const { id } = form.dataset;
-                return checked(() => request(id ? encodeURIComponent(id) : "", { method: id ? "PUT" : "POST", json: values() }));
+                return checked(async () => {
+                    if (id) {
+                        await window.adminApi.requireDrawn(form, { again: "닫고 목록에서 다시 열면" });
+                    }
+                    return request(id ? encodeURIComponent(id) : "", { method: id ? "PUT" : "POST", json: values() });
+                });
             },
-            after: isFor,
+            after(popup) {
+                isFor(popup);
+                return window.adminApi.drawnAnew(form);
+            },
             message: popup => `팝업 '${popup.name}'을(를) ${adding ? "등록" : "수정"}했습니다.`
         });
     } catch (error) {

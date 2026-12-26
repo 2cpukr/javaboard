@@ -3,7 +3,7 @@
 - V20 `polls`/`poll_options`/`poll_votes`/`poll_vote_options`, `boards.use_poll`(`Board.allowsPolls`, 기본 끔, 끄면 새 투표만 막음); `domain|repository|dto|service/poll`, `PollController`, `board/poll.html` + `fragments/poll :: panel`.
 - 글쓴이가 자기 글에 하나(UNIQUE `article_id`), 글 아래 "투표" 버튼: 제목(100자), 시작(비우거나 지난 시각이면 지금), 마감(시작 뒤, 최대 1년; 서비스 시간대 `DisplayTime.fromInput`/`toInput`), 항목 2~10개(100자, 빈 칸 제외, 중복 불가), 하나만 또는 최대 N개(`max_choices`, 2~항목 수), 결과 공개(`PollResultVisibility`: ALWAYS·AFTER_VOTE·AFTER_CLOSE; 마감 뒤에는 누구나).
 - 투표(`PollVoteService`): READ가 있는 로그인 회원(글쓴이 포함)이 진행 중에 한 번(UNIQUE `poll_id`+`user_id`, 고른 항목은 `poll_vote_options`), 바꾸거나 취소할 수 없음. 무기명: 항목별 수·비율과 참여 인원만(작성자·관리자에게도 누가 골랐는지 안 보임), 내가 고른 항목은 나에게만 "내 선택".
-- 수정(`PollService`): 참여자가 없으면 모두, 생기면 마감만("마감 일시 변경", "지금 마감"), 마감 뒤에는 불가. 삭제: 글쓴이는 참여자가 없을 때만, MANAGE는 언제나. 글을 지우면 투표도(`ArticleDeletingEvent`, `ArticleService.delete`), 다른 회원이 참여했으면 글쓴이는 글을 지울 수 없습니다.
+- 수정(`PollService`): 참여자가 없으면 모두, 생기면 마감만("마감 일시 변경", "지금 마감"), 마감 뒤에는 불가. 수정 화면을 연 사이에 다른 탭이나 앱에서 투표가 바뀌었으면 저장하지 않고 지금 값을 보라고 알립니다(409, 숨은 칸 `shown`, `PollEditing.requireShownBy`). 삭제: 글쓴이는 참여자가 없을 때만, MANAGE는 언제나. 글을 지우면 투표도(`ArticleDeletingEvent`, `ArticleService.delete`), 다른 회원이 참여했으면 글쓴이는 글을 지울 수 없습니다.
 - 글 화면의 참여 인원·항목별 수는 서버 메모리에 5초 둡니다(`PollTallies`, `javaboard.poll.tally-cache`, 0s면 끔). 그 서버에서 누가 투표하면 바로 새로 세고, 다른 서버에는 최대 5초 늦게 보입니다. 투표할 수 있는지·이미 했는지·고칠 수 있는지는 늘 표에서 확인합니다.
 - 글을 복사·이동하면 투표도 복사하고(`PollCopier`), 마감 알림을 이미 처리한 투표(알렸거나 글쓴이가 직접 마감)는 새 글에서 다시 알리지 않습니다.
 - 완전 삭제된 회원의 참여는 지웁니다(`PollMemberCleaner`). 감사 없음.

@@ -136,6 +136,7 @@
                 <h2 id="dress-title" class="font-semibold text-slate-900">제목과 스타일</h2>
                 <p th:if="${nameProblem}" role="alert" class="name-problem mt-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800" th:text="${nameProblem}">제목을 입력하세요.</p>
                 <form id="dress-form" th:action="@{${base + '/dress'}}" method="post" class="mt-3 space-y-4">
+                    <input type="hidden" name="shown" th:value="${nameForm.shown}">
                     <label class="block text-sm font-medium text-slate-700">제목<span th:replace="~{fragments/form :: requiredMark}"></span>
                         <input name="title" required th:maxlength="${titleMax}" th:value="${nameForm.title}" class="admin-input font-normal"></label>
                     <label class="block text-sm font-medium text-slate-700">소개 한 줄 (비워도 됨)

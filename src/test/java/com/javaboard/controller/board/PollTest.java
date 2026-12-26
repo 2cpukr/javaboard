@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TestHtml.hidden;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -288,6 +289,29 @@ class PollTest extends BoardWebTest {
         assertThat(page(writer, location(closed))).contains("투표를 마감했습니다.", "마감").doesNotContain("마감 일시 변경");
         assertThat(get(writer, edit).statusCode()).isEqualTo(409);
         assertThat(get(writer, edit).body()).contains("마감된 투표는 수정할 수 없습니다.");
+    }
+
+    /** Opened before the poll was changed elsewhere, the edit page puts no older value back; opened again it saves. */
+    @Test
+    void anOlderEditPageIsRefused() throws Exception {
+        long article = postWithPoll("두 탭 투표", List.of("하나", "둘"), 1, "ALWAYS");
+        var writer = member("poll-writer");
+        var edit = post(polls, article) + "/poll/edit";
+        var older = poll("두 탭 투표", List.of("하나", "넷"), 1, "ALWAYS");
+        older.put("shown", hidden(page(writer, edit), "shown"));
+        var newer = poll("새 탭 제목", List.of("하나", "둘", "셋"), 1, "ALWAYS");
+        newer.put("shown", older.get("shown"));
+        assertThat(location(submitForm(writer, edit, edit, newer))).endsWith("#poll");
+
+        for (var again : List.of(1, 2)) {
+            assertThat(submitForm(writer, edit, edit, older).body()).as("sent " + again)
+                    .contains("그사이 다른 곳에서 이 투표가 바뀌어 저장하지 않았습니다.", "value=\"넷\"");
+        }
+        assertThat(optionIds(article)).hasSize(3);
+        assertThat(page(writer, edit)).contains("value=\"새 탭 제목\"");
+        older.put("shown", hidden(page(writer, edit), "shown"));
+        assertThat(location(submitForm(writer, edit, edit, older))).endsWith("#poll");
+        assertThat(optionIds(article)).hasSize(2);
     }
 
     @Test

@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TestHtml.hidden;
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -183,7 +184,11 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         var look = desk(dresser, id) + "/look";
         assertThat(page(browser(), address)).contains("pc-tiles").doesNotContain("data-palette");
 
+        var opened = hidden(page(dresser, look), "shown");
         dress(dresser, id, Map.of("title", "꾸민 모음", "intro", "한 줄 소개입니다", "style", "MAGAZINE", "theme", "nord"));
+        var older = Map.of("title", "옛 탭 제목", "intro", "", "style", "TILES", "theme", "", "shown", opened);
+        assertThat(page(dresser, path(submitForm(dresser, look, desk(dresser, id) + "/dress", older))))
+                .contains("그사이 다른 창에서 제목이나 스타일이 바뀌어 저장하지 않았습니다.", "value=\"꾸민 모음\"");
         assertThat(page(browser(), address)).contains("<h1>꾸민 모음</h1>", "한 줄 소개입니다", "pc-magazine", "data-theme=\"nord\"", "id=\"site-columns\"");
         assertThat(page(dresser, desk(dresser, id))).contains("크게 보임");
         assertThat(submitForm(dresser, look, desk(dresser, id) + "/dress", Map.of("title", " ", "intro", "", "style", "LIST", "theme", "")).body())

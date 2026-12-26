@@ -85,15 +85,17 @@ public class PollController {
                        Authentication authentication, Model model, RedirectAttributes flash) {
         var board = readable(code, authentication);
         var editing = query.editing(board, id, principal.getUserId());
+        Runnable change = () -> {
+            editing.requireShownBy(form);
+            polls.edit(board, id, principal.getUserId(), form);
+        };
         if (editing.locked()) {
             // Only the end may change: the rest of the form is shown as it is stored.
             form.keepAllButEnd(editing.form());
-            return save(result, model, board, id, true, true, form, flash, "투표 마감 일시를 바꿨습니다.",
-                    () -> polls.edit(board, id, principal.getUserId(), form));
+            return save(result, model, board, id, true, true, form, flash, "투표 마감 일시를 바꿨습니다.", change);
         }
         validator.validate(form, result);
-        return save(result, model, board, id, true, false, form, flash, "투표를 수정했습니다.",
-                () -> polls.edit(board, id, principal.getUserId(), form));
+        return save(result, model, board, id, true, false, form, flash, "투표를 수정했습니다.", change);
     }
 
     @PostMapping("/boards/{code}/{id}/poll/close")
