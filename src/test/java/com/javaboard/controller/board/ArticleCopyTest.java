@@ -118,7 +118,8 @@ class ArticleCopyTest extends BoardWebTest {
                 .contains("value=\"copy_dst\"").doesNotContain("value=\"copy_src\"", "value=\"copy_other\"");
         assertThat(get(author, post(source, article) + "/copy").statusCode()).isEqualTo(403);
 
-        jdbcTemplate.update("UPDATE articles SET recommend_count = 1, view_count = 7 WHERE id = ?", article);
+        jdbcTemplate.update("UPDATE articles SET recommend_count = 1, view_count = 7, mcp_client_id = 71 WHERE id = ?", article);
+        jdbcTemplate.update("UPDATE article_comments SET mcp_client_id = 72 WHERE id = ?", parent);
         long copied = postId(copy(manager, article, target, false));
         var original = jdbcTemplate.queryForMap("SELECT author_id, title, content, created_at, updated_at FROM articles WHERE id = ?", article);
         var copy = jdbcTemplate.queryForMap("SELECT board_id, author_id, title, content, created_at, updated_at, thread_no, "
@@ -131,6 +132,10 @@ class ArticleCopyTest extends BoardWebTest {
         var copiedComments = comments(copied);
         assertThat(copiedComments).extracting(row -> row.get("CONTENT"))
                 .containsExactly("복사 첫 댓글", "복사 답 댓글", "이 게시물은 복사 원본 게시판에서 복사되었습니다.");
+        assertThat(jdbcTemplate.queryForObject("SELECT mcp_client_id FROM articles WHERE id = ?", Long.class, copied))
+                .as("the AI app it was written with stays on record").isEqualTo(71L);
+        assertThat(jdbcTemplate.queryForList("SELECT mcp_client_id FROM article_comments WHERE article_id = ? ORDER BY id",
+                Long.class, copied)).containsExactly(72L, null, null);
         assertThat(copiedComments.get(1).get("PARENT_ID")).isEqualTo(copiedComments.getFirst().get("ID"));
         assertThat(copiedComments.get(2).get("AUTHOR_ID")).isEqualTo(Long.valueOf(userId("copy-manager")));
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_votes WHERE article_id = ?", Integer.class, copied))

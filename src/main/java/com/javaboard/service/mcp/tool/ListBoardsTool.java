@@ -11,7 +11,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The boards the AI app may read, by group: their codes are what the other tools take. No query. */
+/**
+ * The boards whose list the caller may see on the web, by group: their codes are what the other tools take. One whose
+ * posts the caller may not read says so ({@code titles_only}). No query.
+ */
 @Component
 @Order(1)
 public class ListBoardsTool implements McpTool {
@@ -34,7 +37,8 @@ public class ListBoardsTool implements McpTool {
 
     @Override
     public String description() {
-        return "List the boards you may read, by group. Use a board's code with list_posts, read_post and search_posts.";
+        return "List the boards you may see, by group. Use a board's code with list_posts, read_post and search_posts. "
+                + "On a board marked titles_only you may list and search post titles but not read the posts.";
     }
 
     @Override
@@ -44,11 +48,20 @@ public class ListBoardsTool implements McpTool {
 
     @Override
     public Result call(McpCaller caller, McpArguments arguments) {
-        var groups = boards.readable(caller.authentication()).stream().map(group -> {
+        var readable = boards.readable(caller.authentication());
+        var groups = boards.listed(caller.authentication()).stream().map(group -> {
             var row = new LinkedHashMap<String, Object>();
             row.put("group", group.groupName());
-            row.put("boards", group.boards().stream().map(board -> Map.of("code", board.code(), "name", board.name(),
-                    "url", caller.link("/boards/" + board.code()))).toList());
+            row.put("boards", group.boards().stream().map(board -> {
+                var item = new LinkedHashMap<String, Object>();
+                item.put("code", board.code());
+                item.put("name", board.name());
+                item.put("url", caller.link("/boards/" + board.code()));
+                if (!readable.contains(board.id())) {
+                    item.put("titles_only", true);
+                }
+                return item;
+            }).toList());
             return row;
         }).toList();
         return new Result(Map.of("groups", List.copyOf(groups)), null);

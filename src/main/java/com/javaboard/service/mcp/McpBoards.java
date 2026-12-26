@@ -12,17 +12,20 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * The boards an AI app may read for its caller: open boards administrators left open to AI apps (V63
- * {@code boards.mcp_open}) whose posts the caller may read on the web. Never more than the web: a visitor's AI app
- * reads what a visitor reads, a member's what that member reads. Board names and permissions come from the kept board
- * list and permission rules ({@link BoardDirectory}, the ACL cache), so finding the boards costs no query.
+ * The boards an AI app may use for its caller: open boards administrators left open to AI apps (V63
+ * {@code boards.mcp_open}), by the board's own permissions as on the web (user decision 2026-12-27): LIST shows the
+ * board and its post titles, READ the posts themselves. A visitor's AI app sees what a visitor sees, a member's what
+ * that member sees. Board names and permissions come from the kept board list and permission rules
+ * ({@link BoardDirectory}, the ACL cache), so finding the boards costs no query.
  */
 @Component
 public class McpBoards {
 
-    /** A board the caller's AI app may read, with what the caller may do there. */
+    /** A board the caller's AI app may list or read, with what the caller may do there. */
     public record Opened(Board board, BoardPermissions permissions) {
     }
 
@@ -36,10 +39,20 @@ public class McpBoards {
         this.directory = directory;
     }
 
-    /** The boards the caller's AI app may read, by group in display order. */
-    public List<BoardMenu> readable(Authentication authentication) {
+    /** The boards whose list the caller's AI app may see (LIST), by group in display order. */
+    public List<BoardMenu> listed(Authentication authentication) {
+        return openToAi(access.menu(authentication));
+    }
+
+    /** The boards whose posts the caller's AI app may read (READ), by id. */
+    public Set<Long> readable(Authentication authentication) {
+        return openToAi(access.readable(authentication)).stream().flatMap(group -> group.boards().stream())
+                .map(BoardMenu.Item::id).collect(Collectors.toSet());
+    }
+
+    private List<BoardMenu> openToAi(List<BoardMenu> menu) {
         var groups = new ArrayList<BoardMenu>();
-        for (var group : access.readable(authentication)) {
+        for (var group : menu) {
             var boards = group.boards().stream().filter(item -> open(item.id())).toList();
             if (!boards.isEmpty()) {
                 groups.add(new BoardMenu(group.groupId(), group.groupName(), boards));
@@ -58,7 +71,10 @@ public class McpBoards {
         return directory.byCode(code).map(BoardEntry::mcpOpen).orElse(false);
     }
 
-    /** The board with this code when the caller's AI app may read it; a tool error otherwise. */
+    /**
+     * The board with this code when the caller's AI app may see its list or read its posts; a tool error otherwise.
+     * Which of the two a tool needs is up to the tool.
+     */
     public Opened open(String code, Authentication authentication) {
         var entry = directory.byCode(code).filter(found -> found.open() && found.mcpOpen())
                 .orElseThrow(() -> new McpToolException(CLOSED));
@@ -69,7 +85,7 @@ public class McpBoards {
             throw new McpToolException(CLOSED);
         }
         var permissions = access.permissions(authentication, board);
-        if (!permissions.read()) {
+        if (!permissions.list() && !permissions.read()) {
             throw new McpToolException(CLOSED);
         }
         return new Opened(board, permissions);

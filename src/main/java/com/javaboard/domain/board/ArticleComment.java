@@ -60,6 +60,10 @@ public class ArticleComment {
     @Column(name = "video_url", length = 300)
     private String videoUrl;
 
+    /** The AI app ({@code mcp_clients}) it was written with (V159), or null. For the system's records only: never shown to members. */
+    @Column(name = "mcp_client_id", updatable = false)
+    private Long mcpClientId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -104,6 +108,7 @@ public class ArticleComment {
         copy.videoUrl = videoUrl;
         copy.secret = secret;
         copy.note = note;
+        copy.mcpClientId = mcpClientId;
         copy.createdAt = createdAt;
         copy.updatedAt = updatedAt;
         return copy;
@@ -141,6 +146,13 @@ public class ArticleComment {
         this.imageId = imageId;
         this.videoUrl = videoUrl;
     }
+
+    /** Keeps the AI app a new comment is written with ({@code null}: none). */
+    public void writtenWith(Long mcpClientId) {
+        this.mcpClientId = mcpClientId;
+    }
+
+    public Long getMcpClientId() { return mcpClientId; }
 
     public boolean isWrittenBy(Long userId) {
         return author != null && author.getId().equals(userId);
