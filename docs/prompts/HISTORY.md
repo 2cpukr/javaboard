@@ -848,3 +848,4 @@
 - [x] User-Agent를 누르면 어떤 IP에서 왔는지 보고(방문자 모두, 90일), 특수한 브라우저 찾기 (2026-12-26-user-agent-addresses.txt)
 - [x] 배너 그룹·배너 수정 창을 늘 서버에 저장된 값으로 열고, 옛 값으로 덮어쓰지 않게 (2026-12-26-banner-forms-show-what-is-stored.txt)
 - [x] 이메일이 원래 없는 계정(서버에서 만든 관리자 아이디 등)을 이메일 없이 저장 (2026-12-26-save-without-email.txt)
+- [x] 배너 그룹의 자리를 PC 웹·모바일웹·앱마다 따로 고르고 따로 저장(한 기기를 고치면 다른 기기도 바뀌던 것) (2026-12-26-banner-places-for-each-device.txt)

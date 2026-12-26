@@ -18,7 +18,7 @@
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
 - 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10), 카테고리 `board_categories`·`boards.category_mode`·`articles.category_id`(V119), 사진 글만 보기 `boards.photo_filter`·`articles.has_photo`(V132)
-- 배너(V12): `banner_groups`, 그룹이 나오는 위치 `banner_group_slots`(V146), `banners`, `banner_daily_stats`(V136 PostgreSQL 파티션, 위치마다 한 행 V146), 지운 배너 `deleted_banners`(V135), 노출 비율 `banners.show_share`와 통계에 적는 그날의 그룹(V145)
+- 배너(V12): `banner_groups`, 그룹이 화면(PC 웹·모바일웹·앱)마다 나오는 위치 `banner_group_slots`(V146, `screen` V153), `banners`, `banner_daily_stats`(V136 PostgreSQL 파티션, 위치마다 한 행 V146), 지운 배너 `deleted_banners`(V135), 노출 비율 `banners.show_share`와 통계에 적는 그날의 그룹(V145)
 - 쪽지(V13): `messages`, `message_blocks`, 사진 `message_photos`(V141)
 - 현재 접속자(V14): `current_visitors`
 - 검색어 통계(V15, V42 결과 건수): `search_logs`, `daily_search_stats`
@@ -166,6 +166,7 @@
 - V142: 관리자 메뉴 그룹 "배너 팝업"을 "팝업"(`popups`, `popup-stats`, 바로 위)과 "배너"로 나눔. 관리자가 바꾼 그룹 이름과 이미 옮긴 메뉴는 그대로. 표는 바뀌지 않음
 - V141: 쪽지 사진 `message_photos`(`group_id` BIGINT NOT NULL, `original_name` VARCHAR(255), `stored_name` 유일 `uk_message_photos_stored`, `image_type`·`file_size`·`image_width`·`image_height`·`thumbnail_name`·`created_at`, CHECK `ck_message_photos_type`, 인덱스 `idx_message_photos_group`)와 `messages.photo_group_id` BIGINT NULL(한 번에 보낸 쪽지들이 함께 가지는 사진 묶음 = 그 첫 쪽지 번호, 첫 쪽지가 먼저 지워질 수 있어 FK 없음, 인덱스 `idx_messages_photo_group`; FEATURES "Messages")
 - V152: User-Agent별 IP `user_agent_ip_stats`(id, `stat_date` DATE(저장 시간대 날짜), `agent_hash` VARCHAR(64)(`user_agent_daily_stats`와 같음), `ip_address` VARCHAR(45), `request_count`, `blocked_count` BIGINT, `first_seen_at`, `last_seen_at`, UNIQUE `uk_user_agent_ip_stats`(agent_hash, stat_date, ip_address), 인덱스 `idx_user_agent_ip_stats_ip`(ip_address, stat_date), `idx_user_agent_ip_stats_date`). 방문자 모두, 연 주소와 회원은 없음. 사이트 설정 `agent_stats.ip_retention_days`(기본 90일)보다 오래된 날은 삭제
+- V153: `banner_group_slots`에 `screen` VARCHAR(10) NOT NULL DEFAULT 'PC'(`PC`·`PHONE`·`APP`, `BannerScreen`)를 더하고 기본 키를 (`banner_group_id`, `slot`, `screen`)으로: 그룹의 자리를 화면마다 따로 고름. 있던 위치는 그 위치가 있는 화면마다 한 행씩(모바일웹 다섯 곳, 앱 세 곳)이 되어 나오던 곳에 그대로 나옴
 - V148: `rate_limit_logs`에 `blocked_until` TIMESTAMP(풀리는 시각, 안 막았으면 `created_at`과 같음), `refused_count` BIGINT(그동안 거절한 요청 수), `agent_kind` VARCHAR(20)(`PROGRAM`·`ROBOT`·`BROWSER`·`BROWSERS`), `agent_name` VARCHAR(60) 추가, 모두 예전 행은 NULL. `area` 확인 제약에 `SIGN_IN`(로그인 실패로 IP의 로그인이 막힘) 추가
 - V149: IP 모아 보기. `rate_limit_logs`에 `user_agents`·`paths` VARCHAR(2000) 추가(한 줄에 `횟수<탭>값`, 예전 행은 NULL). IP로 찾는 인덱스 `idx_attachment_downloads_ip`, `idx_member_audit_logs_ip`, `idx_error_logs_ip`(모두 `ip_address`, `created_at`)
 - V139: 출석 덕담 글자수를 모든 방식이 함께 쓰도록 `attendance.rps.min_length`를 5, `attendance.rps.max_length`를 20으로 바꾸고 `attendance.greeting_length` 행 삭제
