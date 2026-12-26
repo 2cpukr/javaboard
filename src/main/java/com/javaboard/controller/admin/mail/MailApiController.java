@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @AdminMenu(MailAdminService.MENU)
 @RestController
 @RequestMapping("/api/admin/mail")
-@Tag(name = "Admin - Mail", description = "메일 설정 API (슈퍼 관리자)")
+@Tag(name = "Admin - Mail", description = "메일 설정 API (최고 관리자)")
 public class MailApiController {
 
     private final MailAdminService service;

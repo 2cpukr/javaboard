@@ -2,6 +2,7 @@ package com.javaboard.service.point;
 
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointHistory;
+import com.javaboard.domain.point.PointReason;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.dto.point.MemberPoints;
@@ -181,6 +182,7 @@ public class PointQueryService {
                                   Function<Long, String> boardName) {
         var type = PointEntryType.valueOf(row.getEntryType());
         return new PointHistoryView(row.getId(), displayTime.format(row.getCreatedAt()), member, named,
+                named && PointReason.ADMIN_GRANT.name().equals(row.getRefAction()) ? row.getUser().getId() : null,
                 row.getBoardId() == null ? null : boardName.apply(row.getBoardId()), type.label(), description,
                 row.getDeltaPoints(), row.getBalanceAfter(),
                 row.getExpiresAt() == null || row.getRemainingPoints() == 0 ? null : displayTime.format(row.getExpiresAt()),

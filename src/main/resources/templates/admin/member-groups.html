@@ -77,15 +77,8 @@
             class="w-full max-w-md admin-dialog">
         <form id="group-form" method="dialog" novalidate class="p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">신규 그룹 등록</h2>
-            <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="code" required autocomplete="off" maxlength="50"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">영문 대문자로 시작, 2~50자 (대문자, 숫자, _). 예: COMPANY</span>
-                </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="name" required autocomplete="off" maxlength="100"
@@ -95,6 +88,13 @@
                     <span class="text-sm font-medium text-slate-700">설명</span>
                     <input name="description" autocomplete="off" maxlength="255"
                            class="admin-input">
+                </label>
+                <!--/* Permission rules name the group by it; an administrator need not make one up. */-->
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">코드</span>
+                    <input name="code" autocomplete="off" maxlength="50" placeholder="비워 두면 저절로 정해집니다"
+                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase placeholder:font-sans read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <span class="mt-1 block text-xs text-slate-500">사이트에는 보이지 않는 이름표이고 등록 후 바꿀 수 없습니다. 직접 정하려면 영문 대문자로 시작, 2~50자(대문자, 숫자, _).</span>
                 </label>
                 <!--/* Shown only when changing: a new group is always active. */-->
                 <div id="group-active" hidden>

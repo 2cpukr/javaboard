@@ -48,6 +48,8 @@ class MemberBlockAdminTest extends BoardWebTest {
         login(admin, ADMIN, PASSWORD);
         assertThat(page(admin, "/admin/member-blocks")).satisfies(inOrder("시끄러운이", ">2<", "조용한이", ">1<"))
                 .doesNotContain("차단인하나", "차단인둘");
+        // Members an administrator blocked are in another menu.
+        assertThat(page(admin, "/admin/member-blocks")).contains("회원끼리 차단", "href=\"/admin/members?status=BLOCKED\"");
         var loud = userId("mba-loud");
         assertThat(page(admin, "/admin/member-blocks/" + loud)).contains("시끄러운이", "욕설 쪽지를 계속 보냄", "(사유 없음)")
                 .doesNotContain("차단인하나", "차단인둘");

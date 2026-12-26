@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.point;
 
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.common.NameCheck;
+import com.javaboard.dto.point.PointBalance;
 import com.javaboard.dto.point.PointGrantRequest;
 import com.javaboard.dto.point.PointGrantResult;
 import com.javaboard.security.menu.AdminMenu;
@@ -38,6 +39,12 @@ public class PointApiController {
     @Operation(summary = "받을 회원 확인", description = "이 닉네임의 회원에게 포인트를 줄 수 있는지. 안 되면 refused에 이유, 되면 null.")
     public NameCheck check(@RequestParam String nickname) {
         return NameCheck.of(() -> service.requireReceiver(nickname));
+    }
+
+    @GetMapping(value = "/grants/balance", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "회원이 지금 가진 포인트", description = "포인트를 주거나 빼기 전에 봅니다. 닉네임이나, 비우면 회원 번호로 찾습니다. 포인트를 줄 수 없는 회원이면 null.")
+    public PointBalance balance(@RequestParam(required = false) String nickname, @RequestParam(required = false) Long memberId) {
+        return service.balance(nickname, memberId);
     }
 
     @PostMapping(value = "/grants", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

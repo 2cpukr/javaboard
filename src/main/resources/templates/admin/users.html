@@ -20,7 +20,7 @@
                 <button data-manage type="button" id="open-create"
                         class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         th:disabled="${!canManage}"
-                        th:title="${canManage} ? null : '슈퍼 관리자만 관리자를 추가할 수 있습니다.'">
+                        th:title="${canManage} ? null : '최고 관리자만 관리자를 추가할 수 있습니다.'">
                     <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                     신규 관리자 추가
                 </button>
@@ -29,9 +29,9 @@
                     회원을 관리자로 지정
                 </button>
                 <p th:unless="${canManage}" class="manage-note mt-1 max-w-xs text-xs text-slate-500">
-                    관리자 추가·수정·삭제는 슈퍼 관리자만 할 수 있습니다.
+                    관리자 추가·수정·삭제는 최고 관리자만 할 수 있습니다.
                     현재 로그인 계정: <strong class="current-account font-semibold text-slate-700" th:text="${adminName}">manager</strong>
-                    (<span class="current-role font-mono" th:text="${currentRole}">ADMIN</span>)
+                    (<span class="current-role" th:text="${currentRole == 'SUPER_ADMIN' ? '최고 관리자' : '관리자'}">관리자</span>)
                 </p>
             </div>
         </header>
@@ -77,9 +77,9 @@
                         </td>
                         <td class="whitespace-nowrap px-4 py-3">
                             <div class="flex items-center gap-1.5">
-                                <span class="role-badge inline-flex whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-xs font-semibold ring-1 ring-inset"
+                                <span class="role-badge inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                                       th:classappend="${user.role == 'SUPER_ADMIN'} ? 'bg-indigo-50 text-indigo-700 ring-indigo-200' : 'bg-slate-50 text-slate-600 ring-slate-200'"
-                                      th:text="${user.role}">SUPER_ADMIN</span>
+                                      th:text="${user.role == 'SUPER_ADMIN' ? '최고 관리자' : '관리자'}">최고 관리자</span>
                                 <span th:if="${user.active}" class="active-badge inline-flex whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">활성</span>
                                 <span th:unless="${user.active}" class="active-badge inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">비활성</span>
                                 <span th:if="${user.kind == 'APPOINTED'}" class="kind-badge inline-flex whitespace-nowrap rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700 ring-1 ring-inset ring-sky-200" title="회원에서 지정한 관리자(해제하면 회원으로 돌아감)">지정</span>
@@ -102,7 +102,7 @@
                                     class="edit-user mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${user.id},data-username=${user.username},data-nickname=${user.nicknameNeeded ? null : user.nickname},data-email=${user.email},data-otp-exempt=${user.otpExempt},data-protected=${user.protectedAccount}"
                                     th:disabled="${!canManage or (user.protectedAccount and user.id != currentAdminId)}"
-                                    th:title="${!canManage} ? '슈퍼 관리자만 수정할 수 있습니다.' : (${user.protectedAccount and user.id != currentAdminId} ? '보호된 계정은 본인만 수정할 수 있습니다.' : null)">수정</button>
+                                    th:title="${!canManage} ? '최고 관리자만 수정할 수 있습니다.' : (${user.protectedAccount and user.id != currentAdminId} ? '보호된 계정은 본인만 수정할 수 있습니다.' : null)">수정</button>
                             <button data-manage th:if="${canManage and user.kind != 'APPOINTED' and user.id != currentAdminId}" type="button"
                                     class="edit-standing mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${user.id},data-username=${user.username},data-role=${user.role},data-active=${user.active}">역할·활성</button>
@@ -115,12 +115,12 @@
                             <button data-manage th:if="${user.kind == 'APPOINTED'}" type="button"
                                     class="dismiss-user inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${user.id},data-username=${user.username}" th:disabled="${!canManage}"
-                                    th:title="${!canManage} ? '슈퍼 관리자만 해제할 수 있습니다.' : null">해제</button>
+                                    th:title="${!canManage} ? '최고 관리자만 해제할 수 있습니다.' : null">해제</button>
                             <button data-manage th:unless="${user.kind == 'APPOINTED'}" type="button"
                                     class="delete-user inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${user.id},data-username=${user.username}"
                                     th:disabled="${user.protectedAccount or !canManage}"
-                                    th:title="${user.protectedAccount} ? '보호된 계정은 삭제할 수 없습니다.' : (${!canManage} ? '슈퍼 관리자만 삭제할 수 있습니다.' : null)">삭제</button>
+                                    th:title="${user.protectedAccount} ? '보호된 계정은 삭제할 수 없습니다.' : (${!canManage} ? '최고 관리자만 삭제할 수 있습니다.' : null)">삭제</button>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(users)}">
@@ -136,7 +136,7 @@
             class="w-full max-w-md admin-dialog">
         <form id="create-form" method="dialog" novalidate class="p-6">
             <h2 id="create-title" class="text-lg font-semibold text-slate-900">신규 관리자 추가</h2>
-            <p class="mt-1 text-sm text-slate-500">새 계정은 일반 관리자(ADMIN) 역할로 만들어집니다.</p>
+            <p class="mt-1 text-sm text-slate-500">새 계정은 일반 관리자로 만들어집니다. 추가한 뒤 "메뉴 권한"에서 맡길 메뉴를 주세요.</p>
             <div th:replace="~{admin/dialogs :: errors('create-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label th:replace="~{admin/account-fields :: username}"></label>
@@ -228,8 +228,8 @@
             class="w-full max-w-md admin-dialog">
         <form id="appoint-form" method="dialog" novalidate class="p-6">
             <h2 id="appoint-title" class="text-lg font-semibold text-slate-900">회원을 관리자로 지정</h2>
-            <p class="mt-1 text-sm text-slate-500">지정한 회원은 일반 관리자(ADMIN)가 되고, 회원으로도 그대로 활동합니다. 관리자 화면은 같은 아이디·비밀번호로 관리자 로그인에서 들어옵니다.
-                지정한 뒤 "메뉴 권한"에서 맡길 메뉴(예: 신고)만 주세요.</p>
+            <p class="mt-1 text-sm text-slate-500">지정한 회원은 일반 관리자가 되고, 회원으로도 그대로 활동합니다. 관리자 화면은 같은 아이디·비밀번호로 관리자 로그인에서 들어옵니다.
+                지정하면 "메뉴 권한" 창이 바로 열리니 맡길 메뉴(예: 신고)만 주세요.</p>
             <div th:replace="~{admin/dialogs :: errors('appoint-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <div>

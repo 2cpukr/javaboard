@@ -15,7 +15,10 @@
       th:with="subject=${overview.subject}, checking=${overview.subject != null and overview.subject.found()}">
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <h1 class="admin-title">권한 관리</h1>
+            <div>
+                <h1 class="admin-title">권한 관리</h1>
+                <p class="mt-1 break-keep text-sm text-slate-500">누가 어디에서 무엇을 할 수 있는지 봅니다. 레벨이나 닉네임을 골라 확인할 수 있습니다.</p>
+            </div>
             <form id="acl-subject-form" method="get" th:action="@{/admin/acl}" role="search" class="admin-filter">
                 <label for="acl-subject" class="sr-only">레벨·회원그룹</label>
                 <select id="acl-subject" name="subject"

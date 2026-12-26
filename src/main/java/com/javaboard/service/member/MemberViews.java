@@ -15,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -33,13 +34,15 @@ public class MemberViews {
     private final UserGroupMemberRepository membershipRepository;
     private final DisplayTime displayTime;
     private final MemberSuspensions suspensions;
+    private final MemberSignInLocks signInLocks;
     /** Asked for when needed, because it needs services that need these views. */
     private final ObjectProvider<MemberAutoPurge> autoPurge;
 
     public MemberViews(UserProfileRepository profileRepository, UserGroupMemberRepository membershipRepository,
-                       DisplayTime displayTime, MemberSuspensions suspensions,
+                       DisplayTime displayTime, MemberSuspensions suspensions, MemberSignInLocks signInLocks,
                        ObjectProvider<MemberAutoPurge> autoPurge) {
         this.suspensions = suspensions;
+        this.signInLocks = signInLocks;
         this.profileRepository = profileRepository;
         this.membershipRepository = membershipRepository;
         this.displayTime = displayTime;
@@ -51,8 +54,9 @@ public class MemberViews {
         var profiles = profiles(ids);
         var groups = groupsByUser(ids);
         var blocks = suspensions.of(users.getContent());
+        var locks = signInLocks.of(users.getContent());
         return users.map(user -> member(user, profiles.get(user.getId()), groups.getOrDefault(user.getId(), List.of()),
-                blocks.get(user.getId())));
+                blocks.get(user.getId()), locks.get(user.getId())));
     }
 
     public Page<WithdrawnMemberView> withdrawn(Page<User> users) {
@@ -81,17 +85,20 @@ public class MemberViews {
     }
 
     public MemberView member(User user, UserProfile profile, List<UserGroup> groups) {
-        return member(user, profile, groups, suspensions.of(List.of(user)).get(user.getId()));
+        return member(user, profile, groups, suspensions.of(List.of(user)).get(user.getId()),
+                signInLocks.of(List.of(user)).get(user.getId()));
     }
 
-    private MemberView member(User user, UserProfile profile, List<UserGroup> groups, MemberSuspension block) {
+    private MemberView member(User user, UserProfile profile, List<UserGroup> groups, MemberSuspension block,
+                              Instant lockedUntil) {
         return new MemberView(user.getId(), MemberMask.username(user.getUsername()),
                 profile != null ? MemberMask.nickname(profile.getNickname()) : null,
                 profile != null ? MemberMask.email(profile.getEmail()) : null,
                 groups.stream().map(MemberViews::group).toList(),
                 user.getStatus().name(), user.getMemberLevel(), displayTime.format(user.getCreatedAt()), displayTime.format(user.getLastLoginAt()),
                 MemberMask.ip(user.getLastLoginIp()), block == null ? null : block.getReason(),
-                block == null ? null : displayTime.lastDay(block.getExpiresAt()));
+                block == null ? null : displayTime.lastDay(block.getExpiresAt()),
+                user.isLevelWaitingForEmail(), displayTime.format(lockedUntil));
     }
 
     public static MemberGroupView group(UserGroup group) {

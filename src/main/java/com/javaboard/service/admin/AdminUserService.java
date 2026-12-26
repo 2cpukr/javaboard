@@ -126,7 +126,7 @@ public class AdminUserService {
         var actor = currentAdmin.requireSuperAdmin();
         var target = findLive(adminUserId);
         if (isProtected(target) && !target.getId().equals(actor.getId())) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "보호된 관리자 계정(슈퍼 관리자)은 본인만 수정할 수 있습니다.");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "보호된 관리자 계정(최고 관리자)은 본인만 수정할 수 있습니다.");
         }
 
         var user = target.getUser();
@@ -137,7 +137,7 @@ public class AdminUserService {
         }
         if (request.otpExempt() != null) {
             if (request.otpExempt() && isProtected(target)) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, "otpExempt", "슈퍼 관리자는 OTP를 뺄 수 없습니다.");
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "otpExempt", "최고 관리자는 OTP를 뺄 수 없습니다.");
             }
             target.setOtpExempt(request.otpExempt());
         }
@@ -151,7 +151,7 @@ public class AdminUserService {
         var actor = currentAdmin.requireSuperAdmin();
         var target = findLive(adminUserId);
         if (isProtected(target)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "보호된 관리자 계정(슈퍼 관리자)은 삭제할 수 없습니다.");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "보호된 관리자 계정(최고 관리자)은 삭제할 수 없습니다.");
         }
         if (target.getId().equals(actor.getId())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "자기 자신의 계정은 삭제할 수 없습니다.");

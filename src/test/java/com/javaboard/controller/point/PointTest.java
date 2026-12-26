@@ -452,10 +452,17 @@ class PointTest extends BoardWebTest {
                 """.formatted(id));
         assertThat(given.statusCode()).as(given.body()).isEqualTo(201);
         assertThat(given.body()).contains("포****").doesNotContain("pt-gift");
+        // What the member has now is told by nickname or by id, and each grant's row can be undone.
+        var balance = "/api/admin/points/grants/balance?";
+        assertThat(getJson(admin, balance + "memberId=" + id).body()).isEqualTo("{\"balance\":" + (held + 1) + "}");
+        assertThat(getJson(admin, balance + "nickname=pt-nobody").body()).isEqualTo("{\"balance\":null}");
+        assertThat(getJson(admin, balance).body()).isEqualTo("{\"balance\":null}");
+        assertThat(get(admin, "/admin/points?memberId=" + id).body()).contains("class=\"undo-grant ", "data-points=\"1\"");
         assertThat(grant("pt-gift", -1, "되돌림")).isEqualTo(201);
         assertThat(points("pt-gift")).isEqualTo(held);
         assertThat(grant("", 5, "누구에게")).isEqualTo(400);
         var gift = member("pt-gift");
+        assertThat(getJson(gift, balance + "memberId=" + id).statusCode()).isEqualTo(403);
         assertThat(get(gift, "/my/points").body()).contains("가입 축하", "class=\"my-point-balance ");
         assertThat(get(gift, "/notifications").body()).contains("관리자", "가 포인트를 조정했습니다.");
         assertThat(get(gift, "/").body()).contains("class=\"point-link ", "href=\"/my/points\"",

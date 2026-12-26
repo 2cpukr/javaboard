@@ -320,6 +320,11 @@ class AdminManualScreenshots extends BrowserTestSupport {
         openDialog(".edit-info", "member-edit");
         openDialog(".toggle-status[data-next=BLOCKED]", "member-block");
 
+        go("/admin/points");
+        page.locator(".undo-grant").first().click();
+        page.locator("#grant-balance:not(:empty)").waitFor();
+        openedDialog("points-grant");
+
         go("/admin/settings");
         for (var tab : List.of(new String[]{"회원", "settings-member"}, new String[]{"스로틀링", "settings-rate-limits"},
                 new String[]{"앱", "settings-app"})) {
@@ -423,6 +428,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
     private void openDialog(String button, String name) {
         page.locator(button).first().click();
         page.locator("dialog[open]").first().waitFor();
+        openedDialog(name);
+    }
+
+    private void openedDialog(String name) {
         page.waitForTimeout(300);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve(name + ".png")));
         closeDialog();

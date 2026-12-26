@@ -1,0 +1,27 @@
+회원에 관련된 메뉴들을 보고, 초보 관리자가 편하게 관리하게 정리되어 있는지 체크해줘
+
+(큰 것 여섯 개와 작은 것 여섯 개를 시안 여섯 장과 함께 보여 드림) → 1·4·5·6과 작은 것 모두 개선, 3은 그대로 둠, 2는 방법을 듣고 "ㅇㅇ 그렇게 개선해줘".
+
+사용자 결정:
+- 모두 시안대로. 1번(새 발송)은 2026-12-26-mailing-when-and-whom.txt에서 끝냄.
+- 3번(탈퇴 회원 찾기)은 지금 그대로 둠.
+- "풀기"는 비밀번호를 틀려 잠깐 막힌 것만 풀고, 관리자가 차단한 회원은 풀지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 2번: 회원 목록의 "정상" 아래에 "로그인 막힘 ~14:43"과 "풀기", 이메일을 인증하지 않은 회원은 "이메일 인증 전". 정보 수정에서 새 비밀번호를 저장하면 막힘도 풀림.
+- 4번: 메뉴 "차단 내역"을 "회원끼리 차단"으로, 관리자가 차단한 회원으로 가는 "차단된 회원 보기".
+- 5번: 포인트를 주기/빼기로 고르고, 지금 보유와 저장한 뒤를 미리 보임. 가진 것보다 많이 빼면 알림. 관리자가 준 줄마다 "되돌리기"(반대로 적은 창을 엶).
+- 6번: 차단·삭제 창에 그 줄에 보이는 만큼 누구인지 보임(새로 드러내는 것 없음).
+- 작은 것: 가 레벨 일괄 변경은 몇 명이 바뀌는지 알리고 물음, 나 관리자로 지정하면 메뉴 권한 창이 이어서 열림, 다 "최고 관리자"·"차단"으로 말을 하나로, 라 새 비밀번호 조건을 칸 아래에, 마 회원 레벨·포인트·권한 관리에 설명 한 줄, 바 그룹 코드는 비우면 저절로 정함.
+- 함께 고친 것: 닉네임 칸(name-box.js)이 라디오 단추에 간 포커스를 "다른 칸을 쓰는 중"으로 보고 없는 닉네임으로 돌아오지 않던 것.
+
+재사용: adminDialogs.confirmEach(opening을 더함)·fromAddress, askBox, name-box, MemberMask, LoginAttemptLimiter.forget.
+새 공통 코드: admin/member-info :: who, memberInfo.who, MemberSignInLocks, LoginAttemptLimiter.lockedAnywhere.
+
+DB 변경 없음. API(관리자 화면 전용): DELETE /api/admin/members/{id}/sign-in-lock, GET /api/admin/members/levels, GET /api/admin/points/grants/balance 새로. 회원그룹 만들기의 code는 선택.
+
+분류마다 개선사항: 기능 MemberSignInLockTest·MemberManagementTest·MemberLevelAdminTest·PointTest·AdminUserManagementTest에 더함 / 성능 막힘은 서버 메모리에서 한 번 훑고 목록 쿼리 수는 그대로(AdminPageQueriesTest) / 화면 AdminMembersBrowserTest·AdminAccountsBrowserTest에 더함 / 보안 풀기는 회원 관리 "관리" 권한이 있어야 하고 차단한 회원·관리자 계정은 풀지 않음, 감사 로그에 남음(MemberSignInLockTest) / 데이터 되돌리기도 새 내역으로 남아 장부가 이어짐(PointTest).
+
+테스트: 관련 테스트와 화면 규칙 PASS, AdminMembers·AdminAccounts·AdminBlocksAndLogs·AdminLayout 브라우저 테스트 PASS. 시험 사이트(PostgreSQL 16)에서 막기·풀기·차단·삭제 창·일괄 변경·포인트 되돌리기를 눌러 확인.

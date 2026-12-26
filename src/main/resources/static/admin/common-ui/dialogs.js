@@ -5,7 +5,8 @@
 // so in its [data-unsaved]; adminDialogs.close(dialog, button) closes one the same way from a script (asking by that
 // button) and resolves to whether it did.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
-// confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. With typed (an input),
+// confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. The dialog says whom it
+// is about in name, or in what opening(button) fills. With typed (an input),
 // confirm stays off until what is typed there matches the row button's data-confirm-text (for steps that cannot be
 // undone).
 // adminDialogs.editor({...}) runs one form dialog for adding (createButton) and changing (editButtons, whose data-*
@@ -179,8 +180,9 @@
         };
     }
 
-    function confirmEach({ buttons, dialog, name, nameKey, errors, confirm, action, doneMessage, typed = null }) {
+    function confirmEach({ buttons, dialog, name = null, opening = null, nameKey, errors, confirm, action, doneMessage, typed = null }) {
         let targetId = null;
+        let targetName = null;
         let expected = null;
         const matches = () => typed.value.trim() === expected;
         if (typed) {
@@ -194,7 +196,11 @@
                     return;
                 }
                 targetId = button.dataset.id;
-                name.textContent = button.dataset[nameKey];
+                targetName = button.dataset[nameKey];
+                if (name) {
+                    name.textContent = targetName;
+                }
+                opening?.(button);
                 errors.hidden = true;
                 if (typed) {
                     expected = button.dataset.confirmText;
@@ -211,7 +217,7 @@
             confirm.disabled = true;
             try {
                 await action(targetId);
-                window.adminNotice.reloadWith(doneMessage(name.textContent));
+                window.adminNotice.reloadWith(doneMessage(targetName));
             } catch (error) {
                 window.adminApi.showErrors(errors, error);
             } finally {
