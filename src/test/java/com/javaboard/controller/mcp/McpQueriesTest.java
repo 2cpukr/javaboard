@@ -17,7 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * How many queries each MCP call runs, with the kept copies on as in production (settings, boards, permission rules,
  * members hidden from AI apps): the handshake, the tool list and the board list run none, and each other tool a small
- * fixed number (a member's call two more: the token with its account, the member's groups). The numbers are printed
+ * fixed number (a member's call three more: the token with its account, the member's groups, the administrator check).
+ * The numbers are printed
  * for the work log. Usernames start with "mcpq-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -94,10 +95,11 @@ class McpQueriesTest extends McpTestSupport {
         counts.put("member my_posts", queries(MEMBER, token, "my_posts", "{}"));
         counts.put("member my_notifications", queries(MEMBER, token, "my_notifications", "{}"));
         System.out.println("MCP query counts: " + counts);
-        // A member's request adds two: the token with its account (one query) and the member's groups.
+        // A member's request adds three: the token with its account (one query), the member's groups, and the check
+        // that the account is not an administrator (member MCP is for ordinary members only).
         // A visitor's reading asks once for the board's point rules (points are on in a new site; the writer reads free).
         assertThat(counts).containsAllEntriesOf(Map.of("guest list_boards", 0, "guest list_posts", 3,
-                "guest search_posts", 5, "guest read_post", 6, "member list_boards", 2, "member list_posts", 5,
-                "member search_posts", 7, "member read_post", 7, "member my_posts", 4, "member my_notifications", 5));
+                "guest search_posts", 5, "guest read_post", 6, "member list_boards", 3, "member list_posts", 6,
+                "member search_posts", 8, "member read_post", 8, "member my_posts", 5, "member my_notifications", 6));
     }
 }

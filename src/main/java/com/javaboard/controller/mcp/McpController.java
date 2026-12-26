@@ -1,7 +1,10 @@
 package com.javaboard.controller.mcp;
 
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.RateLimiter;
+import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.mcp.McpRateLimit;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.mcp.McpAddresses;
@@ -46,16 +49,21 @@ public class McpController {
     private final McpAddresses addresses;
     private final McpBlockedApps blockedApps;
     private final McpWritingApps writingApps;
+    private final AdminAccounts adminAccounts;
+    private final SecurityFailureAuditor auditor;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public McpController(McpServer server, McpSettings settings, McpRateLimit rateLimit, McpAddresses addresses,
-                         McpBlockedApps blockedApps, McpWritingApps writingApps) {
+                         McpBlockedApps blockedApps, McpWritingApps writingApps, AdminAccounts adminAccounts,
+                         SecurityFailureAuditor auditor) {
         this.server = server;
         this.settings = settings;
         this.rateLimit = rateLimit;
         this.addresses = addresses;
         this.blockedApps = blockedApps;
         this.writingApps = writingApps;
+        this.adminAccounts = adminAccounts;
+        this.auditor = auditor;
     }
 
     @PostMapping(value = McpAddresses.GUEST_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -78,7 +86,18 @@ public class McpController {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body("{\"error\":\"unauthorized\",\"error_description\":\"로그인이 필요합니다.\"}");
         }
+        // An administrator account (super, registered or appointed — active or not) may not read as a member through an
+        // AI app; member MCP is for ordinary members only. This also catches a member who connected an app and was made
+        // an administrator afterwards (the token keeps mapping to the user, so every call is checked here).
+        if (adminAccounts.isAdmin(principal.getUserId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"error\":\"forbidden\",\"error_description\":\"관리자 계정으로는 AI 앱(MCP)을 쓸 수 없습니다. 회원 계정으로만 연결할 수 있습니다.\"}");
+        }
         if (blockedApps.blocks(AppTokenAuthentication.mcpClientId(request).orElse(null))) {
+            // A blocked AI app trying to read: record it in the common security log (under the per-address cap) so
+            // administrators can see it, without the token value.
+            auditor.recordFailure(AuditAction.ACCESS_DENIED, McpAddresses.MEMBER_PATH, "MCP_BLOCKED_APP",
+                    request.getRemoteAddr(), SecurityFailureAuditor.userAgent(request));
             return ResponseEntity.status(HttpStatus.FORBIDDEN).contentType(MediaType.APPLICATION_JSON)
                     .body("{\"error\":\"forbidden\",\"error_description\":\"이 사이트는 이 AI 앱의 연결을 막았습니다.\"}");
         }
