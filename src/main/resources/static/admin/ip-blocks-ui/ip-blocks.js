@@ -25,6 +25,21 @@ window.adminDialogs.editor({
     doneMessage: (fields, adding, saved) => `IP ${saved?.address ?? fields.address.value.trim()} 차단을 ${adding ? "등록" : "수정"}했습니다.`
 });
 
+// "차단하면 안 되는 IP": the box starts with the list as the page was drawn, and the whole list is saved at once.
+window.adminDialogs.editor({
+    dialog: document.querySelector("#protected-dialog"),
+    title: document.querySelector("#protected-title"),
+    titles: { create: "차단하면 안 되는 IP" },
+    createButton: "#open-protected",
+    editButtons: ".edit-protected",
+    errors: document.querySelector("#protected-errors"),
+    submit: document.querySelector("#protected-submit"),
+    labels: { addresses: "IP 주소 · 대역" },
+    fill() {},
+    save: (id, fields) => request("protected", { method: "PUT", json: { addresses: fields.addresses.value } }),
+    doneMessage: () => "차단하면 안 되는 IP를 저장했습니다."
+});
+
 window.adminDialogs.confirmDelete({
     buttons: ".delete-block",
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),

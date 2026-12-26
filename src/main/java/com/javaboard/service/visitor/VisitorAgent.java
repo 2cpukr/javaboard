@@ -1,5 +1,7 @@
 package com.javaboard.service.visitor;
 
+import com.javaboard.dto.common.HiddenCharacters;
+
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -36,6 +38,11 @@ public final class VisitorAgent {
     public static String robotName(String userAgent) {
         var named = userAgent == null ? null : ROBOT_NAME.matcher(userAgent);
         return named != null && named.find() ? named.group() : "";
+    }
+
+    /** What a User-Agent starts with ({@code python-requests/2.32} → {@code python-requests}), at most {@code max} long. */
+    public static String product(String userAgent, int max) {
+        return HiddenCharacters.shown(userAgent.strip().split("[/\\s(]", 2)[0], max);
     }
 
     /**

@@ -6,5 +6,10 @@
        and [data-personal=ip] (admin/common-ui/personal-info.js, once in the page's assets). The row is the nearest [data-personal-row]. */-->
 <button th:fragment="reveal(url)" data-manage type="button" th:attr="data-personal-url=${url}"
         class="reveal-personal mt-1 block whitespace-nowrap text-xs font-medium text-indigo-600 underline hover:text-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">개인정보 보기</button>
+
+<!--/* An IP address of a row, masked or whole ("*" in it: masked, so the row needs its "개인정보 보기"): opens "IP 모아 보기" of
+       row id of the record log (AddressTrail), which stands for the address so no link carries one. */-->
+<a th:fragment="ip(ip, log, id)" th:href="@{'/admin/ip-activity/' + ${log} + '/' + ${id}}" data-personal="ip"
+   title="이 IP가 남긴 기록 모아 보기" class="record-ip font-mono text-indigo-700 hover:underline" th:text="${ip}">203.0.113.7</a>
 </body>
 </html>

@@ -55,21 +55,25 @@ final class FailureLock {
         });
     }
 
-    /** Counts a failure; the {@code max}-th within the window locks the key, and its count starts again. */
-    void recordFailure(String key, int max, LoginLimits limits) {
+    /**
+     * Counts a failure; the {@code max}-th within the window locks the key, and its count starts again. How long the lock
+     * lasts when this failure started one.
+     */
+    Optional<Duration> recordFailure(String key, int max, LoginLimits limits) {
         if (key == null || failures.increment(key) < max) {
-            return;
+            return Optional.empty();
         }
         failures.reset(key);
         var now = clock.instant();
-        var until = now.plus(limits.lockFor(Math.max(1, strikes.increment(key))));
+        var lock = limits.lockFor(Math.max(1, strikes.increment(key)));
         if (!locks.containsKey(key) && locks.size() >= maxKeys) {
             locks.values().removeIf(end -> !now.isBefore(end));
             if (locks.size() >= maxKeys) {
-                return;
+                return Optional.empty();
             }
         }
-        locks.put(key, until);
+        var before = locks.put(key, now.plus(lock));
+        return before == null || !now.isBefore(before) ? Optional.of(lock) : Optional.empty();
     }
 
     /** How many more failures lock the key when the {@code max}-th does (0 while it is locked). */

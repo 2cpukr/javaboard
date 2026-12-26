@@ -158,33 +158,43 @@ public final class RateLimiter {
         if (minutes == 0) {
             return Optional.of(new Refusal(over, started));
         }
-        if (blocked.size() >= MAX_TRACKED) {
-            blocked.values().removeIf(time -> !now.isBefore(time));
-        }
         var block = Duration.ofMinutes(minutes);
-        blocked.put(client, now.plus(block));
-        return Optional.of(new Refusal(block, true));
+        return Optional.of(new Refusal(block, block(client, now, block)));
     }
 
     /**
-     * Counts something the client did that is not refused by itself (e.g. a request that ended in 404); true when this
-     * one took the client over the limit, so it is recorded once. From then on {@link #struckOut} refuses the client:
+     * Refuses the client for {@code block} from now, unless it is refused already. True for the one request that started
+     * it: of several requests at the same moment that all went over, only one does, so going over is recorded once.
+     */
+    private boolean block(String client, Instant now, Duration block) {
+        if (blocked.size() >= MAX_TRACKED) {
+            blocked.values().removeIf(time -> !now.isBefore(time));
+        }
+        var until = now.plus(block);
+        var started = new boolean[1];
+        blocked.compute(client, (key, current) -> {
+            started[0] = current == null || !now.isBefore(current);
+            return started[0] ? until : current;
+        });
+        return started[0];
+    }
+
+    /**
+     * Counts something the client did that is not refused by itself (e.g. a request that ended in 404); how long the client is
+     * refused from now when this one took it over the limit, so it is recorded once. From then on {@link #struckOut} refuses the client:
      * for the block minutes, or until the window that went over ends when those are 0.
      */
-    public boolean strike(String client, Limit limit) {
+    public Optional<Duration> strike(String client, Limit limit) {
         var over = limit.count(client);
         if (over.isEmpty()) {
-            return false;
+            return Optional.empty();
         }
         int minutes = blockMinutes.get();
-        if (minutes > 0) {
-            var now = clock.instant();
-            if (blocked.size() >= MAX_TRACKED) {
-                blocked.values().removeIf(time -> !now.isBefore(time));
-            }
-            blocked.put(client, now.plus(Duration.ofMinutes(minutes)));
+        if (minutes == 0) {
+            return over.filter(Refusal::started).map(Refusal::retryAfter);
         }
-        return minutes > 0 || over.get().started();
+        var block = Duration.ofMinutes(minutes);
+        return block(client, clock.instant(), block) ? Optional.of(block) : Optional.empty();
     }
 
     /** How long the client must still wait after going over a {@link #strike} limit, without counting anything. */

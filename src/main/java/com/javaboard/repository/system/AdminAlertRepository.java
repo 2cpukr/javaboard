@@ -17,6 +17,9 @@ public interface AdminAlertRepository extends JpaRepository<AdminAlert, Long> {
     /** The open (not confirmed) alert of a kind and key, if any. */
     Optional<AdminAlert> findFirstByKindAndAlertKeyAndConfirmedAtIsNull(String kind, String alertKey);
 
+    /** The alert of a kind and key raised last before {@code before}, if any. */
+    Optional<AdminAlert> findFirstByKindAndAlertKeyAndLastAtBeforeOrderByLastAtDesc(String kind, String alertKey, Instant before);
+
     /** Open alerts, the latest first. */
     List<AdminAlert> findByConfirmedAtIsNullOrderByLastAtDesc();
 

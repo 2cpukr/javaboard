@@ -40,7 +40,7 @@ public class ThrottledAuthenticationProvider implements AuthenticationProvider {
         String username = authentication.getName();
         String ipAddress = authentication.getDetails() instanceof WebAuthenticationDetails details
                 ? details.getRemoteAddress() : null;
-        var locked = limiter.lockRemaining(username, ipAddress);
+        var locked = limiter.refusal(username, ipAddress);
         if (locked.isPresent()) {
             throw new SignInLockedException(locked.get());
         }

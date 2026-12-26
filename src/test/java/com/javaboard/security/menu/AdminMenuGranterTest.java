@@ -1,9 +1,7 @@
 package com.javaboard.security.menu;
 
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -12,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpClient;
 import java.util.List;
@@ -30,13 +27,7 @@ class AdminMenuGranterTest extends WebIntegrationTest {
     private static final String OWN = "\"members\":\"MANAGE\",\"boards\":\"READ\"";
 
     @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
     private AdminUserRepository adminUserRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
 
     private AdminUser superAdmin;
     private AdminUser deputy;
@@ -59,7 +50,7 @@ class AdminMenuGranterTest extends WebIntegrationTest {
     }
 
     private AdminUser admin(String username, AdminRole role) {
-        return adminUserRepository.save(new AdminUser(userRepository.save(new User(username, passwordEncoder.encode(PASSWORD))), role));
+        return members().admin(username, PASSWORD, role);
     }
 
     private static String path(AdminUser admin) {

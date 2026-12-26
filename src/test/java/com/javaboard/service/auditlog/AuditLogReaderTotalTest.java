@@ -23,7 +23,8 @@ class AuditLogReaderTotalTest {
     private final AdminListSettings listSettings = mock(AdminListSettings.class);
     private final AdminAuditLogReader service = new AdminAuditLogReader(repository,
             new AuditLogPaging(listSettings, mock(DisplayTime.class), Duration.ofSeconds(30), mock(com.javaboard.service.settings.ServiceTimeZone.class),
-            mock(com.javaboard.service.member.MemberRecords.class)));
+            mock(com.javaboard.service.member.MemberRecords.class),
+            mock(com.javaboard.service.member.OpenedPersonal.class)));
 
     @Test
     void pagesReuseTheTotalInsteadOfCountingTheTableEachTime() {

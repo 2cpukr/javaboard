@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * IP blocks on the admin menu {@value #MENU}: IPv4 addresses and ranges ({@link IpRange}) refused on the public site
- * by {@code IpBlockFilter}. Stored, audited and refreshed in {@link BlockedAddresses} through {@link AccessBlockStore}.
+ * by {@code IpBlockFilter}, except the ones that must stay open ({@link ProtectedAddresses}, 409). Stored, audited and refreshed in {@link BlockedAddresses} through {@link AccessBlockStore}.
  */
 @Service
 public class IpBlockAdminService {
@@ -26,9 +26,11 @@ public class IpBlockAdminService {
             AuditAction.IP_BLOCK_CREATE, AuditAction.IP_BLOCK_UPDATE, AuditAction.IP_BLOCK_DELETE);
 
     private final AccessBlockStore store;
+    private final ProtectedAddresses protectedAddresses;
 
-    public IpBlockAdminService(AccessBlockStore store) {
+    public IpBlockAdminService(AccessBlockStore store, ProtectedAddresses protectedAddresses) {
         this.store = store;
+        this.protectedAddresses = protectedAddresses;
     }
 
     /** Every IP block, newest first; {@code viewerAddress} marks the ones covering the administrator's own address. */
@@ -59,9 +61,15 @@ public class IpBlockAdminService {
         store.delete(KIND, id);
     }
 
-    private static IpRange range(IpBlockRequest request) {
-        return IpRange.parse(request.address())
+    /** What to block; refused when an address that must stay open is in it. */
+    private IpRange range(IpBlockRequest request) {
+        var range = IpRange.parse(request.address())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "address", IpRange.INVALID));
+        protectedAddresses.within(range).ifPresent(open -> {
+            throw new BusinessException(HttpStatus.CONFLICT, "address", "차단하면 안 되는 IP로 지정되어 있어 차단할 수 없습니다: "
+                    + open.text() + ". 차단하려면 그 목록에서 먼저 빼세요.");
+        });
+        return range;
     }
 
     private IpBlockAdminView toView(AccessBlock block, IpRange range, String viewerAddress, Instant now) {

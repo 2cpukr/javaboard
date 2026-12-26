@@ -3,6 +3,7 @@ package com.javaboard.controller.admin.emergency;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.emergency.TelegramRecipient;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.ratelimit.AgentKind;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
 import com.javaboard.domain.security.AdminRole;
@@ -375,16 +376,16 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         recipients.save(new TelegramRecipient("보안 담당", "222", List.of(RateLimitBurstAlert.ID)));
         var now = Instant.now();
         for (int i = 0; i < 4; i++) {
-            rateLimitLogs.save(new RateLimitLog(RateLimitArea.APP, "203.0.113." + i, null));
+            rateLimitLogs.save(new RateLimitLog(RateLimitArea.APP, "203.0.113." + i, null, Duration.ofMinutes(5), AgentKind.PROGRAM, "curl", null, null));
         }
         burst.check(now.plusSeconds(1));
         assertThat(MESSAGES).isEmpty();
 
-        rateLimitLogs.save(new RateLimitLog(RateLimitArea.MCP, "203.0.113.9", null));
+        rateLimitLogs.save(new RateLimitLog(RateLimitArea.MCP, "203.0.113.9", null, Duration.ofMinutes(5), AgentKind.PROGRAM, "curl", null, null));
         burst.check(now.plusSeconds(2));
         burst.check(now.plusSeconds(2));
         assertThat(MESSAGES).singleElement().asString()
-                .contains("\"chat_id\":\"222\"", "스로틀링 급증 (1분 안에 5회 이상)", "스로틀링 조건 초과가 5번");
+                .contains("\"chat_id\":\"222\"", "스로틀링 급증 (1분 안에 5회 이상)", "스로틀링 조건을 넘은 IP를 5번 막았습니다. 저절로 풀립니다.");
     }
 
     private String html(String path, String username) throws Exception {

@@ -14,24 +14,39 @@
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">스로틀링</h1>
-            <p class="mt-1 text-sm text-slate-500">사이트·앱·MCP 요청, 없는 주소 요청, 보안 실패가 조건을 넘은 때마다 한 줄씩 남습니다. 처음 넘으면 관리자 알림이 갑니다.</p>
+            <p class="mt-1 text-sm text-slate-500">사이트를 너무 빨리 많이 쓴 곳을 잠시 막은 기록입니다. 시간이 지나면 저절로 풀리니, 한 번뿐이면 할 일은 없습니다.</p>
         </header>
+
+        <p th:if="${filter.alert()}" id="from-alert" class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            관리자 알림 <strong class="font-semibold" th:text="|'${filter.alert().title()}'|">'너무 많이 요청한 IP를 5분 동안 막았습니다'</strong><th:block
+                th:text="${filter.same() == null} ? '의 기록만 보입니다.' : '의 IP입니다. 이 IP의 기록을 모두 보입니다.'">의 기록만 보입니다.</th:block>
+            <a th:href="@{/admin/rate-limits}" class="font-semibold underline">모든 기록 보기</a>
+        </p>
 
         <div class="flex flex-wrap items-end justify-between gap-3">
             <form method="get" th:action="@{/admin/rate-limits}" class="admin-filter" role="search">
+                <label class="text-sm font-medium text-slate-700">무엇을 넘었나
+                    <select name="area"
+                            class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <option value="">전체</option>
+                        <option th:each="area : ${areas}" th:value="${area.name()}" th:text="${area.label()}" th:selected="${area == filter.area()}">사이트 화면</option>
+                    </select>
+                </label>
+                <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
+                <input th:if="${filter.same()}" type="hidden" name="same" th:value="${filter.same()}">
                 <label class="text-sm font-medium text-slate-700">IP
-                    <input type="text" name="ip" th:value="${ip}" th:placeholder="${ip == null} ? ${shownIp}" maxlength="45" autocomplete="off"
-                           class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <input type="text" name="ip" th:value="${shownIp}" placeholder="203.0.113.7" maxlength="45" autocomplete="off"
+                           class="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 </label>
                 <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">찾기</button>
-                <a th:if="${shownIp}" th:href="@{/admin/rate-limits}" class="admin-filter-text rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">전체</a>
+                <a th:unless="${filter.isEmpty()}" th:href="@{/admin/rate-limits}" class="admin-filter-text rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">전체</a>
             </form>
             <a th:href="@{/admin/ip-blocks}" class="text-sm font-medium text-indigo-700 hover:underline">IP 차단 →</a>
         </div>
 
         <section class="admin-card" aria-labelledby="records-title">
             <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="records-title" class="text-base font-semibold text-slate-900" th:text="${shownIp} ? |${shownIp} 기록| : '모든 기록'">모든 기록</h2>
+                <h2 id="records-title" class="text-base font-semibold text-slate-900" th:text="${shownIp} ? |${shownIp} 기록| : (${filter.isEmpty()} ? '모든 기록' : '찾은 기록')">모든 기록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">
                     총 <span class="record-total" th:text="${records.totalElements}">0</span>건,
                     <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
@@ -42,29 +57,48 @@
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">시각</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">한도</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">무엇을 넘었나</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">IP</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">회원</th>
+                        <th scope="col" class="px-4 py-3">접속한 쪽</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">거절한 요청</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">지금</th>
                     </tr>
                     </thead>
                     <tbody id="rate-limit-records" class="divide-y divide-slate-100">
                     <tr th:each="record : ${records.content}" class="record-row align-top hover:bg-slate-50/60" data-personal-row>
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${record.time()}">2026-01-01 00:00:00</td>
-                        <td class="record-area whitespace-nowrap px-4 py-3 text-slate-800" th:text="${record.area()}">앱 요청</td>
-                        <td class="whitespace-nowrap px-4 py-3">
-                            <a th:href="@{/admin/rate-limits(same=${record.id()})}" class="record-ip font-mono text-indigo-700 hover:underline" data-personal="ip" th:text="${record.ipAddress()}">203.0.113.7</a>
-                            <button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/rate-limits/' + ${record.id()} + '/personal'})}"></button>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-800">
+                            <span class="record-area" th:text="${record.area()}">너무 많은 요청</span>
+                            <span class="record-times block text-xs" th:classappend="${record.repeated()} ? 'font-semibold text-red-700' : 'text-slate-500'"
+                                  th:text="|24시간 동안 ${record.times()}번|">24시간 동안 1번</span>
                         </td>
-                        <td class="record-member whitespace-nowrap px-4 py-3 text-slate-700" data-personal="nickname" th:text="${record.member()}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <a th:replace="~{admin/personal-info :: ip(${record.ipAddress()}, 'rate-limits', ${record.id()})}">203.0.113.7</a>
+                            <th:block th:if="${record.member() != null or #strings.contains(record.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/rate-limits/' + ${record.id()} + '/personal'})}"></button></th:block>
+                        </td>
+                        <td class="px-4 py-3 text-slate-800">
+                            <span class="record-agent" th:text="${record.agent()} ?: '-'">프로그램 (python-requests)</span>
+                            <span class="record-member block text-xs text-slate-500">
+                                <th:block th:if="${record.member()}">회원 <span data-personal="nickname" th:text="${record.member()}">홍*동</span></th:block>
+                                <th:block th:unless="${record.member()}" th:text="${record.caution()} ?: '비회원'">비회원</th:block>
+                            </span>
+                        </td>
+                        <td class="record-refused whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900" th:text="${record.refused() == null} ? '-' : ${#numbers.formatInteger(record.refused(), 1, 'COMMA')}">48,120</td>
+                        <td class="record-state whitespace-nowrap px-4 py-3" th:switch="${record.state().name()}">
+                            <span th:case="'REFUSED'" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-red-50 text-red-700 ring-red-200" th:text="|막는 중 · ${record.until()}에 풀림|">막는 중 · 14:36에 풀림</span>
+                            <span th:case="'SIGN_IN_REFUSED'" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-amber-50 text-amber-700 ring-amber-200" th:text="|로그인만 막음 · ${record.until()}에 풀림|">로그인만 막음 · 14:43에 풀림</span>
+                            <span th:case="'NOT_REFUSED'" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-200">막지 않음</span>
+                            <span th:case="*" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-200">풀림</span>
+                        </td>
                     </tr>
                     <tr th:if="${records.content.isEmpty()}">
-                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">스로틀링 조건을 넘은 기록이 없습니다.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500" th:text="${filter.isEmpty()} ? '스로틀링 조건을 넘은 기록이 없습니다.' : '찾은 기록이 없습니다.'">스로틀링 조건을 넘은 기록이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
-                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${filter.link()})}"></nav>
             </div>
         </section>
 
@@ -95,7 +129,7 @@
     <table class="admin-table">
         <thead class="admin-table-head">
         <tr>
-            <th scope="col" class="whitespace-nowrap px-4 py-3">어디에서</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3" th:text="${links} ? '어디에서' : '무엇을 넘었나'">어디에서</th>
             <th scope="col" class="whitespace-nowrap px-4 py-3">무엇을 확인</th>
             <th scope="col" class="whitespace-nowrap px-4 py-3">누구마다</th>
             <th scope="col" class="whitespace-nowrap px-4 py-3">조건</th>

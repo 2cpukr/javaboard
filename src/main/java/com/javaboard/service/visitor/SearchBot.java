@@ -1,6 +1,8 @@
 package com.javaboard.service.visitor;
 
+import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -18,6 +20,8 @@ public enum SearchBot {
     PERPLEXITY("퍼플렉시티봇", "perplexity"),
     OTHER("그 밖의 봇", "$^");
 
+    private static final Set<SearchBot> SEARCH_ENGINES = EnumSet.of(GOOGLE, NAVER, BING, DAUM);
+
     private final String label;
     private final Pattern agent;
 
@@ -34,6 +38,11 @@ public enum SearchBot {
             }
         }
         return OTHER;
+    }
+
+    /** Whether {@code label} is that of a robot that brings visitors from a search engine. */
+    public static boolean isSearchEngine(String label) {
+        return SEARCH_ENGINES.stream().anyMatch(bot -> bot.label.equals(label));
     }
 
     public String label() {

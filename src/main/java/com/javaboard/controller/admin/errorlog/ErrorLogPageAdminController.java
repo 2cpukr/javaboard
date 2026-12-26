@@ -24,33 +24,33 @@ import java.time.LocalDate;
 @AdminPage
 public class ErrorLogPageAdminController {
 
-    /** The rows of the 404 and 403 lists in the audit log of looked-up addresses. */
-    static final String NOT_FOUND = "not-found";
-
     private final ErrorLogQueryService errorLogs;
 
     public ErrorLogPageAdminController(ErrorLogQueryService errorLogs) {
         this.errorLogs = errorLogs;
     }
 
-    /** {@code view} is a {@link RefusedKind#view()} for that list, anything else for server errors. */
+    /** {@code view} is a {@link RefusedKind#view()} for that list, anything else for server errors; {@code same} is a row of the list whose address is meant. */
     @GetMapping(value = "/admin/error-logs", produces = MediaType.TEXT_HTML_VALUE)
     public String errorLogsPage(@RequestParam(required = false) String view,
                                 @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
                                 @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+                                @RequestParam(required = false) Long same,
                                 @RequestParam(defaultValue = "1") int page, Model model) {
         var kind = RefusedKind.of(view);
         var period = errorLogs.period(from, to);
+        var address = errorLogs.addressOf(kind.orElse(null), same);
+        model.addAttribute("shownIp", errorLogs.shown(address));
         model.addAttribute("kinds", RefusedKind.values());
         model.addAttribute("kind", kind.orElse(null));
         model.addAttribute("period", period);
         if (kind.isPresent()) {
-            AdminListPage.show(model, "addresses", page, number -> errorLogs.addresses(kind.get(), period, number));
+            AdminListPage.show(model, "addresses", page, number -> errorLogs.addresses(kind.get(), period, address, number));
         } else {
-            AdminListPage.show(model, "errors", page, number -> errorLogs.serverErrors(period, number));
+            AdminListPage.show(model, "errors", page, number -> errorLogs.serverErrors(period, address, number));
         }
         model.addAttribute("listUrl", "/admin/error-logs?" + kind.map(shown -> "view=" + shown.view() + "&").orElse("")
-                + "from=" + period.from() + "&to=" + period.to());
+                + "from=" + period.from() + "&to=" + period.to() + (same == null ? "" : "&same=" + same));
         return "admin/error-logs";
     }
 }

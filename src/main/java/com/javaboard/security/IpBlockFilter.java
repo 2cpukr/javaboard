@@ -1,7 +1,10 @@
 package com.javaboard.security;
 
 import com.javaboard.controller.site.HealthController;
+import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.service.block.BlockedAddresses;
+import com.javaboard.service.ratelimit.RateLimitRecorder;
+import com.javaboard.service.ratelimit.RequestSender;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,8 +30,10 @@ public class IpBlockFilter extends OncePerRequestFilter {
 
     private final BlockedAddresses blocked;
     private final SecurityCooldown cooldown;
+    private final RateLimitRecorder recorder;
 
-    public IpBlockFilter(BlockedAddresses blocked, SecurityCooldown cooldown) {
+    public IpBlockFilter(BlockedAddresses blocked, SecurityCooldown cooldown, RateLimitRecorder recorder) {
+        this.recorder = recorder;
         this.blocked = blocked;
         this.cooldown = cooldown;
     }
@@ -48,6 +53,7 @@ public class IpBlockFilter extends OncePerRequestFilter {
         }
         var cooling = cooldown.remaining(request.getRemoteAddr());
         if (cooling.isPresent()) {
+            recorder.refused(RateLimitArea.SECURITY_LOG, request.getRemoteAddr(), null, RequestSender.of(request));
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, cooling.get().toSeconds())));
             RefusalPage.TOO_MANY.send(response);
             return;

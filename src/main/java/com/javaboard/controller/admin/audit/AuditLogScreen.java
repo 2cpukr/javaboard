@@ -38,6 +38,7 @@ record AuditLogScreen(String menu, String title, String description, boolean out
         model.addAttribute("screen", this);
         model.addAttribute("filter", filter);
         model.addAttribute("memberName", reader.memberName(filter));
+        model.addAttribute("sameIp", reader.addressName(filter));
         model.addAttribute("listUrl", filter.link("/admin/" + menu));
         return "admin/audit-logs";
     }
