@@ -4,6 +4,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.repository.board.ArticleSummaryRepository;
+import com.javaboard.service.board.inquiry.InquiryCounts;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -19,8 +20,11 @@ import java.util.Map;
 @Order(30)
 class InquiryBoardSkin extends QuestionBoardSkin {
 
-    InquiryBoardSkin(ArticleSummaryRepository summaries) {
+    private final InquiryCounts counts;
+
+    InquiryBoardSkin(ArticleSummaryRepository summaries, InquiryCounts counts) {
         super(summaries);
+        this.counts = counts;
     }
 
     @Override
@@ -37,7 +41,7 @@ class InquiryBoardSkin extends QuestionBoardSkin {
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
         var extras = new HashMap<>(super.listExtras(board, list, permissions));
         // Managers see how many questions wait for an answer (InquiryWaitingController lists them).
-        extras.put("waitingCount", permissions.manage() ? summaries.countUnanswered(board.getId()) : null);
+        extras.put("waitingCount", permissions.manage() ? counts.waiting(board.getId()) : null);
         return extras;
     }
 

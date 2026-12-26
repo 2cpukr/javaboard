@@ -60,8 +60,13 @@ public class BoardTodos {
 
     /** Something came in or was done: counted again from now on, and once more when the caller's transaction ends. */
     public void changed() {
+        forget();
+        EntityChanges.afterTransaction(this::forget);
+    }
+
+    private void forget() {
+        sources.forEach(BoardTodoSource::forget);
         kept.clear();
-        EntityChanges.afterTransaction(kept::clear);
     }
 
     private Map<Long, Long> count() {

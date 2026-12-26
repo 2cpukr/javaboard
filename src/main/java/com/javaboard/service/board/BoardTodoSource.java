@@ -11,4 +11,8 @@ public interface BoardTodoSource {
 
     /** How much waits on each board, by board id; boards where nothing waits may be left out. */
     Map<Long, Long> waitingByBoard();
+
+    /** Something came in or was done ({@link BoardTodos#changed}): numbers the feature keeps in memory are no longer right. */
+    default void forget() {
+    }
 }

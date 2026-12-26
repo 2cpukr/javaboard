@@ -1,6 +1,5 @@
 package com.javaboard.service.board.inquiry;
 
-import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.admin.dashboard.AdminTodo;
@@ -25,14 +24,14 @@ class InquiryTodo implements AdminTodoSource, BoardTodoSource {
     private final InquiryBoards boards;
     private final ManagedBoards managed;
     private final CurrentAdmin currentAdmin;
-    private final ArticleSummaryRepository summaries;
+    private final InquiryCounts counts;
 
     InquiryTodo(InquiryBoards boards, ManagedBoards managed, CurrentAdmin currentAdmin,
-                ArticleSummaryRepository summaries) {
+                InquiryCounts counts) {
         this.boards = boards;
         this.managed = managed;
         this.currentAdmin = currentAdmin;
-        this.summaries = summaries;
+        this.counts = counts;
     }
 
     @Override
@@ -43,12 +42,17 @@ class InquiryTodo implements AdminTodoSource, BoardTodoSource {
         }
         var mine = managed.of(currentAdmin.require().getUser().getId());
         return asking.stream().filter(board -> mine == null || mine.contains(board.id()))
-                .map(board -> new AdminTodo(board.name(), summaries.countUnanswered(board.id()), boards.waitingPath(board)))
+                .map(board -> new AdminTodo(board.name(), counts.waiting(board.id()), boards.waitingPath(board)))
                 .toList();
     }
 
     @Override
     public Map<Long, Long> waitingByBoard() {
-        return boards.open().stream().collect(Collectors.toMap(BoardEntry::id, board -> summaries.countUnanswered(board.id())));
+        return boards.open().stream().collect(Collectors.toMap(BoardEntry::id, board -> counts.waiting(board.id())));
+    }
+
+    @Override
+    public void forget() {
+        counts.forget();
     }
 }

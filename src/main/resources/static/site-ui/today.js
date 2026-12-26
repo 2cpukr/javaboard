@@ -1,8 +1,8 @@
 "use strict";
 
-// What this browser did today, for counts that are "once a day per browser" (popup.js, slots.js), and other notes that
-// end with a day. A note is a localStorage entry under "javaboard.popup." or "javaboard.slot." holding the time it ends;
-// the server is told nothing about who reported.
+// What this browser did today, and other notes that end with a day (popup.js, slots.js). A note is a localStorage entry
+// under "javaboard.popup." or "javaboard.slot." holding the time it ends. The server counts "once a day per browser" by
+// itself, by a random mark it gives the browser for the day; the notes only save it reports it would not count.
 (() => {
     const OURS = ["javaboard.popup.", "javaboard.slot."];
 
@@ -41,5 +41,12 @@
         return true;
     }
 
-    window.javaboardToday = { kept, keep, first };
+    // Reports to the server, also while the page is being left. 202: this browser had no mark for today and has one
+    // now, so it reports once more to be counted.
+    function tell(address) {
+        const send = () => fetch(address, { method: "POST", keepalive: true });
+        send().then(answer => answer.status === 202 ? send() : null).catch(() => {});
+    }
+
+    window.javaboardToday = { kept, keep, first, tell };
 })();

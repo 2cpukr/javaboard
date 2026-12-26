@@ -11,7 +11,7 @@
   - 글이 관리자의 답을 기다리는 스킨은 `BoardSkin.waitingPath`(관리자 대시보드 "할 일"에 수와 링크). 묻고 답하는 스킨은 `QuestionBoardSkin`을 이어받으면 목록의 답변 대기·완료와 "답변 완료로" 버튼(`AskedAgain`)이 따라옴
   - 글 화면에서 스킨이 게시판 관리자에게만 보일 값은 `BoardSkin.managerExtras`(웹만, 앱에는 보내지 않음), 모두에게 보일 값은 `postExtras`
   - 스킨이 게시판 설정을 제안하려면 `BoardSkin.suggestedSettings`
-- 맡은 사람이 할 일(신고, 답변 대기 문의): 메뉴의 게시판 이름 옆 수에 더하려면 `service/board/BoardTodoSource` 빈(게시판별 수)을 더하고, 일이 들어오거나 끝날 때 `BoardTodos.changed()`를 부름. 맡은 사람에게 알리기는 `BoardManagers.tell`(최대 50명, 알리지 않을 회원은 `except`), 누가 처리해서 더 볼 것이 없으면 `BoardManagers.done(종류, 대상 id들)`(모두의 그 알림이 읽음). 문의를 받는 게시판인지는 `service/board/inquiry/InquiryBoards`
+- 맡은 사람이 할 일(신고, 답변 대기 문의): 메뉴의 게시판 이름 옆 수에 더하려면 `service/board/BoardTodoSource` 빈(게시판별 수)을 더하고, 일이 들어오거나 끝날 때 `BoardTodos.changed()`를 부름(기능이 따로 기억해 둔 수는 `BoardTodoSource.forget`에서 비움, 예: `InquiryCounts`). 맡은 사람에게 알리기는 `BoardManagers.tell`(최대 50명, 알리지 않을 회원은 `except`), 누가 처리해서 더 볼 것이 없으면 `BoardManagers.done(종류, 대상 id들)`(모두의 그 알림이 읽음). 문의를 받는 게시판인지는 `service/board/inquiry/InquiryBoards`
 - 게시판 이름 목록(`그룹 › 게시판`, id별)은 `BoardAdminService.labels()`(포인트 내역, 게시판 감사 로그)
 - 게시판 공개 화면: 게시판 열기(비활성 404)·요청자 권한 `BoardPermissions`·읽을 수 있는 게시판 메뉴(요청당 1번)는 `service/board/BoardAccess`(권한 없음 403은 `BoardAccess.require`),
   - 글 조회 `ArticleQueryService`(글 화면 `ArticleViewQuery`, 목록 글 수 `BoardPostCounts`, 깊은 쪽 목록 `BoardListPages`, 비로그인 화면 짧은 캐시 `VisitorCache.get(종류, 읽기, 키...)`(같은 키를 동시에 읽으면 한 번만 읽고 나머지는 기다림; 첫 화면 게시판별 캐시 `HomeCache.posts`도 같음), 글·댓글 "수정됨" 표시 기간 `EditedMark`), 글 변경 `ArticleService`,

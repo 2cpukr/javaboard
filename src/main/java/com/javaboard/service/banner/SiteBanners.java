@@ -134,19 +134,15 @@ public class SiteBanners implements ColumnBanners {
     }
 
     /**
-     * The browser showed these banners (site-ui/slots.js: each took up room on the screen, for the first time today): an
-     * impression for each one inside its period, unless a robot says so. Only adds to counts; nothing of the visitor
-     * is kept.
+     * The browser with this day's {@code mark} (service/visitor/DailyMark) showed these banners (site-ui/slots.js: each
+     * took up room on the screen): an impression for each one inside its period, once a day.
      */
     @Transactional(readOnly = true)
-    public void seen(Collection<Long> ids) {
-        if (VisitorAgent.isRobot(currentRequest().map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null))) {
-            return;
-        }
+    public void seen(Collection<Long> ids, String mark) {
         var reported = ids.stream().filter(Objects::nonNull).distinct().limit(MAX_REPORTED).collect(Collectors.toSet());
         var now = Instant.now();
         live().stream().filter(banner -> reported.contains(banner.getId()) && banner.isShowingAt(now))
-                .forEach(banner -> counter.impression(banner.getId()));
+                .forEach(banner -> counter.impression(banner.getId(), mark));
     }
 
     /** Whether any page may show an AdSense unit now, so pages let Google's ad scripts run. */
@@ -157,17 +153,16 @@ public class SiteBanners implements ColumnBanners {
     }
 
     /**
-     * Where a click on banner {@code id} goes: its link while it is shown (counted when {@code first}: the browser's first
-     * click on it today), or still its link when a page shown earlier is clicked after it ended; empty when it has no link.
+     * Where a click on banner {@code id} goes: its link while it is shown (counted once a day for {@code mark}, not at
+     * all when that is {@code null}), or still its link when a page shown earlier is clicked after it ended; empty when it
+     * has no link.
      */
     @Transactional(readOnly = true)
-    public Optional<String> click(Long id, boolean first) {
-        var request = currentRequest();
+    public Optional<String> click(Long id, String mark) {
         var now = Instant.now();
         var live = live().stream().filter(banner -> banner.getId().equals(id)).findFirst();
-        if (first && live.isPresent() && live.get().isShowingAt(now) && live.get().getLinkUrl() != null
-                && !VisitorAgent.isRobot(request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null))) {
-            counter.click(id);
+        if (mark != null && live.isPresent() && live.get().isShowingAt(now) && live.get().getLinkUrl() != null) {
+            counter.click(id, mark);
         }
         return live.or(() -> banners.findById(id)).map(Banner::getLinkUrl);
     }

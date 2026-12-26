@@ -2,9 +2,8 @@
 
 // The slots drawn by fragments/banner (named without "banner"/"ad" so filter lists skip it). Once a page has loaded,
 // and again when its width changes, each item that takes up room on the screen is reported to the slot's data-seen
-// address, once a day per browser (today.js). One sendBeacon tells of all of them: that is when an impression counts,
-// so an item the page hides for the screen's width is not counted. A click counts once a day per browser too: a later
-// one says so in its address (?again=true: followed, not counted).
+// address, once a day per browser (today.js). One request tells of all of them: that is when an impression counts,
+// so an item the page hides for the screen's width is not counted. Clicks are counted by the server (/go/).
 // Each AdSense unit that shows is filled once: loads Google's ad script once (pages that may show ads allow it in their
 // Content-Security-Policy) and asks it to fill the unit. A hidden unit is left alone (Google cannot size it), and
 // filled if a wider window shows it later. Does nothing on pages without slots.
@@ -29,16 +28,8 @@
             }
         }
         const address = document.querySelector(".site-slot[data-seen]")?.dataset.seen;
-        if (seen.length && address && navigator.sendBeacon) {
-            navigator.sendBeacon(`${address}?i=${encodeURIComponent(seen.join(","))}`);
-        }
-    }
-
-    // Before the browser follows the link, in this tab or (middle button) another.
-    function click(event) {
-        const item = event.target.closest?.(".site-slot a.slot-item[data-item]");
-        if (item && event.button < 2 && !window.javaboardToday.first(`${COUNTED}${item.dataset.item}.click`)) {
-            item.search = "?again=true";
+        if (seen.length && address) {
+            window.javaboardToday.tell(`${address}?i=${encodeURIComponent(seen.join(","))}`);
         }
     }
 
@@ -73,7 +64,5 @@
         clearTimeout(waiting);
         waiting = setTimeout(look, 300);
     });
-    document.addEventListener("click", click);
-    document.addEventListener("auxclick", click);
     look();
 })();

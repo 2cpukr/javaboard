@@ -268,6 +268,29 @@ class PageQueriesTest extends BoardWebTest {
         assertThat(page(manager, "/")).containsPattern("class=\"board-todo [^>]*title=\"할 일 2건\"");
     }
 
+    /** The questions waiting on a board are counted once for its list, the menu and the dashboard, and again after a change. */
+    @Test
+    void theWaitingQuestionsAreCountedOnceForTheListAndTheMenu() throws Exception {
+        var asking = reportedBoard("pageq_waits");
+        jdbcTemplate.update("UPDATE boards SET skin = 'inquiry' WHERE id = ?", asking.getId());
+        members(Map.of("pageq-desk", "쿼리문의지기"));
+        allow("BOARD", asking.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("pageq-desk"));
+        var desk = member("pageq-desk");
+        var asker = member("pageq-writer");
+        write(asker, asking, "쿼리 문의", "본문");
+        var waiting = "(?s)답변 대기 <strong [^>]*>%d</strong>";
+        assertThat(page(desk, "/boards/pageq_waits")).containsPattern(waiting.formatted(1));
+        assertThat(waitingCounts(desk, "/boards/pageq_waits")).as("kept").isZero();
+        write(asker, asking, "쿼리 문의 둘", "본문");
+        assertThat(waitingCounts(desk, "/boards/pageq_waits")).as("counted again, once for each board asking").isPositive();
+        assertThat(page(desk, "/boards/pageq_waits")).as("a new one shows at once").containsPattern(waiting.formatted(2));
+    }
+
+    private long waitingCounts(java.net.http.HttpClient client, String path) throws Exception {
+        return SqlLog.during(() -> page(client, path)).stream()
+                .filter(sql -> sql.startsWith("select count(") && sql.contains("not exists") && sql.contains("article_comments")).count();
+    }
+
     /** A board's report list costs the same with little reported once and with much reported by several members. */
     @Test
     void theReportListCostsTheSameHoweverMuchWasReported() throws Exception {

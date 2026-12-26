@@ -96,8 +96,9 @@ class PopupTest extends BoardWebTest {
         return client;
     }
 
-    private HttpResponse<String> post(String path, String userAgent) throws Exception {
-        return send(request(path).setHeader(HttpHeaders.USER_AGENT, userAgent).POST(HttpRequest.BodyPublishers.noBody()));
+    private int post(HttpClient browser, String path, String userAgent) throws Exception {
+        return browser.send(request(path).setHeader(HttpHeaders.USER_AGENT, userAgent)
+                .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString()).statusCode();
     }
 
     private Map<String, Object> stats(long id) {
@@ -308,15 +309,30 @@ class PopupTest extends BoardWebTest {
         assertThat(get(browser(), "/admin/popups/" + off + "/preview").statusCode()).as("administrators only").isNotEqualTo(200);
         assertThat(visitorPage("/")).contains("data-type=\"WINDOW\"", "data-click=\"/popups/" + id + "/click\"");
 
-        assertThat(post("/popups/" + id + "/seen", "Mozilla/5.0").statusCode()).as("no CSRF token needed").isEqualTo(204);
-        post("/popups/" + id + "/seen", "Mozilla/5.0");
-        post("/popups/" + id + "/seen", ROBOT);
-        post("/popups/" + off + "/seen", "Mozilla/5.0");
-        post("/popups/" + id + "/hidden", "Mozilla/5.0");
-        var click = send(request("/popups/" + id + "/click").GET());
+        // Each browser is given its mark for the day first, then counts once for each.
+        var one = browser();
+        var two = browser();
+        for (var visitor : List.of(one, two)) {
+            assertThat(post(visitor, "/popups/" + id + "/seen", "Mozilla/5.0")).as("no CSRF token needed").isEqualTo(202);
+            for (int again = 0; again < 3; again++) {
+                assertThat(post(visitor, "/popups/" + id + "/seen", "Mozilla/5.0")).isEqualTo(204);
+            }
+        }
+        for (int again = 0; again < 3; again++) {
+            assertThat(post(browser(), "/popups/" + id + "/seen", "Mozilla/5.0")).as("no mark kept").isEqualTo(202);
+            post(one, "/popups/" + id + "/hidden", "Mozilla/5.0");
+        }
+        post(one, "/popups/" + id + "/seen", ROBOT);
+        post(one, "/popups/" + off + "/seen", "Mozilla/5.0");
+        assertThat(get(browser(), "/popups/" + id + "/click").headers().firstValue(HttpHeaders.LOCATION))
+                .hasValue("/popups/" + id + "/click?marked=true");
+        var click = get(one, "/popups/" + id + "/click");
         assertThat(click.statusCode()).isEqualTo(302);
         assertThat(click.headers().firstValue(HttpHeaders.LOCATION)).hasValue("https://example.com/event?from=popup");
-        assertThat(send(request("/popups/" + id + "/click?again=true").GET()).headers().firstValue(HttpHeaders.LOCATION))
+        assertThat(get(one, "/popups/" + id + "/click").headers().firstValue(HttpHeaders.LOCATION))
+                .hasValue("https://example.com/event?from=popup");
+        // An administrator's preview: followed, not counted.
+        assertThat(get(two, "/popups/" + id + "/click?again=true").headers().firstValue(HttpHeaders.LOCATION))
                 .hasValue("https://example.com/event?from=popup");
         assertThat(send(request("/popups/" + off + "/click").GET()).statusCode()).as("no link").isEqualTo(404);
         assertThat(number(stats(id).get("impressions"))).as("kept in memory until the batch").isZero();

@@ -8,10 +8,8 @@ import com.javaboard.dto.popup.ShownPopup;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.common.KeptValue;
-import com.javaboard.service.visitor.VisitorAgent;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -106,30 +104,30 @@ public class SitePopups {
         return toShown(popup, "draft", body.html(popup, images.shownInDraft(id, checked.images())));
     }
 
-    /** The browser showed the popup, for the first time today. */
+    /** The browser with this day's {@code mark} (service/visitor/DailyMark) showed the popup: counted once a day. */
     @Transactional(readOnly = true)
-    public void seen(Long id) {
+    public void seen(Long id, String mark) {
         if (countable(id)) {
-            counter.impression(id);
+            counter.impression(id, mark);
         }
     }
 
-    /** The visitor chose "다시 보지 않기" (for the first time today in that browser). */
+    /** The visitor chose "다시 보지 않기": counted once a day for that browser's {@code mark}. */
     @Transactional(readOnly = true)
-    public void hidden(Long id) {
+    public void hidden(Long id, String mark) {
         if (countable(id)) {
-            counter.hide(id);
+            counter.hide(id, mark);
         }
     }
 
     /**
-     * Where a click on the popup goes: its link while it is shown (counted when {@code first}: the browser's first
-     * click on it today), or still its link when a page opened earlier is clicked after it ended; empty when it has no link.
+     * Where a click on the popup goes: its link while it is shown (counted once a day for {@code mark}, not at
+     * all when that is {@code null}), or still its link when a page opened earlier is clicked after it ended; empty when it has no link.
      */
     @Transactional(readOnly = true)
-    public Optional<String> click(Long id, boolean first) {
-        if (first && countable(id)) {
-            counter.click(id);
+    public Optional<String> click(Long id, String mark) {
+        if (mark != null && countable(id)) {
+            counter.click(id, mark);
         }
         return find(id).map(Entry::link).or(() -> popups.findById(id).map(Popup::getLinkUrl));
     }
@@ -141,8 +139,7 @@ public class SitePopups {
 
     private boolean countable(Long id) {
         var now = Instant.now();
-        return find(id).filter(entry -> entry.showingAt(now)).isPresent()
-                && !VisitorAgent.isRobot(currentRequest().map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null));
+        return find(id).filter(entry -> entry.showingAt(now)).isPresent();
     }
 
     private Optional<Entry> find(Long id) {

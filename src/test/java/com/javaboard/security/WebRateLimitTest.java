@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -83,6 +85,29 @@ class WebRateLimitTest extends BoardWebTest {
         assertThat(WebRateLimit.counts("GET", "/go/12")).isTrue();
         assertThat(WebRateLimit.counts("GET", "/admin/boards")).isFalse();
         assertThat(WebRateLimit.counts("PUT", "/api/admin/settings/1")).isFalse();
+    }
+
+    /** A script asking for one new mark after another, to be counted as many browsers, is held like one reading too fast. */
+    @Test
+    void askingForTheDaysMarkIsCountedAndReportingWithItIsNot() throws Exception {
+        setting("web.rate_limits", "1분 3");
+        setting("web.write_rate_limits", "1분 1");
+        setting("web.rate_block_minutes", "0");
+        var browser = browser();
+        assertThat(reported(browser)).as("given a mark").isEqualTo(202);
+        for (int i = 0; i < 5; i++) {
+            assertThat(reported(browser)).isEqualTo(204);
+        }
+        assertThat(reported(browser())).as("no writing: counted like a page").isEqualTo(202);
+        assertThat(reported(browser())).isEqualTo(202);
+        assertThat(reported(browser())).isEqualTo(429);
+        assertThat(reported(browser)).as("who has a mark goes on").isEqualTo(204);
+        jdbcTemplate.update("DELETE FROM rate_limit_logs WHERE area = 'WEB' AND user_id IS NULL");
+    }
+
+    private int reported(HttpClient browser) throws Exception {
+        return browser.send(request("/go/seen?i=1").setHeader("User-Agent", "Mozilla/5.0")
+                .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString()).statusCode();
     }
 
     @Test
