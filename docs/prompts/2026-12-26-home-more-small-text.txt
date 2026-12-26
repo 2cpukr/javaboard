@@ -9,4 +9,4 @@
 
 DB·설정·API 변경: 없음. 앱: 그대로.
 
-테스트: HomeScreensBrowserTest("더보기" 12px, PC·휴대폰 폭), HomePageWebTest PASS. 전체는 PR의 CI.
+테스트: HomeScreensBrowserTest("더보기" 12px, PC·휴대폰 폭), PostReadingBrowserTest(모든 글자 14px 검사에서 "더보기"만 예외), HomePageWebTest PASS. 전체는 PR의 CI.
