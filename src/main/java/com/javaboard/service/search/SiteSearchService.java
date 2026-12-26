@@ -117,7 +117,7 @@ public class SiteSearchService {
                     article.getCommentCount(), !inText, author.key(),
                     viewerId != null && viewerId.equals(article.getAuthorId()), author.gone(), article.isSecret()));
         }
-        return new SiteSearchView(shown, total, capped, tabs, List.copyOf(results), PageNavigation.of(matched.page(), matched.pages()));
+        return new SiteSearchView(shown, total, capped, matched.stoppedAt(), tabs, List.copyOf(results), PageNavigation.of(matched.page(), matched.pages()));
     }
 
     /**

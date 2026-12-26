@@ -49,11 +49,12 @@ class SiteSearchMatches {
     /**
      * @param counts results on each board that has any; one more than {@code limit} means more than that
      * @param limit  what was counted to, 0: everything
+     * @param stoppedAt how many the site lets be looked through when there are more ({@link SearchCountLimit#max}), else 0
      * @param board  the board narrowed to, {@code null}: all of them
      * @param page   the page found, from 1
      * @param posts  its posts, in order
      */
-    record Found(Map<Long, Long> counts, int limit, Long board, int page, int pages, List<Long> posts) {
+    record Found(Map<Long, Long> counts, int limit, int stoppedAt, Long board, int page, int pages, List<Long> posts) {
     }
 
     /** What the counts depend on. */
@@ -107,6 +108,7 @@ class SiteSearchMatches {
     /** The page asked for, with {@code search} for what is not kept; without one, empty when something is not kept. */
     private Optional<Found> find(PageKey asked, PostSearch search) {
         int limit = asked.counts().limit();
+        int max = countLimit.max();
         while (true) {
             var countKey = new CountKey(asked.counts().words(), asked.counts().reader(), asked.counts().hidden(), limit);
             var counts = countCache.get(countKey).orElse(null);
@@ -122,8 +124,8 @@ class SiteSearchMatches {
             int most = limit;
             boolean more = limit > 0 && searched.values().stream().anyMatch(count -> count > most);
             long matching = searched.values().stream().mapToLong(count -> most > 0 ? Math.min(count, most) : count).sum();
-            int pages = (int) ((matching + PAGE_SIZE - 1) / PAGE_SIZE);
-            int further = SearchCountLimit.enough(limit, more, asked.page(), pages);
+            int pages = SearchCountLimit.pages(matching, PAGE_SIZE, max);
+            int further = SearchCountLimit.enough(limit, more, asked.page(), pages, matching, max);
             if (further != limit) {
                 limit = further;
                 continue;
@@ -139,7 +141,7 @@ class SiteSearchMatches {
                         more ? Long.MAX_VALUE : matching, (page - 1) * PAGE_SIZE));
                 pageCache.put(pageKey, posts.get());
             }
-            return Optional.of(new Found(counts, limit, board, page, pages, posts.get()));
+            return Optional.of(new Found(counts, limit, SearchCountLimit.stoppedAt(matching, more, max), board, page, pages, posts.get()));
         }
     }
 

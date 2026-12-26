@@ -9,13 +9,14 @@ import java.util.stream.Stream;
  * A page of a board's list: the notices (first page, not searching), the posts, and page links.
  *
  * @param capped a search with more results than were counted: {@code total} of them, and the page after the last goes on
+ * @param stoppedAt how many results of a search the site lets be looked through when there are more, else 0
  */
-public record ArticleListView(List<ArticleRow> notices, List<ArticleRow> rows, long total, boolean capped,
+public record ArticleListView(List<ArticleRow> notices, List<ArticleRow> rows, long total, boolean capped, int stoppedAt,
                               PageNavigation navigation, ArticleSearch search) {
 
     /** This page with the search's own count. */
-    public ArticleListView counted(long total, boolean capped) {
-        return new ArticleListView(notices, rows, total, capped, navigation, search);
+    public ArticleListView counted(long total, boolean capped, int stoppedAt) {
+        return new ArticleListView(notices, rows, total, capped, stoppedAt, navigation, search);
     }
 
     /** "1234", or "500+" when there are more than counted. */

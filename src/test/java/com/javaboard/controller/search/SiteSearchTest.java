@@ -1,10 +1,13 @@
 package com.javaboard.controller.search;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.service.search.BoardSearchLogs;
+import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,7 @@ import org.junit.jupiter.api.TestInstance;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import static com.javaboard.support.TextOrder.inOrder;
@@ -21,14 +25,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Site search ({@code /search}) and board search: every word must be found in a post's title, content or comments,
  * relevance (title before content) or newest order, tabs per readable board, results only from boards the visitor
- * may read, words marked but always escaped, and site searches kept in the search statistics as board 0. Usernames
- * start with "srch-".
+ * may read, words marked but always escaped, and site searches kept in the search statistics as board 0. A search shows
+ * no more results than the site setting says. Usernames start with "srch-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SiteSearchTest extends BoardWebTest {
 
     @Autowired
     private BoardSearchLogs searchLogs;
+    @Autowired
+    private ArticleRepository articleRepository;
 
     private Board members;
     private long both;
@@ -150,5 +156,54 @@ class SiteSearchTest extends BoardWebTest {
             jdbcTemplate.update("UPDATE boards SET page_rows = 20 WHERE code = 'srch_open'");
         }
         assertThat(search(browser(), "스프링")).contains("class=\"search-total\">3<").doesNotContain("3+");
+    }
+
+    @Test
+    void aSearchStopsAtTheMostTheSiteShowsAndSendsToTheAdministrator() throws Exception {
+        var many = board(members.getGroup(), "srch_many", "검색 많은 곳", true);
+        jdbcTemplate.update("UPDATE boards SET page_rows = 20 WHERE code = 'srch_many'");
+        transactionTemplate.executeWithoutResult(status -> {
+            var author = userRepository.findByUsername("srch-writer").orElseThrow();
+            for (int i = 1; i <= 101; i++) {
+                articleRepository.saveAndFlush(Article.post(many, author, "넘치는낱말 " + i, "본문", false)).startThread();
+            }
+        });
+        var stopped = "검색은 100개까지만 볼 수 있습니다.";
+        var site = "/search?q=" + q("넘치는낱말");
+        var onBoard = "/boards/srch_many?q=" + q("넘치는낱말");
+        setting("search.count_limit", "60");
+        setting("search.max_results", "100");
+        try {
+            for (var path : List.of(site, onBoard)) {
+                assertThat(page(browser(), path + "&page=3")).as(path).contains("60+", ">더 찾기</a>").doesNotContain("search-stopped");
+                assertThat(page(browser(), path + "&page=4")).as(path).contains("100+").doesNotContain("search-stopped", "더 찾기");
+                for (var last : List.of("&page=5", "&page=6", "&page=99999")) {
+                    assertThat(page(browser(), path + last)).as(path + last)
+                            .contains("100+", stopped, "관리자에게 문의해 주세요", "search-stopped")
+                            .doesNotContain("더 찾기", "page=6\"");
+                }
+            }
+            var app = JsonPath.parse(appCall("GET", "/api/v1" + site + "&page=99999", null, null).body());
+            assertThat((Integer) app.read("$.stoppedAt")).isEqualTo(100);
+            assertThat((Integer) app.read("$.page")).isEqualTo(5);
+            assertThat((Integer) app.read("$.totalPages")).isEqualTo(5);
+            var appBoard = JsonPath.parse(appCall("GET", "/api/v1/boards/srch_many/articles?q=" + q("넘치는낱말") + "&page=99999", null, null).body());
+            assertThat((Integer) appBoard.read("$.stoppedAt")).isEqualTo(100);
+            assertThat((Integer) appBoard.read("$.page")).isEqualTo(5);
+
+            setting("search.max_results", "101");
+            for (var path : List.of(site, onBoard)) {
+                assertThat(page(browser(), path + "&page=6")).as("all of them can be seen: " + path)
+                        .contains(">101<").doesNotContain("101+", "search-stopped", "더 찾기");
+            }
+        } finally {
+            setting("search.count_limit", "500");
+            setting("search.max_results", "2500");
+        }
+        assertThat(page(browser(), "/boards/srch_many?page=6")).as("only searches stop").contains("넘치는낱말 1<");
+    }
+
+    private void setting(String key, String value) {
+        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key)).isEqualTo(1);
     }
 }

@@ -58,13 +58,14 @@ class BoardSearchPages {
     /**
      * @param total  how many posts match, at most what was counted to
      * @param capped more match than that
+     * @param stoppedAt how many the site lets be looked through when there are more ({@link SearchCountLimit#max}), else 0
      * @param page   the page found, from 1
      */
-    record Found(List<ArticleSummary> posts, long total, boolean capped, int page, int pages) {
+    record Found(List<ArticleSummary> posts, long total, boolean capped, int stoppedAt, int page, int pages) {
     }
 
     /** {@link Found} with the ids of its posts. */
-    private record Matched(List<Long> posts, long total, boolean capped, int page, int pages) {
+    private record Matched(List<Long> posts, long total, boolean capped, int stoppedAt, int page, int pages) {
     }
 
     private final ArticleSummaryRepository summaries;
@@ -110,13 +111,14 @@ class BoardSearchPages {
         var posts = matched.posts().isEmpty() ? List.<ArticleSummary>of()
                 : BoardListPages.inOrder(matched.posts(), summaries.findOnBoard(board.getId(), matched.posts())).stream()
                 .filter(post -> SecretAccess.sees(post.isSecret(), post.getAuthorId(), viewerId, moderator)).toList();
-        return new Found(posts, matched.total(), matched.capped(), matched.page(), matched.pages());
+        return new Found(posts, matched.total(), matched.capped(), matched.stoppedAt(), matched.page(), matched.pages());
     }
 
     /** The page asked for, with {@code search} for what is not kept; without one, empty when something is not kept. */
     private Optional<Matched> find(PageKey asked, PostSearch search, long readAt) {
         int limit = asked.matches().limit();
         int size = asked.size();
+        int max = countLimit.max();
         while (true) {
             var key = asked.matches().upTo(limit);
             var counted = totals.get(key).orElse(null);
@@ -129,8 +131,8 @@ class BoardSearchPages {
             }
             boolean more = limit > 0 && counted > limit;
             long total = more ? limit : counted;
-            int last = (int) ((total + size - 1) / size);
-            int further = SearchCountLimit.enough(limit, more, asked.page(), last);
+            int last = SearchCountLimit.pages(total, size, max);
+            int further = SearchCountLimit.enough(limit, more, asked.page(), last, total, max);
             if (further != limit) {
                 limit = further;
                 continue;
@@ -145,7 +147,7 @@ class BoardSearchPages {
                 posts = Optional.of(articles.page(search, PageOrder.LIST, more ? Long.MAX_VALUE : total, (page - 1) * size, size));
                 keep(pages, pageKey, posts.get(), readAt);
             }
-            return Optional.of(new Matched(posts.get(), total, more, page, last));
+            return Optional.of(new Matched(posts.get(), total, more, SearchCountLimit.stoppedAt(total, more, max), page, last));
         }
     }
 
