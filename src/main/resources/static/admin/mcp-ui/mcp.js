@@ -4,29 +4,15 @@
 // a member's AI app connection is ended through DELETE ../api/admin/mcp/connections/{id}.
 const request = window.adminApi.client("../api/admin/mcp");
 const form = document.querySelector("#mcp-boards-form");
-const errors = document.querySelector("#mcp-boards-errors");
-const save = form.querySelector("button[type=submit]");
 
-form.addEventListener("submit", async event => {
-    event.preventDefault();
-    save.disabled = true;
-    errors.replaceChildren();
-    errors.hidden = true;
-    try {
-        const open = [...form.querySelectorAll("input[name=open]:checked")].map(box => Number(box.value));
-        const saved = await request("boards", { method: "PUT", json: { open } });
-        for (const board of saved) {
-            const box = form.querySelector(`#mcp-board-${board.id}`);
-            if (box) {
-                box.checked = board.mcpOpen;
-            }
-        }
-        window.adminNotice.show(`AI 허용 게시판을 저장했습니다 (${open.length}개 허용).`);
-    } catch (error) {
-        window.adminApi.showErrors(errors, error, { open: "게시판" });
-    } finally {
-        save.disabled = false;
-    }
+window.adminApi.saveForm(form, {
+    errors: document.querySelector("#mcp-boards-errors"),
+    labels: { open: "게시판" },
+    send: () => request("boards", {
+        method: "PUT",
+        json: { open: [...form.querySelectorAll("input[name=open]:checked")].map(box => Number(box.value)) }
+    }),
+    done: saved => `AI 허용 게시판을 저장했습니다 (${saved.filter(board => board.mcpOpen).length}개 허용).`
 });
 
 window.adminDialogs.confirmEach({

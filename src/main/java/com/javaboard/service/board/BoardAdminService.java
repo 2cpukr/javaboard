@@ -5,6 +5,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.dto.board.BoardAdminView;
+import com.javaboard.dto.board.BoardCopyRequest;
 import com.javaboard.dto.board.BoardRequest;
 import com.javaboard.dto.board.CategoryView;
 import com.javaboard.exception.BusinessException;
@@ -25,7 +26,8 @@ import java.util.Set;
 
 /**
  * Boards ({@code boards}), on the admin menu {@value #MENU}. The code (the board's address) is fixed once created; a
- * board can move to another group. A new board has no permissions of its own and follows its group's. A board with
+ * board can move to another group. A new board has no permissions of its own and follows its group's, unless it takes
+ * another board's ({@link BoardCopyRequest}, with what other modules keep of a board: {@link BoardCopyEvent}). A board with
  * posts cannot be deleted (it can be switched off); deleting one drops its permissions. Every change is audited in the same
  * transaction; a change publishes {@link BoardUpdatedEvent} (e.g. popular posts register the posts that meet new criteria).
  */
@@ -96,7 +98,8 @@ public class BoardAdminService {
         categories.save(board, request.categoryMode(), request.categories());
         events.publishEvent(new BoardCreatedEvent(board.getId()));
         auditRecorder.recordAdminAction(AuditAction.BOARD_CREATE, String.valueOf(board.getId()));
-        return toView(board, Set.of(), categories.ofBoards(List.of(board.getId())));
+        copy(board.getId(), request.copy());
+        return toView(board);
     }
 
     @Transactional
@@ -118,8 +121,22 @@ public class BoardAdminService {
         categories.save(board, request.categoryMode(), request.categories());
         events.publishEvent(new BoardUpdatedEvent(id));
         auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
-        return toView(board, aclRules.keysWithOwnRules(BoardAcl.BOARD, List.of(String.valueOf(id))),
-                categories.ofBoards(List.of(id)));
+        copy(id, request.copy());
+        return toView(board);
+    }
+
+    /** What the board takes from another one: its permissions here, the rest by the modules that keep it. */
+    private void copy(Long id, BoardCopyRequest copy) {
+        if (copy == null) {
+            return;
+        }
+        if (!boards.existsById(copy.from())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "copy", "설정을 가져올 게시판을 찾을 수 없습니다.");
+        }
+        if (copy.acl()) {
+            aclRules.copy(BoardAcl.board(copy.from()), BoardAcl.board(id));
+        }
+        events.publishEvent(new BoardCopyEvent(id, copy));
     }
 
     @Transactional
@@ -149,6 +166,11 @@ public class BoardAdminService {
     private BoardGroup group(BoardRequest request) {
         return groups.findById(request.groupId())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "groupId", "게시판 그룹을 찾을 수 없습니다."));
+    }
+
+    private BoardAdminView toView(Board board) {
+        return toView(board, aclRules.keysWithOwnRules(BoardAcl.BOARD, List.of(String.valueOf(board.getId()))),
+                categories.ofBoards(List.of(board.getId())));
     }
 
     private BoardAdminView toView(Board board, Set<String> withOwnRules, Map<Long, List<CategoryView>> byBoard) {

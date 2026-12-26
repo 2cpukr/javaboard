@@ -6,7 +6,8 @@
 // options.html the answer's HTML as text) and
 // throws an Error with status, message (the problem detail) and fields (validation errors) when the answer is not OK.
 // adminApi.showErrors(box, error, labels) shows such an error in a form's error box.
-// adminApi.saveForm(form, { errors, labels, send, done }) saves a settings form: on submit its button is off and the
+// adminApi.saveForm(form, { errors, labels, send, done }) saves a settings form, or the form of a dialog opened with
+// adminDialogs.open: on submit its button is off and the
 // error box empty while send() runs, then the page reloads with the notice done (text, or done(result) for send's
 // answer); on an error the box shows it and the button works again.
 // adminApi.imageUpload({...}) uploads the image picked in a file input at once (upload(formData) resolves to
@@ -232,7 +233,7 @@
             errors.hidden = true;
             try {
                 const result = await send();
-                window.adminNotice.reloadWith(typeof done === "function" ? done(result) : done);
+                window.adminDialogs.finish(form.closest("dialog"), typeof done === "function" ? done(result) : done);
             } catch (error) {
                 showErrors(errors, error, labels);
                 button.disabled = false;
@@ -249,7 +250,7 @@
                 button.disabled = true;
                 try {
                     await request(path(id), { method: "PATCH", json: { direction: button.dataset.direction } });
-                    window.location.reload();
+                    window.adminNotice.reloadWith();
                 } catch (error) {
                     button.disabled = false;
                     window.adminNotice.show(error.message);

@@ -125,18 +125,9 @@ window.adminDialogs.confirmDelete({
 });
 
 const settingsForm = document.querySelector("#settings-form");
-settingsForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const submit = document.querySelector("#settings-submit");
-    const settingsErrors = document.querySelector("#settings-errors");
-    submit.disabled = true;
-    try {
-        const saved = await request("settings", { method: "PUT", json: { flushSeconds: settingsForm.elements.flushSeconds.value } });
-        settingsErrors.hidden = true;
-        window.adminNotice.show(`통계 반영 주기를 ${saved.flushSeconds}초로 저장했습니다.`);
-    } catch (error) {
-        window.adminApi.showErrors(settingsErrors, error, { flushSeconds: "주기" });
-    } finally {
-        submit.disabled = false;
-    }
+window.adminApi.saveForm(settingsForm, {
+    errors: document.querySelector("#settings-errors"),
+    labels: { flushSeconds: "주기" },
+    send: () => request("settings", { method: "PUT", json: { flushSeconds: settingsForm.elements.flushSeconds.value } }),
+    done: saved => `통계 반영 주기를 ${saved.flushSeconds}초로 저장했습니다.`
 });

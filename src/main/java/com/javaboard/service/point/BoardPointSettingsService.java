@@ -6,6 +6,7 @@ import com.javaboard.dto.point.BoardPointRules;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardAdminService;
+import com.javaboard.service.board.BoardCopyEvent;
 import com.javaboard.service.board.BoardDeletingEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -61,6 +62,13 @@ public class BoardPointSettingsService {
                         + rules.comment() + ", articleDelete=" + rules.articleDelete() + ", commentDelete="
                         + rules.commentDelete() + ", recommended=" + rules.recommended());
         return toRules(settings);
+    }
+
+    @EventListener
+    public void onBoardCopy(BoardCopyEvent event) {
+        if (event.copy().points()) {
+            save(event.boardId(), rules(event.copy().from()));
+        }
     }
 
     @EventListener

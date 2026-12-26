@@ -222,6 +222,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=share]").fill("80");
         assertThat(dialog.locator("#share-note")).hasText("번갈아 하나씩 나옵니다. 이 배너 80%, 브라우저 배너 20%");
         page.navigate("/admin/banner-slots");
+        expectTheBrowserAsked();
         var turns = page.locator(".slot-turns[data-slot=HOME_TOP]");
         turns.selectOption("false");
         expectNotice("첫 화면 맨 위에 배너가 여러 개면 '맨 앞 하나만 고정' 나옵니다.");
@@ -232,6 +233,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=sortOrder]").fill("5");
         assertThat(page.locator("#banner-preview-status")).containsText("앞에 있는 '브라우저 배너' 배너가 나오고 이 배너는 가려집니다.");
         page.navigate("/admin/banner-slots");
+        expectTheBrowserAsked();
         turns.selectOption("true");
         expectNotice("첫 화면 맨 위에 배너가 여러 개면 '번갈아 하나씩' 나옵니다.");
         page.navigate("/admin/banners");
@@ -254,8 +256,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(row.locator(".slot-on")).isChecked();
     }
 
+    /** The page beside the form; a press in it does nothing while another one is being loaded. */
     private com.microsoft.playwright.FrameLocator places() {
-        return page.frameLocator("#banner-preview-screen iframe:last-child");
+        return page.frameLocator("#banner-preview-screen:not([aria-busy]) iframe:last-child");
     }
 
     /** The map beside the group form: pressing a place adds it and pressing it again takes it off, on the device shown only. */
@@ -619,6 +622,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/popups/new");
         page.locator("#popup-form input[name=name]").fill("그만둘 팝업");
         page.reload();
+        expectTheBrowserAsked();
         page.locator("#popup-cancel").click();
         page.waitForURL("**/admin/popups");
     }

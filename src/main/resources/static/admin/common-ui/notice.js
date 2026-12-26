@@ -1,14 +1,14 @@
 "use strict";
 
 // One notice slot in the header for every admin page.
-// adminNotice.show(message) displays it now; adminNotice.reloadWith(message, row) shows it after a reload, and
+// adminNotice.show(message) displays it now; adminNotice.reloadWith(message, row) shows it after a reload, which keeps what
+// was typed in the page's other forms (site-ui/stored-forms.js; without a message the page only loads again), and
 // adminNotice.goWith(url, message, row) on the page it goes to. With row (the data-id of a table's row there) the page
 // opens at that row, marked for a moment; adminNotice.row is that id then, else null.
 (() => {
     const storageKey = "admin-notice";
     const rowKey = "admin-notice-row";
     const hideAfterMs = 8000;
-    const stuckAfterMs = 10000;
     const box = document.querySelector("#admin-notice");
     const text = document.querySelector("#admin-notice-text");
     const close = document.querySelector("#admin-notice-close");
@@ -44,11 +44,7 @@
 
     function reloadWith(message, row) {
         leave(message, row);
-        window.location.reload();
-        // Until the new page is here, the rows' buttons would open what was there before. It may never come: the
-        // administrator may choose to stay, or the network may be gone.
-        document.body.inert = true;
-        setTimeout(() => { document.body.inert = false; }, stuckAfterMs);
+        window.javaboardStoredForms.reload();
     }
 
     function goWith(url, message, row) {

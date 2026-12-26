@@ -10,7 +10,8 @@ const labels = {
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
     attachmentImageWidth: "이미지 최대 너비", attachmentOriginalView: "원본 보기 허용",
     contentEditor: "본문 입력 방식", editorImageMaxMb: "편집기 이미지 최대 크기", newMarkHours: "새 글 표시", skin: "스킨", latestSkin: "최신글 스킨",
-    popularEnabled: "인기글 선정", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "전체 공지", photoFilter: "사진 글만 보기", categoryMode: "카테고리", categories: "카테고리 목록"
+    popularEnabled: "인기글 선정", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "전체 공지", photoFilter: "사진 글만 보기", categoryMode: "카테고리", categories: "카테고리 목록",
+    copy: "다른 게시판 설정 복사"
 };
 
 // The settings a board can take from another (everything but its group, code, name, description, place and state),
@@ -104,19 +105,19 @@ const skinChange = window.boardSkinChange(document.querySelector("#board-form"),
 
 // 다른 게시판 설정 복사: the button above the tags opens a dialog to pick a board and the groups to take (the names of
 // the tags); 적용 fills those settings of the board form from that board's edit button and names what changed (nothing
-// is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정) are copied through their own screens' APIs
-// after the board is saved.
+// is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정) are copied by the server with the board.
 const copy = (() => {
     const dialog = document.querySelector("#copy-dialog");
     const form = document.querySelector("#copy-form");
     const from = form.querySelector("#copy-from");
     const errors = document.querySelector("#copy-errors");
     const summary = document.querySelector("#copy-summary");
-    const extraFields = ["copyAcl", "copyPoints", "copyWriteTexts", "copySkinOptions"];
+    /** The extras by the name of their box, as the server calls them. */
+    const extraFields = { copyAcl: "acl", copyPoints: "points", copyWriteTexts: "writeTexts", copySkinOptions: "skinOptions" };
     let before = null;
     let fieldsInUse = null;
     let ownId = null;
-    // What 적용 took: the board's id and skin, and the extras to copy on saving.
+    // What 적용 leaves to be copied on saving: { from: the board's id, and true for each extra }.
     let chosen = null;
 
     const sourceOf = id => id ? document.querySelector(`.edit-board[data-id="${CSS.escape(id)}"]`)?.dataset : null;
@@ -156,14 +157,11 @@ const copy = (() => {
         const groups = [...form.querySelectorAll("input[name=copyGroup]:checked")].map(box => box.value);
         fillSettings(fields, data, groups);
         skinChange.reset();
-        chosen = { id: from.value, skin: data.skin };
-        for (const name of extraFields) {
-            chosen[name] = form.elements[name].checked;
-        }
+        const extraNames = Object.keys(extraFields).filter(name => form.elements[name].checked);
+        chosen = extraNames.length ? { from: from.value, ...Object.fromEntries(extraNames.map(name => [extraFields[name], true])) } : null;
         const now = settingValues(fields);
         const changed = SETTINGS.filter((setting, index) => now[index] !== before[index]).map(([name]) => labels[name]);
-        const extras = extraFields.filter(name => chosen[name])
-            .map(name => form.elements[name].closest("label").textContent.trim());
+        const extras = extraNames.map(name => form.elements[name].closest("label").textContent.trim());
         summary.textContent = `'${data.name}' 설정을 가져왔습니다. `
             + (changed.length ? `바뀐 설정 ${changed.length}개: ${changed.join(", ")}. ` : "바뀐 설정이 없습니다. ")
             + (extras.length ? `저장할 때 함께 복사: ${extras.join(", ")}. ` : "") + "저장해야 적용됩니다.";
@@ -171,36 +169,7 @@ const copy = (() => {
         dialog.close();
     });
 
-    async function copyOne(path, target, transform = value => value) {
-        const value = await request(`${encodeURIComponent(chosen.id)}/${path}`);
-        await request(`${encodeURIComponent(target)}/${path}`, { method: "PUT", json: transform(value) });
-    }
-
-    async function copyExtras(target, fields) {
-        if (!chosen || !target) {
-            return;
-        }
-        if (chosen.copyPoints) {
-            await copyOne("points", target);
-        }
-        if (chosen.copyWriteTexts) {
-            await copyOne("write-texts", target);
-        }
-        if (chosen.copySkinOptions && fields.skin.value === chosen.skin) {
-            await copyOne("skin-options", target, view => ({
-                values: Object.fromEntries(view.options.map(option => [option.name, option.value]))
-            }));
-        }
-        if (chosen.copyAcl) {
-            const acl = window.adminApi.client("../api/admin/acl/BOARD");
-            const matrix = await acl(encodeURIComponent(chosen.id));
-            const grants = matrix.inherited ? [] : matrix.rows.flatMap(row => [...row.granted].map(permission =>
-                ({ subjectType: row.subjectType, subjectKey: row.subjectKey, permission })));
-            await acl(encodeURIComponent(target), { method: "PUT", json: { grants } });
-        }
-    }
-
-    return { reset, extras: copyExtras };
+    return { reset, chosen: () => chosen };
 })();
 
 window.adminDialogs.editor({
@@ -229,9 +198,9 @@ window.adminDialogs.editor({
         copy.reset(fields, data?.id ?? null);
         settingGroups.open(data?.id ?? null);
     },
-    async save(id, fields) {
+    save(id, fields) {
         const categories = window.boardCategories.payload();
-        const saved = await request(id ? encodeURIComponent(id) : "", {
+        return request(id ? encodeURIComponent(id) : "", {
             method: id ? "PUT" : "POST",
             json: {
                 groupId: fields.groupId.value, code: fields.code.value, name: fields.name.value,
@@ -255,11 +224,9 @@ window.adminDialogs.editor({
                 listUnderPost: fields.listUnderPost.checked, photoFilter: fields.photoFilter.checked,
                 commentPhotos: fields.commentPhotos.checked, commentVideos: fields.commentVideos.checked,
                 useCollection: fields.useCollection.checked,
-                categoryMode: fields.categoryMode.value, categories
+                categoryMode: fields.categoryMode.value, categories, copy: copy.chosen()
             }
         });
-        await copy.extras(id ?? saved?.id, fields);
-        return saved;
     },
     doneMessage: (fields, adding) => `게시판 '${fields.name.value.trim()}'을(를) ${adding ? "만들었" : "수정했"}습니다.`
 });

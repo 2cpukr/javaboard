@@ -59,7 +59,7 @@
                 form.reset();
                 errors.hidden = true;
                 showEnd();
-                dialog.showModal();
+                window.adminDialogs.open(dialog);
                 return;
             }
             if (!await window.askBox(button, `회원 '${username}'을(를) 차단 해제할까요?`)) {
