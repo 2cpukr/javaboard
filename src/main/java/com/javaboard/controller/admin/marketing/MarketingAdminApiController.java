@@ -1,7 +1,11 @@
 package com.javaboard.controller.admin.marketing;
 
+import com.javaboard.domain.marketing.MarketingAudience;
+import com.javaboard.domain.marketing.MarketingKind;
+import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.dto.marketing.MarketingRequest;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.marketing.MailingReach;
 import com.javaboard.service.marketing.MarketingAdminService;
 import com.javaboard.service.marketing.MarketingConsentNotice;
 import com.javaboard.service.marketing.MarketingConsentNoticeAdmin;
@@ -12,11 +16,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,8 +36,11 @@ public class MarketingAdminApiController {
 
     private final MarketingAdminService marketing;
     private final MarketingConsentNoticeAdmin consentNotice;
+    private final MailingReach reach;
 
-    public MarketingAdminApiController(MarketingAdminService marketing, MarketingConsentNoticeAdmin consentNotice) {
+    public MarketingAdminApiController(MarketingAdminService marketing, MarketingConsentNoticeAdmin consentNotice,
+                                       MailingReach reach) {
+        this.reach = reach;
         this.marketing = marketing;
         this.consentNotice = consentNotice;
     }
@@ -42,6 +51,18 @@ public class MarketingAdminApiController {
             + "MARKETING_CREATE로 감사 기록됩니다.")
     public Map<String, Long> create(@Valid @RequestBody MarketingRequest request) {
         return Map.of("id", marketing.create(request));
+    }
+
+    /** How many members a mailing would go to now. */
+    public record Reach(long members) {
+    }
+
+    @GetMapping(value = "/recipients", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "받을 회원 수", description = "이렇게 보내면 지금 몇 명에게 가는지 셉니다. 누구인지는 알려 주지 않습니다.")
+    public Reach recipients(@RequestParam MarketingKind kind, @RequestParam MarketingChannel channel,
+                            @RequestParam MarketingAudience audience, @RequestParam(required = false) Integer minLevel,
+                            @RequestParam(required = false) Long groupId) {
+        return new Reach(reach.count(kind, channel, audience, minLevel, groupId));
     }
 
     @PostMapping("/{id}/cancel")

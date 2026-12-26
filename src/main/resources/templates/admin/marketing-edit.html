@@ -7,13 +7,16 @@
         <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
         <!--/* The editor first: its submit handler fills the document before marketing-edit.js sends the form. */-->
         <script defer th:src="@{/site-ui/editor.js}"></script>
+        <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/marketing-ui/marketing-edit.js}"></script>
     </th:block>
 </head>
 <body>
 <!--/* A new site mailing (MarketingAdminService.create), saved through /api/admin/marketing as JSON and sent later
-       from the queue: marketing, or a notice (공지: notification or message only, to every member of the audience, no
-       footer or 수신거부, an optional last day). A way without a sender (email, SMS) shows as 준비 중. The body is the web
+       from the queue: a notice (공지, chosen at first: notification or message only, to every member of the audience, no
+       footer or 수신거부, an optional last day), or marketing. The line above the buttons says when it goes and to how
+       many members (/api/admin/marketing/recipients). A way without a sender (email, SMS) shows as 준비 중. The body is the web
        editor without images; the common footer is added under marketing. "(광고)" is not added: the administrator
        writes it in the title. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
@@ -25,7 +28,7 @@
            class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             약관·방침에서 마케팅 정보 수신 동의를 켜야 마케팅을 보낼 수 있습니다(공지는 보낼 수 있습니다).</p>
 
-        <form id="marketing-form" novalidate th:attr="data-api=@{/api/admin/marketing},data-list=@{/admin/marketing}"
+        <form id="marketing-form" novalidate th:attr="data-api=@{/api/admin/marketing},data-list=@{/admin/marketing},data-now=${now}"
               class="admin-form space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
               th:with="field='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                        radio='h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500',
@@ -35,12 +38,18 @@
 
             <fieldset>
                 <legend th:class="${label}">종류</legend>
-                <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                    <label th:each="kind : ${kinds}" class="flex items-center gap-2">
-                        <input type="radio" name="kind" th:value="${kind.value()}" th:checked="${kind.value() == 'MARKETING'}" th:class="${radio}">
-                        <span th:class="${label}" th:text="${kind.label()}">마케팅</span></label>
+                <div class="mt-2 grid gap-2 sm:grid-cols-2"
+                     th:with="card='flex cursor-pointer items-start gap-3 rounded-md border border-slate-300 px-3 py-2 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50'">
+                    <label th:class="${card}">
+                        <input type="radio" name="kind" value="NOTICE" checked th:classappend="${radio}" class="mt-0.5">
+                        <span><span class="block" th:classappend="${label}">공지</span>
+                            <span class="block text-xs text-slate-500">받을 사람 모두에게 갑니다. 점검, 약관 변경 같은 안내</span></span></label>
+                    <label th:class="${card}">
+                        <input type="radio" name="kind" value="MARKETING" th:classappend="${radio}" class="mt-0.5">
+                        <span><span class="block" th:classappend="${label}">마케팅(광고)</span>
+                            <span class="block text-xs text-slate-500">수신에 동의한 회원에게만 갑니다. 행사, 할인 소식</span></span></label>
                 </div>
-                <p id="notice-hint" class="mt-1 text-xs text-slate-500">공지는 수신 동의와 상관없이 받을 사람 모두에게 사이트 이름으로 갑니다. 수신거부 링크와 공통 아래 문구가 붙지 않으니 광고는 보낼 수 없습니다(광고는 "마케팅"으로).</p>
+                <p id="notice-hint" class="mt-1 text-xs text-slate-500">공지에는 수신거부 링크와 공통 아래 문구가 붙지 않으니 광고는 "마케팅(광고)"으로 보내세요.</p>
             </fieldset>
 
             <fieldset>
@@ -100,17 +109,32 @@
                 </div>
             </fieldset>
 
-            <label class="block">
-                <span th:class="${label}">보낼 시각</span>
-                <input name="sendAt" type="datetime-local" th:class="${field}">
-                <span class="mt-1 block text-xs text-slate-500">비우면 바로(1분 안에) 보냅니다. 시각 제한은 없습니다.</span>
-            </label>
+            <fieldset>
+                <legend th:class="${label}">보낼 때</legend>
+                <div class="mt-2 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                    <label class="flex items-center gap-2">
+                        <input type="radio" name="when" value="NOW" checked th:class="${radio}">
+                        <span th:class="${label}">지금 바로</span></label>
+                    <label class="flex items-center gap-2">
+                        <input type="radio" name="when" value="LATER" th:class="${radio}">
+                        <span th:class="${label}">날짜와 시각 정하기</span></label>
+                    <div id="send-at" hidden><div class="flex flex-wrap gap-3">
+                        <input name="sendDay" type="date" data-sends="sendAt" aria-label="보낼 날짜" min="2000-01-01" max="9998-12-31"
+                               class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <input name="sendTime" type="time" aria-label="보낼 시각"
+                               class="rounded-md border border-slate-300 px-3 py-2 text-sm">
+                    </div></div>
+                </div>
+            </fieldset>
 
             <div id="expires-field"><label class="block">
                 <span th:class="${label}">유효기간</span>
-                <input name="expiresOn" type="date" th:class="${field}">
+                <input name="expiresOn" type="date" min="2000-01-01" max="9998-12-31" th:class="${field}">
                 <span class="mt-1 block text-xs text-slate-500">이 날이 지나면 회원의 알림·쪽지함에서 보이지 않게 지웁니다(보관한 쪽지도). 비우면 계속 둡니다.</span>
             </label></div>
+
+            <p id="marketing-says" role="status"
+               class="break-keep rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-slate-700"></p>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <p th:replace="~{fragments/form :: requiredNote}"></p>
@@ -118,7 +142,7 @@
                     <a th:href="@{/admin/marketing}"
                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
                     <button type="submit" id="marketing-submit"
-                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">발송 예약</button>
+                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">지금 보내기</button>
                 </div>
             </div>
         </form>
