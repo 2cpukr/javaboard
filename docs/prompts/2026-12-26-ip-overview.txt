@@ -1,0 +1,29 @@
+(스로틀링 화면에서) 개인정보 보기를 눌러서 ip를 보고, 다시 ip를 누르면 개인정보 보기 메뉴가 나와. 이럴경우 로그가 계속 기록 되는거야?
+
+이 화면에서 ip를 누르면, user agent 정보를 같이 보고 싶어. 아니면 user agent 정보가 있는 log로 가는 것을 연결해주던가
+
+지금은 ip만 나와서, 이거를 차단할지 아닐지 보려면 상당히 생각을 해야 해. 이 ip의 전체적인 접근, 접속 log를 봐야 하거든
+
+(한 번 연 것은 다시 묻지 않을지 물음) ㅇㅇ 계속 그러면 log도 남고 그럼. 열린거는 한동안 못 닫게 하는거도 맞는 듯
+
+(시안을 보여 드림) 시안대로 만들기
+
+사용자 결정:
+- "개인정보 보기"로 한 번 연 IP는 그 관리자에게 1시간 동안 모든 기록 화면에서 가리지 않음. 다시 볼 때는 감사 로그도 조회 한도도 더하지 않음.
+- IP를 누르면 그 IP가 남긴 모든 기록을 한 화면에(IP 모아 보기). 차단 단추는 두지 않고 IP 차단·봇 차단 링크만.
+- 정상 접속은 DB에 남기지 않고, 스로틀링에 걸린 때의 User-Agent와 주소만 남김. 전체는 nginx 기록에서 찾는 명령을 안내.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- V149: rate_limit_logs에 user_agents, paths. 다운로드·회원 감사 로그·500 기록에 IP 인덱스.
+- 한 번 연 IP(OpenedPersonal): 관리자마다 서버 메모리에 1시간. 감사 로그·한도는 처음 열 때 한 번. 연 뒤에는 화면을 다시 받아 같은 IP의 다른 줄도 함께 보임.
+- IP 모아 보기 GET /admin/ip-activity/{기록}/{행 번호}(AddressOverviewService): 접속한 쪽, User-Agent 원문, 처음·마지막, 로그인한 회원 수, 지금 막는 중인지, 기록마다의 횟수·링크, 연 주소. 볼 수 있는 메뉴의 기록만 읽음.
+- 기록 화면(스로틀링, 오류, 회원·게시판·보안 로그, 다운로드, 메일 요청, MCP)의 IP는 모두 이 화면으로 이어짐(admin/personal-info :: ip). 모아 보기에서 각 기록으로는 ?same=<기록 번호>로 감. 주소에 IP를 쓰지 않음.
+- 로그인한 회원 수는 로그인에 성공한 것과 그 IP에서 한 일로만 셈(남의 계정에 로그인을 시도해 실패한 것은 세지 않음).
+
+새 공통 코드: AddressTrail·AddressRows(기록마다 IP로 읽기), OpenedPersonal, personal-info :: ip. 재사용: RequestAgent, MemberMask, LogPersonalViewService, AdminMenuAccess, BlockedAddresses, ProtectedAddresses, SearchBot. DB 변경: V149. API 변경: 관리자 POST /api/admin/ip-activity/{기록}/{행 번호}/personal 추가.
+
+분류마다 개선사항: 기능 AddressOverviewTest 더함 / 성능 IP로 찾는 인덱스 3개, User-Agent와 주소는 메모리에 모아 거절 횟수와 함께 30초마다 씀 / 화면 IP 링크 하나로 통일, 새 색 없음 / 보안 RecordPersonalSecurityTest에 1시간 규칙, 메뉴 권한이 없으면 403, 주소의 긴 키는 지우고 저장 / 데이터 새 칸은 예전 기록에서 비어 있음.
+
+알아 둘 것: 연 IP 기억은 서버마다 따로이고 다시 시작하면 없어짐. 404·403 기록은 IP마다 마지막 주소만 있어 모아 보기에서도 그 주소만 보임.

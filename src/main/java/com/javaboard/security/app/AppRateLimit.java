@@ -92,8 +92,8 @@ public class AppRateLimit implements SiteSettingDefinitions, AppliedLimits {
     public List<AppliedLimit> appliedLimits() {
         var outcome = limiter.outcome("앱 요청");
         return List.of(
-                AppliedLimit.throttle(20, "앱", "모든 요청", AppliedLimit.PER_MEMBER_OR_ADDRESS, all.texts(), outcome, ALL_KEY),
-                AppliedLimit.throttle(21, "앱", "쓰기 요청(글·댓글·쪽지·추천·가입)", AppliedLimit.PER_MEMBER_OR_ADDRESS,
+                AppliedLimit.throttle(20, RateLimitArea.APP.label(), "모든 요청", AppliedLimit.PER_MEMBER_OR_ADDRESS, all.texts(), outcome, ALL_KEY),
+                AppliedLimit.throttle(21, RateLimitArea.APP.label(), "쓰기 요청(글·댓글·쪽지·추천·가입)", AppliedLimit.PER_MEMBER_OR_ADDRESS,
                         write.texts(), outcome, WRITE_KEY));
     }
 
@@ -113,8 +113,9 @@ public class AppRateLimit implements SiteSettingDefinitions, AppliedLimits {
                 var refused = limiter.refusal(client, limits(!READS.contains(request.getMethod())));
                 if (refused.isPresent()) {
                     if (refused.get().started()) {
-                        recorder.wentOver(RateLimitArea.APP, request.getRemoteAddr(), member);
+                        recorder.wentOver(RateLimitArea.APP, request.getRemoteAddr(), member, refused.get().retryAfter());
                     }
+                    recorder.refused(RateLimitArea.APP, request.getRemoteAddr(), member);
                     RateLimiter.refuse(request, response, problems, refused.get().retryAfter());
                     return;
                 }

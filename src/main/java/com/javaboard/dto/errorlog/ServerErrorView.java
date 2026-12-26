@@ -10,4 +10,12 @@ package com.javaboard.dto.errorlog;
 public record ServerErrorView(Long id, String time, int status, String method, String path, String type,
                               String fullType, String message, boolean hasStackTrace, String member, String ipAddress,
                               String userAgent) {
+
+    /** What {@code member} says of a visitor. */
+    public static final String VISITOR = "-";
+
+    /** Whether a member ran into it. */
+    public boolean named() {
+        return !VISITOR.equals(member);
+    }
 }

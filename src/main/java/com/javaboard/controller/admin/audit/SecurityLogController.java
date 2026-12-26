@@ -42,8 +42,9 @@ public class SecurityLogController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                        @RequestParam(required = false) String outcome, @RequestParam(required = false) String action,
                        @RequestParam(required = false) Integer hours,
-                       @RequestParam(required = false) Long member, Model model) {
-        return AuditLogScreen.SECURITY.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours, member), logs);
+                       @RequestParam(required = false) Long member, @RequestParam(required = false) Long same,
+                       Model model) {
+        return AuditLogScreen.SECURITY.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours, member, same), logs);
     }
 
     /** The row's "더보기" (User-Agent, details), read only when it is opened. */

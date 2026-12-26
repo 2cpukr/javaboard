@@ -12,7 +12,7 @@ import com.javaboard.repository.mcp.McpUsageRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
-import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.member.OpenedPersonal;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -67,10 +67,11 @@ public class McpAdminService {
     private final McpSettings settings;
     private final AuditRecorder audit;
     private final StorageTimeZone storageTimeZone;
+    private final OpenedPersonal opened;
 
     public McpAdminService(BoardDirectory directory, BoardRepository boards, McpUsageRepository usage,
                            MemberDisplayNames names, McpSettings settings, AuditRecorder audit,
-                           StorageTimeZone storageTimeZone) {
+                           StorageTimeZone storageTimeZone, OpenedPersonal opened) {
         this.directory = directory;
         this.boards = boards;
         this.usage = usage;
@@ -78,6 +79,7 @@ public class McpAdminService {
         this.settings = settings;
         this.audit = audit;
         this.storageTimeZone = storageTimeZone;
+        this.opened = opened;
     }
 
     public boolean guestEnabled() {
@@ -143,7 +145,7 @@ public class McpAdminService {
                 .map(row -> new MemberRow((Long) row[2], MemberDisplayNames.maskedNameOf(people, (Long) row[0]),
                         MemberDisplayNames.knownNameOf(people, (Long) row[0]) != null, number(row[1]))).toList();
         var addresses = usage.sumByAddress(first, top).stream()
-                .map(row -> new AddressRow((Long) row[2], MemberMask.ip((String) row[0]), number(row[1]))).toList();
+                .map(row -> new AddressRow((Long) row[2], opened.ip((String) row[0]), number(row[1]))).toList();
         var labels = directory.labels();
         var boardCalls = new ArrayList<BoardCalls>();
         long memberCalls = 0;

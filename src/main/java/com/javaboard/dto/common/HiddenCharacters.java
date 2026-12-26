@@ -26,6 +26,13 @@ public final class HiddenCharacters {
         };
     }
 
+    /** The text without them, trimmed and at most {@code max} characters. */
+    public static String shown(String text, int max) {
+        var shown = new StringBuilder();
+        text.codePoints().filter(codePoint -> !hidden(codePoint)).limit(max).forEach(shown::appendCodePoint);
+        return shown.toString().strip();
+    }
+
     /** Whether nothing of the text shows: null, empty, or only spaces, line breaks and hidden characters. */
     public static boolean showsNothing(CharSequence text) {
         return text == null || text.codePoints().allMatch(codePoint -> codePoint == ' ' || hidden(codePoint));

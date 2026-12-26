@@ -22,6 +22,7 @@
         <form id="log-filter" method="get" th:action="@{'/admin/' + ${screen.menu()}}"
               class="mb-4 admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <input th:if="${filter.member() != null}" type="hidden" name="member" th:value="${filter.member()}">
+            <input th:if="${filter.same() != null}" type="hidden" name="same" th:value="${filter.same()}">
             <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">작업 구분</span>
@@ -49,7 +50,7 @@
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">닉네임·아이디·IP·작업</span>
                 <input name="q" type="search" th:value="${filter.query()}" maxlength="50"
-                       th:placeholder="${memberName}"
+                       th:placeholder="${memberName ?: sameIp}"
                        class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </label>
             <button type="submit"
@@ -96,8 +97,8 @@
                             </details>
                         </td>
                         <td class="px-4 py-3">
-                            <span class="font-mono text-xs text-slate-700" data-personal="ip" th:text="${log.ipAddress ?: '—'}">127.0.0.1</span>
-                            <th:block th:if="${screen.masked() and log.username == null and log.ipAddress != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/' + ${screen.menu()} + '/' + ${log.id} + '/personal'})}"></button></th:block>
+                            <span class="text-xs"><th:block th:if="${screen.masked() and log.ipAddress != null}"><a th:replace="~{admin/personal-info :: ip(${log.ipAddress}, ${screen.menu()}, ${log.id})}">203.0.113.7</a></th:block><span th:unless="${screen.masked() and log.ipAddress != null}" class="font-mono text-slate-700" th:text="${log.ipAddress ?: '—'}">127.0.0.1</span></span>
+                            <th:block th:if="${screen.masked() and log.username == null and log.ipAddress != null and #strings.contains(log.ipAddress, '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/' + ${screen.menu()} + '/' + ${log.id} + '/personal'})}"></button></th:block>
                         </td>
                         <td th:if="${screen.outcomes()}" class="px-4 py-3">
                             <th:block th:replace="~{admin/badges :: status(${log.success})}"></th:block>

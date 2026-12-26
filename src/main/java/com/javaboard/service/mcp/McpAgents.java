@@ -70,7 +70,7 @@ public class McpAgents {
     }
 
     private static String shown(JsonNode text) {
-        return text != null && text.isString() ? clean(text.asString()) : "";
+        return text != null && text.isString() ? HiddenCharacters.shown(text.asString(), MAX_LENGTH) : "";
     }
 
     /** {@code openai-mcp/1.0.0 (ChatGPT)} → {@code openai-mcp}; a browser's User-Agent by its robot or browser name. */
@@ -82,15 +82,7 @@ public class McpAgents {
             var robot = VisitorAgent.robotName(userAgent);
             return robot.isEmpty() ? UserAgentSummary.of(userAgent) : robot;
         }
-        return clean(userAgent.strip().split("[/\\s(]", 2)[0]);
-    }
-
-    /** Without characters that show nothing or turn the text around, at most {@value #MAX_LENGTH} long. */
-    private static String clean(String text) {
-        var cleaned = new StringBuilder();
-        text.codePoints().filter(codePoint -> !HiddenCharacters.hidden(codePoint)).limit(MAX_LENGTH)
-                .forEach(cleaned::appendCodePoint);
-        return cleaned.toString().strip();
+        return VisitorAgent.product(userAgent, MAX_LENGTH);
     }
 
     @JobLabel("AI 앱 이름 기억 정리")

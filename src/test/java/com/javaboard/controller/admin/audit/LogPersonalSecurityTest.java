@@ -19,6 +19,7 @@ import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
@@ -61,6 +62,7 @@ class LogPersonalSecurityTest extends WebIntegrationTest {
     @Autowired private MemberAuditLogRepository memberLogs;
     @Autowired private BoardAuditLogRepository boardLogs;
     @Autowired private SecurityAuditLogRepository securityLogs;
+    @Autowired private OpenedPersonal opened;
 
     private Long member;
     private AdminUser manager;
@@ -89,6 +91,7 @@ class LogPersonalSecurityTest extends WebIntegrationTest {
     @BeforeEach
     void nothingSeenYet() {
         jdbcTemplate.update("DELETE FROM admin_audit_logs WHERE user_id = ?", manager.getUser().getId());
+        opened.clear();
     }
 
     @Test
@@ -153,6 +156,7 @@ class LogPersonalSecurityTest extends WebIntegrationTest {
             assertThat(log.getAction()).isEqualTo("LOG_MEMBER_VIEW");
             assertThat(log.getTargetId()).isEqualTo(String.valueOf(member));
             assertThat(log.getDetail()).endsWith("row=" + menu + ":" + rows.get(menu)).doesNotContain(MEMBER, MEMBER_IP);
+            opened.clear(); // Within the hour the same member would not be audited again (RecordPersonalSecurityTest).
         }
         var visitor = personal("security-logs", refused, MANAGER);
         assertThat(JsonPath.parse(visitor.body()).read("$.ip", String.class)).isEqualTo(VISITOR_IP);

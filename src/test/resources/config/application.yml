@@ -67,6 +67,9 @@ javaboard:
   # Tests sign up with example.com, which takes no mail, and never ask the real DNS (MemberEmailCheckTest).
   email-domain-check:
     enabled: false
+  # Refused requests are counted when a test writes them (RefusedRequests.flush).
+  rate-limit:
+    scheduled-flush: false
   agent-stats:
     scheduled-flush: false
     # Small batches, so the tests write more than one.

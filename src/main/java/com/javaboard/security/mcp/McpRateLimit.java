@@ -71,8 +71,8 @@ public class McpRateLimit implements SiteSettingDefinitions, AppliedLimits {
     public List<AppliedLimit> appliedLimits() {
         var outcome = limiter.outcome("MCP 호출");
         return List.of(
-                AppliedLimit.throttle(30, "MCP", "비회원 AI 앱 호출", AppliedLimit.PER_ADDRESS, guest.texts(), outcome, GUEST_KEY),
-                AppliedLimit.throttle(31, "MCP", "회원 AI 앱 호출", AppliedLimit.PER_MEMBER, member.texts(), outcome, MEMBER_KEY));
+                AppliedLimit.throttle(30, RateLimitArea.MCP.label(), "비회원 AI 앱 호출", AppliedLimit.PER_ADDRESS, guest.texts(), outcome, GUEST_KEY),
+                AppliedLimit.throttle(31, RateLimitArea.MCP.label(), "회원 AI 앱 호출", AppliedLimit.PER_MEMBER, member.texts(), outcome, MEMBER_KEY));
     }
 
     /** Counts one call of a visitor address; how long it must wait when refused. */
@@ -85,9 +85,11 @@ public class McpRateLimit implements SiteSettingDefinitions, AppliedLimits {
         return counted(limiter.refusal("member:" + userId, List.of(member)), address, userId);
     }
 
-    /** Records going over ({@link RateLimitRecorder}, once each time). */
+    /** Records going over ({@link RateLimitRecorder}, once each time) and counts what is refused. */
     private Optional<Duration> counted(Optional<RateLimiter.Refusal> refused, String address, Long userId) {
-        refused.filter(RateLimiter.Refusal::started).ifPresent(over -> recorder.wentOver(RateLimitArea.MCP, address, userId));
+        refused.filter(RateLimiter.Refusal::started)
+                .ifPresent(over -> recorder.wentOver(RateLimitArea.MCP, address, userId, over.retryAfter()));
+        refused.ifPresent(over -> recorder.refused(RateLimitArea.MCP, address, userId));
         return refused.map(RateLimiter.Refusal::retryAfter);
     }
 }

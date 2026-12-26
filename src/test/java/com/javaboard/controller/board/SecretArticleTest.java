@@ -130,6 +130,8 @@ class SecretArticleTest extends BoardWebTest {
 
         assertThat(page(other, "/boards/" + optional.getCode())).as("the list shows its title with a lock")
                 .contains("선택한 비밀글", "secret-mark");
+        // Without a layout only the first 12 boards have a box, and other classes' boards may come first.
+        siteSettings().set("home.rows", "recent\n" + optional.getCode());
         var home = page(other, "/");
         var lockThenTitle = "title-line[^>]*><span class=\"secret-mark[^>]*>\\s*<svg[^>]*><path[^>]*></svg></span><span class=\"post-title[^>]*>선택한 비밀글<";
         int newest = home.indexOf("id=\"recent-posts\"");

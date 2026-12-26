@@ -5,6 +5,7 @@ import com.javaboard.service.block.BlockedAddresses;
 import com.javaboard.service.settings.ServiceTimeZone;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,17 @@ class IpBlockTest extends WebIntegrationTest {
     @BeforeAll
     void seed() {
         menuAdmin("ipblock-admin", PASSWORD);
+        protect("");
+    }
+
+    @AfterAll
+    void protectAgain() {
+        protect("127.0.0.1");
+    }
+
+    /** The addresses that may not be blocked: the server itself from the start, which these tests block. */
+    private void protect(String addresses) {
+        siteSettings().set("ip_block.protected_addresses", addresses);
     }
 
     @AfterEach
@@ -155,5 +167,39 @@ class IpBlockTest extends WebIntegrationTest {
         assertThat(JsonPath.parse(ended.body()).read("$.active", Boolean.class)).isFalse();
         assertThat(siteStatus("/")).isEqualTo(200);
         assertThat(get(admin, "/admin/ip-blocks").body()).contains("만료", today.minusDays(1).toString());
+    }
+
+    @Test
+    void anAddressNamedAsNeverToBeBlockedIsRefusedWhereverItIsBlocked() throws Exception {
+        var admin = admin("ipblock-admin");
+        var path = "/api/admin/ip-blocks";
+        try {
+            assertThat(api(admin, "PUT", path + "/protected", protectedBody("192.0.2.10\\n198.51.100.0/24")).statusCode()).isEqualTo(204);
+            assertThat(get(admin, "/admin/ip-blocks").body()).contains("차단하면 안 되는 IP", "192.0.2.10", "198.51.100.0/24");
+
+            // The address itself, a range that holds it and an address in a protected range.
+            for (var address : new String[]{"192.0.2.10", "192.0.2.0/24", "198.51.100.77"}) {
+                var refused = api(admin, "POST", path, block(address, null, null));
+                assertThat(refused.statusCode()).as(address).isEqualTo(409);
+                assertThat(refused.body()).contains("차단하면 안 되는 IP로 지정되어 있어");
+            }
+            var other = api(admin, "POST", path, block("192.0.2.11", null, null));
+            assertThat(other.statusCode()).isEqualTo(201);
+            var id = JsonPath.parse(other.body()).read("$.id", Long.class);
+            assertThat(api(admin, "PUT", path + "/" + id, block("192.0.2.10", null, null)).statusCode()).isEqualTo(409);
+
+            // One that is blocked now has to be unblocked first.
+            var blocked = api(admin, "PUT", path + "/protected", protectedBody("192.0.2.11"));
+            assertThat(blocked.statusCode()).isEqualTo(409);
+            assertThat(blocked.body()).contains("192.0.2.11", "차단 목록에서 먼저 삭제하세요");
+            assertThat(api(admin, "PUT", path + "/protected", protectedBody("내 컴퓨터")).statusCode()).isEqualTo(400);
+        } finally {
+            protect("");
+        }
+        assertThat(api(admin, "POST", path, block("192.0.2.10", null, null)).statusCode()).isEqualTo(201);
+    }
+
+    private static String protectedBody(String addresses) {
+        return "{\"addresses\":\"" + addresses + "\"}";
     }
 }
