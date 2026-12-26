@@ -152,6 +152,8 @@ summary.my-who { cursor: pointer; }
    above its content. */
 @media (max-width: 639px) {
     .my-tabs { gap: min(1.125rem, (100vw - 4rem - 16.9em) / 4); padding: 0 1rem; font-size: min(0.875rem, 4.0625vw); }
+    /* With 포인트 there are six: on narrow phones they come closer and out to the edges of the card. */
+    .my-tabs:has(> #my-points-link) { --my-edge: clamp(0.25rem, (100vw - 2rem - 20em - 2rem) / 2, 1rem); gap: min(1.125rem, (100vw - 2rem - 2 * var(--my-edge) - 20em) / 5); padding: 0 var(--my-edge); font-size: min(0.875rem, 3.9vw); }
     .my-tabs > a { min-height: 2.75rem; }
     .my-boxes li:nth-child(n+4):not(:has(> .my-fact)) { display: none; }
     .my-fact { grid-template-columns: 5.75rem minmax(0, 1fr) auto; column-gap: 0.75rem; min-height: 3rem; padding: 0 1rem; }

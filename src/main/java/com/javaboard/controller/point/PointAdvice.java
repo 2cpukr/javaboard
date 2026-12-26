@@ -42,10 +42,8 @@ public class PointAdvice {
         }
     }
 
-    /** The member's points; empty while the point system is off. */
-    Optional<Long> balance(Long userId) {
+    private Optional<Long> balance(Long userId) {
         // The session check already read the member's row (CheckedAccount); the app and others ask for it.
-        return !settings.enabled() ? Optional.empty()
-                : CheckedAccount.countersOf(userId).map(SessionAccount.Counters::points).or(() -> points.balance(userId));
+        return CheckedAccount.countersOf(userId).map(SessionAccount.Counters::points).or(() -> points.balance(userId));
     }
 }

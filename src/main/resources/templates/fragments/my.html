@@ -3,12 +3,13 @@
 <body>
 <!--/* The member's own pages share these words: 마이페이지 (the four boxes of /my), then a page for each box. They are the first
        thing in <main class="my-page">, in one line and at the same place on every page (my-page.css); the page's <h1> is for
-       screen readers, as the chosen word already says it. current is home, articles, comments, scraps or info; the pages a line
-       of 내 정보 leads to (포인트, 신고, ...) are under info and say their name in their first box. data-word keeps the width of
+       screen readers, as the chosen word already says it. current is home, articles, comments, scraps, points or info; 포인트
+       is there while the point system is on (memberPoints from PointAdvice). The pages a line of 내 정보 leads to (신고, ...) are under info and say their name in their first box. data-word keeps the width of
        the bold word, so that none of them moves from page to page. */-->
 <nav th:fragment="tabs(current)" class="my-tabs" aria-label="마이페이지">
     <a th:each="tab : ${ {{'home','/my','마이페이지'}, {'articles','/my/articles','내 글'}, {'comments','/my/comments','내 댓글'},
-                          {'scraps','/my/scraps','스크랩'}, {'info','/my/profile','내 정보'}} }"
+                          {'scraps','/my/scraps','스크랩'}, {'points','/my/points','포인트'}, {'info','/my/profile','내 정보'}} }"
+       th:if="${tab[0] != 'points' or memberPoints != null or current == 'points'}"
        th:id="|my-${tab[0]}-link|" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:data-word="${tab[2]}"
        th:aria-current="${current == tab[0]} ? 'page'">내 글</a>
 </nav>
