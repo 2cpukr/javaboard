@@ -17,20 +17,22 @@ import java.util.Optional;
  * @param githubLinked whether the account has a GitHub account linked as its second step (the admin header shows it)
  * @param counters   the row's points and unread counts as read then, for the page header; {@code null} when the
  *                   check did not read them
+ * @param menuGranter whether the account is an administrator who may give others menu permissions
  */
 public record CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled,
-                             boolean githubLinked, SessionAccount.Counters counters) {
+                             boolean githubLinked, SessionAccount.Counters counters, boolean menuGranter) {
 
     public CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled,
                           boolean githubLinked) {
-        this(userId, memberLevel, username, nickname, otpEnabled, githubLinked, null);
+        this(userId, memberLevel, username, nickname, otpEnabled, githubLinked, null, false);
     }
 
     private static final String ATTRIBUTE = CheckedAccount.class.getName();
 
     public static void remember(HttpServletRequest request, Long userId, SessionAccount account) {
         request.setAttribute(ATTRIBUTE, new CheckedAccount(userId, account.memberLevel(), account.username(),
-                account.nickname(), account.otpEnabled(), account.githubLinked(), account.counters()));
+                account.nickname(), account.otpEnabled(), account.githubLinked(), account.counters(),
+                account.menuGranter()));
     }
 
     /** What this request's session check read of the user; empty when it did not run (app tokens, outside requests). */

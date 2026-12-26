@@ -159,7 +159,7 @@ public class AdminUserService {
 
         target.setIsActive(false);
         target.setOtpExempt(false);
-        permissions.revokeAll(target.getId());
+        permissions.revokeAll(target);
         if (target.isAppointed()) {
             // Back to a plain member: the account, its posts and its member sign-in stay.
             auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_DISMISS, String.valueOf(target.getId()));

@@ -50,6 +50,22 @@ public record RequestAgent(AgentKind kind, String name) {
         return agents.size() == 1 ? first : new RequestAgent(first.kind(), (first.name() + " 등").strip());
     }
 
+    /** What to think of the name, for a screen with room for a sentence; {@code null} for a browser. */
+    public String trust() {
+        if (kind == AgentKind.BROWSER) {
+            return null;
+        }
+        var caution = caution(kind, name);
+        return kind == AgentKind.BROWSERS ? caution
+                : (caution == null ? "" : caution + ". ") + "스스로 밝힌 이름이라 거짓일 수도 있습니다";
+    }
+
+    /** For a screen about this one alone: "브라우저 (Chrome · Windows)", or as the records show it. */
+    public String described() {
+        var text = text(kind, name);
+        return kind == AgentKind.BROWSER ? "브라우저 (" + text + ")" : text;
+    }
+
     /** As the records show it; {@code null} for a record from before this was kept. */
     public static String text(AgentKind kind, String name) {
         if (kind == null) {

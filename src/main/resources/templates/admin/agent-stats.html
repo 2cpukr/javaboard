@@ -34,14 +34,29 @@
         </div>
 
         <section class="admin-card" aria-labelledby="agents-title">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
-                <div>
-                    <h2 id="agents-title" class="text-base font-semibold text-slate-900"
-                        th:text="|${stats.day() != null ? stats.day() : month} 요청이 많은 User-Agent|">요청이 많은 User-Agent</h2>
-                    <p class="mt-1 text-xs text-slate-500" th:text="|서로 다른 User-Agent ${#numbers.formatInteger(stats.agentCount(), 1, 'COMMA')}개 중 상위 ${topAgents}개|">상위</p>
+            <div class="space-y-3 border-b border-slate-200 px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 id="agents-title" class="text-base font-semibold text-slate-900"
+                            th:text="|${stats.day() != null ? stats.day() : month} 요청이 많은 User-Agent|">요청이 많은 User-Agent</h2>
+                        <p id="agents-count" class="mt-1 text-xs text-slate-500" th:text="|${stats.filter().old() ? '오래된 브라우저' : stats.filter().isAll() ? '서로 다른 User-Agent' : '찾은 User-Agent'} ${#numbers.formatInteger(stats.agentCount(), 1, 'COMMA')}개 중 상위 ${topAgents}개. User-Agent를 누르면 어떤 IP에서 왔는지 봅니다.|">상위</p>
+                    </div>
+                    <a th:if="${stats.day() != null}" th:href="@{/admin/agent-stats(month=${month})}"
+                       class="agents-month rounded-md border border-slate-300 px-2.5 py-1 text-sm text-slate-700 hover:bg-slate-50">달 전체 보기</a>
                 </div>
-                <a th:if="${stats.day() != null}" th:href="@{/admin/agent-stats(month=${month})}"
-                   class="agents-month rounded-md border border-slate-300 px-2.5 py-1 text-sm text-slate-700 hover:bg-slate-50">달 전체 보기</a>
+                <form method="get" th:action="@{/admin/agent-stats}" role="search" class="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="month" th:value="${month}">
+                    <input th:if="${stats.day() != null}" type="hidden" name="day" th:value="${stats.day()}">
+                    <input name="q" type="search" maxlength="100" th:value="${stats.filter().text()}" aria-label="User-Agent에 들어 있는 글자" placeholder="찾기 (예: Windows 95)"
+                           class="w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">찾기</button>
+                    <button type="submit" name="old" value="true" title="Windows 95·98·XP, 인터넷 익스플로러처럼 요즘 거의 쓰지 않는 것"
+                            class="rounded-md border px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            th:classappend="${stats.filter().old()} ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+                            th:attr="aria-pressed=${stats.filter().old()}">오래된 브라우저만</button>
+                    <a th:unless="${stats.filter().isAll()}" th:href="${stats.day() != null} ? @{/admin/agent-stats(month=${month},day=${stats.day()})} : @{/admin/agent-stats(month=${month})}"
+                       class="agents-all text-sm text-slate-500 hover:text-slate-700 hover:underline">모두 보기</a>
+                </form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="User-Agent 표">
                 <table class="admin-table">
@@ -56,15 +71,16 @@
                     <tbody class="divide-y divide-slate-100">
                     <tr th:each="agent : ${stats.agents()}" class="agent-row">
                         <td class="max-w-xl px-4 py-2">
-                            <span class="agent-name break-all font-mono text-xs text-slate-800" th:text="${agent.userAgent().isEmpty()} ? '(없음)' : ${agent.userAgent()}">Mozilla/5.0</span>
+                            <a th:href="@{'/admin/agent-stats/' + ${agent.id()}}" class="agent-name break-all font-mono text-xs text-indigo-700 hover:underline" th:text="${agent.userAgent().isEmpty()} ? '(없음)' : ${agent.userAgent()}">Mozilla/5.0</a>
                             <span th:if="${agent.robot()}" class="robot-badge ml-1 inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">봇</span>
+                            <span th:if="${agent.old() and !agent.robot()}" class="old-badge ml-1 inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">오래된 브라우저</span>
                         </td>
                         <td class="agent-requests px-4 py-2 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(agent.requests(), 1, 'COMMA')}">0</td>
                         <td class="agent-blocked px-4 py-2 text-right tabular-nums text-slate-500" th:text="${#numbers.formatInteger(agent.blocked(), 1, 'COMMA')}">0</td>
                         <td class="agent-rule break-all px-4 py-2 font-mono text-xs text-rose-700" th:text="${agent.rule()} ?: '-'">-</td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(stats.agents())}">
-                        <td colspan="4" class="px-4 py-6 text-center text-slate-500">기록된 요청이 없습니다.</td>
+                        <td colspan="4" class="px-4 py-6 text-center text-slate-500" th:text="${stats.filter().isAll()} ? '기록된 요청이 없습니다.' : '찾은 User-Agent가 없습니다.'">기록된 요청이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>

@@ -3,6 +3,8 @@ package com.javaboard.browser;
 import com.javaboard.repository.maillog.MailRequestRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.analytics.UserAgentAddressCounter;
+import com.javaboard.service.analytics.UserAgentCounter;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.wordfilter.WordFilterList;
@@ -21,6 +23,12 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
 
     @Autowired
     private SettingCache settingCache;
+
+    @Autowired
+    private UserAgentCounter agents;
+
+    @Autowired
+    private UserAgentAddressCounter agentAddresses;
 
     @Autowired
     private MailRequestRepository mailRequests;
@@ -100,6 +108,33 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
             jdbcTemplate.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");
         }
+    }
+
+    @Test
+    void aRareBrowserIsFoundAndItsAddressesOpenAndClose() {
+        var agent = "Mozilla/4.0 (compatible; MSIE 5.5; Windows 95; uaip)";
+        for (var ip : new String[]{"203.0.113.81", "203.0.113.81", "198.51.100.81"}) {
+            agents.count(agent, false);
+            agentAddresses.count(agent, ip, false);
+        }
+        agents.flush();
+        agentAddresses.flush();
+        page.navigate("/admin/agent-stats");
+        page.locator("button[name=old]").click();
+        page.locator(".agent-name").getByText(agent).click();
+        page.waitForURL("**/admin/agent-stats/*");
+        assertThat(page.locator("#agent-ips")).containsText("2개, 대역 2곳");
+        var toggles = page.locator(".range-toggle");
+        assertThat(page.locator("#range-0")).isVisible();
+        assertThat(page.locator("#range-1")).isHidden();
+        toggles.nth(1).click();
+        assertThat(page.locator("#range-1")).isVisible();
+        assertThat(toggles.nth(1)).hasText("접기");
+        page.locator("#range-1 .reveal-personal").click();
+        assertThat(page.locator("#range-1 .record-ip")).hasText("198.51.100.81");
+        screenshot("admin-agent-addresses");
+        toggles.nth(1).click();
+        assertThat(page.locator("#range-1")).isHidden();
     }
 
     @Test

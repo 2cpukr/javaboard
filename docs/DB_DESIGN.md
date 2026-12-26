@@ -1,6 +1,6 @@
 # DB 설계 및 이관 기준
 
-## 테이블 구성 (61개: 앱 59개 + 세션 2개, Flyway 기록 테이블 제외)
+## 테이블 구성 (62개: 앱 60개 + 세션 2개, Flyway 기록 테이블 제외)
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
@@ -25,7 +25,7 @@
 - 알림(V18): `notifications`, `notification_channel_settings`
 - 로그인 실패 시간 창(V19): `users.login_failed_since`
 - 게시글 투표(V20): `polls`, `poll_options`, `poll_votes`, `poll_vote_options`, `boards.use_poll`
-- User-Agent 통계(V21): `user_agent_daily_stats`
+- User-Agent 통계(V21): `user_agent_daily_stats`, IP마다 `user_agent_ip_stats`(V152)
 - 첨부 파일(V22): `article_attachments`, `attachment_downloads`, `boards.use_attachment`·`attachment_*`
 - 업로드 사용량(V54): `upload_usage`
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
@@ -165,6 +165,7 @@
 - V138: 쓰이지 않는 앱 게시판 탭 상자의 설정 행 `app.home_boards`·`app.home_posts` 삭제(앱의 게시판 탭이 모든 게시판을 한 줄씩 보임)
 - V142: 관리자 메뉴 그룹 "배너 팝업"을 "팝업"(`popups`, `popup-stats`, 바로 위)과 "배너"로 나눔. 관리자가 바꾼 그룹 이름과 이미 옮긴 메뉴는 그대로. 표는 바뀌지 않음
 - V141: 쪽지 사진 `message_photos`(`group_id` BIGINT NOT NULL, `original_name` VARCHAR(255), `stored_name` 유일 `uk_message_photos_stored`, `image_type`·`file_size`·`image_width`·`image_height`·`thumbnail_name`·`created_at`, CHECK `ck_message_photos_type`, 인덱스 `idx_message_photos_group`)와 `messages.photo_group_id` BIGINT NULL(한 번에 보낸 쪽지들이 함께 가지는 사진 묶음 = 그 첫 쪽지 번호, 첫 쪽지가 먼저 지워질 수 있어 FK 없음, 인덱스 `idx_messages_photo_group`; FEATURES "Messages")
+- V152: User-Agent별 IP `user_agent_ip_stats`(id, `stat_date` DATE(저장 시간대 날짜), `agent_hash` VARCHAR(64)(`user_agent_daily_stats`와 같음), `ip_address` VARCHAR(45), `request_count`, `blocked_count` BIGINT, `first_seen_at`, `last_seen_at`, UNIQUE `uk_user_agent_ip_stats`(agent_hash, stat_date, ip_address), 인덱스 `idx_user_agent_ip_stats_ip`(ip_address, stat_date), `idx_user_agent_ip_stats_date`). 방문자 모두, 연 주소와 회원은 없음. 사이트 설정 `agent_stats.ip_retention_days`(기본 90일)보다 오래된 날은 삭제
 - V148: `rate_limit_logs`에 `blocked_until` TIMESTAMP(풀리는 시각, 안 막았으면 `created_at`과 같음), `refused_count` BIGINT(그동안 거절한 요청 수), `agent_kind` VARCHAR(20)(`PROGRAM`·`ROBOT`·`BROWSER`·`BROWSERS`), `agent_name` VARCHAR(60) 추가, 모두 예전 행은 NULL. `area` 확인 제약에 `SIGN_IN`(로그인 실패로 IP의 로그인이 막힘) 추가
 - V149: IP 모아 보기. `rate_limit_logs`에 `user_agents`·`paths` VARCHAR(2000) 추가(한 줄에 `횟수<탭>값`, 예전 행은 NULL). IP로 찾는 인덱스 `idx_attachment_downloads_ip`, `idx_member_audit_logs_ip`, `idx_error_logs_ip`(모두 `ip_address`, `created_at`)
 - V139: 출석 덕담 글자수를 모든 방식이 함께 쓰도록 `attendance.rps.min_length`를 5, `attendance.rps.max_length`를 20으로 바꾸고 `attendance.greeting_length` 행 삭제
@@ -177,6 +178,7 @@
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
 - V78: 미니 게임 하루 판 수. `minigame_plays`(`user_id` FK `fk_minigame_plays_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `game` VARCHAR(30), `plays` INT, `updated_at`), 기본 키 `(user_id, play_date, game)`, 인덱스 `idx_minigame_plays_date (play_date)`(지난 날 지우기). 수만 두고 지난 날 행은 매일 지움
+- V151: 메뉴 권한 주기를 맡은 관리자. `admin_users.menu_granter` BOOLEAN NOT NULL DEFAULT FALSE(FEATURES "관리자 메뉴 권한")
 - V80: 관리자 알림 `admin_alerts`(id, `kind` 30(문자열, CHECK 없음 — 종류를 더해도 마이그레이션 없음), `alert_key` 200, `title` 200, `message` 1000, `occurrences`, `first_at`, `last_at`, `confirmed_at` NULL; 인덱스 `idx_admin_alerts_open (confirmed_at, kind, alert_key)`; 같은 kind·key의 열린 행 하나에 횟수를 셈)와 예약 작업 실행 기록 `job_runs`(id, `job_key`, `job_label`, `started_at`, `finished_at`, `success`, `message` 1000; 인덱스 `idx_job_runs_started`, `idx_job_runs_job (job_key, started_at)`; 달력 작업만). 회원 정보 없음, 확인한 알림은 90일 뒤 지움
 - V79: 사다리 타기(나눔의 방법 LADDER). `giveaways.ladder_results` TEXT NULL(결과, 한 줄에 하나)·`ladder_rungs` TEXT NULL(그린 가로대 "줄:칸;…"), `ck_giveaways_method`에 LADDER, `giveaway_entries.ladder_lane`·`ladder_result` INT NULL, 알림 `ck_notifications_type`에 LADDER
 - V71: 팝업 여는 방식 TOP_BAR(사이트 맨 위 띠). `ck_popups_type` 제약을 지우고 `WINDOW`·`LAYER`·`TOP_BAR`로 다시 만듦(FEATURES "Popup notices")

@@ -36,6 +36,7 @@ public class AdminMenuRegistry implements SmartInitializingSingleton {
     private Map<String, Menu> menus = Map.of();
     private Set<String> openToEveryAdmin = Set.of();
     private Set<String> superAdminOnly = Set.of();
+    private Set<String> openToGranters = Set.of();
     private Map<Class<?>, AdminMenu> byController = Map.of();
 
     public AdminMenuRegistry(ApplicationContext context) {
@@ -47,6 +48,7 @@ public class AdminMenuRegistry implements SmartInitializingSingleton {
         var found = new HashMap<String, Menu>();
         var open = new HashSet<String>();
         var superOnly = new HashSet<String>();
+        var toGranters = new HashSet<String>();
         var keys = new HashSet<String>();
         var controllers = new HashMap<Class<?>, AdminMenu>();
         for (var bean : context.getBeansWithAnnotation(Controller.class).values()) {
@@ -65,6 +67,9 @@ public class AdminMenuRegistry implements SmartInitializingSingleton {
             }
             if (menu.superAdminOnly()) {
                 superOnly.add(menu.value());
+            }
+            if (menu.openToGranters()) {
+                toGranters.add(menu.value());
             }
             if (menu.label().isEmpty()) {
                 continue;
@@ -87,6 +92,7 @@ public class AdminMenuRegistry implements SmartInitializingSingleton {
         this.menus = java.util.Collections.unmodifiableMap(ordered);
         this.openToEveryAdmin = Set.copyOf(open);
         this.superAdminOnly = Set.copyOf(superOnly);
+        this.openToGranters = Set.copyOf(toGranters);
         this.byController = Map.copyOf(controllers);
     }
 
@@ -130,5 +136,10 @@ public class AdminMenuRegistry implements SmartInitializingSingleton {
 
     public boolean superAdminOnly(String key) {
         return superAdminOnly.contains(key);
+    }
+
+    /** Whether administrators who give menu permissions may look at the menu ({@link AdminMenu#openToGranters()}). */
+    public boolean openToGranters(String key) {
+        return openToGranters.contains(key);
     }
 }

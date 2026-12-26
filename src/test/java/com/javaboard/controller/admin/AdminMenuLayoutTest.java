@@ -173,7 +173,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(keysIn(null)).containsExactly("dashboard", "menus", "banner-slots");
         assertThat(sidebar("layout-super")).satisfies(inOrder(">미분류</li>", "href=\"/admin/banner-slots\"",
                 "href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>"));
-        assertThat(page("layout-super", "/admin/menus")).satisfies(inOrder(">미분류 1</strong>", "data-key=\"banner-slots\"", "data-group-name=\"사이트\""));
+        assertThat(page("layout-super", "/admin/menus")).satisfies(inOrder(">미분류 <span class=\"menu-count\">1</span></strong>", "data-key=\"banner-slots\"", "data-group-name=\"사이트\""));
         // Only for those who may open it.
         assertThat(sidebar("layout-reader")).doesNotContain(">미분류</li>", "href=\"/admin/banner-slots\"");
 
@@ -184,7 +184,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     @Test
     void anAdministratorSeesOnlyTheirMenusAndGroupsAndNeverTheMenuScreen() throws Exception {
         var saved = sendJson("PUT", "/api/admin/users/" + reader.getId() + "/menu-permissions", "layout-super", PASSWORD,
-                "{\"menus\":{\"members\":\"READ\",\"menus\":\"MANAGE\"}}");
+                "{\"menus\":{\"members\":\"READ\"}}");
         assertThat(saved.statusCode()).isEqualTo(200);
         assertThat(JsonPath.parse(saved.body()).read("$.menus[*].key", List.class)).doesNotContain("menus", "dashboard");
 

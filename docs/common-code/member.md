@@ -31,7 +31,7 @@
 - 누르기 전에 브라우저가 미리 받는 요청인지: `controller/site/PrefetchRequest.is(request)`(이때는 아무것도 바꾸지 않음), 미리 줄 수 없으면 `refuse(response)`
 - 올린 작은 그림을 다시 그리기(닉네임 아이콘·사이트 아이콘): `service/storage/UploadedPicture`(`read` — 종류·크기·변 길이 검사와 400 문구, `fit` — 비율 유지해 투명 캔버스 가운데, `png`)
 - User-Agent를 사람이 읽는 짧은 이름("Chrome · Windows")으로: `service/member/signin/UserAgentSummary.of`(마이페이지 로그인 기록)
-- 봇 차단: User-Agent 차단 규칙·일치 판단은 `service/block/UserAgentRules`(`match`, 통계 화면용 `matching`), 규칙별 차단 횟수(메모리) `BlockedAgentCounts`, robots.txt `RobotsTxt`, 관리자 저장 `BotBlockAdminService`, 필터 `security/UserAgentFilter`, 관리자 영역 판단(차단 필터·관리자 문 공용) `security/AdminArea`, User-Agent별 요청 집계 `service/analytics/UserAgentCounter`(조회 `UserAgentStatsQueryService`)
+- 봇 차단: User-Agent 차단 규칙·일치 판단은 `service/block/UserAgentRules`(`match`, 통계 화면용 `matching`), 규칙별 차단 횟수(메모리) `BlockedAgentCounts`, robots.txt `RobotsTxt`, 관리자 저장 `BotBlockAdminService`, 필터 `security/UserAgentFilter`, 관리자 영역 판단(차단 필터·관리자 문 공용) `security/AdminArea`, User-Agent별 요청 집계 `service/analytics/UserAgentCounter`(조회 `UserAgentStatsQueryService`), IP마다 `UserAgentAddressCounter`, 요즘 거의 쓰지 않는 브라우저인지 `service/visitor/OldBrowser`
 - 관리자 주소 보호: 비밀 경로·허용 IP는 `security/admin/AdminAccess`(`prefix()`, `allows(ip)`), 관리자 주소에 비밀 경로 붙이기는 `AdminAccess.secret(url, contextPath, serverName)`(템플릿 링크 `AdminLinkBuilder`, 리다이렉트 `AdminLinks`가 씀)
 - IP 차단: IPv4 주소·대역 해석·포함 여부는 `service/block/IpRange`, 요청 IP가 막혔는지는 `BlockedAddresses.isBlocked`(캐시, 바뀌면 `AccessBlocksChangedEvent`), 관리자 변경은 `IpBlockAdminService`, 차단 응답은 `security/IpBlockFilter`
 - `access_blocks` 차단 종류 추가: 등록·수정·삭제·감사·캐시 갱신·종료일 표시는 `service/block/AccessBlockStore`(종류마다 `AccessBlockStore.Kind`), 규칙 캐시(TTL, 바뀌면 비우기, 읽기 실패 시 이전 규칙)는 `CachedBlocks`(값 두기는 `service/common/KeptValue`).

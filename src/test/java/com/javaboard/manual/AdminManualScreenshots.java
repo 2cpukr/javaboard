@@ -86,6 +86,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"visit-stats", "/admin/visit-stats"},
             new String[]{"search-stats", "/admin/search-stats"},
             new String[]{"agent-stats", "/admin/agent-stats"},
+            new String[]{"agent-addresses", "/admin/agent-stats/900001"},
             new String[]{"audit-logs", "/admin/audit-logs"},
             new String[]{"member-audit-logs", "/admin/member-audit-logs"},
             new String[]{"board-audit-logs", "/admin/board-audit-logs"},
@@ -222,6 +223,23 @@ class AdminManualScreenshots extends BrowserTestSupport {
         }
         jdbc.update("UPDATE rate_limit_logs SET user_agents = ?, paths = ? WHERE ip_address = '203.0.113.77'",
                 "28950\tpython-requests/2.32.3\n104\tcurl/8.5.0", "18200\t/boards/free\n9400\t/boards/free/{id}\n1210\t/search".replace("{id}", "8812"));
+
+        // User-Agents of the statistics and where they came from; the ids are for the screen's address.
+        Object[][] agents = {{"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)",
+                "203.0.113.7", 702, "203.0.113.22", 511, "203.0.113.41", 388, "198.51.100.9", 64, "192.0.2.8", 12},
+                {"python-requests/2.32.3", "203.0.113.77", 4289, "198.51.100.5", 21}, {"Mozilla/4.0 (compatible; MSIE 5.5; Windows 95)", "192.0.2.44", 6}};
+        for (int i = 0; i < agents.length; i++) {
+            var agent = agents[i];
+            var hash = com.javaboard.domain.common.Sha256.hex((String) agent[0]);
+            int requests = 0;
+            for (int j = 1; j < agent.length; j += 2) {
+                requests += (Integer) agent[j + 1];
+                jdbc.update("INSERT INTO user_agent_ip_stats (stat_date, agent_hash, ip_address, request_count, blocked_count, first_seen_at, last_seen_at) "
+                        + "VALUES (?, ?, ?, ?, 0, ?, ?)", now.toLocalDate(), hash, agent[j], agent[j + 1], now.minusHours(9), now.minusMinutes(3L * j));
+            }
+            jdbc.update("INSERT INTO user_agent_daily_stats (id, stat_date, agent_hash, user_agent, request_count, blocked_count) VALUES (?, ?, ?, ?, ?, 0)",
+                    900_001 + i, now.toLocalDate(), hash, agent[0], requests);
+        }
 
         // Slow query records: cancelled ones and slow ones, of screens and of a scheduled job.
         long tester = userRepository.findByUsername("hong01").orElseThrow().getId();

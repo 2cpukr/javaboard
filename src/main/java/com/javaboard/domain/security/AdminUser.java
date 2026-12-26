@@ -33,6 +33,10 @@ public class AdminUser {
     @Column(name = "appointed", nullable = false)
     private Boolean appointed = false;
 
+    /** Trusted by a super administrator to give other administrators menu permissions, up to their own. */
+    @Column(name = "menu_granter", nullable = false)
+    private Boolean menuGranter = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -74,6 +78,8 @@ public class AdminUser {
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
     public boolean isOtpExempt() { return Boolean.TRUE.equals(otpExempt); }
     public void setOtpExempt(boolean otpExempt) { this.otpExempt = otpExempt; }
+    public boolean isMenuGranter() { return Boolean.TRUE.equals(menuGranter); }
+    public void setMenuGranter(boolean menuGranter) { this.menuGranter = menuGranter; }
     public boolean isAppointed() { return Boolean.TRUE.equals(appointed); }
 
     /** Whether the account acts as a member on the site: an active role that is also a member, or a dismissed appointee. */
