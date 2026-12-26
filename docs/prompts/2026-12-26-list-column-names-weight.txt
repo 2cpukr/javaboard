@@ -1,0 +1,15 @@
+제목이 굵으니 시선이 가는... 제목도 일반 굵기로
+(화면 사진: 자유게시판 목록 맨 윗줄 번호·제목·글쓴이·날짜·조회에 표시)
+
+시안 카드의 답: B안: 보통 굵기에 회색 글자
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 넓은 화면의 목록 맨 윗줄(번호·제목·글쓴이·날짜·조회·추천)을 보통 굵기의 회색 글자로. 게시판 목록, 글 아래 목록, 최근 게시글, 상담 문의 목록이 같음.
+- 테마마다 따로 정하던 이 줄의 굵기와 글자색(flowbite·tailadmin·hyperui·merakiui)을 없앰. 바탕과 줄은 그대로.
+- 2cpu-custom의 테마도 이 줄의 굵기와 색을 따로 정하므로 함께 고침(2cpu-custom PR).
+
+화면을 복사해 쓰는 사이트: board/recent.html, board/skins/basic.html·inquiry.html의 머리 줄에서 font-semibold를 뺌.
+DB·설정·API: 그대로.
+테스트: PhoneBoardListBrowserTest.

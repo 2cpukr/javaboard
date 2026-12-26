@@ -45,7 +45,7 @@ abstract class CollectionWebTest extends BoardWebTest {
         return "/boards/" + board.getCode() + "/" + id;
     }
 
-    /** Presses "모음에 넣기" on the post and gives the page it comes back to. */
+    /** Presses "모음넣기" on the post and gives the page it comes back to. */
     String put(HttpClient client, Board board, long id) throws Exception {
         var sent = submitForm(client, post(board, id), MINE + "/posts", Map.of("board", board.getCode(), "id", String.valueOf(id)));
         return page(client, location(sent).replaceFirst("#.*", ""));

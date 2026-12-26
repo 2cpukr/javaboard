@@ -174,6 +174,7 @@ function showPressed(button, pressed) {
         return;
     }
     const button = form.querySelector(".scrap-button");
+    const word = button.querySelector("[data-on]");
     const error = document.querySelector(".scrap-error");
     let busy = false;
     form.addEventListener("submit", async (event) => {
@@ -191,7 +192,8 @@ function showPressed(button, pressed) {
         error.hidden = !result.error;
         error.textContent = result.error || "";
         if (result.message) {
-            showPressed(button, result.scrapped);
+            button.dataset.scrapped = String(result.scrapped);
+            word.textContent = result.scrapped ? word.dataset.on : word.dataset.off;
             form.action = result.scrapped ? form.dataset.remove : form.dataset.add;
             window.javaboardToast?.(result.message, button);
         }
