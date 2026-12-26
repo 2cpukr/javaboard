@@ -1,6 +1,7 @@
 "use strict";
 
-// The banner form's places (admin/banners.html): pressing one on the map (place-map.js) chooses a group that shows there, the
+// The banner form's places (admin/banners.html): the first one pressed on the map (place-map.js) chooses a group that shows
+// there; after that a place of another group is offered, to be added to the chosen group or to change to the other one. The
 // banner being made is drawn in every place of its group, and what saving does is told above the button: when and where it
 // will show, what keeps it from being seen, and what else is booked there meanwhile (banner-booking.js). The banner is not
 // saved here; a place no group shows in can be given to the chosen group, or a new one, at once.
@@ -16,7 +17,8 @@
         const groups = () => [...list.options];
         const banners = [...document.querySelectorAll(".edit-banner")].map(({ dataset }) => dataset);
         let editing = null;
-        let empty = null; // The pressed slot no group shows in.
+        let settled = false; // Whether a group was chosen: a new banner's is only the first in the list until then.
+        let pressed = null; // { slot, group }: the pressed place the chosen group is not in, and a group that is, if any.
         const addPlace = dialog.querySelector("#place-add");
         const addGroup = dialog.querySelector("#place-group");
         const groupsApi = window.adminApi.client("../api/admin/banner-groups");
@@ -62,6 +64,10 @@
             return box;
         }
 
+        // The groups that show in a place on the map, those switched on first.
+        const groupsIn = place => groups().filter(group => slotsOf(group).some(slot => map.holds(place, slot, group.dataset.code)))
+            .sort((one, other) => (other.dataset.active === "true") - (one.dataset.active === "true"));
+
         const forDevice = device => form.elements.device.value === "ALL"
             || (form.elements.device.value === "PC") === (device === "pc");
 
@@ -71,19 +77,33 @@
             code: () => chosen().dataset.code,
             nameOf: code => groups().find(group => group.dataset.code === code)?.dataset.name,
             pick(place) {
-                const here = groups().filter(group => slotsOf(group).some(slot => map.holds(place, slot, group.dataset.code)));
-                if (here.length && !here.includes(chosen())) {
-                    list.value = (here.find(group => group.dataset.active === "true") ?? here[0]).value;
+                const here = groupsIn(place);
+                if (here.length && !here.includes(chosen()) && !settled) {
+                    list.value = here[0].value;
                 }
-                return here.length > 0;
+                return here.includes(chosen());
             },
-            // Nothing shows there yet: the chosen group can, or a new one of its own.
-            empty(place) {
-                empty = place.dataset.slot;
+            // The chosen group is not there: it can be, or the banner goes to the group that is, or to a new one.
+            offer(place) {
+                const { slot } = place.dataset;
+                const [group] = groupsIn(place);
+                pressed = { slot, group };
+                const { label, turns } = map.place(slot);
+                const mine = chosen().dataset.name;
+                // Between the home page's boxes a place is its group's alone.
+                addPlace.hidden = slot === "HOME_COLUMN";
+                addPlace.textContent = `'${mine}' 그룹에 이 자리 더하기`;
+                addGroup.textContent = group ? `'${group.dataset.name}' 그룹으로 바꾸기` : "새 그룹 만들기";
+                if (addPlace.hidden) {
+                    return group ? `이 자리는 '${group.dataset.name}' 그룹만 씁니다. 지금 그룹은 '${mine}'입니다.`
+                        : "이 자리를 쓰는 배너 그룹이 없습니다.";
+                }
                 const also = banners.filter(banner => banner.groupId === list.value && banner.id !== editing).length;
-                addPlace.textContent = `'${chosen().dataset.name}' 그룹에 이 자리 더하기`;
-                return `'${map.place(empty).label}' 자리에는 배너 그룹이 없습니다. 어떻게 할까요?${
-                    also ? ` 더하면 '${chosen().dataset.name}' 그룹의 다른 배너 ${also}개도 함께 나옵니다.` : ""}`;
+                return [
+                    group ? `'${label}'은(는) '${group.dataset.name}' 그룹의 자리입니다. 더하면 두 그룹의 배너가 ${turns === "true" ? "번갈아 나옵니다" : "함께 있고 맨 앞 하나만 나옵니다"}.`
+                        : `'${label}' 자리에는 배너 그룹이 없습니다. 어떻게 할까요?`,
+                    also && `더하면 '${mine}' 그룹의 다른 배너 ${also}개도 함께 나옵니다.`
+                ].filter(Boolean).join(" ");
             },
             draws: device => forDevice(device) && !(device === "app" && adsense()),
             // A place shows one banner at a time: the one being made, in its own.
@@ -190,7 +210,10 @@
             });
         }
 
-        list.addEventListener("change", tell);
+        list.addEventListener("change", () => {
+            settled = true;
+            tell();
+        });
         // The days tell by themselves, once one is written in full (period.js).
         form.addEventListener("input", event => event.target.closest("[data-period]") || tell());
         for (const field of [form.elements.sortOrder, form.elements.active, ...form.elements.type, ...form.elements.device]) {
@@ -218,11 +241,18 @@
         }
 
         addPlace.addEventListener("click", () => fill(
-            () => groupsApi(`${encodeURIComponent(list.value)}/slots/${empty}`, { method: "PUT" }),
-            group => `'${group.name}' 그룹에 '${map.place(empty).label}' 자리를 더했습니다.`));
-        addGroup.addEventListener("click", () => fill(
-            () => groupsApi("", { method: "POST", json: { name: map.place(empty).label, slots: [empty], sortOrder: 0, active: true } }),
-            group => `배너 그룹 '${group.name}'을(를) 만들었습니다.`));
+            () => groupsApi(`${encodeURIComponent(list.value)}/slots/${pressed.slot}`, { method: "PUT" }),
+            group => `'${group.name}' 그룹에 '${map.place(pressed.slot).label}' 자리를 더했습니다.`));
+        addGroup.addEventListener("click", () => {
+            const { slot, group } = pressed;
+            if (group) {
+                list.value = group.value;
+                list.dispatchEvent(new Event("change", { bubbles: true }));
+                return;
+            }
+            fill(() => groupsApi("", { method: "POST", json: { name: map.place(slot).label, slots: [slot], sortOrder: 0, active: true } }),
+                made => `배너 그룹 '${made.name}'을(를) 만들었습니다.`);
+        });
 
         // Groups made or changed here or in another tab are in the list once the administrator is back; what
         // was filled in stays.
@@ -247,6 +277,7 @@
             period,
             open(id) {
                 editing = id;
+                settled = Boolean(id);
                 tell();
                 map.open();
             },
