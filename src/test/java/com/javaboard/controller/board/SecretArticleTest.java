@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -119,6 +120,32 @@ class SecretArticleTest extends BoardWebTest {
         var client = browser();
         login(client, ADMIN, PASSWORD);
         return client;
+    }
+
+    private HttpResponse<String> ask(HttpClient client, String path) throws Exception {
+        return client.send(request(path).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** What a list asks when a secret post's title is pressed (SecretPostController): only a refusal for being secret is told there. */
+    @Test
+    void aListIsToldWhyASecretPostWouldNotOpen() throws Exception {
+        var writer = member("secret-writer");
+        long hidden = write(writer, optional, "목록에서 누른 비밀글", true, false);
+        var asked = post(optional, hidden) + "?refusal";
+        for (var reader : List.of(browser(), member("secret-other"))) {
+            var answer = ask(reader, asked);
+            assertThat(answer.statusCode()).isEqualTo(200);
+            assertThat(answer.body()).contains(SecretAccess.REFUSED).doesNotContain("목록에서 누른");
+            assertThat(answer.headers().firstValue("Cache-Control").orElse("")).contains("no-store");
+        }
+        for (var reader : List.of(writer, member("secret-manager"), admin())) {
+            assertThat(ask(reader, asked).statusCode()).as("it opens").isEqualTo(204);
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, hidden))
+                .as("asking is not reading").isZero();
+        long open = write(writer, optional, "누구나 보는 글", false, false);
+        assertThat(ask(browser(), post(optional, open) + "?refusal").statusCode()).isEqualTo(204);
+        assertThat(ask(browser(), post(optional, 999_999_999) + "?refusal").statusCode()).as("its own page says it").isEqualTo(204);
     }
 
     @Test
