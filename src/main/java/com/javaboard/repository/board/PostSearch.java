@@ -18,7 +18,8 @@ import java.util.stream.Collectors;
  * @param field     where the words are looked for; {@code AUTHOR}: {@code scope} already names the author, no words
  * @param words     every one of them must be found
  * @param shortest  the fewest letters of a word the text indexes find ({@code BigramSearch.minWordLength}); a shorter one is
- *                  only looked for in the posts found with the others, so a search needs one that is long enough
+ *                  only looked for in the posts found with the others. Without one that is long enough every post is read
+ *                  (the site refuses such a search, an administrator's list of a board does not)
  * @param viewerId  whose own secret comments count ({@code null}: nobody's)
  * @param moderator every secret comment counts
  * @param boardIds  the boards searched
@@ -56,14 +57,15 @@ public record PostSearch(ArticleSearch.Field field, SearchWords words, int short
         return field == ArticleSearch.Field.AUTHOR;
     }
 
-    /** The words the text indexes find. */
+    /** The words the posts are found with: those the text indexes find, or all of them when there is none. */
     SearchWords indexedWords() {
-        return words.from(shortest);
+        var indexed = words.from(shortest);
+        return indexed.isEmpty() ? words : indexed;
     }
 
-    /** The words no index finds. */
+    /** The words then looked for in those posts, which no index finds. */
     SearchWords shortWords() {
-        return words.under(shortest);
+        return words.under(words.from(shortest).isEmpty() ? 0 : shortest);
     }
 
     /** The posts with every word in {@code in}, by the text indexes; when they are known already, those. */

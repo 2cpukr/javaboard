@@ -49,8 +49,8 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
     private static final List<String> WORDS = List.of("랭크하나", "랭크둘째", "r7");
     /** The last of them is too short for the indexes. */
     private static final int SHORT = 0b100;
-    /** The words searched for. */
-    private static final int[] SEARCHES = {0b001, 0b011, 0b101, 0b111};
+    /** The words searched for; the short one alone as an administrator may. */
+    private static final int[] SEARCHES = {0b001, 0b011, 0b101, 0b111, SHORT};
 
     @Autowired
     private ArticleSearchRepository search;
@@ -117,7 +117,7 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
                 var plain = searchFor(words);
                 everyPage(expected, List.of((long) expected.size()),
                         (matching, offset, size) -> repository.relevant(plain, matching, offset, size));
-                if ((words & SHORT) == 0) {
+                if ((words & SHORT) == 0 || words == SHORT) {
                     everyPage(expected, List.of(Long.MAX_VALUE),
                             (matching, offset, size) -> repository.relevant(plain, matching, offset, size));
                 }
