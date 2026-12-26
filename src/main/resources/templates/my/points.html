@@ -9,7 +9,7 @@
        gifting is on (PointGiftSettings), and a note after a gift was sent (flash giftedTo and giftedPoints, PointGiftController). */-->
 <main id="content" class="my-page">
     <!--/* An administrator account opens this page only, none of the others. */-->
-    <th:block th:if="${memberPages}"><nav th:replace="~{fragments/my :: tabs('info')}"></nav></th:block>
+    <th:block th:if="${memberPages}"><nav th:replace="~{fragments/my :: tabs('points')}"></nav></th:block>
     <p th:if="${giftedTo != null}" role="status" data-toast class="point-gifted rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
        th:text="|${giftedTo}님에게 ${#numbers.formatInteger(giftedPoints, 1, 'COMMA')}점을 선물했습니다.|">닉네임님에게 1,000점을 선물했습니다.</p>
     <section class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="points-title">
