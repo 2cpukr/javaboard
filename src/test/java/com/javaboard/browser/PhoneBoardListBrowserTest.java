@@ -134,6 +134,19 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         return page.locator(".notice-toggle");
     }
 
+    /** How far the feet of the post count's figures are below those of the board's name (px). */
+    private static final String BELOW_THE_NAME = """
+            head => {
+                const foot = words => {
+                    const mark = words.appendChild(document.createElement("i"));
+                    mark.style.display = "inline-block";
+                    const {bottom} = mark.getBoundingClientRect();
+                    mark.remove();
+                    return bottom;
+                };
+                return foot(head.querySelector(".board-total > :last-child")) - foot(head.querySelector(".board-list-name > a"));
+            }""";
+
     private static double middle(Locator element) {
         var box = element.boundingBox();
         return box.y + box.height / 2;
@@ -312,6 +325,10 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             assertThat(write.x + write.width).as("at its right end").isCloseTo(box.x + box.width, within(1.0));
             expectNoSidewaysScroll("list head " + wide);
         }
+        // The count of posts is smaller than the name and stands on its line (user decision 2026-12-27).
+        assertThat(page.locator("#board-title")).hasCSS("font-size", "14px");
+        assertThat(head.locator(".board-total > .lg\\:text-mark")).hasCSS("font-size", "12px");
+        assertThat(((Number) head.evaluate(BELOW_THE_NAME)).doubleValue()).as("below the name").isCloseTo(0, within(0.1));
         // The names of the columns do not outdo the titles under them (user decision 2026-12-26).
         assertThat(page.locator(".board-list-paper .article-columns.bg-slate-50")).hasCSS("font-weight", "400");
         screenshot("wide-list-head");

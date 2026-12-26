@@ -2,6 +2,10 @@ package com.javaboard.browser;
 
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
+import com.javaboard.domain.ranking.MemberRanking;
+import com.javaboard.domain.ranking.MemberRankingPeriod;
+import com.javaboard.domain.ranking.RankingCategory;
+import com.javaboard.domain.ranking.RankingPeriod;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
@@ -24,6 +28,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -269,6 +274,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".attendance-result")).isVisible();
         assertThat(page.locator("section[aria-labelledby=attendance-greetings]")).containsText("좋은 아침");
         assertThat(page.locator("[aria-labelledby=attendance-ranking]")).containsText("출석회원");
+        assertThat(page.locator(".hall-row[data-rank='1'] > .place-mark")).hasCSS("background-color", "rgb(240, 213, 140)");
         expectOneTextSizeOnTheAttendancePage();
         expectNoSidewaysScroll("attendance-mobile");
         screenshot("attendance-mobile");
@@ -361,6 +367,43 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                     return others.join(', ');
                 }""");
         assertThat((String) others).as("text of another size on the attendance page").isEmpty();
+    }
+
+    /** 회원순위: three lists beside each other on a PC, one at a time on a phone, picked by touch or the arrow keys. */
+    @Test
+    void theRankingsShowThreeListsOnAPcAndOneAtATimeOnAPhone() {
+        var period = transactionTemplate.execute(status -> {
+            var counted = new MemberRankingPeriod(RankingPeriod.MONTH, LocalDate.of(2090, 1, 1));
+            entityManager.persist(counted);
+            long first = userRepository.findByUsername("browser-site-member").orElseThrow().getId();
+            long second = userRepository.findByUsername("browser-site-picker").orElseThrow().getId();
+            for (var category : RankingCategory.values()) {
+                entityManager.persist(new MemberRanking(counted.getId(), category, 1, first, 1200));
+                entityManager.persist(new MemberRanking(counted.getId(), category, 2, second, 800));
+            }
+            return counted.getId();
+        });
+        try {
+            for (boolean phone : new boolean[] {false, true}) {
+                open(phone);
+                signIn("/login", "browser-site-member", ":" + port + "/");
+                page.navigate("/rankings?period=month");
+                assertThat(page.locator("#ranking-points .ranking-row").first()).containsText("출석회원");
+                assertThat(page.locator(".ranking-lists > section:visible")).hasCount(phone ? 1 : 3);
+                expectNoSidewaysScroll("rankings");
+                screenshot(phone ? "rankings-phone" : "rankings");
+                if (phone) {
+                    page.locator(".ranking-picks label").nth(2).click();
+                    assertThat(page.locator("#ranking-comments")).isVisible();
+                    assertThat(page.locator("#ranking-points")).isHidden();
+                    page.keyboard().press("ArrowLeft");
+                    assertThat(page.locator("#ranking-articles")).isVisible();
+                }
+            }
+        } finally {
+            jdbcTemplate.update("DELETE FROM member_rankings WHERE period_id = ?", period);
+            jdbcTemplate.update("DELETE FROM member_ranking_periods WHERE id = ?", period);
+        }
     }
 
     @Test

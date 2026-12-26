@@ -1,0 +1,10 @@
+/* The scroll bars that stay from page to page, on the site and the admin pages: the window's, and the admin menu's
+   (.sidebar). Nothing about them changes on the way but their length. */
+html {
+    /* Room for it is always kept: moving from a long page (the home page) to a short one (a short post) does not widen the
+       page and shift the centered frame sideways. */
+    scrollbar-gutter: stable;
+}
+/* One colour, the one the themes (daisyui-themes.css) give what is under the mouse. Away from the mouse theirs is paler, and
+   a page that has just opened does not know yet that the mouse is on it: the bar blinked at every move between pages. */
+html, .sidebar { scrollbar-color: color-mix(in oklch, currentColor 60%, transparent) transparent; }

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'mcp')}">
+<head>
+    <title th:text="'AI로 쓴 글·댓글 | ' + ${@generalSiteSettings.title()}">AI로 쓴 글·댓글 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/mcp-ui/written.js}"></script>
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* What AI apps wrote for members (McpWrittenController, AiWrittenPosts), on the boards this administrator manages.
+       written.js deletes the picked ones through POST /api/admin/mcp/written/delete. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:with="kind=${filter.label()}">
+    <div class="admin-page space-y-6">
+        <header>
+            <a th:href="@{/admin/mcp}" class="text-sm font-medium text-indigo-700 hover:underline">AI 연결 (MCP)</a>
+            <h1 class="mt-1 admin-title">AI로 쓴 글·댓글</h1>
+            <p class="mt-1 text-sm text-slate-500">회원이 연결한 AI 앱이 내가 관리하는 게시판에 올린 글과 댓글입니다. 여기에서만 보이고 회원에게는 표시되지 않습니다. 지우면 되살릴 수 없습니다.</p>
+        </header>
+
+        <nav class="flex flex-wrap gap-2" aria-label="글·댓글">
+            <a th:each="choice : ${ {'articles', 'comments'} }" th:href="@{${path}(type=${choice})}"
+               class="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium"
+               th:classappend="${choice == filter.type()} ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+               th:attr="aria-current=${choice == filter.type()} ? 'page' : null" th:text="${choice == 'articles' ? '글' : '댓글'}">글</a>
+        </nav>
+
+        <form th:action="@{${path}}" method="get" class="admin-card admin-filter p-4">
+            <input type="hidden" name="type" th:value="${filter.type()}">
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">AI 앱</span>
+                <select name="app" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="">모든 AI 앱</option>
+                    <option th:each="app : ${apps}" th:value="${app.id()}" th:selected="${app.id() == filter.app()}" th:text="|${app.name()} (${app.host()})|">Claude (claude.ai)</option>
+                </select>
+            </label>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">게시판</span>
+                <select name="board" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="">모든 게시판</option>
+                    <option th:each="board : ${boards}" th:value="${board.id()}" th:selected="${board.id() == filter.board()}" th:text="${board.name()}">자유게시판</option>
+                </select>
+            </label>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">회원 (닉네임이나 아이디)</span>
+                <input name="member" type="text" maxlength="100" autocomplete="off" th:value="${filter.member()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">쓴 날부터</span>
+                <input name="from" type="date" th:value="${filter.from()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">쓴 날까지</span>
+                <input name="to" type="date" th:value="${filter.to()}" class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
+            <button type="submit" class="admin-button">조회</button>
+        </form>
+
+        <section class="admin-card" aria-labelledby="list-title">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <h2 id="list-title" class="text-base font-semibold text-slate-900"><span th:text="${kind}">글</span>
+                    <span id="written-total" class="text-sm font-normal text-slate-500" th:text="${written.totalElements}">0</span></h2>
+                <div data-manage th:unless="${written.isEmpty()}" class="flex items-center gap-3">
+                    <span id="written-picked" role="status" class="text-sm text-slate-600"></span>
+                    <button th:if="${filter.narrowed()}" type="button" id="written-found" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            th:attr="data-count=${written.totalElements},data-app=${filter.app()},data-board=${filter.board()},data-member=${filter.member()},data-from=${filter.from()},data-to=${filter.to()}"
+                            th:text="|찾은 ${kind} 모두 지우기|">찾은 글 모두 지우기</button>
+                    <button type="button" id="written-delete" disabled class="admin-button" th:text="|고른 ${kind} 지우기|">고른 글 지우기</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="AI로 쓴 글·댓글 표">
+                <table id="written" class="admin-table" th:attr="data-comments=${filter.comments()},data-kind=${kind},data-newest=${newest}">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="w-0 px-4 py-3"><input type="checkbox" id="written-all" aria-label="이 쪽의 모두 고르기" class="admin-checkbox"></th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">게시판</th>
+                        <th scope="col" class="px-4 py-3" th:text="${filter.comments()} ? '댓글(글 제목)' : '제목'">제목</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">회원</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">AI 앱</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">쓴 때</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${written.content}" th:with="app=${appsById[row.app()]}" class="written-row align-top hover:bg-slate-50/60" data-personal-row>
+                        <td class="px-4 py-3"><input type="checkbox" name="picked" th:value="${row.id()}" th:attr="data-comments=${row.comments()}" th:aria-label="${row.text()} ?: ${row.title()}" class="admin-checkbox"></td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${row.board()}">게시판</td>
+                        <td class="min-w-[16rem] px-4 py-3">
+                            <span th:if="${row.secret()}" class="mr-1"><span th:replace="~{fragments/board :: secretMark}"></span></span><a th:href="@{${row.path()}}" target="_blank" rel="noopener"
+                               class="font-medium text-slate-800 hover:text-indigo-700 hover:underline" th:text="${row.text()} ?: ${row.title()}">제목</a>
+                            <span th:if="${row.text()}" class="mt-0.5 block text-xs text-slate-500" th:text="${row.title()}">글 제목</span>
+                            <span th:if="${row.comments() > 0}" class="mt-0.5 block text-xs text-slate-500" th:text="|댓글 ${row.comments()}|">댓글 3</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                            <span data-personal="nickname" th:text="${row.member()}">회원</span>
+                            <th:block th:if="${row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/written/' + ${filter.type()} + '/' + ${row.id()} + '/personal'})}"></button></th:block>
+                        </td>
+                        <td class="px-4 py-3 text-slate-700">
+                            <th:block th:if="${app != null}"><span th:text="${app.name()}">Claude</span><span class="mt-0.5 block text-xs text-slate-500" th:text="${app.host()}">claude.ai</span></th:block>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-500" th:text="${row.writtenAt()}">2026-12-27</td>
+                    </tr>
+                    <tr th:if="${written.isEmpty()}">
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500" th:text="|AI로 쓴 ${kind}이 없습니다.|">AI로 쓴 글이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${filter.link(path)})}"></nav>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="written-dialog" aria-labelledby="written-title" class="w-full max-w-md admin-dialog">
+        <div class="p-6">
+            <h2 id="written-title" class="text-lg font-semibold text-slate-900">고른 것을 지울까요?</h2>
+            <p id="written-says" class="mt-2 text-sm text-slate-600"></p>
+            <div th:replace="~{admin/dialogs :: errors('written-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('written-confirm', '지우기')}"></div>
+        </div>
+    </dialog>
+
+    <dialog id="found-dialog" aria-labelledby="found-title" class="w-full max-w-md admin-dialog">
+        <div class="p-6">
+            <h2 id="found-title" class="text-lg font-semibold text-slate-900">찾은 것을 모두 지울까요?</h2>
+            <p id="found-says" class="mt-2 text-sm text-slate-600"></p>
+            <label for="found-typed" id="found-label" class="mt-4 block text-sm font-medium text-slate-700">확인을 위해 지울 수를 입력하세요</label>
+            <input id="found-typed" type="text" inputmode="numeric" autocomplete="off" class="admin-input">
+            <p id="found-progress" role="status" class="mt-2 text-sm text-slate-600"></p>
+            <div th:replace="~{admin/dialogs :: errors('found-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('found-confirm', '모두 지우기')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>

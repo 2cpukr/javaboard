@@ -65,6 +65,18 @@ public enum BannerSlot {
         };
     }
 
+    /**
+     * Whether the slot is in view, or nearly, when its page opens on such a screen: its picture then comes with the page. In
+     * a slot further down, or one the site does not show there, the picture is fetched only once it comes into view.
+     */
+    public boolean inViewAtFirst(BannerScreen screen) {
+        return on(screen) && switch (this) {
+            case HEADER_SMALL, HEADER_LARGE, HOME_TOP, BOARD_TOP, ARTICLE_TOP, SIDEBAR_BOTTOM -> true;
+            case HOME_COLUMN -> screen == BannerScreen.PC;
+            case COMMENTS_BOTTOM -> false;
+        };
+    }
+
     public List<BannerScreen> screens() {
         return Arrays.stream(BannerScreen.values()).filter(this::on).toList();
     }

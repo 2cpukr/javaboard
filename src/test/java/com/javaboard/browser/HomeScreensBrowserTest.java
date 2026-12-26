@@ -91,6 +91,18 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
                 .as("under the newest posts").isCloseTo(gap, within(1.0));
     }
 
+    /** A page that has just opened does not know yet that the mouse is on it: a bar paler until then blinks at every move. */
+    @Test
+    void theWindowsScrollBarStaysTheSameFromPageToPage() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/");
+        page.mouse().move(640, 400);
+        var window = page.locator("html");
+        var underTheMouse = style(window, "scrollbarColor");
+        page.navigate("/recent");
+        assertThat(style(window, "scrollbarColor")).isEqualTo(underTheMouse);
+    }
+
     @Test
     void theNewestPostsLookLikeTheBoardsUnderThem() {
         for (int width : new int[]{1280, 390}) {
