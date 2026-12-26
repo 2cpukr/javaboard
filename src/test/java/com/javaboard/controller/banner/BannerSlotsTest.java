@@ -145,9 +145,19 @@ class BannerSlotsTest extends BannerTestSupport {
         createBanner(imageBanner(createGroup("why_column", "HOME_COLUMN"), "자리 없는 배너", uploadPng(), null, ""));
         createBanner(imageBanner(createGroup("why_header", "HEADER_SMALL"), "폰 배너", uploadPng(), null, ",\"device\":\"MOBILE\""));
         createBanner(imageBanner(createGroup("why_side", "SIDEBAR_BOTTOM"), "옆 배너", uploadPng(), null, ""));
+        // Its own switch is on: only the group keeps it off the site, now or later.
+        long off = createGroup("why_group", "HOME_TOP,BOARD_TOP");
+        createBanner(imageBanner(off, "꺼진 그룹 배너", uploadPng(), null, ""));
+        createBanner(imageBanner(off, "꺼진 그룹 예약", uploadPng(), null, ",\"startsAt\":\"2999-01-01T00:00\""));
+        createBanner(imageBanner(off, "그룹도 배너도 꺼짐", uploadPng(), null, ",\"active\":false"));
+        createBanner(imageBanner(off, "꺼진 그룹의 끝난 배너", uploadPng(), null, ",\"endsAt\":\"2026-01-01T00:00\""));
+        assertThat(call("PUT", GROUPS + "/" + off, """
+                {"name":"꺼진 그룹","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0,"active":false}""").statusCode()).isEqualTo(200);
         try {
             assertThat(turn("SIDEBAR_BOTTOM", "false")).isEqualTo(204);
             assertThat(admin("/admin/banners")).contains("자리 없음", "휴대폰엔 없는 위치", "위치 꺼짐").doesNotContain(">게시 중<");
+            assertThat(states()).as("the reason instead of the state").containsExactlyInAnyOrder("자리 없음", "휴대폰엔 없는 위치", "위치 꺼짐",
+                    "그룹 꺼짐", "그룹 꺼짐", "꺼짐", "종료");
             assertThat(admin("/admin/banner-groups")).contains("자리 없음", "위치 꺼짐");
             assertThat(admin("/admin/banner-slots")).contains("자리 없음", "게시 중 0 / 1").doesNotContain("게시 중 1 / 1");
         } finally {
@@ -189,6 +199,12 @@ class BannerSlotsTest extends BannerTestSupport {
             assertThat(turn("COMMENTS_BOTTOM", "true")).isEqualTo(204);
             assertThat(turn("HOME_TOP", "true")).isEqualTo(204);
         }
+    }
+
+    /** Where each banner of the list stands. */
+    private List<String> states() throws Exception {
+        return java.util.regex.Pattern.compile("class=\"showing-status[^>]*>([^<]+)<").matcher(admin("/admin/banners")).results()
+                .map(found -> found.group(1)).toList();
     }
 
     private static long only(List<ShownBanner> banners) {

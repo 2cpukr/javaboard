@@ -3,6 +3,7 @@ package com.javaboard.service.banner;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
+import com.javaboard.domain.common.ShowingStatus;
 import com.javaboard.dto.banner.BannerStanding;
 import com.javaboard.service.board.home.HomeBannerPlaces;
 import org.springframework.stereotype.Component;
@@ -16,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * For the admin lists: which of the banners inside their period visitors really see, in each place of their group
+ * For the admin lists: which of the banners that are switched on visitors really see, in each place of their group
  * ({@link BannerStanding}). A place shows one banner at a time ({@link SiteBanners}), so in a slot that keeps its first
  * one the others wait behind it.
  */
@@ -39,10 +40,17 @@ public class BannerStandings {
         var standings = new HashMap<Long, BannerStanding>();
         for (var banner : banners) {
             boolean showing = live.contains(banner);
+            String waiting = groupIsOff(banner, now) ? "그룹 꺼짐" : null;
             standings.put(banner.getId(), new BannerStanding(banner.getGroup().getSlots().stream()
-                    .map(slot -> showing ? place(slot, banner, live, placed) : new BannerStanding.Place(slot, null, null)).toList()));
+                    .map(slot -> showing ? place(slot, banner, live, placed) : new BannerStanding.Place(slot, waiting, null)).toList()));
         }
         return standings;
+    }
+
+    /** Whether nothing but its group keeps it off the site, now or once its period begins. */
+    private static boolean groupIsOff(Banner banner, Instant now) {
+        var alone = ShowingStatus.of(banner.isActive(), banner.getStartsAt(), banner.getEndsAt(), now);
+        return !banner.getGroup().isActive() && (alone == ShowingStatus.LIVE || alone == ShowingStatus.SCHEDULED);
     }
 
     private BannerStanding.Place place(BannerSlot slot, Banner banner, List<Banner> live, Map<String, Integer> placed) {

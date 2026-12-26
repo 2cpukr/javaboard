@@ -6,7 +6,8 @@ import java.time.Instant;
 
 /**
  * An image put into a popup's body through the web editor ({@code popup_images}): a file of the popup image folder and
- * its size. It belongs to no popup ({@code popupId} null) until the popup is saved with it.
+ * its size. It belongs to no popup ({@code popupId} null) until the popup is saved with it, and again once it is saved
+ * without it.
  */
 @Entity
 @Table(name = "popup_images")
@@ -43,6 +44,11 @@ public class PopupImage {
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
+    }
+
+    /** The popup no longer shows it. */
+    public void letGo() {
+        popupId = null;
     }
 
     public Long getId() { return id; }

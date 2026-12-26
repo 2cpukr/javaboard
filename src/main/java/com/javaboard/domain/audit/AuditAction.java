@@ -217,12 +217,12 @@ public enum AuditAction implements AuditActionType {
     BANNER_GROUP_CREATE("POST", "/api/admin/banner-groups", "BANNER_GROUP"),
     BANNER_GROUP_UPDATE("PUT", "/api/admin/banner-groups/{id}", "BANNER_GROUP"),
     BANNER_GROUP_DELETE("DELETE", "/api/admin/banner-groups/{id}", "BANNER_GROUP"),
-    /** Detail {@code type=IMAGE|ADSENSE}. */
+    /** Detail {@code type=IMAGE|ADSENSE}, or {@code active=true|false} when only switched on or off. */
     BANNER_CREATE("POST", "/api/admin/banners", "BANNER"),
     BANNER_UPDATE("PUT", "/api/admin/banners/{id}", "BANNER"),
     BANNER_DELETE("DELETE", "/api/admin/banners/{id}", "BANNER"),
 
-    /** Popup notices; detail {@code type=WINDOW|LAYER}. */
+    /** Popup notices; detail {@code type=WINDOW|LAYER}, or {@code active=true|false} when only switched on or off. */
     POPUP_CREATE("POST", "/api/admin/popups", "POPUP"),
     POPUP_UPDATE("PUT", "/api/admin/popups/{id}", "POPUP"),
     POPUP_PLACE("PATCH", "/api/admin/popups/{id}/place", "POPUP"),

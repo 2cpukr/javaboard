@@ -145,6 +145,34 @@ class NoticeMailingTest extends BoardWebTest {
         assertThat(noticeMessages(id)).isZero();
     }
 
+    /** A day typed without its time used to go out at once; a time gone by is refused instead of sent right away. */
+    @Test
+    void aTimeGoneByIsRefusedAndNothingIsQueued() throws Exception {
+        var past = create("MESSAGE", "[공지] 지난 때", "본문", "\"sendAt\":\"2020-01-05T09:00\"");
+        assertProblemAt(past, 400, "/api/admin/marketing");
+        assertThat(past.body()).contains("이미 지난 때입니다.");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM marketing_campaigns WHERE title = '[공지] 지난 때'",
+                Integer.class)).isZero();
+    }
+
+    @Test
+    void theFormIsToldHowManyMembersANoticeReaches() throws Exception {
+        assertThat(reach("kind=NOTICE&channel=MESSAGE&audience=GROUP&groupId=" + group)).isEqualTo("{\"members\":2}");
+        assertThat(reach("kind=NOTICE&channel=MESSAGE&audience=GROUP")).isEqualTo("{\"members\":0}");
+        assertThat(reach("kind=NOTICE&channel=MESSAGE&audience=LEVEL")).isEqualTo("{\"members\":0}");
+        // Neither answered yes to marketing.
+        assertThat(reach("kind=MARKETING&channel=MESSAGE&audience=GROUP&groupId=" + group)).isEqualTo("{\"members\":0}");
+        assertThat(audiences.count(null, null)).isEqualTo(audiences.activeMemberIds(0, 1000).size());
+        assertThat(audiences.count(2, null)).isEqualTo(
+                audiences.atLevel(audiences.activeMemberIds(0, 1000), 2).size());
+    }
+
+    private String reach(String query) throws Exception {
+        var answer = send(request("/api/admin/marketing/recipients?" + query, ADMIN, PASSWORD));
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        return answer.body();
+    }
+
     @Test
     void everyActiveMemberButSuperAdministratorsIsInTheNoticeAudience() {
         var ids = audiences.activeMemberIds(0, 1000);
