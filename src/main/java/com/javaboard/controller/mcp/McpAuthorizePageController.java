@@ -2,6 +2,7 @@ package com.javaboard.controller.mcp;
 
 import com.javaboard.domain.mcp.McpClient;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.LandingPageSuccessHandler;
 import com.javaboard.service.app.AppSignInCodeService;
@@ -37,13 +38,16 @@ public class McpAuthorizePageController {
     private final McpClientService clients;
     private final McpAuthorizationService authorization;
     private final McpAddresses addresses;
+    private final AdminAccounts adminAccounts;
 
     public McpAuthorizePageController(McpSettings settings, McpClientService clients,
-                                      McpAuthorizationService authorization, McpAddresses addresses) {
+                                      McpAuthorizationService authorization, McpAddresses addresses,
+                                      AdminAccounts adminAccounts) {
         this.settings = settings;
         this.clients = clients;
         this.authorization = authorization;
         this.addresses = addresses;
+        this.adminAccounts = adminAccounts;
     }
 
     @GetMapping(McpAddresses.AUTHORIZE)
@@ -61,7 +65,9 @@ public class McpAuthorizePageController {
             LandingPageSuccessHandler.returnAfterSignIn(request, request.getRequestURI() + "?" + request.getQueryString());
             return "redirect:/login";
         }
-        if (principal.getAdminUserId() != null) {
+        // Member MCP is for ordinary members only. An administrator account (super, registered or appointed — the last
+        // signs in on the member side, so its principal carries no admin id) may not connect an AI app.
+        if (principal.getAdminUserId() != null || adminAccounts.isAdmin(principal.getUserId())) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "관리자 계정으로는 AI 앱을 연결할 수 없습니다. 회원 계정으로 로그인하세요.");
         }
         model.addAttribute("appName", checked.client().getClientName());
@@ -88,7 +94,7 @@ public class McpAuthorizePageController {
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, HttpServletRequest request,
                          Model model) {
         var checked = check(clientId, redirectUri, "code", challenge, "S256", state, resource, request);
-        if (principal == null || principal.getAdminUserId() != null) {
+        if (principal == null || principal.getAdminUserId() != null || adminAccounts.isAdmin(principal.getUserId())) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "회원 계정으로 로그인하세요.");
         }
         var back = UriComponentsBuilder.fromUriString(checked.redirectUri());

@@ -44,6 +44,9 @@ abstract class McpTestSupport extends BoardWebTest {
 
     @AfterEach
     void putSettingsBack() {
+        // AI app registrations are capped per address per hour; these classes share a test context, so move each
+        // finished test's registrations out of that window, or the whole suite's registrations count against one hour.
+        jdbcTemplate.update("UPDATE mcp_clients SET created_at = DATEADD('HOUR', -2, created_at)");
         setting("mcp.guest_enabled", "false");
         setting("mcp.member_enabled", "false");
         setting("mcp.guest_rate_limits", "");
