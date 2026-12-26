@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppAttendanceView;
 import com.javaboard.dto.attendance.AttendanceForm;
 import com.javaboard.exception.BusinessException;
@@ -35,10 +36,10 @@ public class AppAttendanceController {
     private final AttendanceQueryService query;
     private final AttendanceService attendance;
     private final AttendanceGames games;
-    private final AppForms forms;
+    private final CheckedForms forms;
 
     public AppAttendanceController(AttendanceQueryService query, AttendanceService attendance, AttendanceGames games,
-                                   AppForms forms) {
+                                   CheckedForms forms) {
         this.query = query;
         this.attendance = attendance;
         this.games = games;

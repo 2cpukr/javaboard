@@ -65,6 +65,10 @@ public class AppSession {
     @Column(name = "mcp_client_id")
     private Long mcpClientId;
 
+    /** The member lets that AI app write posts and comments too (V160); never for the member app. */
+    @Column(name = "mcp_write", nullable = false)
+    private boolean mcpWrite;
+
     @Column(name = "ip_address", nullable = false, length = 45)
     private String ipAddress;
 
@@ -81,14 +85,15 @@ public class AppSession {
     }
 
     public AppSession(Long userId, String passwordFingerprint, String deviceName, String ipAddress, String userAgent) {
-        this(userId, passwordFingerprint, deviceName, null, ipAddress, userAgent);
+        this(userId, passwordFingerprint, deviceName, null, false, ipAddress, userAgent);
     }
 
     /** A sign-in of the AI app {@code mcpClientId} (MCP connector), or of the member app when it is {@code null}. */
-    public AppSession(Long userId, String passwordFingerprint, String deviceName, Long mcpClientId, String ipAddress,
-                      String userAgent) {
+    public AppSession(Long userId, String passwordFingerprint, String deviceName, Long mcpClientId, boolean mcpWrite,
+                      String ipAddress, String userAgent) {
         this.userId = userId;
         this.mcpClientId = mcpClientId;
+        this.mcpWrite = mcpClientId != null && mcpWrite;
         this.passwordFingerprint = passwordFingerprint;
         this.deviceName = deviceName;
         this.ipAddress = ipAddress;

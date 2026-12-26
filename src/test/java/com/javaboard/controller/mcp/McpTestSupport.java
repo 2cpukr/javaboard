@@ -49,6 +49,8 @@ abstract class McpTestSupport extends BoardWebTest {
         jdbcTemplate.update("UPDATE mcp_clients SET created_at = DATEADD('HOUR', -2, created_at)");
         setting("mcp.guest_enabled", "false");
         setting("mcp.member_enabled", "false");
+        setting("mcp.member_write_enabled", "false");
+        setting("mcp.member_write_rate_limits", "");
         setting("mcp.guest_rate_limits", "");
         setting("mcp.member_rate_limits", "");
         setting("mcp.rate_block_minutes", "10");
@@ -56,6 +58,7 @@ abstract class McpTestSupport extends BoardWebTest {
         setting("mcp.comment_max", "30");
         setting("mcp.allowed_app_hosts", "");
         setting("mcp.blocked_app_hosts", "");
+        setting("mcp.member_write_app_hosts", "claude.ai\nclaude.com\nchatgpt.com");
     }
 
     protected void setting(String key, String value) {
@@ -120,9 +123,13 @@ abstract class McpTestSupport extends BoardWebTest {
     // OAuth, as an AI app does it
 
     protected String register(String name) throws Exception {
+        return register(name, REDIRECT);
+    }
+
+    protected String register(String name, String... redirects) throws Exception {
         var response = send(request("/oauth/register").header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .POST(HttpRequest.BodyPublishers.ofString("{\"client_name\":\"" + name + "\",\"redirect_uris\":[\""
-                        + REDIRECT + "\"],\"token_endpoint_auth_method\":\"none\"}")));
+                        + String.join("\",\"", redirects) + "\"],\"token_endpoint_auth_method\":\"none\"}")));
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return JsonPath.read(response.body(), "$.client_id");
     }
@@ -145,12 +152,20 @@ abstract class McpTestSupport extends BoardWebTest {
 
     /** The signed-in member answers the consent page; returns where the app is sent back to. */
     protected String decide(HttpClient member, String clientId, String challenge, String decision) throws Exception {
+        return decide(member, clientId, challenge, decision, false);
+    }
+
+    /** {@link #decide} with "새 글과 댓글도 쓰게 하기" ticked or not. */
+    protected String decide(HttpClient member, String clientId, String challenge, String decision, boolean write) throws Exception {
         var fields = new LinkedHashMap<String, String>();
         fields.put("client_id", clientId);
         fields.put("redirect_uri", REDIRECT);
         fields.put("code_challenge", challenge);
         fields.put("state", "s1");
         fields.put("decision", decision);
+        if (write) {
+            fields.put("write", "true");
+        }
         var answer = submitForm(member, authorizePath(clientId, challenge, "s1"), "/oauth/authorize", fields);
         assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
         var matcher = RETURN_URL.matcher(answer.body());
@@ -172,10 +187,14 @@ abstract class McpTestSupport extends BoardWebTest {
 
     /** The whole connection: register, sign in, allow, exchange the code; returns the token answer. */
     protected HttpResponse<String> connect(String username, String appName) throws Exception {
+        return connect(username, appName, false);
+    }
+
+    protected HttpResponse<String> connect(String username, String appName, boolean write) throws Exception {
         var clientId = register(appName);
         var verifier = verifier();
         var challenge = challenge(verifier);
-        var back = decide(member(username), clientId, challenge, "allow");
+        var back = decide(member(username), clientId, challenge, "allow", write);
         var fields = new LinkedHashMap<String, String>();
         fields.put("grant_type", "authorization_code");
         fields.put("client_id", clientId);

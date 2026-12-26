@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppArticlePage;
 import com.javaboard.dto.app.AppArticleRequest;
 import com.javaboard.dto.app.AppArticleView;
@@ -63,12 +64,12 @@ public class AppBoardController {
     private final AppBoardViews views;
     private final SearchQueries searchQueries;
     private final MemberDisplayNames names;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final RequestKeys once;
     private final BoardCategories categories;
 
     public AppBoardController(BoardAccess access, BoardSkins skins, PostLister lister, ArticleService service,
-                              AppBoardViews views, SearchQueries searchQueries, AppForms forms,
+                              AppBoardViews views, SearchQueries searchQueries, CheckedForms forms,
                               MemberDisplayNames names, RequestKeys once, BoardCategories categories) {
         this.categories = categories;
         this.once = once;

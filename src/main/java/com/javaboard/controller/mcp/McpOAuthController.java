@@ -1,6 +1,5 @@
 package com.javaboard.controller.mcp;
 
-import com.javaboard.dto.app.AppTokens;
 import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpBlockedApps;
 import com.javaboard.service.mcp.McpAuthorizationService;
@@ -69,7 +68,7 @@ public class McpOAuthController {
         var metadata = new LinkedHashMap<String, Object>();
         metadata.put("resource", addresses.of(request, McpAddresses.MEMBER_PATH));
         metadata.put("authorization_servers", List.of(addresses.site(request)));
-        metadata.put("scopes_supported", List.of(SCOPE));
+        metadata.put("scopes_supported", scopesSupported());
         metadata.put("bearer_methods_supported", List.of("header"));
         metadata.put("resource_name", "javaboard");
         return cached(metadata);
@@ -86,7 +85,7 @@ public class McpOAuthController {
         metadata.put("authorization_endpoint", addresses.of(request, McpAddresses.AUTHORIZE));
         metadata.put("token_endpoint", addresses.of(request, McpAddresses.TOKEN));
         metadata.put("registration_endpoint", addresses.of(request, McpAddresses.REGISTER));
-        metadata.put("scopes_supported", List.of(SCOPE));
+        metadata.put("scopes_supported", scopesSupported());
         metadata.put("response_types_supported", List.of("code"));
         metadata.put("grant_types_supported", List.of("authorization_code", "refresh_token"));
         metadata.put("code_challenge_methods_supported", List.of("S256"));
@@ -144,7 +143,7 @@ public class McpOAuthController {
             throw new McpOAuthException(HttpStatus.BAD_REQUEST, "invalid_target", "resource가 이 사이트의 MCP 주소가 아닙니다.");
         }
         var userAgent = request.getHeader(HttpHeaders.USER_AGENT);
-        AppTokens tokens = switch (form.getFirst("grant_type") == null ? "" : form.getFirst("grant_type")) {
+        var granted = switch (form.getFirst("grant_type") == null ? "" : form.getFirst("grant_type")) {
             case "authorization_code" -> authorization.exchange(client, form.getFirst("code"),
                     form.getFirst("code_verifier"), form.getFirst("redirect_uri"), request.getRemoteAddr(), userAgent);
             case "refresh_token" -> authorization.refresh(client, form.getFirst("refresh_token"), request.getRemoteAddr(),
@@ -152,12 +151,13 @@ public class McpOAuthController {
             default -> throw new McpOAuthException(HttpStatus.BAD_REQUEST, "unsupported_grant_type",
                     "grant_type은 authorization_code나 refresh_token이어야 합니다.");
         };
+        var tokens = granted.tokens();
         var answer = new LinkedHashMap<String, Object>();
         answer.put("access_token", tokens.accessToken());
         answer.put("token_type", "Bearer");
         answer.put("expires_in", Math.max(1, Duration.between(Instant.now(), tokens.accessTokenExpiresAt()).toSeconds()));
         answer.put("refresh_token", tokens.refreshToken());
-        answer.put("scope", SCOPE);
+        answer.put("scope", McpOAuthChallenge.scopes(granted.write() && settings.memberWriteEnabled()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header(HttpHeaders.PRAGMA, "no-cache").body(answer);
     }
 
@@ -166,6 +166,11 @@ public class McpOAuthController {
         return ResponseEntity.status(error.status()).cacheControl(CacheControl.noStore())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("error", error.code(), "error_description", error.getMessage()));
+    }
+
+    /** What an app may ask for: writing only while administrators have it on. */
+    private List<String> scopesSupported() {
+        return settings.memberWriteEnabled() ? List.of(SCOPE, McpOAuthChallenge.WRITE_SCOPE) : List.of(SCOPE);
     }
 
     private static ResponseEntity<Map<String, Object>> cached(Map<String, Object> metadata) {

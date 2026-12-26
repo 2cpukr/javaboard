@@ -16,8 +16,8 @@ import java.util.Optional;
 @Service
 public class McpMemberCard {
 
-    /** One allowed AI app as the card lists it. */
-    public record App(Long id, String name, String connectedAt, String lastUsedAt) {
+    /** One allowed AI app as the card lists it; {@code write}: it may write posts and comments, too. */
+    public record App(Long id, String name, String connectedAt, String lastUsedAt, boolean write) {
     }
 
     /**
@@ -28,7 +28,8 @@ public class McpMemberCard {
             @Schema(description = "내 글·댓글을 AI 앱에 보이지 않기") boolean hidden,
             @Schema(description = "회원이 AI 앱을 연결할 수 있는지(아니면 주소와 목록을 보이지 않음)") boolean apps,
             @Schema(description = "연결된 AI 앱, 최근에 쓴 것부터(시각은 서비스 시간대 표시용 글자)") List<App> connected,
-            @Schema(description = "AI 앱의 커넥터(MCP 서버) 추가 화면에 넣는 주소") String memberUrl) {
+            @Schema(description = "AI 앱의 커넥터(MCP 서버) 추가 화면에 넣는 주소") String memberUrl,
+            @Schema(description = "연결할 때 글·댓글 쓰기도 허락할 수 있는지(connected의 write)") boolean writing) {
     }
 
     private final McpSettings settings;
@@ -54,8 +55,8 @@ public class McpMemberCard {
         }
         var connected = members ? authorization.connections(userId).stream()
                 .map(app -> new App(app.id(), app.appName(), displayTime.format(app.connectedAt()),
-                        displayTime.format(app.lastUsedAt()))).toList() : List.<App>of();
+                        displayTime.format(app.lastUsedAt()), app.write() && settings.memberWriteEnabled())).toList() : List.<App>of();
         return Optional.of(new Card(hidden.choice(userId), members, connected,
-                addresses.of(request, McpAddresses.MEMBER_PATH)));
+                addresses.of(request, McpAddresses.MEMBER_PATH), settings.memberWriteEnabled()));
     }
 }
