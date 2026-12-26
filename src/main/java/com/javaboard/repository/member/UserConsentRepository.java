@@ -40,4 +40,17 @@ public interface UserConsentRepository extends JpaRepository<UserConsent, UserCo
                                          @Param("status") MemberStatus status,
                                          @Param("afterId") Long afterId,
                                          Pageable page);
+
+    /** How many {@link #findMarketingRecipientIds} finds at {@code level} or above (0: all) and in the active group (0: all). */
+    @Query("""
+            SELECT COUNT(c) FROM UserConsent c
+            WHERE c.id.consentType = :consentType AND c.agreed = true AND c.user.status = :status
+              AND c.user.memberLevel >= :level
+              AND EXISTS (SELECT 1 FROM UserConsent m WHERE m.user = c.user
+                          AND m.id.consentType = 'marketing' AND m.agreed = true)
+              AND (:groupId = 0L OR EXISTS (SELECT 1 FROM UserGroupMember g WHERE g.user = c.user
+                          AND g.group.id = :groupId AND g.group.isActive = true))
+            """)
+    long countMarketingRecipients(@Param("consentType") String consentType, @Param("status") MemberStatus status,
+                                  @Param("level") int level, @Param("groupId") long groupId);
 }

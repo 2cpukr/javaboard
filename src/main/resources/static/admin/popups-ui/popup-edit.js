@@ -1,12 +1,13 @@
 "use strict";
 
-// The popup form (admin/popup-edit.html): its picture uploaded at once, a text over it or the web editor (site-ui/editor.js
-// fills the document and its text into contentDoc and content on submit, before this script sends them), and the days it is
-// shown. The line above the buttons says what saving will do; then the popup is saved as JSON and the list shown again.
+// The popup form (admin/popup-edit.html): its picture uploaded at once, a text over it or the web editor (site-ui/editor.js),
+// and the days it is shown. The line above the buttons says what saving will do. The popup is saved as JSON and the page
+// stays, from then on as the one of that popup; 닫기 leads to the list, at its row.
 const form = document.querySelector("#popup-form");
 const request = window.adminApi.client(form.dataset.api);
 const errors = document.querySelector("#popup-errors");
 const submit = document.querySelector("#popup-submit");
+const actions = document.querySelector("#popup-actions");
 const labels = {
     ...window.adminPeriod.labels, startsAt: "시작하는 날", endsAt: "끝나는 날",
     name: "이름", type: "여는 방식", placement: "보일 곳", audience: "보일 사람",
@@ -55,21 +56,16 @@ removeBackground.addEventListener("click", () => {
     showBackground(null);
     form.elements.backgroundUpload.focus(); // The button is gone.
 });
-new MutationObserver(() => { removeBackground.hidden = background.hidden; })
-    .observe(background, { attributes: true, attributeFilter: ["hidden"] });
+// A picture is there once its upload is done, without an event.
+new MutationObserver(() => {
+    removeBackground.hidden = background.hidden;
+    tell();
+}).observe(background, { attributes: true, attributeFilter: ["src", "hidden"] });
 
 const PLACES = { HOME: "첫 화면에 뜹니다.", ALL: "모든 페이지에 뜹니다." };
 const ONLY = { ALL: "", VISITOR: " (비회원에게만)", MEMBER: " (회원에게만)" };
 const period = window.adminPeriod.start(form, tell);
 period.fill(form.dataset.startsAt, form.dataset.endsAt);
-
-function tell() {
-    window.adminPeriod.say(document.querySelector("#popup-actions [data-says]"), period,
-        { where: PLACES[form.elements.placement.value] + ONLY[form.elements.audience.value] });
-}
-
-form.addEventListener("change", tell);
-tell();
 
 // A popup with neither a picture nor a text would be an empty box on the site. What the web editor holds, the server looks at.
 function empty() {
@@ -85,6 +81,7 @@ const number = value => value === "" ? null : value;
 // The popup as the form has it now.
 function values() {
     const rich = form.elements.contentFormat.value === "RICH";
+    const { content, contentDoc } = form.elements;
     return {
         name: form.elements.name.value, type: form.elements.type.value,
         placement: form.elements.placement.value, audience: form.elements.audience.value,
@@ -93,46 +90,68 @@ function values() {
         positionTop: number(form.elements.positionTop.value), offsetX: number(form.elements.offsetX.value),
         backgroundImage: form.elements.backgroundImage.value || null, imageFill: fit.filled(),
         contentFormat: form.elements.contentFormat.value,
-        content: rich ? form.elements.content.value : form.elements.plainText.value,
-        contentDoc: rich ? form.elements.contentDoc?.value ?? null : null,
+        content: rich ? content.value : form.elements.plainText.value,
+        contentDoc: rich ? content.javaboardDoc?.() ?? contentDoc.value : null,
         linkUrl: form.elements.linkUrl.value, openInNewWindow: form.elements.openInNewWindow.checked,
         hideDays: number(form.elements.hideDays.value),
         active: form.elements.active.checked
     };
 }
 
-window.popupPreview.start({ form, request, values, labels });
+const preview = window.popupPreview.start({ form, request, values, labels });
+window.adminDialogs.page(actions, () => JSON.stringify(values()));
 
-// 취소 is always in sight, so what was written is not thrown away by a slip (as in the form dialogs, dialogs.js).
-let written = false;
-form.addEventListener("input", () => {
-    written = true;
-});
-document.querySelector("#popup-cancel").addEventListener("click", async event => {
-    const link = event.currentTarget;
-    if (written) {
-        event.preventDefault();
-        if (await window.askBox(link, "저장하지 않은 내용이 있습니다. 저장하지 않고 나갈까요?")) {
-            window.location.assign(link.href);
-        }
+function tell() {
+    window.adminDialogs.tell(actions);
+    window.adminPeriod.say(actions.querySelector("[data-says]"), period, {
+        where: PLACES[form.elements.placement.value] + ONLY[form.elements.audience.value],
+        saved: window.adminDialogs.saved(actions)
+    });
+}
+
+for (const type of ["input", "change"]) {
+    // The days tell by themselves, once one is written in full (period.js).
+    form.addEventListener(type, event => event.target.closest("[data-period]") || tell());
+}
+// The editor tells of its changes on its hidden text box, which does not bubble.
+form.elements.content.addEventListener("input", tell);
+tell();
+
+// Saved for the first time, the page is that popup's: saving again changes it, and so does the page loaded again.
+function isFor(popup) {
+    if (!form.dataset.id) {
+        form.dataset.id = popup.id;
+        history.replaceState(null, "", `${form.dataset.list}/${encodeURIComponent(popup.id)}/edit`);
+        const title = document.querySelector("h1");
+        document.title = document.title.replace(title.textContent, "팝업 수정");
+        title.textContent = "팝업 수정";
     }
-});
+    tell();
+}
 
+const adding = !form.dataset.id;
 form.addEventListener("submit", async event => {
     event.preventDefault();
-    const id = form.dataset.id;
+    errors.hidden = true;
     submit.disabled = true;
     try {
-        await checked(() => request(id ? encodeURIComponent(id) : "", {
-            method: id ? "PUT" : "POST",
-            json: values()
-        }));
-        window.adminNotice.goWith(form.dataset.list,
-            `팝업 '${form.elements.name.value.trim()}'을(를) ${id ? "수정" : "등록"}했습니다.`);
+        await window.adminApi.uploaded(form);
+        await window.adminDialogs.stay(actions, {
+            save() {
+                const { id } = form.dataset;
+                return checked(() => request(id ? encodeURIComponent(id) : "", { method: id ? "PUT" : "POST", json: values() }));
+            },
+            after: isFor,
+            message: popup => `팝업 '${popup.name}'을(를) ${adding ? "등록" : "수정"}했습니다.`
+        });
     } catch (error) {
+        preview?.close(); // What is wrong with the form is said there.
         window.adminApi.showErrors(errors, error, labels);
         errors.scrollIntoView({ block: "center" });
     } finally {
         submit.disabled = false;
+        if (document.activeElement === document.body) {
+            submit.focus(); // The button lost it while it was off.
+        }
     }
 });

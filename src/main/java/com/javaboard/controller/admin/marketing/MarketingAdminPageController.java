@@ -9,6 +9,7 @@ import com.javaboard.service.marketing.MarketingAdminService;
 import com.javaboard.service.marketing.MarketingConsentNotice;
 import com.javaboard.service.marketing.MarketingFooter;
 import com.javaboard.service.marketing.MarketingQueryService;
+import com.javaboard.service.settings.DisplayTime;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
@@ -29,9 +30,11 @@ public class MarketingAdminPageController {
     private final MarketingQueryService marketing;
     private final MarketingConsentNotice consentNotice;
     private final MarketingFooter footer;
+    private final DisplayTime displayTime;
 
     public MarketingAdminPageController(MarketingQueryService marketing, MarketingFooter footer,
-                                        MarketingConsentNotice consentNotice) {
+                                        MarketingConsentNotice consentNotice, DisplayTime displayTime) {
+        this.displayTime = displayTime;
         this.consentNotice = consentNotice;
         this.marketing = marketing;
         this.footer = footer;
@@ -52,7 +55,7 @@ public class MarketingAdminPageController {
 
     @GetMapping(value = "/admin/marketing/new", produces = MediaType.TEXT_HTML_VALUE)
     public String create(Model model) {
-        model.addAttribute("kinds", marketing.kinds());
+        model.addAttribute("now", displayTime.nowInput());
         model.addAttribute("channels", marketing.channels());
         model.addAttribute("audiences", MarketingAudience.values());
         model.addAttribute("levels", marketing.levelChoices());

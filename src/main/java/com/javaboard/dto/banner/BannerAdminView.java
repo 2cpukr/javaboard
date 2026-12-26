@@ -12,4 +12,9 @@ public record BannerAdminView(Long id, Long groupId, String groupName, String na
                               boolean openInNewWindow, String adsenseClient, String adsenseSlot, String device,
                               String deviceLabel, String startsAt, String endsAt, String startsAtInput,
                               String endsAtInput, int sortOrder, int share, boolean active, String status, BannerStanding standing) {
+
+    /** Its address as the list says it: without {@code https://}. */
+    public String linkText() {
+        return linkUrl.replaceFirst("^https?://", "");
+    }
 }

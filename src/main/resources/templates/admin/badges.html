@@ -47,9 +47,24 @@
       th:classappend="${status == 'LIVE'} ? 'bg-green-50 text-green-700 ring-green-200'
           : (${status == 'SCHEDULED'} ? 'bg-blue-50 text-blue-700 ring-blue-200'
           : (${status == 'ENDED'} ? 'bg-slate-100 text-slate-600 ring-slate-200'
-          : 'bg-amber-50 text-amber-800 ring-amber-200'))"
-      th:text="${status == 'LIVE'} ? '게시 중' : (${status == 'SCHEDULED'} ? '예정'
-          : (${status == 'ENDED'} ? '종료' : '꺼짐'))">게시 중</span>
+          : 'bg-amber-50 text-amber-800 ring-amber-200'))"><th:block th:replace="~{admin/badges :: showingWord(${status})}"></th:block></span>
+
+<!--/* The word for it. */-->
+<th:block th:fragment="showingWord(status)" th:text="${status == 'LIVE'} ? '게시 중' : (${status == 'SCHEDULED'} ? '예정'
+          : (${status == 'ENDED'} ? '종료' : '꺼짐'))">게시 중</th:block>
+
+<!--/* The state of such a thing in a list's row (tr data-id): a switch saved as soon as it is pressed (adminApi.switches),
+       which one past its end has no use for, and where it stands. hidden: why nobody sees it instead (null: it is seen, or
+       is not to show now). */-->
+<div th:fragment="state(name, on, status, hidden)" class="flex items-center gap-2">
+    <form th:if="${status != 'ENDED'}" class="flex">
+        <input type="checkbox" role="switch" class="row-on admin-switch" autocomplete="off" th:checked="${on}"
+               th:aria-label="|${name} 사이트에 보이기|" th:attr="data-name=${name}">
+    </form>
+    <span th:if="${status == 'ENDED'}" class="w-9 shrink-0"></span>
+    <span th:unless="${hidden}"><span th:replace="~{admin/badges :: showing(${status})}"></span></span>
+    <span th:if="${hidden}" class="showing-status inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200" th:text="${hidden}">앞 배너에 가려짐</span>
+</div>
 
 <!--/* Member status badge. */-->
 <span th:fragment="memberStatus(status)"

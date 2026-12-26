@@ -198,6 +198,14 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "and a.adminRole = com.javaboard.domain.security.AdminRole.SUPER_ADMIN) order by u.id")
     List<Long> findActiveMemberIdsAfter(@Param("afterId") Long afterId, Pageable pageable);
 
+    /** How many {@link #findActiveMemberIdsAfter} goes through at {@code level} or above (0: all) and in the active group (0: all). */
+    @Query("select count(u) from User u where u.status = com.javaboard.domain.member.MemberStatus.ACTIVE "
+            + "and u.purgedAt is null and u.memberLevel >= :level and not exists (select 1 from AdminUser a where a.user = u "
+            + "and a.adminRole = com.javaboard.domain.security.AdminRole.SUPER_ADMIN) "
+            + "and (:groupId = 0L or exists (select 1 from UserGroupMember m where m.user = u and m.group.id = :groupId "
+            + "and m.group.isActive = true))")
+    long countActiveMembers(@Param("level") int level, @Param("groupId") long groupId);
+
     /** Like {@link #findMembersWithStatusNot}, only members at this level. */
     @Query("select u from User u where u.status <> :status and u.memberLevel = :level "
             + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")

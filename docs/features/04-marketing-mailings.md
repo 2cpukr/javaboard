@@ -13,7 +13,10 @@
   - 유효기간은 보낼 날 이후여야 함.
   - 목록·발송 화면에 종류 표시와 "~ 날짜까지".
 - 받는 사람(마케팅): `MarketingRecipients.activeMemberIds`(개인정보 쪽, ACTIVE이고 마케팅 수신 동의 + 그 방법을 고른 회원, id 순)에서 대상(`MarketingAudience`: 전체, 회원 레벨 N 이상, 회원 그룹 — `MemberAudience`가 id만 읽어 거름)만. 약관·방침에서 마케팅 동의(`policy.marketing.enabled`)가 꺼져 있으면 마케팅은 만들 수 없고, 꺼진 동안 시각이 된 마케팅 발송은 STOPPED(중단).
-- 큐: 저장한 요청에서는 보내지 않습니다. `MarketingWorker`가 `javaboard.marketing.interval`(1분)마다 보낼 시각이 된 발송을 잡아(`claim`, 10분 넘은 잡음은 다른 서버가 이어 받음) 500명씩 회원 id 순으로 보내고, 회원마다 보내기와 진행(`last_user_id`, 성공·실패 수)을 한 트랜잭션에 씀(서버가 멈춰도 이어서, 두 번 가지 않음). `javaboard.marketing.scheduled=false`면 정기 실행 없음(테스트). 보낼 시각은 서비스 시간대, 비우면 바로, 야간 제한 없음(사용자 결정: 운영자 책임). 상태 SCHEDULED(예약)·SENDING·DONE·CANCELED(시작 전만 취소)·STOPPED, 끝난 것만 삭제(실패 기록·링크도 함께 끝남).
+- 새 발송 화면(초보 관리자 점검, 사용자 결정 2026-12-26): 종류는 "공지"가 먼저 골라져 있고, 보낼 때는 "지금 바로"(누르면 `askBox`로 한 번 더 물음)와 "날짜와 시각 정하기"(둘 다 적어야 함) 가운데 고름.
+  - 단추 위 문장에 언제 몇 명에게 가는지: `GET /api/admin/marketing/recipients`(수만, `MailingReach`가 워커와 같은 조건으로 셈).
+  - 날짜만 적은 `datetime-local`은 값이 비어 바로 나가던 문제가 있었음. 5분 넘게 지난 `sendAt`은 서버도 거절(400).
+- 큐: 저장한 요청에서는 보내지 않습니다. `MarketingWorker`가 `javaboard.marketing.interval`(1분)마다 보낼 시각이 된 발송을 잡아(`claim`, 10분 넘은 잡음은 다른 서버가 이어 받음) 500명씩 회원 id 순으로 보내고, 회원마다 보내기와 진행(`last_user_id`, 성공·실패 수)을 한 트랜잭션에 씀(서버가 멈춰도 이어서, 두 번 가지 않음). `javaboard.marketing.scheduled=false`면 정기 실행 없음(테스트). 보낼 시각은 서비스 시간대, `sendAt`이 없으면 바로, 야간 제한 없음(사용자 결정: 운영자 책임). 상태 SCHEDULED(예약)·SENDING·DONE·CANCELED(시작 전만 취소)·STOPPED, 끝난 것만 삭제(실패 기록·링크도 함께 끝남).
 - 중지·회수(사용자 요청 2026-12-19, 리뷰 후속): 보내는 중(SENDING)인 발송은 "중지"(`MarketingCampaignRepository.stop`, STOPPED·`claimed_at` 비움).
   - 워커는 회원마다 진행을 쓸 때 상태가 SENDING일 때만 쓰므로(`advance`), 중지 뒤 다음 회원에서 0이 나와 그 회원에게 보낸 것을 되돌리고 멈춤(이어 보내기 없음).
   - 끝났거나 중지한(DONE·STOPPED) 알림·쪽지 발송은 한 번 "회수"(V81 `recall_requested_at`·`recalled_at`·`recalled_count`): 요청에서는 표시만 하고 `MarketingRecaller`(같은 간격·같은 `scheduled` 설정, 정기 작업 "마케팅 발송 회수")가 `claimed_at`으로 한 서버만 잡아 500개씩 지움.

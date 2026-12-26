@@ -11,9 +11,13 @@
 //   problems()               what cannot be kept, by the box's name
 //   when()                   "1월 1일(금)부터 1월 31일(일)까지"
 //   never()                  why nothing will be seen, or null
-// adminPeriod.say(line, period, {...}) writes above the save button (admin/dialogs :: sayingActions) what saving does.
+// adminPeriod.say(line, period, {...}) writes above the save button (admin/dialogs :: sayingActions) what saving does, or did.
 // adminPeriod.words are the days in short: day(moment, now), last(moment, now) the last day of what ends then, and
-// month(from, to, now) when the two are a whole month (else null).
+// month(from, to, now) when the two are a whole month (else null). at(moment, now) is a day always with its time.
+// For a form that asks for one moment instead of a period (marketing-ui/marketing-edit.js):
+//   adminPeriod.clock(form)       the site's time now, as a function
+//   adminPeriod.halfFilled(box)   what is wrong with a day or time typed only in part, or null
+//   adminPeriod.write(line, parts) puts texts, { strong } and { warning } into the line above the save button
 (() => {
     const DAY = 24 * 60 * 60 * 1000;
     const WEEKDAYS = "일월화수목금토";
@@ -49,13 +53,22 @@
         return from.endsWith("-01T00:00") && to === momentOf(next) ? `${year(from, now)}${Number(from.slice(5, 7))}월` : null;
     }
 
+    // A box half filled in has no value, as an empty one: only the browser knows them apart (badInput).
+    function halfFilled({ validity, type }) {
+        return validity.badInput ? type === "date" ? "날짜를 끝까지 적어 주세요." : "시각을 끝까지 적어 주세요."
+            : validity.rangeUnderflow || validity.rangeOverflow ? "연도를 네 자리로 적어 주세요." : null;
+    }
+
+    function clockOf(form) {
+        const opened = Date.now();
+        return () => momentOf(dateOf(form.dataset.now).getTime() + Date.now() - opened);
+    }
+
     function start(form, changed) {
         const box = form.querySelector("[data-period]");
         const button = box.querySelector("[data-period-times]");
         const fields = form.elements;
-        const opened = Date.now();
-
-        const now = () => momentOf(dateOf(form.dataset.now).getTime() + Date.now() - opened);
+        const now = clockOf(form);
         const startsAt = () => fields.startsDay.value ? `${fields.startsDay.value}T${fields.startsTime.value || "00:00"}` : null;
         const endsAt = () => !fields.endsDay.value ? null
             : fields.endsTime.value ? `${fields.endsDay.value}T${fields.endsTime.value}` : `${later(fields.endsDay.value, 1)}T00:00`;
@@ -76,15 +89,12 @@
             showTimes(Boolean(fields.startsTime.value || fields.endsTime.value));
         }
 
-        // A box half filled in has no value, as an empty one: only the browser knows them apart (badInput).
         function problems() {
             const found = {};
             for (const name of Object.keys(labels)) {
-                const { validity, type } = fields[name];
-                if (validity.badInput) {
-                    found[name] = type === "date" ? "날짜를 끝까지 적어 주세요." : "시각을 끝까지 적어 주세요.";
-                } else if (validity.rangeUnderflow || validity.rangeOverflow) {
-                    found[name] = "연도를 네 자리로 적어 주세요.";
+                const problem = halfFilled(fields[name]);
+                if (problem) {
+                    found[name] = problem;
                 }
             }
             if (fields.startsTime.value && !fields.startsDay.value) {
@@ -134,23 +144,34 @@
         return one;
     }
 
+    function write(line, parts) {
+        const nodes = parts.map(one => one.strong ? part("strong", "font-semibold text-slate-900", one.strong)
+            : one.warning ? part("span", "block font-semibold text-amber-800", one.warning) : one);
+        if (line.textContent !== nodes.map(one => one.textContent ?? one).join("")) {
+            line.replaceChildren(...nodes); // Read out by screen readers: only when it says something else.
+        }
+    }
+
     // "저장하면 1월 1일(금)부터 1월 31일(일)까지 첫 화면 맨 위에 나옵니다."
     //   where  the end of that sentence
     //   never  why it will not be seen there, said instead (null: it will)
     //   also   what else to know, below it, each on its line
-    function say(line, period, { where, never = null, also = [] }) {
+    //   saved  it was saved as it is here: "저장했습니다. 1월 1일(금)부터 ... 나옵니다."
+    function say(line, period, { where, never = null, also = [], saved = false }) {
         const [name, problem] = Object.entries(period.problems())[0] ?? [];
         const instead = problem ? `${labels[name]}: ${problem}` : period.never() ?? never;
-        const warning = text => part("span", "block font-semibold text-amber-800", text);
-        const parts = instead ? [warning(instead)]
-            : ["저장하면 ", part("strong", "font-semibold text-slate-900", period.when()), ` ${where}`, ...also.map(warning)];
-        if (line.textContent !== parts.map(one => one.textContent ?? one).join("")) {
-            line.replaceChildren(...parts); // Read out by screen readers: only when it says something else.
-        }
+        const warning = text => ({ warning: text });
+        const parts = saved ? [{ strong: "저장했습니다." }, " ",
+                instead ? warning(instead.replace("저장해도 ", "")) : `${period.when()} ${where}`]
+            : instead ? [warning(instead)] : ["저장하면 ", { strong: period.when() }, ` ${where}`];
+        write(line, instead ? parts : [...parts, ...also.map(warning)]);
     }
 
     window.adminPeriod = {
-        start, say, labels,
-        words: { day: (moment, now) => first(moment, now, day), last: (moment, now) => last(moment, now, day), month }
+        start, say, labels, halfFilled, write, clock: clockOf,
+        words: {
+            day: (moment, now) => first(moment, now, day), last: (moment, now) => last(moment, now, day), month,
+            at: (moment, now) => `${weekday(moment, now)} ${clock(moment)}`
+        }
     };
 })();

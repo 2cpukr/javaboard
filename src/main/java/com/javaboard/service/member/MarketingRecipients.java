@@ -39,6 +39,13 @@ public class MarketingRecipients {
                 PageRequest.of(0, limit));
     }
 
+    /** How many {@link #activeMemberIds} finds, narrowed to {@code level} and up or to a group (null: not narrowed). */
+    @Transactional(readOnly = true)
+    public long count(MarketingChannel channel, Integer level, Long groupId) {
+        return consents.countMarketingRecipients(channel.consentType(), MemberStatus.ACTIVE, level == null ? 0 : level,
+                groupId == null ? 0 : groupId);
+    }
+
     /** Whether the member is ACTIVE and receives marketing by {@code channel}. */
     @Transactional(readOnly = true)
     public boolean receives(long userId, MarketingChannel channel) {

@@ -108,6 +108,15 @@ public class PopupAdminService {
         return toView(popup, Instant.now());
     }
 
+    /** Switches a popup on or off (the list's switch); nothing happens when it is so already. */
+    @Transactional
+    public void turn(Long id, boolean on) {
+        if (find(id).turn(on)) {
+            auditRecorder.recordAdminAction(AuditAction.POPUP_UPDATE, String.valueOf(id), "active=" + on);
+            events.publishEvent(new PopupsChangedEvent());
+        }
+    }
+
     /** Moves a popup one place up or down in the list (▲▼); nothing happens when it is already at that end. */
     @Transactional
     public void move(Long id, MoveDirection direction) {

@@ -4,8 +4,8 @@
 // banner being made is drawn in every place of its group, and what saving does is told above the button: when and where it
 // will show, what keeps it from being seen, and what else is booked there meanwhile (banner-booking.js). The banner is not
 // saved here; a place no group shows in can be given to the chosen group, or a new one, at once.
-// bannerPlaces.start(dialog, form) returns { period, open(id) }: the form's days (common-ui/period.js), filled before
-// open(id) is called (id: the banner, null for a new one).
+// bannerPlaces.start(dialog, form) returns { period, open(id), saved(id) }: the form's days (common-ui/period.js), filled
+// before open(id) is called (id: the banner, null for a new one); saved(id) once it was saved and the form stays open.
 (() => {
     function start(dialog, form) {
         const image = document.querySelector("#image-preview");
@@ -185,20 +185,23 @@
             window.adminPeriod.say(line, period, {
                 where: `${labels(shown)}에 나옵니다${only}.`, never: never(),
                 also: [...lines(plans.map(([place, plan]) => [place, plan.line])),
-                    ...left.length ? [`${labels(left)}에는 나오지 않습니다(꺼 둔 위치이거나 첫 화면에 자리가 없음).`] : []]
+                    ...left.length ? [`${labels(left)}에는 나오지 않습니다(꺼 둔 위치이거나 첫 화면에 자리가 없음).`] : []],
+                saved: window.adminDialogs.saved(dialog)
             });
         }
 
         list.addEventListener("change", tell);
-        form.elements.share.addEventListener("input", tell);
+        // The days tell by themselves, once one is written in full (period.js).
+        form.addEventListener("input", event => event.target.closest("[data-period]") || tell());
         for (const field of [form.elements.sortOrder, form.elements.active, ...form.elements.type, ...form.elements.device]) {
-            field.addEventListener("input", () => {
-                tell();
-                map.paint();
-            });
+            field.addEventListener("input", map.paint);
         }
-        // Told once the upload is done, without an event.
-        new MutationObserver(map.paint).observe(image, { attributes: true, attributeFilter: ["src", "hidden"] });
+        // A picture is there once its upload is done, without an event.
+        new MutationObserver(() => {
+            window.adminDialogs.tell(dialog);
+            tell();
+            map.paint();
+        }).observe(image, { attributes: true, attributeFilter: ["src", "hidden"] });
 
         // The group is changed or made at once; the banner stays in the form until it is saved.
         async function fill(send, done) {
@@ -224,9 +227,7 @@
         // Groups made or changed here or in another tab are in the list once the administrator is back; what
         // was filled in stays.
         async function readGroups(wanted = list.value) {
-            const page = await fetch(window.location.href, { headers: { Accept: "text/html" } })
-                .then(response => response.ok ? response.text() : "").catch(() => "");
-            const fresh = new DOMParser().parseFromString(page, "text/html").querySelector("#banner-form select[name=groupId]");
+            const fresh = (await window.adminApi.pageNow())?.querySelector("#banner-form select[name=groupId]");
             if (!fresh?.options.length || !dialog.open || fresh.innerHTML === list.innerHTML) {
                 return;
             }
@@ -235,6 +236,7 @@
             if (!chosen()) {
                 list.selectedIndex = 0;
             }
+            window.adminDialogs.tell(dialog); // Another group may be chosen now.
             tell();
             map.reload();
         }
@@ -247,6 +249,10 @@
                 editing = id;
                 tell();
                 map.open();
+            },
+            saved(id) {
+                editing = String(id);
+                tell();
             }
         };
     }
