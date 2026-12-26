@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -30,6 +31,8 @@ import java.time.Instant;
 public class MarketingAdminService {
 
     public static final String MENU = "marketing";
+    /** A time chosen a moment ago may have passed by the time it is saved; an earlier one is a slip and would go out at once. */
+    private static final Duration LATE = Duration.ofMinutes(5);
 
     private final MarketingCampaignRepository campaigns;
     private final MarketingFailureRepository failures;
@@ -96,6 +99,9 @@ public class MarketingAdminService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "contentDoc", "본문은 10,000자 이하로 입력하세요.");
         }
         var sendAt = request.sendAt() == null ? Instant.now() : displayTime.toInstant(request.sendAt());
+        if (sendAt.isBefore(Instant.now().minus(LATE))) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "sendAt", "이미 지난 때입니다. 보낼 날짜와 시각을 확인해 주세요.");
+        }
         var title = request.title().strip();
         MarketingCampaign campaign;
         if (notice) {

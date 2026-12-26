@@ -2,7 +2,6 @@ package com.javaboard.service.marketing;
 
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
-import com.javaboard.domain.marketing.MarketingKind;
 import com.javaboard.domain.marketing.MarketingStatus;
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.dto.common.PageNavigation;
@@ -108,10 +107,6 @@ public class MarketingQueryService {
                 row.channel().label(), MemberDisplayNames.nameOf(members, row.userId()), row.reason(),
                 displayTime.format(row.createdAt()))).toList();
         return new MarketingViews.FailurePage(items, navigation(result), result.getTotalElements());
-    }
-
-    public List<MarketingViews.Choice> kinds() {
-        return Arrays.stream(MarketingKind.values()).map(kind -> new MarketingViews.Choice(kind.name(), kind.label())).toList();
     }
 
     public List<MarketingViews.Channel> channels() {

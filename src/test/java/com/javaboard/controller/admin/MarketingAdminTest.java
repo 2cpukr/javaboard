@@ -1,6 +1,7 @@
 package com.javaboard.controller.admin;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserConsent;
 import com.javaboard.domain.security.AdminRole;
@@ -9,6 +10,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.marketing.MarketingFooter;
 import com.javaboard.service.marketing.MarketingRecaller;
 import com.javaboard.service.marketing.MarketingWorker;
+import com.javaboard.service.member.MarketingRecipients;
 import com.javaboard.service.message.MessageBlockService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,6 +40,8 @@ class MarketingAdminTest extends BoardWebTest {
     private AdminUserRepository adminUserRepository;
     @Autowired
     private MarketingWorker worker;
+    @Autowired
+    private MarketingRecipients recipients;
     @Autowired
     private MessageBlockService blocks;
     @Autowired
@@ -159,6 +163,19 @@ class MarketingAdminTest extends BoardWebTest {
         // A token of one mailing does not open another.
         var token = link.substring(link.lastIndexOf('/') + 1);
         assertThat(get(browser(), "/marketing/" + (id + 1000) + "/" + token).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void theFormIsToldHowManyMembersAgreedToTheWay() throws Exception {
+        var message = "/api/admin/marketing/recipients?kind=MARKETING&channel=MESSAGE&audience=";
+        var group = jdbcTemplate.queryForObject("SELECT id FROM user_groups WHERE name = 'mkt-group'", Long.class);
+        assertThat(recipients.count(MarketingChannel.MESSAGE, null, null))
+                .isEqualTo(recipients.activeMemberIds(MarketingChannel.MESSAGE, 0, 1000).size());
+        assertThat(recipients.count(MarketingChannel.NOTIFICATION, 5, null)).as("mkt-one").isEqualTo(1);
+        assertThat(send(request(message + "GROUP&groupId=" + group, ADMIN, PASSWORD)).body()).isEqualTo("{\"members\":"
+                + recipients.count(MarketingChannel.MESSAGE, null, group) + "}");
+        assertThat(recipients.count(MarketingChannel.MESSAGE, null, group)).isPositive();
+        assertThat(recipients.count(MarketingChannel.NOTIFICATION, null, group)).isZero();
     }
 
     @Test
