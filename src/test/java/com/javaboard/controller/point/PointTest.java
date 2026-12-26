@@ -463,7 +463,10 @@ class PointTest extends BoardWebTest {
         assertThat(grant("", 5, "누구에게")).isEqualTo(400);
         var gift = member("pt-gift");
         assertThat(getJson(gift, balance + "memberId=" + id).statusCode()).isEqualTo(403);
-        assertThat(get(gift, "/my/points").body()).contains("가입 축하", "class=\"my-point-balance ");
+        assertThat(get(gift, "/my/points").body()).contains("가입 축하", "class=\"my-point-balance ")
+                .containsPattern("<a[^>]*id=\"my-points-link\"[^>]*aria-current=\"page\"");
+        assertThat(get(gift, "/my/profile").body()).as("its own word over the pages, not a line of 내 정보 as well")
+                .containsOnlyOnce("my-points-link");
         assertThat(get(gift, "/notifications").body()).contains("관리자", "가 포인트를 조정했습니다.");
         assertThat(get(gift, "/").body()).contains("class=\"point-link ", "href=\"/my/points\"",
                 "aria-label=\"포인트 %,d점\"".formatted(points("pt-gift")));
@@ -514,6 +517,7 @@ class PointTest extends BoardWebTest {
         assertThat(points("pt-off")).isEqualTo(before);
         assertThat(get(browser(), post(article)).statusCode()).isEqualTo(200);
         assertThat(get(off, "/").body()).contains("id=\"profile-card\"").doesNotContain("point-link");
+        assertThat(get(off, "/my").body()).contains("id=\"my-info-link\"").doesNotContain("my-points-link");
     }
 
     /**

@@ -1,6 +1,6 @@
 # 사이트 기능 (마이페이지·쪽지·알림·배너·메일·MCP·앱 API)
 
-- 내 정보의 줄: 다른 화면으로 가는 "보기" 줄은 그 화면의 컨트롤러 옆에 `controller/member/MyInfoLine` 구현 빈(`of(userId)`, 순서 `@Order`)만 더하면 내 정보와 마이페이지 첫 화면에 나옴(포인트·로그인 기록·신고·차단·모음). 그 자리에서 고치는 줄은 `my/info.html`에 `fragments/my :: row`로 넣고, 회원 정보 말고 필요한 자료는 `MyInfoSection` 구현 빈(`show(userId, model)`)이, 저장은 `MyInfoPage.save`가 맡음
+- 내 정보의 줄: 다른 화면으로 가는 "보기" 줄은 그 화면의 컨트롤러 옆에 `controller/member/MyInfoLine` 구현 빈(`of(userId)`, 순서 `@Order`)만 더하면 내 정보와 마이페이지 첫 화면에 나옴(로그인 기록·신고·차단·모음). 그 자리에서 고치는 줄은 `my/info.html`에 `fragments/my :: row`로 넣고, 회원 정보 말고 필요한 자료는 `MyInfoSection` 구현 빈(`show(userId, model)`)이, 저장은 `MyInfoPage.save`가 맡음
 - AI 연결(MCP) 도구: `service/mcp/McpTool` 구현 빈(이름·설명·입력 스키마·`call`, 회원만이면 `membersOnly`), 게시판 열기·권한은 `McpBoards`, 인자는 `McpArguments`, 글 자르기 `McpTexts`
 - 사이트가 회원에게 보내는 쪽지(보낸 사람 없이 사이트 이름, 답장·차단·신고 없음): `MessageService.sendFromSite(받는 회원, 제목, 본문, 링크)`(마케팅 쪽지, 마케팅 동의 2년 안내)
 - DB 파티션(PostgreSQL): 파티션 테이블 목록·DDL 실행은 `service/partition/PartitionedTables`(카탈로그에서 읽음, H2에서는 빈 목록), 게시판 파티션 `BoardPartitions`, 월 파티션 `MonthlyPartitions`(이름↔달 `partition`·`month`, 지난 달 삭제 `drop`), 파티션 목록·크기 `PartitionedTables.partitions`, 모듈별로 지우면 안 되는 달 막기는 `PartitionDropGuard` 빈 추가.
