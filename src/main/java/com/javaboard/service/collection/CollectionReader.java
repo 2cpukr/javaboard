@@ -98,7 +98,7 @@ public class CollectionReader {
     /** A post's page in the member's collection; one of a board without post pages (한줄) or of the site's opens on its board. */
     private String path(PostCollection collection, Chosen chosen) {
         return !collection.isOfSite() && skins.of(chosen.board().getSkin()).postPages()
-                ? "/collections/" + collection.getPublicKey() + "/" + chosen.post().getId()
+                ? "/moum/" + collection.getPublicKey() + "/" + chosen.post().getId()
                 : PostLinks.post(chosen.board().getCode(), chosen.post().getId());
     }
 

@@ -1,12 +1,12 @@
 /* 내 글 모음 and 사이트 모음 (templates/collection/*, my/collection.html, my/site-collection.html, admin/site-collection.html, the notes about them on a post's page): members' pages in the
-   colours they chose. Every colour is a theme variable, so a site theme or an imported one (/collections/theme) is
+   colours they chose. Every colour is a theme variable, so a site theme or an imported one (/moum/theme) is
    enough to change them all. */
 .pc { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem 2.5rem; }
 .pc-banner { display: block; width: 100%; height: auto; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 0 0 var(--rounded-box, 1rem) var(--rounded-box, 1rem); }
 .pc-head { display: flex; align-items: center; gap: 1rem; padding: 1.5rem 0 1.25rem; }
 .pc-head > div { flex: 1; min-width: 0; }
-.pc-head h1 { font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
-.pc-name { font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--jb-slate-900); overflow-wrap: anywhere; }
+.pc-head h1 { font-size: var(--jb-text-size, 0.9rem); font-weight: 700; line-height: 1.3; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
+.pc-name { font-size: var(--jb-text-size, 0.9rem); font-weight: 600; line-height: 1.4; color: var(--jb-slate-900); overflow-wrap: anywhere; }
 .pc-logo { width: 4rem; height: 4rem; border-radius: 0.9rem; object-fit: cover; flex: none; }
 .pc-count { color: var(--jb-slate-500); font-size: var(--jb-text-size, 0.9rem); }
 
@@ -18,7 +18,7 @@
 .pc-button-main { background: var(--brand-600); border-color: var(--brand-600); color: var(--pc-on-primary, oklch(var(--pc, 100% 0 0))); font-weight: 600; }
 .pc-button-main:hover { background: var(--brand-600); filter: brightness(1.08); }
 
-.pc-title { font-weight: 600; color: var(--jb-slate-900); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.pc-title { font-size: var(--jb-text-size, 0.9rem); font-weight: 600; color: var(--jb-slate-900); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
 a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-opening { color: var(--jb-slate-600); font-size: var(--jb-text-size, 0.875rem); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -46,7 +46,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-magazine > .pc-no-picture:first-child { grid-template-columns: minmax(0, 1fr); }
 .pc-magazine > li:first-child img { height: 100%; aspect-ratio: 3 / 2; border-radius: 0; }
 .pc-magazine > li:first-child > div { padding: 1.75rem; align-self: center; }
-.pc-magazine > li:first-child .pc-title { font-size: 22px; font-weight: 700; }
 .pc-magazine > li:first-child .pc-opening { margin: 0.7rem 0; -webkit-line-clamp: 5; }
 
 /* 목록형 */
@@ -108,7 +107,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .sc-banner { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--rounded-box, 1rem); margin-bottom: 1.1rem; }
 .sc-head { margin-bottom: 1.25rem; }
 .sc-manage { float: right; margin-left: 1rem; }
-.sc-head h1 { font-size: 26px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
+.sc-head h1 { font-size: var(--jb-text-size, 0.9rem); font-weight: 700; line-height: 1.35; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
 .sc-head p { margin-top: 0.2rem; font-size: var(--jb-text-size, 0.95rem); color: var(--jb-slate-600); overflow-wrap: anywhere; }
 .sc-head .sc-picker { font-size: var(--jb-text-size, 0.85rem); color: var(--jb-slate-500); }
 .sc-by { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; margin-top: 0.45rem; font-size: var(--jb-text-size, 0.85rem); color: var(--jb-slate-600); }
@@ -124,7 +123,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .sc-pictures img:first-child, .sc-pictures-2 img { grid-row: 1 / 3; }
 .sc-pictures-1 { grid-template-columns: minmax(0, 1fr); }
 .sc-card { display: block; padding: 0.9rem 1.1rem 1.1rem; }
-.sc-card .pc-title { display: block; font-size: var(--jb-text-size, 1.05rem); }
+.sc-card .pc-title { display: block; }
 /* On an author's own post. */
 .sc-say { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; border-top: 1px solid var(--jb-slate-200); background: var(--brand-50); color: var(--jb-slate-800); padding: 0.8rem 1.5rem; font-size: var(--jb-text-size, 0.9rem); line-height: 1.5; }
 
@@ -194,7 +193,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-moves button:disabled { opacity: 0.3; }
 
 @media (max-width: 640px) {
-    .sc-head h1 { font-size: 20px; }
     .sc-all { grid-template-columns: minmax(0, 1fr); }
     .sc-say { padding: 0.8rem 1rem; }
     .sc-row { flex-wrap: wrap; }
@@ -203,14 +201,12 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
     .pc-banner { margin: 0 -1rem; width: calc(100% + 2rem); max-width: none; border-radius: 0; aspect-ratio: 3 / 1; }
     .pc-head { flex-wrap: wrap; gap: 0.75rem; padding: 1rem 0; }
     .pc-logo { width: 3rem; height: 3rem; }
-    .pc-head h1, .pc-name { font-size: 16px; }
     .pc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
     .pc-words { padding: 0.75rem; }
     .pc-words .pc-opening { font-size: var(--jb-text-size, 0.8rem); line-height: 1.6; -webkit-line-clamp: 4; }
     .pc-magazine, .pc-magazine > li:first-child { grid-template-columns: minmax(0, 1fr); }
     .pc-magazine > li { grid-template-columns: 6rem minmax(0, 1fr); }
     .pc-magazine > li:first-child > div { padding: 1.1rem; }
-    .pc-magazine > li:first-child .pc-title { font-size: 18px; }
     .pc-list > li { padding: 0.9rem 1rem; }
     .pc-list img { width: 5.5rem; }
     .pc-more { flex-direction: column; align-items: stretch; text-align: center; }

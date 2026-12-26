@@ -88,7 +88,7 @@ public class CollectionDirectory {
     @Transactional(readOnly = true)
     public CollectionLook look(PostCollection collection, Long viewerId) {
         var author = MemberDisplayNames.Author.of(names.authors(List.of(collection.getMemberId())), collection.getMemberId());
-        return look(collection, "/collections/", author.name() + "의 글 모음", collection.isOf(viewerId), author.key());
+        return look(collection, "/moum/", author.name() + "의 글 모음", collection.isOf(viewerId), author.key());
     }
 
     /** The look of a site collection; {@code changes}: the viewer may change it. */

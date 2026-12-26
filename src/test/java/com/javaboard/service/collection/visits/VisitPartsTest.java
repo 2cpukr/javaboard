@@ -20,7 +20,7 @@ class VisitPartsTest {
             "https://www.google.com/search?q=비밀 검색어|x; google.com",
             "https://search.naver.com/search.naver?query=%EB%9E%99; search.naver.com",
             "http://Clien.NET:8080/board; clien.net",
-            "https://www.example.org/collections/abc; @here",
+            "https://www.example.org/moum/abc; @here",
             "http://192.168.1.10/a; ''",
             "http://localhost/a; ''",
             "http://[::1]/a; ''",

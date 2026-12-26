@@ -3,15 +3,15 @@
 회원이 자기 글 가운데 고른 것만 모아 밖에 보여 주는 화면입니다. 따로 글을 쓰는 곳이 아니라 게시판에 쓴 글을 담습니다. 담당자가 여러 회원의 글을 모으는 것은 [사이트 모음](02-site-collection.md)입니다.
 
 - 켜기: 사이트 설정 `member.collection_enabled`(`CollectionSwitch`, 기본 끔)와 게시판마다 `boards.use_collection`("내 글 모음에 넣기 허용", 기본 끔). 설정이 꺼져 있으면 메뉴와 모음 주소가 모두 404이고 고른 것은 그대로 남습니다. 게시판에서 끄면 그 게시판 글이 모든 모음에서 안 보이고 켜면 돌아옵니다. 허용한 게시판이 하나도 없어도 회원 메뉴는 보이고 안내 문구가 나옵니다.
-- V127 `post_collections`(회원마다 하나, 첫 변경 때 생김), `post_collection_items`(고른 글과 순서, 최대 100개), `post_collection_images`(로고·배너·꼬리말 사진). 주소 `/collections/<public_key>`는 처음에 무작위라 회원 번호나 아이디가 드러나지 않고, 회원이 직접 정할 수 있습니다(아래 "주소 정하기").
+- V127 `post_collections`(회원마다 하나, 첫 변경 때 생김), `post_collection_items`(고른 글과 순서, 최대 100개), `post_collection_images`(로고·배너·꼬리말 사진). 주소 `/moum/<public_key>`는 처음에 무작위라 회원 번호나 아이디가 드러나지 않고, 회원이 직접 정할 수 있습니다(아래 "주소 정하기").
 - 누가 보나: 공개 범위를 따로 고르지 않고 게시판 권한을 보는 사람마다 그때 확인합니다(`CollectionReader`). 읽을 수 없는 글은 제목도 없이 개수만 알리고, 비밀글이 된 글은 개수에도 없습니다. 읽는 데 포인트가 드는 글은 제목만 보입니다. 글 화면의 "모음넣기"를 누르면 그 글을 누가 보게 되는지(모두 공개·회원만·레벨 n 이상) 바로 알려 줍니다(`CollectionPosts.scopes`). 비밀글은 넣을 수 없습니다.
 - 닫힌 모음은 주인만 봅니다. 탈퇴·차단된 회원의 모음은 404, 완전 삭제 때 파일까지 지웁니다(`CollectionMemberCleaner`).
 - 댓글: 열린 모음에 든 글의 댓글은 공개 게시판이어도 비회원에게 개수와 로그인 안내만 보입니다(`VisitorCommentRule` ← `CollectionComments`). 웹·앱 API·MCP·댓글 사진 모두 같습니다.
-- 모음에서 연 글(`/collections/<key>/<글 번호>`): 게시판 화면이 아니라 모음의 배너·로고·색을 쓰는 화면이며 꼬리말, "모음으로"·"게시판에서 보기", 댓글, 모음의 다음 글이 나옵니다. 글을 여는 규칙(권한·조회수·포인트)은 게시판과 같은 `PostReader`이고, 본문과 댓글은 게시판 글 화면과 같은 조각(`fragments/post`, `fragments/comments`)입니다. 서명과 스킨이 댓글에 더하는 것(Q&A의 채택)은 나오지 않습니다. 검색 엔진에는 게시판 주소를 대표 주소로 알립니다.
+- 모음에서 연 글(`/moum/<key>/<글 번호>`): 게시판 화면이 아니라 모음의 배너·로고·색을 쓰는 화면이며 꼬리말, "모음으로"·"게시판에서 보기", 댓글, 모음의 다음 글이 나옵니다. 글을 여는 규칙(권한·조회수·포인트)은 게시판과 같은 `PostReader`이고, 본문과 댓글은 게시판 글 화면과 같은 조각(`fragments/post`, `fragments/comments`)입니다. 서명과 스킨이 댓글에 더하는 것(Q&A의 채택)은 나오지 않습니다. 검색 엔진에는 게시판 주소를 대표 주소로 알립니다.
 - 꼬리말: 회원마다 하나, 웹편집기로 씁니다. 글 본문과 같은 정화 규칙(`RichDocuments`), 1,000자, 사진 10장까지. 모음에서 연 글에만 보입니다.
-- 스타일: 사진 타일 `TILES`, 잡지형 `MAGAZINE`, 목록형 `LIST`(`collection/parts.html`, `src/main/tailwind/collection.css`).
+- 스타일: 사진 타일 `TILES`, 잡지형 `MAGAZINE`, 목록형 `LIST`(`collection/parts.html`, `src/main/tailwind/collection.css`). 모음 이름과 글 제목도 다른 회원 화면처럼 본문과 같은 14px이고 굵기로만 구분합니다(`--jb-text-size`, 사용자 결정 2026-12-26, 사이트 모음도 같음).
 - 색 테마: 관리자가 고르는 사이트 테마 목록 그대로(`SiteTheme.choices()`, 사이트 저장소가 더한 것 포함). 고르지 않으면 사이트 테마를 따릅니다.
-- 테마 가져오기(`service/collection/theme`): `tweakcn.com` 테마 주소 또는 붙여 넣은 daisyUI·shadcn 코드에서 색 여섯 개만 읽습니다. 서버는 `https://tweakcn.com/r/themes/<id>`만 열고 이동을 따라가지 않으며 크기와 시간을 제한합니다. 글자가 배경에 묻히면 글자색만 고치고 고치기 전후를 보여 줍니다. 저장한 색은 `/collections/theme?c=<색>`이 CSS로 내보냅니다(인라인 스타일 없음).
+- 테마 가져오기(`service/collection/theme`): `tweakcn.com` 테마 주소 또는 붙여 넣은 daisyUI·shadcn 코드에서 색 여섯 개만 읽습니다. 서버는 `https://tweakcn.com/r/themes/<id>`만 열고 이동을 따라가지 않으며 크기와 시간을 제한합니다. 글자가 배경에 묻히면 글자색만 고치고 고치기 전후를 보여 줍니다. 저장한 색은 `/moum/theme?c=<색>`이 CSS로 내보냅니다(인라인 스타일 없음).
 - 관리: 내 정보의 "내 글 모음" 줄(`/my/collection`). 변경은 회원 감사 로그 `MEMBER_COLLECTION_UPDATE`에 종류만 남깁니다(꼬리말 내용·색 없음). 꼬리말은 "저장된 것에서 단어 찾기"로 찾습니다(`CollectionWordScan`).
 - 글을 지우면 모음에서도 빠지고, 다른 게시판으로 옮기면 자리를 지킵니다(`CollectionPostEvents`).
 - 속도: 누가 무엇을 보는지(글이 있는지, 비밀글, 게시판 권한, 모음이 열렸는지)는 요청마다 확인하고 저장해 두지 않습니다. 그래서 지우거나 닫은 것은 바로 다음 화면부터 보이지 않습니다. 오래 걸리는 것만 다시 씁니다.
