@@ -14,7 +14,7 @@
     <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
            class="admin-input">
     <span th:if="${explained}" class="mt-1 block text-xs text-slate-500"
-          th:text="${@nicknameLengthLimit.hint() + '. 글과 댓글에 보이는 이름이라 아이디와 달라야 합니다.'}">2~30자</span>
+          th:text="${@nicknameLengthLimit.hint() + '. 글과 댓글에 보이는 이름이라 아이디와 달라야 합니다.'}">2~30자, 쉼표(,) 제외</span>
 </label>
 <!--/* An edit dialog takes "required" off the box, and the mark goes with it, for an account that never had an email. */-->
 <label th:fragment="email" class="block">

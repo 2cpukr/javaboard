@@ -18,19 +18,21 @@ import java.util.List;
 
 /**
  * How long after changing their nickname a member must wait to change it again (site setting
- * {@code member.nickname_change_wait}, group "회원", "0" for no wait). Counted from the last change, by the member or an
+ * {@code member.nickname_change_wait}, group "회원", 7 days by default, "0" for no wait). Counted from the last change, by the member or an
  * administrator; the first change after signing up is free. Administrators editing members are not limited.
  */
 @Component
 public class NicknameChangeLimit implements SiteSettingDefinitions {
 
     public static final String KEY = "member.nickname_change_wait";
+    /** For new sites; one that runs already keeps the value it has stored. */
+    static final Duration DEFAULT = Duration.ofDays(7);
 
     private final CachedSetting<Duration> wait;
     private final DisplayTime displayTime;
 
     public NicknameChangeLimit(SettingCache cache, DisplayTime displayTime) {
-        this.wait = cache.of(KEY, DurationText::parse, Duration.ZERO);
+        this.wait = cache.of(KEY, DurationText::parse, DEFAULT);
         this.displayTime = displayTime;
     }
 
@@ -41,7 +43,7 @@ public class NicknameChangeLimit implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(DurationText.setting(KEY, "닉네임을 바꾼 뒤 다시 바꿀 수 있기까지의 기간(예: 30일, 12시간, 0이면 제한 없음)"));
+        return List.of(DurationText.setting(KEY, "닉네임을 바꾼 뒤 다시 바꿀 수 있기까지의 기간(예: 30일, 12시간, 0이면 제한 없음)", DEFAULT));
     }
 
     /** Refuses (400 on the nickname field) a member's new nickname while the wait since the last change runs. */

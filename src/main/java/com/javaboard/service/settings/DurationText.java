@@ -39,7 +39,12 @@ public final class DurationText {
 
     /** A system setting holding a length of time ("0" by default), stored in {@link #format}. */
     public static SiteSettingDefinition setting(String key, String description) {
-        return new SiteSettingDefinition(key, "STRING", "0", description,
+        return setting(key, description, Duration.ZERO);
+    }
+
+    /** {@link #setting(String, String)} with a time of its own to start with. */
+    public static SiteSettingDefinition setting(String key, String description, Duration byDefault) {
+        return new SiteSettingDefinition(key, "STRING", format(byDefault), description,
                 value -> parse(value).map(DurationText::format), INVALID);
     }
 

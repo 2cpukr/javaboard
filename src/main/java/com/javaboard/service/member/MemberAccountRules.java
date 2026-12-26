@@ -76,17 +76,17 @@ public class MemberAccountRules {
         return !blockedEmailDomains.isBlocked(email);
     }
 
-    /** Refuses (400 on {@code nickname}) a nickname longer than the site's limit or with a banned word. */
+    /** Refuses (400 on {@code nickname}) a nickname longer than the site's limit, with a comma or hidden character, or with a banned word. */
     public void requireAllowedNickname(String nickname) {
-        if (NicknameLook.hasHiddenCharacter(nickname)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", NicknameLook.HIDDEN_MESSAGE);
-        }
+        NicknameLook.problem(nickname).ifPresent(problem -> {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", problem);
+        });
         nicknameLength.requireFits(nickname);
         wordFilter.requireAllowedNickname(nickname);
     }
 
     public boolean allowsNickname(String nickname) {
-        return !NicknameLook.hasHiddenCharacter(nickname) && nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty();
+        return NicknameLook.problem(nickname).isEmpty() && nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty();
     }
 
     /** Refuses (400 on {@code nickname}) a new nickname that reads the same as the account's username. */
@@ -109,8 +109,9 @@ public class MemberAccountRules {
      */
     @Transactional(propagation = Propagation.SUPPORTS)
     public Optional<String> nicknameProblem(String nickname, String username) {
-        if (NicknameLook.hasHiddenCharacter(nickname)) {
-            return Optional.of(NicknameLook.HIDDEN_MESSAGE);
+        var characters = NicknameLook.problem(nickname);
+        if (characters.isPresent()) {
+            return characters;
         }
         if (nickname.codePointCount(0, nickname.length()) < NicknameLengthLimit.MIN || !nicknameLength.fits(nickname)) {
             return Optional.of(nicknameLength.tooLong(nickname.length()));

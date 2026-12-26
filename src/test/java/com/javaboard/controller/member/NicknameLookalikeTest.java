@@ -4,6 +4,8 @@ import com.javaboard.dto.common.NicknameLook;
 import com.javaboard.initializer.member.NicknameKeyInitializer;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.security.social.SocialProfile;
+import com.javaboard.service.member.MemberSocialService;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +28,8 @@ class NicknameLookalikeTest extends WebIntegrationTest {
     @Autowired
     private NicknameKeyInitializer initializer;
     @Autowired
+    private MemberSocialService social;
+    @Autowired
     private JdbcTemplate jdbc;
 
     @Test
@@ -34,7 +38,7 @@ class NicknameLookalikeTest extends WebIntegrationTest {
         assertThat(profiles.findByNickname("Looklike 원본").orElseThrow().getNicknameKey()).isEqualTo("looklike원본");
 
         int n = 0;
-        for (var same : new String[] {"looklike 원본", "LOOKLIKE원본", "Ｌｏｏｋｌｉｋｅ 원본", "Looklike  원본", "Looklike 원본\u0301"}) {
+        for (var same : new String[] {"looklike 원본", "LOOKLIKE원본", "Ｌｏｏｋｌｉｋｅ 원본", "Look like 원본", "Looklike 원본\u0301"}) {
             var refused = signUp("looklike-copy" + n++, same);
             assertThat(refused.statusCode()).as(same).isEqualTo(200);
             assertThat(refused.body()).as(same).contains("이미 사용 중인 닉네임입니다.");
@@ -52,6 +56,36 @@ class NicknameLookalikeTest extends WebIntegrationTest {
             assertThat(refused.body()).as(hidden).contains(NicknameLook.HIDDEN_MESSAGE);
         }
         assertThat(userRepository.findByUsername("looklike-hidden0")).isEmpty();
+    }
+
+    /** The box of who a message goes to takes several nicknames with commas between them. */
+    @Test
+    void aCommaAndTwoSpacesAreRefusedAndOneFromBeforeStaysUntilChanged() throws Exception {
+        for (var comma : new String[] {"looklike,쉼표", "looklike，쉼표"}) {
+            var refused = signUp("looklike-comma", comma);
+            assertThat(refused.statusCode()).as(comma).isEqualTo(200);
+            assertThat(refused.body()).as(comma).contains(NicknameLook.COMMA_MESSAGE);
+        }
+        assertThat(signUp("looklike-comma", "looklike  두칸").body()).contains(NicknameLook.SPACES_MESSAGE);
+        assertThat(userRepository.findByUsername("looklike-comma")).isEmpty();
+
+        var old = members().member("looklike-old-comma", PASSWORD, "looklike,옛쉼표").getId();
+        jdbc.update("update user_profiles set email = 'looklike-old-comma@example.com' where user_id = ?", old);
+        var token = appToken("looklike-old-comma", PASSWORD);
+        var change = "{\"nickname\":\"%s\",\"email\":\"%s\",\"currentPassword\":\"" + PASSWORD + "\"}";
+        assertThat(appCall("PUT", "/api/v1/me/profile", token, change.formatted("looklike,옛쉼표", "looklike-comma2@example.com"))
+                .statusCode()).isEqualTo(200);
+        var refused = appCall("PUT", "/api/v1/me/profile", token, change.formatted("looklike,새쉼표", "looklike-comma2@example.com"));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat(refused.body()).contains(NicknameLook.COMMA_MESSAGE);
+    }
+
+    @Test
+    void aNameFromAnSnsIsSuggestedOnlyWhenItMayBeUsed() {
+        assertThat(social.suggestedForm(new SocialProfile("naver", "looklike-sns", null, "looklike  두  칸")).getNickname())
+                .isEqualTo("looklike 두 칸");
+        assertThat(social.suggestedForm(new SocialProfile("naver", "looklike-sns", null, "looklike,이름")).getNickname())
+                .isNull();
     }
 
     @Test
