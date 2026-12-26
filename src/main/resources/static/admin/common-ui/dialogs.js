@@ -13,8 +13,9 @@
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields
 // named in readonlyWhenEditing are read-only while changing (e.g. a code fixed once created). It returns
-// open(button, change), which opens it as that edit button would, with what change(data) makes of its data; without an id
-// that is adding one like it.
+// open(button, change, pressed), which opens it as that edit button would, with what change(data) makes of its data (without
+// an id that is adding one like it), dimming pressed meanwhile. Called while the dialog is open it goes on with that row in
+// it, whatever was not saved of the one before (adminDialogs.unsaved(dialog) tells): ask first.
 // With fresh, the page is read from the server again each time the dialog opens, and the button's data-* are those of the
 // answer: the list on the screen may be older (another tab, the browser's Back), and saving would put that back.
 // fill(fields, data, page) gets that page too. A list that turned out older is loaded again once the dialog is left.
@@ -23,8 +24,8 @@
 // Until both are done the dialog takes no changes: one made then would be neither sent nor told of as not saved.
 // adminDialogs.page(box, state) and adminDialogs.stay(box, {...}) are the same for a form that is a page of its own
 // (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
-// is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, and
-// adminDialogs.tell(box) looks at it again after a change that no event told of.
+// is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, unsaved(box)
+// whether it holds what is not saved, and tell(box) looks at it again after a change that no event told of.
 // adminDialogs.leaving({ unsaved, question, save }) asks over what a page holds unsaved, by the pressed link, before one
 // leads away: save it and go, go without, or stay. save resolves to what the next page says, or to "" when it was not
 // saved (and then the page stays). It returns mayLeave(button), the same question before the page itself puts it away.
@@ -55,7 +56,9 @@
 
     function openForm(dialog, form) {
         watch(dialog, () => stateOf(form));
-        dialog.showModal();
+        if (!dialog.open) {
+            dialog.showModal();
+        }
     }
 
     const unsaved = box => watched.has(box) && watched.get(box).state() !== watched.get(box).kept;
@@ -304,6 +307,8 @@
     function editor({ dialog, title, titles, createButton, editButtons, errors, submit, labels = {}, readonlyWhenEditing = [],
                       fill, save, doneMessage, stays = null, fresh = false }) {
         const form = dialog.querySelector("form");
+        const leave = dialog.querySelector("[data-close]");
+        const cancels = leave?.textContent;
         let targetId = null;
         let adding = true;
         let reading = false;
@@ -317,13 +322,19 @@
             }
         }
 
-        function show(data, page) {
+        /** Fills the form and opens it; the list is loaded again once the dialog is left when it is older, or another row was in it. */
+        function show(data, page, older = false) {
+            const outdated = older || dialog.open;
             form.reset();
             isFor(data?.id ?? null);
             adding = !targetId;
             fill(form.elements, data, page);
             errors.hidden = true;
+            if (leave) {
+                leave.textContent = cancels; // 닫기 once the one before was saved.
+            }
             openForm(dialog, form);
+            watched.get(dialog).outdated = outdated;
         }
 
         /** The page as it is now, while the pressed button shows that it is being read; null when it could not be. */
@@ -347,7 +358,11 @@
             }
             const page = await read(pressed);
             if (!page) {
-                window.adminNotice.show(window.adminApi.connectionError);
+                if (dialog.open) {
+                    window.adminApi.showErrors(errors, {}); // The notice is behind the dialog.
+                } else {
+                    window.adminNotice.show(window.adminApi.connectionError);
+                }
                 return;
             }
             const now = button && page.querySelector(`:is(${editButtons})[data-id="${CSS.escape(button.dataset.id)}"]`);
@@ -355,8 +370,7 @@
                 window.adminNotice.reloadWith("그사이 목록에서 없어졌습니다. 목록을 새로 불러왔습니다.");
                 return;
             }
-            show(now && change(now.dataset), page);
-            watched.get(dialog).outdated = Boolean(now) && button.closest("tr").innerHTML !== now.closest("tr").innerHTML;
+            show(now && change(now.dataset), page, Boolean(now) && button.closest("tr").innerHTML !== now.closest("tr").innerHTML);
         }
 
         const create = document.querySelector(createButton);
@@ -458,5 +472,5 @@
         }
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close, page, leaving, stay, saved, tell, fromAddress };
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close, page, leaving, stay, saved, unsaved, tell, fromAddress };
 })();

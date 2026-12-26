@@ -25,6 +25,13 @@
     <th:block th:replace="~{admin/dialogs :: requiredRow(${submitId}, ${label})}"></th:block>
 </div>
 
+<!--/* requiredActions with a line above it for what is wrong already and is saved all the same; the screen's script fills it, and
+       it is not there while empty. */-->
+<div th:fragment="warningActions(submitId, label, warningId)" class="admin-dialog-actions flex flex-wrap items-center justify-between gap-2">
+    <p th:id="${warningId}" role="status" class="basis-full break-keep text-sm font-semibold text-amber-800 empty:hidden"></p>
+    <th:block th:replace="~{admin/dialogs :: requiredRow(${submitId}, ${label})}"></th:block>
+</div>
+
 <th:block th:fragment="requiredRow(submitId, label)">
     <p th:replace="~{fragments/form :: requiredNote}"></p>
     <div class="ml-auto flex items-center gap-2"><span data-unsaved role="status" class="text-xs font-semibold text-amber-800"></span><th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block></div>

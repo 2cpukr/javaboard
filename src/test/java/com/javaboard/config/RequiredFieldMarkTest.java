@@ -15,11 +15,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Required fields are marked with a small red * after their label ({@code fragments/form :: requiredMark}), and a form
  * that has any explains it ({@code fragments/form :: requiredNote}, in a dialog through {@code admin/dialogs ::
- * requiredActions} or {@code sayingActions}). Site forms get both through the {@code field} fragment; this checks the
- * hand-written admin forms: every control with {@code required} has the mark in the label just before it. The sign-in
- * page is left out: its two fields are obviously both needed, and login forms are not marked by convention. Optional
- * fields carry no mark and no "(선택)" label either: one convention, the * on required fields, so a field without it is
- * optional.
+ * requiredActions}, {@code sayingActions} or {@code warningActions}). Site forms get both through the {@code field}
+ * fragment; this checks the hand-written admin forms: every control with {@code required} has the mark in the label just
+ * before it. The sign-in page is left out: its two fields are obviously both needed, and login forms are not marked by
+ * convention. Optional fields carry no mark and no "(선택)" label either: one convention, the * on required fields, so a
+ * field without it is optional.
  */
 class RequiredFieldMarkTest {
 
@@ -31,7 +31,7 @@ class RequiredFieldMarkTest {
     private static final String NOTE = "fragments/form :: requiredNote";
     private static final String PAGE_ACTIONS = "class=\"admin-page-actions\"";
     private static final List<String> NOTED_ACTIONS =
-            List.of("admin/dialogs :: requiredActions", "admin/dialogs :: sayingActions");
+            List.of("admin/dialogs :: requiredActions", "admin/dialogs :: sayingActions", "admin/dialogs :: warningActions");
     private static final String OPTIONAL_LABEL = "(선택)";
 
     @Test

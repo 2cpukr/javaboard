@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.HashMap;
 import java.util.List;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** 배너 위치 관리 (/admin/banner-slots): every slot, empty ones too, with its groups, how many banners show now, on or off. */
@@ -99,10 +100,9 @@ class BannerSlotsTest extends BannerTestSupport {
     @Test
     void aPlaceShowsOneBannerInTurnByItsShareOrKeepsTheFirst() throws Exception {
         long group = createGroup("turn_top", "HOME_TOP");
-        long second = createGroup("turn_top2", "HOME_TOP");
         long often = createBanner(imageBanner(group, "자주", uploadPng(), null, ",\"share\":80"));
         long seldom = createBanner(imageBanner(group, "가끔", uploadPng(), null, ",\"sortOrder\":1,\"share\":15"));
-        long other = createBanner(imageBanner(second, "다른 그룹", uploadPng(), null, ",\"share\":5"));
+        long rare = createBanner(imageBanner(group, "드물게", uploadPng(), null, ",\"sortOrder\":3,\"share\":5"));
         long phones = createBanner(imageBanner(group, "폰", uploadPng(), null, ",\"sortOrder\":2,\"device\":\"MOBILE\",\"share\":100"));
         assertThat(turns("HOME_TOP", "true")).isEqualTo(204);
 
@@ -110,7 +110,7 @@ class BannerSlotsTest extends BannerTestSupport {
         for (int i = 0; i < 1000; i++) {
             shown.merge(only(siteBanners.show("HOME_TOP")), 1, Integer::sum);
         }
-        assertThat(shown).as("all of the place's groups, never a phone's on a computer").containsOnlyKeys(often, seldom, other);
+        assertThat(shown).as("never a phone's on a computer").containsOnlyKeys(often, seldom, rare);
         assertThat(shown.get(often)).as("80%%").isBetween(720, 880);
         assertThat(shown.get(seldom)).as("15%%").isBetween(90, 210);
         assertThat(home().split("data-item=", -1)).as("one on the page").hasSize(2);
@@ -124,7 +124,7 @@ class BannerSlotsTest extends BannerTestSupport {
                 assertThat(only(siteBanners.show("HOME_TOP"))).isEqualTo(often);
             }
             assertThat(admin("/admin/banners").split("앞 배너에 가려짐", -1)).as("the other three").hasSize(4);
-            assertThat(admin("/admin/banner-slots")).contains("게시 중 1 / 3", "게시 중 0 / 1");
+            assertThat(admin("/admin/banner-slots")).contains("게시 중 1 / 4");
 
             // Once the first one's period is over the next one shows, at once.
             assertThat(call("PUT", BANNERS + "/" + often, imageBanner(group, "자주", uploadPng(), null,
@@ -152,7 +152,7 @@ class BannerSlotsTest extends BannerTestSupport {
         createBanner(imageBanner(off, "그룹도 배너도 꺼짐", uploadPng(), null, ",\"active\":false"));
         createBanner(imageBanner(off, "꺼진 그룹의 끝난 배너", uploadPng(), null, ",\"endsAt\":\"2026-01-01T00:00\""));
         assertThat(call("PUT", GROUPS + "/" + off, """
-                {"name":"꺼진 그룹","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0,"active":false}""").statusCode()).isEqualTo(200);
+                {"name":"꺼진 그룹","slots":["HOME_TOP","BOARD_TOP"],"active":false}""").statusCode()).isEqualTo(200);
         try {
             assertThat(turn("SIDEBAR_BOTTOM", "false")).isEqualTo(204);
             assertThat(admin("/admin/banners")).contains("자리 없음", "휴대폰엔 없는 위치", "위치 꺼짐").doesNotContain(">게시 중<");
@@ -179,14 +179,37 @@ class BannerSlotsTest extends BannerTestSupport {
 
         // The one for both shows on the screens the group has, in turn with those there only.
         createBanner(imageBanner(phones, "모두", uploadPng(), null, ",\"share\":30"));
-        createBanner(imageBanner(createGroup("why_all", "HOME_TOP"), "다른 그룹", uploadPng(), null, ",\"share\":70"));
-        assertThat(admin("/admin/banners")).contains(">30%<", "PC 웹 100%, 모바일웹·앱 70%");
+        createBanner(imageBanner(phones, "모바일용", uploadPng(), null, ",\"device\":\"MOBILE\",\"share\":70"));
+        assertThat(admin("/admin/banners")).contains(">30%<", ">70%<");
+    }
+
+    /** Its only place can be taken off a group, for another one to have: it stays, in none, and its banners show nowhere. */
+    @Test
+    void aGroupTakenOffItsLastPlaceShowsNowhere() throws Exception {
+        long group = createGroup("placeless", "HEADER_LARGE");
+        long banner = createBanner(imageBanner(group, "자리 잃은", uploadPng(), null, ""));
+        createBanner(imageBanner(group, "자리 잃은 예약", uploadPng(), null, ",\"startsAt\":\"2999-01-01T00:00\""));
+        createBanner(imageBanner(group, "자리 잃고 끝난", uploadPng(), null, ",\"endsAt\":\"2026-01-01T00:00\""));
+        assertThat(home()).contains("자리 잃은 안내");
+        var emptied = call("PUT", GROUPS + "/" + group, """
+                {"name":"빈 그룹","slots":[]}""");
+        assertThat(emptied.statusCode()).as(emptied.body()).isEqualTo(200);
+        assertThat(JsonPath.<List<String>>read(emptied.body(), "$.slots")).isEmpty();
+        assertThat(home()).doesNotContain("자리 잃은 안내");
+        createGroup("placed", "HEADER_LARGE");
+
+        assertThat(admin("/admin/banner-groups")).satisfies(inOrder(">placed<", ">자리 없음<", ">placeless<"));
+        assertThat(states()).containsExactlyInAnyOrder("자리 없음", "자리 없음", "종료");
+        assertThat(admin("/admin/banners")).contains("빈 그룹 (자리 없음)");
+        assertThat(admin("/admin/banner-slots")).doesNotContain("빈 그룹");
+        assertThat(admin("/admin/banner-stats?banner=" + banner)).contains("자리 잃은", "자리 없음");
     }
 
     @Test
     void aGroupShowsInEveryPlaceItIsPutInWithEachPlacesOwnRules() throws Exception {
-        long many = createGroup("many_places", "HOME_TOP,BOARD_TOP,COMMENTS_BOTTOM,HOME_COLUMN,HEADER_SMALL");
         long board = createGroup("one_place", "BOARD_TOP");
+        long many = createGroup("many_places", "HOME_TOP,COMMENTS_BOTTOM,HOME_COLUMN,HEADER_SMALL");
+        putWithAnother(many, "BOARD_TOP"); // Both show there, the older group's first.
         long banner = createBanner(imageBanner(many, "여러 곳", uploadPng(), null, ",\"share\":80"));
         long beside = createBanner(imageBanner(board, "게시판만", uploadPng(), null, ",\"share\":20"));
         try {
@@ -201,9 +224,9 @@ class BannerSlotsTest extends BannerTestSupport {
             assertThat(admin("/admin/banners")).as("each place on its own").contains(">100%<", ">80%<", ">20%<", "자리 없음", ">자리마다<", ">게시 중<")
                     .contains("여러 곳", "그룹 many_places (첫 화면 맨 위 외 4곳)");
 
-            // Another group is before it in one place only; a switched-off place leaves the others alone.
+            // The other group is before it in one place only; a switched-off place leaves the others alone.
             assertThat(call("PUT", GROUPS + "/" + many, """
-                    {"name":"뒤 그룹","slots":["HOME_TOP","BOARD_TOP","COMMENTS_BOTTOM"],"sortOrder":1}""").statusCode()).isEqualTo(200);
+                    {"name":"뒤 그룹","slots":["HOME_TOP","BOARD_TOP","COMMENTS_BOTTOM"]}""").statusCode()).isEqualTo(200);
             assertThat(turns("BOARD_TOP", "false")).isEqualTo(204);
             assertThat(turn("COMMENTS_BOTTOM", "false")).isEqualTo(204);
             assertThat(only(siteBanners.show("BOARD_TOP"))).isEqualTo(beside);

@@ -5,8 +5,10 @@
 // home column's place with its group's code), or a drawing of the app's page with the places the app has. Pressing a place
 // asks the form to choose it on the device shown ("pc", "phone" or "app"), whatever is chosen on the others. Nothing is
 // saved here.
-// placeMap.start(dialog, owner) returns { open(), paint(), reload(), holds(place, slot, code), words(text) }: open() when the
-// form is filled, paint() when what it draws changed, reload() when the site did. The owner is the form:
+// placeMap.start(dialog, owner) returns { open(slot, device), paint(), reload(), holds(place, slot, code), words(text),
+// anchor(place) }: open() when the form is filled (on the page and device of the place named, or of the first one chosen),
+// paint() when what it draws changed, reload() when the site did; anchor() is a place on the page to put a box beside
+// (askBox). The owner is the form:
 //   fields            its fields whose change moves the choice
 //   slots(device), code()   the BannerSlots chosen on the device and the group's code (which home column)
 //   look()            optional: the slot to turn the page to and tell about after a change, or null to stay; without it
@@ -14,6 +16,7 @@
 //   turn()            optional: the device to turn to after a change, or null to stay
 //   shows(device)     optional: told of the device that is shown
 //   has(place)        optional: whether a place on the page is chosen, when slots() and code() do not say
+//   taken(place, device)   optional: whether it is not for choosing, being another's
 //   nameOf(code)      a group's name for a home column's place, if known
 //   pick(place, device)   chooses the place (or takes it back); false when nothing can
 //   refuses(place)    why pick() did not; without it offer(place, device) tells what can be done there, with the buttons for it
@@ -89,6 +92,7 @@
                 const items = owner.items(held, mine && owner.draws(device), slot, device);
                 items.forEach(item => item.classList.toggle("place-draft", mine && !held.includes(item)));
                 slot.classList.toggle("place-chosen", mine);
+                slot.classList.toggle("place-taken", Boolean(owner.taken?.(slot, device)));
                 slot.classList.toggle("place-empty", items.length === 0);
                 slot.title = nameOf(slot);
                 // Left alone when it holds them already: a press on one taken out, if only to be put back, would be lost.
@@ -148,6 +152,17 @@
         }
 
         const changed = () => owner.fields[0].dispatchEvent(new Event("change", { bubbles: true }));
+
+        // Where a place on the page in the frame is in this window; it was pressed, so it is in sight.
+        const anchor = place => ({
+            scrollIntoView() {},
+            getBoundingClientRect() {
+                const frame = screen.getBoundingClientRect();
+                const scale = frame.width / SIZES[device].width;
+                const { left, top, width, height } = place.getBoundingClientRect();
+                return new DOMRect(frame.left + left * scale, frame.top + top * scale, width * scale, height * scale);
+            }
+        });
 
         // Every place on the page and what the server drew in it (a place keeps that while the owner arranges the page).
         function find(document, known = new Map()) {
@@ -277,18 +292,18 @@
         });
 
         return {
-            holds, paint, words,
+            holds, paint, words, anchor,
             place: name => slots[name],
             // The site's pages as they are now, with the choice made so far.
             reload() {
                 window.sitePage.forget();
                 load();
             },
-            open() {
+            open(slot, on = Object.keys(SCREENS).find(one => owner.slots(one).length) ?? "pc") {
                 window.sitePage.forget(); // It may have changed since the form was open last.
                 page = "HOME";
-                device = Object.keys(SCREENS).find(one => owner.slots(one).length) ?? "pc";
-                const [first] = owner.slots(device);
+                device = on;
+                const first = slot ?? owner.slots(device)[0];
                 const wanted = first && pages.find(button => has(first, button.dataset.page, device) && !button.disabled);
                 if (wanted) {
                     page = wanted.dataset.page;

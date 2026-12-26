@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 @Schema(description = "배너 그룹 관리 항목")
 public record BannerGroupAdminView(Long id, String code, String name, String description,
                                    @JsonProperty("slots") List<BannerSpot> spots,
-                                   int sortOrder, boolean active, Map<BannerScreen, Integer> homePlaces, long bannerCount,
+                                   boolean active, Map<BannerScreen, Integer> homePlaces, long bannerCount,
                                    String createdAt) {
 
     /** The slots it shows in, on any screen. */
@@ -38,7 +38,7 @@ public record BannerGroupAdminView(Long id, String code, String name, String des
      */
     @JsonProperty
     public String revision() {
-        return Integer.toHexString(Arrays.asList(name, description, places(), sortOrder, active).hashCode());
+        return Integer.toHexString(Arrays.asList(name, description, places(), active).hashCode());
     }
 
     /** Where it shows in a few words: the first place and how many more. */

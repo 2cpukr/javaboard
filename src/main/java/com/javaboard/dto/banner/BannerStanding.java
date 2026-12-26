@@ -5,9 +5,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
-/** Whether a banner that could show now is seen, in each place of its group. */
+/**
+ * Whether a banner that could show now is seen, in each place of its group. {@code waiting} is what alone keeps it off the
+ * site whatever the places are, now or once its period begins: a group switched off or put in no place; else {@code null}.
+ */
 @Schema(description = "게시 중인 배너가 자리마다 실제로 보이는지")
-public record BannerStanding(List<Place> places) {
+public record BannerStanding(List<Place> places, String waiting) {
 
     /**
      * One place: {@code only} names the screens the group is put there for, {@code null} for all the place has.
@@ -19,6 +22,9 @@ public record BannerStanding(List<Place> places) {
 
     /** Why no visitor sees it anywhere; {@code null} when some do. */
     public String hidden() {
+        if (places.isEmpty()) {
+            return waiting;
+        }
         if (places.stream().anyMatch(place -> place.hidden() == null)) {
             return null;
         }
@@ -33,7 +39,7 @@ public record BannerStanding(List<Place> places) {
 
     /** Whether the places differ, so each is to be told on its own. */
     public boolean differs() {
-        return !same(places.stream().map(place -> place.hidden() + " " + place.percent()).toList());
+        return places.size() > 1 && !same(places.stream().map(place -> place.hidden() + " " + place.percent()).toList());
     }
 
     /** Whether the first banner stays in one of its places ({@code fixedSlots}: slot names), so its number counts. */

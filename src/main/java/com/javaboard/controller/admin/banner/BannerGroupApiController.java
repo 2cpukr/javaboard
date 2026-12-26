@@ -36,19 +36,19 @@ public class BannerGroupApiController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "배너 그룹 등록", description = "표시 위치(slots)를 하나 이상 정해 그룹을 만듭니다. homePlaces를 보내면 첫 화면 배치(home.rows)에 자리를 적습니다(그사이 배치가 바뀌었으면 409). CSRF 토큰이 필요하고 BANNER_GROUP_CREATE로 감사 기록됩니다.")
+    @Operation(summary = "배너 그룹 등록", description = "표시 위치(slots)를 하나 이상 정해 그룹을 만듭니다. 한 자리(위치와 화면)에는 그룹이 하나만 들어가므로 다른 그룹이 쓰는 자리는 409입니다. homePlaces를 보내면 첫 화면 배치(home.rows)에 자리를 적습니다(그사이 배치가 바뀌었으면 409). CSRF 토큰이 필요하고 BANNER_GROUP_CREATE로 감사 기록됩니다.")
     public BannerGroupAdminView create(@Valid @RequestBody BannerGroupRequest request) {
         return service.create(request);
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "배너 그룹 수정", description = "코드는 바꿀 수 없습니다(보낸 값은 무시). CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
+    @Operation(summary = "배너 그룹 수정", description = "코드는 바꿀 수 없습니다(보낸 값은 무시). 새로 더하는 자리를 다른 그룹이 쓰고 있으면 409입니다(그 그룹에서 먼저 뺍니다). 표시 위치를 비우면 이 그룹의 배너는 어디에도 나오지 않습니다. CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
     public BannerGroupAdminView update(@PathVariable Long id, @Valid @RequestBody BannerGroupRequest request) {
         return service.update(id, request);
     }
 
     @PutMapping(value = "/{id}/slots/{place}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "배너 그룹에 위치 더하기", description = "그룹의 다른 위치는 그대로 두고 한 곳을 더합니다(이미 있으면 그대로). HOME_TOP:PC처럼 화면(PC, PHONE, APP)까지 쓰면 그 화면에만, HOME_TOP만 쓰면 그 위치가 있는 모든 화면에 더합니다. CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
+    @Operation(summary = "배너 그룹에 위치 더하기", description = "그룹의 다른 위치는 그대로 두고 한 곳을 더합니다(이미 있으면 그대로). HOME_TOP:PC처럼 화면(PC, PHONE, APP)까지 쓰면 그 화면에만, HOME_TOP만 쓰면 그 위치가 있는 모든 화면에 더합니다. 다른 그룹이 쓰는 자리는 409입니다. CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
     public BannerGroupAdminView addPlace(@PathVariable Long id, @PathVariable BannerSpot place) {
         return service.addPlace(id, place);
     }
