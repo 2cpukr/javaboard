@@ -14,8 +14,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * "새 댓글 3" at the head of a post ({@code /boards/free/12?after=34}): on to the first comment someone else wrote after
- * the last one the reader had seen. Which one that is only their browser knows (site-ui/read-posts.js); it asks here when
- * the first new comment is on another comment page. Only for those who may read the post, like the post itself.
+ * the last one the reader had seen, and from there to the next ({@code &from=36}: below that one). Which they had seen only
+ * their browser knows (site-ui/read-posts.js); it asks here when the comment is on another comment page. Only for those who
+ * may read the post, like the post itself.
  */
 @SitePage
 public class NewCommentsController {
@@ -31,12 +32,13 @@ public class NewCommentsController {
     }
 
     @GetMapping(path = "/boards/{code}/{id}", params = "after")
-    public String first(@PathVariable String code, @PathVariable Long id, @RequestParam long after,
-                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+    public String next(@PathVariable String code, @PathVariable Long id, @RequestParam long after,
+                       @RequestParam(required = false) Long from,
+                       @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.open(code);
         var viewerId = BoardPages.userId(principal);
         posts.requireReadable(board, id, viewerId, access.permissions(authentication, board, id));
-        return "redirect:" + comments.firstAfter(board, id, after, viewerId)
+        return "redirect:" + comments.firstAfter(board, id, after, from, viewerId)
                 .map(comment -> PostLinks.comment(board.getCode(), id, comment))
                 .orElseGet(() -> BoardPages.postPath(board.getCode(), id) + "#comments");
     }

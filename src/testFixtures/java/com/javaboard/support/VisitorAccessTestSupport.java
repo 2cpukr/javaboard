@@ -28,7 +28,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /report-policy", "GET /site-footer", "GET /robots.txt", "GET /healthz",
             "GET /boards/{code}", "GET /boards/{code}/{id}", "GET /boards/{code}/images/{imageId}",
             "GET /boards/{code}/images/{imageId}/original",
-            "GET /boards/{code}/{id}/comment-images/{imageId}", "GET /boards/{code}/{id}/copy",
+            "GET /boards/{code}/{id}/comment-images/{imageId}", "GET /boards/{code}/{id}/comment-images/{imageId}/original",
+            "GET /boards/{code}/{id}/copy",
             "GET /boards/{code}/{id}/files/{fileId}", "GET /boards/{code}/{id}/files/{fileId}/image",
             "GET /boards/{code}/{id}/files/{fileId}/original",
             // Fetching a post ahead of the click, and the page's report that it is shown now.

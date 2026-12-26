@@ -3,6 +3,7 @@ package com.javaboard.service.search;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.search.SiteSearch;
+import com.javaboard.service.searchlimit.BigramSearch;
 import com.javaboard.service.wordfilter.WordFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * The searches people type on a board list and the site search: a query with a word of the search banned-word list
- * ({@link WordFilter#findInSearch}) or a word shorter than {@link BigramSearch#minWordLength} (three letters, two
+ * ({@link WordFilter#findInSearch}) or without one word of at least {@link BigramSearch#minWordLength} letters (three, two
  * with pg_bigm; not for an author search, which looks up a nickname) is not searched (nor recorded in the statistics)
  * and comes back with the refusal to show; any other query is searched, then recorded with the number of results
  * ({@link BoardSearchLogs}). The web and the app API both search through here.
@@ -19,8 +20,8 @@ import org.springframework.stereotype.Service;
 public class SearchQueries {
 
     public static final String REFUSED = "검색할 수 없는 단어가 들어 있습니다: ";
-    /** Followed by the fewest letters and "글자 이상 입력하세요." */
-    public static final String TOO_SHORT = "검색어는 낱말마다 ";
+    /** After the fewest letters one of the words needs. */
+    public static final String TOO_SHORT = "글자 이상인 낱말을 하나는 넣어 주세요.";
 
     /** The search to run (no search when refused) and the refusal to show ({@code null}: none). */
     public record Checked<S>(S search, String refusal) {
@@ -68,12 +69,8 @@ public class SearchQueries {
     }
 
     private String tooShort(String query) {
-        var words = SearchWords.of(query).words();
-        if (words.isEmpty()) {
-            return null;
-        }
+        var words = SearchWords.ofPosts(query);
         int min = bigram.minWordLength();
-        return words.stream().anyMatch(word -> word.codePointCount(0, word.length()) < min)
-                ? TOO_SHORT + min + "글자 이상 입력하세요." : null;
+        return !words.isEmpty() && words.from(min).isEmpty() ? min + TOO_SHORT : null;
     }
 }

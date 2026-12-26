@@ -27,4 +27,7 @@ public interface CommentPhotoStore {
 
     /** The photo to show (its small copy when {@code small}), sent as {@code baseName}; empty when gone. */
     Optional<FileToSend> send(Long imageId, boolean small, String baseName);
+
+    /** The photo as it was uploaded; empty when gone. */
+    Optional<FileToSend> original(Long imageId, String baseName);
 }

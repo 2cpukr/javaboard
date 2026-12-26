@@ -9,6 +9,7 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -22,8 +23,9 @@ import java.util.function.Supplier;
  * Runs the board and site searches on the database. A search of a common word is the heaviest page, and every running
  * one holds a database connection the other pages need, so at most {@value #KEY} of them (a site setting, 0: no limit)
  * run at once on this server. The next waits its turn for {@code javaboard.search.turn-wait} (3 s), holding no
- * connection, and is then refused ({@link SearchBusyException}). The same search asked by several people at once runs
- * once for all of them. Call it outside a transaction, or the waiting search holds a connection after all.
+ * connection, and is then refused ({@link SearchBusyException}), as is one the database stopped for taking too long. The
+ * same search asked by several people at once runs once for all of them. Call it outside a transaction, or the waiting
+ * search holds a connection after all.
  */
 @Component
 public class SearchRuns implements SiteSettingDefinitions {
@@ -61,7 +63,7 @@ public class SearchRuns implements SiteSettingDefinitions {
     /**
      * What {@code kept} has of this search, or {@code search}'s answer, run in turn.
      *
-     * @throws SearchBusyException no turn came in time
+     * @throws SearchBusyException no turn came in time, or the search took too long
      */
     public <T> T run(Object key, Supplier<Optional<T>> kept, Supplier<T> search) {
         return same.get(key, kept, () -> inTurn(search));
@@ -71,6 +73,8 @@ public class SearchRuns implements SiteSettingDefinitions {
         takeTurn();
         try {
             return search.get();
+        } catch (QueryTimeoutException stopped) {
+            throw SearchBusyException.tooLong();
         } finally {
             lock.lock();
             try {

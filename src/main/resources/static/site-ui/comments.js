@@ -91,15 +91,8 @@
         }
     }
 
-    // "새 댓글 3" at the post's head (read-posts.js), when the first of them is on this page: shown the same way. "뒤로"
-    // still goes to the page before the post.
-    document.querySelector("[data-new-comments] a")?.addEventListener("click", event => {
-        const comment = document.getElementById(event.currentTarget.hash.slice(1));
-        if (comment?.matches(".comment") && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-            event.preventDefault();
-            comeTo(comment);
-        }
-    });
+    // From one new comment to the next (read-posts.js): shown the same way.
+    window.javaboardComeToComment = comeTo;
 
     // Signed in from the line under the comments (its link says data-return-to), or passed the check: on to the text box.
     function comeToWrite(place) {

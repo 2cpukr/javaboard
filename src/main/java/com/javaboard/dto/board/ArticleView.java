@@ -2,6 +2,7 @@ package com.javaboard.dto.board;
 
 import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.dto.common.LinkedText;
+import com.javaboard.dto.common.TextBlocks;
 import com.javaboard.service.board.skin.SkinFields;
 
 import java.util.List;
@@ -50,8 +51,8 @@ public record ArticleView(Long id, String title, String content, String contentH
                 authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt);
     }
 
-    /** A text post's text cut at its web addresses, which the page shows as links. */
-    public List<LinkedText.Part> linkedText() {
-        return LinkedText.of(content);
+    /** A text post's text as the page shows it: a program's output in a box, web addresses as links. */
+    public List<TextBlocks.Block> blocks() {
+        return TextBlocks.of(content);
     }
 }

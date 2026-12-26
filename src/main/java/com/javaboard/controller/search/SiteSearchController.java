@@ -47,6 +47,8 @@ public class SiteSearchController implements SitePublicPages {
             return "search/results";
         }
         model.addAttribute("searchRefusal", checked.refusal());
+        // As on a board (BoardListModel): what was typed stays in the box.
+        model.addAttribute("searchTyped", checked.refusal() == null ? null : q);
         model.addAttribute("result", result);
         searchQueries.recordSite(checked.search(), page, result.total(), request, authentication);
         return "search/results";
