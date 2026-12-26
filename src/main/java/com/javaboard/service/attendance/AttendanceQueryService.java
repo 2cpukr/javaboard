@@ -82,7 +82,7 @@ public class AttendanceQueryService {
         // Today's list already counted today's attendance for its page numbers.
         Long todayCount = listed.equals(today) ? greetingRows.getTotalElements() : null;
         return new AttendancePage(calendar(userId, shown, today), attend, limits.pointsOn(),
-                new AttendancePage.Game(game.key(), game.template(), game.view()), greetings(userId, greetingRows),
+                new AttendancePage.Game(game.key(), game.label(), game.template(), game.view()), greetings(userId, greetingRows),
                 game.ranksByRuns() ? runs(monday, game, rankRows) : ranking(monday, game, rankRows),
                 today(today, game, todayCount),
                 listed.getMonthValue() + "월 " + listed.getDayOfMonth() + "일", listed.toString(), limits.open());
