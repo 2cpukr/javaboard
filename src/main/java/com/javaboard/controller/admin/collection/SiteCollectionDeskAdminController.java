@@ -8,7 +8,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.collection.site.SiteCollectionAdmin;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/** "사이트 모음" &gt; "고치기": a super administrator changes any site collection. Its manager does on the site itself. */
+/** "사이트 모음" &gt; "고치기": whoever manages the menu changes any site collection. Its manager does on the site itself. */
 @AdminPage
 @AdminMenu(SiteCollectionAdmin.MENU)
 @RequestMapping(SiteCollectionDeskAdminController.PATH)

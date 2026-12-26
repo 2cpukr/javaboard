@@ -95,14 +95,14 @@
         for (const row of board.querySelectorAll(".menu-row")) {
             const found = row.dataset.label.toLowerCase().includes(word);
             const seen = readable === null || readable.has(row.dataset.key) && !row.closest("[data-hidden-menus]");
-            row.classList.toggle("opacity-30", !found || !seen);
+            row.classList.toggle("menu-faded", !found || !seen);
         }
     }
 
     search.addEventListener("input", () => {
         mark();
         if (search.value.trim()) {
-            board.querySelector(".menu-row:not(.opacity-30)")?.scrollIntoView({ block: "nearest" });
+            board.querySelector(".menu-row:not(.menu-faded)")?.scrollIntoView({ block: "nearest" });
         }
     });
 

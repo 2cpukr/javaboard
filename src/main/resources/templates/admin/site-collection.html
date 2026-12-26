@@ -21,7 +21,7 @@
     </th:block>
 </head>
 <body>
-<!--/* One site collection's screen for super administrators (SiteCollectionDeskAdminController), in three tabs. Its manager has
+<!--/* One site collection's screen for its administrators (SiteCollectionDeskAdminController), in three tabs. Its manager has
        the same on the site (my/site-collection.html). Every button is a form of its own and works without scripts. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="button='inline-flex items-center justify-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40',
@@ -31,7 +31,7 @@
             <div class="min-w-0">
                 <h1 class="admin-title break-words" th:text="${site.title}">회원들이 남긴 좋은 글</h1>
                 <p id="collection-state" class="mt-1 text-sm text-slate-500"><th:block
-                        th:text="${!look.open() ? '지금 닫혀 있어 담당자와 최고 관리자에게만 보입니다.'
+                        th:text="${!look.open() ? '지금 닫혀 있어 담당자와 관리자에게만 보입니다.'
                             : firstPage ? '지금 열려 있고 ' + (firstPageForEveryone ? '사이트' : '비회원') + '의 첫 화면으로 쓰고 있습니다.' : '지금 열려 있습니다.'}">지금 열려 있습니다.</th:block><th:block
                         th:if="${siteOff}"> 사이트 설정에서 사이트 모음을 켜지 않아 아직 아무에게도 보이지 않습니다.</th:block></p>
             </div>

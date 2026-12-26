@@ -5,9 +5,9 @@ import com.javaboard.controller.board.FileResponses;
 import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.attachment.ThumbnailQueue;
-import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.collection.CollectionImages;
+import com.javaboard.service.collection.site.SiteCollectionStaff;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -27,10 +27,12 @@ public class CollectionImageController {
 
     private final CollectionImages images;
     private final ThumbnailQueue thumbnails;
+    private final SiteCollectionStaff siteStaff;
 
-    public CollectionImageController(CollectionImages images, ThumbnailQueue thumbnails) {
+    public CollectionImageController(CollectionImages images, ThumbnailQueue thumbnails, SiteCollectionStaff siteStaff) {
         this.images = images;
         this.thumbnails = thumbnails;
+        this.siteStaff = siteStaff;
     }
 
     @GetMapping(CollectionImages.SHOWN + "/{imageId}")
@@ -38,7 +40,7 @@ public class CollectionImageController {
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication) {
         thumbnails.await(CollectionImages.THUMBNAILS, imageId);
-        return FileResponses.shown(images.send(imageId, BoardPages.userId(principal), BoardAccess.topAdministrator(authentication)));
+        return FileResponses.shown(images.send(imageId, BoardPages.userId(principal), siteStaff.manages(authentication)));
     }
 
     @PostMapping(CollectionFooters.UPLOADS)

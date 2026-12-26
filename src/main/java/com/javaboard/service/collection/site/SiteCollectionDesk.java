@@ -4,7 +4,6 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.dto.collection.SiteCollectionDressForm;
 import com.javaboard.repository.collection.SiteCollectionRepository;
-import com.javaboard.security.CurrentAdmin;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.collection.CollectionChanger;
@@ -21,21 +20,21 @@ import java.util.function.Consumer;
  * Who changes a site collection: its manager, a member signed in to the site, only their own (마이페이지 "사이트 모음"), and a super
  * administrator every one, in the admin area; for anyone else it is not there (404). Changes of one are made one at a
  * time and audited in the same transaction: a manager's in the member log ({@link AuditAction#SITE_COLLECTION_MANAGE}), a
- * super administrator's in the admin log ({@link AuditAction#SITE_COLLECTION_UPDATE}).
+ * administrator's in the admin log ({@link AuditAction#SITE_COLLECTION_UPDATE}).
  */
 @Service
 public class SiteCollectionDesk {
 
     private final SiteCollectionRepository collections;
-    private final CurrentAdmin currentAdmin;
+    private final SiteCollectionStaff staff;
     private final MemberLookup members;
     private final CollectionEditor editor;
     private final AuditRecorder audit;
 
-    public SiteCollectionDesk(SiteCollectionRepository collections, CurrentAdmin currentAdmin, MemberLookup members,
+    public SiteCollectionDesk(SiteCollectionRepository collections, SiteCollectionStaff staff, MemberLookup members,
                               CollectionEditor editor, AuditRecorder audit) {
         this.collections = collections;
-        this.currentAdmin = currentAdmin;
+        this.staff = staff;
         this.members = members;
         this.editor = editor;
         this.audit = audit;
@@ -63,7 +62,7 @@ public class SiteCollectionDesk {
         if (member.isPresent()) {
             return site.isManagedBy(member.get());
         }
-        currentAdmin.requireSuperAdmin();
+        staff.requireManager();
         return true;
     }
 

@@ -132,6 +132,12 @@ body { font-size: var(--jb-text-size); }
         @apply sticky bottom-0 z-10 flex items-center justify-between gap-2 rounded-t-xl border border-slate-200 bg-white px-5 py-3 shadow-lg sm:px-6;
     }
 
+    /* A menu on 메뉴 관리 that is not the one looked for, or that the chosen administrator does not see; the crown of a menu
+       only super administrators have stays clear. */
+    .menu-faded > :not(.super-only) {
+        @apply opacity-30;
+    }
+
     /* One of a few choices side by side, filled in while chosen (aria-pressed): a preview's screens and pages. */
     .admin-pill {
         @apply rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white;

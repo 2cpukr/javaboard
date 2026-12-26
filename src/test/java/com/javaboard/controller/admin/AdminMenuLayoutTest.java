@@ -194,6 +194,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(sidebar("layout-reader")).contains(">도움말</li>", "href=\"https://2cpukr.github.io/javaboard/\" target=\"_blank\" rel=\"noopener\"",
                 "href=\"https://github.com/2cpukr/javaboard/blob/main/INSTALL.md\"", "href=\"https://github.com/2cpukr/javaboard/blob/main/FAQ.md\"");
         assertThat(status("layout-reader", "/admin/menus")).isEqualTo(403);
+        assertThat(page("layout-super", "/admin/dashboard")).contains("class=\"menus-link ");
+        assertThat(page("layout-reader", "/admin/dashboard")).doesNotContain("menus-link");
         assertThat(sendJson("POST", "/api/admin/menus/groups", "layout-reader", PASSWORD, "{\"name\":\"배치 거부\"}")
                 .statusCode()).isEqualTo(403);
         assertThat(sendJson("PATCH", "/api/admin/menus/members/place", "layout-reader", PASSWORD, "{\"direction\":\"UP\"}")

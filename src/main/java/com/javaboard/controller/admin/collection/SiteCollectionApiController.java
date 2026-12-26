@@ -33,7 +33,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin/site-collections")
 @PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)
-@Tag(name = "Admin - Site Collections", description = "사이트 모음 관리 API (최고 관리자)")
+@Tag(name = "Admin - Site Collections", description = "사이트 모음 관리 API")
 public class SiteCollectionApiController {
 
     private final SiteCollectionAdmin admin;

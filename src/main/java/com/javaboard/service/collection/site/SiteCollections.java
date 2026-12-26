@@ -3,7 +3,6 @@ package com.javaboard.service.collection.site;
 import com.javaboard.domain.collection.CollectionKey;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.repository.collection.SiteCollectionRepository;
-import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.collection.SiteCollectionSwitch;
 import com.javaboard.exception.BusinessException;
 import org.springframework.http.HttpStatus;
@@ -20,10 +19,12 @@ public class SiteCollections {
 
     private final SiteCollectionRepository collections;
     private final SiteCollectionSwitch siteSwitch;
+    private final SiteCollectionStaff staff;
 
-    public SiteCollections(SiteCollectionRepository collections, SiteCollectionSwitch siteSwitch) {
+    public SiteCollections(SiteCollectionRepository collections, SiteCollectionSwitch siteSwitch, SiteCollectionStaff staff) {
         this.collections = collections;
         this.siteSwitch = siteSwitch;
+        this.staff = staff;
     }
 
     /** The open ones in their order (the tabs above them). */
@@ -42,9 +43,9 @@ public class SiteCollections {
                 .orElseThrow(SiteCollections::missing);
     }
 
-    /** Whether the viewer looks after it: its manager, or a top administrator. */
-    public static boolean changes(SiteCollection site, Authentication authentication, Long viewerId) {
-        return site.isManagedBy(viewerId) || BoardAccess.topAdministrator(authentication);
+    /** Whether the viewer looks after it: its manager, or an administrator who changes every one. */
+    public boolean changes(SiteCollection site, Authentication authentication, Long viewerId) {
+        return site.isManagedBy(viewerId) || staff.manages(authentication);
     }
 
     public static BusinessException missing() {

@@ -28,15 +28,17 @@ import java.util.stream.Collectors;
 public class SiteCollectionReader {
 
     private final CollectionReader reader;
+    private final SiteCollections collections;
     private final CollectionDirectory directory;
     private final PostCollectionRepository memberCollections;
     private final CollectionSwitch memberSwitch;
     private final MemberDisplayNames names;
     private final BlockedMembers blockedMembers;
 
-    public SiteCollectionReader(CollectionReader reader, CollectionDirectory directory, PostCollectionRepository memberCollections,
-                                CollectionSwitch memberSwitch, MemberDisplayNames names, BlockedMembers blockedMembers) {
+    public SiteCollectionReader(CollectionReader reader, SiteCollections collections, CollectionDirectory directory,
+                                PostCollectionRepository memberCollections, CollectionSwitch memberSwitch, MemberDisplayNames names, BlockedMembers blockedMembers) {
         this.reader = reader;
+        this.collections = collections;
         this.directory = directory;
         this.memberCollections = memberCollections;
         this.memberSwitch = memberSwitch;
@@ -56,7 +58,7 @@ public class SiteCollectionReader {
         var bylines = new HashMap<Long, SiteCollectionByline>();
         tiles.forEach(tile -> bylines.put(tile.articleId(), new SiteCollectionByline(
                 MemberDisplayNames.Author.of(authors, tile.authorId()).name(), own.get(tile.authorId()))));
-        return new SiteCollectionPageView(directory.siteLook(site, SiteCollections.changes(site, authentication, viewerId)),
+        return new SiteCollectionPageView(directory.siteLook(site, collections.changes(site, authentication, viewerId)),
                 site.getIntro(), names.known(site.getManagerId()), tiles, bylines, listing.hidden());
     }
 

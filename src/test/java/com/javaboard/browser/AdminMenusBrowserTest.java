@@ -24,7 +24,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 @BrowserTest
 class AdminMenusBrowserTest extends AdminBrowserTestSupport {
 
-    private static final Pattern FADED = Pattern.compile("\\bopacity-30\\b");
+    private static final Pattern FADED = Pattern.compile("\\bmenu-faded\\b");
 
     @Autowired
     private UserRepository userRepository;
@@ -134,9 +134,27 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/menus");
         page.locator("#menu-viewer").selectOption(new SelectOption().setLabel("browser-menu-viewer"));
         assertThat(row("members")).hasClass(FADED);
+        // A crown on the menus nobody else can have.
+        assertThat(row("mail").locator(".super-only")).hasAttribute("title", "최고 관리자만");
+        assertThat(row("members").locator(".super-only")).hasCount(0);
         screenshot("admin-menus-viewer");
         page.locator("#menu-viewer").selectOption("");
         assertThat(row("members")).not().hasClass(FADED);
+    }
+
+    /** Wide screens open the screen from the header, phones from the folded menu. */
+    @Test
+    void theScreenOpensFromTheHeaderAndOnAPhoneFromTheMenu() {
+        page.navigate("/admin/dashboard");
+        assertThat(sidebar("menus")).isHidden();
+        page.locator("header .menus-link").click();
+        page.waitForURL("**/admin/menus");
+        assertThat(page.locator("header .menus-link")).hasAttribute("aria-current", "page");
+
+        page.setViewportSize(390, 844);
+        assertThat(page.locator("header .menus-link")).isHidden();
+        page.locator("#admin-menu-toggle").click();
+        assertThat(sidebar("menus")).isVisible();
     }
 
     /** One column on a phone, where the handle drags and the page scrolls elsewhere. */

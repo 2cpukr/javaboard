@@ -84,6 +84,11 @@ public class AdminSidebar {
         return List.copyOf(shown);
     }
 
+    /** For templates: whether the signed-in administrator may open this menu at the door this page was reached by. */
+    public boolean shows(String menu) {
+        return entrances.shows(entrances.current(), menu) && access.canRead(menu);
+    }
+
     /** The arranged sections at a door: its own menus at a module door, the menus no door owns at {@code /admin} (hidden ones too). */
     public List<AdminMenuSection> visibleAt(Optional<AdminEntrance> door) {
         return sections().stream()

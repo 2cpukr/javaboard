@@ -79,7 +79,7 @@ public class CollectionDirectory {
                 || collection.isOpen() && members.activeSessionAccount(collection.getMemberId()).isPresent());
     }
 
-    /** Whether the viewer changes it: its member, or for the site's its manager and a top administrator ({@code anySite}). */
+    /** Whether the viewer changes it: its member, or for the site's its manager and an administrator of every one ({@code anySite}). */
     boolean changes(PostCollection collection, Long viewerId, boolean anySite) {
         return collection.isOfSite() ? anySite || viewerId != null && siteCollections.isManagedBy(collection.getId(), viewerId)
                 : collection.isOf(viewerId);
