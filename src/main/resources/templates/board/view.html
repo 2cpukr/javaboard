@@ -232,8 +232,7 @@
     <!--/* The board's list under the post, on boards that ask for it (게시판 설정 "글 아래 목록"), at the page and search
            the post was opened from. */-->
     <th:block th:if="${list != null}">
-        <h2 id="board-list-title" class="box-title ml-4 w-fit sm:ml-5"><a th:href="@{/boards/{code}(code=${board.code})}" class="hover:text-indigo-700 hover:underline" th:text="${board.name}">게시판</a></h2>
-        <section th:replace="~{board/list-box :: box('board-list-title')}"></section>
+        <section th:replace="~{board/list-box :: box(true)}"></section>
     </th:block>
 </main>
 </body>

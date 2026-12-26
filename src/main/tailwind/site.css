@@ -96,9 +96,6 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
     .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
 }
-/* A board list's description and what a search found share one place (board/list-box.html). */
-.board-summary { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
-.board-summary > * { grid-area: 1 / 1; }
 /* A post the reader has opened is grey in the lists, on the home page too. The browser knows which (:visited, and
    .read-post where it was opened at one of its comments: site-ui/read-posts.js); the site keeps nothing. */
 :is(.article-row, .recent-list, .board-widget) a:is(:visited, .read-post):not(:hover) .post-title { color: var(--jb-slate-500, #64748b); }
@@ -141,10 +138,12 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .notice-row .title-line { padding-left: 1.625rem; text-indent: -1.625rem; }
     .notice-row .title-line > svg { margin-right: 0.125rem; }
 }
-/* The box of a board's list on a phone starts with its rows (its head stands above it, board/list-box): cut at its round
-   corners. */
+/* The box of a board's list starts with its rows (its head stands above it, board/list-box): cut at its round corners. */
+.board-list-paper { overflow: hidden; overflow: clip; }
+/* On a phone the line of the board's name stands apart from what is above it. */
 @media (max-width: 1023px) {
-    .board-list-paper { overflow: hidden; overflow: clip; }
+    .board-list-name { flex-basis: 100%; }
+    #content > * + .board-list-box .board-list-name { margin-top: 1rem; }
 }
 /* "목록" of a post on a phone (site-ui/board.js) opens the list with that post in the middle of the screen. */
 .article-row:target { scroll-margin-top: calc(50dvh - 3rem); }
@@ -272,7 +271,7 @@ html {
     #profile-card .point-link { position: relative; }
     #profile-card .point-link::before { content: ""; position: absolute; inset: -0.25rem -0.5rem -0.25rem -1.5rem; }
     #site-stats, #site-sidebar > .site-slot { display: none; }
-    #content:has(> .board-tabs) > :is(#board-title, .board-name-link) {
+    #content:has(> .board-tabs) > .board-name-link, #content:has(> .board-tabs) > .board-list-box #board-title {
         position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
     }
 }
@@ -314,6 +313,14 @@ html {
     .list-tool:is([aria-current], [aria-pressed="true"], [aria-expanded="true"]) { color: var(--brand-600); }
     .list-tool:not([aria-pressed="true"]) :is(.list-tool-gap, .list-tool-slash) { display: none; }
     .list-tool-gap { stroke: var(--jb-slate-100); stroke-width: 5; }
+    /* Beside them, words of the board's managers (신고 관리, 답변 대기): buttons on a line of their own on a phone. */
+    .list-link { @apply mb-2 inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium ring-1 ring-inset; }
+    /* On a wide screen all of them are words without a border on the line of the board's name, and never make it taller. */
+    @media (min-width: 1024px) {
+        .list-tool, .list-link { @apply -my-1.5 h-8 w-auto shrink-0 gap-1 whitespace-nowrap px-2 py-0 text-sm font-normal text-slate-600 ring-0 hover:text-slate-900; }
+        .list-tool > svg { width: 1.125rem; height: 1.125rem; }
+        .list-tool.write-link { margin-right: 0; padding-right: 0.25rem; }
+    }
     /* A shortcut of the sidebar (fragments/quick-icons): its icon in that tone, its name small (--jb-mark-size), both dark
        under the mouse or the keyboard focus. */
     .quick-icon {

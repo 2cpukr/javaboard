@@ -152,7 +152,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".board-list")).containsText("게시물이 없습니다.");
         expectNoSidewaysScroll(screen + "-board-empty");
         var listName = page.locator("#board-title").boundingBox();
-        var listBox = page.locator(".board-list-box").boundingBox();
+        var listBox = page.locator(".board-list-paper").boundingBox();
 
         page.locator(".write-link:visible").click();
         page.locator("#title").fill("브라우저에서 쓴 글");
@@ -164,11 +164,11 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#article-title")).containsText("브라우저에서 쓴 글");
         assertThat(page.locator(".article-content")).hasText("첫 줄\n둘째 줄");
         // The board's name and the box under it stay where they are on the list page, and the title lines up with the name.
-        var postName = page.locator(".board-name-link").boundingBox();
-        assertThat(postName.x).as("the board's name, across").isCloseTo(listName.x, within(0.5));
-        assertThat(postName.y).as("the board's name, down").isCloseTo(listName.y, within(0.5));
         // (A phone hides the name: the row of boards above shows it. The list's head stands above its box there.)
         if (screen.equals("desktop")) {
+            var postName = page.locator(".board-name-link").boundingBox();
+            assertThat(postName.x).as("the board's name, across").isCloseTo(listName.x, within(0.5));
+            assertThat(postName.y).as("the board's name, down").isCloseTo(listName.y, within(0.5));
             assertThat(page.locator("main article").first().boundingBox().y).as("the box").isCloseTo(listBox.y, within(0.5));
             assertThat(page.locator("#article-title").boundingBox().x).as("the title").isCloseTo(postName.x, within(0.5));
         }
@@ -663,7 +663,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
     /**
      * What a search found stands where the description and the count do, so the list stays in its place, with a long word (cut
-     * short), with a description of two lines and beside "사진 글만" too; the line never runs into the buttons beside it.
+     * short), with a long description and beside "사진 글만" too; the line never runs into the buttons beside it.
      */
     @ParameterizedTest
     @ValueSource(strings = {"brw_find", "brw_photos", "brw_told", "brw_shown"})
