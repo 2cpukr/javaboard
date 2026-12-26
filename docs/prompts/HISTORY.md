@@ -877,3 +877,4 @@
 - [x] 글 보기의 글과 댓글 시간에 늘 연월일 보이기 (2026-12-26-post-day-and-time.txt)
 - [x] 테스트를 코드와 같은 기능 폴더로 옮기고, 바뀐 곳만 고르는 스크립트가 빠뜨리지 않게 (2026-12-27-tests-by-feature-folder.txt)
 - [x] 글을 읽을 수 없는 사람의 게시판 검색은 제목과 글쓴이만 (2026-12-26-list-only-search.txt)
+- [x] 출석 상자의 제목 줄에 출석 방식 이름, 덕담을 고른 뒤에도 보기가 모두 나오게 (2026-12-27-attendance-title-greeting-list.txt)
