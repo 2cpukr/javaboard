@@ -34,7 +34,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
 
     private static final String PASSWORD = "Br0wser!pages";
     private static final List<String> PATHS = List.of("/my", "/my/articles", "/my/comments", "/my/scraps", "/my/profile",
-            "/my/profile?edit=nickname", "/my/collection", "/my/site-collections", "/my/points", "/my/points/gift",
+            "/my/profile?edit=nickname", "/my/collection", "/my/collection/add", "/my/collection/look", "/my/site-collections", "/my/points", "/my/points/gift",
             "/my/blocks", "/my/reports", "/my/sign-ins", "/my/withdraw");
 
     @Autowired

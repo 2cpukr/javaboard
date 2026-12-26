@@ -6,9 +6,9 @@ import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.domain.collection.PostCollectionItem;
 import com.javaboard.dto.board.PostLinks;
+import com.javaboard.dto.collection.CollectionMove;
 import com.javaboard.dto.collection.CollectionRow;
 import com.javaboard.dto.collection.CollectionScope;
-import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.collection.PostCollectionItemRepository;
 import com.javaboard.service.board.ArticleQueryService;
@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Which posts are in a member's collection and in what order: their own posts, on boards that allow it, never secret
@@ -32,14 +33,16 @@ public class CollectionItems {
     private final PostCollectionItemRepository items;
     private final CollectionEditor editor;
     private final CollectionPosts posts;
+    private final CollectionOrder order;
     private final ArticleQueryService articles;
     private final DisplayTime displayTime;
 
     public CollectionItems(PostCollectionItemRepository items, CollectionEditor editor, CollectionPosts posts,
-                           ArticleQueryService articles, DisplayTime displayTime) {
+                           CollectionOrder order, ArticleQueryService articles, DisplayTime displayTime) {
         this.items = items;
         this.editor = editor;
         this.posts = posts;
+        this.order = order;
         this.articles = articles;
         this.displayTime = displayTime;
     }
@@ -47,13 +50,25 @@ public class CollectionItems {
     /** The member's list, every chosen post with who can read it. */
     @Transactional(readOnly = true)
     public List<CollectionRow> rows(PostCollection collection) {
-        var chosen = posts.of(collection);
-        var pictures = posts.pictures(chosen);
-        var scopes = posts.scopes(chosen);
-        return chosen.stream().map(post -> new CollectionRow(post.post().getId(),
-                PostLinks.post(post.board().getCode(), post.post().getId()), post.post().getTitle(), post.board().getName(),
-                displayTime.formatDate(post.post().getCreatedAt()), pictures.get(post.post().getId()),
-                scopes.get(post.post().getId()), post.allowed())).toList();
+        return rows(posts.of(collection), articleId -> true);
+    }
+
+    /** These posts as the lists show them; {@code in} says which are in the collection. */
+    List<CollectionRow> rows(List<Chosen> listed, Predicate<Long> in) {
+        var pictures = posts.pictures(listed);
+        var scopes = posts.scopes(listed);
+        return listed.stream().map(entry -> {
+            var post = entry.post();
+            var board = entry.board();
+            return new CollectionRow(post.getId(), board.getCode(), PostLinks.post(board.getCode(), post.getId()), post.getTitle(),
+                    board.getName(), displayTime.formatDate(post.getCreatedAt()), pictures.get(post.getId()),
+                    scopes.get(post.getId()), entry.allowed(), in.test(post.getId()));
+        }).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long count(PostCollection collection) {
+        return items.countByCollectionId(collection.getId());
     }
 
     @Transactional(readOnly = true)
@@ -102,14 +117,10 @@ public class CollectionItems {
                 items.findByCollectionIdAndArticleId(collection.getId(), articleId).ifPresent(items::delete));
     }
 
-    /** Moves the post one place among those the member's list shows. */
+    /** Moves the post among those the member's list shows. */
     @Transactional
-    public void move(Long memberId, Long articleId, MoveDirection direction) {
-        editor.change(memberId, "order", collection -> {
-            var ordered = posts.of(collection).stream().map(Chosen::item).toList();
-            ordered.stream().filter(item -> item.getArticleId().equals(articleId)).findFirst()
-                    .ifPresent(item -> direction.move(ordered, item, PostCollectionItem::changeSortOrder));
-        });
+    public void move(Long memberId, Long articleId, CollectionMove move) {
+        editor.change(memberId, "order", collection -> order.move(collection, articleId, move));
     }
 
     private static BusinessException refused(HttpStatus status, String message) {

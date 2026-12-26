@@ -4,11 +4,11 @@ import com.javaboard.controller.board.BoardPages;
 import com.javaboard.domain.collection.CollectionStyle;
 import com.javaboard.domain.collection.PostCollectionImage;
 import com.javaboard.dto.collection.CollectionFooterForm;
+import com.javaboard.dto.collection.CollectionMove;
 import com.javaboard.service.collection.theme.ImportedTheme;
 import com.javaboard.dto.collection.SiteCollectionDressForm;
 import com.javaboard.dto.collection.SiteCollectionNameForm;
 import com.javaboard.dto.collection.SiteCollectionSearch;
-import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -67,8 +67,8 @@ public abstract class SiteCollectionDeskController {
     }
 
     @GetMapping("/{id:\\d+}/look")
-    public String look(@PathVariable Long id, Model model) {
-        return page.look(place, id, null, null, model);
+    public String look(@PathVariable Long id, Authentication authentication, Model model) {
+        return page.look(place, id, null, null, authentication, model);
     }
 
     @GetMapping("/{id:\\d+}/requests")
@@ -104,20 +104,13 @@ public abstract class SiteCollectionDeskController {
         return saved(flash, "모음에서 뺐습니다. 게시판의 글은 그대로 있습니다.", picked(id, search, page));
     }
 
-    /** {@code to}: TOP, UP or DOWN. */
     @PostMapping("/{id:\\d+}/posts/{articleId}/move")
-    public String move(@PathVariable Long id, @PathVariable Long articleId, @RequestParam Place to,
-                       @ModelAttribute SiteCollectionSearch search, @RequestParam(defaultValue = "1") int page) {
-        switch (to) {
-            case TOP -> picks.moveToTop(id, articleId);
-            case UP -> picks.move(id, articleId, MoveDirection.UP);
-            case DOWN -> picks.move(id, articleId, MoveDirection.DOWN);
-        }
+    public String move(@PathVariable Long id, @PathVariable Long articleId, @RequestParam CollectionMove.To to,
+                       @RequestParam(required = false) Long before, @ModelAttribute SiteCollectionSearch search,
+                       @RequestParam(defaultValue = "1") int page) {
+        picks.move(id, articleId, new CollectionMove(to, before));
         return "redirect:" + picked(id, search, page) + "#post-" + articleId;
     }
-
-    /** Where a post may be moved to. */
-    public enum Place { TOP, UP, DOWN }
 
     /** Back to the same search. */
     private String searched(Long id, SiteCollectionSearch search, int page) {
@@ -131,14 +124,20 @@ public abstract class SiteCollectionDeskController {
 
     @PostMapping("/{id:\\d+}/dress")
     public String dress(@PathVariable Long id, @Valid @ModelAttribute("nameForm") SiteCollectionNameForm name, BindingResult errors,
-                        @RequestParam CollectionStyle style, @RequestParam(defaultValue = "") String theme, Model model,
+                        @RequestParam CollectionStyle style, @RequestParam(defaultValue = "") String theme,
+                        Authentication authentication, Model model,
                         RedirectAttributes flash) {
         if (errors.hasErrors()) {
             model.addAttribute("nameProblem", errors.getAllErrors().getFirst().getDefaultMessage());
-            return page.look(place, id, name, null, model);
+            return page.look(place, id, name, null, authentication, model);
         }
+        return savedUnlessOlder(id, flash, () -> desk.dress(id, new SiteCollectionDressForm(name, style, theme)));
+    }
+
+    /** What was changed elsewhere since the page was opened is shown as it is now, with the reason. */
+    private String savedUnlessOlder(Long id, RedirectAttributes flash, Runnable save) {
         try {
-            desk.dress(id, new SiteCollectionDressForm(name, style, theme));
+            save.run();
         } catch (BusinessException e) {
             if (e.getStatus() != HttpStatus.CONFLICT) {
                 throw e;
@@ -147,6 +146,33 @@ public abstract class SiteCollectionDeskController {
             return "redirect:" + place.base(id) + "/look";
         }
         return saved(flash, "저장했습니다.", place.base(id) + "/look");
+    }
+
+    /** The title and the introduction, where the style and the theme are picked apart from them. */
+    @PostMapping("/{id:\\d+}/name")
+    public String name(@PathVariable Long id, @Valid @ModelAttribute("nameForm") SiteCollectionNameForm name, BindingResult errors,
+                       Authentication authentication, Model model, RedirectAttributes flash) {
+        if (errors.hasErrors()) {
+            model.addAttribute("nameProblem", errors.getAllErrors().getFirst().getDefaultMessage());
+            return page.look(place, id, name, null, authentication, model);
+        }
+        return savedUnlessOlder(id, flash, () -> desk.name(id, name));
+    }
+
+    @PostMapping("/{id:\\d+}/style")
+    public String style(@PathVariable Long id, @RequestParam CollectionStyle style, RedirectAttributes flash) {
+        desk.changeStyle(id, style);
+        return saved(flash, "스타일을 바꿨습니다.", place.base(id) + "/look#style");
+    }
+
+    @PostMapping("/{id:\\d+}/theme")
+    public String theme(@PathVariable Long id, @RequestParam(defaultValue = "") String theme, RedirectAttributes flash) {
+        if (SiteCollectionDressForm.IMPORTED.equals(theme)) {
+            // The colours in use already, sent back by the page's button.
+            return "redirect:" + place.base(id) + "/look#theme";
+        }
+        desk.changeTheme(id, theme);
+        return saved(flash, "색을 바꿨습니다.", place.base(id) + "/look#theme");
     }
 
     /** The colours of a theme's address, shown to choose from; nothing is saved yet. */
@@ -188,7 +214,7 @@ public abstract class SiteCollectionDeskController {
             if (!"file".equals(e.getField())) {
                 throw e;
             }
-            flash.addFlashAttribute("pictureProblem", e.getMessage());
+            flash.addFlashAttribute("bannerProblem", e.getMessage());
             return "redirect:" + place.base(id) + "/look#banner";
         }
         return saved(flash, "배너를 바꿨습니다.", place.base(id) + "/look#banner");
@@ -202,7 +228,8 @@ public abstract class SiteCollectionDeskController {
 
     /** Saves the footer; a refused one stays in the editor with the reason. */
     @PostMapping("/{id:\\d+}/footer")
-    public String footer(@PathVariable Long id, @ModelAttribute CollectionFooterForm form, Model model, RedirectAttributes flash) {
+    public String footer(@PathVariable Long id, @ModelAttribute CollectionFooterForm form,
+                         Authentication authentication, Model model, RedirectAttributes flash) {
         try {
             footers.save(desk.of(id), form);
         } catch (BusinessException e) {
@@ -210,7 +237,7 @@ public abstract class SiteCollectionDeskController {
                 throw e;
             }
             model.addAttribute("footerProblem", e.getMessage());
-            return page.look(place, id, null, form, model);
+            return page.look(place, id, null, form, authentication, model);
         }
         return saved(flash, "꼬리말을 저장했습니다.", place.base(id) + "/look#footer");
     }

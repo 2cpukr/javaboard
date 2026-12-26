@@ -1,6 +1,7 @@
 package com.javaboard.service.collection.site;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.collection.CollectionStyle;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.dto.collection.SiteCollectionDressForm;
 import com.javaboard.dto.collection.SiteCollectionNameForm;
@@ -99,6 +100,32 @@ public class SiteCollectionDesk {
         change(id, open ? "opened" : "closed", site -> site.getCollection().open(open));
     }
 
+    /** The mark of the title and the introduction, for the page that saves only those ({@link #name}). */
+    public static String nameMark(SiteCollection site) {
+        return ShownValues.mark(site.getTitle(), site.getIntro());
+    }
+
+    /** The title and the introduction; not over what someone else saved meanwhile. */
+    @Transactional
+    public void name(Long id, SiteCollectionNameForm name) {
+        change(id, "name", site -> {
+            requireSame(name, nameMark(site), "제목이나 소개가");
+            site.name(name.getTitle(), name.getIntro());
+        });
+    }
+
+    @Transactional
+    public void changeStyle(Long id, CollectionStyle style) {
+        change(id, "style=" + style, site -> site.getCollection().changeStyle(style));
+    }
+
+    /** One of the site's themes, or blank to follow the site's. */
+    @Transactional
+    public void changeTheme(Long id, String theme) {
+        var chosen = editor.checkedTheme(theme);
+        change(id, "theme=" + (chosen == null ? "site" : chosen), site -> site.getCollection().useTheme(chosen));
+    }
+
     /** The title and the introduction as they are stored, with the mark of all that {@link #dress} saves. */
     public static SiteCollectionNameForm nameForm(SiteCollection site) {
         var form = new SiteCollectionNameForm(site.getTitle(), site.getIntro());
@@ -113,16 +140,20 @@ public class SiteCollectionDesk {
         boolean keepsColors = SiteCollectionDressForm.IMPORTED.equals(form.theme());
         var theme = keepsColors ? null : editor.checkedTheme(form.theme());
         change(id, "name, style=" + form.style() + (keepsColors ? "" : ", theme=" + (theme == null ? "site" : theme)), site -> {
-            if (ShownValues.changed(form.name().getShown(), nameForm(site).getShown())) {
-                throw new BusinessException(HttpStatus.CONFLICT,
-                        "그사이 다른 창에서 제목이나 스타일이 바뀌어 저장하지 않았습니다. 아래에 보이는 지금 값에서 다시 고쳐 주세요.");
-            }
+            requireSame(form.name(), nameForm(site).getShown(), "제목이나 스타일이");
             site.name(form.name().getTitle(), form.name().getIntro());
             site.getCollection().changeStyle(form.style());
             if (!keepsColors) {
                 site.getCollection().useTheme(theme);
             }
         });
+    }
+
+    private static void requireSame(SiteCollectionNameForm sent, String now, String what) {
+        if (ShownValues.changed(sent.getShown(), now)) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "그사이 다른 창에서 " + what + " 바뀌어 저장하지 않았습니다. 아래에 보이는 지금 값에서 다시 고쳐 주세요.");
+        }
     }
 
     @Transactional

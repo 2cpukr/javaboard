@@ -92,14 +92,16 @@ class PostCollectionSecurityTest extends CollectionWebTest {
         long post = write(writer, open, "남이 못 건드리는 글", "본문");
         var reader = member("pcs-reader");
         submitForm(reader, MINE, MINE + "/posts", Map.of("board", open.getCode(), "id", String.valueOf(post)));
+        assertThat(submitForm(reader, MINE + "/add", MINE + "/add", Map.of("board", open.getCode(), "id", String.valueOf(post))).body())
+                .doesNotContain("남이 못 건드리는 글");
         assertThat(inCollection(post)).as("not their post").isZero();
         put(writer, open, post);
         submitForm(reader, MINE, MINE + "/posts/" + post + "/delete", Map.of());
-        submitForm(reader, MINE, MINE + "/posts/" + post + "/move", Map.of("direction", "DOWN"));
+        submitForm(reader, MINE, MINE + "/posts/" + post + "/move", Map.of("to", "DOWN"));
         assertThat(inCollection(post)).isEqualTo(1);
         assertThat(location(get(browser(), MINE))).startsWith("/login");
         assertThat(get(browser(), "/moum/theme?c=" + "0".repeat(6) + "%7Dbody").statusCode()).as("nothing but colours").isEqualTo(404);
-        assertThat(submitForm(reader, MINE, MINE + "/theme/colors", Map.of("colors", "red;}body{")).statusCode()).isEqualTo(400);
+        assertThat(submitForm(reader, LOOK, MINE + "/theme/colors", Map.of("colors", "red;}body{")).statusCode()).isEqualTo(400);
     }
 
     @Test
@@ -135,7 +137,7 @@ class PostCollectionSecurityTest extends CollectionWebTest {
         put(writer, open, post);
         open(writer, true);
         var address = address("pcs-footer");
-        var uploaded = submitMultipart(writer, MINE, MINE + "/footer/images", Map.of(), List.of(new Part("file", "a.png", "image/png", png(30, 20))),
+        var uploaded = submitMultipart(writer, LOOK, MINE + "/footer/images", Map.of(), List.of(new Part("file", "a.png", "image/png", png(30, 20))),
                 htmlRequest(MINE + "/footer/images").setHeader("Accept", "application/json"));
         assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(200);
         long mine = ((Number) com.jayway.jsonpath.JsonPath.read(uploaded.body(), "$.id")).longValue();
@@ -148,7 +150,7 @@ class PostCollectionSecurityTest extends CollectionWebTest {
                 {"type":"text","text":"내 주소","marks":[{"type":"link","attrs":{"href":"https://example.com/me"}}]},
                 {"type":"text","text":"나쁜 주소","marks":[{"type":"link","attrs":{"href":"javascript:alert(1)"}}]}]},
                 {"type":"image","attrs":{"id":%d,"width":30,"height":20}},{"type":"image","attrs":{"id":%d}}]}""".formatted(mine, mine + 1000);
-        submitForm(writer, MINE, MINE + "/footer", Map.of("content", "", "contentDoc", doc));
+        submitForm(writer, LOOK, MINE + "/footer", Map.of("content", "", "contentDoc", doc));
         var shown = page(browser(), address + "/" + post);
         assertThat(shown).contains("&lt;script&gt;alert(1)", "rel=\"nofollow ugc noopener noreferrer\"", "/moum/images/" + mine)
                 .doesNotContain("<script>alert(1)", "javascript:alert", "/moum/images/" + (mine + 1000));

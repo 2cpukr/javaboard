@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 @Component
 public class CollectionPosts {
 
-    /** A chosen post: its place, its board and its summary. */
+    /** A chosen post: its place ({@code null} for one only looked at, {@link #found}), its board and its summary. */
     public record Chosen(PostCollectionItem item, Board board, ArticleSummary post) {
 
         /** Whether its board is open and lets members show its posts in their collections now. */
@@ -69,6 +69,16 @@ public class CollectionPosts {
         return chosen.stream().filter(item -> found.containsKey(item.getArticleId()))
                 .map(item -> new Chosen(item, open.get(item.getBoardId()), found.get(item.getArticleId())))
                 .filter(post -> collection.isOfSite() || post.post().isWrittenBy(collection.getMemberId())).toList();
+    }
+
+    /** Posts found to choose from, with their boards; one of a board no longer there is left out. */
+    @Transactional(readOnly = true)
+    public List<Chosen> found(List<ArticleSummary> summaries) {
+        var ofPosts = new HashMap<Long, Board>();
+        summaries.stream().map(post -> post.getBoard().getId()).distinct().forEach(id ->
+                boards.byId(id).flatMap(entry -> boards.withSettings(entry.code())).ifPresent(board -> ofPosts.put(id, board)));
+        return summaries.stream().filter(post -> ofPosts.containsKey(post.getBoard().getId()))
+                .map(post -> new Chosen(null, ofPosts.get(post.getBoard().getId()), post)).toList();
     }
 
     /** The picture of each that has one, by post id. */

@@ -49,11 +49,14 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         for (var sent : Map.<String, Map<String, String>>of(
                 "/posts", Map.of("code", open.getCode(), "articleId", String.valueOf(post)), "/open", Map.of("open", "true"),
                 "/dress", Map.of("title", "빼앗은 제목", "intro", "", "style", "LIST", "theme", ""),
+                "/name", Map.of("title", "빼앗은 이름", "intro", ""), "/style", Map.of("style", "LIST"), "/theme", Map.of("theme", "nord"),
                 "/footer", Map.of("content", "빼앗은 꼬리말"), "/pictures/banner/delete", Map.of()).entrySet()) {
             submitForm(manager, desk(manager, mine), desk(manager, other) + sent.getKey(), sent.getValue());
         }
         assertThat(jdbcTemplate.queryForObject(items, Integer.class, other)).isZero();
         assertThat(page(admin, desk(admin, other) + "/look")).contains("보안 둘").doesNotContain("빼앗은");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_collections c JOIN site_collections s ON s.collection_id = c.id "
+                + "WHERE s.id = ? AND c.style = 'TILES' AND c.theme IS NULL", Integer.class, other)).as("as it was made").isOne();
         assertThat(get(browser(), siteAddress(other)).statusCode()).as("not opened").isEqualTo(404);
         assertThat(get(manager, siteAddress(other)).statusCode()).as("closed for another manager").isEqualTo(404);
 
