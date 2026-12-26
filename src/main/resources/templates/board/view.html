@@ -7,6 +7,11 @@
         <script defer th:src="@{/site-ui/board.js}" th:data-seen="${reportSeen} ? @{/boards/{code}/{id}/seen(code=${board.code},id=${article.id})} : null"></script>
         <script defer th:src="@{/site-ui/read-posts.js}" th:data-notifications="${shownNotifications == null} ? null : @{/notifications/read(ids=${#strings.listJoin(shownNotifications, ',')})}"></script>
         <th:block th:replace="~{fragments/comment-scripts :: scripts}"></th:block>
+        <th:block th:with="pollForm=${(board.polls and article.mine and poll == null) or (poll != null and poll.canEdit)}">
+            <th:block th:if="${pollForm or !noticeScopes.isEmpty()}"><th:block th:replace="~{fragments/form :: whenScripts}"></th:block></th:block>
+            <script defer th:if="${pollForm}" th:src="@{/site-ui/poll-form.js}"></script>
+            <script defer th:if="${pollForm}" th:src="@{/site-ui/form-window.js}"></script>
+        </th:block>
         <script defer th:if="${giveaway != null and giveaway.ladder != null and giveaway.ladder.drawn()}" th:src="@{/site-ui/ladder.js}"></script>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>
@@ -159,7 +164,7 @@
                 </form>
                 <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
-                <a th:if="${board.polls and article.mine and poll == null}" th:href="${postUrl + '/poll/new'}"
+                <a th:if="${board.polls and article.mine and poll == null}" th:href="${postUrl + '/poll/new'}" data-form-window data-done="투표를 만들었습니다."
                    class="poll-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">투표</a>
                 <a th:if="${board.giveaways and article.mine and giveaway == null}" th:href="${postUrl + '/giveaway/new'}"
                    class="giveaway-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">나눔·사다리 만들기</a>
@@ -200,19 +205,20 @@
                     </div>
                     <p class="mt-1 text-xs text-slate-500">그룹 공지는 이 게시판 그룹의 다른 게시판, 전체 공지는 모든 게시판(최고 관리자가 아니면 그 관리자가 "관리" 권한을 가진 게시판) 목록 맨 위에 보입니다.</p>
                 </fieldset>
-                <div class="flex flex-wrap gap-4">
-                    <label class="block">
-                        <span class="font-medium text-slate-700">시작</span>
-                        <input type="datetime-local" name="startsAt" th:value="${article.noticeStartsAt}"
+                <div class="space-y-4" th:with="now=${@displayTime.nowInput()}" th:data-when="${now}" data-when-says="목록 위에 보입니다" data-when-open="내릴 때까지">
+                    <div>
+                        <label for="notice-startsAt" class="text-sm font-medium text-slate-700">시작</label>
+                        <input id="notice-startsAt" name="startsAt" type="datetime-local" th:value="${article.noticeStartsAt}"
                                class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
-                    </label>
-                    <label class="block">
-                        <span class="font-medium text-slate-700">끝</span>
-                        <input type="datetime-local" name="endsAt" th:value="${article.noticeEndsAt}"
+                        <p id="notice-startsAt-hint" class="mt-1 text-xs text-slate-500">비우면 바로 보입니다.</p>
+                    </div>
+                    <div>
+                        <label for="notice-endsAt" class="text-sm font-medium text-slate-700">끝</label>
+                        <input id="notice-endsAt" name="endsAt" type="datetime-local" th:value="${article.noticeEndsAt}"
                                class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
-                    </label>
+                        <p id="notice-endsAt-hint" class="mt-1 text-xs text-slate-500">비우면 내릴 때까지 보입니다.</p>
+                    </div>
                 </div>
-                <p class="text-xs text-slate-500">시작을 비우면 바로, 끝을 비우면 내릴 때까지 보입니다. 시작을 나중으로 정하면 그때 올라갑니다(예약).</p>
                 <button type="submit" class="global-notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50">저장</button>
             </form>
         </details>
