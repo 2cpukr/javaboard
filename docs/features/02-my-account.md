@@ -8,7 +8,7 @@
   - 줄: 아이디(SNS 가입 회원이 한 번만)·닉네임·이메일·비밀번호(`MyProfileController`), 닉네임 아이콘(`MyIconController`), 자기소개·서명(`MyTextsController`), 선택 동의(`MyConsentsController`), SNS 연동(`MySocialController`), AI 앱(`MyAiController`).
   - "보기" 줄은 다른 화면으로 가는 링크: 포인트·로그인 기록·신고(내가 신고한 것이 있을 때)·차단·내 글 모음·사이트 모음, 쓰는 기능만. 맨 아래에 아이디·가입일과 **회원 탈퇴**.
   - 줄 더하기: 그 자리에서 고치는 것은 자료를 넣는 `MyInfoSection` 빈과 `my/info.html`의 줄, 다른 화면으로 가는 것은 그 컨트롤러 옆의 `MyInfoLine` 빈(첫 화면의 상자에도 나옴).
-- 비밀번호 확인: 내 정보에서 처음 저장할 때 그 줄의 "현재 비밀번호" 칸(`currentPassword`)으로 한 번 묻고, 그 세션에서 10분 동안은 묻지 않습니다(`ReauthSession`). 선택 동의와 AI 앱은 묻지 않습니다.
+- 비밀번호 확인: 내 정보에서 처음 저장할 때 그 줄의 "현재 비밀번호" 칸(`currentPassword`)으로 한 번 묻고, 그 세션에서 10분 동안은 묻지 않습니다(`ReauthSession`). 닉네임 아이콘·자기소개·서명(바뀌어도 쉽게 되돌림, 사용자 결정 2026-12-26), 선택 동의와 AI 앱은 묻지 않습니다.
   - 계정을 바꾸는 `/my` POST는 `@ReauthRequired`가 붙어 `ReauthRequiredInterceptor`가 먼저 봅니다: 확인했으면 통과, 아니면 함께 온 비밀번호를 확인(`PasswordReauth`)하고, 틀리거나 없으면 아무것도 바꾸지 않고 폼의 `edit`가 가리키는 줄(`ReauthTarget`)로 돌려보내며 쓰던 값(비밀번호 칸은 빼고)과 이유를 보입니다.
   - 내 정보는 로그인만 되어 있으면 열리고 저장할 때만 묻으므로, 계정을 바꾸는 새 POST에는 꼭 이 애너테이션을 붙입니다(`ReauthTest`가 회원 화면의 모든 POST를 묻는 것과 묻지 않는 것으로 나눠 봄).
   - 틀린 횟수는 로그인과 같은 잠금(`LoginAttemptLimiter`), 보안 로그에는 로그인 실패(경로 `/my/profile`). 탈퇴 비밀번호와 SNS 연결 확인도 같은 규칙(`service/member/PasswordAttempts`, 경로 `/my/withdraw`·`/login/social/link`).

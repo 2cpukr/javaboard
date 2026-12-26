@@ -18,7 +18,6 @@ public class SiteIconService {
 
     static final int MAX_KB = 1024;
     static final int SIZE = 192;
-    private static final int MAX_SIDE = 4_000;
     private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
 
     private final PictureUploads uploads;
@@ -32,7 +31,7 @@ public class SiteIconService {
     /** Replaces the icon with the uploaded picture (400 on field {@code file} when it is not one we take). */
     @Transactional
     public String upload(MultipartFile file) {
-        var picture = UploadedPicture.read(file, "아이콘", MAX_KB * 1024L, ACCEPTED, MAX_SIDE);
+        var picture = UploadedPicture.read(file, "아이콘", MAX_KB * 1024L, ACCEPTED, SIZE, SIZE);
         byte[] png = UploadedPicture.png(UploadedPicture.fit(picture, SIZE, SIZE, SIZE, SIZE));
         return uploads.replace(SiteIcon.KEY, siteIcon.url(), png, ImageType.PNG);
     }

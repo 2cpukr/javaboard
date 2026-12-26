@@ -11,15 +11,15 @@ import com.javaboard.service.storage.UploadedPicture;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.awt.image.BufferedImage;
 import java.util.Set;
 
 /**
  * Nickname icons (마이페이지 > 닉네임 아이콘), used only while administrators switch them on
- * ({@link MemberIconSettings}). An upload is a PNG, GIF or WebP up to {@link MemberIconSettings#maxKb()}; the site
- * redraws it as a PNG exactly twice the shown height and at most twice the widest width (a short, wide picture is
+ * ({@link MemberIconSettings}). An upload is a PNG, JPEG, GIF or WebP up to {@link MemberIconSettings#maxBytes()}, so a
+ * phone's photo as it is; the site redraws it as a PNG exactly twice the shown height and at most twice the widest width (a short, wide picture is
  * centred on a transparent band); pages show it with a "2x" srcset, at half its pixels, so it is the set height and
  * never wider than allowed. A changed size applies to icons uploaded afterwards. The
  * redraw also drops whatever the file carried besides the picture (location, comments). Files are kept with the level
@@ -29,23 +29,23 @@ import java.util.Set;
 @Service
 public class MemberIconService {
 
-    private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.GIF, ImageType.WEBP);
-    /** Pictures with a side longer than this are refused before decoding (an icon never needs more). */
-    private static final int MAX_SIDE = 4_000;
+    private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
 
     private final UserProfileRepository profiles;
     private final MemberLookup members;
     private final MemberIconSettings settings;
     private final LevelIconStore store;
     private final AuditRecorder auditRecorder;
+    private final TransactionTemplate transactions;
 
     public MemberIconService(UserProfileRepository profiles, MemberLookup members, MemberIconSettings settings,
-                             LevelIconStore store, AuditRecorder auditRecorder) {
+                             LevelIconStore store, AuditRecorder auditRecorder, TransactionTemplate transactions) {
         this.profiles = profiles;
         this.members = members;
         this.settings = settings;
         this.store = store;
         this.auditRecorder = auditRecorder;
+        this.transactions = transactions;
     }
 
     public boolean enabled() {
@@ -58,12 +58,18 @@ public class MemberIconService {
         return profiles.findIconFile(userId).map(store::urlOf).orElse(null);
     }
 
-    /** Replaces the member's icon with the uploaded picture (400 on field {@code file} when it is not one we take). */
-    @Transactional
+    /**
+     * Replaces the member's icon with the uploaded picture (400 on field {@code file} when it is not one we take). It is
+     * drawn before the transaction, which would hold a database connection meanwhile.
+     */
     public void upload(Long userId, MultipartFile file) {
         requireEnabled();
+        byte[] png = redraw(file);
+        transactions.executeWithoutResult(status -> replace(userId, png));
+    }
+
+    private void replace(Long userId, byte[] png) {
         var user = members.requireActive(userId);
-        byte[] png = redraw(read(file));
         var old = profiles.findIconFile(userId).orElse(null);
         profiles.changeIconFile(userId, store.store(png, ImageType.PNG));
         store.deleteAfterCommit(old);
@@ -106,13 +112,11 @@ public class MemberIconService {
         }
     }
 
-    private BufferedImage read(MultipartFile file) {
-        return UploadedPicture.read(file, "아이콘", settings.maxKb() * 1024L, ACCEPTED, MAX_SIDE);
-    }
-
     /** The picture fitted into twice the shown size, on a band exactly twice the shown height, as a PNG. */
-    private byte[] redraw(BufferedImage picture) {
+    private byte[] redraw(MultipartFile file) {
+        int boxWidth = settings.maxWidth() * 2;
         int boxHeight = settings.height() * 2;
-        return UploadedPicture.png(UploadedPicture.fit(picture, settings.maxWidth() * 2, boxHeight, 0, boxHeight));
+        var picture = UploadedPicture.read(file, "아이콘", settings.maxBytes(), ACCEPTED, boxWidth, boxHeight);
+        return UploadedPicture.png(UploadedPicture.fit(picture, boxWidth, boxHeight, 0, boxHeight));
     }
 }

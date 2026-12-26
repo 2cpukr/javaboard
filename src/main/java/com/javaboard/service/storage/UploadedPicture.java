@@ -2,77 +2,102 @@ package com.javaboard.service.storage;
 
 import com.javaboard.domain.common.ImageType;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.common.ByteSizes;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
-import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.awt.Color;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
  * A small picture someone uploads to be redrawn by the site (a nickname icon, the site icon): read only when its
- * content is one of the accepted kinds and its sides are not too long (checked before decoding), then drawn into a
+ * content is one of the accepted kinds and it is not too large to decode (checked from its header), then drawn into a
  * new PNG, which also drops whatever the file carried besides the picture (location, comments). Refusals are 400 on
  * field {@code file}, worded with the {@code subject} ("아이콘").
  */
 public final class UploadedPicture {
 
     private static final float JPEG_QUALITY = 0.9f;
+    /** Decoded this many times larger than drawn (and {@code readScaled} doubles it), so that a much smaller picture stays smooth. */
+    private static final int SPARE = 2;
+    /** Pictures decoded at once; more wait up to {@value #WAIT_SECONDS} seconds, so many large ones cannot fill the memory. */
+    private static final Semaphore DECODING = new Semaphore(2);
+    private static final int WAIT_SECONDS = 10;
+    private static final String UNREADABLE = "그림을 읽을 수 없습니다. 다른 그림을 올려 주세요.";
+    private static final String TOO_LARGE = "그림의 가로·세로가 너무 큽니다. 더 작은 그림을 올려 주세요.";
 
     private UploadedPicture() {
     }
 
-    /** The decoded picture, upright, or a 400 that says what was wrong. */
+    /**
+     * The picture, upright, decoded only as large as {@link #fit} into {@code boxWidth}×{@code boxHeight} needs (a phone's
+     * photo takes little memory, {@link ImageReaders#readScaled}), or a 400 that says what was wrong.
+     */
     public static BufferedImage read(MultipartFile file, String subject, long maxBytes, Set<ImageType> accepted,
-                                     int maxSide) {
+                                     int boxWidth, int boxHeight) {
         if (file == null || file.isEmpty()) {
             throw invalid(subject + " 그림 파일을 고르세요.");
         }
         if (file.getSize() > maxBytes) {
-            throw invalid(subject + " 파일은 " + maxBytes / 1024 + "KB 이하여야 합니다.");
+            throw invalid(subject + " 파일은 " + ByteSizes.format(maxBytes) + " 이하여야 합니다.");
         }
+        Path copy = null;
         try {
-            byte[] bytes = file.getBytes();
-            var kind = ImageType.of(bytes).filter(accepted::contains)
+            copy = Files.createTempFile("picture", null);
+            file.transferTo(copy);
+            var type = typeOf(copy).filter(accepted::contains)
                     .orElseThrow(() -> invalid(names(accepted) + " 그림만 올릴 수 있습니다."));
-            try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-                var readers = input == null ? null : ImageIO.getImageReaders(input);
-                if (readers == null || !readers.hasNext()) {
-                    throw invalid("그림을 읽을 수 없습니다.");
-                }
-                var reader = readers.next();
-                try {
-                    reader.setInput(input, true, true);
-                    if (reader.getWidth(0) > maxSide || reader.getHeight(0) > maxSide) {
-                        throw invalid("그림이 너무 큽니다. 가로·세로 " + maxSide + "px 이하로 올리세요.");
-                    }
-                    return orientation(bytes).upright(reader.read(0));
-                } finally {
-                    reader.dispose();
-                }
-            } catch (IOException | RuntimeException exception) {
-                if (exception instanceof BusinessException business) {
-                    throw business;
-                }
-                throw invalid(kind.name() + " 그림을 읽을 수 없습니다.");
+            var size = ImageDimensions.of(copy).orElseThrow(() -> invalid(UNREADABLE));
+            if (!ImageReaders.decodable(type, size.width, size.height)) {
+                throw invalid(TOO_LARGE);
             }
-        } catch (IOException exception) {
-            throw invalid("그림을 읽을 수 없습니다.");
+            double scale = Math.min((double) boxWidth / size.width, (double) boxHeight / size.height);
+            return decode(copy, (int) Math.ceil(size.width * scale * SPARE));
+        } catch (BusinessException refused) {
+            throw refused;
+        } catch (IOException | RuntimeException unreadable) {
+            throw invalid(UNREADABLE);
+        } finally {
+            if (copy != null) {
+                LocalFiles.delete(copy);
+            }
         }
     }
 
-    private static PhotoOrientation orientation(byte[] bytes) throws IOException {
-        try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
-            return PhotoOrientation.of(input);
+    private static BufferedImage decode(Path file, int width) throws IOException {
+        boolean turn = false;
+        try {
+            turn = DECODING.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS);
+            if (!turn) {
+                throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "file", "지금 올라온 그림이 많습니다. 잠시 뒤 다시 올려 주세요.");
+            }
+            return ImageReaders.readScaled(file, width).orElseThrow(() -> invalid(TOO_LARGE));
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            throw new IOException(stopped);
+        } finally {
+            if (turn) {
+                DECODING.release();
+            }
+        }
+    }
+
+    private static Optional<ImageType> typeOf(Path file) throws IOException {
+        try (var in = Files.newInputStream(file)) {
+            return ImageType.of(in.readNBytes(ImageType.HEAD_LENGTH));
         }
     }
 
@@ -86,12 +111,21 @@ public final class UploadedPicture {
         int height = Math.max(1, (int) Math.round(picture.getHeight() * scale));
         int canvasW = canvasWidth > 0 ? canvasWidth : width;
         int canvasH = canvasHeight > 0 ? canvasHeight : height;
-        var canvas = new BufferedImage(canvasW, canvasH, BufferedImage.TYPE_INT_ARGB);
+        // Halved until it is near its size: drawn much smaller at once, most of its pixels would be left out.
+        var near = picture;
+        while (near.getWidth() >= width * 2 && near.getHeight() >= height * 2) {
+            near = drawn(near, near.getWidth() / 2, near.getHeight() / 2, near.getWidth() / 2, near.getHeight() / 2);
+        }
+        return drawn(near, width, height, canvasW, canvasH);
+    }
+
+    private static BufferedImage drawn(BufferedImage picture, int width, int height, int canvasWidth, int canvasHeight) {
+        var canvas = new BufferedImage(canvasWidth, canvasHeight, BufferedImage.TYPE_INT_ARGB);
         var graphics = canvas.createGraphics();
         try {
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            graphics.drawImage(picture, (canvasW - width) / 2, (canvasH - height) / 2, width, height, null);
+            graphics.drawImage(picture, (canvasWidth - width) / 2, (canvasHeight - height) / 2, width, height, null);
         } finally {
             graphics.dispose();
         }
