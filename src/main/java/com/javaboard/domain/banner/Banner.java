@@ -12,6 +12,9 @@ import java.time.Instant;
 @Table(name = "banners")
 public class Banner {
 
+    /** The share of a banner nobody chose one for: as much as the others like it. */
+    public static final int EVEN_SHARE = 50;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -58,6 +61,10 @@ public class Banner {
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
 
+    /** How often it shows among the banners that take turns with it: its part of all their shares together. */
+    @Column(name = "show_share", nullable = false)
+    private Integer share = EVEN_SHARE;
+
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
 
@@ -87,13 +94,14 @@ public class Banner {
 
     /** Where and when it is shown. */
     public void place(BannerGroup group, String name, BannerDevice device, Instant startsAt, Instant endsAt,
-                      int sortOrder, boolean active) {
+                      int sortOrder, int share, boolean active) {
         this.group = group;
         this.name = name;
         this.device = device;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.sortOrder = sortOrder;
+        this.share = share;
         this.active = active;
     }
 
@@ -138,6 +146,7 @@ public class Banner {
     public Instant getStartsAt() { return startsAt; }
     public Instant getEndsAt() { return endsAt; }
     public int getSortOrder() { return sortOrder; }
+    public int getShare() { return share; }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
     public Instant getCreatedAt() { return createdAt; }
 }

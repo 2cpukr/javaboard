@@ -16,7 +16,7 @@
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="admin-title">배너 그룹</h1>
-                <p class="mt-1 text-sm text-slate-500">배너를 보여 줄 자리마다 배너 묶음을 만듭니다. 한 자리에 여러 그룹을 둘 수 있습니다. 자리를 통째로 끄고 켜는 것은 <a th:href="@{/admin/banner-slots}" class="font-medium text-indigo-600 hover:underline">배너 위치 관리</a>에서 합니다.</p>
+                <p class="mt-1 text-sm text-slate-500">배너를 보여 줄 위치마다 배너 묶음을 만듭니다. 위치를 통째로 끄고 켜는 것은 <a th:href="@{/admin/banner-slots}" class="font-medium text-indigo-600 hover:underline">배너 위치 관리</a>에서 합니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
@@ -29,7 +29,7 @@
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">배너 그룹 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="group-count" th:text="${#lists.size(groups)}">0</span>개.
-                    같은 자리에서는 정렬 순서가 작은 그룹이 먼저 보이고, 배너가 있는 그룹은 삭제할 수 없습니다.</p>
+                    한 자리에는 배너가 하나씩 나옵니다. 배너가 있는 그룹은 삭제할 수 없습니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="배너 그룹 목록 표">
                 <table class="admin-table">
@@ -46,8 +46,9 @@
                     </thead>
                     <tbody id="banner-groups" class="divide-y divide-slate-100">
                     <tr th:each="group : ${groups}" class="banner-group-row" th:attr="data-id=${group.id}">
-                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800"><span th:text="${group.slotLabel}">홈 상단</span>
-                            <th:block th:if="${#lists.contains(offSlots, group.slot)}"><th:block th:replace="~{admin/banner-places :: off}"></th:block></th:block></td>
+                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800"><span th:text="${group.slotLabel}">첫 화면 맨 위</span>
+                            <th:block th:if="${#lists.contains(offSlots, group.slot)}"><th:block th:replace="~{admin/banner-places :: off}"></th:block></th:block>
+                            <th:block th:unless="${group.placed}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block></td>
                         <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${group.sortOrder}">0</td>
                         <td class="px-4 py-3 font-mono text-xs font-medium text-slate-900" th:text="${group.code}">main_top</td>
                         <td class="px-4 py-3 text-slate-800">
@@ -90,7 +91,7 @@
                         <span class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                         <select name="slot" required
                                 class="admin-input">
-                            <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.label()}">홈 상단</option>
+                            <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.label()}">첫 화면 맨 위</option>
                         </select>
                     </label>
                     <!--/* Where the chosen place is and which devices show it (banner-groups.js shows the one). */-->
@@ -124,7 +125,7 @@
                     <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="sortOrder" type="number" required min="0" max="9999" value="0"
                            class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">같은 자리에서 작을수록 먼저 보입니다.</span>
+                    <span class="mt-1 block text-xs text-slate-500">같은 위치에 그룹이 여럿이면 작을수록 앞입니다.</span>
                 </label>
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">

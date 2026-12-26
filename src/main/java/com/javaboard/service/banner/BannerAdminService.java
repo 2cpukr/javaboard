@@ -6,6 +6,7 @@ import com.javaboard.domain.banner.BannerType;
 import com.javaboard.domain.banner.DeletedBanner;
 import com.javaboard.domain.common.ShowingStatus;
 import com.javaboard.dto.banner.BannerAdminView;
+import com.javaboard.dto.banner.BannerStanding;
 import com.javaboard.dto.banner.BannerRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.banner.DeletedBannerRepository;
@@ -40,17 +41,19 @@ public class BannerAdminService {
     private final BannerImageStore images;
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
+    private final BannerStandings standings;
     private final ApplicationEventPublisher events;
 
     public BannerAdminService(BannerRepository banners, DeletedBannerRepository deletedBanners, BannerGroupAdminService groups,
                               BannerImageStore images, AuditRecorder auditRecorder, DisplayTime displayTime,
-                              ApplicationEventPublisher events) {
+                              BannerStandings standings, ApplicationEventPublisher events) {
         this.banners = banners;
         this.deletedBanners = deletedBanners;
         this.groups = groups;
         this.images = images;
         this.auditRecorder = auditRecorder;
         this.displayTime = displayTime;
+        this.standings = standings;
         this.events = events;
     }
 
@@ -58,8 +61,10 @@ public class BannerAdminService {
     @Transactional(readOnly = true)
     public List<BannerAdminView> findAll() {
         var now = Instant.now();
-        return banners.findAllInOrder().stream().sorted(Comparator.comparing((Banner banner) -> banner.getGroup().getSlot()))
-                .map(banner -> toView(banner, now)).toList();
+        var inOrder = banners.findAllInOrder().stream()
+                .sorted(Comparator.comparing((Banner banner) -> banner.getGroup().getSlot())).toList();
+        var seen = standings.of(inOrder, now);
+        return inOrder.stream().map(banner -> toView(banner, now, seen.getOrDefault(banner.getId(), BannerStanding.PLAIN))).toList();
     }
 
     @Transactional
@@ -70,7 +75,7 @@ public class BannerAdminService {
         auditRecorder.recordAdminAction(AuditAction.BANNER_CREATE, String.valueOf(banner.getId()),
                 "type=" + banner.getType());
         events.publishEvent(new BannersChangedEvent());
-        return toView(banner, Instant.now());
+        return toView(banner, Instant.now(), null);
     }
 
     @Transactional
@@ -83,7 +88,7 @@ public class BannerAdminService {
         }
         auditRecorder.recordAdminAction(AuditAction.BANNER_UPDATE, String.valueOf(id), "type=" + banner.getType());
         events.publishEvent(new BannersChangedEvent());
-        return toView(banner, Instant.now());
+        return toView(banner, Instant.now(), null);
     }
 
     @Transactional
@@ -108,7 +113,7 @@ public class BannerAdminService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "endsAt", "게시 종료는 게시 시작보다 뒤여야 합니다.");
         }
         banner.place(groups.find(request.groupId()), request.name(), request.device(), startsAt, endsAt,
-                request.sortOrder(), request.active());
+                request.sortOrder(), request.share(), request.active());
         if (request.type() == BannerType.IMAGE) {
             if (request.imageFile() == null || !images.exists(request.imageFile())) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "imageFile", "배너 이미지를 올려 주세요.");
@@ -126,7 +131,7 @@ public class BannerAdminService {
         }
     }
 
-    private BannerAdminView toView(Banner banner, Instant now) {
+    private BannerAdminView toView(Banner banner, Instant now, BannerStanding standing) {
         var group = banner.getGroup();
         String status = ShowingStatus.of(banner.isActive() && group.isActive(), banner.getStartsAt(),
                 banner.getEndsAt(), now).name();
@@ -138,7 +143,7 @@ public class BannerAdminService {
                 banner.getDevice().name(), banner.getDevice().label(),
                 banner.getStartsAt() == null ? null : displayTime.format(banner.getStartsAt()),
                 banner.getEndsAt() == null ? null : displayTime.format(banner.getEndsAt()),
-                displayTime.toInput(banner.getStartsAt()), displayTime.toInput(banner.getEndsAt()), banner.getSortOrder(), banner.isActive(),
-                status);
+                displayTime.toInput(banner.getStartsAt()), displayTime.toInput(banner.getEndsAt()), banner.getSortOrder(),
+                banner.getShare(), banner.isActive(), status, standing);
     }
 }

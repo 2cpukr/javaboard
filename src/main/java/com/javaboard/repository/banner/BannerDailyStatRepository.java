@@ -17,9 +17,14 @@ public interface BannerDailyStatRepository extends JpaRepository<BannerDailyStat
             + "where s.id.bannerId = :bannerId and s.id.statDate = :statDate")
     int addCounts(Long bannerId, LocalDate statDate, long impressions, long clicks);
 
-    /** Totals per banner in the period: {@code [bannerId, impressions, clicks]}. */
-    @Query("select s.id.bannerId, sum(s.impressions), sum(s.clicks) from BannerDailyStat s "
-            + "where s.id.statDate between :from and :to group by s.id.bannerId")
+    /** The past counts of the group {@code groupId} go by its new name. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update BannerDailyStat s set s.groupName = :name where s.groupId = :groupId")
+    void renameGroup(Long groupId, String name);
+
+    /** Totals per banner and the group it was in, in the period: {@code [bannerId, groupName, impressions, clicks]}. */
+    @Query("select s.id.bannerId, s.groupName, sum(s.impressions), sum(s.clicks) from BannerDailyStat s "
+            + "where s.id.statDate between :from and :to group by s.id.bannerId, s.groupName order by s.groupName")
     List<Object[]> totals(LocalDate from, LocalDate to);
 
     @Query("select s from BannerDailyStat s where s.id.bannerId = :bannerId and s.id.statDate between :from and :to "

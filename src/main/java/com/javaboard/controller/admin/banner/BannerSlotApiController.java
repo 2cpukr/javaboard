@@ -3,6 +3,7 @@ package com.javaboard.controller.admin.banner;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.banner.BannerHoverRequest;
 import com.javaboard.dto.banner.BannerSlotSwitchRequest;
+import com.javaboard.dto.banner.BannerSlotTurnsRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerHoverAdmin;
 import com.javaboard.service.banner.BannerSlotSwitches;
@@ -46,5 +47,13 @@ public class BannerSlotApiController {
             description = "끄면 그 위치의 배너가 사이트와 앱에 나오지 않습니다. 그룹과 배너는 그대로입니다. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
     public void turn(@PathVariable String slot, @Valid @RequestBody BannerSlotSwitchRequest request) {
         switches.change(slot, request.on());
+    }
+
+    @PutMapping(value = "/api/admin/banner-slots/{slot}/turns", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "배너 위치에 배너가 여러 개일 때 보이는 방법 고르기",
+            description = "노출 비율대로 번갈아 하나씩, 또는 맨 앞 하나만. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
+    public void changeTurns(@PathVariable String slot, @Valid @RequestBody BannerSlotTurnsRequest request) {
+        switches.changeTurns(slot, request.turns());
     }
 }

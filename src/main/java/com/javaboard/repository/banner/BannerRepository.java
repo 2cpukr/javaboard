@@ -1,10 +1,12 @@
 package com.javaboard.repository.banner;
 
 import com.javaboard.domain.banner.Banner;
+import com.javaboard.domain.banner.BannerGroup;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface BannerRepository extends JpaRepository<Banner, Long> {
 
@@ -16,6 +18,9 @@ public interface BannerRepository extends JpaRepository<Banner, Long> {
     @Query("select b from Banner b join fetch b.group g where b.active = true and g.active = true "
             + "order by g.slot, g.sortOrder, g.id, b.sortOrder, b.id")
     List<Banner> findLive();
+
+    @Query("select b.group from Banner b where b.id = :id")
+    Optional<BannerGroup> findGroupOf(Long id);
 
     boolean existsByGroup_Id(Long groupId);
 

@@ -11,8 +11,11 @@
 <!--/* Beside a place that is switched off (배너 위치 관리). */-->
 <span th:fragment="off" class="place-off inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">위치 꺼짐</span>
 
+<!--/* Beside a group of the home columns that has no place on the home page yet. */-->
+<span th:fragment="unplaced" class="place-none inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">자리 없음</span>
+
 <!--/* Beside a form: the site's own page (or a drawing of the app's) with every place a banner can go, drawn by
-       banners-ui/place-map.js. Needs the model's slots (BannerSlot), offSlots (names) and samples (VisitorSamples). */-->
+       banners-ui/place-map.js. Needs the model's slots (BannerSlot), offSlots and fixedSlots (names) and samples (VisitorSamples). */-->
 <section th:fragment="preview(title, hint)" id="banner-preview" aria-labelledby="banner-preview-title" class="flex min-w-0 flex-col border-t border-slate-200 lg:border-l lg:border-t-0">
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <div class="flex flex-wrap items-center gap-2">
@@ -37,7 +40,7 @@
         <a id="banner-preview-groups" hidden th:href="@{/admin/banner-groups}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline">배너 그룹 만들기</a>
     </p>
     <!--/* Every place: its name and the page that shows it. */-->
-    <template id="banner-places"><i th:each="slot : ${slots}" th:attr="data-slot=${slot.name()},data-label=${slot.label()},data-page=${slot.page().name()},data-off=${#lists.contains(offSlots, slot.name())}"></i></template>
+    <template id="banner-places"><i th:each="slot : ${slots}" th:attr="data-slot=${slot.name()},data-label=${slot.label()},data-page=${slot.page().name()},data-size=${slot.size()},data-off=${#lists.contains(offSlots, slot.name())},data-turns=${!#lists.contains(fixedSlots, slot.name())}"></i></template>
     <!--/* The member app's pages, drawn: the app is not a page a browser can open. Its places are where the app has them. */-->
     <template class="app-page" data-page="HOME">
         <header><b th:text="${@generalSiteSettings.title()}">Javaboard</b></header>
