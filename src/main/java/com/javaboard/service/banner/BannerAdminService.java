@@ -128,7 +128,7 @@ public class BannerAdminService {
         var group = banner.getGroup();
         String status = ShowingStatus.of(banner.isActive() && group.isActive(), banner.getStartsAt(),
                 banner.getEndsAt(), now).name();
-        return new BannerAdminView(banner.getId(), group.getId(), group.getName(), group.getSlot().label(),
+        return new BannerAdminView(banner.getId(), group.getId(), group.getName(), group.getSlot().name(), group.getSlot().label(),
                 banner.getName(), banner.getType().name(), banner.getType().label(), banner.getImageFile(),
                 BannerImageStore.url(banner.getImageFile()), Objects.toString(banner.getImageAlt(), ""),
                 Objects.toString(banner.getLinkUrl(), ""), banner.isOpenInNewWindow(),

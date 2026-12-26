@@ -5,6 +5,7 @@
     <title th:text="'배너 관리 | ' + ${@generalSiteSettings.title()}">배너 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
+        <script defer th:src="@{/admin/banners-ui/place-map.js}"></script>
         <script defer th:src="@{/admin/banners-ui/banner-places.js}"></script>
         <script defer th:src="@{/admin/banners-ui/banners.js}"></script>
     </th:block>
@@ -65,7 +66,8 @@
                             </div>
                         </td>
                         <td class="px-4 py-3 text-slate-700"><span th:text="${banner.groupName}">메인</span>
-                            <span class="block text-xs text-slate-500" th:text="${banner.slotLabel}">홈 상단</span></td>
+                            <span class="block text-xs text-slate-500" th:text="${banner.slotLabel}">홈 상단</span>
+                            <th:block th:if="${#lists.contains(offSlots, banner.slot)}"><th:block th:replace="~{admin/banner-places :: off}"></th:block></th:block></td>
                         <td class="px-4 py-3 whitespace-nowrap text-slate-700" th:text="${banner.deviceLabel}">모두</td>
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
                             <span class="block" th:text="${banner.startsAt} ?: '바로'">시작</span>
@@ -231,30 +233,7 @@
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('banner-submit', '저장')}"></div>
         </form>
-        <section id="banner-preview" aria-labelledby="banner-preview-title" class="flex min-w-0 flex-col border-t border-slate-200 lg:border-l lg:border-t-0">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h3 id="banner-preview-title" class="mr-1 text-sm font-semibold text-slate-900">미리보기</h3>
-                    <button type="button" class="admin-pill" data-page="HOME" th:attr="data-address=@{/}" aria-pressed="true">첫 화면</button>
-                    <button type="button" class="admin-pill" data-page="BOARD" th:attr="data-address=${samples.board}" aria-pressed="false"
-                            th:disabled="${samples.board == null}" th:title="${samples.board == null} ? '비회원이 볼 수 있는 게시판이 없습니다.' : null">게시판 목록</button>
-                    <button type="button" class="admin-pill" data-page="POST" th:attr="data-address=${samples.post}" aria-pressed="false"
-                            th:disabled="${samples.post == null}" th:title="${samples.post == null} ? '비회원이 볼 수 있는 글이 없습니다.' : null">글 보기</button>
-                </div>
-                <div class="flex gap-2">
-                    <button type="button" class="admin-pill" data-screen="pc" aria-pressed="true">PC</button>
-                    <button type="button" class="admin-pill" data-screen="phone" aria-pressed="false">휴대폰</button>
-                </div>
-            </div>
-            <div class="flex flex-1 items-start justify-center bg-slate-200 p-4"><div id="banner-preview-screen" th:attr="data-style=@{/admin/banners-ui/places.css}"
-                 class="relative overflow-hidden rounded-lg bg-white shadow-sm"></div></div>
-            <p class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
-                <span id="banner-preview-status" role="status">점선이 배너를 둘 수 있는 자리입니다. 누르면 그 자리로 바뀝니다. 저장하기 전에는 사이트에 나오지 않습니다.</span>
-                <a id="banner-preview-groups" hidden th:href="@{/admin/banner-groups}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline">배너 그룹 만들기</a>
-            </p>
-            <!--/* Every place: its name and the page that shows it. */-->
-            <template id="banner-places"><i th:each="slot : ${slots}" th:attr="data-slot=${slot.name()},data-label=${slot.label()},data-page=${slot.page().name()}"></i></template>
-        </section>
+        <section th:replace="~{admin/banner-places :: preview('미리보기', '점선이 배너를 둘 수 있는 자리입니다. 누르면 그 자리로 바뀝니다. 저장하기 전에는 사이트에 나오지 않습니다.')}"></section>
       </div>
     </dialog>
 

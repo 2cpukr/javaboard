@@ -4,6 +4,8 @@
 <head>
     <title th:text="'배너 그룹 | ' + ${@generalSiteSettings.title()}">배너 그룹 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
+        <script defer th:src="@{/admin/banners-ui/place-map.js}"></script>
         <script defer th:src="@{/admin/banner-groups-ui/banner-groups.js}"></script>
     </th:block>
 </head>
@@ -13,7 +15,7 @@
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="admin-title">배너 그룹</h1>
-                <p class="mt-1 text-sm text-slate-500">배너를 보여 줄 자리(홈 상단, 사이드바 하단, 게시판 상단)마다 배너 묶음을 만듭니다. 한 자리에 여러 그룹을 둘 수 있습니다.</p>
+                <p class="mt-1 text-sm text-slate-500">배너를 보여 줄 자리마다 배너 묶음을 만듭니다. 한 자리에 여러 그룹을 둘 수 있습니다. 자리를 통째로 끄고 켜는 것은 <a th:href="@{/admin/banner-slots}" class="font-medium text-indigo-600 hover:underline">배너 위치 관리</a>에서 합니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
@@ -43,7 +45,8 @@
                     </thead>
                     <tbody id="banner-groups" class="divide-y divide-slate-100">
                     <tr th:each="group : ${groups}" class="banner-group-row" th:attr="data-id=${group.id}">
-                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800" th:text="${group.slotLabel}">홈 상단</td>
+                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800"><span th:text="${group.slotLabel}">홈 상단</span>
+                            <th:block th:if="${#lists.contains(offSlots, group.slot)}"><th:block th:replace="~{admin/banner-places :: off}"></th:block></th:block></td>
                         <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${group.sortOrder}">0</td>
                         <td class="px-4 py-3 font-mono text-xs font-medium text-slate-900" th:text="${group.code}">main_top</td>
                         <td class="px-4 py-3 text-slate-800">
@@ -72,21 +75,31 @@
         </section>
     </div>
 
+    <!--/* The form, and beside it the site's own page with every place (banners-ui/place-map.js): pressing one moves the group there. */-->
     <dialog id="group-dialog" aria-labelledby="group-title"
-            class="w-full max-w-md admin-dialog">
-        <form id="group-form" method="dialog" novalidate class="p-6">
+            class="admin-dialog w-[calc(100vw-2rem)] max-w-[80rem] lg:overflow-hidden">
+      <div class="lg:grid lg:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)]">
+        <form id="group-form" method="dialog" novalidate class="p-6 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
             <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <select name="slot" required
-                            class="admin-input">
-                        <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.label()}">홈 상단</option>
-                    </select>
-                    <span class="mt-1 block text-xs text-slate-500">머리글 배너는 넓은 화면에만 나옵니다. 첫 화면 칸은 사이트 설정 home.left·home.right에 "banner:그룹코드" 줄을 적은 자리에 보입니다.</span>
-                </label>
+                <div>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <select name="slot" required
+                                class="admin-input">
+                            <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.label()}">홈 상단</option>
+                        </select>
+                    </label>
+                    <!--/* Where the chosen place is and which devices show it (banner-groups.js shows the one). */-->
+                    <div th:each="slot : ${slots}" class="slot-about mt-2" hidden th:attr="data-slot=${slot.name()}">
+                        <span th:replace="~{admin/banner-places :: reach(true, 'PC 웹')}"></span>
+                        <span th:replace="~{admin/banner-places :: reach(${slot.onPhones()}, '모바일웹')}"></span>
+                        <span th:replace="~{admin/banner-places :: reach(${slot.inApp()}, '앱')}"></span>
+                        <p class="mt-1 text-xs text-slate-500" th:text="${slot.where()}">첫 화면 맨 위</p>
+                    </div>
+                </div>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="code" required autocomplete="off" maxlength="30"
@@ -118,6 +131,8 @@
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('group-submit', '저장')}"></div>
         </form>
+        <section th:replace="~{admin/banner-places :: preview('자리 고르기', '점선이 배너를 둘 수 있는 자리입니다. 누르면 이 그룹의 자리가 그곳으로 바뀝니다. 저장하기 전에는 바뀌지 않습니다.')}"></section>
+      </div>
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title"

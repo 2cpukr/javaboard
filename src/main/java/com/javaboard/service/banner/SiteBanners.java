@@ -52,13 +52,15 @@ public class SiteBanners {
     private final BannerRepository banners;
     private final BannerCounter counter;
     private final BannerHoverSettings hovers;
+    private final BannerSlotSettings switches;
     private final KeptValue<List<Banner>> kept;
 
-    public SiteBanners(BannerRepository banners, BannerCounter counter, BannerHoverSettings hovers,
+    public SiteBanners(BannerRepository banners, BannerCounter counter, BannerHoverSettings hovers, BannerSlotSettings switches,
                        @Value("${javaboard.banner.cache-ttl:30s}") Duration ttl) {
         this.banners = banners;
         this.counter = counter;
         this.hovers = hovers;
+        this.switches = switches;
         this.kept = new KeptValue<>(ttl);
     }
 
@@ -167,8 +169,11 @@ public class SiteBanners {
         kept.clear();
     }
 
+    /** Those of the slots that are switched on. */
     private List<Banner> live() {
-        return kept.get(banners::findLive);
+        var live = kept.get(banners::findLive);
+        var off = switches.off();
+        return off.isEmpty() ? live : live.stream().filter(banner -> !off.contains(banner.getGroup().getSlot())).toList();
     }
 
     private static ShownBanner toShown(Banner banner) {

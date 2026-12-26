@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * LIVE, SCHEDULED, ENDED or OFF (inactive banner or group).
  */
 @Schema(description = "배너 관리 항목")
-public record BannerAdminView(Long id, Long groupId, String groupName, String slotLabel, String name, String type,
+public record BannerAdminView(Long id, Long groupId, String groupName, String slot, String slotLabel, String name, String type,
                               String typeLabel, String imageFile, String imageUrl, String imageAlt, String linkUrl,
                               boolean openInNewWindow, String adsenseClient, String adsenseSlot, String device,
                               String deviceLabel, String startsAt, String endsAt, String startsAtInput,

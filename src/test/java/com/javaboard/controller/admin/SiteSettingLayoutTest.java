@@ -81,7 +81,8 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
                 "message.page_size", "message.compose_notice", "message.retention_months",
                 "message.keep_limit");
         assertThat(groupName("banner.hover_effects")).isEqualTo("배너");
-        assertThat(keysIn(groupOf("banner.hover_effects"))).containsExactly("banner.hover_effects", "banner.stats_flush_seconds");
+        assertThat(keysIn(groupOf("banner.hover_effects"))).containsExactly("banner.hover_effects", "banner.slots_off",
+                "banner.stats_flush_seconds");
         assertThat(groupName("site.collection_enabled")).isEqualTo("모음");
         assertThat(keysIn(groupOf("site.collection_enabled"))).containsExactly("member.collection_enabled",
                 "site.collection_enabled", "home.first_page", "home.first_page_for");
