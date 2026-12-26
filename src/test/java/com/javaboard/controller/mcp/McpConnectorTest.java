@@ -181,7 +181,7 @@ class McpConnectorTest extends McpTestSupport {
         assertThat(tool(GUEST, null, "list_posts", "{\"board\":\"mcpc_board\"}")).contains("숨김 회원 글");
 
         var saved = submitForm(hider, "/my/profile", "/my/ai", Map.of("hide", "true"));
-        assertThat(location(saved)).isEqualTo("/my/profile?edit=ai&saved");
+        assertThat(location(saved)).isEqualTo("/my/profile?saved#my-ai");
         assertThat(lastAudit("MEMBER_MCP_HIDDEN_UPDATE")).isNotNull();
         try {
             assertThat(tool(GUEST, null, "list_posts", "{\"board\":\"mcpc_board\"}")).doesNotContain("숨김 회원 글");
@@ -190,7 +190,7 @@ class McpConnectorTest extends McpTestSupport {
                     .contains("AI");
             var read = tool(GUEST, null, "read_post", "{\"board\":\"mcpc_board\",\"id\":" + post + "}");
             assertThat(read).contains("AI 제외 댓글").doesNotContain("숨김 회원 댓글");
-            assertThat(page(hider, "/my/profile")).contains("id=\"ai-hide\"");
+            assertThat(page(hider, "/my/profile")).contains("id=\"ai-hide\"").contains("checked=\"checked\"");
         } finally {
             submitForm(hider, "/my/profile", "/my/ai", Map.of());
         }
