@@ -30,7 +30,7 @@
 - 업로드 사용량(V54): `upload_usage`
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
 - 보낼 메일·푸시(V59): `outbox_jobs`
-- AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`
+- AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`, 글·댓글을 쓴 AI 앱(V159) `articles`·`article_comments`·`board_audit_logs`의 `mcp_client_id`, `mcp_clients.has_written`
 - 웹편집기(V23): `editor_images`, `boards.content_editor`·`editor_image_max_kb`, `articles.content_format`·`content_doc`
 - 새 글 표시(V24): `boards.new_mark_hours`
 - 게시판 스킨(V33): `boards.skin`, 최신글 스킨(V36): `boards.latest_skin`
@@ -172,6 +172,7 @@
 - V156: `banner_groups.sort_order` 삭제: 한 자리(위치와 화면)에는 그룹이 하나라 그룹끼리 앞뒤를 정하지 않음. 겹치지 않게 막는 것은 앱(`BannerGroupAdminService`)이고 DB 제약은 없음(첫 화면 상자 사이는 여러 그룹이 쓰고, 전에 겹쳐 둔 행도 그대로 둠)
 - V157: 설정 `member.icon_max_kb` 삭제(큰 그림은 사이트가 줄이므로 닉네임 아이콘의 파일 크기를 정하지 않음)
 - V158: 중고장터의 상태별 목록 인덱스 `idx_articles_state (board_id, extra_1)`(판매중만, 내 글의 상태별 개수), `ck_notifications_type`에 TRADE_CLOSED(거래 마감)
+- V159: AI 앱으로 쓴 글·댓글의 기록. `articles.mcp_client_id`·`article_comments.mcp_client_id`(쓸 때 한 번, 고쳐도 그대로, 비어 있으면 AI 앱이 아님)와 `board_audit_logs.mcp_client_id`(그 작업을 한 AI 앱). 큰 파티션 표라 외래 키와 인덱스를 두지 않고, 대신 쓴 적 있는 앱(`mcp_clients.has_written`)은 안 쓰는 앱을 지울 때 남김(7일 뒤 등록 IP만 비움)
 - V148: `rate_limit_logs`에 `blocked_until` TIMESTAMP(풀리는 시각, 안 막았으면 `created_at`과 같음), `refused_count` BIGINT(그동안 거절한 요청 수), `agent_kind` VARCHAR(20)(`PROGRAM`·`ROBOT`·`BROWSER`·`BROWSERS`), `agent_name` VARCHAR(60) 추가, 모두 예전 행은 NULL. `area` 확인 제약에 `SIGN_IN`(로그인 실패로 IP의 로그인이 막힘) 추가
 - V149: IP 모아 보기. `rate_limit_logs`에 `user_agents`·`paths` VARCHAR(2000) 추가(한 줄에 `횟수<탭>값`, 예전 행은 NULL). IP로 찾는 인덱스 `idx_attachment_downloads_ip`, `idx_member_audit_logs_ip`, `idx_error_logs_ip`(모두 `ip_address`, `created_at`)
 - V139: 출석 덕담 글자수를 모든 방식이 함께 쓰도록 `attendance.rps.min_length`를 5, `attendance.rps.max_length`를 20으로 바꾸고 `attendance.greeting_length` 행 삭제

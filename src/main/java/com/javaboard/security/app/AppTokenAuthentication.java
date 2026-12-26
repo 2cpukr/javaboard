@@ -17,6 +17,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -64,6 +66,12 @@ public class AppTokenAuthentication {
     /** The AI app (MCP client row id) whose token made this request, if it carried one. */
     public static Optional<Long> mcpClientId(HttpServletRequest request) {
         return request.getAttribute(MCP_CLIENT_ATTRIBUTE) instanceof Long id ? Optional.of(id) : Optional.empty();
+    }
+
+    /** {@link #mcpClientId(HttpServletRequest)} of the request this thread serves; {@code null} for none or outside one. */
+    public static Long currentMcpClientId() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                ? mcpClientId(attributes.getRequest()).orElse(null) : null;
     }
 
     /** The id of the app sign-in that made this request; 401 when there is none. */
