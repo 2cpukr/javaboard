@@ -89,6 +89,7 @@ for (const button of document.querySelectorAll(".edit-info")) {
         infoForm.reset();
         infoForm.elements.nickname.value = info.nickname ?? "";
         infoForm.elements.email.value = info.email ?? "";
+        infoForm.elements.email.required = Boolean(info.email); // One that never had an email is saved without it.
         // What the dialog opened with: the server saves only the fields changed here (another administrator's
         // change to the others stays) and refuses a field someone else changed meanwhile.
         infoBefore = { nickname: info.nickname ?? "", email: info.email ?? "" };

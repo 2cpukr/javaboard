@@ -874,6 +874,43 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(oauthLinks.findByUser_IdAndProvider(id, "kakao")).isPresent();
     }
 
+    /** Administrators made on the server have no email, and are members once dismissed. */
+    @Test
+    void aMemberWhoNeverHadAnEmailIsSavedWithoutOne() throws Exception {
+        Long id = members().member("no-email-member", PASSWORD, "이메일없음").getId();
+        assertThat(put(id, "{\"nickname\":\"이메일없음2\",\"email\":\"\",\"nicknameBefore\":\"이메일없음\",\"emailBefore\":\"\"}")
+                .statusCode()).isEqualTo(200);
+        var saved = profileRepository.findById(id).orElseThrow();
+        assertThat(saved.getNickname()).isEqualTo("이메일없음2");
+        assertThat(saved.getEmail()).isNull();
+        assertThat(auditFor("MEMBER_INFO_UPDATE", id).getDetail()).endsWith("changed=nickname");
+        assertThat(verified(id, "true", true).statusCode()).isEqualTo(400);
+
+        // Once there is one it can be changed, not emptied.
+        assertThat(put(id, "{\"nickname\":\"이메일없음2\",\"email\":\"no-email@example.com\"}").statusCode()).isEqualTo(200);
+        var emptied = put(id, "{\"nickname\":\"이메일없음2\",\"email\":\"\",\"emailBefore\":\"no-email@example.com\"}");
+        assertThat(emptied.statusCode()).isEqualTo(400);
+        assertThat(JsonPath.parse(emptied.body()).read("$.detail", String.class)).isEqualTo("이메일을 입력하세요.");
+        // A dialog opened before the email was there leaves it.
+        assertThat(put(id, "{\"nickname\":\"이메일없음2\",\"email\":\"\",\"nicknameBefore\":\"이메일없음2\",\"emailBefore\":\"\"}")
+                .statusCode()).isEqualTo(200);
+        assertThat(profileRepository.findById(id).orElseThrow().getEmail()).isEqualTo("no-email@example.com");
+    }
+
+    @Test
+    void aDismissedAdministratorWithoutANicknameGetsOne() throws Exception {
+        var admin = members().admin("no-profile-member", PASSWORD, AdminRole.ADMIN);
+        admin.setAppointed(true);
+        admin.setIsActive(false);
+        adminUserRepository.save(admin);
+        Long id = admin.getUser().getId();
+        assertThat(send(request(API + "/" + id + "/account", "members-admin", PASSWORD)).statusCode()).isEqualTo(200);
+        assertThat(put(id, "{\"nickname\":\"no-profile-member\",\"email\":\"\"}").statusCode()).isEqualTo(400);
+        assertThat(put(id, "{\"nickname\":\"새 이름표\",\"email\":\"\",\"nicknameBefore\":\"\",\"emailBefore\":\"\"}")
+                .statusCode()).isEqualTo(200);
+        assertThat(profileRepository.findById(id).orElseThrow().getNickname()).isEqualTo("새 이름표");
+    }
+
     @Test
     void theEditDialogLinksToTheMembersSignInsById() throws Exception {
         Long id = createMember("acct-signins");

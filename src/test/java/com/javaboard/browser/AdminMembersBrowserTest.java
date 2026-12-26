@@ -226,6 +226,25 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(memberRow("browser-member").locator(".nickname")).hasText("브******");
         assertThat(memberRow("browser-member").locator(".member-level")).hasAttribute("data-level", "4");
 
+        // One who never had an email is saved without it; the verified box comes with an email.
+        members().member("browser-no-email", PASSWORD, "이메일없는회원");
+        page.reload();
+        memberRow("browser-no-email").locator(".edit-info").click();
+        var mark = info.locator("label:has(input[name=email]) .required-mark");
+        assertThat(info.locator("input[name=email]")).hasValue("");
+        assertThat(mark).isHidden();
+        assertThat(info.locator("#info-email-verified")).isHidden();
+        info.locator("input[name=email]").fill("a");
+        assertThat(info.locator("#info-email-verified")).isVisible();
+        info.locator("input[name=email]").fill("");
+        screenshot("admin-member-no-email");
+        info.locator("input[name=nickname]").fill("이메일없는회원2");
+        page.locator("#info-submit").click();
+        expectNotice("회원 'browser-no-email'의 정보를 수정했습니다.");
+        memberRow("browser-member").locator(".edit-info").click();
+        assertThat(mark).isVisible();
+        info.locator("[data-close]").first().click();
+
         // The level filter keeps only the members at that level; the bulk tool moves them back.
         page.locator("#member-filter select[name=level]").selectOption("4");
         page.waitForURL("**/admin/members?*level=4*");

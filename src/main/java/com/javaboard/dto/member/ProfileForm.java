@@ -1,7 +1,7 @@
 package com.javaboard.dto.member;
 
 import com.javaboard.dto.common.AccountRules;
-import com.javaboard.dto.common.EmailField;
+import com.javaboard.dto.common.ChangedEmailField;
 import com.javaboard.dto.common.FieldsMatch;
 import com.javaboard.dto.common.NewPasswordField;
 import com.javaboard.dto.common.NicknameField;
@@ -19,7 +19,7 @@ public class ProfileForm {
     @NicknameField
     private String nickname;
 
-    @EmailField
+    @ChangedEmailField
     private String email;
 
     @NewPasswordField

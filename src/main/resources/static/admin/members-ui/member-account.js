@@ -42,10 +42,14 @@ window.memberAccount = (() => {
         return row;
     }
 
+    // Without an email there is nothing to verify.
+    const showVerified = () => { verifiedBox.hidden = !loaded || !fields.email.value.trim(); };
+    fields.email.addEventListener("input", showVerified);
+
     function show(memberId, account) {
         fields.emailVerified.checked = account.emailVerified;
         verifiedAt.textContent = account.emailVerifiedAt ? `(${account.emailVerifiedAt} 인증)` : "";
-        verifiedBox.hidden = false;
+        showVerified();
         socialList.replaceChildren(...account.links.map(link => socialRow(memberId, link)));
         socialBox.hidden = account.links.length === 0;
     }
@@ -85,7 +89,8 @@ window.memberAccount = (() => {
 
     // Sends the verified box only when the administrator changed it.
     async function save(memberId) {
-        if (!loaded || loaded.id !== memberId || fields.emailVerified.checked === loaded.account.emailVerified) {
+        if (!loaded || loaded.id !== memberId || !fields.email.value.trim()
+            || fields.emailVerified.checked === loaded.account.emailVerified) {
             return;
         }
         await request(`${encodeURIComponent(memberId)}/email-verified`,
