@@ -120,7 +120,7 @@ class PollTest extends BoardWebTest {
     void theAuthorMakesAPollAndEachMemberVotesOnce() throws Exception {
         var writer = member("poll-writer");
         long article = write(writer, polls, "점심 메뉴", "골라 주세요");
-        assertThat(page(writer, post(polls, article))).contains("poll-new-link", ">투표</a>");
+        assertThat(page(writer, post(polls, article))).contains("poll-new-link", ">투표</span></a>");
         assertThat(page(member("poll-voter"), post(polls, article))).doesNotContain("poll-new-link");
 
         var made = create(writer, polls, article, poll("오늘 점심", List.of("김밥", "라면", " ", "우동"), 1, "ALWAYS"));
