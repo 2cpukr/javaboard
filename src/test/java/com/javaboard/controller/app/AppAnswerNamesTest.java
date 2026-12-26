@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AppAnswerNamesTest extends BoardWebTest {
 
+    private static final String DAY_AND_TIME = "\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}";
+
     private Board board;
     private String writer;
     private String reader;
@@ -92,7 +94,9 @@ class AppAnswerNamesTest extends BoardWebTest {
         assertThat(JsonPath.<Integer>read(comments.body(), "$.pages.current")).isEqualTo(1);
         assertThat(JsonPath.<Integer>read(comments.body(), "$.pages.total")).isEqualTo(1);
         assertThat(JsonPath.<Integer>read(comments.body(), "$.count")).isEqualTo(1);
-        assertThat(JsonPath.<String>read(comments.body(), "$.items[0].writtenAt")).isNotBlank();
+        assertThat(JsonPath.<String>read(comments.body(), "$.items[0].writtenAt")).matches(DAY_AND_TIME);
+        assertThat(JsonPath.<String>read(appCall("GET", articles() + "/" + id, writer, null).body(), "$.article.writtenAt"))
+                .as("an open post tells its day, also today").matches(DAY_AND_TIME);
         assertRecent(JsonPath.read(comments.body(), "$.items[0].writtenTime"));
         assertRecent(JsonPath.read(appCall("GET", articles() + "/" + id, writer, null).body(),
                 "$.comments.items[0].writtenTime"));
