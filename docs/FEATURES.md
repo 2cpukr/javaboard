@@ -10,6 +10,7 @@
 규칙 자체는 `AGENTS.md`에 있고, 여기는 그 뒤의 자세한 내용입니다.
 
 - [사이트 스로틀링 (Web request limits)](features/01-web-request-limits.md)
+- [트래픽이 몰릴 때 (Busy times)](features/01-busy-times.md)
 - [예약 작업 스레드 (Scheduler threads)](features/01-scheduler-threads.md)
 - [로그인 화면 (Sign-in pages)](features/01-sign-in-pages.md)
 - [관리자 주소 보호 (Admin access)](features/01-admin-access.md)
