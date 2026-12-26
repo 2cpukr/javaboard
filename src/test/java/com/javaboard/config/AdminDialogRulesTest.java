@@ -29,6 +29,7 @@ class AdminDialogRulesTest {
             "common-ui/acl.js", 1L, // open while the permissions are read, watched (adminDialogs.watch) from then on
             "boards-ui/boards.js", 1L, // what to copy, taken into the board's own dialog
             "member-levels-ui/level-undo.js", 1L, // only asks
+            "mcp-ui/written.js", 1L, // only asks
             "settings-ui/site-pictures.js", 1L, // a picture is saved as soon as it is chosen
             "mail-ui/mail.js", 1L, "marketing-ui/marketing.js", 1L, "policies-ui/policies.js", 1L, // show a text
             "popups-ui/popup-preview.js", 1L); // shows the page's own preview larger
