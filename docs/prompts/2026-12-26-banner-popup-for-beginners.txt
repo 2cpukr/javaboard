@@ -23,7 +23,7 @@
 
 DB 변경 없음. API 변경: 관리자 배너·팝업 저장 요청은 그대로(startsAt·endsAt). 그림도 글도 없는 팝업은 400.
 
-분류마다 개선사항: 기능 BannerAdminTest·PopupTest·ItemStatsTest·DisplayTimeTest에 더함 / 성능 배너 하나의 통계는 쿼리 셋(배너, 센 첫날과 마지막 날, 날짜별), 전체 목록은 그대로 / 화면 AdminAdsBrowserTest 새로, AdminMailAndBannersBrowserTest 고침 / 보안 LinkUrlsTest(javascript: 등은 계속 거절) / 데이터 ItemStatsTest(기간과 센 날, 366일, 지운 배너).
+분류마다 개선사항: 기능 BannerAdminTest·PopupTest·ItemStatsTest·DisplayTimeTest에 더함 / 성능 배너 하나의 통계는 배너가 몇 개든 쿼리 다섯(배너, 그룹, 센 첫날과 마지막 날, 날짜별, 그룹 이름), 전체 목록은 전과 같음 / 화면 AdminAdsBrowserTest 새로, AdminMailAndBannersBrowserTest 고침 / 보안 LinkUrlsTest(javascript: 등은 계속 거절) / 데이터 ItemStatsTest(기간과 센 날, 366일, 지운 배너).
 
 테스트: quick·rules·admin·popup·banner·settings·common 묶음 543개(ModuleBoundaryTest·TestHelperUsageTest 고친 뒤 PASS), 쿼리·목록 칸·화면 규칙(QueriesTest, ListColumnsTest, RequiredFieldMarkTest 등) PASS, 브라우저 AdminAdsBrowserTest 3·AdminMailAndBannersBrowserTest 11·AllScreensBrowserTest·SiteFeaturesBrowserTest·AdminLayoutBrowserTest PASS. 시험 사이트(PostgreSQL 16)에서 1280×632와 휴대폰 폭(390px)으로 확인.
 
