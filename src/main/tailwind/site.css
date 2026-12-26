@@ -153,13 +153,15 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 @media (max-width: 639px) {
     .board-pagination { flex-wrap: nowrap; }
     .board-pagination > * { flex: 1 1 0; min-width: min-content; max-width: 4.5rem; justify-content: center; padding-left: 0; padding-right: 0; white-space: nowrap; }
-    .post-actions { flex-wrap: nowrap; align-items: flex-start; gap: 0.375rem; }
-    .post-actions > div { gap: 0.375rem; }
-    .post-actions > :first-child { flex: none; }
-    .post-actions > :last-child { justify-content: flex-end; }
-    .post-actions :is(a, button) { padding-left: 0.5625rem; padding-right: 0.5625rem; white-space: nowrap; }
-    /* As high as the ones beside it: its edge is a shadow, theirs a border. */
-    .post-actions .bg-indigo-600 { padding-top: calc(0.625rem + 1px); padding-bottom: calc(0.625rem + 1px); }
+    /* Icons alone without a border, like the ones of a comment (user decision 2026-12-26), so narrow that all those of
+       one's own post fit. #content: before what a theme gives its buttons. */
+    .post-actions, .post-actions > div { gap: 0; }
+    #content .post-actions > div > a, #content .post-actions > div > form > button {
+        @apply relative inline-flex h-10 w-8 items-center justify-center border-0 bg-transparent p-0 text-faint shadow-none ring-0;
+    }
+    .post-action-icon { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    /* A manager's button: the small shield on the icon's corner. */
+    .post-actions .admin-only-mark { position: absolute; top: 0.125rem; right: 0; transform: scale(0.75); }
 }
 /* A post's title, its text and the comments go on to the next line by whole words, like the titles in the lists (a word
    too long for a line is still cut: break-words). */
