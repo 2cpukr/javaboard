@@ -166,6 +166,15 @@ body { font-size: var(--jb-text-size); }
         @apply bg-indigo-50;
     }
 
+    /* For an administrator who gives permissions within their own (permissions.js): a menu they do not have, unless the
+       chosen administrator does, with what is left empty by it; and a level above their own, shown as text. */
+    .menu-away,
+    [data-deputy] :is(.menu-card, .menu-ungrouped):not(:has(.menu-row:not(.menu-away))),
+    .menu-row:not(.menu-stays) .menu-fixed,
+    .menu-stays [role="radiogroup"] {
+        @apply !hidden;
+    }
+
     /* One of a few choices side by side, filled in while chosen (aria-pressed): a preview's screens and pages. */
     .admin-pill {
         @apply rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white;

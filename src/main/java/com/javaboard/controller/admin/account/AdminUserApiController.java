@@ -6,14 +6,11 @@ import com.javaboard.security.otp.OtpAccounts;
 
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.domain.security.AdminRoles;
-import com.javaboard.dto.admin.AdminMenuPermissionsRequest;
-import com.javaboard.dto.admin.AdminMenuPermissionsView;
 import com.javaboard.dto.admin.AdminStandingRequest;
 import com.javaboard.dto.admin.AdminUserAppointRequest;
 import com.javaboard.dto.admin.AdminUserCreateRequest;
 import com.javaboard.dto.admin.AdminUserUpdateRequest;
 import com.javaboard.dto.admin.AdminUserView;
-import com.javaboard.service.admin.AdminPermissionService;
 import com.javaboard.service.admin.AdminStandingService;
 import com.javaboard.service.admin.AdminUserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,14 +41,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUserApiController {
 
     private final AdminUserService service;
-    private final AdminPermissionService permissions;
     private final OtpAccounts otpAccounts;
     private final AdminStandingService standing;
 
-    public AdminUserApiController(AdminUserService service, AdminPermissionService permissions, OtpAccounts otpAccounts,
+    public AdminUserApiController(AdminUserService service, OtpAccounts otpAccounts,
                                   AdminStandingService standing) {
         this.service = service;
-        this.permissions = permissions;
         this.otpAccounts = otpAccounts;
         this.standing = standing;
     }
@@ -153,25 +148,5 @@ public class AdminUserApiController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public void resetOtp(@PathVariable Long id) {
         otpAccounts.reset(id);
-    }
-
-    @GetMapping(value = "/{id}/menu-permissions", produces = MediaType.APPLICATION_JSON_VALUE)
-    @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
-    @Operation(summary = "관리자 메뉴 권한 조회",
-            description = "최고 관리자만 호출할 수 있습니다. 관리자(ADMIN)의 메뉴별 권한(NONE·READ·MANAGE)을 돌려줍니다. "
-                    + "최고 관리자 계정은 항상 모든 권한이라 400입니다.")
-    public AdminMenuPermissionsView menuPermissions(@PathVariable Long id) {
-        return permissions.view(id);
-    }
-
-    @PutMapping(value = "/{id}/menu-permissions", consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
-    @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
-    @Operation(summary = "관리자 메뉴 권한 저장",
-            description = "최고 관리자만 호출할 수 있습니다. 메뉴 키별 NONE·READ·MANAGE 전체로 바꾸며 빠진 메뉴는 NONE입니다. "
-                    + "ADMIN_PERMISSION_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
-    public AdminMenuPermissionsView updateMenuPermissions(@PathVariable Long id,
-                                                          @Valid @RequestBody AdminMenuPermissionsRequest request) {
-        return permissions.update(id, request.menus());
     }
 }

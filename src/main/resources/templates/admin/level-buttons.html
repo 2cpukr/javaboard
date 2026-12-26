@@ -3,12 +3,12 @@
 <body>
 <!--/* The level buttons (없음·보기·관리) of the menu permissions on 메뉴 관리 (admin/menus.html, menus-ui/permissions.js). */-->
 
-<!--/* One menu's level: a radio button of three, side by side. */-->
-<div th:fragment="choice(key, label)" class="inline-flex shrink-0 rounded-md border border-slate-300 bg-white p-0.5 text-xs" role="radiogroup" th:aria-label="${label}">
-    <label th:each="level : ${ {'NONE', 'READ', 'MANAGE'} }" class="relative cursor-pointer">
+<!--/* One menu's level: a radio button of three, side by side; only up to the limit, the highest level that may be given. */-->
+<div th:fragment="choice(key, label, limit)" class="inline-flex shrink-0 rounded-md border border-slate-300 bg-white p-0.5 text-xs" role="radiogroup" th:aria-label="${label}">
+    <label th:each="level : ${T(com.javaboard.security.menu.AdminMenuLevel).values()}" th:unless="${level.compareTo(limit) > 0}" class="relative cursor-pointer">
         <input type="radio" class="menu-level peer sr-only" th:name="|level-${key}|" th:value="${level}" th:attr="data-key=${key}">
         <span class="block rounded px-2 py-1 font-medium text-slate-600 hover:bg-slate-100 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:hover:bg-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-1"
-              th:text="${level == 'NONE' ? '없음' : level == 'READ' ? '보기' : '관리'}">없음</span>
+              th:text="${level.name() == 'NONE' ? '없음' : level.name() == 'READ' ? '보기' : '관리'}">없음</span>
     </label>
 </div>
 

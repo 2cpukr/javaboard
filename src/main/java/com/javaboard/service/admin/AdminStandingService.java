@@ -51,7 +51,7 @@ public class AdminStandingService {
             if (request.role() == AdminRole.SUPER_ADMIN) {
                 // A super administrator has every menu and always signs in with a second step.
                 target.setOtpExempt(false);
-                permissions.revokeAll(target.getId());
+                permissions.revokeAll(target);
             }
             target.setAdminRole(request.role());
         }

@@ -840,3 +840,4 @@
 - [x] 게시판 관리를 초보자도 쓰기 쉽게: 스킨 되돌리기 버그, 맡은 사람을 닉네임으로 넣는 권한 창, 닫은 게시판 안내, 쉬운 말 (2026-12-26-board-admin-for-beginners.txt)
 - [x] 회원 관리 메뉴를 초보자도 쓰기 쉽게: 로그인 막힘 풀기, 포인트 주기·빼기·되돌리기, 회원끼리 차단, 말 통일 (2026-12-26-member-admin-for-beginners.txt)
 - [x] 메뉴 권한 주기를 메뉴 관리에 합치고, 메뉴 배치에 잠금 (2026-12-26-menu-permissions-on-the-board.txt)
+- [x] 메뉴 권한 주기를 다른 관리자에게 맡기기, 자기 권한까지만 (2026-12-26-menu-permission-deputy.txt)

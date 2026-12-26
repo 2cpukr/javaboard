@@ -201,6 +201,71 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-menus-permissions-phone");
     }
 
+    /** An administrator trusted with it by a super administrator gives others what they have, and nothing more. */
+    @Test
+    void anAdministratorTrustedWithItGivesUpToTheirOwn() {
+        for (var name : List.of("browser-menu-deputy", "browser-menu-worker")) {
+            if (userRepository.findByUsername(name).isEmpty()) {
+                members().admin(name, PASSWORD, AdminRole.ADMIN);
+            }
+        }
+        page.setViewportSize(1440, 1000);
+        page.navigate("/admin/menus");
+        page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-worker"));
+        press("popups", "관리");
+        press("banners", "관리");
+        page.locator("#permission-save").click();
+        expectNotice("관리자 'browser-menu-worker'의 메뉴 권한을 저장했습니다.");
+
+        page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-deputy"));
+        assertThat(page.locator("#permission-title")).hasText("browser-menu-deputy의 권한");
+        page.locator("#menu-granter").check();
+        assertThat(page.locator("#permission-granter")).isVisible();
+        assertThat(page.locator("#permission-menus")).isHidden();
+        page.locator("#permission-undo").click();
+        assertThat(page.locator("#menu-granter")).not().isChecked();
+        page.locator("#menu-granter").check();
+        press("site-collections", "관리");
+        press("boards", "보기");
+        press("banners", "보기");
+        page.locator("#permission-save").click();
+        expectNotice("관리자 'browser-menu-deputy'의 메뉴 권한을 저장했습니다.");
+        screenshot("admin-menus-trusting");
+
+        openPage(new com.microsoft.playwright.Browser.NewContextOptions().setViewportSize(1440, 1000));
+        page.navigate("/admin/login");
+        page.locator("#username").fill("browser-menu-deputy");
+        page.locator("#password").fill(PASSWORD);
+        page.locator("button[type=submit]").click();
+        page.waitForURL("**/admin/dashboard");
+        page.locator("header .menus-link").click();
+        assertThat(page.locator("#layout-lock")).isHidden();
+        assertThat(row("popups")).isHidden();
+        assertThat(card("팝업")).isHidden();
+        var worker = userRepository.findByUsername("browser-menu-worker").orElseThrow().getId();
+        var id = jdbcTemplate.queryForObject("SELECT id FROM admin_users WHERE user_id = ?", Long.class, worker);
+        page.locator("#menu-admin").selectOption(String.valueOf(id));
+        // Above their own: shown, not changed.
+        assertThat(row("popups").locator(".menu-fixed")).hasText("관리");
+        assertThat(row("banners").locator(".menu-fixed")).hasText("관리");
+        assertThat(row("banners").getByRole(com.microsoft.playwright.options.AriaRole.RADIOGROUP)).isHidden();
+        assertThat(card("팝업").locator(".menu-card-head .set-levels").first()).isHidden();
+        assertThat(card("팝업").locator(".menu-count")).hasText("1");
+        assertThat(row("members")).isHidden();
+        assertThat(level("boards", "MANAGE")).hasCount(0);
+        page.locator("#permission-all .set-levels[data-level=MANAGE]").click();
+        assertThat(level("site-collections", "MANAGE")).isChecked();
+        assertThat(level("boards", "READ")).isChecked();
+        assertThat(page.locator("#permission-count")).hasText("2");
+        screenshot("admin-menus-deputy");
+        page.locator("#permission-save").click();
+        assertThat(page.locator("#admin-notice")).isVisible();
+        assertThat(page.locator("#permission-bar")).isHidden();
+        assertThat(row("popups").locator(".menu-fixed")).hasText("관리");
+        page.setViewportSize(390, 844);
+        screenshot("admin-menus-deputy-phone");
+    }
+
     private Locator level(String key, String level) {
         return page.locator("input[name='level-" + key + "'][value=" + level + "]");
     }
