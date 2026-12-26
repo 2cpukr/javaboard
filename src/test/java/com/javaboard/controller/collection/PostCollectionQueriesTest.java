@@ -38,10 +38,14 @@ class PostCollectionQueriesTest extends CollectionWebTest {
         page(browser(), address);
         int visitor = statements(browser(), address);
         int manage = statements(writer, MINE);
+        int find = statements(writer, MINE + "/add");
+        int look = statements(writer, LOOK);
         add(writer, 6);
 
         assertThat(statements(browser(), address)).isLessThanOrEqualTo(visitor);
         assertThat(statements(writer, MINE)).isLessThanOrEqualTo(manage);
+        assertThat(statements(writer, MINE + "/add")).isLessThanOrEqualTo(find);
+        assertThat(statements(writer, LOOK)).isLessThanOrEqualTo(look);
         assertThat(SqlLog.during(() -> page(browser(), address))).as("the start of the text only")
                 .noneMatch(sql -> sql.contains("content_doc") && sql.contains("articles"));
     }

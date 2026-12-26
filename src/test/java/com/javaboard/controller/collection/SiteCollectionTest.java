@@ -211,6 +211,16 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         submitForm(dresser, look, desk(dresser, id) + "/footer", Map.of("content", "매주 월요일에 더합니다"));
         assertThat(page(browser(), address)).contains("sc-footer", "매주 월요일에 더합니다");
         assertThat(submitForm(dresser, look, desk(dresser, id) + "/footer", Map.of("content", "가".repeat(1001))).body()).contains("footer-problem", "가가가");
+
+        // One at a time, as the member's page sends them.
+        submitForm(dresser, look, desk(dresser, id) + "/name", Map.of("title", "이름만 바꾼 모음", "intro", "소개만"));
+        submitForm(dresser, look, desk(dresser, id) + "/style", Map.of("style", "MAGAZINE"));
+        submitForm(dresser, look, desk(dresser, id) + "/theme", Map.of("theme", "imported"));
+        assertThat(page(browser(), address)).contains("<h1>이름만 바꾼 모음</h1>", "소개만", "pc-magazine", "data-palette=\"" + colors + "\"");
+        submitForm(dresser, look, desk(dresser, id) + "/theme", Map.of("theme", "nord"));
+        assertThat(page(browser(), address)).contains("data-theme=\"nord\"").doesNotContain("data-palette");
+        assertThat(page(dresser, look)).contains("pc-preview-window", "꾸민 사이트 글");
+        assertThat(submitForm(dresser, look, desk(dresser, id) + "/name", Map.of("title", " ", "intro", "")).body()).contains("제목을 입력하세요.");
         openSite(dresser, id, false);
         assertThat(get(browser(), banner).statusCode()).as("closed with its pictures").isEqualTo(404);
         assertThat(get(dresser, banner).statusCode()).isEqualTo(200);

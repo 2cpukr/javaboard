@@ -1,8 +1,10 @@
 package com.javaboard.service.collection.site;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.collection.CollectionStyle;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.dto.collection.SiteCollectionDressForm;
+import com.javaboard.dto.collection.SiteCollectionNameForm;
 import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.audit.AuditRecorder;
@@ -93,6 +95,23 @@ public class SiteCollectionDesk {
     @Transactional
     public void open(Long id, boolean open) {
         change(id, open ? "opened" : "closed", site -> site.getCollection().open(open));
+    }
+
+    @Transactional
+    public void name(Long id, SiteCollectionNameForm name) {
+        change(id, "name", site -> site.name(name.getTitle(), name.getIntro()));
+    }
+
+    @Transactional
+    public void changeStyle(Long id, CollectionStyle style) {
+        change(id, "style=" + style, site -> site.getCollection().changeStyle(style));
+    }
+
+    /** One of the site's themes, or blank to follow the site's. */
+    @Transactional
+    public void changeTheme(Long id, String theme) {
+        var chosen = editor.checkedTheme(theme);
+        change(id, "theme=" + (chosen == null ? "site" : chosen), site -> site.getCollection().useTheme(chosen));
     }
 
     /** The title, the introduction, the style and the theme, saved together. */

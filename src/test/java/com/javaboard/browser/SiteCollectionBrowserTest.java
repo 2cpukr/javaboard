@@ -135,9 +135,13 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         phone("find");
         page.locator("nav[aria-label='모음 관리'] a", new Page.LocatorOptions().setHasText("꾸미기")).click();
         page.locator("input[name=intro]").fill("서버를 만들고 굴리며 적어 둔 기록 가운데 골라 모았습니다.");
-        page.locator("form[action$='/dress'] button[type=submit]").first().click();
+        page.locator("#name-form button[type=submit]").click();
         assertThat(page.locator("input[name=intro]")).hasValue("서버를 만들고 굴리며 적어 둔 기록 가운데 골라 모았습니다.");
-        page.locator("form[action$='/footer'] .rich-input").click();
+        pick("style", "MAGAZINE");
+        assertThat(page.locator("#preview .pc-magazine")).isVisible();
+        pick("style", "TILES");
+        assertThat(page.locator("#preview .pc-tiles")).isVisible();
+        openFooter().click();
         assertThat(page.locator("#footer-text")).isHidden();
         page.keyboard().type("매주 월요일에 새 글을 더합니다.");
         page.locator("form[action$='/footer'] input[type=file]").setInputFiles(picture(80, 40, new Color(0xc9d6d2), new Color(0x30363a)));
@@ -145,7 +149,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         assertThat(footerPicture).hasJSProperty("naturalWidth", 80);
         page.locator("form[action$='/footer'] button[type=submit]").last().click();
         page.waitForURL(url -> url.endsWith("#footer"));
-        assertThat(page.locator("form[action$='/footer'] .rich-input")).containsText("매주 월요일에");
+        assertThat(openFooter()).containsText("매주 월요일에");
         assertThat(footerPicture).hasJSProperty("naturalWidth", 80);
         screenshot("site-collection-look");
         phone("look");

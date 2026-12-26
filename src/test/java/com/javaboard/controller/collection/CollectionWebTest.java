@@ -15,6 +15,7 @@ import java.util.Map;
 abstract class CollectionWebTest extends BoardWebTest {
 
     static final String MINE = "/my/collection";
+    static final String LOOK = MINE + "/look";
 
     /** A board of the group whose posts may be put into collections. */
     Board collected(BoardGroup group, String code, String name) {

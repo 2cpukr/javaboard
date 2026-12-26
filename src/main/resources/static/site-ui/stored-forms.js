@@ -135,6 +135,8 @@
                 // The editor starts from the document beside its text box; what it begins with is not what is stored.
                 form.elements.contentDoc.value = value;
                 startedWith.set(box, null);
+                // Folded away (꾸미기's footer), it would not be seen to be there.
+                box.closest("details")?.setAttribute("open", "");
             } else {
                 put(box, value);
                 back.push(group(box).find(one => one.checked) ?? box);

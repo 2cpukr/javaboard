@@ -2,7 +2,6 @@ package com.javaboard.controller.collection;
 
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.security.DatabaseUserPrincipal;
-import com.javaboard.service.collection.CollectionDirectory;
 import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.visits.CollectionVisitStats;
 import com.javaboard.service.mail.SiteAddress;
@@ -17,15 +16,12 @@ import java.net.URI;
 @SitePage
 public class MyCollectionVisitsController {
 
-    private final CollectionSwitch collectionSwitch;
-    private final CollectionDirectory collections;
+    private final MyCollectionPage page;
     private final CollectionVisitStats stats;
     private final SiteAddress address;
 
-    public MyCollectionVisitsController(CollectionSwitch collectionSwitch, CollectionDirectory collections,
-                                        CollectionVisitStats stats, SiteAddress address) {
-        this.collectionSwitch = collectionSwitch;
-        this.collections = collections;
+    public MyCollectionVisitsController(MyCollectionPage page, CollectionVisitStats stats, SiteAddress address) {
+        this.page = page;
         this.stats = stats;
         this.address = address;
     }
@@ -33,8 +29,10 @@ public class MyCollectionVisitsController {
     @GetMapping("/my/collection/visits")
     public String visits(@RequestParam(defaultValue = "") String range,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
-        collectionSwitch.require();
-        var collection = collections.own(principal.getUserId()).orElseThrow(CollectionSwitch::missing);
+        var collection = page.frame(principal.getUserId(), MyCollectionPage.Tab.VISITS, model);
+        if (collection == null) {
+            throw CollectionSwitch.missing();
+        }
         model.addAttribute("visits", stats.of(collection, range));
         model.addAttribute("siteHost", URI.create(address.current()).getHost());
         return "my/collection-visits";

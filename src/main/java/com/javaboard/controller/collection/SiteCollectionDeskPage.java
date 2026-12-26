@@ -1,13 +1,11 @@
 package com.javaboard.controller.collection;
 
 import com.javaboard.controller.admin.AdminListPage;
-import com.javaboard.domain.collection.CollectionStyle;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.dto.collection.CollectionFooterForm;
 import com.javaboard.dto.collection.SiteCollectionNameForm;
 import com.javaboard.dto.collection.SiteCollectionSearch;
 import com.javaboard.service.collection.CollectionDirectory;
-import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.collection.SiteCollectionSwitch;
 import com.javaboard.service.collection.site.SiteCollectionDesk;
 import com.javaboard.service.collection.site.SiteCollectionFinder;
@@ -15,7 +13,6 @@ import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.javaboard.service.collection.site.SiteCollectionPicks;
 import com.javaboard.service.collection.site.SiteCollectionTakedowns;
 import com.javaboard.service.mail.SiteAddress;
-import com.javaboard.service.settings.SiteTheme;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
@@ -33,13 +30,12 @@ public class SiteCollectionDeskPage {
     private final SiteCollectionFirstPage firstPage;
     private final SiteCollectionSwitch siteSwitch;
     private final CollectionDirectory directory;
-    private final CollectionFooters footers;
-    private final SiteTheme siteTheme;
+    private final CollectionLookBox lookBox;
     private final SiteAddress address;
 
     SiteCollectionDeskPage(SiteCollectionDesk desk, SiteCollectionPicks picks, SiteCollectionFinder finder,
                            SiteCollectionTakedowns takedowns, SiteCollectionFirstPage firstPage, SiteCollectionSwitch siteSwitch,
-                           CollectionDirectory directory, CollectionFooters footers, SiteTheme siteTheme, SiteAddress address) {
+                           CollectionDirectory directory, CollectionLookBox lookBox, SiteAddress address) {
         this.desk = desk;
         this.picks = picks;
         this.finder = finder;
@@ -47,8 +43,7 @@ public class SiteCollectionDeskPage {
         this.firstPage = firstPage;
         this.siteSwitch = siteSwitch;
         this.directory = directory;
-        this.footers = footers;
-        this.siteTheme = siteTheme;
+        this.lookBox = lookBox;
         this.address = address;
     }
 
@@ -81,21 +76,13 @@ public class SiteCollectionDeskPage {
 
     /** {@code refused}: a form sent and refused stays as typed; {@code null} for what is saved. */
     String look(SiteCollectionDeskPlace place, Long id, SiteCollectionNameForm refusedName, CollectionFooterForm refusedFooter,
-                Model model) {
+                Authentication authentication, Model model) {
         var site = frame(place, id, Tab.LOOK, model);
-        var collection = site.getCollection();
         model.addAttribute("nameForm", refusedName != null ? refusedName
                 : new SiteCollectionNameForm(site.getTitle(), site.getIntro()));
         model.addAttribute("titleMax", SiteCollection.TITLE_LENGTH);
         model.addAttribute("introMax", SiteCollection.INTRO_LENGTH);
-        model.addAttribute("chosenTheme", collection.getTheme() == null ? "" : collection.getTheme());
-        model.addAttribute("styles", CollectionStyle.values());
-        model.addAttribute("themes", siteTheme.choices());
-        model.addAttribute("siteThemeId", siteTheme.current());
-        var footer = refusedFooter != null ? refusedFooter : footers.form(collection);
-        model.addAttribute("footerForm", footer);
-        model.addAttribute("footerMax", CollectionFooterForm.MAX);
-        model.addAttribute("editor", footers.editor(footer, place.base(id) + "/footer/images"));
+        lookBox.ofSite(site, refusedFooter, place.base(id) + "/footer/images", authentication, model);
         return place.view();
     }
 

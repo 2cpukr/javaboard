@@ -155,7 +155,7 @@
                 <h2 id="banner-title" class="font-semibold text-slate-900">배너와 꼬리말</h2>
                 <p class="mt-0.5 text-sm text-slate-500">둘 다 비워 두어도 됩니다.</p>
                 <div id="banner" class="mt-4">
-                    <p th:if="${pictureProblem}" role="alert" class="picture-problem mb-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800" th:text="${pictureProblem}">이미지 파일이 아닙니다.</p>
+                    <p th:if="${bannerProblem}" role="alert" class="picture-problem mb-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800" th:text="${bannerProblem}">이미지 파일이 아닙니다.</p>
                     <th:block th:replace="~{collection/dressing :: picture(${base}, 'banner', '배너 (가로 1200 × 세로 300 권장)', '배너', ${look.banner()})}"></th:block>
                 </div>
                 <div id="footer" class="mt-6">
