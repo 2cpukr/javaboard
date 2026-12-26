@@ -3,14 +3,38 @@
 const request = window.adminApi.client("../api/admin/banner-groups");
 const form = document.querySelector("#group-form");
 
-// Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked.
+const COLUMN = "HOME_COLUMN";
+const home = window.homePlaces.start(document.querySelector("#group-dialog").dataset.homeLayout ?? "", () => form.elements.code.value.trim());
+
+const keepPlace = () => { form.elements.homePlace.value = JSON.stringify(home.value()); };
+const dropPlace = () => { home.clear(); keepPlace(); };
+
+// Choosing another place in the list drops the pressed gap (before the map below is painted again).
+form.elements.slot.addEventListener("change", () => form.elements.slot.value === COLUMN || dropPlace());
+
+// Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked,
+// and on the home page also the gaps between its boxes (banners-ui/home-places.js).
 const map = window.placeMap.start(document.querySelector("#group-dialog"), {
     fields: [form.elements.slot, form.elements.code],
     slot: () => form.elements.slot.value,
     code: () => form.elements.code.value.trim(),
     pick(place) {
+        // Another group's place between the boxes is not this group's: only the gaps are.
+        if (place.dataset.slot === COLUMN && place.dataset.group !== form.elements.code.value.trim()) {
+            return true;
+        }
+        dropPlace();
         form.elements.slot.value = place.dataset.slot;
         return true;
+    },
+    arrange: home.arrange,
+    press(target) {
+        const pressed = home.press(target);
+        if (pressed) {
+            form.elements.slot.value = COLUMN;
+            keepPlace();
+        }
+        return pressed;
     },
     items(held, here) {
         const box = map.words("이 그룹의 배너가 나올 자리");
@@ -18,7 +42,9 @@ const map = window.placeMap.start(document.querySelector("#group-dialog"), {
         return here ? [box] : [];
     },
     draws: () => true,
-    note: () => form.elements.active.checked ? null : "비활성 그룹이라 저장해도 배너가 나오지 않습니다."
+    note: () => !form.elements.active.checked ? "비활성 그룹이라 저장해도 배너가 나오지 않습니다."
+        : home.value() ? "저장하면 첫 화면 배치(home.rows)에 이 자리가 적힙니다. 그 뒤로는 배치에 적힌 상자만 나오니, 새 게시판은 사이트 설정에 더해 주세요."
+        : null
 });
 
 function showAbout() {
@@ -38,9 +64,10 @@ window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", description: "설명", slot: "표시 위치", sortOrder: "정렬 순서", active: "활성" },
+    labels: { code: "코드", name: "이름", description: "설명", slot: "표시 위치", sortOrder: "정렬 순서", active: "활성", homePlace: "첫 화면 자리" },
     readonlyWhenEditing: ["code"],
     fill(fields, data) {
+        dropPlace();
         if (data) {
             fields.slot.value = data.slot;
             fields.code.value = data.code;
@@ -56,7 +83,8 @@ window.adminDialogs.editor({
         method: id ? "PUT" : "POST",
         json: {
             slot: fields.slot.value, code: fields.code.value, name: fields.name.value,
-            description: fields.description.value, sortOrder: fields.sortOrder.value, active: fields.active.checked
+            description: fields.description.value, sortOrder: fields.sortOrder.value, active: fields.active.checked,
+            homePlace: fields.slot.value === COLUMN ? home.value() : null
         }
     }),
     doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`

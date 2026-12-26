@@ -153,8 +153,18 @@ public class BoardAccess {
                 .filter(group -> !group.boards().isEmpty()).toList();
     }
 
+    /** Every open board by group in display order, whoever may see it. */
+    @Transactional(readOnly = true)
+    public List<BoardMenu> open() {
+        return byGroup(openBoards());
+    }
+
+    private List<BoardEntry> openBoards() {
+        return directory.all().stream().filter(BoardEntry::open).toList();
+    }
+
     private List<BoardMenu> menu(Authentication authentication, AclPermission permission) {
-        var open = directory.all().stream().filter(BoardEntry::open).toList();
+        var open = openBoards();
         if (open.isEmpty()) {
             return List.of();
         }
@@ -163,13 +173,15 @@ public class BoardAccess {
                 ? acl.allowedKeys(authentication, BoardAcl.BOARD, keys, permission)
                 : topAdministrator(authentication) ? Set.copyOf(keys)
                 : acl.allowedKeysOfMember(accountId(authentication), BoardAcl.BOARD, keys, permission);
+        return byGroup(open.stream().filter(board -> allowed.contains(String.valueOf(board.id()))).toList());
+    }
+
+    private static List<BoardMenu> byGroup(List<BoardEntry> boards) {
         var groups = new LinkedHashMap<Long, BoardMenu>();
-        for (var board : open) {
-            if (allowed.contains(String.valueOf(board.id()))) {
-                groups.computeIfAbsent(board.groupId(), id -> new BoardMenu(id, board.groupName(), new ArrayList<>()))
-                        .boards().add(new BoardMenu.Item(board.id(), board.code(), board.name(),
-                                board.listScope() == ListScope.ALL));
-            }
+        for (var board : boards) {
+            groups.computeIfAbsent(board.groupId(), id -> new BoardMenu(id, board.groupName(), new ArrayList<>()))
+                    .boards().add(new BoardMenu.Item(board.id(), board.code(), board.name(),
+                            board.listScope() == ListScope.ALL));
         }
         return List.copyOf(groups.values());
     }

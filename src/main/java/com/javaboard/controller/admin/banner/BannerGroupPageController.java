@@ -7,6 +7,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerGroupAdminService;
 import com.javaboard.service.banner.BannerSlotSettings;
 import com.javaboard.service.board.VisitorSamples;
+import com.javaboard.service.board.home.HomeBannerPlaces;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
@@ -21,11 +22,14 @@ public class BannerGroupPageController {
     private final BannerGroupAdminService service;
     private final BannerSlotSettings switches;
     private final VisitorSamples samples;
+    private final HomeBannerPlaces homePlaces;
 
-    public BannerGroupPageController(BannerGroupAdminService service, BannerSlotSettings switches, VisitorSamples samples) {
+    public BannerGroupPageController(BannerGroupAdminService service, BannerSlotSettings switches, VisitorSamples samples,
+                                     HomeBannerPlaces homePlaces) {
         this.service = service;
         this.switches = switches;
         this.samples = samples;
+        this.homePlaces = homePlaces;
     }
 
     @GetMapping(value = "/admin/banner-groups", produces = MediaType.TEXT_HTML_VALUE)
@@ -34,6 +38,7 @@ public class BannerGroupPageController {
         model.addAttribute("slots", BannerSlot.values());
         model.addAttribute("offSlots", switches.off().stream().map(BannerSlot::name).toList());
         model.addAttribute("samples", samples.find());
+        model.addAttribute("homeLayout", homePlaces.layout());
         return "admin/banner-groups";
     }
 }

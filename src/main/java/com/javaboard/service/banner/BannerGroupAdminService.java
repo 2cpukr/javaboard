@@ -2,12 +2,14 @@ package com.javaboard.service.banner;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.banner.BannerGroup;
+import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.dto.banner.BannerGroupAdminView;
 import com.javaboard.dto.banner.BannerGroupRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.board.home.HomeBannerPlaces;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.common.IdCounts;
 import org.springframework.context.ApplicationEventPublisher;
@@ -21,7 +23,8 @@ import java.util.Map;
 /**
  * Banner groups ({@code banner_groups}), on the admin menu {@value #MENU}: where on the site a set of banners is
  * shown. The code is fixed once created; a group with banners cannot be deleted. Every change is audited in the same
- * transaction and refreshes the banners of the site pages.
+ * transaction and refreshes the banners of the site pages. A place pressed on the home page is written into the home
+ * page's layout with it ({@link HomeBannerPlaces}).
  */
 @Service
 public class BannerGroupAdminService {
@@ -33,14 +36,16 @@ public class BannerGroupAdminService {
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
     private final ApplicationEventPublisher events;
+    private final HomeBannerPlaces homePlaces;
 
     public BannerGroupAdminService(BannerGroupRepository groups, BannerRepository banners, AuditRecorder auditRecorder,
-                                   DisplayTime displayTime, ApplicationEventPublisher events) {
+                                   DisplayTime displayTime, ApplicationEventPublisher events, HomeBannerPlaces homePlaces) {
         this.groups = groups;
         this.banners = banners;
         this.auditRecorder = auditRecorder;
         this.displayTime = displayTime;
         this.events = events;
+        this.homePlaces = homePlaces;
     }
 
     /** Every group by slot and sort order, with its number of banners. */
@@ -62,6 +67,7 @@ public class BannerGroupAdminService {
         var group = groups.saveAndFlush(new BannerGroup(request.code(), request.name(), request.description(),
                 request.slot(), request.sortOrder(), request.active()));
         auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_CREATE, String.valueOf(group.getId()));
+        placeOnHome(group, request);
         events.publishEvent(new BannersChangedEvent());
         return toView(group, 0);
     }
@@ -71,8 +77,15 @@ public class BannerGroupAdminService {
         var group = find(id);
         group.change(request.name(), request.description(), request.slot(), request.sortOrder(), request.active());
         auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_UPDATE, String.valueOf(id));
+        placeOnHome(group, request);
         events.publishEvent(new BannersChangedEvent());
         return toView(group, counts().getOrDefault(id, 0L));
+    }
+
+    private void placeOnHome(BannerGroup group, BannerGroupRequest request) {
+        if (request.homePlace() != null && group.getSlot() == BannerSlot.HOME_COLUMN) {
+            homePlaces.place(group.getCode(), request.homePlace());
+        }
     }
 
     @Transactional

@@ -35,7 +35,7 @@ public class BannerGroupApiController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "배너 그룹 등록", description = "표시 위치(slot)를 정해 그룹을 만듭니다. CSRF 토큰이 필요하고 BANNER_GROUP_CREATE로 감사 기록됩니다.")
+    @Operation(summary = "배너 그룹 등록", description = "표시 위치(slot)를 정해 그룹을 만듭니다. homePlace를 보내면 첫 화면 배치(home.rows)에 자리를 적습니다(그사이 배치가 바뀌었으면 409). CSRF 토큰이 필요하고 BANNER_GROUP_CREATE로 감사 기록됩니다.")
     public BannerGroupAdminView create(@Valid @RequestBody BannerGroupRequest request) {
         return service.create(request);
     }

@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -102,6 +103,22 @@ public class HomeLayout implements SiteSettingDefinitions {
      * latest-post skin shows), and how many of the newest and of the popular posts (0: not placed).
      */
     public record Placement(Map<String, Integer> boards, int recent, int popular) {
+    }
+
+    /**
+     * The placed page row by row: {@value #ROWS}, or the two columns side by side (their boxes stack the same way, since
+     * half rows share columns); empty for the default home page.
+     */
+    List<HomeRow> rows() {
+        var placedRows = rows.get();
+        if (!placedRows.isEmpty()) {
+            return placedRows;
+        }
+        var leftLines = left.get();
+        var rightLines = right.get();
+        return IntStream.range(0, Math.max(leftLines.size(), rightLines.size()))
+                .mapToObj(at -> HomeRow.halves(at < leftLines.size() ? leftLines.get(at) : null,
+                        at < rightLines.size() ? rightLines.get(at) : null)).toList();
     }
 
     /** What is placed on the home page; null when nothing is (the default home page). */

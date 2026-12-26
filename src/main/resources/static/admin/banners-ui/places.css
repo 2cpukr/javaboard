@@ -7,6 +7,14 @@ a, button { cursor: default !important; }
     display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 0.25rem 0.5rem;
     background: #eef2ff; color: #4338ca; font-size: 14px; font-weight: 600; text-align: center;
 }
+/* Between two rows of the home page, for a banner group (home-places.js). */
+.place-gaps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.place-gap {
+    display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0.25rem; cursor: pointer;
+    border-radius: 0.75rem; outline: 2px dashed #818cf8; outline-offset: -2px; background: #eef2ff; color: #4338ca;
+    font-size: 14px; font-weight: 600; text-align: center;
+}
+.place-gap:hover { outline-color: #4f46e5; }
 .site-slot:hover { outline-color: #4f46e5; }
 .site-slot.place-chosen { outline: none; }
 .place-draft { outline: 3px solid #4f46e5; outline-offset: 3px; }

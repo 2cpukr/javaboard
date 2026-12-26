@@ -1,5 +1,6 @@
 package com.javaboard.browser;
 
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Locator;
@@ -226,8 +227,64 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#banner-preview [data-screen=pc]").click();
         // A home column shows only the group its code is written for.
         group.locator("select[name=slot]").selectOption("HOME_COLUMN");
-        assertThat(status).containsText("home.rows나 home.left·home.right에 banner:그룹코드를 적으면");
+        assertThat(status).containsText("이 그룹은 아직 첫 화면에 자리가 없습니다. 상자 사이의");
         group.locator("select[name=slot]").selectOption("SIDEBAR_BOTTOM");
+    }
+
+    /** The gaps between the home page's boxes: a wide place, then a half one, saved into the site setting home.rows. */
+    @Test
+    void aBannerGroupIsPutBetweenTheHomePagesBoxes() {
+        siteSettings().set(HomeLayout.ROWS, "recent 5\npopular 5 | recent 3");
+        try {
+            page.navigate("/admin/banner-groups");
+            page.locator("#open-create").click();
+            var group = page.locator("#group-dialog");
+            group.locator("input[name=code]").fill("browser_home");
+            group.locator("input[name=name]").fill("첫 화면 배너");
+            assertThat(places().locator(".place-gaps")).hasCount(3);
+            gap(1, "WIDE").click();
+            assertThat(group.locator("select[name=slot]")).hasValue("HOME_COLUMN");
+            var place = places().locator(".site-slot[data-slot=HOME_COLUMN]");
+            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            org.assertj.core.api.Assertions.assertThat(place.boundingBox().width)
+                    .isCloseTo(places().locator("#recent-posts").first().boundingBox().width, org.assertj.core.api.Assertions.within(1.0));
+            assertThat(page.locator("#banner-preview-status")).containsText("저장하면 첫 화면 배치(home.rows)에 이 자리가 적힙니다.");
+            gap(2, "RIGHT").click();
+            assertThat(place).hasCount(1);
+            var popular = places().locator("#popular-posts").boundingBox();
+            var half = place.boundingBox();
+            org.assertj.core.api.Assertions.assertThat(half.x).as("in the right half").isGreaterThan(popular.x + popular.width);
+            screenshot("admin-banner-group-home-half");
+            page.locator("#banner-preview [data-screen=phone]").click();
+            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            page.locator("#banner-preview [data-screen=pc]").click();
+            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            page.locator("#group-submit").click();
+            expectNotice("배너 그룹 '첫 화면 배너'을(를) 등록했습니다.");
+            assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3\n| banner:browser_home");
+
+            // Another place in the list lets the pressed gap go.
+            page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
+            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            gap(0, "LEFT").click();
+            group.locator("[data-close]").first().click(); // Only the place is new: closing asks first.
+            assertThat(page.getByText("저장하지 않은 내용이 있습니다.")).isVisible();
+            page.keyboard().press("Escape");
+            group.locator("select[name=slot]").selectOption("HOME_TOP");
+            assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("이 그룹의 배너가 나올 자리");
+            page.locator("#group-submit").click();
+            expectNotice("배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
+            assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3\n| banner:browser_home");
+            page.locator("tr.banner-group-row:has-text('browser_home') .delete-group").click();
+            page.locator("#delete-confirm").click();
+            expectNotice("배너 그룹 '첫 화면 배너'을(를) 삭제했습니다.");
+        } finally {
+            siteSettings().set(HomeLayout.ROWS, "");
+        }
+    }
+
+    private Locator gap(int row, String side) {
+        return places().locator(".place-gap[data-row='%d'][data-side=%s]".formatted(row, side));
     }
 
     /** The preview beside the banner form: every place marked on the real page, the banner drawn in the chosen one. */

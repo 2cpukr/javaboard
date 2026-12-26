@@ -1,0 +1,98 @@
+package com.javaboard.service.board.home;
+
+import com.javaboard.dto.banner.BannerHomePlace;
+import com.javaboard.dto.board.BoardMenu;
+import com.javaboard.dto.settings.SiteSettingUpdateRequest;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.settings.SiteSettingService;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * The place on the home page an administrator presses for a banner group (admin/banner-groups): written into the site
+ * setting {@link HomeLayout#ROWS}. A home page laid out another way (the two columns, or the default one) is written
+ * there first as it shows now.
+ */
+@Service
+public class HomeBannerPlaces {
+
+    private final HomeLayout layout;
+    private final BoardAccess access;
+    private final SiteSettingService settings;
+
+    public HomeBannerPlaces(HomeLayout layout, BoardAccess access, SiteSettingService settings) {
+        this.layout = layout;
+        this.access = access;
+        this.settings = settings;
+    }
+
+    /** The home page as it is laid out now, in the form of {@link HomeLayout#ROWS}. */
+    @Transactional(readOnly = true)
+    public String layout() {
+        return HomeRow.text(rows());
+    }
+
+    /**
+     * Puts the banner group there and takes it off its earlier place, in the caller's transaction (audited as a change
+     * of the setting). 409 when the page was laid out anew since the administrator looked at it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void place(String group, BannerHomePlace place) {
+        var rows = rows();
+        if (!HomeRow.text(rows).equals(place.layout()) || place.row() > rows.size()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "homePlace",
+                    "그사이 첫 화면 배치가 바뀌었습니다. 화면을 새로 고친 뒤 자리를 다시 고르세요.");
+        }
+        settings.updateSetting(new SiteSettingUpdateRequest(HomeLayout.ROWS,
+                HomeRow.text(HomeRow.placed(rows, HomeLine.banner(group), place.row(), place.side()))));
+    }
+
+    private List<HomeRow> rows() {
+        var placed = layout.rows();
+        return placed.isEmpty() ? defaultPage() : placed;
+    }
+
+    /**
+     * The default home page ({@link BoardHomeService}): the newest posts, then each board group's boards two by two.
+     * Every viewer has the first boards of their own menu there, so it holds a guest's and the first of all: a board
+     * shows only to who may list it. A guest's boards come first in their group, in the rows the guest sees.
+     */
+    private List<HomeRow> defaultPage() {
+        var guests = first(access.menu(null));
+        var written = new LinkedHashSet<>(guests);
+        written.addAll(first(access.open()));
+        var rows = new ArrayList<HomeRow>();
+        rows.add(new HomeRow(true, List.of(new HomeLine(HomeLayout.RECENT, 0, false)), List.of()));
+        for (var group : access.open()) {
+            // A board that lists only one's own posts has no box on the home page.
+            var boards = group.boards().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::code)
+                    .filter(written::contains).collect(Collectors.partitioningBy(guests::contains));
+            addTwoByTwo(rows, boards.get(true));
+            addTwoByTwo(rows, boards.get(false));
+        }
+        return rows;
+    }
+
+    private static LinkedHashSet<String> first(List<BoardMenu> menu) {
+        return menu.stream().flatMap(group -> group.boards().stream()).limit(BoardHomeService.WIDGETS)
+                .map(BoardMenu.Item::code).collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private static void addTwoByTwo(List<HomeRow> rows, List<String> boards) {
+        for (int at = 0; at < boards.size(); at += 2) {
+            rows.add(HomeRow.halves(board(boards.get(at)), at + 1 < boards.size() ? board(boards.get(at + 1)) : null));
+        }
+    }
+
+    private static HomeLine board(String code) {
+        return new HomeLine(code, 0, false);
+    }
+}

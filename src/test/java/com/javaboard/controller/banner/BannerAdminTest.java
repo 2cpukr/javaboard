@@ -4,6 +4,7 @@ import com.javaboard.service.banner.BannerFolderUse;
 import com.javaboard.service.banner.BannerImageCleanup;
 import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.banner.BannerSettings;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.system.FileCleanupGuard;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,46 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("BANNER_GROUP_DELETE")).containsEntry("target_id", String.valueOf(id));
         assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).isEqualTo(404);
+    }
+
+    /** A place pressed on the home page is saved with the group: both or neither. */
+    @Test
+    void aGroupsPlaceOnTheHomePageIsWrittenIntoTheLayout() throws Exception {
+        siteSettings().set(HomeLayout.ROWS, "recent 5\npopular");
+        try {
+            try (var client = browser()) {
+                login(client, admin(), PASSWORD);
+                assertThat(get(client, "/admin/banner-groups").body()).contains("data-home-layout=\"recent 5\npopular\"");
+            }
+            var place = """
+                    {"code":"%s","name":"첫 화면","slot":"%s","sortOrder":0,"homePlace":{"layout":"%s","row":1,"side":"%s"}}""";
+            var response = call("POST", GROUPS, place.formatted("home_place", "HOME_COLUMN", "recent 5\\npopular", "WIDE"));
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+            assertThat(rows()).isEqualTo("recent 5\nbanner:home_place\npopular");
+            assertThat(lastAudit("SITE_SETTING_UPDATE")).containsEntry("target_id", HomeLayout.ROWS);
+
+            // The page has changed since: the group is not made either.
+            assertProblem(call("POST", GROUPS, place.formatted("home_late", "HOME_COLUMN", "recent 5\\npopular", "WIDE")), 409,
+                    GROUPS, "그사이 첫 화면 배치가 바뀌었습니다. 화면을 새로 고친 뒤 자리를 다시 고르세요.");
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM banner_groups WHERE code = 'home_late'", Long.class)).isZero();
+
+            // Moved, and changed without a place or for another slot.
+            long id = JsonPath.parse(response.body()).read("$.id", Long.class);
+            assertThat(call("PUT", GROUPS + "/" + id, place.formatted("ignored", "HOME_COLUMN",
+                    "recent 5\\nbanner:home_place\\npopular", "LEFT")).statusCode()).isEqualTo(200);
+            assertThat(rows()).isEqualTo("recent 5\nbanner:home_place |\npopular");
+            assertThat(call("PUT", GROUPS + "/" + id, """
+                    {"name":"첫 화면","slot":"HOME_COLUMN","sortOrder":1}""").statusCode()).isEqualTo(200);
+            assertThat(call("PUT", GROUPS + "/" + id, place.formatted("ignored", "HOME_TOP", "", "WIDE")).statusCode()).isEqualTo(200);
+            assertThat(rows()).isEqualTo("recent 5\nbanner:home_place |\npopular");
+            assertThat(call("POST", GROUPS, place.formatted("home_bad", "HOME_COLUMN", "", "MIDDLE")).statusCode()).isEqualTo(400);
+        } finally {
+            siteSettings().set(HomeLayout.ROWS, "");
+        }
+    }
+
+    private String rows() {
+        return jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class, HomeLayout.ROWS);
     }
 
     @Test

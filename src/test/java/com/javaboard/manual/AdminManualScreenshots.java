@@ -249,6 +249,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.waitForTimeout(500);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-group-new.png")));
         closeDialog();
+        page.locator(".edit-group").first().click();
+        page.frameLocator("#banner-preview-screen iframe").locator(".place-gap[data-row='1'][data-side=WIDE]").click();
+        page.waitForTimeout(500);
+        page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-group-home.png")));
         go("/admin/banners");
         page.locator(".edit-banner").first().click();
         page.frameLocator("#banner-preview-screen iframe").locator(".place-draft").waitFor();
