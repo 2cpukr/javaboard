@@ -68,6 +68,11 @@ public class TestMembers {
         return admins.save(new AdminUser(users.save(new User(username, hash(password))), role));
     }
 
+    /** Makes a member made earlier an administrator of the role, keeping their member account (an appointed admin). */
+    public AdminUser appoint(String username, AdminRole role) {
+        return transaction.execute(status -> admins.save(new AdminUser(users.findByUsername(username).orElseThrow(), role)));
+    }
+
     /** The user's id, for a username made earlier. */
     public Long id(String username) {
         return users.findByUsername(username).orElseThrow().getId();
