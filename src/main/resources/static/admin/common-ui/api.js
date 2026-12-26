@@ -13,6 +13,8 @@
 // { imageFile, url }), keeps the name the server gives in a hidden field and shows it; the returned show(url) sets or
 // clears the preview (when a form is filled). One larger than the input's data-max-bytes (none: any size) is sent smaller
 // (site-ui/photo-turn.js, which the page loads); status, beside the input, tells so, or why it was not taken.
+// adminApi.uploaded(form) waits for such a picture before the form is saved. moveButtons, switches and pageNow are
+// described below.
 (() => {
     const connectionError = "서버에 연결하지 못했습니다. 로그인 상태를 확인해 주세요.";
 
@@ -112,12 +114,23 @@
         box.append(help, line);
     }
 
+    /** The picture on its way by form: resolves to whether it was taken. */
+    const uploads = new WeakMap();
+
+    /** Resolves once no picture picked in the form is on its way; throws when the one waited for was not taken. */
+    async function uploaded(form) {
+        if (await uploads.get(form) === false) {
+            throw Object.assign(new Error("그림을 올리지 못해 저장하지 않았습니다."), { status: 400 });
+        }
+    }
+
     function imageUpload({ input, nameField, preview, status, upload, errors, labels = {} }) {
         const LOOKS = { hint: "text-xs text-slate-500", done: "text-sm text-slate-700", refused: "text-sm font-medium text-rose-700" };
         const hint = status.textContent;
         const most = Number(input.dataset.maxBytes);
         const megabytes = bytes => `${Math.ceil(bytes / 1024 / 1024 * 10) / 10}MB`;
         let signedOut = false;
+        let wanted = 0; // Which upload: picking another picture, or filling the form for something else, leaves the one before.
 
         function tell(text, look) {
             status.textContent = text;
@@ -125,6 +138,7 @@
         }
 
         function show(url) {
+            wanted++;
             preview.hidden = !url;
             if (url) {
                 preview.src = url;
@@ -150,31 +164,61 @@
             return smaller;
         }
 
-        input.addEventListener("change", async () => {
-            const file = input.files[0];
-            if (!file) {
-                return;
-            }
+        // Resolves to whether the picture was taken, or is not wanted any more.
+        async function send(file) {
+            const turn = ++wanted;
             tell("올리는 중…", "done");
             try {
                 const sent = await fitting(file);
                 const body = new FormData();
                 body.append("file", sent);
-                const uploaded = await upload(body);
-                nameField.value = uploaded.imageFile;
-                show(uploaded.url);
+                const stored = await upload(body);
+                if (turn !== wanted) {
+                    return true;
+                }
+                nameField.value = stored.imageFile;
+                show(stored.url);
                 if (sent !== file) {
                     tell(`${megabytes(file.size)}라서 ${megabytes(most)} 아래로 줄여 올렸습니다.`, "done");
                 }
                 errors.hidden ||= signedOut;
                 signedOut = false;
+                return true;
             } catch (error) {
+                if (turn !== wanted) {
+                    return true;
+                }
                 input.value = "";
+                input.dispatchEvent(new Event("input", { bubbles: true })); // As if it had been emptied by hand.
                 tell(error instanceof TypeError ? connectionError : error.message, "refused");
                 if (error.signedOut) {
                     signedOut = true;
                     showErrors(errors, error, labels); // It has the link to sign in again.
                 }
+                return false;
+            }
+        }
+
+        // The browser tells nothing when the file it holds is picked again, though it may have been drawn anew since: the
+        // input lets go of it while the browser asks, and has it back when nothing was picked.
+        let held = null;
+        input.addEventListener("click", () => {
+            held = new DataTransfer();
+            [...input.files].forEach(file => held.items.add(file));
+            input.value = "";
+        });
+        input.addEventListener("cancel", () => {
+            if (held && !input.value) {
+                input.files = held.files;
+            }
+        });
+
+        input.addEventListener("change", () => {
+            const file = input.files[0];
+            if (file) {
+                const { form } = input;
+                const work = send(file).finally(() => uploads.get(form) === work && uploads.delete(form));
+                uploads.set(form, work);
             }
         });
         return show;
@@ -214,5 +258,32 @@
         }
     }
 
-    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload, saveForm, moveButtons };
+    // On/off switches (admin-switch) of a table's rows, saved as soon as they are pressed: save(box) runs, then the page is
+    // loaded again, as other rows may change with it, and tells what(box) ("배너 '...'을(를)") was switched on or off, at that
+    // row (its data-id). When it could not be saved the switch goes back.
+    function switches(boxes, { save, what }) {
+        for (const box of document.querySelectorAll(boxes)) {
+            box.addEventListener("change", async () => {
+                box.disabled = true;
+                try {
+                    await save(box);
+                    window.adminNotice.reloadWith(`${what(box)} ${box.checked ? "켰습니다" : "껐습니다"}.`, box.closest("tr").dataset.id);
+                } catch (error) {
+                    box.checked = !box.checked;
+                    box.disabled = false;
+                    box.focus();
+                    window.adminNotice.show(error.status ? error.message : connectionError);
+                }
+            });
+        }
+    }
+
+    // This page as the server has it now, for what may have changed on it while a dialog was open; null when it did not answer.
+    async function pageNow() {
+        const html = await fetch(window.location.href, { headers: { Accept: "text/html" } })
+            .then(response => response.ok ? response.text() : null).catch(() => null);
+        return html && new DOMParser().parseFromString(html, "text/html");
+    }
+
+    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload, uploaded, saveForm, moveButtons, switches, pageNow };
 })();

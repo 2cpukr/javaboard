@@ -118,6 +118,13 @@ public class Popup {
         this.active = active;
     }
 
+    /** Switches it on or off; false when it was so already. */
+    public boolean turn(boolean on) {
+        boolean changed = isActive() != on;
+        active = on;
+        return changed;
+    }
+
     /**
      * Its box: size, place (top, and across from the middle of the screen; null: centered), background image (null: none) and whether its image (the background, or
      * a body of nothing but an image) fills it instead of keeping its own size.

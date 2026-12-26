@@ -85,7 +85,10 @@
                 slot.classList.toggle("place-chosen", mine);
                 slot.classList.toggle("place-empty", items.length === 0);
                 slot.title = nameOf(slot);
-                slot.replaceChildren(...(items.length ? items : [nameOf(slot)]));
+                // Left alone when it holds them already: a press on one taken out, if only to be put back, would be lost.
+                if (!items.length || items.length !== slot.childNodes.length || items.some((item, at) => item !== slot.childNodes[at])) {
+                    slot.replaceChildren(...(items.length ? items : [nameOf(slot)]));
+                }
             }
             tell();
         }
@@ -241,7 +244,8 @@
         for (const button of screens) {
             button.addEventListener("click", () => { device = button.dataset.screen; load(); });
         }
-        owner.fields.forEach(field => field.addEventListener("change", follow));
+        // A text box as it is typed in: told once it is left, the page would be drawn anew under the press that left it.
+        owner.fields.forEach(field => field.addEventListener(field.type === "text" ? "input" : "change", follow));
         window.addEventListener("resize", () => dialog.open && fit());
         dialog.addEventListener("close", event => {
             if (event.target === dialog) {

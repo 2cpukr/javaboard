@@ -35,7 +35,7 @@ const showImage = window.adminApi.imageUpload({
 const places = window.bannerPlaces.start(document.querySelector("#banner-dialog"), form);
 const checked = window.adminFormCheck.start(form, places.period.problems);
 
-window.adminDialogs.editor({
+const openForm = window.adminDialogs.editor({
     dialog: document.querySelector("#banner-dialog"),
     title: document.querySelector("#banner-title"),
     titles: { create: "배너 등록", edit: "배너 수정" },
@@ -80,8 +80,41 @@ window.adminDialogs.editor({
             }
         }));
     },
-    doneMessage: (fields, adding) => `배너 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`
+    doneMessage: (fields, adding) => `배너 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
+    stays: banner => places.saved(banner.id)
 });
+
+// 복사: a new banner like that one in its place, link and device. Its name, picture and days are its own.
+for (const button of document.querySelectorAll(".copy-banner")) {
+    button.addEventListener("click", () => {
+        const { groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share } =
+            button.closest("tr").querySelector(".edit-banner").dataset;
+        openForm({ groupId, type, linkUrl, newWindow, adsenseClient, adsenseSlot, device, sortOrder, share, name: "", active: "true" });
+    });
+}
+
+window.adminApi.switches(".row-on", {
+    save: box => request(`${box.closest("tr").dataset.id}/on`, { method: "PUT", json: { on: box.checked } }),
+    what: box => `배너 '${box.dataset.name}'을(를)`
+});
+
+// The buttons above the list show every banner or those that stand so. The choice is kept in the address, for when the
+// page is loaded again; the banner it is loaded for is in the list even if it stands otherwise now.
+const showButtons = [...document.querySelectorAll("[data-show]")];
+
+function showOnly(status, also = null) {
+    for (const button of showButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.show === status));
+    }
+    for (const row of document.querySelectorAll(".banner-row")) {
+        row.hidden = status !== "" && row.dataset.status !== status && row.dataset.id !== also;
+    }
+    history.replaceState(null, "", window.location.pathname + window.location.search + (status && `#${status}`));
+}
+
+showButtons.forEach(button => button.addEventListener("click", () => showOnly(button.dataset.show)));
+showOnly(showButtons.find(button => !button.disabled && `#${button.dataset.show}` === window.location.hash)?.dataset.show ?? "",
+    window.adminNotice.row);
 
 window.adminDialogs.confirmDelete({
     buttons: ".delete-banner",

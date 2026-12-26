@@ -5,6 +5,7 @@ import com.javaboard.dto.banner.BannerAdminView;
 import com.javaboard.dto.banner.BannerImageView;
 import com.javaboard.dto.banner.BannerRequest;
 import com.javaboard.dto.banner.BannerSettingsRequest;
+import com.javaboard.dto.common.SwitchRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerAdminService;
 import com.javaboard.service.banner.BannerImageStore;
@@ -63,6 +64,13 @@ public class BannerApiController {
     @Operation(summary = "배너 수정", description = "이미지를 바꾸면 이전 이미지 파일은 지웁니다. CSRF 토큰이 필요하고 BANNER_UPDATE로 감사 기록됩니다.")
     public BannerAdminView update(@PathVariable Long id, @Valid @RequestBody BannerRequest request) {
         return service.update(id, request);
+    }
+
+    @PutMapping(value = "/{id}/on", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "배너 켜고 끄기", description = "끄면 사이트와 앱에 나오지 않습니다. 배너와 통계는 그대로입니다. CSRF 토큰이 필요하고, 바뀌었으면 BANNER_UPDATE로 감사 기록됩니다.")
+    public void turn(@PathVariable Long id, @Valid @RequestBody SwitchRequest request) {
+        service.turn(id, request.on());
     }
 
     @DeleteMapping("/{id}")

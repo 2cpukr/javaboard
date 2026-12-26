@@ -4,7 +4,13 @@ const request = window.adminApi.client("../api/admin/banner-groups");
 const form = document.querySelector("#group-form");
 
 const COLUMN = "HOME_COLUMN";
-const home = window.homePlaces.start(document.querySelector("#group-dialog").dataset.homeLayout ?? "", () => form.elements.code.value.trim());
+const layoutOf = page => page?.querySelector("#group-dialog")?.dataset.homeLayout;
+let layout = layoutOf(document) ?? "";
+let home = places();
+
+function places() {
+    return window.homePlaces.start(layout, () => form.elements.code.value.trim());
+}
 
 const boxes = [...form.elements.slots];
 const box = slot => boxes.find(one => one.value === slot);
@@ -35,7 +41,7 @@ const map = window.placeMap.start(document.querySelector("#group-dialog"), {
         return true;
     },
     refuses: place => `'${names.get(place.dataset.group) ?? place.dataset.group}' 그룹의 자리입니다. 이 그룹은 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데서 누르세요.`,
-    arrange: home.arrange,
+    arrange: (page, device) => home.arrange(page, device),
     press(target) {
         if (target.closest(`.site-slot[data-slot="${COLUMN}"]`) && !own(target.closest(".site-slot")) || !home.press(target)) {
             return false;
@@ -120,7 +126,24 @@ window.adminDialogs.editor({
             homePlaces: box(COLUMN).checked ? home.value() : null
         }
     }),
-    doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`
+    doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
+    // Saving may have changed the home page's layout: the next places are chosen in the one the site has now.
+    async stays(group) {
+        saved = group.slots;
+        looked = null;
+        form.elements.code.value = group.code; // Chosen by the server when it was left empty.
+        names.set(group.code, group.name);
+        const now = layoutOf(await window.adminApi.pageNow()) ?? layout;
+        if (now === layout) {
+            home.clear();
+        } else {
+            layout = now;
+            home = places();
+            map.reload();
+        }
+        tellChoice();
+        map.paint();
+    }
 });
 
 window.adminDialogs.confirmDelete({

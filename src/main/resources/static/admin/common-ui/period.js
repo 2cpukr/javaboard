@@ -11,7 +11,7 @@
 //   problems()               what cannot be kept, by the box's name
 //   when()                   "1월 1일(금)부터 1월 31일(일)까지"
 //   never()                  why nothing will be seen, or null
-// adminPeriod.say(line, period, {...}) writes above the save button (admin/dialogs :: sayingActions) what saving does.
+// adminPeriod.say(line, period, {...}) writes above the save button (admin/dialogs :: sayingActions) what saving does, or did.
 // adminPeriod.words are the days in short: day(moment, now), last(moment, now) the last day of what ends then, and
 // month(from, to, now) when the two are a whole month (else null).
 (() => {
@@ -138,12 +138,18 @@
     //   where  the end of that sentence
     //   never  why it will not be seen there, said instead (null: it will)
     //   also   what else to know, below it, each on its line
-    function say(line, period, { where, never = null, also = [] }) {
+    //   saved  it was saved as it is here: "저장했습니다. 1월 1일(금)부터 ... 나옵니다."
+    function say(line, period, { where, never = null, also = [], saved = false }) {
         const [name, problem] = Object.entries(period.problems())[0] ?? [];
         const instead = problem ? `${labels[name]}: ${problem}` : period.never() ?? never;
+        const strong = text => part("strong", "font-semibold text-slate-900", text);
         const warning = text => part("span", "block font-semibold text-amber-800", text);
-        const parts = instead ? [warning(instead)]
-            : ["저장하면 ", part("strong", "font-semibold text-slate-900", period.when()), ` ${where}`, ...also.map(warning)];
+        const parts = saved ? [strong("저장했습니다."), " ",
+                instead ? warning(instead.replace("저장해도 ", "")) : `${period.when()} ${where}`]
+            : instead ? [warning(instead)] : ["저장하면 ", strong(period.when()), ` ${where}`];
+        if (!instead) {
+            parts.push(...also.map(warning));
+        }
         if (line.textContent !== parts.map(one => one.textContent ?? one).join("")) {
             line.replaceChildren(...parts); // Read out by screen readers: only when it says something else.
         }

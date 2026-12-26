@@ -2,8 +2,8 @@ package com.javaboard.controller.admin.banner;
 
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.banner.BannerHoverRequest;
-import com.javaboard.dto.banner.BannerSlotSwitchRequest;
 import com.javaboard.dto.banner.BannerSlotTurnsRequest;
+import com.javaboard.dto.common.SwitchRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerHoverAdmin;
 import com.javaboard.service.banner.BannerSlotSwitches;
@@ -45,7 +45,7 @@ public class BannerSlotApiController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "배너 위치 켜고 끄기",
             description = "끄면 그 위치의 배너가 사이트와 앱에 나오지 않습니다. 그룹과 배너는 그대로입니다. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
-    public void turn(@PathVariable String slot, @Valid @RequestBody BannerSlotSwitchRequest request) {
+    public void turn(@PathVariable String slot, @Valid @RequestBody SwitchRequest request) {
         switches.change(slot, request.on());
     }
 

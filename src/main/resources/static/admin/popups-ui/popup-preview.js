@@ -3,8 +3,8 @@
 // The popup form's preview (admin/popup-edit.html): after each change the server draws the unsaved popup on a small
 // site page (POST /api/admin/popups/draft, popup/draft.html), put on the real home page and moved by dragging
 // (popup-place.js), shown here in a frame as wide as a phone or a PC and scaled to the box; 크게 보기 moves the panel
-// into a dialog as large as the window. Nothing is saved until 이대로 저장. What cannot be drawn yet (a size being typed) keeps the last
-// drawing and says why.
+// into a dialog as large as the window. Nothing is saved until 이대로 저장. What cannot be drawn yet (a size being typed)
+// keeps the last drawing and says why. popupPreview.start({...}) returns { close() }, which ends 크게 보기.
 (() => {
     const SCREENS = { phone: { width: 390, height: 720 }, pc: { width: 1280, height: 800 },
         wide: { width: 1920, height: 1000 } };
@@ -27,7 +27,7 @@
         const enlarge = document.querySelector("#popup-enlarge");
         const beside = panel.parentElement;
         const actions = document.querySelector("#popup-actions");
-        const { content, contentDoc, positionTop, offsetX } = form.elements;
+        const { content, positionTop, offsetX } = form.elements;
         let size = SCREENS.phone;
         let timer = 0;
         let asked = 0;
@@ -65,8 +65,14 @@
                     offsetX.value = across;
                     tell();
                 },
-                dropped: draw
+                dropped: placed
             });
+        }
+
+        // The place is in the form without an event: whoever listens to the form hears of it, and it is drawn at once.
+        function placed() {
+            form.dispatchEvent(new Event("change"));
+            draw();
         }
 
         function show(html) {
@@ -74,10 +80,10 @@
         }
 
         async function draw() {
+            clearTimeout(timer);
             const turn = ++asked;
             tell();
             const now = values();
-            const rich = now.contentFormat === "RICH";
             const id = form.dataset.id;
             try {
                 const drawn = await request(id ? `draft?id=${encodeURIComponent(id)}` : "draft", {
@@ -85,8 +91,7 @@
                     html: true,
                     json: {
                         ...now, name: now.name.trim() || "팝업", startsAt: null, endsAt: null, linkUrl: null,
-                        hideDays: now.hideDays ?? 0,
-                        contentDoc: rich ? content.javaboardDoc?.() ?? contentDoc.value : null
+                        hideDays: now.hideDays ?? 0
                     }
                 });
                 const html = await window.popupPlace.onHome(form.dataset.home, drawn);
@@ -134,7 +139,7 @@
         document.querySelector("#popup-center").addEventListener("click", () => {
             positionTop.value = "";
             offsetX.value = "";
-            draw();
+            placed();
         });
 
         // A frame moved in the page loads again, so the drawing is shown anew on both ways.
@@ -158,12 +163,11 @@
             move(beside, "크게 보기");
             enlarge.focus();
         });
-        // What is wrong with the form is said there.
-        form.addEventListener("submit", () => large.close());
 
         window.addEventListener("resize", () => fit(screen.lastElementChild));
         fit();
         draw();
+        return { close: () => large.close() };
     }
 
     window.popupPreview = { start };

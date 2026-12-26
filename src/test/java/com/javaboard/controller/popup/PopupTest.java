@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.popup.PopupCounter;
+import com.javaboard.service.popup.PopupImageService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -46,6 +47,9 @@ class PopupTest extends BoardWebTest {
 
     @Autowired
     private PopupCounter counter;
+
+    @Autowired
+    private PopupImageService images;
 
     @BeforeAll
     void seed() {
@@ -295,17 +299,63 @@ class PopupTest extends BoardWebTest {
         var window = visitorPage("/popups/" + id);
         assertThat(window).contains("popup-window", "<strong>굵은 안내</strong>", "noindex");
 
-        String key = jdbcTemplate.queryForObject("SELECT updated_at FROM popups WHERE id = ?", String.class, id);
+        String changedAt = jdbcTemplate.queryForObject("SELECT updated_at FROM popups WHERE id = ?", String.class, id);
         Thread.sleep(5);
         var updated = call("PUT", POPUPS + "/" + id, popup("zqpoprich", ""));
         assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
         assertThat(lastAudit("POPUP_UPDATE")).containsEntry("target_id", String.valueOf(id));
-        assertThat(jdbcTemplate.queryForObject("SELECT updated_at FROM popups WHERE id = ?", String.class, id))
-                .as("a new key, so a hide kept for the old version no longer applies").isNotEqualTo(key);
-        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popup_images WHERE id = ?", Integer.class, image))
-                .as("an image the body no longer shows is deleted").isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT updated_at FROM popups WHERE id = ?", String.class, id)).isNotEqualTo(changedAt);
         assertThat(send(request("/popup-images/" + backgroundFile).GET()).statusCode()).as("old background deleted")
                 .isEqualTo(404);
+        // An image the body no longer shows waits for the cleanup: the form is still open, where it can be put back.
+        assertThat(popupOf(image)).isNull();
+        var again = call("PUT", POPUPS + "/" + id, popup("zqpoprich", ",\"contentFormat\":\"RICH\",\"contentDoc\":\""
+                + doc.replace("\"", "\\\"").replace("\n", " ") + "\""));
+        assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
+        assertThat(popupOf(image)).isEqualTo(id);
+        assertThat(visitorPage("/")).contains("src=\"/popup-images/" + storedName + "\"");
+        assertThat(call("PUT", POPUPS + "/" + id, popup("zqpoprich", "")).statusCode()).isEqualTo(200);
+        jdbcTemplate.update("UPDATE popup_images SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(2))), image);
+        images.removeLoose();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popup_images WHERE id = ?", Integer.class, image)).isZero();
+        assertThat(send(request("/popup-images/" + storedName).GET()).statusCode()).isEqualTo(404);
+    }
+
+    private Long popupOf(long image) {
+        return jdbcTemplate.queryForObject("SELECT popup_id FROM popup_images WHERE id = ?", Long.class, image);
+    }
+
+    /** The list's switch turns a popup on and off by itself. */
+    @Test
+    void aPopupIsSwitchedOnAndOffInTheList() throws Exception {
+        long id = create(popup("zqpopswitch", ",\"hideDays\":3"));
+        assertThat(visitorPage("/")).contains("zqpopswitch 내용");
+        int before = switchesAudited();
+        for (int again = 0; again < 2; again++) {
+            assertThat(turn(id, "false")).isEqualTo(204);
+        }
+        assertThat(switchesAudited() - before).as("once: it was off already").isEqualTo(1);
+        assertThat(lastAudit("POPUP_UPDATE")).containsEntry("target_id", String.valueOf(id))
+                .containsEntry("detail", "username=pop-admin, active=false");
+        assertThat(visitorPage("/")).doesNotContain("zqpopswitch");
+        assertThat(appCall("GET", "/api/v1/popups?home=true", null, null).body()).doesNotContain("zqpopswitch");
+        assertThat(page(admin(), "/admin/popups")).contains(">꺼짐<", "zqpopswitch 사이트에 보이기", "3일 보지 않기");
+
+        assertThat(turn(id, "true")).isEqualTo(204);
+        assertThat(visitorPage("/")).contains("zqpopswitch 내용", "3일 동안 보지 않기");
+        assertThat(turn(id, "null")).isEqualTo(400);
+        assertThat(turn(999_999, "true")).isEqualTo(404);
+        assertThat(sendJson("PUT", POPUPS + "/" + id + "/on", MEMBER, PASSWORD, "{\"on\":false}").statusCode()).isNotEqualTo(204);
+        assertThat(visitorPage("/")).contains("zqpopswitch 내용");
+    }
+
+    private int turn(long id, String on) throws Exception {
+        return call("PUT", POPUPS + "/" + id + "/on", "{\"on\":" + on + "}").statusCode();
+    }
+
+    private int switchesAudited() {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'POPUP_UPDATE' AND detail LIKE '%active=%'", Integer.class);
     }
 
     @Test

@@ -26,9 +26,9 @@ import java.util.stream.Collectors;
 
 /**
  * Images put into popup bodies through the web editor, by administrators of the popup menu. Each is a
- * {@link PopupImageStore} file (checked by content) with its size, loose until the popup is saved with it; loose images
- * are deleted after a day, a popup's images when it no longer shows them or is deleted. The editor shows them from
- * {@value #ADMIN_URL}{@code /<id>}, site pages from the public image address.
+ * {@link PopupImageStore} file (checked by content) with its size, loose until the popup is saved with it and again when
+ * it is saved without it; loose images are deleted a day after they were uploaded, a popup's images when it is deleted.
+ * The editor shows them from {@value #ADMIN_URL}{@code /<id>}, site pages from the public image address.
  */
 @Service
 public class PopupImageService {
@@ -68,12 +68,15 @@ public class PopupImageService {
         return images.findById(id).map(PopupImage::getStoredName);
     }
 
-    /** Ties the images the popup shows to it and deletes its images it no longer shows. */
+    /**
+     * Ties the images the popup shows to it. Those it no longer shows are loose again, not deleted at once: the form is
+     * still open after saving, where undoing brings them back.
+     */
     public void keepOnly(Long popupId, Set<Long> shown) {
         if (!shown.isEmpty()) {
             images.link(popupId, shown);
         }
-        delete(images.findByPopupId(popupId).stream().filter(image -> !shown.contains(image.getId())).toList());
+        images.findByPopupId(popupId).stream().filter(image -> !shown.contains(image.getId())).forEach(PopupImage::letGo);
     }
 
     public void deleteAll(Long popupId) {
