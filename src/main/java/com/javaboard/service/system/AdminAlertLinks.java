@@ -27,6 +27,7 @@ public class AdminAlertLinks {
                 .filter(link -> link.kind().equals(alert.getKind()) && alert.getAlertKey().startsWith(link.keyPrefix()))
                 .findFirst()
                 .filter(link -> menus.canRead(link.menu()))
+                .map(link -> link.about(alert.getId()))
                 .orElse(null);
     }
 }

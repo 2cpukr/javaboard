@@ -1,6 +1,8 @@
 package com.javaboard.security;
 
 import com.javaboard.service.member.AccountLockService;
+import com.javaboard.domain.ratelimit.RateLimitArea;
+import com.javaboard.service.ratelimit.RateLimitRecorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +27,8 @@ import java.util.stream.Stream;
  * <ul>
  *   <li>per address and username: too many failures lock that username for that address only, so an attacker
  *       cannot lock the owner out from elsewhere (memory, per server);</li>
- *   <li>per address: too many failures on any usernames lock the address (memory, per server);</li>
+ *   <li>per address: too many failures on any usernames lock the address (memory, per server), which is kept in the
+ *       throttling records ({@link RateLimitRecorder});</li>
  *   <li>per account: too many failures from all addresses together lock the account ({@code users.locked_until},
  *       see {@link AccountLockService}), against guessing spread over many addresses.</li>
  * </ul>
@@ -43,6 +46,7 @@ public class LoginAttemptLimiter {
 
     private final AccountLockService accountLocks;
     private final Supplier<LoginLimits> settings;
+    private final RateLimitRecorder recorder;
     private final Clock clock;
     private final FailureLock byIp;
     private final FailureLock byAccountAndIp;
@@ -51,11 +55,12 @@ public class LoginAttemptLimiter {
     private volatile LoginLimits last = new LoginLimits(Duration.ofMinutes(15), Duration.ofMinutes(15), 5, 20, 30);
 
     @Autowired
-    public LoginAttemptLimiter(AccountLockService accountLocks, LoginLimitSettings settings) {
-        this(accountLocks, settings::current, Clock.systemUTC());
+    public LoginAttemptLimiter(AccountLockService accountLocks, LoginLimitSettings settings, RateLimitRecorder recorder) {
+        this(accountLocks, settings::current, recorder, Clock.systemUTC());
     }
 
-    LoginAttemptLimiter(AccountLockService accountLocks, Supplier<LoginLimits> settings, Clock clock) {
+    LoginAttemptLimiter(AccountLockService accountLocks, Supplier<LoginLimits> settings, RateLimitRecorder recorder, Clock clock) {
+        this.recorder = recorder;
         this.accountLocks = accountLocks;
         this.settings = settings;
         this.clock = clock;
@@ -67,6 +72,15 @@ public class LoginAttemptLimiter {
     /** Whether sign-in attempts for this username or from this address are refused for now. */
     public boolean isLocked(String username, String ipAddress) {
         return lockRemaining(username, ipAddress).isPresent();
+    }
+
+    /** {@link #lockRemaining} for an attempt being made: when it is refused, it is counted on the address's record. */
+    public Optional<Duration> refusal(String username, String ipAddress) {
+        var remaining = lockRemaining(username, ipAddress);
+        if (remaining.isPresent() && byIp.lockedUntil(ipAddress).isPresent()) {
+            recorder.refused(RateLimitArea.SIGN_IN, ipAddress, null);
+        }
+        return remaining;
     }
 
     /** How long sign-in attempts for this username from this address stay refused (the longest lock that applies). */
@@ -91,7 +105,8 @@ public class LoginAttemptLimiter {
 
     public void recordFailure(String username, String ipAddress) {
         var limits = limits();
-        byIp.recordFailure(ipAddress, limits.perIp(), limits);
+        byIp.recordFailure(ipAddress, limits.perIp(), limits)
+                .ifPresent(lock -> recorder.wentOver(RateLimitArea.SIGN_IN, ipAddress, null, lock));
         byAccountAndIp.recordFailure(pair(username, ipAddress), limits.perAccountAndIp(), limits);
         try {
             var now = clock.instant();

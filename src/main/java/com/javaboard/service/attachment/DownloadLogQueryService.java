@@ -6,6 +6,7 @@ import com.javaboard.dto.attachment.DownloadLogView;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.member.LogPersonal;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.AttachmentDownloadRepository;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardEntry;
@@ -13,7 +14,7 @@ import com.javaboard.repository.common.TextMatch;
 import com.javaboard.service.block.AddressSearch;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
-import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.settings.AdminListSettings;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,18 +55,20 @@ public class DownloadLogQueryService {
     private final MemberDisplayNames names;
     private final MemberRecords members;
     private final DisplayTime displayTime;
+    private final OpenedPersonal opened;
     private final AdminListSettings listSettings;
     private final LogRetention retention;
 
     public DownloadLogQueryService(AttachmentDownloadRepository downloads, ArticleRepository articles,
                                    BoardDirectory boards, MemberDisplayNames names, MemberRecords members,
-                                   DisplayTime displayTime, AdminListSettings listSettings, LogRetention retention) {
+                                   DisplayTime displayTime, OpenedPersonal opened, AdminListSettings listSettings, LogRetention retention) {
         this.downloads = downloads;
         this.articles = articles;
         this.boards = boards;
         this.names = names;
         this.members = members;
         this.displayTime = displayTime;
+        this.opened = opened;
         this.listSettings = listSettings;
         this.retention = retention;
     }
@@ -99,14 +103,29 @@ public class DownloadLogQueryService {
                             ? "/boards/" + board.code() + "/" + row.getArticleId() : null,
                     row.getUserId() == null ? VISITOR : MemberDisplayNames.maskedNameOf(people, row.getUserId()),
                     row.getUserId() != null && MemberDisplayNames.knownNameOf(people, row.getUserId()) != null,
-                    MemberMask.ip(row.getIpAddress()), row.getUserAgent());
+                    opened.ip(row.getIpAddress()), row.getUserAgent());
         });
+    }
+
+    /** The address a filter narrows the rows to, as the rows show it; {@code null} for none. */
+    @Transactional(readOnly = true)
+    public String addressName(DownloadLogFilter filter) {
+        return filter.same() == null ? null : opened.ip(recorded(filter.same()));
+    }
+
+    private String recorded(Long id) {
+        return downloads.findById(id).map(AttachmentDownload::getIpAddress)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
     }
 
     private Specification<AttachmentDownload> matching(DownloadLogFilter filter) {
         var conditions = new ArrayList<Specification<AttachmentDownload>>();
         if (filter.board() != null) {
             conditions.add((root, query, cb) -> cb.equal(root.get("boardId"), filter.board()));
+        }
+        if (filter.same() != null) {
+            var address = recorded(filter.same());
+            conditions.add((root, query, cb) -> cb.equal(root.get("ipAddress"), address));
         }
         if (!filter.value().isEmpty()) {
             conditions.add(switch (filter.field()) {

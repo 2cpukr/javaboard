@@ -38,7 +38,7 @@ public class AdminAuditLogController {
                        @RequestParam(required = false) String outcome, @RequestParam(required = false) String action,
                        @RequestParam(required = false) Integer hours,
                        @RequestParam(required = false) Long member, Model model) {
-        return AuditLogScreen.ADMIN.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours, member), logs);
+        return AuditLogScreen.ADMIN.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours, member, null), logs);
     }
 
     /** The row's "더보기" (User-Agent, details), read only when it is opened. */

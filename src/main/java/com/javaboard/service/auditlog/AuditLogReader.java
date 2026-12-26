@@ -14,7 +14,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.block.AddressSearch;
 import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.member.FormerMemberAlias;
-import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.member.OpenedPersonal;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
@@ -110,8 +110,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
      */
     @Transactional(readOnly = true)
     public List<AuditLogDetail> details(Long id) {
-        var log = repository.findById(id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
+        var log = row(id);
         var lines = new ArrayList<AuditLogDetail>();
         details(log, lines);
         lines.add(new AuditLogDetail("User-Agent", shown(log.getUserAgent())));
@@ -153,12 +152,23 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
                 : shownName(paging.users.usernames(List.of(filter.member())).get(filter.member()));
     }
 
+    /** The address a filter narrows the rows to, as the rows show it; {@code null} for none. */
+    @Transactional(readOnly = true)
+    public String addressName(AuditLogFilter filter) {
+        return filter.same() == null ? null : shownAddress(row(filter.same()));
+    }
+
+    private E row(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
+    }
+
     private String shownName(String username) {
         return masked() ? FormerMemberAlias.masked(username) : username;
     }
 
     private String shownAddress(E log) {
-        return masked() ? MemberMask.ip(log.getIpAddress()) : log.getIpAddress();
+        return masked() ? paging.opened.ip(log.getIpAddress()) : log.getIpAddress();
     }
 
     /** Adds this table's own "더보기" lines (e.g. the HTTP method); none by default. */
@@ -204,6 +214,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         // A nickname may have spaces, and its capitals count.
         var whole = filter.query().isEmpty() ? Set.<Long>of() : accountsNamed(filter.query());
         var words = whole.isEmpty() ? filter.words() : new SearchWords(List.of(filter.query()));
+        var address = filter.same() == null ? null : row(filter.same()).getIpAddress();
         var accounts = new HashMap<String, Set<Long>>();
         if (whole.isEmpty() && words.words().size() > 1) {
             Arrays.stream(filter.query().strip().split("\\s+")).distinct().limit(SearchWords.MAX_WORDS)
@@ -224,6 +235,9 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             }
             if (filter.member() != null) {
                 conditions.add(cb.equal(root.get("user").get("id"), filter.member()));
+            }
+            if (filter.same() != null) {
+                conditions.add(cb.equal(root.get("ipAddress"), address));
             }
             if (filter.hours() != null) {
                 conditions.add(cb.greaterThanOrEqualTo(root.get("createdAt"),

@@ -80,6 +80,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"banner-stats", "/admin/banner-stats"},
             new String[]{"ip-blocks", "/admin/ip-blocks"},
             new String[]{"email-domain-blocks", "/admin/email-domain-blocks"},
+            new String[]{"rate-limits", "/admin/rate-limits"},
+            new String[]{"ip-activity", "/admin/ip-activity/rate-limits/1"},
             new String[]{"bot-block", "/admin/bot-block"},
             new String[]{"visit-stats", "/admin/visit-stats"},
             new String[]{"search-stats", "/admin/search-stats"},
@@ -207,6 +209,19 @@ class AdminManualScreenshots extends BrowserTestSupport {
                     + "first_seen_at, last_seen_at) VALUES (?, ?, 404, FALSE, ?, ?, ?, ?, ?)", probe[0], now.toLocalDate(),
                     probe[1], probe[2], probe[3], now.minusDays(2), now.minusMinutes(5));
         }
+
+        // Throttling records: a program that comes back, a search robot, an office and a lock of sign-ins.
+        Object[][] throttled = {{"WEB", "203.0.113.77", 5, "PROGRAM", "python-requests", 48120, 2},
+                {"SIGN_IN", "198.51.100.23", 15, "BROWSER", "Chrome · Windows", 12, 6},
+                {"WEB", "192.0.2.44", 5, "BROWSERS", "", 36, 95}, {"WEB", "66.249.66.12", 5, "ROBOT", "구글봇", 80, 210},
+                {"WEB", "203.0.113.77", 5, "PROGRAM", "python-requests", 39004, 300}, {"WEB_NOT_FOUND", "203.0.113.77", 5, "PROGRAM", "curl", 38, 640}};
+        for (var one : throttled) {
+            var at = now.minusMinutes((Integer) one[6]);
+            jdbc.update("INSERT INTO rate_limit_logs (area, ip_address, blocked_until, agent_kind, agent_name, refused_count, created_at) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?)", one[0], one[1], at.plusMinutes((Integer) one[2]), one[3], one[4], one[5], at);
+        }
+        jdbc.update("UPDATE rate_limit_logs SET user_agents = ?, paths = ? WHERE ip_address = '203.0.113.77'",
+                "28950\tpython-requests/2.32.3\n104\tcurl/8.5.0", "18200\t/boards/free\n9400\t/boards/free/{id}\n1210\t/search".replace("{id}", "8812"));
 
         // Slow query records: cancelled ones and slow ones, of screens and of a scheduled job.
         long tester = userRepository.findByUsername("hong01").orElseThrow().getId();

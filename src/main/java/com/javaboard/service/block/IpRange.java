@@ -67,6 +67,11 @@ public record IpRange(int network, int prefix) {
         return address(clientAddress).map(this::contains).orElse(false);
     }
 
+    /** Whether the two ranges have an address in common (one then lies within the other). */
+    public boolean overlaps(IpRange other) {
+        return contains(other.network) || other.contains(network);
+    }
+
     /** How many addresses the range holds. */
     public long size() {
         return 1L << (MAX_PREFIX - prefix);
@@ -84,6 +89,11 @@ public record IpRange(int network, int prefix) {
     @Override
     public String toString() {
         return first() + "/" + prefix;
+    }
+
+    /** As administrators write it: one address without its {@code /32}. */
+    public String text() {
+        return prefix == MAX_PREFIX ? first() : toString();
     }
 
     private static int mask(int prefix) {

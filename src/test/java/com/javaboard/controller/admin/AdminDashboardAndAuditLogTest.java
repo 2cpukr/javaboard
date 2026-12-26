@@ -106,7 +106,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             assertThat(security).contains("<title>보안 로그 | Javaboard</title>", "성공 여부",
                             "전체 " + securityLogRepository.count() + "건")
                     .satisfies(inOrder(">" + failure.getId() + "</td>", "text-slate-400", "—", "bg-amber-50",
-                            ">LOGIN_FAILURE</span>", ">/login</div>", ">10.0.0.*</span>", "bg-red-100", ">실패</span>",
+                            ">LOGIN_FAILURE</span>", ">/login</div>", ">10.0.0.*</a>", "bg-red-100", ">실패</span>",
                             ">BAD_CREDENTIALS</div>", ">" + format.format(failure.getCreatedAt()) + "</td>"))
                     .doesNotContain(">SITE_SETTING_UPDATE</span>", "10.0.0.1", "10.0.0.2");
         } finally {
@@ -131,7 +131,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             login(client, "test-admin");
             var members = client.send(htmlRequest("/admin/member-audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(members).contains("<title>회원 감사 로그 | Javaboard</title>")
-                    .satisfies(inOrder(">" + signup.getId() + "</td>", ">MEMBER_REGISTER</span>", ">10.0.5.*</span>"))
+                    .satisfies(inOrder(">" + signup.getId() + "</td>", ">MEMBER_REGISTER</span>", ">10.0.5.*</a>"))
                     .doesNotContain(">ARTICLE_CREATE</span>", "성공 여부");
             var boards = client.send(htmlRequest("/admin/board-audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(boards).contains("<title>게시판 감사 로그 | Javaboard</title>")
@@ -321,8 +321,8 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             login(client, "test-admin");
             var html = client.send(htmlRequest("/admin/security-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(html).satisfies(inOrder(
-                    "title=\"실패 이력에는 계정을 기록하지 않습니다\"", ">10.0.4.*</span>",
-                    "title=\"완전 삭제된 회원이라 계정 정보가 없습니다\"", ">10.0.4.*</span>"));
+                    "title=\"실패 이력에는 계정을 기록하지 않습니다\"", ">10.0.4.*</a>",
+                    "title=\"완전 삭제된 회원이라 계정 정보가 없습니다\"", ">10.0.4.*</a>"));
         } finally {
             securityLogRepository.deleteAll(List.of(purged, failure));
         }

@@ -8,7 +8,7 @@ import com.javaboard.dto.common.DateRange;
 import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.member.FormerMemberAlias;
-import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.settings.DisplayTime;
@@ -71,14 +71,16 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
     private final LogRetention retention;
     private final StorageTimeZone storageTimeZone;
     private final DisplayTime displayTime;
+    private final OpenedPersonal opened;
 
     public MailRequestQueryService(EntityManager entityManager, MemberRecords members, LogRetention retention,
-                                   StorageTimeZone storageTimeZone, DisplayTime displayTime) {
+                                   StorageTimeZone storageTimeZone, DisplayTime displayTime, OpenedPersonal opened) {
         this.entityManager = entityManager;
         this.members = members;
         this.retention = retention;
         this.storageTimeZone = storageTimeZone;
         this.displayTime = displayTime;
+        this.opened = opened;
     }
 
     /**
@@ -100,7 +102,7 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
         if (typed.isEmpty() && same != null && (search == Field.IP || search == Field.USERNAME)) {
             var record = record(same);
             meant = search == Field.IP ? record.getIpAddress() : idOf(record);
-            shown = search == Field.IP ? MemberMask.ip(record.getIpAddress()) : username(record.getUserId());
+            shown = search == Field.IP ? opened.ip(record.getIpAddress()) : username(record.getUserId());
             linked = same;
         } else if (typed.isEmpty()) {
             search = null;
@@ -131,7 +133,7 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
         return new MailRequestsView(range.from(), range.to(), chosenKind == null ? "" : chosenKind.name().toLowerCase(Locale.ROOT),
                 search == null ? "" : search.param, search == null ? "" : typed, linked,
                 search == null ? "" : shown, kinds, kindLabels, days, total,
-                results(counts), tops(topIps, row -> MemberMask.ip((String) row[0])),
+                results(counts), tops(topIps, row -> opened.ip((String) row[0])),
                 tops(topUsers, row -> shown(usernames, (Long) row[0])),
                 recent.stream().map(row -> row(row, usernames)).toList(), notice,
                 retention.months(MailRequestRetention.KEY));
@@ -281,7 +283,7 @@ public class MailRequestQueryService implements AdminAlertLinkSource {
         return new MailRequestsView.Row(row.getId(), displayTime.format(row.getCreatedAt()), row.getKind().label(),
                 retrying ? "다시 보내는 중" : result.label(), tone, reason,
                 row.getUserId() == null ? null : shown(usernames, row.getUserId()),
-                MemberMask.ip(row.getIpAddress()));
+                opened.ip(row.getIpAddress()));
     }
 
     @Override

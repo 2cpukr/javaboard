@@ -234,7 +234,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
             screenshot("admin-mail-requests");
             expectNoSidewaysScroll("admin-mail-requests");
 
-            page.locator(".mail-top-ip-row").first().locator("a").click();
+            page.locator(".mail-top-ip-row").first().locator("a[href*='field=ip']").click();
             page.waitForURL("**/admin/mail-requests?*field=ip*");
             assertThat(page.locator("#mail-requests-total")).hasText("요청 3회");
 

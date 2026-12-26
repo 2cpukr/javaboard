@@ -126,7 +126,7 @@ class AdminAlertsTest extends WebIntegrationTest {
                 "SIGN_IN_FAILURES", "MEMBER_INFO_VIEW_LIMIT", "MAIL_DAILY", "SEND_DROPPED", "TURNSTILE_DOWN", "DB_TROUBLE");
         for (var link : links) {
             menus.require(link.menu());
-            html(link.path().replaceAll("#.*", ""), "alert-super");
+            html(link.path().replaceAll("#.*", "").replace(AdminAlertLink.ID, "0"), "alert-super");
         }
     }
 

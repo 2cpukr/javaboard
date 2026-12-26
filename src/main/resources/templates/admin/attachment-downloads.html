@@ -30,9 +30,10 @@
             </label>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">찾는 값</span>
-                <input name="value" id="download-value" type="text" maxlength="100" autocomplete="off" th:value="${filter.value()}"
+                <input name="value" id="download-value" type="text" maxlength="100" autocomplete="off" th:value="${filter.value()}" th:placeholder="${sameIp}"
                        class="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </label>
+            <input th:if="${filter.same() != null}" type="hidden" name="same" th:value="${filter.same()}">
             <button type="submit"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
             <a th:unless="${filter.isEmpty()}" th:href="@{/admin/attachment-downloads}"
@@ -73,8 +74,8 @@
                             <th:block th:if="${row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attachment-downloads/' + ${row.id()} + '/personal'})}"></button></th:block>
                         </td>
                         <td class="max-w-xs px-4 py-3">
-                            <span class="download-ip block font-mono text-xs text-slate-700" data-personal="ip" th:text="${row.ipAddress()}">127.0.0.1</span>
-                            <th:block th:if="${!row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attachment-downloads/' + ${row.id()} + '/personal'})}"></button></th:block>
+                            <span class="download-ip block text-xs"><a th:replace="~{admin/personal-info :: ip(${row.ipAddress()}, 'attachment-downloads', ${row.id()})}">203.0.113.7</a></span>
+                            <th:block th:if="${!row.named() and #strings.contains(row.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attachment-downloads/' + ${row.id()} + '/personal'})}"></button></th:block>
                             <span class="mt-0.5 block break-all text-xs text-slate-500" th:text="${row.userAgent()}">Mozilla/5.0</span>
                         </td>
                     </tr>
