@@ -78,8 +78,8 @@ public class SiteCollectionDeskPage {
     String look(SiteCollectionDeskPlace place, Long id, SiteCollectionNameForm refusedName, CollectionFooterForm refusedFooter,
                 Authentication authentication, Model model) {
         var site = frame(place, id, Tab.LOOK, model);
-        model.addAttribute("nameForm", refusedName != null ? refusedName
-                : new SiteCollectionNameForm(site.getTitle(), site.getIntro()));
+        model.addAttribute("nameForm", refusedName != null ? refusedName : SiteCollectionDesk.nameForm(site));
+        model.addAttribute("nameShown", SiteCollectionDesk.nameMark(site));
         model.addAttribute("titleMax", SiteCollection.TITLE_LENGTH);
         model.addAttribute("introMax", SiteCollection.INTRO_LENGTH);
         lookBox.ofSite(site, refusedFooter, place.base(id) + "/footer/images", authentication, model);

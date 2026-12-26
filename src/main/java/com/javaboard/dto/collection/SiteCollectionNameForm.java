@@ -6,7 +6,10 @@ import com.javaboard.service.wordfilter.NoBannedWords;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** A site collection's title and its one line of introduction (may be empty). */
+/**
+ * A site collection's title and its one line of introduction (may be empty). {@code shown} is the mark of what the box
+ * "제목과 스타일" was opened with ({@link com.javaboard.dto.common.ShownValues}).
+ */
 public class SiteCollectionNameForm {
 
     @NotBlank(message = "제목을 입력하세요.")
@@ -20,6 +23,8 @@ public class SiteCollectionNameForm {
     @NoBannedWords
     private String intro = "";
 
+    private String shown;
+
     public SiteCollectionNameForm() {
     }
 
@@ -32,4 +37,6 @@ public class SiteCollectionNameForm {
     public void setTitle(String title) { this.title = title == null ? "" : title.strip(); }
     public String getIntro() { return intro; }
     public void setIntro(String intro) { this.intro = intro == null ? "" : intro.strip(); }
+    public String getShown() { return shown; }
+    public void setShown(String shown) { this.shown = shown; }
 }

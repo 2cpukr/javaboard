@@ -65,7 +65,7 @@ public class MemberInfoAdminService {
         }
         var profile = stored.get();
         return rules.change(user, profile,
-                AdminEditMerge.field(request.nickname(), request.nicknameBefore(), profile.getNickname()),
-                AdminEditMerge.field(request.email(), request.emailBefore(), profile.getEmail()), request.password());
+                MemberEditMerge.field(request.nickname(), request.nicknameBefore(), profile.getNickname()),
+                MemberEditMerge.field(request.email(), request.emailBefore(), profile.getEmail()), request.password());
     }
 }

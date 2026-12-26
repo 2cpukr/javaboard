@@ -182,6 +182,9 @@ class AppBoardActionsTest extends BoardWebTest {
                 + "\"resultVisibility\":\"ALWAYS\"}");
         assertThat(edited.statusCode()).as(edited.body()).isEqualTo(200);
         assertThat((String) JsonPath.read(edited.body(), "$.state.title")).isEqualTo("점심 메뉴");
+        var older = appCall("PUT", poll, writer, "{\"title\":\"점심 메뉴\",\"options\":[\"국수\",\"비빔밥\"],\"endsAt\":\"" + inDays(30)
+                + "\",\"resultVisibility\":\"ALWAYS\",\"shown\":\"" + JsonPath.read(form.body(), "$.form.shown") + "\"}");
+        assertThat(older.statusCode()).as("from the screen opened before the end was changed").isEqualTo(409);
         assertThat((String) JsonPath.read(appCall("GET", articles() + "/" + id, reader, null).body(), "$.poll.title"))
                 .isEqualTo("점심 메뉴");
 

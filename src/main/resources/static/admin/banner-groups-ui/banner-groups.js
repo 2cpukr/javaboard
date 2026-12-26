@@ -239,7 +239,7 @@ const openForm = window.adminDialogs.editor({
     }),
     doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
     // Saving may have changed the home page's layout: the next places are chosen in the one the site has now.
-    async stays(group) {
+    stays(group, page) {
         const before = saved ?? [];
         saved = spotsOf(group);
         const between = [...before, ...saved].some(one => one.startsWith(COLUMN));
@@ -247,7 +247,7 @@ const openForm = window.adminDialogs.editor({
         looked = leaving = null;
         form.elements.code.value = group.code; // Chosen by the server when it was left empty.
         names.set(group.code, group.name);
-        const now = between && layoutOf(await window.adminApi.pageNow()) || layout;
+        const now = between && layoutOf(page) || layout;
         if (now === layout) {
             home.clear();
         } else {

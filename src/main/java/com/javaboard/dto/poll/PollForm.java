@@ -3,6 +3,7 @@ package com.javaboard.dto.poll;
 import com.javaboard.dto.common.VisibleText;
 import com.javaboard.domain.poll.PollResultVisibility;
 import com.javaboard.dto.common.PlainText;
+import com.javaboard.dto.common.ShownValues;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import jakarta.validation.constraints.NotNull;
@@ -14,7 +15,8 @@ import java.util.List;
 /**
  * The poll form (make and edit). Times are {@code yyyy-MM-ddTHH:mm} in the service time zone (an
  * {@code <input type="datetime-local">}); an empty start means now. Empty option boxes are left out. Once members
- * voted only {@code endsAt} counts.
+ * voted only {@code endsAt} counts. {@code shown} is the mark of the stored poll the edit page was opened with
+ * ({@link ShownValues}).
  */
 public class PollForm {
 
@@ -44,6 +46,8 @@ public class PollForm {
     @NotNull(message = "결과 공개 방법을 선택하세요.")
     private PollResultVisibility resultVisibility = PollResultVisibility.AFTER_VOTE;
 
+    private String shown;
+
     public PollForm() {
     }
 
@@ -68,6 +72,11 @@ public class PollForm {
         multiple = stored.multiple;
         maxChoices = stored.maxChoices;
         resultVisibility = stored.resultVisibility;
+    }
+
+    /** The mark of these values, for {@code shown}. */
+    public String mark() {
+        return ShownValues.mark(title, startsAt, endsAt, options, multiple, maxChoices, resultVisibility);
     }
 
     /** The typed options, without empty boxes, trimmed. */
@@ -100,4 +109,6 @@ public class PollForm {
     public void setMaxChoices(Integer maxChoices) { this.maxChoices = maxChoices; }
     public PollResultVisibility getResultVisibility() { return resultVisibility; }
     public void setResultVisibility(PollResultVisibility resultVisibility) { this.resultVisibility = resultVisibility; }
+    public String getShown() { return shown; }
+    public void setShown(String shown) { this.shown = shown; }
 }

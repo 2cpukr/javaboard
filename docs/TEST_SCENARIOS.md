@@ -52,6 +52,19 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 
 동시에 보내는 테스트는 `support/InParallel.run`을 쓰고 메서드 이름에 `InParallel`을 넣는다. 그러면 기능 테스트 클래스 안에 있어도 데이터 분류로 돈다.
 
+### 저장하는 화면이면
+
+값을 고쳐 저장하는 화면·창·앱 화면을 만들거나 고쳤으면 아래 여섯 물음도 본다. 저장한 값이 풀리거나 옛 값이 다시 나오는 문제는 한 탭에서 한 번 저장해 보는 것으로는 보이지 않는다.
+
+| 물음 | 자동으로 보는 것 |
+|---|---|
+| 창이 목록에 남은 값이 아니라 서버에 저장된 지금 값으로 열리나? | 관리자 창 모두(`AdminOlderTabBrowserTest`) |
+| 두 탭(또는 관리자 두 명, 웹과 앱)으로 열고 한쪽에서 저장한 뒤 다른 쪽에서 저장해도 먼저 저장한 값이 남나? | 관리자 창과 설정 폼 모두(`AdminOlderTabBrowserTest`, 새 스크립트가 빠뜨리면 `AdminSaveRulesTest`), 투표·사이트 모음·선택 동의(`PollTest`·`SiteCollectionTest`·`PolicyConsentWebTest`·`AppMyPageTest`) |
+| 저장한 뒤 화면 어디에도 옛 값이 남지 않나? 브라우저 "뒤로"로 돌아온 화면과 목록도? | `AdminFormsBrowserTest`, `MyPagesBrowserTest` |
+| 값 하나를 여러 칸이나 여러 기기가 함께 쓰면, 하나를 고칠 때 함께 바뀌는 것이 화면에 보이나? | 없음 |
+| 하나를 저장할 때 같은 화면의 다른 칸에 쓰던 글이 남나? | `AdminFormsBrowserTest`, `MyPagesBrowserTest` |
+| 여러 번에 나눠 저장하다 중간에 실패하면, 고쳐서 다시 저장할 때 남은 것부터 이어지나? | 회원 정보 수정(`AdminFormsBrowserTest`), 게시판 설정 복사(`BoardCopyTest`) |
+
 ## 기본 시나리오
 
 비회원, 일반 회원 A와 B, 제한된 메뉴 권한을 가진 관리자, 공개 게시판과 회원 전용 게시판을 준비한다. **자동 테스트 열의 테스트가 PR마다 돌므로**, 사람은 "남는 수동 확인"만 한다. 자동 테스트가 바뀌거나 지워지면 이 표도 고친다.

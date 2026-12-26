@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TestHtml.hidden;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -184,6 +185,37 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
 
         setEnabled("marketing", false);
         assertThat(get(member, "/my/profile").body()).doesNotContain("id=\"row-consents\"", "/site-ui/consent");
+    }
+
+    /** A tab opened before the member withdrew something elsewhere sends it as it was then: only what was changed there counts. */
+    @Test
+    void anOlderTabAgreesToNothingAgain() throws Exception {
+        setEnabled("marketing", true);
+        setEnabled("third_party", true);
+        register("consent-older", List.of("marketing", "third_party"));
+        var member = browser();
+        loginMember(member, "consent-older", PASSWORD);
+        var older = get(member, "/my/profile").body();
+        var agreedBefore = hidden(older, "agreedBefore");
+        var channelsBefore = hidden(older, "channelsBefore");
+        assertThat(agreedBefore).isEqualTo("marketing,third_party");
+        assertThat(channelsBefore).isEqualTo("email,notification");
+        submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of("marketing", "third_party"), "agreedBefore", agreedBefore,
+                "channels", List.of("notification"), "_channels", "on", "channelsBefore", channelsBefore));
+
+        // There 쪽지 is added, with 이메일 still ticked.
+        submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of("marketing", "third_party"), "agreedBefore", agreedBefore,
+                "channels", List.of("email", "notification", "message"), "_channels", "on", "channelsBefore", channelsBefore));
+        assertThat(consents("consent-older")).containsEntry("marketing.email", false).containsEntry("marketing.notification", true)
+                .containsEntry("marketing.message", true);
+
+        submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of("third_party"), "agreedBefore", agreedBefore,
+                "channels", List.of("notification", "message"), "_channels", "on", "channelsBefore", "notification,message"));
+        // And 제3자 taken away, with 마케팅 still ticked.
+        submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of("marketing"), "agreedBefore", agreedBefore,
+                "channels", List.of("email", "notification"), "_channels", "on", "channelsBefore", channelsBefore));
+        assertThat(consents("consent-older")).containsEntry("marketing", false).containsEntry("third_party", false)
+                .containsEntry("marketing.email", false).containsEntry("marketing.notification", false);
     }
 
     /** What the row of the agreements says before it is opened. */

@@ -3,6 +3,7 @@
 - 상수·enum: `AuditAction`(+ `AuditActionBadges`), `MemberStatus`·`AdminRole`(엔티티에 enum으로 저장), `AdminRoles`(애너테이션용 문자열)
 - 입력 규칙: `dto/common/AccountRules`(아이디·비밀번호·닉네임·이메일 규칙과 메시지, 입력값 정규화), 확인 필드 일치는 `@FieldsMatch`, 관리용 코드(게시판·배너 그룹 등 `^[a-z][a-z0-9_]{1,29}$`, 정규화)는 `dto/common/Codes`
 - 닉네임이 서로 같게 읽히는지·숨은 글자가 있는지: `dto/common/NicknameLook`(`key`, `hasHiddenCharacter`). 방문자가 준 주소로 리다이렉트: `RedirectView` + `setExpandUriTemplateVariables(false)`(`"redirect:" + 값` 금지, `ChallengeController.back`)
+- 먼저 열어 둔 폼이 그사이 다른 탭이나 앱에서 저장한 값을 되돌리지 않게: 관리자 창과 설정 폼은 공통 스크립트가 저절로 함([화면](screens.md) "관리자 스크립트"). 서버가 그리는 회원 폼은, 값들이 함께 뜻을 가지면 `dto/common/ShownValues`(그릴 때 `mark(값…)`을 숨은 칸 `shown`에, 저장할 때 `changed`면 저장하지 않고 지금 값을 보임; 투표 수정, 사이트 모음 꾸미기), 하나씩 따로 고르는 것이면 열 때의 값도 함께 보내 회원이 바꾼 것만 저장(`service/member/MemberEditMerge`; 선택 동의). 보내지 않은 옛 앱은 그대로 저장
 - 페이징: `dto/common/PageNavigation`(요청의 1부터 세는 쪽 번호 → 0부터 세는 index는 `PageNavigation.index(page)`, 휴대폰의 한 줄에 보일 가까운 다섯 쪽인지는 `near(쪽)`, 관리자 목록 한 쪽 수는 `AdminListSettings.pageSize()`)
 - 작성 제한·기간 설정: 관리자가 입력하는 기간("30분", "1일")은 `service/settings/DurationText`(검사·저장 형식·남은 시간 안내, 기간 설정 정의 `DurationText.setting`, "30일이"·"45초가" 같은 주어 형태 `subject`), "기간 개수" 규칙 목록은 `RateRule.parse`, 키마다 고정 기간 안 횟수 세기(메모리, 키 수 상한)는 `security/WindowedCounter`(`increment`, 남은 시간 `remaining`; 가입 제한·앱 스로틀링이 씀), 쓰기 전 검사는 `PostingLimits.check`, 같은 회원의 동시 요청을 하나씩 세게 하는 잠금은 `service/member/MemberWriteGate.hold(회원 id)`(세는 저장 트랜잭션 안에서, 세기 전에).
   - 화면 폼에 다시 보여 줄 업무 오류(409·429)는 `controller/FormErrors.shownOnForm`, 현재 요청의 IP·User-Agent는 `AuditRecorder.currentOrigin()`

@@ -5,12 +5,15 @@ import com.javaboard.domain.collection.CollectionStyle;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.dto.collection.SiteCollectionDressForm;
 import com.javaboard.dto.collection.SiteCollectionNameForm;
+import com.javaboard.dto.common.ShownValues;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.collection.CollectionChanger;
 import com.javaboard.service.collection.CollectionEditor;
 import com.javaboard.service.member.MemberLookup;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -97,9 +100,18 @@ public class SiteCollectionDesk {
         change(id, open ? "opened" : "closed", site -> site.getCollection().open(open));
     }
 
+    /** The mark of the title and the introduction, for the page that saves only those ({@link #name}). */
+    public static String nameMark(SiteCollection site) {
+        return ShownValues.mark(site.getTitle(), site.getIntro());
+    }
+
+    /** The title and the introduction; not over what someone else saved meanwhile. */
     @Transactional
     public void name(Long id, SiteCollectionNameForm name) {
-        change(id, "name", site -> site.name(name.getTitle(), name.getIntro()));
+        change(id, "name", site -> {
+            requireSame(name, nameMark(site), "제목이나 소개가");
+            site.name(name.getTitle(), name.getIntro());
+        });
     }
 
     @Transactional
@@ -114,18 +126,34 @@ public class SiteCollectionDesk {
         change(id, "theme=" + (chosen == null ? "site" : chosen), site -> site.getCollection().useTheme(chosen));
     }
 
-    /** The title, the introduction, the style and the theme, saved together. */
+    /** The title and the introduction as they are stored, with the mark of all that {@link #dress} saves. */
+    public static SiteCollectionNameForm nameForm(SiteCollection site) {
+        var form = new SiteCollectionNameForm(site.getTitle(), site.getIntro());
+        var collection = site.getCollection();
+        form.setShown(ShownValues.mark(site.getTitle(), site.getIntro(), collection.getStyle(), collection.getTheme()));
+        return form;
+    }
+
+    /** The title, the introduction, the style and the theme, saved together; not over what someone else saved meanwhile. */
     @Transactional
     public void dress(Long id, SiteCollectionDressForm form) {
         boolean keepsColors = SiteCollectionDressForm.IMPORTED.equals(form.theme());
         var theme = keepsColors ? null : editor.checkedTheme(form.theme());
         change(id, "name, style=" + form.style() + (keepsColors ? "" : ", theme=" + (theme == null ? "site" : theme)), site -> {
+            requireSame(form.name(), nameForm(site).getShown(), "제목이나 스타일이");
             site.name(form.name().getTitle(), form.name().getIntro());
             site.getCollection().changeStyle(form.style());
             if (!keepsColors) {
                 site.getCollection().useTheme(theme);
             }
         });
+    }
+
+    private static void requireSame(SiteCollectionNameForm sent, String now, String what) {
+        if (ShownValues.changed(sent.getShown(), now)) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "그사이 다른 창에서 " + what + " 바뀌어 저장하지 않았습니다. 아래에 보이는 지금 값에서 다시 고쳐 주세요.");
+        }
     }
 
     @Transactional

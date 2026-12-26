@@ -87,6 +87,7 @@ public class PollQueryService {
         var form = new PollForm(poll.getTitle(), displayTime.toInput(poll.getStartsAt()),
                 displayTime.toInput(poll.getEndsAt()), poll.getOptions().stream().map(PollOption::getLabel).toList(),
                 poll.getMaxChoices(), poll.getResultVisibility());
+        form.setShown(form.mark());
         return new PollEditing(form, votes.existsByPollId(poll.getId()));
     }
 

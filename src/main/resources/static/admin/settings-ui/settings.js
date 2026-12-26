@@ -235,7 +235,9 @@ settingForm.addEventListener("submit", async event => {
     settingSubmit.disabled = true;
     try {
         if (!groupOnly) {
-            await request("", {
+            const now = (await request()).find(setting => setting.settingKey === key);
+            window.adminApi.requireSame(editing.settingValue, now?.settingValue, { dialog: settingDialog });
+            editing = await request("", {
                 method: "PUT",
                 json: { settingKey: key, settingValue: value }
             });

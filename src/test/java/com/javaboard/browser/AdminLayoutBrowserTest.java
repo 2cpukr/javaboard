@@ -190,6 +190,7 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         var asked = page.locator(".ask-box");
         var board = page.locator("#board-dialog");
         page.locator("#open-create").click();
+        assertThat(board).isVisible();
         page.keyboard().press("Escape");
         assertThat(board).isHidden();
         assertThat(asked).hasCount(0);

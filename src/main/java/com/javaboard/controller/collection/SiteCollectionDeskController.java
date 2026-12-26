@@ -18,6 +18,7 @@ import com.javaboard.service.collection.site.SiteCollectionDesk;
 import com.javaboard.service.collection.site.SiteCollectionPicks;
 import com.javaboard.service.collection.theme.ThemeImport;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
@@ -130,7 +131,20 @@ public abstract class SiteCollectionDeskController {
             model.addAttribute("nameProblem", errors.getAllErrors().getFirst().getDefaultMessage());
             return page.look(place, id, name, null, authentication, model);
         }
-        desk.dress(id, new SiteCollectionDressForm(name, style, theme));
+        return savedUnlessOlder(id, flash, () -> desk.dress(id, new SiteCollectionDressForm(name, style, theme)));
+    }
+
+    /** What was changed elsewhere since the page was opened is shown as it is now, with the reason. */
+    private String savedUnlessOlder(Long id, RedirectAttributes flash, Runnable save) {
+        try {
+            save.run();
+        } catch (BusinessException e) {
+            if (e.getStatus() != HttpStatus.CONFLICT) {
+                throw e;
+            }
+            flash.addFlashAttribute("problem", e.getMessage());
+            return "redirect:" + place.base(id) + "/look";
+        }
         return saved(flash, "저장했습니다.", place.base(id) + "/look");
     }
 
@@ -142,8 +156,7 @@ public abstract class SiteCollectionDeskController {
             model.addAttribute("nameProblem", errors.getAllErrors().getFirst().getDefaultMessage());
             return page.look(place, id, name, null, authentication, model);
         }
-        desk.name(id, name);
-        return saved(flash, "저장했습니다.", place.base(id) + "/look");
+        return savedUnlessOlder(id, flash, () -> desk.name(id, name));
     }
 
     @PostMapping("/{id:\\d+}/style")

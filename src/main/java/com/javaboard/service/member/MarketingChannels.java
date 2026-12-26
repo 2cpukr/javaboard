@@ -41,6 +41,11 @@ class MarketingChannels {
                 .toList();
     }
 
+    /** The ids of the ways the member chose. */
+    List<String> chosen(Map<String, UserConsent> stored) {
+        return Arrays.stream(MarketingChannel.values()).filter(channel -> agreed(stored, channel)).map(MarketingChannel::id).toList();
+    }
+
     /** The ways offered, marked chosen where its id is in {@code chosen} (a sign-up form). */
     List<MarketingChannelView> choices(Collection<String> chosen) {
         return settings.inUse().stream()

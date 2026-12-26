@@ -122,6 +122,7 @@
 
     <th:block th:if="${tab == 'LOOK'}">
         <form id="name-form" th:action="@{${base + '/name'}}" method="post" class="pc-card">
+            <input type="hidden" name="shown" th:value="${nameProblem != null ? nameForm.shown : nameShown}">
             <h2 class="box-title">제목과 소개</h2>
             <p th:if="${nameProblem}" role="alert" class="name-problem pc-note pc-note-bad" th:text="${nameProblem}">제목을 입력하세요.</p>
             <div class="mt-3 space-y-3 text-sm font-medium text-slate-700">

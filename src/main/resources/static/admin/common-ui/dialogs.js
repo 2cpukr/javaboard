@@ -23,11 +23,14 @@
 // open(button, change, pressed), which opens it as that edit button would, with what change(data) makes of its data (without
 // an id that is adding one like it), dimming pressed meanwhile. Called while the dialog is open it goes on with that row in
 // it, whatever was not saved of the one before (adminDialogs.unsaved(dialog) tells): ask first.
-// With fresh, the page is read from the server again each time the dialog opens, and the button's data-* are those of the
-// answer: the list on the screen may be older (another tab, the browser's Back), and saving would put that back.
-// fill(fields, data, page) gets that page too. A list that turned out older is loaded again once the dialog is left.
-// With stays(saved), saving leaves the dialog open: from then on it changes what was saved, and 닫기 (or Esc) reloads the
-// page with the notice, at the row saved. stays does what the page itself has to do about it; save resolves to its id.
+// For a change the page is read from the server again as the dialog opens, and the button's data-* are those of the answer:
+// the list on the screen may be older (another tab, the browser's Back). A list that turned out older is loaded again once
+// the dialog is left. They are read once more before saving: what was saved meanwhile is not saved over
+// (adminApi.requireSame), so the data-* must hold all that the dialog changes, and nothing that changes by itself. With
+// fresh the page is read for adding too; fill(fields, data, page) gets it.
+// With stays(saved, page), saving leaves the dialog open: from then on it changes what was saved, and 닫기 (or Esc) reloads
+// the page with the notice, at the row saved. stays does what the page itself has to do about it (page: the one of now, null
+// when it could not be read); save resolves to its id.
 // Until both are done the dialog takes no changes: one made then would be neither sent nor told of as not saved.
 // adminDialogs.page(box, state) and adminDialogs.stay(box, {...}) are the same for a form that is a page of its own
 // (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
@@ -40,8 +43,8 @@
 // adminDialogs.confirmDelete({ buttons, action, doneMessage }) is confirmEach with the screen's standard delete
 // dialog (#delete-dialog with #delete-name, #delete-errors and #delete-confirm; the row button's data-name).
 // adminDialogs.loaded({...}) runs a form dialog for one row's settings read from the server: a row button (data-id,
-// data-name) runs load(id), fill(fields, data, name) shows it (and the title), and submitting runs save(id, fields);
-// doneMessage(name) is shown without reloading the page.
+// data-name) runs load(id), fill(fields, data, name) shows it (and the title), and submitting runs save(id, fields), unless
+// load(id) now answers something else; doneMessage(name) is shown without reloading the page.
 // Of rows pressed one after the other while the server has not answered, only the last one's dialog opens.
 // adminDialogs.fromAddress(prefix, open) runs open(rest) when another screen linked here with #<prefix><rest> to open a
 // dialog at once. The mark is taken off the address first, so the reload after saving does not open it again; an
@@ -67,6 +70,9 @@
         watch(dialog, () => stateOf(form));
         if (!dialog.open) {
             dialog.showModal();
+            if (document.activeElement.readOnly) {
+                form.querySelector(":read-write")?.focus(); // The first box to write in, not one that only shows.
+            }
         }
     }
 
@@ -352,6 +358,7 @@
         const cancels = leave?.textContent;
         let targetId = null;
         let adding = true;
+        let stored = null; // The data-* the form goes by: those of the row in it.
 
         function isFor(id) {
             targetId = id;
@@ -384,10 +391,22 @@
             return page?.getElementById(dialog.id) ? page : null;
         }
 
+        /** The row's data-* on a page; nothing when it is not there. */
+        const dataOn = (page, id) =>
+            page?.querySelector(`:is(${editButtons})[data-id="${CSS.escape(id)}"]`)?.dataset;
+
+        /** Refuses to save over what was saved meanwhile. A row that is gone, or a page not to be read, the request tells of. */
+        async function requireStored() {
+            const now = targetId && dataOn(await read(), targetId);
+            if (now) {
+                window.adminApi.requireSame(stored, now, { dialog });
+            }
+        }
+
         /** Opens the dialog for the row of the edit button, or for adding when there is none. */
         async function openFor(button, change = data => data, pressed = button) {
-            if (!fresh) {
-                show(button && change(button.dataset), document);
+            if (!button && !fresh) {
+                show(null, document);
                 return;
             }
             const page = await readFor(pressed, read);
@@ -399,12 +418,13 @@
                 }
                 return;
             }
-            const now = button && page.querySelector(`:is(${editButtons})[data-id="${CSS.escape(button.dataset.id)}"]`);
+            const now = button && dataOn(page, button.dataset.id);
             if (button && !now) {
                 window.adminNotice.reloadWith("그사이 목록에서 없어졌습니다. 목록을 새로 불러왔습니다.");
                 return;
             }
-            show(now && change(now.dataset), page, Boolean(now) && button.closest("tr").innerHTML !== now.closest("tr").innerHTML);
+            stored = now;
+            show(now && change(now), page, Boolean(now) && JSON.stringify(now) !== JSON.stringify(button.dataset));
         }
 
         const create = document.querySelector(createButton);
@@ -415,7 +435,10 @@
         form.addEventListener("submit", async event => {
             event.preventDefault();
             submit.disabled = true;
-            const send = () => save(targetId, form.elements);
+            const send = async () => {
+                await requireStored();
+                return save(targetId, form.elements);
+            };
             const message = saved => doneMessage(form.elements, adding, saved);
             let release = null;
             try {
@@ -425,10 +448,12 @@
                     await stay(dialog, {
                         save: send,
                         message,
-                        after(saved) {
+                        async after(saved) {
                             errors.hidden = true;
                             isFor(String(saved.id));
-                            return stays(saved);
+                            const page = await read();
+                            stored = dataOn(page, targetId) ?? stored;
+                            await stays(saved, page);
                         }
                     });
                 } else {
@@ -449,7 +474,7 @@
 
     function loaded({ buttons, dialog, errors, submit, labels = {}, load, fill, save, doneMessage }) {
         const form = dialog.querySelector("form");
-        let shown = null; // The row in the dialog: { id, name }.
+        let shown = null; // The row in the dialog: { id, name, stored: what the form was filled from, as one text }.
         for (const button of document.querySelectorAll(buttons)) {
             button.addEventListener("click", async () => {
                 const { id, name } = button.dataset;
@@ -458,7 +483,7 @@
                     if (data === undefined) {
                         return;
                     }
-                    shown = { id, name };
+                    shown = { id, name, stored: JSON.stringify(data) };
                     errors.hidden = true;
                     fill(form.elements, data, name);
                     open(dialog);
@@ -470,8 +495,9 @@
         form.addEventListener("submit", async event => {
             event.preventDefault();
             submit.disabled = true;
-            const { id, name } = shown;
+            const { id, name, stored } = shown;
             try {
+                window.adminApi.requireSame(stored, JSON.stringify(await load(id)), { dialog });
                 await save(id, form.elements);
                 dialog.close();
                 window.adminNotice.show(doneMessage(name));
