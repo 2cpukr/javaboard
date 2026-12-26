@@ -50,6 +50,8 @@ public class BoardListModel {
         var listed = list(board, permissions, page, searchQueries.board(field, q), category, photos, state, viewerId);
         var list = listed.list();
         model.addAttribute("searchRefusal", listed.refusal());
+        // A refused search leaves what was typed in the box, to be put right.
+        model.addAttribute("searchTyped", listed.refusal() == null ? null : q);
         model.addAttribute("list", list);
         model.addAttribute("rowBadges", listed.badges());
         model.addAttribute("photoFilter", listed.photoFilter());
@@ -70,14 +72,14 @@ public class BoardListModel {
         return listed;
     }
 
-    /** A search that found no turn shows the plain list with the reason, like one refused for its words. */
+    /** A search that found no turn or took too long shows the plain list with the reason, like one refused for its words. */
     private PostLister.Listed list(Board board, BoardPermissions permissions, int page,
                                    SearchQueries.Checked<ArticleSearch> checked, Long category, boolean photos, String state, Long viewerId) {
         try {
             return lister.list(board, permissions, page, checked, category, photos, state, viewerId);
         } catch (SearchBusyException busy) {
-            return lister.list(board, permissions, 1, new SearchQueries.Checked<>(ArticleSearch.NONE, busy.getMessage()),
-                    category, photos, state, viewerId);
+            return lister.list(board, permissions, 1, new SearchQueries.Checked<>(new ArticleSearch(checked.search().field(), null),
+                    busy.getMessage()), category, photos, state, viewerId);
         }
     }
 }

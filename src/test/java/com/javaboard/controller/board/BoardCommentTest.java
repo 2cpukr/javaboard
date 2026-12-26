@@ -202,6 +202,21 @@ class BoardCommentTest extends BoardWebTest {
     }
 
     @Test
+    void aProgramsOutputInACommentStandsInABoxAlsoRightAfterTheNickname() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "로그 댓글 글", "본문");
+        var output = "NAME   STATE   READ\ntank   ONLINE     0\n<b>x</b>   https://example.com/a   0";
+        long parent = comment(writer, shown, article, "이렇게 나옵니다.\n\n" + output + "\n\n괜찮은 건가요?");
+        long reply = replyTo(member("cmt-other"), shown, article, parent, "두 칸  띄운 답");
+        replyTo(writer, shown, article, reply, "@다른댓글러 " + output);
+
+        var box = "\">NAME   STATE   READ\ntank   ONLINE     0\n&lt;b&gt;x&lt;/b&gt;   <a href=\"https://example.com/a\"";
+        assertThat(page(browser(), post(shown, article))).contains(
+                ">이렇게 나옵니다.<pre class=\"text-columns" + box, "</a>   0</pre>괜찮은 건가요?</div>", ">두 칸  띄운 답</div>",
+                "@다른댓글러</span><pre class=\"text-columns is-last" + box, "</a>   0</pre></div>");
+    }
+
+    @Test
     void aRefusedReplyComesBackOpenUnderItsCommentWithWhatWasTyped() throws Exception {
         var writer = member("cmt-writer");
         long article = write(writer, shown, "거절된 답글 글", "본문");

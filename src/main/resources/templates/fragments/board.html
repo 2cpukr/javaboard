@@ -230,10 +230,12 @@
         </p>
     </div>
 </div>
-<!--/* A comment's photo (its small copy, opening the larger one) or its video playing in the site's own player, with
-       the video's address under it (CommentView.imageId, CommentView.video). */-->
-<th:block th:fragment="commentMedia(comment, postUrl)">
-    <a th:if="${comment.imageId != null}" th:href="${postUrl + '/comment-images/' + comment.imageId}" target="_blank" rel="noopener"
+<!--/* A comment's photo (its small copy, opening the larger one, or the one uploaded where the board offers originals to
+       this viewer) or its video playing in the site's own player, with the video's address under it (CommentView.imageId,
+       CommentView.video). */-->
+<th:block th:fragment="commentMedia(comment, postUrl)" th:with="original=${board.originalView and permissions.download}">
+    <a th:if="${comment.imageId != null}" th:href="${postUrl + '/comment-images/' + comment.imageId + (original ? '/original' : '')}"
+       target="_blank" th:rel="${original} ? 'nofollow noopener' : 'noopener'" th:title="${original} ? '원본 보기'"
        class="comment-photo mt-2 block w-fit"><img th:src="${postUrl + '/comment-images/' + comment.imageId + '?size=small'}"
        alt="댓글 사진" loading="lazy" class="max-h-80 max-w-full rounded-lg ring-1 ring-slate-200 sm:max-w-xs"></a>
     <div th:if="${comment.video != null}" class="comment-video mt-2">

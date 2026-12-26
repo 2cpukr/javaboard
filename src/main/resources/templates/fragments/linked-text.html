@@ -6,5 +6,9 @@
 <th:block th:fragment="parts(parts)"><th:block th:each="part : ${parts}"><a th:if="${part.href() != null}" th:href="${part.href()}"
         target="_blank" rel="nofollow ugc noopener noreferrer" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">주소</a><th:block
         th:if="${part.href() == null}" th:text="${part.text()}">글</th:block></th:block></th:block>
+<!--/* Plain text with a program's output in a box (TextBlocks.of): comments and text posts. */-->
+<th:block th:fragment="blocks(blocks)"><th:block th:each="block : ${blocks}"><pre th:if="${block.columns()}" class="text-columns" th:classappend="${blockStat.last} ? 'is-last'"><th:block
+        th:replace="~{fragments/linked-text :: parts(${block.parts()})}">글</th:block></pre><th:block th:unless="${block.columns()}"><th:block
+        th:replace="~{fragments/linked-text :: parts(${block.parts()})}">글</th:block></th:block></th:block></th:block>
 </body>
 </html>
