@@ -11,13 +11,15 @@
        says only "탈퇴한 회원입니다". To a visitor a name is class member-plain: inside a list row's link, clicking it does
        nothing (site-ui/common.js; user decision 2026-12-19). Without a key (a visitor's name) or any menu item, and not gone, it is plain text.
        icon: the member's nickname icon shown instead of the name (null for none).
+       level: their member level, for the head of the menu, which says who it is (user decision 2026-12-26: an icon alone does
+       not); left out like the marks beside names while administrators hide levels.
        A member the viewer blocked (blockedKeys, BlockedMembersAdvice) is named "차단한 회원", without icon, profile or
        "쪽지 쓰기"; signed-in accounts with messages get "차단하기" (GET /members/{key}/block, the block form in the
        message window) only while they may block (blockAllowed, BlockLimits) and not on an administrator's name
        (unblockableKeys), or, for one they blocked, "차단 풀기" (the block list).
        nameClass: the classes of the name itself (e.g. "article-author"). A span with role="button", not a button,
        because list rows wrap it in their link; the script keeps a click from following that link. */-->
-<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone)"><!--/* A visitor's: plain text, without working out the menu for every row. */--><th:block th:if="${siteMember == null}"><span
+<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone, level)"><!--/* A visitor's: plain text, without working out the menu for every row. */--><th:block th:if="${siteMember == null}"><span
         th:class="${nameClass} + ' member-plain cursor-default'"><th:block
         th:replace="~{:: label(${name}, ${icon})}"></th:block></span></th:block><th:block th:unless="${siteMember == null}" th:with="blocked=${key != null and blockedKeys != null and blockedKeys.contains(key)},
         shownName=${blocked} ? '차단한 회원' : ${name}, shownIcon=${blocked} ? null : ${icon},
@@ -25,7 +27,9 @@
         menu=${gone or (key != null and (sends or boardCode != null or shows or blocks))}"><span
         th:if="${menu}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
+        th:with="mark=${blocked or gone ? null : @memberLevels.mark(level)}"
         th:attr="data-member-name=${shownName},
+                 data-member-level=${mark?.shortName()},
                  data-member-gone=${gone} ? 'true' : null,
                  data-member-message=${key != null and sends} ? @{/members/{key}/message(key=${key})} : null,
                  data-member-gift=${key != null and sends and pointGifts != null} ? @{/members/{key}/gift(key=${key})} : null,

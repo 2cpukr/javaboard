@@ -9,10 +9,12 @@ import java.util.List;
  * @param groups   the member's active groups
  * @param admin    whether the account is an administrator (links to the admin portal instead of the member page)
  * @param level    member level; administrators always count as the highest
+ * @param iconUrl  where the member's nickname icon is shown from, large, {@code null} for none (then the first letter)
  */
-public record MemberCardView(String username, String nickname, List<MemberGroupView> groups, boolean admin, int level) {
+public record MemberCardView(String username, String nickname, List<MemberGroupView> groups, boolean admin, int level,
+                             String iconUrl) {
 
-    /** The first letter of the nickname, for the round avatar. */
+    /** The first letter of the nickname, shown while there is no icon. */
     public String initial() {
         return initial(nickname);
     }

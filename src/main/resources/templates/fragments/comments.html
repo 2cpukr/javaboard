@@ -31,7 +31,7 @@
                         <span th:if="${comment.reply}" class="text-slate-400" aria-hidden="true">↳</span>
                         <span th:if="${comment.reply}" class="sr-only">답글</span>
                         <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author font-semibold text-slate-800"><th:block
-                            th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone})}"></th:block><th:block
+                            th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone}, ${comment.authorLevel})}"></th:block><th:block
                             th:if="${comment.byWriter and !blockedComment}"><span th:replace="~{fragments/board :: writerMark}"></span></th:block></strong>
                         <span class="comment-time text-xs tabular-nums text-slate-400" th:text="${comment.writtenAt}">10:00</span>
                         <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newCommentMark}"></span></th:block>
