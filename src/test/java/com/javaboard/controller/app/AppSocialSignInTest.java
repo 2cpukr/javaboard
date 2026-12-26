@@ -211,7 +211,7 @@ class AppSocialSignInTest extends AppSocialWebTest {
         assertThat((List<String>) JsonPath.read(options.body(), "$.providers")).containsExactly("kakao");
         assertThat((Boolean) JsonPath.read(options.body(), "$.email")).isFalse();
 
-        var newEmail = "{\"nickname\":\"앱재확인\",\"email\":\"appsns.reauth2@example.com\"%s}";
+        var newEmail = "{\"nickname\":\"앱재확인2\",\"email\":\"appsns.reauth2@example.com\"%s}";
         var refused = appCall("PUT", "/api/v1/me/profile", token, newEmail.formatted(""));
         assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
         assertThat(appCall("PUT", "/api/v1/me/profile", token, "{\"nickname\":\"앱재확인2\",\"email\":\"appsns.reauth@example.com\"}")
