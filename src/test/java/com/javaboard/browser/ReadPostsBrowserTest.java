@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * For those who read a lot, in headless Chromium: what came since a post was read shows in its list and at its head
@@ -94,6 +95,10 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
     }
 
+    private void openPhone() {
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+    }
+
     /** A new post's address. */
     private String write(HttpClient client, String title) throws Exception {
         return location(submitForm(client, LIST + "/write", LIST + "/write", Map.of("title", title, "content", "본문")));
@@ -102,6 +107,13 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
     /** The id of a new comment on the post. */
     private long comment(HttpClient client, String post, String content) throws Exception {
         var number = NUMBER.matcher(location(submitForm(client, post, post + "/comments", Map.of("content", content))));
+        assertThat(number.find()).isTrue();
+        return Long.parseLong(number.group(1));
+    }
+
+    private long reply(HttpClient client, String post, long parent, String content) throws Exception {
+        var number = NUMBER.matcher(location(submitForm(client, post, post + "/comments",
+                Map.of("content", content, "parentId", String.valueOf(parent)))));
         assertThat(number.find()).isTrue();
         return Long.parseLong(number.group(1));
     }
@@ -184,6 +196,102 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment")).hasCount(1);
         assertThat(page.locator("#comment-" + next + " .fresh-mark")).hasText("N");
         assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 1");
+    }
+
+    /** "새 댓글 1/4": from one new comment to the next, over the comment pages, until the last. */
+    @Test
+    void aButtonLeadsFromOneNewCommentToTheNextOverTheCommentPages() throws Exception {
+        siteSettings().set(CommentPageSize.KEY, 5);
+        var post = write(writer, "새 댓글을 이어 보는 글");
+        long parent = comment(writer, post, "읽기 전부터 있던 첫 댓글");
+        for (int i = 1; i <= 3; i++) {
+            comment(writer, post, "읽기 전부터 있던 댓글 " + i + "\n이어지는 줄".repeat(20));
+        }
+        openDesktop();
+        page.navigate(post);
+        long last = comment(writer, post, "첫 쪽의 마지막 댓글");
+        long over = comment(writer, post, "다음 쪽의 첫 댓글");
+        long end = comment(writer, post, "다음 쪽의 둘째 댓글" + "\n이어지는 줄".repeat(20));
+        long reply = reply(writer, post, parent, "첫 댓글에 달린 답글");
+        page.navigate(LIST);
+        page.navigate(post);
+        var button = page.locator("[data-next-new]");
+        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 4");
+        assertThat(button).isHidden();
+
+        page.locator("[data-new-comments] a").click();
+        assertThat(page.locator("#comment-" + reply)).isInViewport();
+        assertThat(button).hasText("새 댓글 1/4");
+        screenshot("new-comments-first");
+        button.click();
+        assertThat(page.locator("#comment-" + last)).hasClass(Pattern.compile("\\bis-arrived\\b"));
+        assertThat(page.locator("#comment-" + last)).isInViewport();
+        assertThat(button).hasText("새 댓글 2/4");
+        assertThat(page).hasURL(Pattern.compile(post + "$"));
+
+        button.click();
+        page.waitForURL("**" + post + "?c=" + over);
+        assertThat(page.locator("#comment-" + over)).isInViewport();
+        assertThat(button).hasText("새 댓글 3/4");
+        button.click();
+        assertThat(page.locator("#comment-" + end)).isInViewport();
+        // Nothing left to lead to.
+        assertThat(button).isHidden();
+        // Opened again by itself, the page is no part of the way any more.
+        page.navigate(post + "?c=" + over);
+        assertThat(button).isHidden();
+    }
+
+    @Test
+    void theButtonStaysInPlaceOnAPhoneAndIsNotThereForOneNewComment() throws Exception {
+        var post = write(writer, "폰으로 새 댓글을 보는 글");
+        comment(writer, post, "읽기 전부터 있던 댓글");
+        openPhone();
+        page.navigate(post);
+        comment(writer, post, "하나뿐인 새 댓글");
+        page.navigate(LIST);
+        page.navigate(post);
+        page.locator("[data-new-comments] a:text-is('새 댓글 1')").click();
+        assertThat(page.locator(".next-new")).isHidden();
+
+        for (int i = 1; i <= 3; i++) {
+            comment(writer, post, "긴 새 댓글 " + i + "\n이어지는 줄".repeat(30));
+        }
+        page.navigate(LIST);
+        page.navigate(post);
+        page.locator("[data-new-comments] a:text-is('새 댓글 3')").click();
+        var button = page.locator("[data-next-new]");
+        var first = button.boundingBox();
+        assertThat(first.y + first.height).as("at the foot of the screen").isBetween(710.0, 740.0);
+        assertThat(first.x + first.width).as("inside the page").isLessThanOrEqualTo(360);
+        screenshot("new-comments-phone");
+        button.click();
+        assertThat(button).hasText("새 댓글 2/3");
+        assertThat(button.boundingBox().y).as("where the thumb is").isCloseTo(first.y, within(1.0));
+        expectNoSidewaysScroll("post with new comments");
+    }
+
+    /** Not only what came to this page: the first of them all is on an earlier one. */
+    @Test
+    void fromALaterCommentPageTheWayStartsAtTheFirstNewComment() throws Exception {
+        siteSettings().set(CommentPageSize.KEY, 5);
+        var post = write(writer, "뒤쪽부터 열어 보는 글");
+        long parent = comment(writer, post, "읽기 전부터 있던 댓글");
+        for (int i = 1; i <= 5; i++) {
+            comment(writer, post, "읽기 전부터 있던 다른 댓글 " + i);
+        }
+        openDesktop();
+        page.navigate(post);
+        long reply = reply(writer, post, parent, "첫 쪽에 새로 달린 답글");
+        long later = comment(writer, post, "둘째 쪽에 새로 달린 댓글");
+        page.navigate(LIST);
+        page.navigate(post + "?c=" + later);
+        page.locator("[data-new-comments] a:text-is('새 댓글 2')").click();
+        page.waitForURL("**" + post + "?c=" + reply);
+        assertThat(page.locator("[data-next-new]")).hasText("새 댓글 1/2");
+        page.locator("[data-next-new]").click();
+        page.waitForURL("**" + post + "?c=" + later);
+        assertThat(page.locator("[data-next-new]")).isHidden();
     }
 
     @Test
@@ -334,7 +442,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
     void aPhonesHomePageCutsNoTitle() throws Exception {
         var title = "휴대폰 첫 화면에서도 끝까지 보여야 하는 아주 긴 제목의 글입니다";
         var post = write(writer, title);
-        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        openPhone();
         page.navigate("/");
         var line = page.locator(".recent-list a[href='" + post + "'] .title-line");
         assertThat(line).containsText(title);

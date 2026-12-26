@@ -33,7 +33,7 @@ public record AppInfoView(
         int maxCommentLength,
         @Schema(description = "쪽지 내용 최대 글자 수(사이트 설정 message.max_length, 줄바꿈은 1자)", example = "1000")
         int maxMessageLength,
-        @Schema(description = "검색어 낱말마다 최소 글자 수(3, 관리자가 두 글자 검색 search.bigram_enabled를 켜고 DB가 준비되면 2; 짧으면 400)",
+        @Schema(description = "검색어의 낱말 가운데 하나는 이 글자 수 이상이어야 함(3, 관리자가 두 글자 검색 search.bigram_enabled를 켜고 DB가 준비되면 2; 모두 짧으면 400)",
                 example = "3") int minSearchWordLength,
         @Schema(description = "사이트 주소(공유 링크용, 경로 없음; 관리자 메일 설정의 사이트 주소), 없으면 null — 앱이 접속한 서버 주소를 씀",
                 example = "https://example.com") String siteUrl,

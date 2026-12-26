@@ -7,6 +7,7 @@ import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentMedia;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,5 +42,15 @@ public class CommentImageController {
         thumbnails.await(ThumbnailTarget.COMMENT, imageId);
         return FileResponses.shown(media.send(board, id, imageId, AttachmentController.SMALL.equals(size),
                 BoardPages.userId(principal), permissions));
+    }
+
+    /** What a click on the photo opens where the board offers originals ({@code fragments/board :: commentMedia}). */
+    @GetMapping("/boards/{code}/{id}/comment-images/{imageId}" + OriginalLinks.ORIGINAL)
+    public ResponseEntity<Resource> original(@PathVariable String code, @PathVariable Long id, @PathVariable Long imageId,
+                                             @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                             Authentication authentication) {
+        var board = access.open(code);
+        return FileResponses.send(media.original(board, id, imageId, BoardPages.userId(principal),
+                access.permissions(authentication, board, id)), ContentDisposition.inline());
     }
 }

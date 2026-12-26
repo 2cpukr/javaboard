@@ -6,6 +6,7 @@ import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.SettingCache;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.QueryTimeoutException;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -85,6 +86,15 @@ class SearchRunsTest {
             throw new IllegalStateException("db");
         })).isInstanceOf(IllegalStateException.class);
         assertThat(runs.run("after", Optional::empty, () -> 8)).as("a failed search gives its turn back").isEqualTo(8);
+    }
+
+    @Test
+    void aSearchTheDatabaseStoppedIsRefusedWithWhatToDoAndGivesItsTurnBack() {
+        var runs = runs("1", Duration.ZERO);
+        assertThatThrownBy(() -> runs.run("slow", Optional::empty, () -> {
+            throw new QueryTimeoutException("stopped");
+        })).isInstanceOf(SearchBusyException.class).hasMessage(SearchBusyException.TOO_LONG);
+        assertThat(runs.run("after", Optional::empty, () -> 8)).isEqualTo(8);
     }
 
     @Test

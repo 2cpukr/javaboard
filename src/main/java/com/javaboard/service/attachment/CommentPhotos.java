@@ -53,6 +53,11 @@ class CommentPhotos implements CommentPhotoStore {
                 .flatMap(image -> store.picture(image.getStoredName(), image.getThumbnailName(), small, baseName));
     }
 
+    @Override
+    public Optional<FileToSend> original(Long imageId, String baseName) {
+        return images.findById(imageId).flatMap(image -> store.picture(image.getStoredName(), null, false, baseName));
+    }
+
     /** Saves the photo's row; its smaller copies are made once the comment is saved. */
     private Long keep(CommentImage image, int width) {
         return files.keep(images, ThumbnailTarget.COMMENT, image, width).getId();

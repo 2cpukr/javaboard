@@ -200,6 +200,19 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 }
 /* The keyboard goes on from the comment a reader comes to, which its tint already tells (arrived.css). */
 .comment:focus { outline: none; }
+/* A program's output in a comment or a text post (TextBlocks), as the web editor's code box (rich.css): only letters of one
+   width keep its columns in line. A line longer than the box is scrolled to. */
+.text-columns { margin: 0.625rem 0; overflow-x: auto; border-radius: 0.5rem; background-color: #0f172a; padding: 0.625rem 0.875rem;
+    color: #e2e8f0; font-family: "D2Coding", Consolas, ui-monospace, Menlo, monospace; font-size: 1em; line-height: 1.45; white-space: pre; tab-size: 8; }
+.text-columns.is-last { margin-bottom: 0; }
+.text-columns a { color: #93c5fd; }
+/* On to the next new comment (site-ui/read-posts.js): at the foot of the screen, no further down than the comments. */
+.next-new { position: sticky; bottom: 15px; z-index: 10; height: 0; }
+.next-new > a { position: absolute; right: 15px; bottom: 0; display: inline-flex; align-items: center; gap: 0.375rem; height: 2.5rem; padding: 0 0.75rem 0 1rem;
+    border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 9999px; background-color: var(--jb-page, #fff); box-shadow: 0 2px 8px rgb(15 23 42 / 0.14);
+    color: var(--jb-slate-700, #334155); font-size: var(--jb-text-size, 0.875rem); font-weight: 600; white-space: nowrap; }
+.next-new > a:hover { background-color: var(--jb-slate-50, #f8fafc); }
+.next-new svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
    post) does not widen the page and shift the centered frame sideways. */

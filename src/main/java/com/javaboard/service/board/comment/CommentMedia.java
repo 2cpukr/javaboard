@@ -2,6 +2,7 @@ package com.javaboard.service.board.comment;
 
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleReading;
+import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.SecretAccess;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
@@ -94,15 +95,35 @@ public class CommentMedia {
     @Transactional
     public FileToSend send(Board board, Long articleId, Long imageId, boolean small, Long viewerId,
                            BoardPermissions permissions) {
+        var name = open(board, articleId, imageId, viewerId, permissions);
+        return photos.send(imageId, small, name).orElseThrow(CommentMedia::missing);
+    }
+
+    /**
+     * A comment's photo as it was uploaded, where the board offers originals ("원본 보기 허용"), to those of {@link #send} who may
+     * download there, like the pictures of the post. Neither recorded nor counted against a day's downloads.
+     */
+    @Transactional
+    public FileToSend original(Board board, Long articleId, Long imageId, Long viewerId, BoardPermissions permissions) {
+        if (!board.getAttachments().originalView()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "이 게시판은 원본 보기를 제공하지 않습니다.");
+        }
+        BoardAccess.require(permissions.download(), "이 게시판의 원본 사진을 볼 권한이 없습니다.");
+        var name = open(board, articleId, imageId, viewerId, permissions);
+        return photos.original(imageId, name).orElseThrow(CommentMedia::missing);
+    }
+
+    /** Opens the photo to a viewer who may see it: the name it is sent as. */
+    private String open(Board board, Long articleId, Long imageId, Long viewerId, BoardPermissions permissions) {
         if (viewerId == null && !permissions.moderate() && visitors.hides(board, articleId)) {
             throw missing();
         }
         reading.openCommentPicture(board, articleId, viewerId, permissions);
-        var comment = comments.findWithImage(board.getId(), articleId, imageId)
+        return comments.findWithImage(board.getId(), articleId, imageId)
                 .filter(found -> !found.isDeleted())
                 .filter(found -> SecretAccess.sees(found, viewerId, permissions.moderate()))
+                .map(comment -> "comment-" + comment.getId())
                 .orElseThrow(CommentMedia::missing);
-        return photos.send(imageId, small, "comment-" + comment.getId()).orElseThrow(CommentMedia::missing);
     }
 
     /** A post's comments go with it: their photos first. */

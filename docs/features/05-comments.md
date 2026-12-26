@@ -23,7 +23,8 @@
   - 답글은 이 수로 묶이므로 페이지를 나누지 않습니다.
   - 읽기 READ, 쓰기·답글 COMMENT(로그인), 수정은 작성자, 삭제는 작성자나 MANAGE. 일반 텍스트, 사이트 설정 `comment.max_length`(기본 2,000자, 100~20,000, 그룹 게시판, `CommentContentLimit`, 웹·앱 `CommentForm`의 `@WithinContentLimit`, 입력창 아래 글자 수).
   - 삭제된 댓글에는 답글을 달 수 없습니다.
-- 읽은 글을 다시 열면 지난번 뒤에 달린 댓글에만 "N"이 붙고 글 머리에 "새 댓글 3"이 보입니다(브라우저만 앎, [최근 게시글과 읽은 글](05-recent-and-read-posts.md)).
+- 읽은 글을 다시 열면 지난번 뒤에 달린 댓글에만 "N"이 붙고 글 머리에 "새 댓글 3"이 보이며, 누르면 새 댓글을 차례로 이어 볼 수 있습니다(브라우저만 앎, [최근 게시글과 읽은 글](05-recent-and-read-posts.md)).
+- 댓글에 붙여 넣은 로그·표(`zpool status`, `nvidia-smi`, `smartctl` 등)는 칸이 맞게 코드 상자로 보입니다([글](05-posts.md) "로그와 표").
 - 답글이 있는 댓글을 지우면 `is_deleted`로 남기고 내용을 비워 "삭제된 댓글입니다."(SHOW_TEXT) 또는 흔적 없이 숨기고 답글은 보이게(HIDE) — 게시판 설정 `boards.deleted_comment_display`. 답글이 없으면 행을 지우고, 삭제된 댓글의 마지막 답글이 지워지면 그 댓글도 지웁니다.
 - 목록은 삭제되지 않은 댓글 수 "[N]". 수는 글에 저장합니다(V57 `articles.comment_count`): 댓글을 쓰면 +1, 지우면 -1(답글 때문에 "삭제된 댓글입니다."로 남아도 빠짐), 복사·이동한 글은 옮긴 댓글을 한 번 셉니다(`ArticleRepository.addComments`·`recountComments`; 엔티티 저장으로는 바뀌지 않게 `updatable = false`). 그래서 목록·홈·마이페이지·사이트 검색은 댓글을 세지 않습니다(`CommentCountTest`). 거부된 폼은 플래시(`commentError`, `commentDraft`, `commentSecret`, `commentParent`, `commentEditing`)로 글로 돌아갑니다. 댓글 폼은 `fragments/board :: commentForm`, `site-ui/board.js`의 `button[data-toggle]`로 엽니다. 답글 폼은 댓글마다 두지 않고 화면에 틀 하나(`template#reply-form`)만 두어 "답글"을 누르면 그 댓글 아래에 만듭니다(`data-reply-to`, `data-reply-start`; 댓글이 많은 글의 화면이 가벼워짐). 거부된 답글만 서버가 그 댓글 아래에 열린 채로 그립니다.
 - 댓글 사진·동영상 링크(V111, 사용자 결정 2026-12-21): 게시판 설정 "댓글에 넣기"의 **사진**(`boards.comment_photos`)·**동영상 링크**(`boards.comment_videos`), 둘 다 기본 끔. 켠 것만 새 댓글·답글 입력칸 아래에 아이콘 버튼(글자 없음)으로 나오고(`fragments/board :: commentMediaInput`, `site-ui/comment-media.js`, 고른 사진의 작은 그림은 `site-ui/picture-thumb.js`), 폼은 파일 업로드(multipart)로 갑니다. 거절돼도 고른 것은 그대로 남습니다. 댓글 하나에 사진 1장 **또는** 링크 1개(함께는 400, `CommentForm.isOneMedia`), 수정은 글자만 바꿉니다. 끄면 새로 넣는 것만 막고 이미 넣은 것은 그대로 보입니다. 포인트는 일반 댓글과 같습니다.
@@ -31,6 +32,7 @@
     - 올리기 검사는 편집기 이미지와 같은 `ImageUploads`(PNG·JPEG·GIF·WebP 내용 확인, 크기는 게시판 첨부 파일 1개 크기까지, 하루 업로드 한도에 셈, 필드 `photo`).
     - 웹에서는 1MB가 넘는 사진을 브라우저가 너비 2,000px까지의 JPEG로 줄여 올립니다(`site-ui/photo-turn.js`의 `javaboardShrinkPhoto`, 화면에는 어차피 게시판 너비 사본만 나옴). 움직이는 그림은 줄이지 않고, 줄여도 한도를 넘으면 고를 때 바로 알립니다(`data-max-bytes`). 캡처한 그림은 입력칸에 붙여넣어도 됩니다. 올리는 동안 사진 아래 토스트에 "사진 올리는 중 45% · 0.2MB / 0.5MB"를 보이고 등록 버튼을 "올리는 중…"으로 잠급니다.
     - 화면은 작은 사본(누르면 게시판 너비 사본), 주소 `/boards/{code}/{id}/comment-images/{imageId}[?size=small]`(앱은 `/api/v1` 앞붙임, `CommentImageController`): 글을 열 수 있고 그 댓글을 볼 수 있는 사람만(비밀 댓글은 글쓴이·관리자만, 삭제된 댓글은 404).
+    - 원본 보기(사용자 결정 2026-12-27): 게시판 설정 "원본 보기 허용"을 켠 곳에서 다운로드 권한이 있으면 누를 때 올린 크기 그대로(`…/comment-images/{imageId}/original`, 웹만)가 열립니다. 본문의 웹편집기 사진과 같은 규칙이고, 다운로드 기록에 남기지 않고 하루 다운로드 한도에도 세지 않습니다. 1MB가 넘어 브라우저가 줄여 올린 사진은 줄인 것이 원본입니다.
     - 댓글을 지우면(답글 때문에 행이 남아도) 사진도 지우고, 글을 지우면 댓글 사진을 먼저 지웁니다(`CommentMedia.onArticleDeleting`), 글 복사·이동은 사진 파일도 복사합니다(`ArticleRowsCopier`).
     - 차단한 회원의 댓글은 사진·동영상도 보이지 않습니다.
   - 동영상 링크: 유튜브(일반·쇼츠·라이브, `youtu.be`), 틱톡(`/@계정/video/번호`, 틱톡 앱에서 공유한 짧은 주소 `vt.tiktok.com`·`vm.tiktok.com`·`tiktok.com/t/`도), 인스타그램 릴스(`/reel/`·`/reels/`·`/p/`)만(`dto/board/VideoLink`, 그 밖은 400 필드 `videoUrl`).

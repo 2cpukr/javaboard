@@ -1,12 +1,17 @@
 package com.javaboard.db;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.errorlog.NotFoundLog;
+import com.javaboard.dto.board.ArticleSearch;
+import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.dbtable.DbTableRow;
 import com.javaboard.dto.dbtable.DbTableSort;
 import com.javaboard.dto.dbtable.DbTableView;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.board.ArticleSearchRepository;
+import com.javaboard.repository.board.PostSearch;
 import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.errorlog.NotFoundLogRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -24,6 +29,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -36,15 +43,17 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The features whose SQL the H2 tests cannot show, on a real PostgreSQL with the real migrations: writing, listing
- * and searching posts through the web (the search indexes and the list queries as PostgreSQL plans them), the
- * monthly partitions made at startup and dropped with their rows, counter rows written from many requests at once
+ * and searching posts through the web (the search indexes and the list queries as PostgreSQL plans them), a search that
+ * would read too long stopped by the database, the monthly partitions made at startup and dropped with their rows, counter rows written from many requests at once
  * ({@code UpdateOrInsert}, {@code RequestKeys}: a lost insert aborts a PostgreSQL transaction), and a value two
  * requests add to their session at once ({@code LightSessionsAutoConfiguration}). Opt-in like
  * {@link PostgresFlywayMigrationTest} ({@code JAVABOARD_PG_TEST_URL}), in its own schema. Usernames start with
@@ -54,7 +63,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @TestPropertySource(properties = {
         "spring.flyway.enabled=true",
         "spring.flyway.create-schemas=true",
-        "spring.jpa.hibernate.ddl-auto=validate"
+        "spring.jpa.hibernate.ddl-auto=validate",
+        "javaboard.search.read-time=1s"
 })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresFeaturesTest extends BoardWebTest {
@@ -90,6 +100,9 @@ class PostgresFeaturesTest extends BoardWebTest {
 
     @Autowired
     private SettingCache settingCache;
+
+    @Autowired
+    private ArticleSearchRepository articleSearch;
 
     private Board board;
     private long first;
@@ -133,6 +146,29 @@ class PostgresFeaturesTest extends BoardWebTest {
         assertThat(page(browser(), "/search?q=" + q("고양이"))).contains("/boards/pgf_board/" + second + "\"");
         assertThat(page(browser(), "/boards/pgf_board?field=TITLE&q=" + q("포스트그레스")))
                 .contains("포스트그레스 파티션 이야기").doesNotContain("/boards/pgf_board/" + second + "\"");
+        // With a word too short for the indexes.
+        for (var words : List.of("포스트그레스 글", "고양이 다른", "글 포스트그레스 낱말")) {
+            assertThat(page(browser(), "/search?q=" + q(words))).as(words).contains("class=\"search-total\">1<",
+                    "/boards/pgf_board/" + second + "\"");
+            assertThat(page(browser(), "/boards/pgf_board?q=" + q(words))).as(words).contains("/boards/pgf_board/" + second + "\"")
+                    .doesNotContain("/boards/pgf_board/" + first + "\"");
+        }
+    }
+
+    /** Every word is common and few posts have them all: read for the short one, but only as long as the site allows. */
+    @Test
+    void aSearchThatWouldReadForTooLongIsStoppedByTheDatabase() {
+        var many = board(openGroup("pgf_many_group", "피지 많은 그룹"), "pgf_many", "피지 많은 글", true);
+        jdbcTemplate.update("INSERT INTO articles (board_id, author_id, title, content, created_at, updated_at, thread_no) "
+                + "SELECT ?, ?, '흔한낱말 ' || n, 'r7', now(), now(), -n FROM generate_series(1, 1200) n", many.getId(), Long.valueOf(userId("pgf-writer")));
+        var asked = new AtomicInteger();
+        // Slow from the second query on: the first only looks at the newest posts.
+        Specification<Article> slow = (root, query, cb) -> asked.getAndIncrement() == 0 ? cb.disjunction()
+                : cb.isNotNull(cb.function("pg_sleep", Object.class, cb.literal(0.1)));
+        var search = new PostSearch(ArticleSearch.Field.ALL, SearchWords.of("흔한낱말 r7"), 3, null, false, List.of(many.getId()),
+                slow, List.of());
+        assertThatThrownBy(() -> articleSearch.narrowed(search)).isInstanceOf(QueryTimeoutException.class);
+        assertThat(asked).hasValue(2);
     }
 
     /** Set directly: {@code siteSettings()} puts settings back after the class, when its schema is gone. */
