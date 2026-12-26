@@ -6,39 +6,56 @@
 </head>
 <body>
 <!--/* 회원순위 (RankingController, RankingQueryService): the last finished week (from Monday) or month in the site's
-       time zone, counted once it ended (RankingBuilder), so this week and this month are never shown. Three lists:
-       points earned, posts and comments; ties share a place. Signed-in accounts only. */-->
-<main id="content" class="space-y-4">
-    <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-        <div>
+       time zone, counted once it ended (RankingBuilder), so this week and this month are never shown. One box: its title line
+       with the days and the two periods, then three lists, points earned, posts and comments, side by side on a wide
+       screen; on a phone the words above them pick one (radio buttons, src/main/tailwind/ranking.css, no script). The first of
+       a list stands large with their nickname icon or first letter; ties share a place. Signed-in accounts only. */-->
+<main id="content">
+    <section class="ranking-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div class="ranking-head border-b border-slate-200">
             <h1 class="box-title">회원순위</h1>
-            <p class="mt-1 text-sm text-slate-500">
-                <span th:if="${ranking.from() != null}" id="ranking-dates" th:text="|${ranking.label()} ${ranking.from()} ~ ${ranking.to()}|">지난주 2026-12-07 ~ 2026-12-13</span>
-                <span th:if="${ranking.from() == null}" id="ranking-pending">아직 집계한 기간이 없습니다. 기간이 끝난 뒤 한 번 집계합니다.</span>
-            </p>
+            <span th:if="${ranking.from() != null}" id="ranking-dates" class="ranking-days" th:text="${ranking.dates()}">12월 7일 ~ 12월 13일</span>
+            <nav class="ranking-periods" aria-label="기간">
+                <a th:each="tab : ${ {{'week','지난주'}, {'month','지난달'}} }" th:id="|ranking-${tab[0]}|"
+                   th:href="@{/rankings(period=${tab[0]})}" th:text="${tab[1]}"
+                   th:aria-current="${ranking.period() == tab[0]} ? 'page'">지난주</a>
+            </nav>
         </div>
-        <nav class="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 text-sm" aria-label="기간">
-            <a th:each="tab : ${ {{'week','지난주'}, {'month','지난달'}} }" th:id="|ranking-${tab[0]}|"
-               th:href="@{/rankings(period=${tab[0]})}" th:text="${tab[1]}" th:aria-current="${ranking.period() == tab[0]} ? 'page'"
-               class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
-               th:classappend="${ranking.period() == tab[0]} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">지난주</a>
-        </nav>
+        <div th:if="${ranking.nobody()}" class="ranking-nobody">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H4.5c0 3 1.5 4.5 3.7 4.7M16 5.5h3.5c0 3-1.5 4.5-3.7 4.7M12 13v3.5M10 16.5h4l.7 3.5H9.3zM8.5 20h7"/></svg>
+            <p th:if="${ranking.from() != null}" th:text="|${ranking.label()}에는 순위에 오른 회원이 없습니다.|">지난주에는 순위에 오른 회원이 없습니다.</p>
+            <p th:if="${ranking.from() == null}" id="ranking-pending">아직 집계한 기간이 없습니다. 기간이 끝난 뒤 한 번 집계합니다.</p>
+        </div>
+        <th:block th:unless="${ranking.nobody()}">
+            <fieldset class="ranking-picks">
+                <legend class="sr-only">순위 종류</legend>
+                <label th:each="board, at : ${ranking.boards()}"><input type="radio" name="ranking-list" class="sr-only"
+                       th:value="${board.category()}" th:checked="${at.first}"><span th:text="${board.label()}">포인트</span></label>
+            </fieldset>
+            <div class="ranking-lists">
+                <section th:each="board : ${ranking.boards()}" th:id="|ranking-${board.category()}|" th:aria-label="|${board.label()} 순위|">
+                    <h2 class="sr-only" th:text="|${board.label()} 순위|">포인트 순위</h2>
+                    <ol>
+                        <li th:each="place, at : ${board.places()}" class="ranking-row" th:data-rank="${place.rank()}">
+                            <th:block th:if="${at.first}">
+                                <span class="my-face ranking-face" aria-hidden="true"><img th:if="${firstIcons[board.category()] != null}" th:src="@{${firstIcons[board.category()]}}" alt=""><span
+                                        th:unless="${firstIcons[board.category()] != null}" class="my-face-letter bg-indigo-100 font-bold text-indigo-700"
+                                        th:text="${T(com.javaboard.dto.member.MemberCardView).initial(place.name())}">닉</span><b class="ranking-first-mark">1</b></span>
+                                <span class="ranking-first-text"><span class="ranking-first-of" th:text="|${board.label()} ${place.rank()}위|">포인트 1위</span><span
+                                        class="ranking-name" th:title="${place.name()}" th:text="${place.name()}">닉네임</span></span>
+                            </th:block>
+                            <th:block th:unless="${at.first}">
+                                <span class="place-mark">[[${place.rank()}]]<span class="sr-only">위</span></span>
+                                <span class="ranking-name place-name" th:title="${place.name()}" th:text="${place.name()}">닉네임</span>
+                            </th:block>
+                            <span class="ranking-score" th:text="|${#numbers.formatInteger(place.score(), 1, 'COMMA')}${board.unit()}|">120점</span>
+                        </li>
+                        <li th:if="${board.places().isEmpty()}" class="ranking-none">순위가 없습니다.</li>
+                    </ol>
+                </section>
+            </div>
+        </th:block>
     </section>
-    <div class="grid gap-4 md:grid-cols-3">
-        <section th:each="board : ${ranking.boards()}" th:id="|ranking-${board.category()}|"
-                 class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" th:aria-label="|${board.label()} 순위|">
-            <h2 class="box-title border-b border-slate-200 px-4 py-3" th:text="|${board.label()} 순위|">포인트 순위</h2>
-            <ol class="divide-y divide-slate-100">
-                <li th:each="place : ${board.places()}" class="ranking-row flex items-center gap-3 px-4 py-2 text-sm">
-                    <span class="ranking-rank w-10 shrink-0 font-bold tabular-nums text-slate-500" th:text="|${place.rank()}위|">1위</span>
-                    <span class="ranking-name min-w-0 flex-1 truncate text-slate-900" th:title="${place.name()}" th:text="${place.name()}">닉네임</span>
-                    <span class="ranking-score shrink-0 font-semibold tabular-nums text-slate-900"
-                          th:text="|${#numbers.formatInteger(place.score(), 1, 'COMMA')}${board.unit()}|">120점</span>
-                </li>
-                <li th:if="${board.places().isEmpty()}" class="px-4 py-8 text-center text-sm text-slate-500">순위가 없습니다.</li>
-            </ol>
-        </section>
-    </div>
 </main>
 </body>
 </html>

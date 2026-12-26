@@ -28,6 +28,8 @@
 @import "./form-window.css";
 /* 마이페이지: the member's own pages. */
 @import "./my-page.css";
+/* 회원순위: one box with three lists. */
+@import "./ranking.css";
 /* The form a post is written in. */
 @import "./post-form.css";
 
