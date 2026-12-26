@@ -74,7 +74,7 @@ class ArticleScrapTest extends BoardWebTest {
         long notAllowed = write(writer, plain, "스크랩 못 하는 글", "본문");
         var keeper = member("scrap-keeper");
 
-        assertThat(page(keeper, post(allowed, kept))).contains("scrap-button", "aria-pressed=\"false\"",
+        assertThat(page(keeper, post(allowed, kept))).contains("scrap-button", "data-scrapped=\"false\"",
                 "action=\"" + post(allowed, kept) + "/scrap\"", "data-in-place");
         assertThat(page(browser(), post(allowed, kept))).as("visitors are offered it and sent to sign in")
                 .contains("scrap-button").doesNotContain("data-in-place");
@@ -83,7 +83,7 @@ class ArticleScrapTest extends BoardWebTest {
         assertThat(scrap(keeper, allowed, kept)).isEqualTo(post(allowed, kept) + "#scrap");
         assertThat(scrap(keeper, allowed, kept)).as("twice keeps one").isEqualTo(post(allowed, kept) + "#scrap");
         assertThat(scraps("scrap-keeper")).isEqualTo(1);
-        assertThat(page(keeper, post(allowed, kept))).contains("aria-pressed=\"true\"",
+        assertThat(page(keeper, post(allowed, kept))).contains("data-scrapped=\"true\"",
                 "action=\"" + post(allowed, kept) + "/scrap/delete\"");
 
         submitForm(keeper, post(plain, notAllowed), post(plain, notAllowed) + "/scrap", Map.of());
@@ -94,7 +94,7 @@ class ArticleScrapTest extends BoardWebTest {
         assertThat(location(submitForm(keeper, post(allowed, kept), post(allowed, kept) + "/scrap/delete", Map.of())))
                 .isEqualTo(post(allowed, kept) + "#scrap");
         assertThat(scraps("scrap-keeper")).isZero();
-        assertThat(page(keeper, post(allowed, kept))).contains("aria-pressed=\"false\"");
+        assertThat(page(keeper, post(allowed, kept))).contains("data-scrapped=\"false\"");
     }
 
     @Test

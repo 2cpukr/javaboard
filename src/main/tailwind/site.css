@@ -182,8 +182,8 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
         }
     }
 }
-/* A post the member keeps: the mark on its button is filled. */
-.scrap-button[aria-pressed="true"] svg { fill: currentColor; }
+/* A post the member keeps: the mark on its button (a phone's) is filled. */
+.scrap-button[data-scrapped="true"] svg { fill: currentColor; }
 /* A comment's box is three lines and grows with what is written, up to most of the screen; the button beside it keeps
    the height of three lines at the bottom. Browsers without field-sizing: site-ui/board.js. */
 .comment-form { --comment-box: calc(6.125rem + 2px); }

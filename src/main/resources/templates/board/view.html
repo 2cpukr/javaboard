@@ -96,7 +96,7 @@
            th:text="${scrapError}">오류</p>
         <p th:if="${reportMessage != null and reportedComment == null}" role="status" data-toast
            class="report-message border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5" th:text="${reportMessage}">신고했습니다.</p>
-        <!--/* 내 글 모음 (CollectionPostController): the answer to "모음에 넣기" says who can read the post there. */-->
+        <!--/* 내 글 모음 (CollectionPostController): the answer to "모음넣기" says who can read the post there. */-->
         <div th:if="${collectionScope != null}" role="status" class="collection-added flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:px-5">
             <p>모음에 넣었습니다. 이 글은 <b th:text="${collectionScope.label()}">모두 공개</b><span th:text="${collectionScope.rest()}">라서 로그인하지 않은 사람도 봅니다.</span><span
                     th:unless="${collectionOpen}"> 지금은 모음이 닫혀 있어, 모음을 열면 그때부터 보입니다.</span></p>
@@ -149,18 +149,16 @@
                    class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>복사·이동</a>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}"
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">답글</a>
-                <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. */-->
+                <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
+                       with no color of its own (user decision 2026-12-26); on a phone the mark is filled. */-->
                 <form th:if="${scrapped != null}" id="scrap" method="post"
-                      th:with="add=${postUrl + '/scrap' + back}, remove=${postUrl + '/scrap/delete' + back},
-                               scrapOn='border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100',
-                               scrapOff='border-slate-300 text-slate-700 hover:bg-slate-50'"
+                      th:with="add=${postUrl + '/scrap' + back}, remove=${postUrl + '/scrap/delete' + back}"
                       th:action="${scrapped ? remove : add}"
                       th:attr="data-in-place=${visitor} ? null : 'true',data-add=${add},data-remove=${remove}">
-                    <button type="submit" class="scrap-button inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-medium"
-                            th:aria-pressed="${scrapped}" th:attr="data-on=${scrapOn},data-off=${scrapOff}"
-                            th:classappend="${scrapped} ? ${scrapOn} : ${scrapOff}">
-                        <svg class="h-5 w-5 sm:h-4 sm:w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
-                        <span class="max-sm:sr-only">스크랩</span></button>
+                    <button type="submit" class="scrap-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            th:attr="data-scrapped=${scrapped}">
+                        <svg class="h-5 w-5 sm:hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+                        <span class="max-sm:sr-only" data-on="스크랩취소" data-off="스크랩" th:text="${scrapped} ? '스크랩취소' : '스크랩'">스크랩</span></button>
                 </form>
                 <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
@@ -174,13 +172,16 @@
                       th:action="@{${inCollection ? '/my/collection/posts/remove' : '/my/collection/posts'}}">
                     <input type="hidden" name="board" th:value="${board.code}"><input type="hidden" name="id" th:value="${article.id}">
                     <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                            th:text="${inCollection} ? '모음에서 빼기' : '모음에 넣기'">모음에 넣기</button>
+                            th:text="${inCollection} ? '모음빼기' : '모음넣기'">모음넣기</button>
                 </form>
                 </th:block>
                 <a th:if="${article.mine and postForm}" th:href="${postUrl + '/edit'}"
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
                 <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}"
                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">글쓰기</a>
+                <!--/* The button people press most, at both ends, on a phone too (user decision 2026-12-26). */-->
+                <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
+                   class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             </div>
         </footer>
         <!--/* 그룹·전체 공지 (GlobalNoticeController): the scopes the visitor may give (noticeScopes) and the period. */-->

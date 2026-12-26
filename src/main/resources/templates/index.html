@@ -47,11 +47,11 @@
          (no member level, user decision 2026-12-20), date. On a phone a long title goes on to the next line, as in a
          board's list, and the board, author and date stand under it. The box looks like a board's
          (boardWidget, board/latest/basic.html): the same title size and color, row height and one line under its name (user decision
-         2026-12-25). more: the page "더보기" opens, null for none. */-->
+         2026-12-25). more: the page the title and "더보기" open, null for none. */-->
     <section th:fragment="postList(listId, title, posts, more, emptyTitle, emptyText)" th:id="${listId}" th:aria-labelledby="${listId + '-title'}"
              class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 th:id="${listId + '-title'}" class="box-title" th:text="${title}">최근 게시글</h2>
+            <h2 th:id="${listId + '-title'}" class="box-title"><a th:if="${more != null}" th:href="@{${more}}" class="hover:text-indigo-700" th:text="${title}">최근 게시글</a><th:block th:if="${more == null}" th:text="${title}">인기글</th:block></h2>
             <a th:if="${more != null and !#lists.isEmpty(posts)}" th:href="@{${more}}" class="text-mark text-slate-500 hover:text-indigo-700"
                th:attr="aria-label=|${title} 더보기|">더보기</a>
         </div>

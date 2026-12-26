@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** The "모음에 넣기" and "모음에서 빼기" buttons of the member's own post; both go back to the post. */
+/** The "모음넣기" and "모음빼기" buttons of the member's own post; both go back to the post. */
 @SitePage
 @RequestMapping("/my/collection/posts")
 public class CollectionPostController {
