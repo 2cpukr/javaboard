@@ -298,6 +298,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         assertThat(place.locator("img")).isVisible();
         field(form, "endsDay").fill("2099-01-31");
         place.click();
+        page.locator("#place-group").click(); // A group was chosen: the place's own is offered.
         assertThat(chosen).hasValue(String.valueOf(side));
     }
 
