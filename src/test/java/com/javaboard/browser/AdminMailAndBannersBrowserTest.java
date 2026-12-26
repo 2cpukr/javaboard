@@ -4,6 +4,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.BrowserTest;
+import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
@@ -770,9 +771,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         form.locator("input[name=height]").fill("400");
         form.locator("input[name=positionTop]").fill("20");
         form.locator("input[name=offsetX]").fill("-300");
-        var out = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(600, 300, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
-        form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("wide.png", "image/png", out.toByteArray()));
+        form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("wide.png", "image/png", TestPictures.png(600, 300)));
         assertThat(page.locator("#popup-fit")).isVisible();
         page.locator("#popup-preview [data-screen=pc]").click();
         var drawn = page.frameLocator("#popup-preview-screen iframe:last-child").locator("dialog.site-popup");

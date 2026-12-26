@@ -24,17 +24,19 @@
             <a th:if="${banner.image and banner.clickUrl != null}" th:href="${banner.clickUrl}"
                th:target="${banner.newWindow} ? '_blank' : null" rel="nofollow sponsored noopener"
                class="slot-item block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-               th:attr="data-item=${banner.place}"><img th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
-                                                      class="block h-auto w-full" loading="lazy" decoding="async"></a>
+               th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner})}"></th:block></a>
             <div th:if="${banner.image and banner.clickUrl == null}"
                  class="slot-item overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-                 th:attr="data-item=${banner.place}"><img th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
-                                                        class="block h-auto w-full" loading="lazy" decoding="async"></div>
+                 th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner})}"></th:block></div>
             <ins th:unless="${banner.image}" class="slot-item adsbygoogle block overflow-hidden"
                  th:attr="data-item=${banner.place},data-ad-client=${banner.adsenseClient},data-ad-slot=${banner.adsenseSlot}"
                  data-ad-format="auto" data-full-width-responsive="true"></ins>
         </th:block>
     </div>
 </th:block>
+<!--/* The picture of an image banner, with its own size: the page keeps room for it, so nothing under it moves when it
+       arrives. How wide it is drawn: site.css. */-->
+<img th:fragment="picture(banner)" th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}" th:width="${banner.imageWidth}"
+     th:height="${banner.imageHeight}" class="block h-auto" loading="lazy" decoding="async">
 </body>
 </html>

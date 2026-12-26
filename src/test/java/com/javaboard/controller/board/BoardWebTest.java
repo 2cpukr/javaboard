@@ -12,6 +12,7 @@ import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.attachment.ThumbnailQueue;
+import com.javaboard.support.TestPictures;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
@@ -21,8 +22,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import org.springframework.http.HttpHeaders;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -226,11 +225,8 @@ public abstract class BoardWebTest extends WebIntegrationTest {
     }
 
     /** A black PNG picture of the given size. */
-    protected static byte[] png(int width, int height) throws Exception {
-        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        var out = new ByteArrayOutputStream();
-        ImageIO.write(image, "png", out);
-        return out.toByteArray();
+    protected static byte[] png(int width, int height) {
+        return TestPictures.png(width, height);
     }
 
     /** Opens {@code pagePath}, takes its CSRF token and posts the fields and files as multipart/form-data. */

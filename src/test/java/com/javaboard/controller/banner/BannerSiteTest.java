@@ -23,6 +23,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 
+import static com.javaboard.support.TestPictures.png;
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -129,6 +130,25 @@ class BannerSiteTest extends BannerTestSupport {
         call("PUT", GROUPS + "/" + home, """
                 {"name":"꺼진 그룹","slots":["HOME_TOP"],"active":false}""");
         assertThat(page("/").body()).doesNotContain("data-slot=\"HOME_TOP\"");
+    }
+
+    /** The browser keeps a picture's room by it until the picture arrives, so nothing on the page moves then. */
+    @Test
+    void aPicturesOwnSizeIsToldWithIt() throws Exception {
+        createBanner(imageBanner(createGroup("site_size", "HOME_TOP"), "링크 있음", uploadPng(png(1640, 200)), "https://example.com/", ""));
+        createBanner(imageBanner(createGroup("site_size_side", "SIDEBAR_BOTTOM"), "링크 없음", uploadPng(png(800, 300)), null, ""));
+        createBanner(imageBanner(createGroup("site_size_none", "HEADER_LARGE"), "크기 모름", uploadPng(), null, ""));
+        var html = page("/").body();
+        assertThat(picture(html, "HOME_TOP")).contains("width=\"1640\"", "height=\"200\"");
+        assertThat(picture(html, "SIDEBAR_BOTTOM")).contains("width=\"800\"", "height=\"300\"");
+        assertThat(picture(html, "HEADER_LARGE")).contains("src=").doesNotContain("width=", "height=");
+    }
+
+    /** The tag of the picture in a slot. */
+    private static String picture(String html, String slot) {
+        var markup = slot(html, slot);
+        int start = markup.indexOf("<img");
+        return markup.substring(start, markup.indexOf('>', start));
     }
 
     /** What is chosen for computers, phones and the app is each one's alone. */

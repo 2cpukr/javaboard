@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
-/** A stored picture's width and height (attachments, popup images). */
+/** A stored picture's width and height (attachments, popup images, banners). */
 public final class ImageDimensions {
 
     private static final Logger log = LoggerFactory.getLogger(ImageDimensions.class);
@@ -24,14 +24,15 @@ public final class ImageDimensions {
      * from its header without decoding it (WebP from its own header); empty when unknown.
      */
     public static Optional<Dimension> of(Path path) {
-        return stored(path).map(size -> PhotoOrientation.of(path).sideways() ? new Dimension(size.height, size.width) : size);
+        return stored(path).filter(size -> size.width > 0 && size.height > 0)
+                .map(size -> PhotoOrientation.of(path).sideways() ? new Dimension(size.height, size.width) : size);
     }
 
     private static Optional<Dimension> stored(Path path) {
         try (InputStream in = Files.newInputStream(path)) {
             var webp = ImageType.webpSize(in.readNBytes(ImageType.WEBP_HEAD_LENGTH));
             if (webp.isPresent()) {
-                return webp.filter(size -> size[0] > 0 && size[1] > 0).map(size -> new Dimension(size[0], size[1]));
+                return webp.map(size -> new Dimension(size[0], size[1]));
             }
         } catch (IOException e) {
             return Optional.empty();

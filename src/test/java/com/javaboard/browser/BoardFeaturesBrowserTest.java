@@ -20,6 +20,7 @@ import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
+import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.FilePayload;
@@ -264,10 +265,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         var post = write("brf_media", "댓글 사진 글", false);
         var form = page.locator("#comment-form");
         form.locator("textarea").fill("랙 사진입니다");
-        var picture = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(40, 30, java.awt.image.BufferedImage.TYPE_INT_RGB),
-                "png", picture);
-        form.locator(".comment-media-file").setInputFiles(new FilePayload("rack.png", "image/png", picture.toByteArray()));
+        form.locator(".comment-media-file").setInputFiles(new FilePayload("rack.png", "image/png", TestPictures.png(40, 30)));
         assertThat(form.locator(".comment-media-name")).hasText("사진 1장");
         assertThat(form.locator(".comment-media-video")).isDisabled();
         screenshot("comment-photo-chosen");
@@ -298,7 +296,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         comment.locator(".comment-reply-button").click();
         form = comment.locator("form[id^='reply-form-']");
         form.locator("textarea").fill("답글 사진");
-        form.locator(".comment-media-file").setInputFiles(new FilePayload("reply.png", "image/png", picture.toByteArray()));
+        form.locator(".comment-media-file").setInputFiles(new FilePayload("reply.png", "image/png", TestPictures.png(40, 30)));
         assertThat(form.locator(".comment-media-name")).hasText("사진 1장");
         form.locator("button[type=submit]").click();
         assertThat(page.locator(".comment-reply .comment-photo img")).isVisible();
@@ -432,7 +430,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         // Each chosen file gets a row (a picture drawn in the browser for images) and can be taken out again; choosing
         // more adds to the earlier choice.
         page.locator("#article-files").setInputFiles(new FilePayload[]{new FilePayload("memo.txt", "text/plain",
-                "첨부한 메모".getBytes(StandardCharsets.UTF_8)), new FilePayload("photo.png", "image/png", png())});
+                "첨부한 메모".getBytes(StandardCharsets.UTF_8)), new FilePayload("photo.png", "image/png", TestPictures.png(40, 20))});
         page.locator("#article-files").setInputFiles(new FilePayload("extra.txt", "text/plain",
                 "더".getBytes(StandardCharsets.UTF_8)));
         assertThat(page.locator(".attachment-new")).hasCount(3);
@@ -478,7 +476,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("#title").fill("돌린 사진 글");
         page.locator("#article-body").fill("사진을 돌려 올립니다.");
         page.locator("#article-files").setInputFiles(new FilePayload[]{new FilePayload("memo.txt", "text/plain",
-                "메모".getBytes(StandardCharsets.UTF_8)), new FilePayload("photo.png", "image/png", png())});
+                "메모".getBytes(StandardCharsets.UTF_8)), new FilePayload("photo.png", "image/png", TestPictures.png(40, 20))});
         var turn = page.locator(".attachment-turn");
         assertThat(turn).hasCount(1);
         for (var size : new String[]{"20x40", "40x20", "20x40", "40x20", "20x40"}) {
@@ -624,16 +622,5 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".article-author")).containsText("박상담 (비회원)");
         assertThat(page.getByText("개인정보 보기")).hasCount(0);
         screenshot("inquiry-shown");
-    }
-
-    private static byte[] png() {
-        try {
-            var image = new java.awt.image.BufferedImage(40, 20, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            var out = new java.io.ByteArrayOutputStream();
-            javax.imageio.ImageIO.write(image, "png", out);
-            return out.toByteArray();
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
     }
 }
