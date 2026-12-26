@@ -83,7 +83,12 @@ public class BannerGroupAdminService {
 
     @Transactional
     public BannerGroupAdminView update(Long id, BannerGroupRequest request) {
-        if (!find(id).getName().equals(request.name())) {
+        var before = find(id);
+        if (request.revision() != null && !request.revision().equals(toView(before, 0).revision())) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "그사이 다른 창에서 이 그룹이 바뀌었습니다. 이 창을 닫고 다시 열면 지금 값이 보입니다.");
+        }
+        if (!before.getName().equals(request.name())) {
             stats.renameGroup(id, request.name());
         }
         var group = find(id);

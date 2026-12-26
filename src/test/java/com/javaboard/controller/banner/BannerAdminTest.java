@@ -102,6 +102,29 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).isEqualTo(404);
     }
 
+    /** A form filled before the group was changed elsewhere, in any value or place, does not put the older ones back. */
+    @Test
+    void anOlderFormDoesNotOverwriteAChangedGroup() throws Exception {
+        var made = JsonPath.parse(call("POST", GROUPS, """
+                {"code":"revised","name":"처음","slots":["HOME_TOP"],"sortOrder":0}""").body());
+        var group = GROUPS + "/" + made.read("$.id", Long.class);
+        String first = made.read("$.revision", String.class);
+        String change = """
+                {"name":"%s","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0,"revision":"%s"}""";
+        assertThat(call("PUT", group + "/slots/BOARD_TOP", "").statusCode()).isEqualTo(200);
+        assertProblem(call("PUT", group, change.formatted("옛 창", first)), 409, group,
+                "그사이 다른 창에서 이 그룹이 바뀌었습니다. 이 창을 닫고 다시 열면 지금 값이 보입니다.");
+
+        String second = JsonPath.parse(call("PUT", group, """
+                {"name":"처음","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0}""").body()).read("$.revision", String.class);
+        assertThat(second).isNotEqualTo(first);
+        var saved = call("PUT", group, change.formatted("새 창", second));
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        assertThat(JsonPath.parse(saved.body()).read("$.name", String.class)).isEqualTo("새 창");
+        assertThat(JsonPath.parse(saved.body()).read("$.revision", String.class)).isNotEqualTo(second);
+        assertThat(call("DELETE", group, "").statusCode()).isEqualTo(204);
+    }
+
     /** Without a code the first place names the group, and one more place is added without touching the others. */
     @Test
     void aGroupIsMadeWithoutACodeAndGetsOneMorePlace() throws Exception {

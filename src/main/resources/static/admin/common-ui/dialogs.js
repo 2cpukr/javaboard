@@ -12,8 +12,12 @@
 // adminDialogs.editor({...}) runs one form dialog for adding (createButton) and changing (editButtons, whose data-*
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields
-// named in readonlyWhenEditing are read-only while changing (e.g. a code fixed once created). It returns open(data),
-// which opens it for data as one of those buttons would, and for adding one like it when data has no id.
+// named in readonlyWhenEditing are read-only while changing (e.g. a code fixed once created). It returns
+// open(button, change), which opens it as that edit button would, with what change(data) makes of its data; without an id
+// that is adding one like it.
+// With fresh, the page is read from the server again each time the dialog opens, and the button's data-* are those of the
+// answer: the list on the screen may be older (another tab, the browser's Back), and saving would put that back.
+// fill(fields, data, page) gets that page too. A list that turned out older is loaded again once the dialog is left.
 // With stays(saved), saving leaves the dialog open: from then on it changes what was saved, and 닫기 (or Esc) reloads the
 // page with the notice, at the row saved. stays does what the page itself has to do about it; save resolves to its id.
 // Until both are done the dialog takes no changes: one made then would be neither sent nor told of as not saved.
@@ -182,10 +186,12 @@
         });
         dialog.addEventListener("close", event => {
             if (event.target === dialog) {
-                const done = watched.get(dialog)?.done;
+                const { done, outdated } = watched.get(dialog) ?? {};
                 watched.delete(dialog);
                 if (done) {
                     window.adminNotice.reloadWith(done.message, done.row); // The list still shows it as it was.
+                } else if (outdated) {
+                    window.location.reload();
                 }
             }
         });
@@ -296,10 +302,11 @@
     }
 
     function editor({ dialog, title, titles, createButton, editButtons, errors, submit, labels = {}, readonlyWhenEditing = [],
-                      fill, save, doneMessage, stays = null }) {
+                      fill, save, doneMessage, stays = null, fresh = false }) {
         const form = dialog.querySelector("form");
         let targetId = null;
         let adding = true;
+        let reading = false;
         guard(dialog);
 
         function isFor(id) {
@@ -310,18 +317,52 @@
             }
         }
 
-        function open(data) {
+        function show(data, page) {
             form.reset();
             isFor(data?.id ?? null);
             adding = !targetId;
-            fill(form.elements, data);
+            fill(form.elements, data, page);
             errors.hidden = true;
             openForm(dialog, form);
         }
 
-        document.querySelector(createButton)?.addEventListener("click", () => open(null));
+        /** The page as it is now, while the pressed button shows that it is being read; null when it could not be. */
+        async function read(pressed) {
+            reading = true;
+            pressed.classList.add("opacity-50");
+            const page = await window.adminApi.pageNow();
+            pressed.classList.remove("opacity-50");
+            reading = false;
+            return page?.getElementById(dialog.id) ? page : null;
+        }
+
+        /** Opens the dialog for the row of the edit button, or for adding when there is none. */
+        async function open(button, change = data => data, pressed = button) {
+            if (!fresh) {
+                show(button && change(button.dataset), document);
+                return;
+            }
+            if (reading) {
+                return;
+            }
+            const page = await read(pressed);
+            if (!page) {
+                window.adminNotice.show(window.adminApi.connectionError);
+                return;
+            }
+            const now = button && page.querySelector(`:is(${editButtons})[data-id="${CSS.escape(button.dataset.id)}"]`);
+            if (button && !now) {
+                window.adminNotice.reloadWith("그사이 목록에서 없어졌습니다. 목록을 새로 불러왔습니다.");
+                return;
+            }
+            show(now && change(now.dataset), page);
+            watched.get(dialog).outdated = Boolean(now) && button.closest("tr").innerHTML !== now.closest("tr").innerHTML;
+        }
+
+        const create = document.querySelector(createButton);
+        create?.addEventListener("click", () => open(null, undefined, create));
         for (const button of document.querySelectorAll(editButtons)) {
-            button.addEventListener("click", () => open(button.dataset));
+            button.addEventListener("click", () => open(button));
         }
         form.addEventListener("submit", async event => {
             event.preventDefault();

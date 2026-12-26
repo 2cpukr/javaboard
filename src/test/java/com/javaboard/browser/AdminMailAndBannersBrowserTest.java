@@ -1,17 +1,7 @@
 package com.javaboard.browser;
 
-import com.javaboard.domain.board.Board;
-import com.javaboard.domain.board.BoardGroup;
-import com.javaboard.domain.board.BoardSettings;
-import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.User;
-import com.javaboard.domain.security.AclPermission;
-import com.javaboard.domain.security.AclPolicy;
-import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.repository.board.BoardGroupRepository;
-import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Page;
@@ -35,26 +25,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
     @Autowired
-    private BoardGroupRepository boardGroups;
-
-    @Autowired
-    private BoardRepository boards;
-
-    @Autowired
-    private AclPolicyRepository policies;
-
-    @Autowired
     private UserRepository users;
 
     /** A board visitors may open, for the banner places on a board's list. */
     @BeforeAll
     void seedABoardForVisitors() {
-        var group = boardGroups.save(new BoardGroup("browser_place_group", "배너 자리 그룹", 90, true));
-        var board = boards.save(new Board(group, "browser_places", new BoardSettings("배너 자리 게시판", null, 15,
-                DeletedCommentDisplay.SHOW_TEXT, 0, true)));
-        for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
-            policies.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission, AclSubjectType.LEVEL, "1"));
-        }
+        boardForVisitors("browser_places", "배너 자리 게시판");
     }
 
     @Test
@@ -408,6 +384,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
 
             // Without the place in the list the group leaves the home page.
             page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
+            assertThat(slot(group, "HOME_COLUMN")).isChecked(); // Filled once the group is read.
             slot(group, "HOME_COLUMN").uncheck();
             assertThat(place).hasText(new String[]{"뺀 자리 (저장 전)", "뺀 자리 (저장 전)"});
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
@@ -436,6 +413,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         saveAndClose("#group-submit", "배너 그룹 '느린 그룹'을(를) 등록했습니다.");
         var edit = page.locator("tr.banner-group-row:has-text('browser_slow') .edit-group");
         edit.click();
+        assertThat(slot(group, "HOME_TOP")).isChecked();
         page.route("**/api/admin/banner-groups/*", route -> {
             // Pressed while the save is on its way.
             page.evaluate("""
@@ -467,8 +445,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
                 }""")).isEqualTo("closed");
         expectNotice("배너 그룹 '느린 그룹'을(를) 수정했습니다.");
         edit.click();
-        assertThat(slot(group, "HOME_TOP")).not().isChecked();
         assertThat(slot(group, "BOARD_TOP")).isChecked();
+        assertThat(slot(group, "HOME_TOP")).not().isChecked();
         page.reload();
         page.locator("tr.banner-group-row:has-text('browser_slow') .delete-group").click();
         page.locator("#delete-confirm").click();
