@@ -33,6 +33,12 @@ public class MemberAudience {
                 PageRequest.of(0, Math.clamp(size, 1, 1000)));
     }
 
+    /** How many {@link #activeMemberIds} finds, narrowed to {@code level} and up or to a group (null: not narrowed). */
+    @Transactional(readOnly = true)
+    public long count(Integer level, Long groupId) {
+        return users.countActiveMembers(level == null ? 0 : level, groupId == null ? 0 : groupId);
+    }
+
     /** Of {@code ids}, those at {@code level} or above. */
     @Transactional(readOnly = true)
     public Set<Long> atLevel(Collection<Long> ids, int level) {
