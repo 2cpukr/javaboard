@@ -108,7 +108,7 @@ class BoardSearchPages {
         var key = new PageKey(new Key(board.getId(), search, moderator ? null : viewerId, moderator, hidden, countLimit.get()),
                 board.getPageRows(), Math.max(1, page));
         long readAt = generation();
-        var matched = runs.run(key, () -> find(key, null, readAt),
+        var matched = runs.run(key, viewerId != null || moderator, () -> find(key, null, readAt),
                 () -> find(key, search(board, key.matches(), viewerId), readAt).orElseThrow());
         // Checked again: a post made secret on another server since it was kept is not shown.
         var posts = matched.posts().isEmpty() ? List.<ArticleSummary>of()

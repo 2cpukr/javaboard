@@ -9,12 +9,19 @@
 /* The text and its count are one box. Plain text: the box has the edge, the text fills it down to the count, and it can be
    pulled taller. The web editor has an edge of its own and the count lies in its corner. */
 .text-box { position: relative; }
-.text-box.field-box { display: flex; flex-direction: column; height: 21.5rem; min-height: 10rem; overflow: hidden; resize: vertical;
-    border-width: 1px; }
+.text-box.field-box { --text-height: 21.5rem; display: flex; flex-direction: column; height: var(--text-height); min-height: 10rem;
+    overflow: hidden; resize: vertical; border-width: 1px; }
 .text-box:where(.field-box):focus-within { border-color: var(--brand-500); box-shadow: 0 0 0 2px var(--brand-200); }
 .post-form .text-box.field-box:has(> [aria-invalid="true"]) { border-color: var(--jb-error-400); background-color: var(--jb-error-50); }
 .post-form .text-box.field-box > textarea { flex: 1; min-height: 0; padding-bottom: 0.25rem; border: 0; background: none; box-shadow: none;
     resize: none; }
+/* It grows with the text, as the web editor does. In a browser that cannot, the text scrolls in it. */
+@supports (field-sizing: content) {
+    .text-box.field-box { height: auto; min-height: var(--text-height); }
+    .post-form .text-box.field-box > textarea { flex-basis: auto; field-sizing: content; }
+}
+/* Files held over the page, which takes them (attachments.js). */
+.post-form.is-dropping :is(.field-box, .rich-editor) { outline: 2px dashed var(--brand-600); outline-offset: 2px; }
 .post-form .char-count.text-slate-500 { color: var(--jb-slate-400); }
 /* Clear of the corner it is pulled by. */
 .text-box.field-box > .char-count { flex: none; padding: 0 18px 6px 12px; }
@@ -87,7 +94,9 @@
     /* In a low window (a laptop's) the text gives way a little, so the buttons are in sight. */
     .post-notice ~ .post-form { --notice-room: 2.75rem; }
     .post-form .rich-input { min-height: clamp(12rem, 100vh - 26.5rem - var(--notice-room, 0rem), 18rem); }
-    .text-box.field-box { height: clamp(16rem, 100vh - 20.8rem - var(--notice-room, 0rem), 22.9rem); }
+    .text-box.field-box { --text-height: clamp(16rem, 100vh - 20.8rem - var(--notice-room, 0rem), 22.9rem); }
+    /* Nor does a long text push them out while its last line is written. */
+    html:has(.text-box.field-box) { scroll-padding-bottom: 5.5rem; }
 }
 /* Without scripts: the browser's own file box with what the board takes, and a box to tick for each file to delete. */
 @media (scripting: none) {

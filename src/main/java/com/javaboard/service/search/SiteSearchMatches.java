@@ -98,7 +98,7 @@ class SiteSearchMatches {
         // Posts with one of these words are never found (admin 금지어).
         var hidden = wordFilter.words(WordFilterList.SEARCH_HIDDEN);
         var key = new PageKey(new CountKey(words, reader, Set.copyOf(hidden), countLimit.get()), board, byRelevance, Math.max(1, page));
-        return runs.run(key, () -> find(key, null), () -> find(key, search(key.counts())).orElseThrow());
+        return runs.run(key, reader.viewerId() != null || reader.staff(), () -> find(key, null), () -> find(key, search(key.counts())).orElseThrow());
     }
 
     private PostSearch search(CountKey key) {

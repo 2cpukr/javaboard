@@ -8,7 +8,8 @@
 // - window.javaboardFormErrors.show(input, message) and clear(input) put an error at one box and take it away
 //   (site-ui/box-check.js), reveal(error, input) brings it into sight (site-ui/comment-send.js); visibleCount(text)
 //   counts the characters that show.
-// - A comment form that came back with its error is brought into sight with the cursor in it.
+// - A form that came back with its errors has the first brought into sight, with the cursor in its box: a long post's would
+//   be far below the window.
 // Loaded after the web editor, whose submit handler fills the text box first; it listens on the body, so a submit held
 // back here is seen as such by the listeners on the document (post-keep.js, upload-progress.js).
 (() => {
@@ -94,6 +95,13 @@
         }
     });
 
+    /** What the form says first, and its box: an error of the form as a whole, or of one of its boxes; null when there is none. */
+    function firstOf(form) {
+        const whole = form.querySelector(":scope > [role=alert]");
+        const error = whole ?? form.querySelector("[id$='-error']");
+        return error && [error, whole ? null : form.querySelector(`[aria-describedby~="${error.id}"]`)];
+    }
+
     function take(form, html) {
         const answer = new DOMParser().parseFromString(html, "text/html").querySelector("form[data-keep-post], form[data-upload]");
         const whole = answer?.querySelector(":scope > [role=alert]");
@@ -114,7 +122,6 @@
                 }
             }
         }
-        let first = null;
         for (const error of errors) {
             // The box the error stands under is the same on both pages.
             const sent = error.parentElement.querySelector(":scope > input[id], :scope > select[id], :scope > textarea[id]")
@@ -123,13 +130,12 @@
             if (input) {
                 error.setAttribute("role", "alert");
                 field(input).append(error);
-                first ??= [error, input];
             }
         }
         if (whole) {
             form.prepend(whole);
-            first = [whole, null];
         }
+        const first = firstOf(form);
         if (!first) {
             return false;
         }
@@ -143,5 +149,10 @@
     if (refused) {
         // After the browser has gone to the address's #…, which would move the page and the cursor again.
         window.addEventListener("load", () => reveal(document.getElementById(errorId(refused)), refused));
+    }
+    const post = document.querySelector("form[data-keep-post]");
+    const first = post && firstOf(post);
+    if (first) {
+        reveal(...first);
     }
 })();
