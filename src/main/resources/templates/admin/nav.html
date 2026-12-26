@@ -3,8 +3,9 @@
 <body>
 <!--/* One entry of the admin menu (admin/layout.html): a menu of AdminMenuRegistry (key, label and Heroicons (MIT)
        outline icon path data, several paths separated by |, all from @AdminMenu); the page is /admin/<key>. active
-       is the current page's key. The layout lists only the menus the administrator may read. */-->
-<li th:fragment="item(menu, active)">
+       is the current page's key. The layout lists only the menus the administrator may read. 메뉴 관리 is in the header
+       on wide screens. */-->
+<li th:fragment="item(menu, active)" th:classappend="${menu.key() == 'menus'} ? 'md:hidden'">
     <a th:href="@{'/admin/' + ${menu.key()}}"
        class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium md:whitespace-nowrap"
        th:classappend="${active == menu.key()} ? 'active bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"

@@ -194,6 +194,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(sidebar("layout-reader")).contains(">도움말</li>", "href=\"https://2cpukr.github.io/javaboard/\" target=\"_blank\" rel=\"noopener\"",
                 "href=\"https://github.com/2cpukr/javaboard/blob/main/INSTALL.md\"", "href=\"https://github.com/2cpukr/javaboard/blob/main/FAQ.md\"");
         assertThat(status("layout-reader", "/admin/menus")).isEqualTo(403);
+        assertThat(page("layout-super", "/admin/dashboard")).contains("class=\"menus-link ");
+        assertThat(page("layout-reader", "/admin/dashboard")).doesNotContain("menus-link");
         assertThat(sendJson("POST", "/api/admin/menus/groups", "layout-reader", PASSWORD, "{\"name\":\"배치 거부\"}")
                 .statusCode()).isEqualTo(403);
         assertThat(sendJson("PATCH", "/api/admin/menus/members/place", "layout-reader", PASSWORD, "{\"direction\":\"UP\"}")
@@ -267,8 +269,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(hide("layout-super", "minigames", true)).isEqualTo(204);
         assertThat(sidebar("layout-super")).doesNotContain("href=\"/admin/minigames\"").contains("href=\"/admin/marketing\"");
         assertThat(status("layout-super", "/admin/minigames")).isEqualTo(200);
-        assertThat(page("layout-super", "/admin/users")).contains("name=\"level-minigames\"");
-        assertThat(page("layout-super", "/admin/menus")).satisfies(inOrder("data-hidden-menus", "data-key=\"minigames\""));
+        assertThat(page("layout-super", "/admin/menus"))
+                .satisfies(inOrder("data-hidden-menus", "data-key=\"minigames\"", "name=\"level-minigames\""));
 
         assertThat(hide("layout-super", "minigames", false)).isEqualTo(204);
         assertThat(sidebar("layout-super")).contains("href=\"/admin/minigames\"");
@@ -322,28 +324,18 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         return arranged;
     }
 
+    /** The administrators whose menus are set on the board, and the levels on every menu that can be granted. */
     @Test
-    void superAdministratorsSeeWhichMenusAnotherAdministratorMayOpen() throws Exception {
-        sendJson("PUT", "/api/admin/users/" + reader.getId() + "/menu-permissions", "layout-super", PASSWORD,
-                "{\"menus\":{\"banners\":\"READ\",\"popups\":\"MANAGE\"}}");
-        var path = "/api/admin/menus/readable-by/" + reader.getId();
-        var response = sendJson("GET", path, "layout-super", PASSWORD, "");
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(JsonPath.parse(response.body()).read("$", List.class)).containsExactlyInAnyOrder("dashboard", "banners", "popups");
-        assertThat(page("layout-super", "/admin/menus")).contains("<option value=\"" + reader.getId() + "\">layout-reader</option>")
-                .doesNotContain(">layout-super</option>");
-
-        assertThat(sendJson("GET", path, "layout-reader", PASSWORD, "").statusCode()).isEqualTo(403);
+    void superAdministratorsSetEachAdministratorsMenusOnTheBoard() throws Exception {
+        assertThat(page("layout-super", "/admin/menus"))
+                .contains("<option value=\"" + reader.getId() + "\">layout-reader</option>")
+                .satisfies(inOrder("data-group-name=\"사이트\"", "name=\"level-settings\"", "data-group-name=\"회원\"", "name=\"level-members\""))
+                .doesNotContain(">layout-super</option>", "name=\"level-menus\"", "name=\"level-dashboard\"", "name=\"level-mail\"");
         assertThat(hide("layout-reader", "banners", true)).isEqualTo(403);
         assertThat(sendJson("POST", "/api/admin/menus/reset", "layout-reader", PASSWORD, "").statusCode()).isEqualTo(403);
-    }
 
-    @Test
-    void theUsersScreenSetsMenusInTheSidebarGroupsForSuperAdministratorsOnly() throws Exception {
         var html = page("layout-super", "/admin/users");
-        assertThat(html).contains("id=\"permission-dialog\"", "class=\"menu-permissions ")
-                .satisfies(inOrder(">사이트</legend>", "name=\"level-settings\"", ">회원</legend>", "name=\"level-members\""))
-                .doesNotContain("name=\"level-menus\"", "name=\"level-dashboard\"");
+        assertThat(html).contains("href=\"/admin/menus#admin-" + reader.getId() + "\"");
         var row = html.substring(html.indexOf("data-username=\"layout-super\""));
         assertThat(row.substring(0, row.indexOf("</tr>"))).doesNotContain("menu-permissions");
 
@@ -351,7 +343,6 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         login(admin, "layout-reader", PASSWORD);
         sendJson("PUT", "/api/admin/users/" + reader.getId() + "/menu-permissions", "layout-super", PASSWORD,
                 "{\"menus\":{\"users\":\"READ\"}}");
-        var readerView = get(admin, "/admin/users").body();
-        assertThat(readerView).doesNotContain("id=\"permission-dialog\"", "class=\"menu-permissions ");
+        assertThat(get(admin, "/admin/users").body()).doesNotContain("menu-permissions");
     }
 }

@@ -135,7 +135,7 @@ public class CollectionImages {
 
     /**
      * A picture to whoever may open its collection; one not in a saved footer only to its member, or for the site's to
-     * its manager and to a top administrator ({@code anySite}).
+     * its manager and to an administrator of every one ({@code anySite}).
      */
     @Transactional(readOnly = true)
     public FileToSend send(Long imageId, Long viewerId, boolean anySite) {
