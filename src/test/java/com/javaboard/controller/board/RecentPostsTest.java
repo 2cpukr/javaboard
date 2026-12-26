@@ -50,7 +50,9 @@ class RecentPostsTest extends BoardWebTest {
         long second = write(writer, voting, "새 글 둘", "본문");
         long notice = write(writer, plain, "새 글 셋", "본문");
 
-        assertThat(page(browser(), "/")).as("the way there").contains("href=\"/recent\"");
+        assertThat(page(browser(), "/")).as("the ways there: the box's name and 더보기")
+                .containsPattern("<h2 id=\"recent-posts-title\"[^>]*><a href=\"/recent\"[^>]*>최근 게시글</a></h2>")
+                .contains("aria-label=\"최근 게시글 더보기\"");
         var list = page(member("rcp-reader"), "/recent");
         assertThat(list).contains("<title>최근 게시글 | ", "name=\"robots\" content=\"noindex\"")
                 .satisfies(inOrder("href=\"/boards/rcp_plain/" + notice + "\"", ">새 글 보통</span>", "새 글 셋</span>", "최근글쓴이",
