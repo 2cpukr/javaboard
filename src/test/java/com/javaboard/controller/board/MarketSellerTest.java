@@ -75,7 +75,7 @@ class MarketSellerTest extends BoardWebTest {
     }
 
     private void points(boolean on) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'point.enabled'", String.valueOf(on));
+        siteSettings().set("point.enabled", String.valueOf(on));
     }
 
     private void options(String options) {

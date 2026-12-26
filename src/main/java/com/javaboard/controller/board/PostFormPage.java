@@ -5,6 +5,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.PostNotice;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardCategories;
@@ -77,6 +78,7 @@ class PostFormPage {
         model.addAttribute("editor", editor.form(board, source, form));
         model.addAttribute("categoryFields", firstPost ? categories.field(board).stream().toList() : List.of());
         model.addAttribute("skinFields", skinFields.of(board, firstPost));
+        model.addAttribute("postNotice", PostNotice.of(board));
         return VIEW;
     }
 

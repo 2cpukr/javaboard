@@ -1,0 +1,101 @@
+/* The form a post is written in (templates/board/write.html). What stands under the text takes one line: the count is in the
+   corner of the text's box, then come the files' button, what was chosen, and the form's own buttons (user decision
+   2026-12-26). Selectors here are longer than one class where they answer to Tailwind's own, which come after them. */
+
+/* The board's notice (fragments/board.html :: postNotice) as a band along the card's top; a long one scrolls in it. */
+.post-notice-form { max-height: calc(6 * 1.625em + 18px); padding: 9px 1rem; overflow-y: auto; border-bottom: 1px solid var(--jb-slate-200);
+    border-top-left-radius: inherit; border-top-right-radius: inherit; word-break: keep-all; }
+
+/* The text and its count are one box. Plain text: the box has the edge, the text fills it down to the count, and it can be
+   pulled taller. The web editor has an edge of its own and the count lies in its corner. */
+.text-box { position: relative; }
+.text-box.field-box { display: flex; flex-direction: column; height: 21.5rem; min-height: 10rem; overflow: hidden; resize: vertical;
+    border-width: 1px; }
+.text-box:where(.field-box):focus-within { border-color: var(--brand-500); box-shadow: 0 0 0 2px var(--brand-200); }
+.post-form .text-box.field-box:has(> [aria-invalid="true"]) { border-color: var(--jb-error-400); background-color: var(--jb-error-50); }
+.post-form .text-box.field-box > textarea { flex: 1; min-height: 0; padding-bottom: 0.25rem; border: 0; background: none; box-shadow: none;
+    resize: none; }
+.post-form .char-count.text-slate-500 { color: var(--jb-slate-400); }
+/* Clear of the corner it is pulled by. */
+.text-box.field-box > .char-count { flex: none; padding: 0 18px 6px 12px; }
+.text-box > .rich-ready ~ .char-count { position: absolute; right: 10px; bottom: 7px; pointer-events: none; }
+.post-form .rich-input { padding-bottom: 34px; }
+.post-form .rich-editor:not(.rich-ready) { display: none; }
+
+/* The line under the text. */
+.post-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.post-send { display: flex; gap: 8px; margin-left: auto; }
+.attachment-add, .post-send > * { display: inline-flex; align-items: center; justify-content: center; height: 44px; white-space: nowrap; }
+.post-send > * { padding: 0 14px; }
+.post-send > button { padding: 0 16px; }
+
+/* The files (fragments/attachment.html :: form): the button keeps its place, what was chosen follows it, photos first. */
+.attachment-form { display: contents; }
+.attachment-add { gap: 6px; padding: 0 12px 0 9px; }
+.attachment-add > svg { width: 17px; height: 17px; color: var(--jb-slate-500); }
+.attachment-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--jb-slate-400); }
+.attachment-rows { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.attachment-rows:not(:has(li)) { display: none; }
+.attachment-notice, .attachment-closed, .attachment-form > #files-error { order: 2; flex-basis: 100%; }
+
+/* A photo: a small square with its two signs on it, [×] over [↻]. Its name and size are its title, and read out. */
+.attachment-photo { position: relative; width: 60px; height: 60px; }
+.attachment-photo::after { content: ""; position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.1); pointer-events: none; }
+.attachment-thumb { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 8px; object-fit: cover;
+    background-color: var(--jb-slate-100); font-size: var(--jb-mark-size); color: var(--jb-slate-500); }
+.attachment-photo > :is(.attachment-name, small) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.attachment-photo > button { position: absolute; right: 0; width: 50%; height: 50%; color: #fff; }
+.attachment-photo > .attachment-remove { top: 0; }
+.attachment-photo > .attachment-turn { bottom: 0; }
+.attachment-photo > button::before { content: ""; position: absolute; inset: 0; width: 20px; height: 20px; margin: auto; border-radius: 9999px;
+    background-color: rgb(15 23 42 / 0.62); }
+.attachment-photo > button:hover::before { background-color: rgb(15 23 42 / 0.85); }
+.attachment-photo > button > svg { position: absolute; inset: 0; width: 11px; height: 11px; margin: auto; }
+
+/* Another file: the chip of a message's photo (.message-photo in site.css) with a sheet of paper for the picture. A long name
+   is cut before its ending. */
+.attachment-paper { order: 1; background-color: var(--jb-slate-100); color: var(--jb-slate-800); }
+.attachment-sheet { flex: none; width: 16px; height: 16px; margin-left: 3px; color: var(--jb-slate-400); }
+.attachment-paper > .attachment-name { display: flex; min-width: 0; max-width: 170px; white-space: pre; }
+.attachment-paper > small { color: var(--jb-slate-500); }
+.attachment-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.attachment-paper > button { color: var(--jb-slate-400); }
+.attachment-paper > button:hover { color: var(--jb-slate-700); }
+.attachment-paper > button > svg { width: 11px; height: 11px; margin: auto; }
+
+/* A kept file that goes when the post is saved, until its [↶]. */
+.attachment-existing:not(.is-removed) .attachment-undo, .is-removed .attachment-cross { display: none; }
+.attachment-photo.is-removed > .attachment-thumb { opacity: 0.28; filter: grayscale(1); }
+.attachment-paper.is-removed > :is(.attachment-sheet, .attachment-name, small) { opacity: 0.5; text-decoration: line-through; }
+
+/* For a page without scripts, below. */
+.attachment-form > input, #files-hint, .attachment-remove-box { display: none; }
+
+@media (max-width: 639px) {
+    /* Under the line, the photos five or six beside each other. */
+    .attachment-rows { order: 1; flex-basis: 100%; }
+    .attachment-rows:has(> .attachment-photo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(53px, 1fr)); }
+    .attachment-photo { width: auto; max-width: 66px; height: auto; aspect-ratio: 1; }
+    .attachment-paper { grid-column: 1 / -1; justify-self: start; }
+    .attachment-paper > .attachment-name { max-width: 200px; }
+}
+@media (min-width: 640px) {
+    .post-notice-form { padding-inline: 1.25rem; }
+    .attachment-add, .post-send > * { height: 36px; }
+    .post-send > * { padding: 0 16px; }
+    .post-send > button { padding: 0 18px; }
+    /* In a low window (a laptop's) the text gives way a little, so the buttons are in sight. */
+    .post-notice ~ .post-form { --notice-room: 2.75rem; }
+    .post-form .rich-input { min-height: clamp(12rem, 100vh - 26.5rem - var(--notice-room, 0rem), 18rem); }
+    .text-box.field-box { height: clamp(16rem, 100vh - 20.8rem - var(--notice-room, 0rem), 22.9rem); }
+}
+/* Without scripts: the browser's own file box with what the board takes, and a box to tick for each file to delete. */
+@media (scripting: none) {
+    .attachment-form > input, #files-hint { display: block; }
+    .attachment-form > input, #files-hint, .attachment-rows { flex-basis: 100%; }
+    .attachment-add, .attachment-rows button { display: none; }
+    .attachment-photo { width: auto; max-width: none; height: auto; aspect-ratio: auto; }
+    .attachment-photo::after { content: none; }
+    .attachment-photo > .attachment-thumb { width: 60px; height: 60px; }
+    .attachment-remove-box { display: flex; align-items: center; gap: 0.25rem; height: 36px; padding-right: 0.375rem; white-space: nowrap; }
+}

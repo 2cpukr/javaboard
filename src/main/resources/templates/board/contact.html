@@ -32,7 +32,7 @@
             <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
             <th:block th:if="${visitor}"><div th:replace="~{fragments/form :: field('password', '비밀번호', 'password', 'new-password', true, '보낸 문의를 고치거나 지울 때 씁니다(8자 이상). 잊으면 고칠 수 없습니다.')}"></div></th:block>
-            <div th:replace="~{fragments/board :: contentBox(null)}"></div>
+            <div th:replace="~{fragments/board :: contentBox(null, false)}"></div>
             <div class="inquiry-website" hidden aria-hidden="true">
                 <label for="website">웹사이트</label>
                 <input type="text" id="website" th:field="*{website}" tabindex="-1" autocomplete="off">

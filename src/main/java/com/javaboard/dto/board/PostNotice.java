@@ -8,8 +8,9 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * A board's post notice as shown on its posts (V45): where ({@code top}, {@code bottom}) and its text in parts, web
- * addresses ({@code http://}, {@code https://}) as links ({@code href} set) and the rest as plain text.
+ * A board's post notice (V45), shown on its posts where {@code top} and {@code bottom} say and always over the form they are
+ * written in: its text in parts, web addresses ({@code http://}, {@code https://}) as links ({@code href} set) and the rest
+ * as plain text.
  */
 public record PostNotice(boolean top, boolean bottom, List<Part> parts) {
 

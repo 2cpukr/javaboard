@@ -8,6 +8,7 @@ import com.javaboard.dto.app.AppCreated;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.PostNotice;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
@@ -92,10 +93,12 @@ public class AppBoardController {
     public AppBoardView board(@PathVariable String code, Authentication authentication) {
         var board = access.open(code);
         var skin = skins.of(board.getSkin());
-        return new AppBoardView(BoardSummary.of(board), access.permissions(authentication, board), skin.usesPostForm(),
+        var permissions = access.permissions(authentication, board);
+        return new AppBoardView(BoardSummary.of(board), permissions, skin.usesPostForm(),
                 board.getSkin(), AppBoardView.fields(categories.field(board), skin.fields(board, true)),
                 categories.of(board), lister.offersPhotos(board), WriteTemplates.startingContent(board),
-                board.getEditor().isRich(), skin.states().stream().findFirst().orElse(null));
+                board.getEditor().isRich(), permissions.read() || permissions.write() ? PostNotice.of(board) : null,
+                skin.states().stream().findFirst().orElse(null));
     }
 
     @GetMapping("/{code}/articles")

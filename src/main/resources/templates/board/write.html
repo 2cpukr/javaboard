@@ -34,35 +34,42 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <!--/* The form shows what it is (a reply's title starts with "Re: ", an edit's button says 수정); the heading is for screen readers. */-->
         <h1 id="form-title" class="sr-only" th:text="${mode.title()}">글쓰기</h1>
+        <!--/* What the board says beside its posts is read before writing one as well. */-->
+        <th:block th:if="${postNotice != null}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'form')}"></div></th:block>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post
-              th:data-signed-in-url="@{/signed-in}" class="space-y-5 px-4 py-5 sm:px-5">
+              th:data-signed-in-url="@{/signed-in}" class="post-form flex flex-col gap-5 px-4 py-5 sm:px-5">
             <p th:if="${formNote}" class="form-note rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-800" th:text="${formNote}">지난 글을 가져왔습니다.</p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
-            <!--/* 비밀글 sits at the right end of the title's label line, so it takes no line of its own. It comes before the title
-                   here, so Tab and Enter still go from the title to the text; its taller area reaches up, not over the title's box. */-->
+            <!--/* What kind of post it is, 비밀글 at the right end of the title's label line, so it takes no line of its own. It comes
+                   before the title here, so Tab and Enter still go from the title to the text; its taller area reaches up, not
+                   over the title's box. */-->
             <div class="title-row relative">
-                <label th:if="${board.secretMode.authorChooses()}" class="secret-choice absolute right-0 -top-4 flex h-10 items-end gap-2 pb-1 text-sm text-slate-700">
-                    <input type="checkbox" th:field="*{secret}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    비밀글
-                </label>
+                <div class="title-marks absolute right-0 -top-4 flex gap-5 text-sm">
+                    <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always flex h-10 items-end pb-1 text-slate-500">비밀글로 올라갑니다.</p>
+                    <label th:if="${canNotice}" class="notice-choice flex h-10 items-end gap-2 pb-1 text-slate-700" title="목록 맨 위에 보입니다.">
+                        <input type="checkbox" th:field="*{notice}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        공지로 올리기
+                    </label>
+                    <label th:if="${board.secretMode.authorChooses()}" class="secret-choice flex h-10 items-end gap-2 pb-1 text-slate-700">
+                        <input type="checkbox" th:field="*{secret}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        비밀글
+                    </label>
+                </div>
                 <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             </div>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
-            <div th:replace="~{fragments/board :: contentBox(${editor})}"></div>
-            <th:block th:if="${attachments.enabled() or !#lists.isEmpty(attachments.existing()) or #fields.hasErrors('files')}"><fieldset
-                    th:replace="~{fragments/attachment :: form(${attachments})}"></fieldset></th:block>
-            <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always text-sm text-slate-500">비밀글로 올라갑니다.</p>
-            <label th:if="${canNotice}" class="flex min-h-11 items-center gap-3 text-sm text-slate-700">
-                <input type="checkbox" th:field="*{notice}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                공지로 올리기 <span class="text-xs text-slate-500">(목록 맨 위에 보입니다)</span>
-            </label>
-            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-                <p th:replace="~{fragments/form :: requiredNote}"></p>
-                <div class="ml-auto flex gap-2">
-                    <a th:href="${cancel}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
-                    <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500"
-                            th:text="${mode.name() == 'EDIT'} ? '수정' : '글쓰기'">글쓰기</button>
+            <div class="space-y-3">
+                <div th:replace="~{fragments/board :: contentBox(${editor}, true)}"></div>
+                <!--/* One line: the files' button and what was chosen, then the form's own buttons. */-->
+                <div class="post-foot">
+                    <th:block th:if="${attachments.enabled() or !#lists.isEmpty(attachments.existing()) or #fields.hasErrors('files')}"><fieldset
+                            th:replace="~{fragments/attachment :: form(${attachments})}"></fieldset></th:block>
+                    <div class="post-send">
+                        <a th:href="${cancel}" class="rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
+                        <button type="submit" class="rounded-lg bg-indigo-600 text-sm font-bold text-white hover:bg-indigo-500"
+                                th:text="${mode.name() == 'EDIT'} ? '수정' : '글쓰기'">글쓰기</button>
+                    </div>
                 </div>
             </div>
         </form>

@@ -31,7 +31,7 @@ public class BoardWriteTextApiController {
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "게시판 글쓰기 양식·안내문 조회", description = "새 글 본문에 넣는 양식과 글 위·아래에 보이는 안내문.")
+    @Operation(summary = "게시판 글쓰기 양식·안내문 조회", description = "새 글 본문에 넣는 양식과 글 위·아래, 글쓰기 화면 맨 위에 보이는 안내문.")
     public BoardWriteTexts find(@PathVariable Long id) {
         return service.find(id);
     }

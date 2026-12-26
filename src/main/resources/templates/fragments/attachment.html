@@ -38,55 +38,58 @@
     </p>
 </section>
 
-<!--/* The post form's files: "첨부 파일 n/최대", one row per file (a small picture for images, name, size, [×]) and
-       "파일 추가". Files kept from before (edit) show the stored picture and have a box to delete each; attachments.js
-       turns that box into [×]/"되돌리기", lists the newly chosen files with pictures made in the browser (nothing is sent
-       for them), lets each be taken out again, adds further choices to the earlier ones and leaves out at once any file
-       the board would refuse (count, size, type) with a notice saying why. Without scripts the plain file input and
-       boxes work as before. */-->
-<fieldset th:fragment="form(attachments)" class="attachment-form space-y-2"
+<!--/* The post form's files (post-form.css): the button with their number ("사진 2/5"), which keeps its place, then what the post
+       has and what is chosen, a photo as a small square and another file as a chip with its name and size. attachments.js
+       lists the newly chosen files with pictures made in the browser (nothing is sent for them), lets each be taken out
+       again, adds further choices to the earlier ones and leaves out at once any file the board would refuse (count, size,
+       type) with a notice saying why; so the limits stand only in the button's title. A file kept from before (edit) has a
+       box to delete it, for which its button stands. Without scripts the plain file input and the boxes show instead. */-->
+<fieldset th:fragment="form(attachments)" class="attachment-form"
           th:with="hasError=${#fields.hasErrors('files')}"
           th:attr="data-max-count=${attachments.maxCount()},data-max-bytes=${attachments.maxBytes()},data-max-size=${attachments.maxSize()},
-                   data-images-only=${attachments.imagesOnly()},data-extensions=${#strings.listJoin(attachments.extensions(), ',')},
-                   data-existing=${#lists.size(attachments.existing())}">
-    <legend class="text-sm font-medium text-slate-700">첨부 파일
-        <span class="attachment-count ml-1 tabular-nums text-indigo-600"
-              th:text="|${#lists.size(attachments.existing())}/${attachments.maxCount()}|">0/5</span></legend>
-    <ul class="attachment-rows space-y-1.5 text-sm" aria-label="첨부한 파일">
-        <li th:each="file : ${attachments.existing()}" class="attachment-existing flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2">
-            <img th:if="${file.imageUrl() != null}" th:src="@{${file.imageUrl()}}" alt="" width="48" height="48"
-                 loading="lazy" decoding="async" class="attachment-thumb h-12 w-12 shrink-0 rounded-md object-cover ring-1 ring-slate-200">
-            <span th:unless="${file.imageUrl() != null}" aria-hidden="true"
-                  class="attachment-thumb flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-slate-100 text-xs font-semibold uppercase text-slate-500"
-                  th:text="${file.name().contains('.')} ? ${#strings.substring(file.name(), file.name().lastIndexOf('.') + 1)} : '파일'">pdf</span>
-            <span class="attachment-name min-w-0 flex-1 break-all text-slate-800" th:text="${file.name()}">파일.pdf</span>
-            <span class="shrink-0 text-xs tabular-nums text-slate-500" th:text="${file.size()}">1KB</span>
-            <label class="attachment-remove-box flex min-h-11 shrink-0 items-center gap-2 text-xs text-slate-600">
-                <input type="checkbox" name="removeFiles" th:value="${file.id()}"
-                       class="h-5 w-5 rounded border-slate-300 text-rose-600 focus:ring-rose-500">삭제</label>
-            <button type="button" hidden th:attr="aria-label=|${file.name()} 삭제|"
-                    class="attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-[18px] text-slate-400 hover:bg-slate-100 hover:text-slate-700">×</button>
-        </li>
-    </ul>
-    <th:block th:if="${attachments.enabled()}">
-        <ul class="attachment-chosen space-y-1.5 text-sm" aria-label="새로 고른 파일" hidden></ul>
-        <input id="article-files" type="file" name="files" multiple th:accept="${attachments.accept()}"
-               aria-describedby="files-hint"
-               class="block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-indigo-700"
-               th:classappend="${hasError} ? 'border-rose-400' : 'border-slate-300'">
-        <button type="button" hidden aria-controls="article-files"
-                class="attachment-add rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50">파일 추가</button>
-        <p id="files-hint" class="text-xs text-slate-500"
-           th:text="|${attachments.maxCount()}개까지, 한 파일 ${attachments.maxSize()}까지|
+                   data-images-only=${attachments.imagesOnly()},data-extensions=${#strings.listJoin(attachments.extensions(), ',')}">
+    <legend class="sr-only">첨부 파일</legend>
+    <th:block th:if="${attachments.enabled()}"
+              th:with="hint=|${attachments.maxCount()}개까지, 한 파일 ${attachments.maxSize()}까지|
                    + (${attachments.imagesOnly()} ? ', 이미지(PNG·JPEG·GIF·WebP)만'
                    : (${#lists.isEmpty(attachments.extensions())} ? '' : ', ' + ${#strings.listJoin(attachments.extensions(), ', ')} + ' 파일만'))
-                   + '.'">5개까지</p>
-        <p class="attachment-notice text-sm text-amber-700" role="status" aria-live="polite" hidden></p>
+                   + '.'">
+        <input id="article-files" type="file" name="files" multiple th:accept="${attachments.accept()}"
+               aria-describedby="files-hint" class="text-sm text-slate-700">
+        <button type="button" aria-controls="article-files" aria-describedby="files-hint" th:title="${hint}"
+                class="attachment-add rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"><svg
+                th:replace="~{fragments/message :: clip}"></svg><span th:text="${attachments.imagesOnly()} ? '사진' : '파일'">파일</span>
+            <span class="attachment-count" th:text="|${#lists.size(attachments.existing())}/${attachments.maxCount()}|">0/5</span></button>
+        <p id="files-hint" class="text-sm text-slate-500" th:text="${hint}">5개까지</p>
+        <template>
+            <li class="attachment-new"><span class="attachment-thumb" aria-hidden="true"></span><svg th:replace="~{fragments/attachment :: paper}"></svg>
+                <span class="attachment-name"></span> <small></small>
+                <button type="button" class="attachment-remove" title="빼기"><svg th:replace="~{fragments/attachment :: cross}"></svg></button>
+                <button type="button" class="attachment-turn" title="오른쪽으로 90도 돌리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20.5 4.5V11H14"/></svg></button></li>
+        </template>
     </th:block>
-    <p th:unless="${attachments.enabled()}" class="text-xs text-slate-500">이 게시판에는 새 파일을 첨부할 수 없습니다.</p>
+    <ul class="attachment-rows" aria-label="첨부한 파일" aria-live="polite">
+        <li th:each="file : ${attachments.existing()}" class="attachment-existing"
+            th:classappend="${file.imageUrl() != null} ? 'attachment-photo' : 'attachment-paper'" th:title="|${file.name()} (${file.size()})|">
+            <img th:if="${file.imageUrl() != null}" th:src="@{${file.imageUrl()}(size='small')}" alt="" width="60" height="60"
+                 loading="lazy" decoding="async" class="attachment-thumb">
+            <th:block th:unless="${file.imageUrl() != null}"><svg th:replace="~{fragments/attachment :: paper}"></svg></th:block>
+            <span class="attachment-name"><span th:text="${file.name()}">파일.pdf</span></span>
+            <small th:text="${file.size()}">1KB</small>
+            <label class="attachment-remove-box"><input type="checkbox" name="removeFiles" th:value="${file.id()}"
+                    class="h-5 w-5 rounded border-slate-300 text-rose-600 focus:ring-rose-500"> 삭제</label>
+            <button type="button" class="attachment-remove" title="빼기" th:attr="aria-label=|${file.name()} 삭제|"><svg
+                    th:replace="~{fragments/attachment :: cross}"></svg><svg class="attachment-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5l-5 5 5 5"/><path d="M4.5 9.5H14a5 5 0 0 1 0 10h-3"/></svg></button>
+        </li>
+    </ul>
+    <p th:if="${attachments.enabled()}" class="attachment-notice text-sm text-amber-700" role="status" aria-live="polite" hidden></p>
+    <p th:unless="${attachments.enabled()}" class="attachment-closed text-sm text-slate-500">이 게시판에는 새 파일을 첨부할 수 없습니다.</p>
     <ul th:if="${hasError}" id="files-error" class="space-y-0.5 text-sm text-rose-700">
         <li th:each="message : ${#fields.errors('files')}" th:text="${message}">오류</li>
     </ul>
 </fieldset>
+<!--/* The signs of a row: a sheet of paper for a file that is no photo, and the cross that takes it out. */-->
+<svg th:fragment="paper" class="attachment-sheet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+<svg th:fragment="cross" class="attachment-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
 </body>
 </html>

@@ -1,29 +1,134 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.board.BoardAttachments;
+import com.javaboard.domain.board.ImagePosition;
 import com.javaboard.support.BrowserTest;
+import com.javaboard.support.TestPictures;
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.options.FilePayload;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * Writing a long post: Enter in the title goes on to the text instead of sending it, typing keeps the member signed in,
- * and a picture of the post opens its original where the board offers it.
+ * The form a post is written in: one line under the text with the files' button and the form's own, the board's notice
+ * over it all, Enter in the title going on to the text instead of sending it, typing that keeps the member signed in, and
+ * a picture of the post opening its original where the board offers it.
  */
 @BrowserTest
 class PostFormBrowserTest extends EditorBrowserTestSupport {
+
+    private static final String NOTICE = "거래 전 판매자 정보를 확인하세요. 안내: https://example.com/guide";
 
     @BeforeAll
     void seed() {
         members().members(PASSWORD, Map.of("browser-form-mobile", "글쓴폰", "browser-form-desktop", "글쓴컴"));
         board("brf_rich", 300, true);
         board("brf_text", null, false);
+        var files = new BoardAttachments(true, 5, 1000, "", false, ImagePosition.TOP, 800, false);
+        board("brf_files_rich", 300, files, NOTICE);
+        board("brf_files_text", null, files, NOTICE);
+    }
+
+    /**
+     * Under the text stands one line, the files' button at its start and 취소 and 글쓰기 at its end: in sight in a laptop's low
+     * window, and where it was once files are chosen. The count lies in the corner of the text's box, and what is wrong
+     * with the text is said under it.
+     */
+    @ParameterizedTest
+    @CsvSource({"brf_files_rich, 1215, 640", "brf_files_text, 1215, 640", "brf_files_rich, 360, 740", "brf_files_text, 360, 740"})
+    void oneLineStandsUnderTheText(String board, int width, int height) {
+        boolean phone = width < 640;
+        open(phone ? "mobile" : "desktop", phone ? "browser-form-mobile" : "browser-form-desktop");
+        page.setViewportSize(width, height);
+        page.navigate("/boards/" + board + "/write");
+        var editor = page.locator(board.equals("brf_files_rich") ? ".rich-editor.rich-ready" : "#article-body");
+        assertThat(editor).isVisible();
+
+        var card = page.locator("main section").boundingBox();
+        var band = page.locator(".post-notice-form").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(List.of(band.x, band.y, band.width)).as("the notice is a band along the card's top")
+                .isEqualTo(List.of(card.x, card.y, card.width));
+
+        var text = page.locator(".text-box").boundingBox();
+        var count = page.locator(".char-count[data-char-count-for=article-body]").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(count.y + count.height).as("the count is in the text's box")
+                .isBetween(text.y + text.height - 16, text.y + text.height);
+        org.assertj.core.api.Assertions.assertThat(count.x + count.width).as("at its right end")
+                .isBetween(text.x + text.width - 24, text.x + text.width);
+
+        var line = List.of(".attachment-add", ".post-send a", ".post-send button");
+        var places = line.stream().map(this::place).toList();
+        org.assertj.core.api.Assertions.assertThat(places).as("one line").extracting(place -> place[1]).containsOnly(places.getFirst()[1]);
+        var send = page.locator(".post-send button").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(card.y + card.height - text.y - text.height)
+                .as("nothing else is under the text: the line, its gap and the card's edge").isLessThan(send.height + 40);
+        if (!phone) {
+            org.assertj.core.api.Assertions.assertThat(send.y + send.height).as("in sight").isLessThan(height);
+        }
+
+        page.locator("#article-files").setInputFiles(new FilePayload[]{
+                new FilePayload("보드.png", "image/png", TestPictures.png(60, 40)),
+                new FilePayload("케이스.png", "image/png", TestPictures.png(40, 60)),
+                new FilePayload("2026년 거래 전 확인할 것과 판매자 정보 정리 최종본.pdf", "application/pdf", new byte[]{1})});
+        assertThat(page.locator(".attachment-photo img.attachment-thumb")).hasCount(2);
+        assertThat(page.locator(".attachment-paper")).hasCount(1);
+        assertThat(page.locator(".attachment-count")).hasText("3/5");
+        org.assertj.core.api.Assertions.assertThat(line.stream().map(this::place).toList()).as("nothing moved")
+                .usingRecursiveComparison().isEqualTo(places);
+        expectNoSidewaysScroll(board + " at " + width);
+        screenshot("post-form-" + board + "-" + width);
+
+        page.locator("#title").fill("본문 없이 보내기");
+        submit().click();
+        var error = page.locator("#content-error");
+        assertThat(error).hasText("내용을 입력하세요.");
+        text = page.locator(".text-box").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(error.boundingBox().y).as("under the text's box")
+                .isGreaterThanOrEqualTo(text.y + text.height);
+        assertThat(page.locator(".attachment-new")).hasCount(3);
+        screenshot("post-form-" + board + "-" + width + "-refused");
+    }
+
+    /** Where a part of the form stands on the page. */
+    private long[] place(String part) {
+        var box = page.locator(part).boundingBox();
+        return new long[]{Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)};
+    }
+
+    /** Without scripts the form has the browser's own file box, with what the board takes, and a box to tick for each file to delete. */
+    @Test
+    void aPageWithoutScriptsTakesAndDeletesFiles() {
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setJavaScriptEnabled(false));
+        signInAs("browser-form-mobile", PASSWORD);
+        page.navigate("/boards/brf_files_text/write");
+        assertThat(page.locator(".attachment-add")).isHidden();
+        assertThat(page.locator("#files-hint")).isVisible();
+        assertThat(page.locator("#article-files")).isVisible();
+        page.locator("#title").fill("스크립트 없이 쓴 글");
+        page.locator("#article-body").fill("본문입니다.");
+        page.locator("#article-files").setInputFiles(new FilePayload("memo.txt", "text/plain", new byte[]{1}));
+        submit().click();
+        var post = java.util.regex.Pattern.compile("/boards/brf_files_text/\\d+$");
+        page.waitForURL(post);
+        assertThat(page.locator(".attachment-file")).hasCount(1);
+
+        page.navigate(page.url() + "/edit");
+        expectNoSidewaysScroll("an edit without scripts");
+        screenshot("post-form-without-scripts");
+        page.locator(".attachment-remove-box input").check();
+        submit().click();
+        page.waitForURL(post);
+        assertThat(page.locator(".attachment-file")).hasCount(0);
     }
 
     @ParameterizedTest
