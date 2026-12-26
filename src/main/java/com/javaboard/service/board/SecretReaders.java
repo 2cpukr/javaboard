@@ -90,8 +90,7 @@ public class SecretReaders {
         if (!article.isSecret() && notice == null || viewerId != null && skin.showsSecretTo(article, viewerId)) {
             return null;
         }
-        return notice == null ? new BusinessException(HttpStatus.FORBIDDEN, SecretAccess.REFUSED)
-                : new ClosedPostException(notice);
+        return notice == null ? new SecretPostException() : new ClosedPostException(notice);
     }
 
     /**

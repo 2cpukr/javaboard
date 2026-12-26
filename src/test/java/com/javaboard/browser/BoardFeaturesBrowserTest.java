@@ -35,6 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -509,6 +510,18 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         var row = page.locator("a", new Page.LocatorOptions().setHasText("나만 보는 글")).first();
         assertThat(row).isVisible();
         assertThat(page.locator(".secret-mark").first()).isVisible();
+        // Pressed in the list, it says why and the list stays; its writer goes on to the post.
+        row.click();
+        assertThat(page.locator(".site-toast")).hasText("비밀글입니다. 글쓴이와 관리자만 볼 수 있습니다.");
+        assertThat(page).hasURL(Pattern.compile("/boards/brf_secret$"));
+        org.assertj.core.api.Assertions.assertThat(page.locator(".site-toast").boundingBox().x)
+                .isGreaterThanOrEqualTo(row.boundingBox().x - 1);
+        open("browser-feat-writer", false);
+        page.navigate("/boards/brf_secret");
+        page.locator("a", new Page.LocatorOptions().setHasText("나만 보는 글")).first().click();
+        assertThat(page.locator(".article-content")).containsText("나만 보는 글 본문");
+
+        open("browser-feat-reader", false);
         expectStatus(403);
         var refused = page.navigate(post);
         org.assertj.core.api.Assertions.assertThat(refused.status()).isEqualTo(403);

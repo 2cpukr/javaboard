@@ -389,3 +389,46 @@ document.addEventListener("click", event => {
     }
     link.search = "?next=" + encodeURIComponent(location.pathname + location.search + (link.dataset.returnTo ?? ""));
 });
+
+// A secret post's title in a list (fragments/board :: secretMark) that this reader may not open: they stay on the page and
+// a toast by the title says why, instead of a page that says only that. The lists are the same for everyone, so the
+// server is asked when the title is pressed (SecretPostController); when it opens, or cannot be asked, the link goes on
+// as any. A new tab or window is not asked for: its page tells.
+{
+    let asked = null;
+    let opening = false;
+    document.addEventListener("click", async event => {
+        const link = event.target.closest?.("a[href]");
+        if (opening || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+                || !link?.querySelector(".secret-mark") || link.target || link.origin !== location.origin
+                || !/\/boards\/[^/]+\/\d+$/.test(link.pathname)) {
+            return;
+        }
+        event.preventDefault();
+        if (asked === link) {
+            return;
+        }
+        asked = link;
+        let refusal = null;
+        try {
+            const answer = await fetch(link.pathname + "?refusal", {headers: {Accept: "application/json"}});
+            refusal = answer.status === 200 ? (await answer.json()).message : null;
+        } catch {
+            // Not reached or not understood: the post's page tells.
+        }
+        if (asked !== link) {
+            return;  // Another title was pressed meanwhile.
+        }
+        asked = null;
+        if (refusal) {
+            window.javaboardToast(refusal, link.querySelector(".secret-mark").parentElement, link);
+            return;
+        }
+        opening = true;
+        try {
+            link.click();
+        } finally {
+            opening = false;
+        }
+    });
+}
