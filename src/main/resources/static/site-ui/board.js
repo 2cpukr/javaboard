@@ -243,6 +243,74 @@ for (const form of document.querySelectorAll("form[data-act]")) {
     });
 }
 
+// A board manager's "복사·이동" on a post asks where to in a box by the button (ask-box.js), so that the post stays in view.
+// Its values are those of the page the link opens (board/copy.html), which still opens when the box cannot be made. A
+// refusal ("답글이 달린 글은 이동할 수 없습니다.") is said beside the button; once done the post opens at its new place.
+document.querySelector("a.copy-link")?.addEventListener("click", async event => {
+    const link = event.currentTarget;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+    }
+    event.preventDefault();
+    if (link.dataset.busy) {
+        return;
+    }
+    link.dataset.busy = "true";
+    try {
+        const form = await copyFields(link.href);
+        if (!form) {
+            location.assign(link.href);
+            return;
+        }
+        const title = form.dataset.title;
+        if (!await window.askBox(link, title, {fields: form, note: window.javaboardUnsentNote?.(form)})) {
+            return;
+        }
+        const result = await sendInPlace(form);
+        if (result?.error) {
+            window.javaboardToast?.(result.error, link);
+        } else if (!result?.address) {
+            location.assign(link.href);
+        } else {
+            // The box said that a comment being written goes too (unsent-text.js).
+            window.dispatchEvent(new Event("javaboard:sent"));
+            // A moved post is no longer here to come back to.
+            location[new FormData(form).get("move") === "true" ? "replace" : "assign"](result.address);
+        }
+    } finally {
+        delete link.dataset.busy;
+    }
+});
+
+/** The form of the 복사·이동 page at the address, with only its fields and in the box's look; null when it did not open. */
+async function copyFields(address) {
+    let page;
+    try {
+        const response = await fetch(address, {credentials: "same-origin", headers: {Accept: "text/html"}});
+        page = new DOMParser().parseFromString(await response.text(), "text/html");
+    } catch {
+        return null;
+    }
+    const sent = page.querySelector("form.copy-form");
+    if (!sent) {
+        return null;
+    }
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = sent.getAttribute("action");
+    form.dataset.title = page.querySelector(".copy-target").textContent;
+    const board = sent.querySelector("select");
+    board.className = "ask-box-select";
+    board.setAttribute("aria-label", "게시판");
+    const modes = sent.querySelector(".copy-mode");
+    modes.className = "ask-box-choices";
+    for (const part of modes.querySelectorAll("label, input")) {
+        part.removeAttribute("class");
+    }
+    form.append(...sent.querySelectorAll("input[type=hidden]"), board, modes);
+    return form;
+}
+
 // A post page the browser fetched before the click (PrefetchRules) was drawn without counting its view: it says so
 // with data-seen, the address told once the page is really shown (scripts run only then; a prerendered page waits).
 (() => {

@@ -5,7 +5,8 @@
     <title th:text="'복사·이동 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">복사·이동 | Javaboard</title>
 </head>
 <body>
-<!--/* A board manager copying or moving a post to another board they manage (ArticleCopyController). */-->
+<!--/* A board manager copying or moving a post to another board they manage (ArticleCopyController). The post's
+       "복사·이동" takes .copy-target and .copy-form from here for its box beside the button (site-ui/board.js). */-->
 <main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6"
       th:with="postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
@@ -13,7 +14,7 @@
         <h1 class="box-title mt-1">복사·이동</h1>
         <p class="copy-target mt-3 break-words rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700" th:text="${article.title}">글 제목</p>
 
-        <form th:action="${postUrl + '/copy'}" th:object="${form}" method="post" novalidate class="mt-6 space-y-5">
+        <form th:action="${postUrl + '/copy'}" th:object="${form}" method="post" novalidate class="copy-form mt-6 space-y-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div class="space-y-1.5" th:with="hasError=${#fields.hasErrors('target')}">
                 <label for="copy-board" class="block text-sm font-medium text-slate-700">게시판<span th:replace="~{fragments/form :: requiredMark}"></span></label>
