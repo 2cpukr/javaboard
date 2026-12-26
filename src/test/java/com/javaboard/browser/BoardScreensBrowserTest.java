@@ -184,7 +184,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var delete = page.locator(".delete-button").boundingBox();
         var reply = page.locator(".reply-link").boundingBox();
         assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
-        assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제").isBetween(4.0, 12.0);
+        // A phone's icons stand edge to edge, each with its room to press around it.
+        assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제")
+                .isBetween(screen.equals("mobile") ? 0.0 : 4.0, screen.equals("mobile") ? 0.5 : 12.0);
         // Under the comments only "목록" is left, without a box around it, its right edge in line with the buttons above.
         var last = page.locator("#content > :last-child");
         assertThat(last.locator("a")).hasText("목록");
