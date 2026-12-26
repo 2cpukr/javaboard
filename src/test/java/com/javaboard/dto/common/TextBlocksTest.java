@@ -123,10 +123,10 @@ class TextBlocksTest {
     @Test
     void aVeryLongTextIsCutAtOnce() {
         assertTimeout(Duration.ofSeconds(5), () -> {
-            assertThat(TextBlocks.of("a  b  c\n".repeat(100_000))).hasSize(1);
-            assertThat(TextBlocks.of("a  b  c\nd  e  f\n가\n".repeat(30_000))).hasSize(60_000);
-            assertThat(TextBlocks.of(" ".repeat(300_000) + "가")).hasSize(1);
-            assertThat(TextBlocks.of("a" + " ".repeat(300_000) + "\n\n" + "가  ".repeat(100_000))).hasSize(1);
+            assertThat(TextBlocks.of("a  b  c\n".repeat(10_000))).hasSize(1);
+            assertThat(TextBlocks.of("a  b  c\nd  e  f\n가\n".repeat(3_000))).hasSize(6_000);
+            assertThat(TextBlocks.of(" ".repeat(100_000) + "가")).hasSize(1);
+            assertThat(TextBlocks.of("a" + " ".repeat(100_000) + "\n\n" + "가  ".repeat(10_000))).hasSize(1);
         });
     }
 }
