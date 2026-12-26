@@ -432,7 +432,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(send).hasText("올리는 중…");
         var add = page.locator(".attachment-add").boundingBox();
         var box = toast.boundingBox();
-        org.assertj.core.api.Assertions.assertThat(Math.abs(box.y - (add.y + add.height))).as("the toast sits at the 파일 추가 button")
+        org.assertj.core.api.Assertions.assertThat(Math.abs(box.y - (add.y + add.height))).as("the toast sits at the files' button")
                 .isLessThan(40);
         screenshot("upload-progress");
 
@@ -505,12 +505,12 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         var link = page.locator(".attachment-download");
         assertThat(link).hasText("memo.txt");
 
-        // On edit the kept file's [×] marks it for deletion and "되돌리기" keeps it.
+        // On edit the kept file's [×] marks it for deletion and pressed again, now "되돌리기", keeps it.
         page.navigate(page.url() + "/edit");
         var kept = page.locator(".attachment-existing");
         assertThat(kept.locator("input[name=removeFiles]")).isHidden();
         kept.locator(".attachment-remove").click();
-        assertThat(kept.locator(".attachment-remove")).hasText("되돌리기");
+        assertThat(kept.locator(".attachment-remove")).hasAttribute("title", "되돌리기");
         assertThat(page.locator(".attachment-count")).hasText("0/5");
         kept.locator(".attachment-remove").click();
         assertThat(page.locator(".attachment-count")).hasText("1/5");

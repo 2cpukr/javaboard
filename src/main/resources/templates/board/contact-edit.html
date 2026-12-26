@@ -20,7 +20,7 @@
               method="post" novalidate class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/board :: titleField}"></th:block>
-            <div th:replace="~{fragments/board :: contentBox(null)}"></div>
+            <div th:replace="~{fragments/board :: contentBox(null, false)}"></div>
             <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <a th:href="@{/boards/{code}/contact/mine(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">돌아가기</a>
                 <div class="flex flex-wrap items-center gap-3">

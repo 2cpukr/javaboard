@@ -197,7 +197,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.keyboard().type(" 보통 글");
         page.keyboard().press("Enter");
 
-        // The count under the editor is the text people see (as the server counts it), not the formatting.
+        // The count in the editor's corner is the text people see (as the server counts it), not the formatting.
         var counted = page.locator(".char-count[data-char-count-for=article-body]");
         assertThat(counted).isVisible();
         assertThat(counted.locator(".char-count-value")).hasText("19");

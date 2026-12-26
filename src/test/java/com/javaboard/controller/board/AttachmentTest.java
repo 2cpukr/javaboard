@@ -141,9 +141,9 @@ class AttachmentTest extends BoardWebTest {
 
         // The writer's edit form lists both with the count, a small picture for the image and a box to delete each.
         var form = page(member("att-writer"), post(files, article) + "/edit");
-        assertThat(form).contains("attachment-count", ">2/3<", "파일 추가", "attachment-remove")
-                .satisfies(inOrder("attachment-existing", ">txt<", "메모.txt", "5B", "name=\"removeFiles\"",
-                        "attachment-existing", "src=\"" + post(files, article) + "/files/" + ids.get(1) + "/image\"", "넓은.png"));
+        assertThat(form).satisfies(inOrder("attachment-add", ">2/3<", "attachment-existing attachment-paper", ">메모.txt<", ">5B<",
+                "name=\"removeFiles\"", "attachment-existing attachment-photo",
+                "src=\"" + post(files, article) + "/files/" + ids.get(1) + "/image?size=small\"", ">넓은.png<", "name=\"removeFiles\""));
 
         // The picture in the post is the smaller copy.
         var image = fetch(reader, post(files, article) + "/files/" + ids.get(1) + "/image");
