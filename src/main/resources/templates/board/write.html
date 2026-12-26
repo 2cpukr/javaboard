@@ -41,18 +41,18 @@
             <p th:if="${formNote}" class="form-note rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-800" th:text="${formNote}">지난 글을 가져왔습니다.</p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
-            <!--/* What kind of post it is, 비밀글 at the right end of the title's label line, so it takes no line of its own. It comes
-                   before the title here, so Tab and Enter still go from the title to the text; its taller area reaches up, not
-                   over the title's box. */-->
+            <!--/* What kind of post it is, 비밀글 at the right end of the title's label line, so it takes no line of its own, small
+                   and faint as few posts are (faint-choice). It comes before the title here, so Tab and Enter still go from the
+                   title to the text; its taller area reaches up, not over the title's box. */-->
             <div class="title-row relative">
-                <div class="title-marks absolute right-0 -top-4 flex gap-5 text-sm">
-                    <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always flex h-10 items-end pb-1 text-slate-500">비밀글로 올라갑니다.</p>
-                    <label th:if="${canNotice}" class="notice-choice flex h-10 items-end gap-2 pb-1 text-slate-700" title="목록 맨 위에 보입니다.">
-                        <input type="checkbox" th:field="*{notice}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                <div class="title-marks absolute right-0 -top-4 flex gap-5">
+                    <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always faint-choice">비밀글로 올라갑니다.</p>
+                    <label th:if="${canNotice}" class="notice-choice faint-choice" title="목록 맨 위에 보입니다.">
+                        <input type="checkbox" th:field="*{notice}" class="faint-check">
                         공지로 올리기
                     </label>
-                    <label th:if="${board.secretMode.authorChooses()}" class="secret-choice flex h-10 items-end gap-2 pb-1 text-slate-700">
-                        <input type="checkbox" th:field="*{secret}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <label th:if="${board.secretMode.authorChooses()}" class="secret-choice faint-choice">
+                        <input type="checkbox" th:field="*{secret}" class="faint-check">
                         비밀글
                     </label>
                 </div>

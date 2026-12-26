@@ -6,6 +6,10 @@
 .post-notice-form { max-height: calc(6 * 1.625em + 18px); padding: 9px 1rem; overflow-y: auto; border-bottom: 1px solid var(--jb-slate-200);
     border-top-left-radius: inherit; border-top-right-radius: inherit; word-break: keep-all; }
 
+/* What kind of post it is (faint-choice), in the middle of the title's label line, 20px high; the area to press reaches up
+   from there. */
+.title-marks > .faint-choice { height: 2.5rem; padding-top: calc(20px - .5rem); }
+
 /* The text and its count are one box. Plain text: the box has the edge, the text fills it down to the count, and it can be
    pulled taller. The web editor has an edge of its own and the count lies in its corner. */
 .text-box { position: relative; }

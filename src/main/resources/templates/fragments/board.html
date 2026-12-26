@@ -190,9 +190,9 @@
     <div th:with="commentMax=${@commentContentLimit.maxLength()},
                   secretChoice=${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
          th:class="${secretChoice} ? 'comment-count-row mt-1 flex flex-wrap items-center gap-x-2'">
-        <label th:if="${secretChoice}" class="comment-secret-choice inline-flex min-h-8 items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer h-4 w-4 rounded border-slate-300">비밀 댓글
-            <span class="comment-secret-note hidden text-xs text-slate-400 peer-checked:inline sm:text-sm">나와 관리자만 봅니다</span>
+        <label th:if="${secretChoice}" class="comment-secret-choice faint-choice min-h-8">
+            <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer faint-check">비밀 댓글
+            <span class="comment-secret-note hidden text-faint peer-checked:inline">나와 관리자만 봅니다</span>
         </label>
         <div th:class="${secretChoice} ? 'ml-auto'"><p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p></div>
     </div>
