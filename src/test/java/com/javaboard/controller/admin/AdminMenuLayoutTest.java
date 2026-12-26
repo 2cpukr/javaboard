@@ -77,14 +77,19 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
 
     @BeforeEach
     void rememberPlaces() {
-        savedPlaces = jdbcTemplate.queryForList("SELECT menu_key, group_id, sort_order FROM admin_menu_positions");
+        savedPlaces = jdbcTemplate.queryForList("SELECT menu_key, group_id, sort_order, hidden FROM admin_menu_positions");
     }
 
     @AfterEach
     void restorePlaces() {
+        // Starting over makes the groups anew: the saved places point to the old ones, but the arrangement is the same.
+        if (savedPlaces.stream().anyMatch(place -> place.get("group_id") != null
+                && !groups.existsById(((Number) place.get("group_id")).longValue()))) {
+            savedPlaces = List.of();
+        }
         for (var place : savedPlaces) {
-            jdbcTemplate.update("UPDATE admin_menu_positions SET group_id = ?, sort_order = ? WHERE menu_key = ?",
-                    place.get("group_id"), place.get("sort_order"), place.get("menu_key"));
+            jdbcTemplate.update("UPDATE admin_menu_positions SET group_id = ?, sort_order = ?, hidden = ? WHERE menu_key = ?",
+                    place.get("group_id"), place.get("sort_order"), place.get("hidden"), place.get("menu_key"));
         }
         jdbcTemplate.update("DELETE FROM admin_menu_groups WHERE name LIKE '배치%'");
         jdbcTemplate.update("DELETE FROM acl_policies WHERE subject_type = 'ADMIN' AND subject_key = ?", String.valueOf(reader.getId()));
@@ -168,6 +173,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(keysIn(null)).containsExactly("dashboard", "menus", "banner-slots");
         assertThat(sidebar("layout-super")).satisfies(inOrder(">미분류</li>", "href=\"/admin/banner-slots\"",
                 "href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>"));
+        assertThat(page("layout-super", "/admin/menus")).satisfies(inOrder(">미분류 1</strong>", "data-key=\"banner-slots\"", "data-group-name=\"사이트\""));
         // Only for those who may open it.
         assertThat(sidebar("layout-reader")).doesNotContain(">미분류</li>", "href=\"/admin/banner-slots\"");
 
@@ -213,7 +219,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 "href=\"/admin/members\"", "href=\"/admin/search-stats\"", ">감사 기록</li>"));
 
         var screen = page("layout-super", "/admin/menus");
-        assertThat(screen).contains("id=\"new-group\"", "id=\"group-dialog\"", "class=\"menu-group ",
+        assertThat(screen).contains("id=\"new-group\"", "id=\"group-dialog\"", "data-group-name=\"배치 자주 쓰는 메뉴\"",
                 "menus-ui/menus-", "common-ui/groups-");
 
         assertThat(sendJson("DELETE", "/api/admin/menus/groups/" + group, "layout-super", PASSWORD, "").statusCode())
@@ -223,6 +229,113 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForList("SELECT action FROM admin_audit_logs WHERE action LIKE 'ADMIN_MENU_%'",
                 String.class)).contains("ADMIN_MENU_GROUP_CREATE", "ADMIN_MENU_PLACE", "ADMIN_MENU_GROUP_UPDATE",
                 "ADMIN_MENU_GROUP_DELETE");
+    }
+
+    @Test
+    void aMenuIsPutInFrontOfAnotherAndAGroupAtAPlace() throws Exception {
+        Long group = createGroup("배치 자리");
+        for (var key : List.of("search-stats", "members", "polls")) {
+            assertThat(place(key, "{\"groupId\":" + group + "}")).isEqualTo(204);
+        }
+        assertThat(place("polls", "{\"groupId\":" + group + ",\"before\":\"search-stats\"}")).isEqualTo(204);
+        assertThat(keysIn(group)).containsExactly("polls", "search-stats", "members");
+        assertThat(place("mail", "{\"groupId\":" + group + ",\"before\":\"members\"}")).isEqualTo(204);
+        assertThat(keysIn(group)).containsExactly("polls", "search-stats", "mail", "members");
+        assertThat(place("polls", "{\"groupId\":" + group + "}")).isEqualTo(204);
+        assertThat(keysIn(group)).containsExactly("search-stats", "mail", "members", "polls");
+        // Someone else moved that menu away meanwhile, and an unknown group.
+        assertThat(place("polls", "{\"groupId\":" + group + ",\"before\":\"settings\"}")).isEqualTo(409);
+        assertThat(place("polls", "{\"groupId\":999999}")).isEqualTo(404);
+
+        assertThat(moveGroup(group, 1)).isEqualTo(204);
+        assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(found -> found.getName())
+                .startsWith("사이트", "배치 자리", "차단");
+        assertThat(moveGroup(group, -1)).isEqualTo(400);
+    }
+
+    private int moveGroup(Long id, int position) throws Exception {
+        return sendJson("PATCH", "/api/admin/menus/groups/" + id, "layout-super", PASSWORD, "{\"position\":" + position + "}")
+                .statusCode();
+    }
+
+    private int hide(String username, String key, boolean hidden) throws Exception {
+        return sendJson("PUT", "/api/admin/menus/" + key + "/hidden", username, PASSWORD, "{\"hidden\":" + hidden + "}").statusCode();
+    }
+
+    @Test
+    void aHiddenMenuLeavesTheSidebarButKeepsItsPageAndPermissions() throws Exception {
+        assertThat(hide("layout-super", "minigames", true)).isEqualTo(204);
+        assertThat(sidebar("layout-super")).doesNotContain("href=\"/admin/minigames\"").contains("href=\"/admin/marketing\"");
+        assertThat(status("layout-super", "/admin/minigames")).isEqualTo(200);
+        assertThat(page("layout-super", "/admin/users")).contains("name=\"level-minigames\"");
+        assertThat(page("layout-super", "/admin/menus")).satisfies(inOrder("data-hidden-menus", "data-key=\"minigames\""));
+
+        assertThat(hide("layout-super", "minigames", false)).isEqualTo(204);
+        assertThat(sidebar("layout-super")).contains("href=\"/admin/minigames\"");
+        // Moving a hidden menu shows it again.
+        assertThat(hide("layout-super", "minigames", true)).isEqualTo(204);
+        assertThat(place("minigames", "{\"groupId\":" + groupOf("minigames") + "}")).isEqualTo(204);
+        assertThat(sidebar("layout-super")).contains("href=\"/admin/minigames\"");
+
+        assertThat(hide("layout-super", "no-such-menu", true)).isEqualTo(404);
+        assertThat(jdbcTemplate.queryForList("SELECT detail FROM admin_audit_logs WHERE action = 'ADMIN_MENU_HIDE'",
+                String.class)).contains("username=layout-super, hidden=true", "username=layout-super, hidden=false");
+    }
+
+    /** 대시보드 and 메뉴 관리 stay on top, also on a site that had put them in a group before. */
+    @Test
+    void theDashboardAndTheMenuScreenAlwaysStayOnTop() throws Exception {
+        Long group = groupOf("settings");
+        for (var key : List.of("dashboard", "menus")) {
+            assertThat(hide("layout-super", key, true)).isEqualTo(400);
+            assertThat(place(key, "{\"groupId\":" + group + "}")).isEqualTo(400);
+            jdbcTemplate.update("UPDATE admin_menu_positions SET group_id = ? WHERE menu_key = ?", group, key);
+        }
+        events.publishEvent(new AdminMenuLayoutChangedEvent());
+        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>",
+                "href=\"/admin/settings\"")).doesNotContain(">미분류</li>");
+        assertThat(page("layout-super", "/admin/menus")).doesNotContain("data-key=\"dashboard\"", "data-key=\"menus\"");
+    }
+
+    @Test
+    void startingOverPutsEverythingBackAsOnANewSite() throws Exception {
+        var starting = arrangement();
+        Long group = createGroup("배치 되돌리기");
+        assertThat(place("members", "{\"groupId\":" + group + "}")).isEqualTo(204);
+        assertThat(hide("layout-super", "polls", true)).isEqualTo(204);
+        assertThat(sendJson("PATCH", "/api/admin/menus/groups/" + groupOf("banners"), "layout-super", PASSWORD,
+                "{\"name\":\"배치 광고\"}").statusCode()).isEqualTo(204);
+
+        assertThat(sendJson("POST", "/api/admin/menus/reset", "layout-super", PASSWORD, "").statusCode()).isEqualTo(204);
+        assertThat(arrangement()).isEqualTo(starting);
+        assertThat(positions.findHiddenKeys()).isEmpty();
+        assertThat(sidebar("layout-super")).contains(">배너</li>", "href=\"/admin/polls\"").doesNotContain("배치 ");
+        assertThat(jdbcTemplate.queryForList("SELECT action FROM admin_audit_logs WHERE action = 'ADMIN_MENU_RESET'",
+                String.class)).isNotEmpty();
+    }
+
+    /** Each group's name with its menus, in order. */
+    private Map<String, List<String>> arrangement() {
+        var arranged = new java.util.LinkedHashMap<String, List<String>>();
+        arranged.put("", keysIn(null));
+        groups.findAllByOrderBySortOrderAscIdAsc().forEach(group -> arranged.put(group.getName(), keysIn(group.getId())));
+        return arranged;
+    }
+
+    @Test
+    void superAdministratorsSeeWhichMenusAnotherAdministratorMayOpen() throws Exception {
+        sendJson("PUT", "/api/admin/users/" + reader.getId() + "/menu-permissions", "layout-super", PASSWORD,
+                "{\"menus\":{\"banners\":\"READ\",\"popups\":\"MANAGE\"}}");
+        var path = "/api/admin/menus/readable-by/" + reader.getId();
+        var response = sendJson("GET", path, "layout-super", PASSWORD, "");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(JsonPath.parse(response.body()).read("$", List.class)).containsExactlyInAnyOrder("dashboard", "banners", "popups");
+        assertThat(page("layout-super", "/admin/menus")).contains("<option value=\"" + reader.getId() + "\">layout-reader</option>")
+                .doesNotContain(">layout-super</option>");
+
+        assertThat(sendJson("GET", path, "layout-reader", PASSWORD, "").statusCode()).isEqualTo(403);
+        assertThat(hide("layout-reader", "banners", true)).isEqualTo(403);
+        assertThat(sendJson("POST", "/api/admin/menus/reset", "layout-reader", PASSWORD, "").statusCode()).isEqualTo(403);
     }
 
     @Test

@@ -2,7 +2,8 @@
 
 // An admin screen arranged in groups (admin/groups.html fragments): adds, renames, moves and deletes groups, and moves
 // items (.move-item in an element with data-key) one place. The screen's script calls
-// adminGroups.attach(request, ungrouped) with its API client (adminApi.client) and the name of "no group".
+// adminGroups.attach(request, ungrouped) with its API client (adminApi.client) and the name of "no group"; 메뉴 관리, which
+// does not reload, uses the parts (nameDialog, remove, place).
 window.adminGroups = (function () {
     const fieldLabels = { name: "그룹 이름" };
 
@@ -27,23 +28,13 @@ window.adminGroups = (function () {
         };
     }
 
-    function attach(request, ungrouped) {
+    // The group name dialog: returns open(group), null = a new group. saved(message) runs after saving (reloads the page).
+    function nameDialog(request, saved = message => window.adminNotice.reloadWith(message)) {
         const dialog = document.querySelector("#group-dialog");
         const form = document.querySelector("#group-form");
         const errors = document.querySelector("#group-errors");
         const submit = document.querySelector("#group-submit");
         let renaming = null;
-
-        function open(group) {
-            renaming = group;
-            form.reset();
-            errors.hidden = true;
-            document.querySelector("#group-title").textContent = group ? "그룹 이름 변경" : "그룹 추가";
-            form.elements.name.value = group?.name ?? "";
-            dialog.showModal();
-        }
-
-        document.querySelector("#new-group").addEventListener("click", () => open(null));
 
         form.addEventListener("submit", async event => {
             event.preventDefault();
@@ -52,10 +43,10 @@ window.adminGroups = (function () {
             try {
                 if (renaming) {
                     await request(`groups/${renaming.id}`, { method: "PATCH", json: { name } });
-                    window.adminNotice.reloadWith(`그룹 '${name}'(으)로 이름을 바꿨습니다.`);
+                    saved(`그룹 '${name}'(으)로 이름을 바꿨습니다.`);
                 } else {
                     await request("groups", { method: "POST", json: { name } });
-                    window.adminNotice.reloadWith(`그룹 '${name}'을(를) 추가했습니다.`);
+                    saved(`그룹 '${name}'을(를) 추가했습니다.`);
                 }
             } catch (error) {
                 window.adminApi.showErrors(errors, error, fieldLabels);
@@ -63,6 +54,35 @@ window.adminGroups = (function () {
                 submit.disabled = false;
             }
         });
+
+        return function open(group) {
+            renaming = group;
+            form.reset();
+            errors.hidden = true;
+            document.querySelector("#group-title").textContent = group ? "그룹 이름 변경" : "그룹 추가";
+            form.elements.name.value = group?.name ?? "";
+            dialog.showModal();
+        };
+    }
+
+    // Asks by the button, then deletes the group; resolves to what to tell, or to nothing when it was not deleted.
+    async function remove(request, button, group, ungrouped) {
+        if (!await window.askBox(button, `그룹 '${group.name}'을(를) 삭제할까요? 그룹의 항목은 ${ungrouped}(으)로 옮겨집니다.`)) {
+            return null;
+        }
+        try {
+            await request(`groups/${group.id}`, { method: "DELETE" });
+            return `그룹 '${group.name}'을(를) 삭제했습니다.`;
+        } catch (error) {
+            alertError(error);
+            return null;
+        }
+    }
+
+    function attach(request, ungrouped) {
+        const open = nameDialog(request);
+
+        document.querySelector("#new-group").addEventListener("click", () => open(null));
 
         for (const button of document.querySelectorAll(".rename-group")) {
             button.addEventListener("click", () => open(groupOf(button)));
@@ -75,15 +95,9 @@ window.adminGroups = (function () {
 
         for (const button of document.querySelectorAll(".delete-group")) {
             button.addEventListener("click", async () => {
-                const group = groupOf(button);
-                if (!await window.askBox(button, `그룹 '${group.name}'을(를) 삭제할까요? 그룹의 항목은 ${ungrouped}(으)로 옮겨집니다.`)) {
-                    return;
-                }
-                try {
-                    await request(`groups/${group.id}`, { method: "DELETE" });
-                    window.adminNotice.reloadWith(`그룹 '${group.name}'을(를) 삭제했습니다.`);
-                } catch (error) {
-                    alertError(error);
+                const message = await remove(request, button, groupOf(button), ungrouped);
+                if (message) {
+                    window.adminNotice.reloadWith(message);
                 }
             });
         }
@@ -94,10 +108,11 @@ window.adminGroups = (function () {
         }
     }
 
-    // Moves an item: { direction } one place, or { groupId } last into a group (null = no group).
+    // Moves an item: { direction } one place, or { groupId, before } into a group (null = no group) in front of another
+    // item (its key; without it last).
     function place(request, key, body) {
         return request(`${encodeURIComponent(key)}/place`, { method: "PATCH", json: body });
     }
 
-    return { attach, place, sendThenReload, alertError };
+    return { attach, nameDialog, remove, place, sendThenReload, alertError };
 })();

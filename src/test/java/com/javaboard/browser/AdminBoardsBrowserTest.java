@@ -345,7 +345,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
     void aSkinChangesItsSettingsBackWhenItIsPutBack() {
         page.navigate("/admin/board-groups");
         page.locator("#open-create").click();
-        page.locator("#group-dialog input[name=code]").fill("skin_group");
+        page.locator("#group-dialog input[name=code]").fill("skinback_group");
         page.locator("#group-dialog input[name=name]").fill("스킨 그룹");
         page.locator("#group-submit").click();
         expectNotice("게시판 그룹 '스킨 그룹'을(를) 등록했습니다.");
@@ -354,7 +354,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#open-create").click();
         var board = page.locator("#board-dialog");
         board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("스킨 그룹"));
-        board.locator("input[name=code]").fill("skin_board");
+        board.locator("input[name=code]").fill("skinback_board");
         board.locator("input[name=name]").fill("스킨 게시판");
         board.locator("#board-setting-tabs [data-tab=view]").click();
         board.locator("input[name=useReport]").check();
@@ -377,7 +377,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(board.locator("input[name=listScope][value=ALL]")).isChecked();
         page.locator("#board-submit").click();
         expectNotice("게시판 '스킨 게시판'을(를) 만들었습니다.");
-        var row = page.locator("tr.board-row:has-text('skin_board')");
+        var row = page.locator("tr.board-row:has-text('skinback_board')");
         assertThat(row.locator(".vote-settings")).containsText("신고");
         assertThat(row.locator(".secret-setting, .list-scope-setting")).hasCount(0);
 

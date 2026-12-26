@@ -58,7 +58,7 @@
                         <td class="px-3 py-3 min-w-[8rem]">
                             <!--/* The board as visitors see it, in a new tab; a closed one has nothing to open. */-->
                             <a th:if="${open}" th:href="@{/boards/{code}(code=${board.code})}" target="_blank" rel="noopener"
-                               class="open-board block font-medium text-slate-900 hover:text-indigo-700 hover:underline"><th:block th:text="${board.name}">자유게시판</th:block><span class="sr-only">(새 탭)</span></a>
+                               class="view-board block font-medium text-slate-900 hover:text-indigo-700 hover:underline"><th:block th:text="${board.name}">자유게시판</th:block><span class="sr-only">(새 탭)</span></a>
                             <span th:unless="${open}" class="block font-medium text-slate-900" th:text="${board.name}">자유게시판</span>
                             <span class="block font-mono text-xs text-slate-500" th:text="${board.code}">free</span>
                         </td>
