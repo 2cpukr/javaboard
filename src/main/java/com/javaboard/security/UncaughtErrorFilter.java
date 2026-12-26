@@ -19,11 +19,11 @@ import java.io.IOException;
  * Records the errors no controller handler caught (a filter, a page template failing while it is written) in the
  * error records ({@link ServerErrorLog}) before the server answers 500. The first filter of every request.
  * <p>
- * Two things that reach here are the request's doing, not the server's, and are answered without a record or an
+ * Some things that reach here are the request's doing, not the server's, and are answered without a record or an
  * alert, so nobody can fill the error records or ring the administrators by sending them:
- * a query string or form that cannot be decoded ({@code ?q=%ff}, 400), and a browser's second request (a double click)
+ * a query string or form that cannot be decoded ({@code ?q=%ff}, 400), a browser's second request (a double click)
  * that tried to add the same new attribute to its session as the first (409 when the answer was not sent yet; the
- * first request's attribute stays).
+ * first request's attribute stays), and a body that ran past the size limit while it was read ({@link BodyTooLargeException}, 413).
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -62,6 +62,9 @@ public class UncaughtErrorFilter extends OncePerRequestFilter {
     /** The status to answer when the error is the request's own fault (see the class comment); 0 otherwise. */
     public static int requestFault(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            if (cause instanceof BodyTooLargeException) {
+                return HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE;
+            }
             if (UNDECODABLE.equals(cause.getClass().getName())) {
                 return HttpServletResponse.SC_BAD_REQUEST;
             }
