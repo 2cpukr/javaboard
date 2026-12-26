@@ -8,6 +8,7 @@ import com.javaboard.dto.app.AppTokens;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.app.AppSessionRepository;
 import com.javaboard.repository.mcp.McpAuthCodeRepository;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.app.AppSecrets;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.app.AppSignInCodeService;
@@ -50,16 +51,18 @@ public class McpAuthorizationService {
     private final MemberLookup members;
     private final AuditRecorder auditRecorder;
     private final NotificationService notifications;
+    private final AdminAccounts adminAccounts;
 
     public McpAuthorizationService(McpAuthCodeRepository codes, AppSessionService sessions, AppSessionRepository signIns,
                                    MemberLookup members, AuditRecorder auditRecorder,
-                                   NotificationService notifications) {
+                                   NotificationService notifications, AdminAccounts adminAccounts) {
         this.codes = codes;
         this.sessions = sessions;
         this.signIns = signIns;
         this.members = members;
         this.auditRecorder = auditRecorder;
         this.notifications = notifications;
+        this.adminAccounts = adminAccounts;
     }
 
     /** A code for the app, after the member allowed it; audited as MEMBER_MCP_CONNECT. */
@@ -67,6 +70,12 @@ public class McpAuthorizationService {
     public String allow(Long userId, McpClient client, String redirectUri, String challenge) {
         if (!AppSignInCodeService.validChallenge(challenge) || !McpClientService.redirects(client, redirectUri)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "연결 요청이 올바르지 않습니다.");
+        }
+        // Member MCP is for ordinary members only; an administrator account (any kind, active or not) may not connect an
+        // AI app. The consent page already refuses an administrator, so this is the authoritative backstop.
+        if (adminAccounts.isAdmin(userId)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN,
+                    "관리자 계정으로는 AI 앱을 연결할 수 없습니다. 회원 계정으로 로그인하세요.");
         }
         var user = members.requireActive(userId);
         var code = AppSecrets.newSecret();

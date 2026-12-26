@@ -1,8 +1,10 @@
 package com.javaboard.security.app;
 
+import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.service.app.AppSessionService;
 import jakarta.servlet.FilterChain;
@@ -42,12 +44,18 @@ public class AppTokenAuthentication {
     private static final String MCP_CLIENT_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".MCP_CLIENT";
     static final String INVALID_TOKEN = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
 
+    /** The fixed path recorded for a refused AI app token (never the raw request, which carries the token). */
+    private static final String MCP_MEMBER_PATH = "/mcp/member";
+
     private final AppSessionService sessions;
     private final SecurityProblemWriter problems;
+    private final SecurityFailureAuditor auditor;
 
-    public AppTokenAuthentication(AppSessionService sessions, SecurityProblemWriter problems) {
+    public AppTokenAuthentication(AppSessionService sessions, SecurityProblemWriter problems,
+                                  SecurityFailureAuditor auditor) {
         this.sessions = sessions;
         this.problems = problems;
+        this.auditor = auditor;
     }
 
     /** The id of the app sign-in that made this request, if it carried a valid token. */
@@ -113,6 +121,13 @@ public class AppTokenAuthentication {
                             return DatabaseUserPrincipal.activeMember(found.userId(), found.account());
                         });
                 if (signedIn.isEmpty()) {
+                    if (mcp) {
+                        // A Bearer token was presented on member MCP but refused (unknown, expired, an administrator's,
+                        // or not an AI app token). Record it in the common security log under the per-address cap, so a
+                        // flood of probes cannot fill the log and the token value is never stored.
+                        auditor.recordFailure(AuditAction.ACCESS_DENIED, MCP_MEMBER_PATH, "MCP_INVALID_TOKEN",
+                                request.getRemoteAddr(), SecurityFailureAuditor.userAgent(request));
+                    }
                     response.setHeader(HttpHeaders.WWW_AUTHENTICATE, challenge.apply(request));
                     problems.write(request, response, HttpStatus.UNAUTHORIZED, INVALID_TOKEN);
                     return;
