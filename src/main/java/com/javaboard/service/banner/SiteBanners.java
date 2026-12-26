@@ -86,6 +86,12 @@ public class SiteBanners {
         return shown(group -> group.getSlot() == BannerSlot.HOME_COLUMN && group.getCode().equals(code));
     }
 
+    /** Whether the group's place in a home column takes room on this page: it has a banner to draw, or places are marked. */
+    @Transactional(readOnly = true)
+    public boolean takesRoomInColumn(String code) {
+        return marksPlaces() || !showInColumn(code).isEmpty();
+    }
+
     /** The banners of these groups to draw on this request: in their period, for the visitor's device. */
     private List<ShownBanner> shown(Predicate<BannerGroup> groups) {
         var request = currentRequest();

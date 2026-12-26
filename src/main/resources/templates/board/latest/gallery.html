@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The gallery latest-post skin's widget body (GalleryLatestSkin): picture cards in two columns with the post's
+<!--/* The gallery latest-post skin's widget body (GalleryLatestSkin): picture cards in two columns (four in a wide box of the home page, wide=true) with the post's
        first picture (widget.extras.thumbnails: post id -> image address, only for readers) and title. Uses widget from
        index.html. */-->
 <th:block th:fragment="widget">
-    <ul th:unless="${#lists.isEmpty(widget.articles)}" class="latest-gallery mt-3 grid grid-cols-2 gap-3">
+    <ul th:unless="${#lists.isEmpty(widget.articles)}" class="latest-gallery mt-3 grid grid-cols-2 gap-3" th:classappend="${wide} ? 'md:grid-cols-4'">
         <li th:each="row : ${widget.articles}" class="latest-card min-w-0">
             <a th:href="@{/boards/{code}/{id}(code=${widget.board.code},id=${row.id})}" class="group block">
                 <th:block th:replace="~{fragments/board :: picture(${widget.extras['thumbnails'][row.id]})}"></th:block>

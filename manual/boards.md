@@ -169,7 +169,7 @@ Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트의 글을 **읽게** 하�
 ![인기글]({{ '/assets/images/popular-articles.png' | relative_url }})
 
 - **삭제**는 그 글을 인기글에서 빼고 다시 들어오지 않게 막습니다. **차단 해제**로 되돌립니다.
-- 인기글만 모은 사이트 화면은 없고, 첫 화면 칸에 `popular`를 넣으면 인기글 10개(`popular 20`처럼 쓰면 그 수)가 보입니다([사이트 설정](site.html) `home.left`·`home.right`).
+- 인기글만 모은 사이트 화면은 없고, 첫 화면에 `popular`를 넣으면 인기글 10개(`popular 20`처럼 쓰면 그 수)가 보입니다([사이트 설정](site.html) `home.rows`나 `home.left`·`home.right`).
 
 ## 투표 모아 보기
 

@@ -12,21 +12,22 @@
 <!--/* The home page's content only; the frame comes from layouts/default.html. The newest posts of every board the
        visitor may read, then each board group with a widget per board drawn by its latest-post skin (BoardHomeService,
        board/latest/*.html), or the two columns the administrator placed (HomeLayout). */-->
-<main id="content" class="space-y-4" th:with="placed=${@homeLayout.columns(home)}">
+<main id="content" class="space-y-4" th:with="placed=${@homeLayout.sections(home, @phoneRequest.phone())}">
     <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
-    <!--/* Two columns when the administrator places the widgets (site settings home.left, home.right, HomeLayout), one
-           in a phone's own order on a phone; otherwise the default home page below. */-->
-    <div th:if="${placed != null}" id="home-columns" class="grid grid-cols-1 gap-4"
-         th:with="columns=${@phoneRequest.phone() ? @homeLayout.inPhoneOrder(placed) : placed}"
-         th:classappend="${#lists.size(columns) > 1} ? 'md:grid-cols-2'">
-        <div th:each="column : ${columns}" class="home-column space-y-4">
-            <th:block th:each="cell : ${column}">
-                <th:block th:if="${cell.recent() != null}" th:insert="~{index :: recentPosts(${cell.recent()})}"></th:block>
-                <th:block th:if="${cell.banner() != null}" th:insert="~{fragments/banner :: group(${cell.banner()})}"></th:block>
-                <th:block th:if="${cell.popular() != null}" th:insert="~{index :: postList('popular-posts', '인기글', ${cell.popular()}, null, '아직 인기글이 없습니다.', '추천이나 조회가 많은 글이 여기에 표시됩니다.')}"></th:block>
-                <th:block th:if="${cell.widget() != null}" th:with="widget=${cell.widget()}" th:insert="~{index :: boardWidget}"></th:block>
-            </th:block>
+    <!--/* What the administrator placed (site settings home.rows, or home.left and home.right; HomeLayout): wide boxes and
+           two columns of half boxes, one column on a phone; otherwise the default home page below. */-->
+    <div th:if="${placed != null}" id="home-columns" class="space-y-4">
+        <div th:each="section : ${placed}" class="grid grid-cols-1 gap-4"
+             th:classappend="${section.wide()} ? 'home-wide' : (${#lists.size(section.columns()) > 1} ? 'md:grid-cols-2')">
+            <div th:each="column : ${section.columns()}" class="home-column min-w-0 space-y-4">
+                <th:block th:each="cell : ${column}">
+                    <th:block th:if="${cell.recent() != null}" th:insert="~{index :: recentPosts(${cell.recent()})}"></th:block>
+                    <th:block th:if="${cell.banner() != null}" th:insert="~{fragments/banner :: group(${cell.banner()})}"></th:block>
+                    <th:block th:if="${cell.popular() != null}" th:insert="~{index :: postList('popular-posts', '인기글', ${cell.popular()}, null, '아직 인기글이 없습니다.', '추천이나 조회가 많은 글이 여기에 표시됩니다.')}"></th:block>
+                    <th:block th:if="${cell.widget() != null}" th:with="widget=${cell.widget()},wide=${section.wide()}" th:insert="~{index :: boardWidget}"></th:block>
+                </th:block>
+            </div>
         </div>
     </div>
     <th:block th:if="${placed == null}">

@@ -1,5 +1,6 @@
 package com.javaboard.service.board.home;
 
+import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.board.BoardMenu;
@@ -23,6 +24,13 @@ class SiteMenuTest {
             new BoardMenu.Item(1L, "free", "자유게시판", true), new BoardMenu.Item(2L, "qna", "QnA", true))));
 
     private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
+
+    /** The layout with only the banner group "side" having something to show. */
+    private HomeLayout layout() {
+        var banners = mock(SiteBanners.class);
+        when(banners.takesRoomInColumn("side")).thenReturn(true);
+        return new HomeLayout(new SettingCache(settings, Duration.ZERO), banners);
+    }
 
     private void set(String key, String value) {
         when(settings.findById(key)).thenReturn(Optional.ofNullable(value).map(v -> new SiteSetting(key, v, "STRING", "")));
@@ -68,34 +76,34 @@ class SiteMenuTest {
         var qna = new BoardHomeService.Widget(READABLE.get(0).boards().get(1), List.<ArticleRow>of(), "f", Map.of());
         var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", List.of(free, qna))));
 
-        var columns = new HomeLayout(new SettingCache(settings, Duration.ZERO)).columns(home);
+        var columns = layout().sections(home, false).getFirst().columns();
         assertThat(columns.get(0)).containsExactly(HomeLayout.Cell.board(free), HomeLayout.Cell.recent(List.of()));
         assertThat(columns.get(1)).containsExactly(HomeLayout.Cell.board(qna));
 
         set(HomeLayout.LEFT, "");
         set(HomeLayout.RIGHT, null);
-        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).columns(home)).as("default home page").isNull();
+        assertThat(layout().sections(home, false)).as("default home page").isNull();
     }
 
     @Test
     void thePlacementNamesTheBoardsToBuildAndWhetherTheNewestPostsShow() {
         set(HomeLayout.LEFT, "free\nqna");
         set(HomeLayout.RIGHT, "free");
-        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement())
+        assertThat(layout().placement())
                 .isEqualTo(new HomeLayout.Placement(Map.of("free", 0, "qna", 0), 0, 0));
 
         set(HomeLayout.RIGHT, "recent");
-        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement().recent()).isEqualTo(10);
+        assertThat(layout().placement().recent()).isEqualTo(10);
 
         set(HomeLayout.LEFT, "recent 20\nfree 7\nbanner:side");
         set(HomeLayout.RIGHT, "popular\nfree 10");
-        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement())
+        assertThat(layout().placement())
                 .as("a board placed twice is built once, with the most posts")
                 .isEqualTo(new HomeLayout.Placement(Map.of("free", 10), 20, 10));
 
         set(HomeLayout.LEFT, null);
         set(HomeLayout.RIGHT, "");
-        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement()).as("default home page").isNull();
+        assertThat(layout().placement()).as("default home page").isNull();
     }
 
     @Test
@@ -113,14 +121,45 @@ class SiteMenuTest {
     void aPhoneShowsTheListsThenTheBannersThenTheBoardsRowByRow() {
         set(HomeLayout.LEFT, "free\nbanner:side\nrecent");
         set(HomeLayout.RIGHT, "qna\npopular");
-        var layout = new HomeLayout(new SettingCache(settings, Duration.ZERO));
+        var layout = layout();
         var widgets = READABLE.get(0).boards().stream()
                 .map(board -> new BoardHomeService.Widget(board, List.<ArticleRow>of(), "f", Map.of())).toList();
         var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", widgets)));
 
-        assertThat(layout.inPhoneOrder(layout.columns(home))).containsExactly(List.of(
+        assertThat(layout.sections(home, true).getFirst().columns()).containsExactly(List.of(
                 HomeLayout.Cell.recent(List.of()), HomeLayout.Cell.popular(List.of()), HomeLayout.Cell.banner("side"),
                 HomeLayout.Cell.board(widgets.get(0)), HomeLayout.Cell.board(widgets.get(1))));
-        assertThat(layout.inPhoneOrder(null)).as("default home page").isNull();
+    }
+
+    @Test
+    void homeRowsAreAWideBoxOrTwoHalves() {
+        assertThat(HomeRow.checked("recent  5\nfree|qna 7\n\n gallery 8\nfree |\n| banner: Side"))
+                .contains("recent 5\nfree | qna 7\ngallery 8\nfree |\n| banner:side");
+        assertThat(HomeRow.checked("")).contains("");
+        for (var refused : List.of("|", "free | qna | recent", "free | 자유", "free qna", "recent 31")) {
+            assertThat(HomeRow.checked("free\n" + refused)).as(refused).isEmpty();
+        }
+    }
+
+    @Test
+    void homeRowsShowInOrderInPlaceOfTheColumnsAndHalvesUnderHalvesShareTheirColumns() {
+        set(HomeLayout.LEFT, "popular");
+        set(HomeLayout.ROWS, "recent 5\nfree | qna\nnone |\nbanner:side | popular 3\nnone\nbanner:over\nfree 8");
+        var layout = layout();
+        var widgets = READABLE.get(0).boards().stream()
+                .map(board -> new BoardHomeService.Widget(board, List.<ArticleRow>of(), "f", Map.of())).toList();
+        var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", widgets)));
+        var free = HomeLayout.Cell.board(widgets.get(0));
+        var qna = HomeLayout.Cell.board(widgets.get(1));
+        var recent = new HomeLayout.Section(true, List.of(List.of(HomeLayout.Cell.recent(List.of()))));
+        var last = new HomeLayout.Section(true, List.of(List.of(free)));
+        var side = HomeLayout.Cell.banner("side");
+        var popular = HomeLayout.Cell.popular(List.of());
+
+        assertThat(layout.placement()).isEqualTo(new HomeLayout.Placement(Map.of("free", 8, "qna", 0, "none", 0), 5, 3));
+        assertThat(layout.sections(home, false)).as("a board the visitor may not see or a group with no banner now leaves no row").containsExactly(recent,
+                new HomeLayout.Section(false, List.of(List.of(free, side), List.of(qna, popular))), last);
+        assertThat(layout.sections(home, true)).as("a phone: as written, left first").containsExactly(recent,
+                new HomeLayout.Section(false, List.of(List.of(free, qna, side, popular))), last);
     }
 }

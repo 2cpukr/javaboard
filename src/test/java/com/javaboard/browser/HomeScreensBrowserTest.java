@@ -12,6 +12,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.board.ArticleFlagsChangedEvent;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -101,6 +102,38 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
                         .isCloseTo(row(".board-widget").boundingBox().height, within(1.0));
             }
         }
+    }
+
+    @Test
+    void aWideBoxTakesBothColumnsAndHalvesShareTheRow() {
+        siteSettings().set(HomeLayout.ROWS, "recent 5\nhgap_left | hgap_right\nhgap_right 3");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+            page.navigate("/");
+            var recent = box("#recent-posts");
+            var widgets = page.locator("#home-columns .board-widget");
+            var left = widgets.nth(0).boundingBox();
+            var right = widgets.nth(1).boundingBox();
+            var wide = widgets.nth(2).boundingBox();
+            var gap = right.x - left.x - left.width;
+            assertThat(right.y).as("halves share a row").isCloseTo(left.y, within(1.0));
+            assertThat(wide.width).as("as wide as both").isCloseTo(recent.width, within(1.0));
+            assertThat(right.x + right.width).isCloseTo(wide.x + wide.width, within(1.0));
+            assertThat(left.y - recent.y - recent.height).as("one gap everywhere").isCloseTo(gap, within(1.0));
+            assertThat(wide.y - Math.max(left.y + left.height, right.y + right.height)).isCloseTo(gap, within(1.0));
+            screenshot("home-rows-desktop");
+
+            openPage(new Browser.NewContextOptions().setViewportSize(390, 800));
+            page.navigate("/");
+            assertThat(widthOf(0)).as("one column on a phone").isCloseTo(widthOf(2), within(1.0));
+            expectNoSidewaysScroll("home-rows-mobile");
+        } finally {
+            siteSettings().set(HomeLayout.ROWS, "");
+        }
+    }
+
+    private double widthOf(int widget) {
+        return page.locator("#home-columns .board-widget").nth(widget).boundingBox().width;
     }
 
     private Locator row(String box) {

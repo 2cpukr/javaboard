@@ -821,3 +821,4 @@
 - [x] 팝업 등록에서 크기와 위치를 두 상자로 나누기 (2026-12-26-popup-size-and-place.txt)
 - [x] 취소·저장을 관리자 창 아래에 고정, 업데이트로 생긴 새 메뉴를 맨 위 "미분류"에 보이기 (2026-12-26-dialog-buttons-and-new-menus.txt)
 - [x] 머리글 작은 배너를 큰 배너 바로 왼쪽으로 (2026-12-26-header-small-banner.txt)
+- [x] 첫 화면에 두 칸 너비의 긴 상자를 원하는 줄에 놓기 (2026-12-26-home-wide-box.txt)

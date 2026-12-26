@@ -13,6 +13,7 @@ import com.javaboard.domain.board.NewMark;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.board.home.HomeCache;
+import com.javaboard.service.board.home.HomeLayout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -116,6 +117,14 @@ class GallerySkinTest extends BoardWebTest {
         var widget = homeWidget(page(writer, "/"));
         assertThat(widget).contains("latest-gallery", "홈 글 4", "홈 글 1").doesNotContain("홈 사진 글");
         assertThat(widget.split("class=\"latest-card").length - 1).as("four posts").isEqualTo(4);
+        assertThat(widget).as("two pictures a row in a half box").doesNotContain("md:grid-cols-4");
+        siteSettings().set(HomeLayout.ROWS, "recent | gal_home\ngal_home 3");
+        var placed = page(writer, "/");
+        assertThat(placed.substring(0, placed.indexOf("home-wide"))).contains("latest-gallery").doesNotContain("md:grid-cols-4");
+        var wide = placed.substring(placed.indexOf("home-wide"), placed.indexOf("</main>"));
+        assertThat(wide).as("four in a wide box").contains("latest-gallery", "md:grid-cols-4");
+        assertThat(wide.split("class=\"latest-card").length - 1).isEqualTo(3);
+        siteSettings().set(HomeLayout.ROWS, "");
         assertThat(page(writer, "/boards/gal_home")).as("the list keeps its own skin").contains("<span>번호</span>");
 
         jdbcTemplate.update("DELETE FROM articles WHERE board_id = ? AND title LIKE '홈 글 %'", home.getId());

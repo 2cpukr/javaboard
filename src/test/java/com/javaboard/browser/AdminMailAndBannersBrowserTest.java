@@ -226,7 +226,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#banner-preview [data-screen=pc]").click();
         // A home column shows only the group its code is written for.
         group.locator("select[name=slot]").selectOption("HOME_COLUMN");
-        assertThat(status).containsText("home.left나 home.right에 banner:그룹코드를 적으면");
+        assertThat(status).containsText("home.rows나 home.left·home.right에 banner:그룹코드를 적으면");
         group.locator("select[name=slot]").selectOption("SIDEBAR_BOTTOM");
     }
 
