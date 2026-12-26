@@ -42,6 +42,10 @@ public class McpAuthCode {
     @Column(name = "challenge", nullable = false, length = 43)
     private String challenge;
 
+    /** The member also lets the app write posts and comments (V160). */
+    @Column(name = "write_allowed", nullable = false)
+    private boolean writeAllowed;
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
@@ -55,7 +59,8 @@ public class McpAuthCode {
     }
 
     public McpAuthCode(String codeHash, Long userId, Long clientId, String redirectUri, String challenge,
-                       Instant expiresAt) {
+                       boolean writeAllowed, Instant expiresAt) {
+        this.writeAllowed = writeAllowed;
         this.codeHash = codeHash;
         this.userId = userId;
         this.clientId = clientId;
@@ -84,5 +89,6 @@ public class McpAuthCode {
     public Long getClientId() { return clientId; }
     public String getRedirectUri() { return redirectUri; }
     public String getChallenge() { return challenge; }
+    public boolean isWriteAllowed() { return writeAllowed; }
     public Instant getExpiresAt() { return expiresAt; }
 }

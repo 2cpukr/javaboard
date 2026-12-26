@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.point.PointGiftForm;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.point.PointQueryService;
@@ -30,10 +31,10 @@ public class AppPointGiftController {
 
     private final PointGiftService gifts;
     private final PointQueryService points;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final RequestKeys once;
 
-    public AppPointGiftController(PointGiftService gifts, PointQueryService points, AppForms forms,
+    public AppPointGiftController(PointGiftService gifts, PointQueryService points, CheckedForms forms,
                                   RequestKeys once) {
         this.once = once;
         this.gifts = gifts;

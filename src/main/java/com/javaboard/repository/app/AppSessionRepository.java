@@ -24,7 +24,7 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
      * member's account while they may still sign in (as {@code UserRepository#findActiveSessionAccount}).
      */
     record TokenCheck(Long id, Long userId, String passwordFingerprint, Instant accessExpiresAt, Long mcpClientId,
-                      String passwordHash, Long activeAdminUserId, int memberLevel, String username, String nickname,
+                      boolean mcpWrite, String passwordHash, Long activeAdminUserId, int memberLevel, String username, String nickname,
                       boolean otpEnabled, boolean githubLinked) {
 
         public SessionAccount account() {
@@ -38,7 +38,7 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     }
 
     @Query("select new com.javaboard.repository.app.AppSessionRepository$TokenCheck(s.id, s.userId, "
-            + "s.passwordFingerprint, s.accessExpiresAt, s.mcpClientId, coalesce(u.passwordHash, ''), a.id, "
+            + "s.passwordFingerprint, s.accessExpiresAt, s.mcpClientId, s.mcpWrite, coalesce(u.passwordHash, ''), a.id, "
             + "u.memberLevel, u.username, p.nickname, case when u.totpEnabled = true then true else false end, case when u.githubId is not null then true else false end) "
             + "from AppSession s join User u on u.id = s.userId "
             + "left join AdminUser a on a.user = u and a.isActive = true and a.adminRole in :adminRoles "
@@ -67,13 +67,15 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     @Query("update AppSession s set s.pushToken = null where s.pushToken = :token")
     int clearPushToken(@Param("token") String token);
 
-    /** The member's AI app sign-ins (MCP connector), last used first: {@code [id, app name, created, last used]}. */
-    @Query("select s.id, s.deviceName, s.createdAt, s.updatedAt from AppSession s "
+    /** The member's AI app sign-ins (MCP connector), last used first: {@code [id, app name, created, last used,
+     * may write]}. */
+    @Query("select s.id, s.deviceName, s.createdAt, s.updatedAt, s.mcpWrite from AppSession s "
             + "where s.userId = :userId and s.mcpClientId is not null order by s.updatedAt desc, s.id desc")
     List<Object[]> findMcpSignIns(@Param("userId") Long userId);
 
-    /** AI app sign-ins of every member, last used first: {@code [id, userId, appName, createdAt, updatedAt]}. */
-    @Query("select s.id, s.userId, s.deviceName, s.createdAt, s.updatedAt from AppSession s "
+    /** AI app sign-ins of every member, last used first: {@code [id, userId, appName, createdAt, updatedAt,
+     * may write]}. */
+    @Query("select s.id, s.userId, s.deviceName, s.createdAt, s.updatedAt, s.mcpWrite from AppSession s "
             + "where s.mcpClientId is not null order by s.updatedAt desc, s.id desc")
     List<Object[]> findAllMcpSignIns(Pageable page);
 

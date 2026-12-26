@@ -3,9 +3,9 @@ package com.javaboard.service.mcp;
 import java.util.Map;
 
 /**
- * One read-only tool of the MCP connector. A new tool is a new bean: {@link McpServer} lists and calls every one.
+ * One tool of the MCP connector. A new tool is a new bean: {@link McpServer} lists and calls every one.
  * {@link #inputSchema()} is a JSON Schema object; {@link #call} answers what the AI app is given (turned into JSON
- * text) and names the board it read, for the call statistics.
+ * text) and names the board it was on, for the call statistics.
  */
 public interface McpTool {
 
@@ -23,6 +23,11 @@ public interface McpTool {
 
     /** Only for signed-in members ({@code /mcp/member}). */
     default boolean membersOnly() {
+        return false;
+    }
+
+    /** Writes on the site: only listed and called for a caller whose member allowed it ({@link McpCaller#write}). */
+    default boolean writes() {
         return false;
     }
 

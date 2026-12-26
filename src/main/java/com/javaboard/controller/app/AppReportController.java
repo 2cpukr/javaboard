@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.dto.report.ReportForm;
 import com.javaboard.dto.report.ReportTargetView;
@@ -36,9 +37,9 @@ public class AppReportController {
 
     private final BoardAccess access;
     private final BoardReportService reports;
-    private final AppForms forms;
+    private final CheckedForms forms;
 
-    public AppReportController(BoardAccess access, BoardReportService reports, AppForms forms) {
+    public AppReportController(BoardAccess access, BoardReportService reports, CheckedForms forms) {
         this.access = access;
         this.reports = reports;
         this.forms = forms;

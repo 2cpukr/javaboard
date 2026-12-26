@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppRegisterRequest;
 import com.javaboard.dto.app.AppSignInView;
 import com.javaboard.dto.member.FindPasswordForm;
@@ -41,12 +42,12 @@ public class AppAccountController {
     private final AccountRecoveryService recovery;
     private final AppSignIn signIn;
     private final AppSessionService sessions;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final AppReauthTickets reauth;
     private final MemberEmailCheck emailCheck;
 
     public AppAccountController(MemberSelfService members, SignupLimit signupLimit, AccountRecoveryService recovery,
-                                AppSignIn signIn, AppSessionService sessions, AppForms forms, AppReauthTickets reauth,
+                                AppSignIn signIn, AppSessionService sessions, CheckedForms forms, AppReauthTickets reauth,
                                 MemberEmailCheck emailCheck) {
         this.emailCheck = emailCheck;
         this.reauth = reauth;

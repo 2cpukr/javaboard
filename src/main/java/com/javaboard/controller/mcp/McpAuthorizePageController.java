@@ -10,6 +10,7 @@ import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpAuthorizationService;
 import com.javaboard.service.mcp.McpClientService;
 import com.javaboard.service.mcp.McpSettings;
+import com.javaboard.service.mcp.McpWritingApps;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -38,15 +39,17 @@ public class McpAuthorizePageController {
     private final McpClientService clients;
     private final McpAuthorizationService authorization;
     private final McpAddresses addresses;
+    private final McpWritingApps writingApps;
     private final AdminAccounts adminAccounts;
 
     public McpAuthorizePageController(McpSettings settings, McpClientService clients,
                                       McpAuthorizationService authorization, McpAddresses addresses,
-                                      AdminAccounts adminAccounts) {
+                                      McpWritingApps writingApps, AdminAccounts adminAccounts) {
         this.settings = settings;
         this.clients = clients;
         this.authorization = authorization;
         this.addresses = addresses;
+        this.writingApps = writingApps;
         this.adminAccounts = adminAccounts;
     }
 
@@ -81,6 +84,7 @@ public class McpAuthorizePageController {
         model.addAttribute("challenge", checked.challenge());
         model.addAttribute("state", checked.state());
         model.addAttribute("resource", resource);
+        model.addAttribute("offersWriting", writingApps.mayWrite(checked.client()));
         return "oauth/authorize";
     }
 
@@ -91,6 +95,7 @@ public class McpAuthorizePageController {
                          @RequestParam(name = "state", required = false) String state,
                          @RequestParam(name = "resource", required = false) String resource,
                          @RequestParam(name = "decision", required = false) String decision,
+                         @RequestParam(name = "write", defaultValue = "false") boolean write,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, HttpServletRequest request,
                          Model model) {
         var checked = check(clientId, redirectUri, "code", challenge, "S256", state, resource, request);
@@ -100,7 +105,7 @@ public class McpAuthorizePageController {
         var back = UriComponentsBuilder.fromUriString(checked.redirectUri());
         if ("allow".equals(decision)) {
             back.queryParam("code", authorization.allow(principal.getUserId(), checked.client(), checked.redirectUri(),
-                    checked.challenge()));
+                    checked.challenge(), write && writingApps.mayWrite(checked.client())));
         } else {
             back.queryParam("error", "access_denied");
         }
