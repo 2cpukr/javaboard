@@ -8,6 +8,8 @@
 @import "./themes.css";
 /* The variables the colour classes read, shared with the admin pages. */
 @import "./theme-variables.css";
+/* The scroll bars that stay from page to page. */
+@import "./page-scrollbars.css";
 /* The box that asks yes or no by the pressed button. */
 @import "./ask-box.css";
 /* The banner slots' mouse effects. */
@@ -22,10 +24,14 @@
 @import "./when-pick.css";
 /* A box with ready phrases to pick. */
 @import "./pick-list.css";
+/* Gold, silver and bronze for the first three places. */
+@import "./place-mark.css";
 /* A post's form in a window over it. */
 @import "./form-window.css";
 /* 마이페이지: the member's own pages. */
 @import "./my-page.css";
+/* 회원순위: one box with three lists. */
+@import "./ranking.css";
 /* The form a post is written in. */
 @import "./post-form.css";
 
@@ -62,8 +68,8 @@ a.bg-indigo-600[aria-current], span.bg-indigo-600[aria-current], button.bg-indig
 }
 /* Every text of the pages is one size, --jb-text-size: 14px on a PC and on a phone (user decision 2026-12-25). Titles differ by
    weight only. Tailwind's text-xs to text-2xl all read it (tailwind.site.config.js), so a size is changed here alone.
-   Smaller on purpose: the marks after a title, a member's level and "더보기" of the home page's boxes (text-mark, .fresh-mark
-   and the like). */
+   Smaller on purpose: the marks after a title, a member's level, the count beside a board's name on a wide screen and "더보기" of
+   the home page's boxes (text-mark, .fresh-mark and the like). */
 :root { --jb-text-size: 0.875rem; --jb-mark-size: 0.75rem; --jb-tiny-size: 0.625rem; }
 body { font-size: var(--jb-text-size); }
 small { font-size: var(--jb-mark-size); }
@@ -213,12 +219,6 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     color: var(--jb-slate-700, #334155); font-size: var(--jb-text-size, 0.875rem); font-weight: 600; white-space: nowrap; }
 .next-new > a:hover { background-color: var(--jb-slate-50, #f8fafc); }
 .next-new svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
-   post) does not widen the page and shift the centered frame sideways. */
-html {
-    scrollbar-gutter: stable;
-}
 
 /* The hidden attribute always hides, even on elements with a display class (the ✉ unread badge at zero, buttons that
    scripts show): without this a class such as inline-flex would win over the browser's [hidden] rule. */
@@ -542,7 +542,7 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .search-bar:has(> #search-fold:not([hidden])) > :not(#search-fold) { display: none; }
 }
 
-/* The message window keeps no empty strip for a scrollbar (html above): the line under its tabs goes to the edge. */
+/* The message window keeps no empty strip for a scrollbar (page-scrollbars.css): the line under its tabs goes to the edge. */
 @media (max-width: 800px) {
     html:has(> .message-window) { scrollbar-gutter: auto; }
 }

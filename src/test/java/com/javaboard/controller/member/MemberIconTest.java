@@ -98,6 +98,8 @@ class MemberIconTest extends BoardWebTest {
         var url = icon.group(1);
         assertThat(shown.split(Pattern.quote(url), -1)).as("the post and its comment").hasSize(3);
         assertThat(shown).contains("data-member-name=\"아이콘쓴이\"");
+        assertThat(shown).as("a waiting icon has no width at first: the time after the name would jump aside")
+                .doesNotContainPattern("<img srcset=[^>]*loading=");
         assertThat(page(writer, "/my/profile")).as("the row shows it").contains(url, "id=\"remove-icon\"",
                 "옆으로 긴 그림(4:1)이 잘 어울립니다.");
         assertThat(page(reader, path)).as("a press on the card's picture or letter leads to its form")

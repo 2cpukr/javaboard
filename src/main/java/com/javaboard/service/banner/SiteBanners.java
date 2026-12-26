@@ -153,6 +153,14 @@ public class SiteBanners implements ColumnBanners {
         return currentRequest().filter(PreviewRequest::is).isPresent();
     }
 
+    /**
+     * Whether the slot's picture waits until it comes into view. One in view as the page opens does not: a waiting picture
+     * is left blank at first, even one the browser has kept, so that it would blink at every page.
+     */
+    public boolean waits(String slot, boolean phone) {
+        return !BannerSlot.valueOf(slot).inViewAtFirst(phone ? BannerScreen.PHONE : BannerScreen.PC);
+    }
+
     /** The mouse effect of {@code slot}'s banners as the stylesheet names it; {@code null} for none. */
     @Transactional(readOnly = true)
     public String hover(String slot) {

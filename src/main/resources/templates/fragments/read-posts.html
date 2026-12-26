@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The script that marks what the reader of a list or a post has read (site-ui/read-posts.js), for the page's head. The page is
+       first shown with its marks made (blocking="render": Chrome, Edge, Safari; other browsers pass over the word), or
+       at every page the read titles would stand dark with their "N" for a moment, then turn grey with a "+3", and what
+       stands beside them would jump. notifications: where the page tells which of the member's notifications it has shown, or null. */-->
+<script th:fragment="script(notifications)" defer blocking="render" th:src="@{/site-ui/read-posts.js}" th:data-notifications="${notifications}"></script>
+</body>
+</html>

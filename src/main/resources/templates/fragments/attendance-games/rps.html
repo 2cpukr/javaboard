@@ -50,7 +50,7 @@
             <img th:replace="~{fragments/site-icon :: image('rps-site absolute bottom-0 left-0 h-4 w-4 rounded')}">
         </span>
     </span>
-    <span class="rps-run whitespace-nowrap text-sm font-semibold tabular-nums text-slate-700 sm:w-14" th:text="${view.run()}">1 연패</span>
+    <span class="rps-run whitespace-nowrap text-sm tabular-nums text-slate-500 sm:w-14" th:text="${view.run()}">1 연패</span>
 </div>
 
 <ul th:fragment="rules(view)" class="attendance-rps-rules mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">

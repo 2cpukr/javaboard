@@ -203,8 +203,9 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         }
     }
 
-    /** Titles, text, dates and buttons alike (site.css, --jb-text-size); only the marks beside a name or a title and "더보기" of
-     *  the home page's boxes (user decision 2026-12-26) are smaller. */
+    /** Titles, text, dates and buttons alike (site.css, --jb-text-size); only the marks beside a name or a title, "더보기" of the
+     *  home page's boxes (user decision 2026-12-26) and, on a wide screen, the count beside a board's name (2026-12-27) are
+     *  smaller. */
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
     void everyTextIsOneSize(int width) {
@@ -221,7 +222,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                             if (!text || !at.getClientRects().length || at.closest(
                                     "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .quick-icon, #site-header, #content a[aria-label$=더보기]")) continue;
                             const size = getComputedStyle(at).fontSize;
-                            if (size !== "14px") others.push(size + " " + text);
+                            if (size !== (innerWidth >= 1024 && at.closest(".board-total") ? "12px" : "14px")) others.push(size + " " + text);
                         }
                         return others;
                     }""")).as(path + ", " + width).isEmpty();
