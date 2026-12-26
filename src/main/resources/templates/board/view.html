@@ -18,7 +18,7 @@
 <main id="content" class="space-y-4"
       th:with="base=@{/boards/{code}(code=${board.code})}, back=${search.link(page)}, postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
-    <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
+    <th:block th:replace="~{fragments/banner :: slot('ARTICLE_TOP')}"></th:block>
 
     <!--/* The board's name above the post's card, faint, a link back to its list. At the very place
            of the list page's name (board/list.html), lined up with the title, so nothing moves between the two pages. */-->

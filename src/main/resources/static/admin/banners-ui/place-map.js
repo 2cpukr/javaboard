@@ -109,7 +109,7 @@
                 : wanted.includes(COLUMN) && page === "HOME" && device !== "app" && !places.some(place => place.dataset.slot === COLUMN)
                     ? owner.arrange ? "이 그룹은 아직 첫 화면에 자리가 없습니다. 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데서 누르세요."
                         : "이 그룹은 아직 첫 화면에 자리가 없습니다. 배너 그룹 수정 창에서 자리를 고르세요."
-                : !places.length ? `이 화면에는 고른 자리가 없습니다. ${wanted.map(slot => `'${slots[slot].label}' 위치는 ${pageNames(slot)} 화면에 있습니다`).join(". ")}.`
+                : !places.length ? `이 화면에는 고른 자리가 없습니다. ${wanted.map(slot => `'${slots[slot].label}' 위치는 ${pageNames(slot)}에 있습니다`).join(". ")}.`
                 : off ? `꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '${slots[off.dataset.slot].label}' 위치를 켜세요.`
                 : owner.note(device, page) ?? hint;
             if (refused) {
