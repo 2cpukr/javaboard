@@ -16,6 +16,6 @@ custom/에 복사해 쓰는 사람용: board/list-box.html(.board-total 안의 �
 
 DB·설정·앱 API 변경: 없음.
 
-테스트: PhoneBoardListBrowserTest에 글 수가 12px이고 이름과 아래 끝이 맞는지 보는 검사를 더함.
+테스트: PhoneBoardListBrowserTest에 글 수가 12px이고 이름과 아래 끝이 맞는지 보는 검사를 더함. 모든 글자가 14px인지 보는 PostReadingBrowserTest는 넓은 화면의 이 글 수만 12px로 봄.
 
 남은 일: 없음.
