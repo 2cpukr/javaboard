@@ -1,8 +1,9 @@
 package com.javaboard.service.board.home;
 
 import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.dto.banner.BannerHomePlace;
-import com.javaboard.dto.banner.BannerHomePlace.Side;
+import com.javaboard.dto.banner.BannerHomePlaces;
+import com.javaboard.dto.banner.BannerHomePlaces.Place;
+import com.javaboard.dto.banner.BannerHomePlaces.Side;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.exception.BusinessException;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The place pressed for a banner group on the home page, written into home.rows. */
+/** The places pressed for a banner group on the home page, written into home.rows. */
 class HomeBannerPlacesTest {
 
     private final SiteSettingRepository stored = mock(SiteSettingRepository.class);
@@ -49,7 +50,11 @@ class HomeBannerPlacesTest {
 
     /** What pressing there saves on the page as it is now. */
     private String saved(int row, Side side) {
-        places.place("ad", new BannerHomePlace(places.layout(), row, side));
+        return saved(List.of(new Place(row, side)), List.of());
+    }
+
+    private String saved(List<Place> added, List<Place> removed) {
+        places.change("ad", new BannerHomePlaces(places.layout(), added, removed));
         return saved();
     }
 
@@ -66,10 +71,15 @@ class HomeBannerPlacesTest {
         assertThat(saved(1, Side.WIDE)).isEqualTo("recent 5\nbanner:ad\nfree | qna\ngallery 8");
     }
 
+    /** A group keeps the places it has, and only those pressed again go. */
     @Test
-    void aHalfBannerLeavesItsEarlierPlace() {
+    void severalPlacesAreAddedAndTakenOffAtOnce() {
         set(HomeLayout.ROWS, "banner:ad\nrecent\nfree | banner:ad\n| banner:ad\nqna |");
-        assertThat(saved(5, Side.RIGHT)).isEqualTo("recent\nfree |\nqna |\n| banner:ad");
+        assertThat(saved(List.of(new Place(5, Side.RIGHT), new Place(1, Side.WIDE), new Place(4, Side.LEFT)),
+                List.of(new Place(0, Side.WIDE), new Place(2, Side.RIGHT), new Place(2, Side.LEFT))))
+                .isEqualTo("banner:ad\nrecent\nfree |\n| banner:ad\nbanner:ad |\nqna |\n| banner:ad");
+        assertThat(places.count("ad")).as("as it is stored").isEqualTo(3);
+        assertThat(places.count("side")).isZero();
     }
 
     @Test
@@ -114,8 +124,9 @@ class HomeBannerPlacesTest {
     @Test
     void aPageLaidOutAnewMeanwhileIsNotOverwritten() {
         set(HomeLayout.ROWS, "recent\nqna");
-        for (var stale : List.of(new BannerHomePlace("recent", 0, Side.WIDE), new BannerHomePlace("recent\nqna", 3, Side.WIDE))) {
-            assertThatThrownBy(() -> places.place("ad", stale)).isInstanceOf(BusinessException.class)
+        for (var stale : List.of(new BannerHomePlaces("recent", List.of(new Place(0, Side.WIDE)), null),
+                new BannerHomePlaces("recent\nqna", List.of(new Place(3, Side.WIDE)), null))) {
+            assertThatThrownBy(() -> places.change("ad", stale)).isInstanceOf(BusinessException.class)
                     .hasMessageContaining("그사이 첫 화면 배치가 바뀌었습니다");
         }
         verify(settings, never()).updateSetting(any());

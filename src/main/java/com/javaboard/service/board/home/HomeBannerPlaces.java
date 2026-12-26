@@ -46,7 +46,7 @@ public class HomeBannerPlaces {
     @Transactional(propagation = Propagation.MANDATORY)
     public void change(String group, BannerHomePlaces places) {
         var rows = rows();
-        if (!HomeRow.text(rows).equals(places.layout())) {
+        if (!HomeRow.text(rows).equals(places.layout()) || places.added().stream().anyMatch(place -> place.row() > rows.size())) {
             throw new BusinessException(HttpStatus.CONFLICT, "homePlace",
                     "그사이 첫 화면 배치가 바뀌었습니다. 화면을 새로 고친 뒤 자리를 다시 고르세요.");
         }

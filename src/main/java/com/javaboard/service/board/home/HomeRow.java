@@ -57,14 +57,14 @@ record HomeRow(boolean wide, List<HomeLine> left, List<HomeLine> right) {
     }
 
     /**
-     * These rows with {@code box} also in a row of its own at each place {@code added} (before the row it names; after
-     * the last one past the end) and no longer in those {@code removed} (its own places among these rows).
+     * These rows with {@code box} also in a row of its own at each place {@code added} (before the row it names, their
+     * number for the end) and no longer in those {@code removed} (its own places among these rows).
      */
     static List<HomeRow> changed(List<HomeRow> rows, HomeLine box, List<Place> added, List<Place> removed) {
         var changed = new ArrayList<HomeRow>();
         for (int at = 0; at <= rows.size(); at++) {
             int row = at;
-            added.stream().filter(place -> Math.min(place.row(), rows.size()) == row)
+            added.stream().filter(place -> place.row() == row)
                     .forEach(place -> changed.add(alone(box, place.side())));
             if (at < rows.size()) {
                 changed.add(rows.get(at).without(box, removed.stream().filter(place -> place.row() == row).map(Place::side).toList()));

@@ -79,6 +79,7 @@ class CoreTableDescriptions implements TableDescriptions {
             policy_drafts=약관·방침 초안
             banners=배너
             banner_groups=배너 그룹
+            banner_group_slots=배너 그룹이 나오는 위치
             banner_daily_stats=배너 통계
             deleted_banners=삭제한 배너
             popups=팝업

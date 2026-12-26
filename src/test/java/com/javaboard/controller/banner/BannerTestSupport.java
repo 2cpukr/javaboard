@@ -58,6 +58,7 @@ abstract class BannerTestSupport extends WebIntegrationTest {
         jdbcTemplate.update("DELETE FROM banner_daily_stats");
         jdbcTemplate.update("DELETE FROM deleted_banners");
         jdbcTemplate.update("DELETE FROM banners");
+        jdbcTemplate.update("DELETE FROM banner_group_slots");
         jdbcTemplate.update("DELETE FROM banner_groups");
     }
 
@@ -65,9 +66,10 @@ abstract class BannerTestSupport extends WebIntegrationTest {
         return sendJson(method, path, admin(), PASSWORD, body);
     }
 
-    protected long createGroup(String code, String slot) throws Exception {
+    /** A group in {@code slots} (names, with commas between several). */
+    protected long createGroup(String code, String slots) throws Exception {
         var response = call("POST", GROUPS, """
-                {"code":"%s","name":"그룹 %s","slot":"%s","sortOrder":0,"active":true}""".formatted(code, code, slot));
+                {"code":"%s","name":"그룹 %s","slots":["%s"],"sortOrder":0,"active":true}""".formatted(code, code, slots.replace(",", "\",\"")));
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return JsonPath.parse(response.body()).read("$.id", Long.class);
     }
