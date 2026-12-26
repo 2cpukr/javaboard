@@ -1,13 +1,18 @@
 package com.javaboard.controller.mcp;
 
+import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 
 import java.net.http.HttpClient;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,13 +31,16 @@ class McpMemberTest extends McpTestSupport {
     @org.springframework.beans.factory.annotation.Autowired
     private com.javaboard.repository.mcp.McpClientRepository mcpClients;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private SecurityAuditLogRepository securityLogs;
+
 
     private static final Pattern APP_ID = Pattern.compile("/my/ai/apps/(\\d+)/delete");
 
     @BeforeAll
     void seed() throws Exception {
         members(Map.of("mcpm-reader", "엠씨피회원", "mcpm-other", "엠씨피다른", "mcpm-pass", "엠씨피비번",
-                "mcpm-told", "엠씨피알림", "mcpm-hider", "엠씨피감춤"));
+                "mcpm-told", "엠씨피알림", "mcpm-hider", "엠씨피감춤", "mcpm-admin", "엠씨피관리자", "mcpm-becomes", "엠씨피승격"));
         var board = board(openGroup("mcpm_group", "엠씨피 회원 그룹"), "mcpm_board", "엠씨피 회원 게시판", true);
         write(member("mcpm-reader"), board, "회원 엠씨피 내 글", "회원 본문");
     }
@@ -113,6 +121,74 @@ class McpMemberTest extends McpTestSupport {
         setting("mcp.blocked_app_hosts", "other.example.org");
         assertThat(post(MEMBER, token, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}").statusCode())
                 .as("unblocked again").isEqualTo(200);
+    }
+
+    @Test
+    void anAdministratorAccountCannotConnectAnAiApp() throws Exception {
+        members().appoint("mcpm-admin", AdminRole.ADMIN);
+        open();
+        // Member MCP is for ordinary members only; the consent page refuses an administrator account (here an appointed
+        // administrator who is also a member) outright.
+        assertThat(get(member("mcpm-admin"), authorizePath(register("관리자 앱"), challenge(verifier()), "s1")).statusCode())
+                .as("an administrator opening the AI app consent page").isEqualTo(403);
+    }
+
+    @Test
+    void aMemberMadeAnAdministratorAfterConnectingLosesMemberMcp() throws Exception {
+        open();
+        var answer = connect("mcpm-becomes", "승격 앱");
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        String token = JsonPath.read(answer.body(), "$.access_token");
+        assertThat(tool(MEMBER, token, "list_boards", "{}")).as("an ordinary member's connected app").isNotEmpty();
+
+        // The member is made an administrator after connecting; the AI app token keeps mapping to the user, so every
+        // call is checked and refused from now on.
+        members().appoint("mcpm-becomes", AdminRole.ADMIN);
+        var call = post(MEMBER, token, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        assertThat(call.statusCode()).as("once the member is an administrator").isEqualTo(403);
+        assertThat(call.body()).contains("관리자 계정");
+    }
+
+    @Test
+    void aRefusedAiAppTokenIsNotedInTheSecurityLogWithoutTheToken() throws Exception {
+        open();
+        String badToken = "not-a-real-token-value-9c3f";
+        long before = securityLogs.countByActionAndCreatedAtGreaterThanEqual(AuditAction.ACCESS_DENIED.name(), Instant.EPOCH);
+        var call = post(MEMBER, badToken, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        assertThat(call.statusCode()).as("a bad AI app token").isEqualTo(401);
+
+        var rows = securityLogs.findAll(Sort.by(Sort.Direction.DESC, "id"));
+        var latest = rows.getFirst();
+        assertThat(latest.getAction()).isEqualTo(AuditAction.ACCESS_DENIED.name());
+        assertThat(latest.getPath()).isEqualTo("/mcp/member");
+        assertThat(latest.getDetail()).as("marked as an MCP token refusal").isEqualTo("MCP_INVALID_TOKEN");
+        assertThat(securityLogs.countByActionAndCreatedAtGreaterThanEqual(AuditAction.ACCESS_DENIED.name(), Instant.EPOCH))
+                .as("one refusal, one row (bounded by the per-address cap)").isEqualTo(before + 1);
+        // The token value is never stored in any security-log field.
+        assertThat(rows).allSatisfy(row -> {
+            assertThat(String.valueOf(row.getPath())).doesNotContain(badToken);
+            assertThat(String.valueOf(row.getDetail())).doesNotContain(badToken);
+        });
+    }
+
+    @Test
+    void aBlockedAiAppIsNotedInTheSecurityLog() throws Exception {
+        open();
+        var answer = connect("mcpm-other", "로그 막힐 앱");
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        String token = JsonPath.read(answer.body(), "$.access_token");
+
+        setting("mcp.blocked_app_hosts", "ai.example.com");
+        long before = securityLogs.countByActionAndCreatedAtGreaterThanEqual(AuditAction.ACCESS_DENIED.name(), Instant.EPOCH);
+        var call = post(MEMBER, token, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        assertThat(call.statusCode()).as("a blocked AI app").isEqualTo(403);
+
+        var latest = securityLogs.findAll(Sort.by(Sort.Direction.DESC, "id")).getFirst();
+        assertThat(latest.getAction()).isEqualTo(AuditAction.ACCESS_DENIED.name());
+        assertThat(latest.getPath()).isEqualTo("/mcp/member");
+        assertThat(latest.getDetail()).isEqualTo("MCP_BLOCKED_APP");
+        assertThat(securityLogs.countByActionAndCreatedAtGreaterThanEqual(AuditAction.ACCESS_DENIED.name(), Instant.EPOCH))
+                .isEqualTo(before + 1);
     }
 
     @Test
