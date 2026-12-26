@@ -16,5 +16,5 @@ public interface BannerGroupRepository extends JpaRepository<BannerGroup, Long> 
     boolean existsByCodeAndSlot(String code, BannerSlot slot);
 
     @EntityGraph(attributePaths = "spots")
-    List<BannerGroup> findAllByOrderBySortOrderAscIdAsc();
+    List<BannerGroup> findAllByOrderByIdAsc();
 }

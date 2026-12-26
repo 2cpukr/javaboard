@@ -63,7 +63,7 @@ class BannerAdminTest extends BannerTestSupport {
     @Test
     void groupsAreCreatedChangedAndDeletedOnceEmpty() throws Exception {
         var response = call("POST", GROUPS, """
-                {"code":" Main_Top ","name":" 메인 상단 ","slots":["HOME_TOP"],"sortOrder":2,"active":true}""");
+                {"code":" Main_Top ","name":" 메인 상단 ","slots":["HOME_TOP"],"active":true}""");
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         var json = JsonPath.parse(response.body());
         long id = json.read("$.id", Long.class);
@@ -74,24 +74,24 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(lastAudit("BANNER_GROUP_CREATE")).containsEntry("target_id", String.valueOf(id));
 
         assertProblem(call("POST", GROUPS, """
-                {"code":"main_top","name":"x","slots":["HOME_TOP"],"sortOrder":0}"""), 409, GROUPS, "이미 사용 중인 그룹 코드입니다.");
+                {"code":"main_top","name":"x","slots":["HOME_TOP"]}"""), 409, GROUPS, "이미 사용 중인 그룹 코드입니다.");
         assertThat(call("POST", GROUPS, """
-                {"code":"9bad","name":"x","slots":["HOME_TOP"],"sortOrder":0}""").statusCode()).isEqualTo(400);
+                {"code":"9bad","name":"x","slots":["HOME_TOP"]}""").statusCode()).isEqualTo(400);
         assertThat(call("POST", GROUPS, """
-                {"code":"no_slot","name":"x","sortOrder":0}""").statusCode()).isEqualTo(400);
+                {"code":"no_slot","name":"x"}""").statusCode()).isEqualTo(400);
         var none = call("POST", GROUPS, """
-                {"code":"no_slot","name":"x","slots":[],"sortOrder":0}""");
+                {"code":"no_slot","name":"x","slots":[]}""");
         assertThat(none.statusCode()).isEqualTo(400);
         assertThat(none.body()).contains("표시 위치를 하나 이상 고르세요.");
         assertThat(call("POST", GROUPS, """
-                {"code":"no_slot","name":"x","slots":[null],"sortOrder":0}""").statusCode()).isEqualTo(400);
+                {"code":"no_slot","name":"x","slots":[null]}""").statusCode()).isEqualTo(400);
         for (var bad : List.of("NOWHERE", "HOME_TOP:TV", "HOME_TOP:", "NOWHERE:PC", "HEADER_LARGE:PHONE", "ARTICLE_TOP:APP")) {
             assertThat(call("POST", GROUPS, """
-                    {"code":"bad_slot","name":"x","slots":["%s"],"sortOrder":0}""".formatted(bad)).statusCode()).as(bad).isEqualTo(400);
+                    {"code":"bad_slot","name":"x","slots":["%s"]}""".formatted(bad)).statusCode()).as(bad).isEqualTo(400);
         }
 
         var updated = call("PUT", GROUPS + "/" + id, """
-                {"code":"ignored","name":"사이드","slots":["SIDEBAR_BOTTOM"],"sortOrder":1,"active":false}""");
+                {"code":"ignored","name":"사이드","slots":["SIDEBAR_BOTTOM"],"active":false}""");
         assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
         assertThat(JsonPath.parse(updated.body()).read("$.code", String.class)).isEqualTo("main_top");
         assertThat(JsonPath.parse(updated.body()).<List<String>>read("$.slots")).containsExactly("SIDEBAR_BOTTOM:PC");
@@ -110,17 +110,17 @@ class BannerAdminTest extends BannerTestSupport {
     @Test
     void anOlderFormDoesNotOverwriteAChangedGroup() throws Exception {
         var made = JsonPath.parse(call("POST", GROUPS, """
-                {"code":"revised","name":"처음","slots":["HOME_TOP"],"sortOrder":0}""").body());
+                {"code":"revised","name":"처음","slots":["HOME_TOP"]}""").body());
         var group = GROUPS + "/" + made.read("$.id", Long.class);
         String first = made.read("$.revision", String.class);
         String change = """
-                {"name":"%s","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0,"revision":"%s"}""";
+                {"name":"%s","slots":["HOME_TOP","BOARD_TOP"],"revision":"%s"}""";
         assertThat(call("PUT", group + "/slots/BOARD_TOP", "").statusCode()).isEqualTo(200);
         assertProblem(call("PUT", group, change.formatted("옛 창", first)), 409, group,
                 "그사이 다른 창에서 이 그룹이 바뀌었습니다. 이 창을 닫고 다시 열면 지금 값이 보입니다.");
 
         String second = JsonPath.parse(call("PUT", group, """
-                {"name":"처음","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0}""").body()).read("$.revision", String.class);
+                {"name":"처음","slots":["HOME_TOP","BOARD_TOP"]}""").body()).read("$.revision", String.class);
         assertThat(second).isNotEqualTo(first);
         var saved = call("PUT", group, change.formatted("새 창", second));
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
@@ -133,12 +133,12 @@ class BannerAdminTest extends BannerTestSupport {
     @Test
     void aGroupIsMadeWithoutACodeAndGetsOneMorePlace() throws Exception {
         var ids = new ArrayList<Long>();
-        for (var code : List.of("board_top", "board_top_2")) {
+        for (var places : List.of(List.of("BOARD_TOP:PC", "COMMENTS_BOTTOM:PHONE", "COMMENTS_BOTTOM:APP"), List.of("BOARD_TOP:APP"))) {
             var made = call("POST", GROUPS, """
-                    {"code":" ","name":"게시판 상단","slots":["COMMENTS_BOTTOM:APP","COMMENTS_BOTTOM:PHONE","BOARD_TOP:PC"],"sortOrder":3}""");
+                    {"code":" ","name":"게시판 상단","slots":["%s"]}""".formatted(String.join("\",\"", places.reversed())));
             assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
-            assertThat(JsonPath.<String>read(made.body(), "$.code")).isEqualTo(code);
-            assertThat(JsonPath.<List<String>>read(made.body(), "$.slots")).containsExactly("BOARD_TOP:PC", "COMMENTS_BOTTOM:PHONE", "COMMENTS_BOTTOM:APP");
+            assertThat(JsonPath.<String>read(made.body(), "$.code")).isEqualTo(ids.isEmpty() ? "board_top" : "board_top_2");
+            assertThat(JsonPath.<List<String>>read(made.body(), "$.slots")).isEqualTo(places);
             ids.add(JsonPath.parse(made.body()).read("$.id", Long.class));
         }
         String path = GROUPS + "/" + ids.getFirst() + "/slots/";
@@ -147,7 +147,6 @@ class BannerAdminTest extends BannerTestSupport {
             assertThat(added.statusCode()).as(added.body()).isEqualTo(200);
             assertThat(JsonPath.<List<String>>read(added.body(), "$.slots")).as("on that screen only")
                     .containsExactly("BOARD_TOP:PC", "BOARD_TOP:PHONE", "COMMENTS_BOTTOM:PHONE", "COMMENTS_BOTTOM:APP");
-            assertThat(JsonPath.<Integer>read(added.body(), "$.sortOrder")).isEqualTo(3);
         }
         assertThat(JsonPath.<List<String>>read(call("PUT", path + "COMMENTS_BOTTOM", "").body(), "$.slots")).as("without a screen on every one")
                 .containsExactly("BOARD_TOP:PC", "BOARD_TOP:PHONE", "COMMENTS_BOTTOM:PC", "COMMENTS_BOTTOM:PHONE", "COMMENTS_BOTTOM:APP");
@@ -156,6 +155,44 @@ class BannerAdminTest extends BannerTestSupport {
             assertThat(call("PUT", path + bad, "").statusCode()).as(bad).isEqualTo(400);
         }
         assertThat(call("PUT", GROUPS + "/999999/slots/HOME_TOP", "").statusCode()).isEqualTo(404);
+    }
+
+    /** A place on a kind of screen is one group's alone: no other is put there, in any way, until that one is taken off it. */
+    @Test
+    void aPlaceAnotherGroupHasIsRefused() throws Exception {
+        String first = GROUPS + "/" + createGroup("taken_first", "HOME_TOP:PC,HOME_TOP:PHONE,SIDEBAR_BOTTOM,HOME_COLUMN");
+        // The screen the other has not chosen, and between the home page's boxes, where each has places of its own.
+        String second = GROUPS + "/" + createGroup("taken_second", "HOME_TOP:APP,HOME_COLUMN");
+        String refusal = "다른 그룹이 쓰는 자리입니다. 그 그룹에서 먼저 빼 주세요: ";
+        assertProblem(call("POST", GROUPS, group(true, "HOME_TOP", "SIDEBAR_BOTTOM")), 409, GROUPS, refusal
+                + "'그룹 taken_first' 그룹의 첫 화면 맨 위(PC 웹·모바일웹), 사이드바 하단(PC 웹), '그룹 taken_second' 그룹의 첫 화면 맨 위(앱)");
+        assertProblem(call("PUT", second, group(true, "HOME_TOP:APP", "HOME_TOP:PC")), 409, second,
+                refusal + "'그룹 taken_first' 그룹의 첫 화면 맨 위(PC 웹)");
+        assertProblem(call("PUT", second + "/slots/SIDEBAR_BOTTOM", ""), 409, second + "/slots/SIDEBAR_BOTTOM",
+                refusal + "'그룹 taken_first' 그룹의 사이드바 하단(PC 웹)");
+
+        // One that is switched off keeps its places; a place it is taken off is there for another.
+        assertThat(call("PUT", first, group(false, "HOME_TOP:PC", "HOME_TOP:PHONE")).statusCode()).isEqualTo(200);
+        assertThat(call("PUT", second + "/slots/HOME_TOP:PC", "").statusCode()).isEqualTo(409);
+        assertThat(call("PUT", second + "/slots/SIDEBAR_BOTTOM", "").statusCode()).isEqualTo(200);
+    }
+
+    /** Groups in one place since before it was one group's alone are saved as they are, but not put together again. */
+    @Test
+    void groupsThatAlreadyShareAPlaceKeepItUntilOneIsTakenOff() throws Exception {
+        createGroup("sharing_old", "HOME_TOP");
+        long id = createGroup("sharing_new", "BOARD_TOP");
+        putWithAnother(id, "HOME_TOP:PC");
+        String other = GROUPS + "/" + id;
+        assertThat(call("PUT", other, group(true, "HOME_TOP:PC", "BOARD_TOP")).statusCode()).isEqualTo(200);
+        assertThat(call("PUT", other, group(true, "HOME_TOP:PC", "HOME_TOP:PHONE")).statusCode()).as("one place more").isEqualTo(409);
+        assertThat(call("PUT", other, group(true, "BOARD_TOP")).statusCode()).isEqualTo(200);
+        assertThat(call("PUT", other, group(true, "HOME_TOP:PC", "BOARD_TOP")).statusCode()).as("back again").isEqualTo(409);
+    }
+
+    private static String group(boolean active, String... slots) {
+        return """
+                {"name":"다른 그룹","slots":["%s"],"active":%s}""".formatted(String.join("\",\"", slots), active);
     }
 
     /** Places pressed on the home page are saved with the group: all or none. */
@@ -168,7 +205,7 @@ class BannerAdminTest extends BannerTestSupport {
                 assertThat(get(client, "/admin/banner-groups").body()).contains("data-home-layout=\"recent 5\npopular\"");
             }
             var place = """
-                    {"code":"%s","name":"첫 화면","slots":["%s"],"sortOrder":0,"homePlaces":{"layout":"%s","added":[{"row":1,"side":"%s"}]}}""";
+                    {"code":"%s","name":"첫 화면","slots":["%s"],"homePlaces":{"layout":"%s","added":[{"row":1,"side":"%s"}]}}""";
             var response = call("POST", GROUPS, place.formatted("home_place", "HOME_COLUMN", "recent 5\\npopular", "WIDE"));
             assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
             assertThat(rows()).isEqualTo("recent 5\nbanner:home_place\npopular");
@@ -189,16 +226,16 @@ class BannerAdminTest extends BannerTestSupport {
             // Moved, changed without a place, and gone from the page once it shows in another slot or is deleted.
             long id = JsonPath.parse(response.body()).read("$.id", Long.class);
             assertThat(call("PUT", GROUPS + "/" + id, """
-                    {"name":"첫 화면","slots":["HOME_COLUMN","HOME_TOP"],"sortOrder":0,"homePlaces":{"layout":"recent 5\\nbanner:home_place\\npopular",
+                    {"name":"첫 화면","slots":["HOME_COLUMN","HOME_TOP"],"homePlaces":{"layout":"recent 5\\nbanner:home_place\\npopular",
                      "added":[{"row":1,"side":"LEFT"},{"row":3,"side":"WIDE"}],"removed":[{"row":1,"side":"WIDE"}]}}""").statusCode()).isEqualTo(200);
             assertThat(rows()).isEqualTo("recent 5\nbanner:home_place |\npopular\nbanner:home_place");
             assertThat(send(request("/admin/banner-groups", admin(), PASSWORD).header("Accept", "text/html")).body()).contains("PC 웹 2곳 · 모바일웹 2곳");
             assertThat(call("PUT", GROUPS + "/" + id, """
-                    {"name":"첫 화면","slots":["HOME_COLUMN"],"sortOrder":0,"homePlaces":{"layout":"recent 5\\nbanner:home_place |\\npopular\\nbanner:home_place",
+                    {"name":"첫 화면","slots":["HOME_COLUMN"],"homePlaces":{"layout":"recent 5\\nbanner:home_place |\\npopular\\nbanner:home_place",
                      "removed":[{"row":3,"side":"WIDE"}]}}""").statusCode()).isEqualTo(200);
             assertThat(rows()).isEqualTo("recent 5\nbanner:home_place |\npopular");
             assertThat(call("PUT", GROUPS + "/" + id, """
-                    {"name":"첫 화면","slots":["HOME_COLUMN"],"sortOrder":1}""").statusCode()).isEqualTo(200);
+                    {"name":"첫 화면","slots":["HOME_COLUMN"]}""").statusCode()).isEqualTo(200);
             assertThat(call("PUT", GROUPS + "/" + id, place.formatted("ignored", "HOME_TOP", "", "WIDE")).statusCode()).isEqualTo(200);
             assertThat(rows()).isEqualTo("recent 5\npopular");
             assertThat(call("PUT", GROUPS + "/" + id, place.formatted("ignored", "HOME_COLUMN", "recent 5\\npopular", "WIDE"))
@@ -218,7 +255,7 @@ class BannerAdminTest extends BannerTestSupport {
         siteSettings().set(HomeLayout.ROWS, "recent 5\npopular");
         try {
             var made = call("POST", GROUPS, """
-                    {"code":"home_each","name":"첫 화면","slots":["HOME_COLUMN","HOME_TOP:APP"],"sortOrder":0,"homePlaces":{"layout":"recent 5\\npopular",
+                    {"code":"home_each","name":"첫 화면","slots":["HOME_COLUMN","HOME_TOP:APP"],"homePlaces":{"layout":"recent 5\\npopular",
                      "added":[{"row":1,"side":"WIDE","screen":"PC"},{"row":1,"side":"WIDE","screen":"PHONE"},{"row":2,"side":"RIGHT","screen":"PC"}]}}""");
             assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
             assertThat(rows()).isEqualTo("recent 5\nbanner:home_each\npopular\n| banner:home_each:pc");
@@ -227,20 +264,20 @@ class BannerAdminTest extends BannerTestSupport {
 
             // Off the first place on computers only.
             assertThat(call("PUT", group, """
-                    {"name":"첫 화면","slots":["HOME_COLUMN","HOME_TOP:APP"],"sortOrder":0,"homePlaces":
+                    {"name":"첫 화면","slots":["HOME_COLUMN","HOME_TOP:APP"],"homePlaces":
                      {"layout":"recent 5\\nbanner:home_each\\npopular\\n| banner:home_each:pc","removed":[{"row":1,"side":"WIDE","screen":"PC"}]}}""")
                     .statusCode()).isEqualTo(200);
             assertThat(rows()).isEqualTo("recent 5\nbanner:home_each:phone\npopular\n| banner:home_each:pc");
 
             // No longer between the boxes on phones, then on neither.
             assertThat(call("PUT", group, """
-                    {"name":"첫 화면","slots":["HOME_COLUMN:PC","HOME_TOP:APP"],"sortOrder":0}""").statusCode()).isEqualTo(200);
+                    {"name":"첫 화면","slots":["HOME_COLUMN:PC","HOME_TOP:APP"]}""").statusCode()).isEqualTo(200);
             assertThat(rows()).isEqualTo("recent 5\npopular\n| banner:home_each:pc");
             assertThat(call("PUT", group, """
-                    {"name":"첫 화면","slots":["HOME_TOP:APP"],"sortOrder":0}""").statusCode()).isEqualTo(200);
+                    {"name":"첫 화면","slots":["HOME_TOP:APP"]}""").statusCode()).isEqualTo(200);
             assertThat(rows()).isEqualTo("recent 5\npopular");
             assertThat(call("POST", GROUPS, """
-                    {"code":"home_app","name":"앱","slots":["HOME_COLUMN"],"sortOrder":0,"homePlaces":{"layout":"recent 5\\npopular",
+                    {"code":"home_app","name":"앱","slots":["HOME_COLUMN"],"homePlaces":{"layout":"recent 5\\npopular",
                      "added":[{"row":1,"side":"WIDE","screen":"TV"}]}}""").statusCode()).isEqualTo(400);
         } finally {
             siteSettings().set(HomeLayout.ROWS, "");
@@ -477,7 +514,7 @@ class BannerAdminTest extends BannerTestSupport {
                 + "VALUES (?, ?, 'BOARD_TOP', 8, 2, ?, '그룹 moved_to')", banner, java.sql.Date.valueOf(today), after);
         // The old group goes by its new name, and stays in the statistics once deleted.
         assertThat(call("PUT", GROUPS + "/" + before, """
-                {"name":"옛 그룹","slots":["HOME_TOP"],"sortOrder":0,"active":true}""").statusCode()).isEqualTo(200);
+                {"name":"옛 그룹","slots":["HOME_TOP"],"active":true}""").statusCode()).isEqualTo(200);
         assertThat(call("DELETE", GROUPS + "/" + before, "").statusCode()).isEqualTo(204);
 
         var all = statistics.stats(null, null, null, null);
@@ -552,12 +589,12 @@ class BannerAdminTest extends BannerTestSupport {
                     .doesNotContain("1,000 / 20", ">1,400<");
 
             // In one place only, and counted nowhere else: nothing to tell apart. Counts whose place is not known are told so.
-            long single = createBanner(imageBanner(createGroup("stats_single", "HOME_TOP"), "한 곳 광고", uploadPng(), null, ""));
-            jdbcTemplate.update(insert, single, java.sql.Date.valueOf("2026-11-01"), "HOME_TOP", 7, 0);
+            long single = createBanner(imageBanner(createGroup("stats_single", "COMMENTS_BOTTOM"), "한 곳 광고", uploadPng(), null, ""));
+            jdbcTemplate.update(insert, single, java.sql.Date.valueOf("2026-11-01"), "COMMENTS_BOTTOM", 7, 0);
             assertThat(get(client, "/admin/banner-stats?banner=" + single + days).body()).doesNotContain("id=\"places\"").contains("<meter");
             jdbcTemplate.update(insert, single, java.sql.Date.valueOf("2026-11-01"), "", 5, 0);
             assertThat(get(client, "/admin/banner-stats?banner=" + single + days).body())
-                    .satisfies(inOrder("id=\"places\"", ">첫 화면 맨 위<", ">알 수 없는 위치<"));
+                    .satisfies(inOrder("id=\"places\"", ">글 보기 댓글 아래<", ">알 수 없는 위치<"));
         }
     }
 

@@ -2,6 +2,7 @@ package com.javaboard.service.banner;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.banner.Banner;
+import com.javaboard.domain.banner.BannerGroup;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.domain.banner.DeletedBanner;
 import com.javaboard.domain.common.ShowingStatus;
@@ -58,13 +59,13 @@ public class BannerAdminService {
         this.events = events;
     }
 
-    /** Every banner in display order (the group's first slot as {@link com.javaboard.domain.banner.BannerSlot} lists them, group, banner). */
+    /** Every banner in display order (the group's first slot, group, banner). */
     @Transactional(readOnly = true)
     public List<BannerAdminView> findAll() {
         var now = Instant.now();
         var inOrder = banners.findAllInOrder();
         var seen = standings.of(inOrder, now);
-        return inOrder.stream().sorted(Comparator.comparing((Banner banner) -> banner.getGroup().getSlots().getFirst()))
+        return inOrder.stream().sorted(Comparator.comparing(Banner::getGroup, BannerGroup.BY_PLACE))
                 .map(banner -> toView(banner, now, seen.get(banner.getId()))).toList();
     }
 

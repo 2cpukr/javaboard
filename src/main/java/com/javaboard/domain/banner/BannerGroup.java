@@ -3,18 +3,23 @@ package com.javaboard.domain.banner;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
  * A group of banners shown together ({@code banner_groups}), e.g. "메인 상단 광고", in every {@link BannerSlot} it is put
- * in, on each kind of screen apart ({@link BannerSpot}). The code is fixed once created. Several groups may share a slot;
- * they are shown in their sort order.
+ * in, on each kind of screen apart ({@link BannerSpot}). The code is fixed once created. A place is one group's alone
+ * ({@code BannerGroupAdminService}), but those put in one together before that was so stay there.
  */
 @Entity
 @Table(name = "banner_groups")
 public class BannerGroup {
+
+    /** By their first slot as {@link BannerSlot} lists them, those that are put in none last. */
+    public static final Comparator<BannerGroup> BY_PLACE = Comparator.comparingInt(group ->
+            group.getSlots().stream().findFirst().map(BannerSlot::ordinal).orElse(Integer.MAX_VALUE));
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,13 +34,10 @@ public class BannerGroup {
     @Column(length = 255)
     private String description;
 
-    /** At least one (the request asks for it). */
+    /** At least one when it is made; none once it was taken off the last one, and then its banners show nowhere. */
     @ElementCollection
     @CollectionTable(name = "banner_group_slots", joinColumns = @JoinColumn(name = "banner_group_id"))
     private Set<BannerSpot> spots = new HashSet<>();
-
-    @Column(name = "sort_order", nullable = false)
-    private Integer sortOrder = 0;
 
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
@@ -49,10 +51,9 @@ public class BannerGroup {
     protected BannerGroup() {
     }
 
-    public BannerGroup(String code, String name, String description, Collection<BannerSpot> spots, int sortOrder,
-                       boolean active) {
+    public BannerGroup(String code, String name, String description, Collection<BannerSpot> spots, boolean active) {
         this.code = code;
-        change(name, description, spots, sortOrder, active);
+        change(name, description, spots, active);
     }
 
     @PrePersist
@@ -65,13 +66,12 @@ public class BannerGroup {
         updatedAt = Instant.now();
     }
 
-    public void change(String name, String description, Collection<BannerSpot> spots, int sortOrder, boolean active) {
+    public void change(String name, String description, Collection<BannerSpot> spots, boolean active) {
         this.name = name;
         this.description = description;
         var wanted = BannerSpot.each(spots);
         this.spots.retainAll(wanted);
         this.spots.addAll(wanted);
-        this.sortOrder = sortOrder;
         this.active = active;
     }
 
@@ -85,7 +85,6 @@ public class BannerGroup {
     public List<BannerSlot> getSlots() { return spots.stream().map(BannerSpot::slot).distinct().sorted().toList(); }
     public boolean showsIn(BannerSlot slot) { return spots.stream().anyMatch(spot -> spot.slot() == slot); }
     public boolean showsIn(BannerSlot slot, BannerScreen screen) { return spots.contains(new BannerSpot(slot, screen)); }
-    public int getSortOrder() { return sortOrder; }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
     public Instant getCreatedAt() { return createdAt; }
 }

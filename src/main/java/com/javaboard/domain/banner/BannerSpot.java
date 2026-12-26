@@ -9,7 +9,9 @@ import jakarta.persistence.Enumerated;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * A place on one kind of screen, where a banner group shows or not whatever it does on the others. Written as
@@ -46,6 +48,14 @@ public record BannerSpot(
     public static List<BannerSpot> each(Collection<BannerSpot> spots) {
         return spots.stream().flatMap(spot -> (spot.screen == null ? everywhere(spot.slot) : List.of(spot)).stream())
                 .distinct().sorted().toList();
+    }
+
+    /** These in words, each place once with its screens: {@code 첫 화면 맨 위(PC 웹·모바일웹), 사이드바 하단(PC 웹)}. */
+    public static String labels(Collection<BannerSpot> spots) {
+        return each(spots).stream().collect(Collectors.groupingBy(BannerSpot::slot, () -> new EnumMap<>(BannerSlot.class),
+                        Collectors.mapping(BannerSpot::screen, Collectors.toList())))
+                .entrySet().stream().map(place -> place.getKey().label() + "(" + BannerScreen.labels(place.getValue()) + ")")
+                .collect(Collectors.joining(", "));
     }
 
     @Override

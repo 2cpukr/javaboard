@@ -127,7 +127,7 @@ class BannerSiteTest extends BannerTestSupport {
 
         // A switched-off group shows nothing.
         call("PUT", GROUPS + "/" + home, """
-                {"name":"꺼진 그룹","slots":["HOME_TOP"],"sortOrder":0,"active":false}""");
+                {"name":"꺼진 그룹","slots":["HOME_TOP"],"active":false}""");
         assertThat(page("/").body()).doesNotContain("data-slot=\"HOME_TOP\"");
     }
 
