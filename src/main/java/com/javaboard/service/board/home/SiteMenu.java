@@ -43,9 +43,9 @@ public class SiteMenu implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "사이드바 메뉴바(한 줄에 하나, 순서대로): 게시판 코드, \"이름 | 링크\"(예: 출석체크 | /attendance), 그룹은 \"# 그룹 이름\" 줄 아래에. 적지 않은 게시판은 안 보임, 비우면 모든 게시판. 휴대폰은 \"메뉴\" 버튼으로 엶",
+                "사이드바 메뉴바(한 줄에 하나, 순서대로): 게시판 영문 주소(예: free), \"이름 | 링크\"(예: 출석체크 | /attendance), 그룹은 \"# 그룹 이름\" 줄 아래에. 적지 않은 게시판은 안 보임, 비우면 모든 게시판. 휴대폰은 \"메뉴\" 버튼으로 엶",
                 value -> valid(value) ? Optional.of(String.join("\n", lines(value))) : Optional.empty(),
-                "줄마다 게시판 코드, \"이름 | 링크\"(링크는 /로 시작하거나 http(s):// 주소), \"# 그룹 이름\"을 쓰세요."));
+                "줄마다 게시판 영문 주소, \"이름 | 링크\"(링크는 /로 시작하거나 http(s):// 주소), \"# 그룹 이름\"을 쓰세요."));
     }
 
     /** One entry of the menu bar: its name and address; {@code board} is the board code, null for a link. */

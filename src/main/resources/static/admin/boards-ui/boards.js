@@ -3,8 +3,8 @@
 const request = window.adminApi.client("../api/admin/boards");
 
 const labels = {
-    groupId: "게시판 그룹", code: "코드", name: "이름", description: "설명", pageRows: "목록 글 수",
-    deletedCommentDisplay: "삭제된 댓글 표시", active: "활성",
+    groupId: "게시판 그룹", code: "영문 주소", name: "이름", description: "설명", pageRows: "목록 글 수",
+    deletedCommentDisplay: "삭제된 댓글 표시", active: "게시판 열기",
     useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔 신청 사용", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useCollection: "내 글 모음에 넣기 허용", useScrap: "스크랩 가능", secretMode: "비밀글", listScope: "목록 범위",
     useAttachment: "첨부 사용", attachmentMaxCount: "글당 파일 수", attachmentMaxMb: "파일당 최대 크기",
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
@@ -100,6 +100,8 @@ function settingValues(fields) {
     return SETTINGS.map(([name, , kind]) => kind === "check" ? fields[name].checked : fields[name].value);
 }
 
+const skinChange = window.boardSkinChange(document.querySelector("#board-form"), labels);
+
 // 다른 게시판 설정 복사: the button above the tags opens a dialog to pick a board and the groups to take (the names of
 // the tags); 적용 fills those settings of the board form from that board's edit button and names what changed (nothing
 // is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정) are copied through their own screens' APIs
@@ -153,6 +155,7 @@ const copy = (() => {
         });
         const groups = [...form.querySelectorAll("input[name=copyGroup]:checked")].map(box => box.value);
         fillSettings(fields, data, groups);
+        skinChange.reset();
         chosen = { id: from.value, skin: data.skin };
         for (const name of extraFields) {
             chosen[name] = form.elements[name].checked;
@@ -222,6 +225,7 @@ window.adminDialogs.editor({
             fields.categories.value = "";
             window.boardCategories.show();
         }
+        skinChange.reset();
         copy.reset(fields, data?.id ?? null);
         settingGroups.open(data?.id ?? null);
     },
@@ -264,21 +268,6 @@ window.adminDialogs.confirmDelete({
     buttons: ".delete-board",
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),
     doneMessage: name => `게시판 '${name}'을(를) 삭제했습니다.`
-});
-
-// A skin may suggest settings (data-settings="name=value ..."), e.g. 1:1 문의: always secret, own posts only.
-const boardForm = document.querySelector("#board-dialog");
-boardForm.querySelector("[name=skin]").addEventListener("change", event => {
-    const settings = event.target.selectedOptions[0]?.dataset.settings ?? "";
-    for (const pair of settings.split(" ").filter(Boolean)) {
-        const [name, value] = pair.split("=");
-        const field = boardForm.querySelector(`[name="${name}"]`);
-        if (field?.type === "checkbox") {
-            field.checked = value === "true";
-        } else if (field) {
-            field.value = value;
-        }
-    }
 });
 
 window.adminAcl.attach(".edit-acl");

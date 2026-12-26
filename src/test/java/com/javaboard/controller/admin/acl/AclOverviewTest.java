@@ -97,17 +97,30 @@ class AclOverviewTest extends BoardWebTest {
         assertThat(page).contains("권한 관리", "acl-ui/acl-overview-", "id=\"acl-dialog\"")
                 .satisfies(inOrder("data-key=\"" + group.getId() + "\"", "data-key=\"" + open.getId() + "\"",
                         "data-key=\"" + vip.getId() + "\""));
-        assertThat(row(page, "BOARD_GROUP", group.getId())).contains("자체", ">1 ", " 이상<", ">2 ");
-        assertThat(row(page, "BOARD", open.getId())).contains("권한 그룹 따름", "text-slate-400", " 이상<",
+        assertThat(row(page, "BOARD_GROUP", group.getId())).contains(">누구나<", ">회원만<").doesNotContain("따로 정함");
+        assertThat(row(page, "BOARD", open.getId())).contains("권한 그룹 그룹과 같음", "text-slate-400", ">회원만<",
                 "data-parent-type=\"BOARD_GROUP\"", "data-parent-key=\"" + group.getId() + "\"");
-        assertThat(row(page, "BOARD", vip.getId())).contains("자체", "권한VIP", ">3 ", "예외 1")
-                .doesNotContain("따름<");
+        assertThat(row(page, "BOARD", vip.getId())).contains("따로 정함", "권한VIP", ">레벨 3부터<", "예외 1")
+                .doesNotContain("그룹과 같음");
+    }
+
+    @Test
+    void whoLooksAfterABoardIsNamedOnceAndNotInEveryColumn() throws Exception {
+        var kept = board(group, "aov_kept", "맡긴 게시판", true);
+        var keeper = String.valueOf(userRepository.findByUsername("aov-vip").orElseThrow().getId());
+        for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ, AclPermission.WRITE, AclPermission.MANAGE}) {
+            allow("BOARD", kept.getId(), permission, AclSubjectType.USER, keeper);
+        }
+        allow("BOARD", kept.getId(), AclPermission.READ, AclSubjectType.LEVEL, "2");
+        var row = row(overview(""), "BOARD", kept.getId());
+        assertThat(row).satisfies(inOrder("맡은 사람만", ">회원만<", "맡은 사람만", "aov-vip-nick"));
+        assertThat(row.split("aov-vip-nick", -1)).as("under 맡은 사람 only").hasSize(2);
     }
 
     @Test
     void aChosenSubjectShowsWhetherItMayAndWhy() throws Exception {
         var level = row(overview("?subject=LEVEL:2"), "BOARD", vip.getId());
-        assertThat(level).satisfies(inOrder("acl-allow", "1 ", " 이상", "acl-deny", "규칙 없음", "acl-deny", "규칙 없음"));
+        assertThat(level).satisfies(inOrder("acl-allow", "누구나", "acl-deny", "규칙 없음", "acl-deny", "규칙 없음"));
 
         var group = row(overview("?subject=GROUP:AOV_VIP"), "BOARD", vip.getId());
         assertThat(group).satisfies(inOrder("acl-allow", "acl-allow", "권한VIP"));

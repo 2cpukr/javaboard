@@ -429,7 +429,7 @@ class BoardArticleTest extends BoardWebTest {
 
         var refused = sendJson("DELETE", "/api/admin/boards/" + free.getId(), "art-admin", PASSWORD, "");
         assertProblem(refused, 409, "/api/admin/boards/" + free.getId(),
-                "글이 있는 게시판은 삭제할 수 없습니다. 게시판을 비활성으로 바꾸면 화면에서 숨길 수 있습니다.");
+                "글이 있는 게시판은 삭제할 수 없습니다. 게시판을 닫으면 화면에서 숨길 수 있습니다.");
     }
 
     @Test

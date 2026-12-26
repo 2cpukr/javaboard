@@ -15,6 +15,7 @@ import com.javaboard.security.RequestMemo;
 import com.javaboard.service.acl.MemberAclService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,9 @@ import java.util.Set;
 @Service
 public class BoardAccess {
 
+    static final String UNKNOWN = "게시판을 찾을 수 없습니다.";
+    static final String CLOSED = "잠시 닫은 게시판입니다. 나중에 다시 와 주세요.";
+
     private final BoardDirectory directory;
     private final MemberAclService acl;
     private final List<PostHandler> handlers;
@@ -45,12 +49,15 @@ public class BoardAccess {
     }
 
     /**
-     * The open board with this code; 404 for an unknown, inactive or hidden one. Kept in memory until a board changes
+     * The open board with this code; 404 for an unknown or closed one. Who could see a closed board's list is told that
+     * it is closed for now; for anyone else it reads as one that does not exist. Kept in memory until a board changes
      * ({@link BoardDirectory#withSettings}), so it is for reading only.
      */
     public Board open(String code) {
-        return directory.withSettings(code).filter(board -> board.isActive() && board.getGroup().isActive())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "게시판을 찾을 수 없습니다."));
+        var found = directory.withSettings(code);
+        return found.filter(board -> board.isActive() && board.getGroup().isActive()).orElseThrow(() ->
+                new BusinessException(HttpStatus.NOT_FOUND, found.isPresent() && permissions(
+                        SecurityContextHolder.getContext().getAuthentication(), found.get()).list() ? CLOSED : UNKNOWN));
     }
 
     /** The open board, when the visitor may read its posts (403 otherwise): pages and the app API alike. */
