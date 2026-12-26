@@ -13,7 +13,6 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.market.MarketBoardSkin;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -60,22 +59,13 @@ class MarketSellerTest extends BoardWebTest {
         var rules = new BoardPointSettings(market.getId());
         rules.change(true, -100, 0, 0, 0, 0, 0);
         boardPointSettings.save(rules);
-        points(true);
+        siteSettings().set("point.enabled", true);
         jdbcTemplate.update("UPDATE users SET points = 10000 WHERE username LIKE 'mks-%'");
     }
 
     @AfterEach
     void defaults() {
         options(null);
-    }
-
-    @AfterAll
-    void pointsOff() {
-        points(false);
-    }
-
-    private void points(boolean on) {
-        siteSettings().set("point.enabled", String.valueOf(on));
     }
 
     private void options(String options) {
