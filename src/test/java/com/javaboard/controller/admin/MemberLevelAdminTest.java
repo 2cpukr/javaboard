@@ -138,6 +138,9 @@ class MemberLevelAdminTest extends WebIntegrationTest {
         assertThat(refused.body()).contains("옮길 레벨을 고르세요", "레벨 9 회원 1명", "x TEST_LEVEL · 읽기");
 
         jdbcTemplate.update("DELETE FROM acl_policies WHERE resource_type = 'TEST_LEVEL'");
+        // How many it would change is asked first.
+        assertThat(JsonPath.<Integer>read(call("GET", "/api/admin/members/levels?from=9&to=3", "").body(), "$.changed")).isEqualTo(1);
+        assertThat(JsonPath.<Integer>read(call("GET", "/api/admin/members/levels?from=9&to=9", "").body(), "$.changed")).isZero();
         var bulk = call("POST", "/api/admin/members/levels", "{\"from\":9,\"to\":3}");
         assertThat(bulk.statusCode()).as(bulk.body()).isEqualTo(200);
         assertThat(JsonPath.<Integer>read(bulk.body(), "$.changed")).isEqualTo(1);

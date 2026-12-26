@@ -5,6 +5,7 @@ import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
+import com.javaboard.dto.point.PointBalance;
 import com.javaboard.dto.point.PointGrantRequest;
 import com.javaboard.dto.point.PointGrantResult;
 import com.javaboard.exception.BusinessException;
@@ -57,9 +58,25 @@ public class PointAdminService {
         receiver(members.byNickname(nickname));
     }
 
-    private User receiver(Optional<User> found) {
+    /** What the member (by nickname or, without one, by id) has before points are given or taken; null when none can be. */
+    @Transactional(readOnly = true)
+    public PointBalance balance(String nickname, Long memberId) {
+        return new PointBalance(taking(named(nickname == null ? "" : nickname.strip(), memberId)).map(User::getPoints).orElse(null));
+    }
+
+    private Optional<User> named(String nickname, Long memberId) {
+        return !nickname.isEmpty() ? members.byNickname(nickname)
+                : memberId != null ? users.findById(memberId) : Optional.empty();
+    }
+
+    /** The one found, if points can be given to them. */
+    private Optional<User> taking(Optional<User> found) {
         return found.filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
-                .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true))
+                .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true));
+    }
+
+    private User receiver(Optional<User> found) {
+        return taking(found)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "nickname", MemberLookup.NOBODY));
     }
 
@@ -72,7 +89,7 @@ public class PointAdminService {
         if (nickname.isEmpty() && request.memberId() == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", "닉네임을 입력하세요.");
         }
-        var member = receiver(nickname.isEmpty() ? users.findById(request.memberId()) : members.byNickname(nickname));
+        var member = receiver(named(nickname, request.memberId()));
         var admin = currentAdmin.require();
         var reason = request.reason().strip();
         var entry = ledger.apply(new PointChange(member.getId(), PointEntryType.ADJUST, request.points(),

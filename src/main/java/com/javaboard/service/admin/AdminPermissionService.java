@@ -101,7 +101,7 @@ public class AdminPermissionService {
                 .filter(admin -> admin.getUser().getStatus() != MemberStatus.WITHDRAWN)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "관리자 계정을 찾을 수 없습니다."));
         if (target.getAdminRole() == AdminRole.SUPER_ADMIN) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "슈퍼 관리자는 항상 모든 메뉴를 쓸 수 있어 권한을 정하지 않습니다.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "최고 관리자는 항상 모든 메뉴를 쓸 수 있어 권한을 정하지 않습니다.");
         }
         return target;
     }

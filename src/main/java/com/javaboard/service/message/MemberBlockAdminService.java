@@ -14,7 +14,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * 차단 내역 for administrators: members by how many members blocked them (most first), and one member's blocks with
+ * 회원끼리 차단 for administrators: members by how many members blocked them (most first), and one member's blocks with
  * when and the reasons given. Who blocked whom is not shown (the least the screen needs).
  */
 @Service

@@ -13,9 +13,12 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="admin-title">포인트</h1>
+            <div>
+                <h1 class="admin-title">포인트</h1>
+                <p class="mt-1 break-keep text-sm text-slate-500">회원이 포인트를 얻고 쓴 내역을 보고, 한 명에게 포인트를 주거나 뺍니다. 준 까닭은 회원에게 알림으로 갑니다.</p>
+            </div>
             <button data-manage type="button" id="open-grant"
-                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">포인트 지급</button>
+                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">포인트 주기·빼기</button>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -62,6 +65,10 @@
                         <td class="whitespace-nowrap px-4 py-3"><span class="point-type inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600" th:text="${row.type()}">적립</span></td>
                         <td class="min-w-[12rem] px-4 py-3 text-slate-700">
                             <span class="point-description break-all" th:text="${row.description()}">글쓰기</span>
+                            <!--/* Opens the dialog filled in with the opposite (points.js). */-->
+                            <button data-manage th:if="${row.grantedTo() != null}" type="button"
+                                    class="undo-grant ml-1.5 inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-member-id=${row.grantedTo()},data-shown=${row.member()},data-points=${row.delta()}">되돌리기</button>
                             <span th:if="${row.board()}" class="mt-0.5 block text-xs text-slate-500" th:text="${row.board()}">자유게시판</span>
                         </td>
                         <td class="point-delta whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums"
@@ -85,23 +92,34 @@
     <dialog id="grant-dialog" aria-labelledby="grant-title" th:attr="data-member=${filter.nickname()},data-member-id=${filter.linked() != null ? filter.userId() : null},data-shown=${filter.linked()}"
             class="w-full max-w-md admin-dialog">
         <form id="grant-form" method="dialog" novalidate class="space-y-4 p-6">
-            <h2 id="grant-title" class="text-lg font-semibold text-slate-900">포인트 지급</h2>
+            <h2 id="grant-title" class="text-lg font-semibold text-slate-900">포인트 주기·빼기</h2>
             <div th:replace="~{admin/dialogs :: errors('grant-errors')}"></div>
             <div>
                 <label for="grant-nickname" class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></label>
                 <th:block th:replace="~{fragments/name-box :: one('grant-nickname', 'nickname', null, true, 80, @{/api/admin/points/grants/check}, false, null)}"></th:block>
             </div>
+            <fieldset>
+                <legend class="sr-only">주기·빼기</legend>
+                <div class="flex flex-wrap gap-2">
+                    <label th:each="side : ${ {{'give', '주기'}, {'take', '빼기'}} }"
+                           class="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700">
+                        <input type="radio" name="side" th:value="${side[0]}" th:checked="${side[0] == 'give'}" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span th:text="${side[1]}">주기</span>
+                    </label>
+                </div>
+            </fieldset>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">포인트<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                <input name="points" type="number" required min="-1000000" max="1000000" step="1"
+                <input name="points" type="number" required min="1" max="1000000" step="1"
                        class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </label>
+            <p id="grant-balance" hidden role="status" class="text-sm tabular-nums text-slate-600">지금 보유 <span data-now>10,000</span>점<span data-arrow> → 저장하면 <strong data-after class="font-semibold text-slate-900">0점</strong></span><span data-short class="text-amber-800"> (가진 것보다 많이 뺍니다)</span></p>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">사유<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                 <input name="reason" required autocomplete="off" maxlength="100"
                        class="admin-input">
             </label>
-            <div th:replace="~{admin/dialogs :: requiredActions('grant-submit', '지급')}"></div>
+            <div th:replace="~{admin/dialogs :: requiredActions('grant-submit', '주기')}"></div>
         </form>
     </dialog>
 </main>

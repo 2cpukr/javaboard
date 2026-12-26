@@ -927,6 +927,15 @@ class MemberManagementTest extends WebIntegrationTest {
         assertProblem(sendGroup(request(GROUPS_API, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.ofString("""
                 {"code":"VIP_OTHER","name":"VIP 플래티넘"}
                 """)), true), 409, GROUPS_API, "이미 사용 중인 그룹 이름입니다.");
+        // Without a code the group gets the next free one.
+        assertThat(sendGroup(request(GROUPS_API, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.ofString("""
+                {"code":"GROUP_1","name":"손수 정한 코드"}
+                """)), true).statusCode()).isEqualTo(201);
+        var uncoded = sendGroup(request(GROUPS_API, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.ofString("""
+                {"code":" ","name":"코드 없이"}
+                """)), true);
+        assertThat(uncoded.statusCode()).as(uncoded.body()).isEqualTo(201);
+        assertThat(JsonPath.parse(uncoded.body()).read("$.code", String.class)).isEqualTo("GROUP_2");
         assertProblem(putGroup(id, """
                 {"name":"기업회원","active":true}
                 """, true), 409, GROUPS_API + "/" + id, "이미 사용 중인 그룹 이름입니다.");

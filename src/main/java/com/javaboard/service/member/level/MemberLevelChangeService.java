@@ -57,6 +57,14 @@ public class MemberLevelChangeService {
         return views.member(user);
     }
 
+    /** How many members {@link #changeFrom} would change right now. */
+    @Transactional(readOnly = true)
+    public int countFrom(int from, int to) {
+        requireInUse("from", from);
+        requireInUse("to", to);
+        return Math.toIntExact(users.countMembersToMove(from, to));
+    }
+
     /** Moves every member at {@code from} or above to {@code to}; returns how many changed. Can be undone ({@link MemberLevelUndoService}). */
     @Transactional
     public int changeFrom(int from, int to) {
@@ -64,7 +72,7 @@ public class MemberLevelChangeService {
         requireInUse("from", from);
         requireInUse("to", to);
         history.hold();
-        if (!users.anyMemberToMove(from, to)) {
+        if (users.countMembersToMove(from, to) == 0) {
             return 0; // nothing changes, so the change before can still be undone
         }
         var change = history.start(MemberLevelChange.Kind.BULK, from, to, admin.getUser().getId());

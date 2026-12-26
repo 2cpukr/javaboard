@@ -221,10 +221,10 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "group by u.memberLevel")
     List<Object[]> countMembersByLevel();
 
-    /** Whether a member (not an administrator, withdrawn ones included) is at {@code from} or above but not at {@code to}. */
-    @Query("select count(u) > 0 from User u where u.memberLevel >= :from and u.memberLevel <> :to "
+    /** How many members (not administrators, withdrawn ones included) are at {@code from} or above but not at {@code to}. */
+    @Query("select count(u) from User u where u.memberLevel >= :from and u.memberLevel <> :to "
             + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
-    boolean anyMemberToMove(@Param("from") int from, @Param("to") int to);
+    long countMembersToMove(@Param("from") int from, @Param("to") int to);
 
     @Query("select count(u) from User u where u.memberLevel = :level and u.status = :status "
             + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")

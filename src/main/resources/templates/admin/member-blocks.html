@@ -2,16 +2,21 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'member-blocks')}">
 <head>
-    <title th:text="'차단 내역 | ' + ${@generalSiteSettings.title()}">차단 내역 | Javaboard</title>
+    <title th:text="'회원끼리 차단 | ' + ${@generalSiteSettings.title()}">회원끼리 차단 | Javaboard</title>
 </head>
 <body>
 <!--/* Members by how many members blocked them (MemberBlockAdminService), most first; who blocked them is not shown. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="admin-title">차단 내역</h1>
-            <p class="mt-1 text-sm text-slate-500">회원이 다른 회원을 차단한 내역입니다. 많이 차단당한 회원부터 보이고, 이름을 누르면 차단한 때와 사유를 봅니다. 누가 차단했는지는 보이지 않습니다.</p>
+            <h1 class="admin-title">회원끼리 차단</h1>
+            <p class="mt-1 text-sm text-slate-500">회원이 보기 싫은 다른 회원을 차단한 내역입니다. 많이 차단당한 회원부터 보이고, 이름을 누르면 차단한 때와 사유를 봅니다. 누가 차단했는지는 보이지 않습니다.</p>
         </header>
+        <!--/* Members an administrator blocked are looked for here too. */-->
+        <div th:if="${@adminMenuAccess.canRead('members')}" class="to-blocked-members admin-card flex flex-wrap items-center gap-3 px-5 py-3 text-sm text-slate-700">
+            <span>관리자가 로그인을 막은 회원은 회원 관리에 있습니다.</span>
+            <a th:href="@{/admin/members(status='BLOCKED')}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">차단된 회원 보기</a>
+        </div>
         <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">차단당한 회원</h2>
@@ -40,7 +45,7 @@
                         </td>
                     </tr>
                     <tr th:if="${entries.content.isEmpty()}">
-                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">차단 내역이 없습니다.</td>
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">다른 회원에게 차단당한 회원이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>

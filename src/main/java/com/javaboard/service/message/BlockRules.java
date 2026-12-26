@@ -48,7 +48,7 @@ public class BlockRules implements SiteSettingDefinitions, AppliedLimits {
     private static final List<Rule> RULES = List.of(
             new Rule(MEMBER_DAYS_KEY, 90, 0, 0, MAX_DAYS, "가입하고 이 일수가 지나야 차단 가능(일, 0이면 바로)"),
             new Rule(MIN_LEVEL_KEY, MemberLevels.NEW_MEMBER, MemberLevels.VISITOR, MemberLevels.VISITOR, MemberLevels.LIMIT,
-                    "이 레벨 이상이어야 차단 가능(레벨 1은 이용 정지라 늘 안 됨)"),
+                    "이 레벨 이상이어야 차단 가능(레벨 1은 비회원처럼 다뤄 늘 안 됨)"),
             new Rule(MIN_POINTS_KEY, 0, 0, 0, MAX_POINTS, "포인트가 이만큼 있어야 차단 가능(포인트 시스템을 쓸 때, 0이면 제한 없음)"),
             new Rule(PERIOD_DAYS_KEY, 1, 1, 1, MAX_DAYS, "차단 횟수를 세는 기간(일)"),
             new Rule(PERIOD_LIMIT_KEY, 1, 0, 0, MAX_COUNT, "위 기간에 차단할 수 있는 횟수(회, 0이면 제한 없음)"),

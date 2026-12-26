@@ -11,21 +11,23 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Administrators editing a member's nickname, email and password (the username never changes), with the rules of
  * the member's own page ({@link MemberAccountRules}). Audited with the names of the changed fields, never their values;
- * nothing is audited when nothing changed.
+ * nothing is audited when nothing changed. A new password also lets in a member kept out by wrong ones.
  */
 @Service
 public class MemberInfoAdminService {
 
     private final MemberLookup members;
     private final MemberAccountRules rules;
+    private final MemberSignInLocks signInLocks;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final MemberViews views;
 
-    public MemberInfoAdminService(MemberLookup members, MemberAccountRules rules, CurrentAdmin currentAdmin,
-                                  AuditRecorder auditRecorder, MemberViews views) {
+    public MemberInfoAdminService(MemberLookup members, MemberAccountRules rules, MemberSignInLocks signInLocks,
+                                  CurrentAdmin currentAdmin, AuditRecorder auditRecorder, MemberViews views) {
         this.members = members;
         this.rules = rules;
+        this.signInLocks = signInLocks;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
         this.views = views;
@@ -39,6 +41,9 @@ public class MemberInfoAdminService {
         var changed = rules.change(user, profile,
                 AdminEditMerge.field(request.nickname(), request.nicknameBefore(), profile.getNickname()),
                 AdminEditMerge.field(request.email(), request.emailBefore(), profile.getEmail()), request.password());
+        if (request.password() != null) {
+            signInLocks.release(user);
+        }
         if (!changed.isEmpty()) {
             auditRecorder.recordAdminAction(AuditAction.MEMBER_INFO_UPDATE, String.valueOf(user.getId()),
                     "changed=" + String.join(",", changed));
