@@ -51,6 +51,7 @@
         let device = "pc";
         let asked = 0;
         let site = null; // The page in the frame: its document and what each place held.
+        let refused = null; // The place pressed last, when pressing it did not choose it.
 
         const room = () => Math.max(LEAST_HEIGHT, window.innerHeight - ROOM_AROUND);
         const chosen = place => place.isConnected && (owner.has?.(place) ?? owner.slots().some(slot => holds(place, slot, owner.code())));
@@ -111,6 +112,15 @@
                 : !places.length ? `이 화면에는 고른 자리가 없습니다. ${wanted.map(slot => `'${slots[slot].label}' 위치는 ${pageNames(slot)} 화면에 있습니다`).join(". ")}.`
                 : off ? `꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '${slots[off.dataset.slot].label}' 위치를 켜세요.`
                 : owner.note(device, page) ?? hint;
+            if (refused) {
+                answer(); // Still so, also when the page is only drawn anew.
+            }
+        }
+
+        function answer() {
+            const why = owner.refuses?.(refused);
+            status.textContent = why ?? owner.offer(refused);
+            newGroup.hidden = Boolean(why);
         }
 
         const pageNames = slot => slots[slot].pages.split(" ").map(pageName).join(", ");
@@ -127,13 +137,12 @@
         }
 
         function choose(slot) {
-            if (!owner.pick(slot)) {
-                const why = owner.refuses?.(slot);
-                status.textContent = why ?? owner.offer(slot);
-                newGroup.hidden = Boolean(why);
-                return;
+            if (owner.pick(slot)) {
+                changed();
+            } else {
+                refused = slot;
+                answer();
             }
-            changed();
         }
 
         const changed = () => owner.fields[0].dispatchEvent(new Event("change", { bubbles: true }));
@@ -194,7 +203,7 @@
 
         async function load() {
             const turn = ++asked;
-            site = null;
+            site = refused = null;
             pages.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.page === page)));
             screens.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.screen === device)));
             fit();
@@ -223,6 +232,7 @@
 
         // The page that shows the chosen place, when the one on the screen does not.
         function follow() {
+            refused = null;
             if (site) {
                 site.places = find(site.document, site.places);
             }

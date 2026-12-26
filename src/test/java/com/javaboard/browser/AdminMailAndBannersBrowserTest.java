@@ -502,6 +502,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(status).hasText("'사이드바 하단'은(는) '브라우저 옆 그룹' 그룹의 자리입니다. 더하면 두 그룹의 배너가 번갈아 나옵니다.");
         assertThat(page.locator("#place-add")).hasText("'게시판 상단' 그룹에 이 자리 더하기");
         assertThat(group).hasValue(chosen);
+        // Drawn anew for another field, the page still says it.
+        dialog.locator("input[name=sortOrder]").dispatchEvent("input");
+        assertThat(page.locator("#place-group")).hasText("'브라우저 옆 그룹' 그룹으로 바꾸기");
         page.locator("#place-group").click();
         assertThat(page.locator("#place-group")).isHidden();
         assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM] .place-draft")).isVisible();
