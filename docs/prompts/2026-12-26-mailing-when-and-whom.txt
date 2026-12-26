@@ -1,0 +1,28 @@
+회원에 관련된 메뉴들을 보고, 초보 관리자가 편하게 관리하게 정리되어 있는지 체크해줘
+
+(큰 것 여섯 개와 작은 것 여섯 개를 시안 여섯 장과 함께 보여 드림) → 1·4·5·6과 작은 것 모두 개선, 3은 그대로 둠, 2는 방법을 듣고 "ㅇㅇ 그렇게 개선해줘".
+
+사용자 결정:
+- 1번(새 발송)은 시안대로: 지금 바로/날짜와 시각 정하기, 언제 몇 명에게 가는지, "지금 바로"는 한 번 더 묻기. 이 작업은 1번만이고 나머지는 다음 작업.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+문제: 새 발송에서 날짜만 적고 시각을 비우면 브라우저가 빈 값을 주어(badInput) "바로 보내기"로 저장되고, 1분 안에 받을 회원 모두에게 나갔음(시험 사이트에서 회원 44명에게 나간 것을 확인).
+
+변경 내용
+- 보낼 때: "지금 바로"와 "날짜와 시각 정하기". 날짜와 시각은 둘 다 끝까지 적어야 하고 지난 때는 거절(화면과 서버 모두, 서버는 5분까지 봐줌).
+- 단추 위 문장: "1월 5일(화) 오전 2시에 공지 쪽지가 회원 44명에게 갑니다." 받을 회원이 없으면 그렇다고 알림.
+- 단추 이름은 "지금 보내기"나 "발송 예약", "지금 보내기"는 누른 단추 옆에서 한 번 더 물음.
+- 종류는 "공지"를 먼저 골라 두고 두 종류가 누구에게 가는지 칸 안에 적음.
+- 유효기간을 반쯤 적은 것도 알림.
+
+재사용: adminFormCheck, askBox, adminPeriod의 날짜 말, 워커가 쓰는 MemberAudience·MarketingRecipients.
+새 공통 코드: adminPeriod.halfFilled·clock·write와 words.at(period.js 안의 것을 꺼냄), MailingReach, MemberAudience.count, MarketingRecipients.count.
+
+DB 변경 없음. API: GET /api/admin/marketing/recipients(회원 수만) 새로, 지난 sendAt은 400.
+
+분류마다 개선사항: 기능 NoticeMailingTest(지난 때, 회원 수)·MarketingAdminTest(동의한 회원 수) / 성능 회원 수는 고른 것이 바뀔 때만 쿼리 하나 / 화면 AdminMailAndBannersBrowserTest(시각을 비운 날짜, 지난 때, 묻는 상자의 취소와 확인) / 보안 회원 수만 알려 주고 누구인지는 알려 주지 않음, 발송 메뉴 권한이 있어야 함 / 데이터 세는 조건이 보내는 조건과 같은지(NoticeMailingTest).
+
+테스트: NoticeMailingTest·MarketingAdminTest·RequiredFieldMarkTest·ModuleBoundaryTest와 화면 규칙 PASS, AdminMailAndBannersBrowserTest 12·AdminAdsBrowserTest PASS. 시험 사이트(PostgreSQL 16)에서 1280px와 390px로 확인.
+
+남은 일: 회원 관리·포인트·차단 내역 화면의 나머지 번호.

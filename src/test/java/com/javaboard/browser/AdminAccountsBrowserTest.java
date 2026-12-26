@@ -174,8 +174,7 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
             page.locator("#group-submit").click();
             expectNotice("그룹 '브라우저 메뉴'을(를) 추가했습니다.");
 
-            page.locator(".menu-row[data-key='search-stats'] select.menu-group")
-                    .selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 메뉴"));
+            menuAction(".menu-row[data-key='search-stats']", "브라우저 메뉴");
             expectNotice("메뉴 '검색어 통계'을(를) '브라우저 메뉴'(으)로 옮겼습니다.");
             assertThat(page.locator("section[data-group-name='브라우저 메뉴'] .menu-row[data-key='search-stats']")).isVisible();
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:not(.help-group)").last()).hasText("브라우저 메뉴");
@@ -184,8 +183,8 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
                     .hasClass(java.util.regex.Pattern.compile("\\btext-slate-500\\b"));
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] li:not(.help-link) > a").last()).hasAttribute("href", "/admin/search-stats");
 
-            page.locator("section[data-group-name='브라우저 메뉴'] .move-group[data-direction=UP]").click();
-            page.waitForLoadState();
+            menuAction("section[data-group-name='브라우저 메뉴'] .menu-card-head", "앞으로");
+            expectNotice("그룹 '브라우저 메뉴'의 순서를 바꿨습니다.");
             // Moved up, the group is no longer last: the sidebar ends with a menu of another group (whichever is last
             // there, so adding a menu does not break this).
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] li:not(.help-link) > a").last()).not().hasAttribute("href", "/admin/search-stats");
@@ -240,6 +239,12 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
     /** The chosen level of a menu in the permission dialog. */
     private Locator menuLevel(String key) {
         return page.locator("input[name='level-" + key + "']:checked");
+    }
+
+    /** Presses ⋯ of a menu or group on 메뉴 관리, then what it offers. */
+    private void menuAction(String selector, String label) {
+        page.locator(selector + " .menu-more").click();
+        page.locator("#menu-actions button:text-is('" + label + "')").click();
     }
 
     /** The button that sets all menus, or a group's, to a level. */
