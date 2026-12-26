@@ -6,6 +6,7 @@ import com.javaboard.service.admin.menu.AdminMenuLayoutChangedEvent;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.SelectOption;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -104,7 +105,9 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         unlock();
         drag(row("popup-stats"), row("banners"), true, false);
         assertThat(page.locator("body > .menu-row")).isVisible();
-        screenshot("admin-menus-drag");
+        // What the window shows only: for a full page the browser resizes the window, which scrolls the page under the
+        // pointer and loses the place when the page is taller than the window (as with groups other tests made).
+        page.screenshot(new Page.ScreenshotOptions().setPath(SCREENSHOTS.resolve("admin-menus-drag.png")));
         page.mouse().up();
         expectNotice("메뉴 '팝업 통계'을(를) '배너'(으)로 옮겼습니다.");
         assertThat(card("배너").locator(".menu-row[data-key='popup-stats'] + .menu-row")).hasAttribute("data-key", "banners");

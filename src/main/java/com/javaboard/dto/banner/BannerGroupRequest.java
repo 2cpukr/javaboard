@@ -5,10 +5,7 @@ import com.javaboard.dto.common.Codes;
 import com.javaboard.dto.common.PlainText;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -27,13 +24,9 @@ public record BannerGroupRequest(
         @Size(max = 255, message = "설명은 255자 이하여야 합니다.")
         @PlainText(message = "설명에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         String description,
-        @NotEmpty(message = "표시 위치를 하나 이상 고르세요.")
-        @Schema(description = "표시 위치(여러 곳 가능). 위치와 화면(PC, PHONE, APP)을 함께 쓰고, 화면을 빼면 그 위치가 있는 모든 화면", example = "[\"HOME_TOP:PC\", \"BOARD_TOP:PHONE\", \"COMMENTS_BOTTOM\"]")
+        @NotNull(message = "표시 위치를 하나 이상 고르세요.")
+        @Schema(description = "표시 위치(여러 곳 가능, 다른 그룹이 쓰는 자리는 409). 등록할 때는 하나 이상이고, 수정할 때 비우면 이 그룹의 배너는 어디에도 나오지 않습니다. 위치와 화면(PC, PHONE, APP)을 함께 쓰고, 화면을 빼면 그 위치가 있는 모든 화면", example = "[\"HOME_TOP:PC\", \"BOARD_TOP:PHONE\", \"COMMENTS_BOTTOM\"]")
         Set<@NotNull(message = "표시 위치가 올바르지 않습니다.") BannerSpot> slots,
-        @NotNull(message = "정렬 순서를 입력하세요.") @Min(value = 0, message = "정렬 순서는 0~9999여야 합니다.")
-        @Max(value = 9999, message = "정렬 순서는 0~9999여야 합니다.")
-        @Schema(description = "같은 위치에서 작을수록 먼저", example = "0")
-        Integer sortOrder,
         @Schema(description = "false면 이 그룹의 배너를 보이지 않습니다. 없으면 true.", example = "true")
         Boolean active,
         @Valid

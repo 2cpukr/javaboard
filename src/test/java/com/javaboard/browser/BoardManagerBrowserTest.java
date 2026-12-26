@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * A board's manager at work in headless Chromium: 삭제 and 확인 on the report list are all it takes, and the list stays
  * where it was; a post that cannot be deleted says why beside the button, on the list and on its own page; a question
- * that needs no answer is settled under its last comment; the menu's number goes down. Usernames start with
+ * that needs no answer is settled under its last comment; a post is moved from a box by its button; the menu's number goes down. Usernames start with
  * "browser-brm-".
  */
 @BrowserTest
@@ -255,5 +255,68 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         assertThat(button).containsText("답변 완료로");
         assertThat(waiting(board)).containsText("1");
         assertThat(browserAsked).as("the browser itself asked nothing").isEmpty();
+    }
+
+    /** 복사·이동 asks in a box by its button and the post stays in view (the wish of 2026-12-26). */
+    @ParameterizedTest(name = "phone: {0}")
+    @ValueSource(booleans = {false, true})
+    void aPostIsMovedFromABoxByTheButtonWithThePostStillInView(boolean phone) {
+        var from = phone ? "brm_from_phone" : "brm_from";
+        var to = phone ? "brm_to_phone" : "brm_to";
+        reportedPosts(from, 2);
+        reportedPosts(to, 0);
+        openPage(phone
+                ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 800));
+        signInAs(manager.getUsername(), PASSWORD);
+        page.navigate("/boards/" + from);
+        page.locator("a:has-text('신고된 글 2')").first().click();
+        page.waitForURL(Pattern.compile(".*/boards/" + from + "/[0-9]+.*"));
+        var post = page.url();
+        var button = page.locator(".copy-link");
+        var box = page.locator(".ask-box");
+
+        button.click();
+        assertThat(box).containsText("신고된 글 2");
+        assertThat(page.locator("h1:has-text('신고된 글 2')")).isVisible();
+        assertThat(box.locator("input[value=true]")).isChecked();
+        var at = button.boundingBox();
+        var asked = box.boundingBox();
+        assertThat(Math.min(Math.abs(asked.y - at.y - at.height), Math.abs(at.y - asked.y - asked.height)))
+                .as("beside the button").isLessThan(12);
+        expectNoSidewaysScroll("board-copy-box");
+        screenshot(phone ? "board-copy-box-phone" : "board-copy-box");
+        page.keyboard().press("Escape");
+        assertThat(box).hasCount(0);
+        assertThat(page.url()).isEqualTo(post);
+
+        // Nothing chosen: the box waits.
+        button.click();
+        box.locator("select").selectOption("");
+        agree();
+        assertThat(box).isVisible();
+        box.locator("select").selectOption(to);
+        agree();
+        page.waitForURL(Pattern.compile(".*/boards/" + to + "/[0-9]+$"));
+        assertThat(page.locator("h1:has-text('신고된 글 2')")).isVisible();
+    }
+
+    @Test
+    void aPostWithAReplySaysBesideTheButtonWhyItCannotBeMoved() {
+        reportedPosts("brm_stay", 1);
+        reportedPosts("brm_stay_to", 0);
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        signInAs(manager.getUsername(), PASSWORD);
+        page.navigate("/boards/brm_stay");
+        page.locator("a:has-text('신고된 글 1')").first().click();
+        page.waitForURL(Pattern.compile(".*/boards/brm_stay/[0-9]+.*"));
+        var post = page.url();
+        expectStatus(409);
+        page.locator(".copy-link").click();
+        page.locator(".ask-box select").selectOption("brm_stay_to");
+        agree();
+        assertThat(page.locator(".site-toast")).containsText("답글이 달린 글은");
+        expectBeside(page.locator(".copy-link"));
+        assertThat(page.url()).isEqualTo(post);
     }
 }

@@ -235,34 +235,35 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/boards");
         page.locator("tr.board-row:has-text('browser_notice') .board-notices").click();
         page.waitForURL("**/admin/boards/*/notices");
-        var row = page.locator("tr.notice-article:has-text('알릴 글')");
+        // While it is a notice it is above the posts and, the same row once more, in its place.
+        var row = page.locator("tr.notice-article:has-text('알릴 글')").first();
         assertThat(row.locator(".notice-toggle")).hasText("공지로");
         screenshot("admin-board-notices");
         row.locator(".notice-toggle").click();
         expectNotice("공지로 정했습니다.");
-        assertThat(page.locator("tr.notice-article:has-text('알릴 글') .notice-toggle")).hasText("공지 해제");
-        page.locator("tr.notice-article:has-text('알릴 글') .notice-toggle").click();
+        assertThat(row.locator(".notice-toggle")).hasText("공지 해제");
+        row.locator(".notice-toggle").click();
         expectNotice("공지를 해제했습니다.");
-        assertThat(page.locator("tr.notice-article:has-text('알릴 글') .notice-toggle")).hasText("공지로");
-        page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
+        assertThat(row.locator(".notice-toggle")).hasText("공지로");
+        row.locator(".secret-toggle").click();
         expectNotice("비밀글로 바꿨습니다.");
-        assertThat(page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle")).hasText("비밀글 해제");
-        assertThat((Boolean) page.locator("tr.notice-article:has-text('알릴 글')").evaluate("""
+        assertThat(row.locator(".secret-toggle")).hasText("비밀글 해제");
+        assertThat((Boolean) row.evaluate("""
                 row => {
                     const lock = row.querySelector(".secret-mark svg").getBoundingClientRect();
                     const title = row.querySelector(".notice-title").getBoundingClientRect();
                     return lock.height > 10 && lock.height < 20 && lock.right <= title.left;
                 }""")).as("a lock as large as the letters before the title").isTrue();
         screenshot("admin-board-notices-secret");
-        page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
+        row.locator(".secret-toggle").click();
         expectNotice("비밀글을 해제했습니다.");
 
-        var notice = page.locator("tr.notice-article:has-text('알릴 글')");
-        assertThat(notice.locator(".site-notice-mark")).hasCount(0);
-        notice.locator(".notice-toggle").click();
+        assertThat(row.locator(".site-notice-mark")).hasCount(0);
+        row.locator(".notice-toggle").click();
         expectNotice("공지로 정했습니다.");
-        assertThat(notice.locator(".notice-mark")).isVisible();
-        notice.locator(".site-notice-edit").click();
+        assertThat(row.locator(".notice-mark")).isVisible();
+        assertThat(page.locator("tr.notice-article:has-text('알릴 글')")).hasCount(2);
+        row.locator(".site-notice-edit").click();
         var dialog = page.locator("#site-notice-dialog");
         assertThat(dialog).isVisible();
         assertThat(dialog.locator("#site-notice-off")).isHidden();
@@ -270,15 +271,15 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-site-notice-dialog");
         dialog.locator("#site-notice-submit").click();
         expectNotice("전체 공지를 저장했습니다.");
-        assertThat(notice.locator(".site-notice-mark")).isVisible();
-        assertThat(notice.locator(".site-notice-period")).containsText("지금부터 ~ ");
+        assertThat(row.locator(".site-notice-mark")).isVisible();
+        assertThat(row.locator(".site-notice-period")).containsText("지금부터 ~ ");
         screenshot("admin-board-site-notice");
-        notice.locator(".site-notice-edit").click();
+        row.locator(".site-notice-edit").click();
         assertThat(dialog.locator("input[name=endsAt]")).hasValue("2099-12-31T18:00");
         dialog.locator("#site-notice-off").click();
         expectNotice("전체 공지를 해제했습니다.");
-        assertThat(notice.locator(".site-notice-edit")).hasText("전체 공지로");
-        notice.locator(".notice-toggle").click();
+        assertThat(row.locator(".site-notice-edit")).hasText("전체 공지로");
+        row.locator(".notice-toggle").click();
         expectNotice("공지를 해제했습니다.");
     }
 

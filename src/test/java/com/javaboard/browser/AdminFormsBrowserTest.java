@@ -148,8 +148,8 @@ class AdminFormsBrowserTest extends AdminBrowserTestSupport {
         make("ip-blocks", "{\"address\":\"203.0.113.200\"}");
         make("email-domain-blocks", "{\"domains\":\"browser-forms.example\"}");
         make("emergency-alerts/recipients", "{\"name\":\"창 시험\",\"chatId\":\"1234567\",\"kinds\":[]}");
-        var group = make("banner-groups", "{\"code\":\"browser_forms\",\"name\":\"창 시험\",\"slots\":[\"HEADER_LARGE:PC\"],"
-                + "\"sortOrder\":90,\"active\":false}");
+        var group = make("banner-groups", "{\"code\":\"browser_forms\",\"name\":\"창 시험\",\"slots\":[\"ARTICLE_TOP:PC\"],"
+                + "\"active\":false}");
         make("banners", "{\"groupId\":" + group + ",\"name\":\"창 시험\",\"type\":\"ADSENSE\",\"adsenseClient\":\"ca-pub-1234567890123456\","
                 + "\"adsenseSlot\":\"1234567890\",\"sortOrder\":0,\"active\":false}");
     }

@@ -336,7 +336,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     @Test
     void aBannerCountsOnceADayInEachBrowser() throws Exception {
         var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
-                "{\"code\":\"browser_count\",\"name\":\"세는 배너\",\"slots\":[\"HOME_TOP\"],\"sortOrder\":0,\"active\":true}");
+                "{\"code\":\"browser_count\",\"name\":\"세는 배너\",\"slots\":[\"HOME_TOP\"],\"active\":true}");
         org.assertj.core.api.Assertions.assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
         var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "count.png",
                 "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
@@ -371,7 +371,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     @Test
     void aBannerIsCountedAndAnAdSenseUnitFilledOnlyOnceItShows() throws Exception {
         var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
-                "{\"code\":\"browser_slot\",\"name\":\"브라우저 배너\",\"slots\":[\"HOME_TOP\"],\"sortOrder\":0,\"active\":true}");
+                "{\"code\":\"browser_slot\",\"name\":\"브라우저 배너\",\"slots\":[\"HOME_TOP\"],\"active\":true}");
         org.assertj.core.api.Assertions.assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
         long groupId = com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class);
         var unit = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """

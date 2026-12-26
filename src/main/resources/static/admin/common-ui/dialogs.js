@@ -10,7 +10,7 @@
 // page loaded again when it is closed (part of it was saved), and finish(dialog, message, url) loads it again (or goes to
 // url) once it is saved.
 // adminDialogs.readFor(button, read) reads for a pressed button what its dialog is to show: undefined when another one was
-// pressed, or a dialog opened, before the answer came.
+// pressed, or a dialog opened or closed, before the answer came.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
 // confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. The dialog says whom it
 // is about in name, or in what opening(button) fills. With typed (an input),
@@ -20,8 +20,9 @@
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields
 // named in readonlyWhenEditing are read-only while changing (e.g. a code fixed once created). It returns
-// open(button, change), which opens it as that edit button would, with what change(data) makes of its data; without an id
-// that is adding one like it.
+// open(button, change, pressed), which opens it as that edit button would, with what change(data) makes of its data (without
+// an id that is adding one like it), dimming pressed meanwhile. Called while the dialog is open it goes on with that row in
+// it, whatever was not saved of the one before (adminDialogs.unsaved(dialog) tells): ask first.
 // With fresh, the page is read from the server again each time the dialog opens, and the button's data-* are those of the
 // answer: the list on the screen may be older (another tab, the browser's Back), and saving would put that back.
 // fill(fields, data, page) gets that page too. A list that turned out older is loaded again once the dialog is left.
@@ -30,8 +31,8 @@
 // Until both are done the dialog takes no changes: one made then would be neither sent nor told of as not saved.
 // adminDialogs.page(box, state) and adminDialogs.stay(box, {...}) are the same for a form that is a page of its own
 // (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
-// is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, and
-// adminDialogs.tell(box) looks at it again after a change that no event told of.
+// is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, unsaved(box)
+// whether it holds what is not saved, and tell(box) looks at it again after a change that no event told of.
 // adminDialogs.leaving({ unsaved, question, save }) asks over what a page holds unsaved, by the pressed link, before one
 // leads away: save it and go, go without, or stay. save resolves to what the next page says, or to "" when it was not
 // saved (and then the page stays). It returns mayLeave(button), the same question before the page itself puts it away.
@@ -64,7 +65,9 @@
     function open(dialog) {
         const form = dialog.querySelector("form");
         watch(dialog, () => stateOf(form));
-        dialog.showModal();
+        if (!dialog.open) {
+            dialog.showModal();
+        }
     }
 
     function outdated(dialog) {
@@ -273,10 +276,11 @@
     /** What read() resolves to; the button shows meanwhile that it is being read. */
     async function readFor(button, read) {
         const press = ++presses;
+        const shown = document.querySelector("dialog[open]");
         button.classList.add("opacity-50");
         try {
             const answer = await read();
-            return press === presses && !document.querySelector("dialog[open]") ? answer : undefined;
+            return press === presses && document.querySelector("dialog[open]") === shown ? answer : undefined;
         } finally {
             button.classList.remove("opacity-50");
         }
@@ -344,6 +348,8 @@
     function editor({ dialog, title, titles, createButton, editButtons, errors, submit, labels = {}, readonlyWhenEditing = [],
                       fill, save, doneMessage, stays = null, fresh = false }) {
         const form = dialog.querySelector("form");
+        const leave = dialog.querySelector("[data-close]");
+        const cancels = leave?.textContent;
         let targetId = null;
         let adding = true;
 
@@ -355,13 +361,21 @@
             }
         }
 
-        function show(data, page) {
+        /** Fills the form and opens it; the list is loaded again once the dialog is left when it is older, or another row was in it. */
+        function show(data, page, older = false) {
+            const another = dialog.open;
             form.reset();
             isFor(data?.id ?? null);
             adding = !targetId;
             fill(form.elements, data, page);
             errors.hidden = true;
+            if (leave) {
+                leave.textContent = cancels; // 닫기 once the one before was saved.
+            }
             open(dialog);
+            if (older || another) {
+                outdated(dialog);
+            }
         }
 
         /** The page as it is now; null when it could not be read. */
@@ -378,7 +392,9 @@
             }
             const page = await readFor(pressed, read);
             if (!page) {
-                if (page === null) {
+                if (page === null && dialog.open) {
+                    window.adminApi.showErrors(errors, {}); // The notice is behind the dialog.
+                } else if (page === null) {
                     window.adminNotice.show(window.adminApi.connectionError);
                 }
                 return;
@@ -388,10 +404,7 @@
                 window.adminNotice.reloadWith("그사이 목록에서 없어졌습니다. 목록을 새로 불러왔습니다.");
                 return;
             }
-            show(now && change(now.dataset), page);
-            if (now && button.closest("tr").innerHTML !== now.closest("tr").innerHTML) {
-                outdated(dialog);
-            }
+            show(now && change(now.dataset), page, Boolean(now) && button.closest("tr").innerHTML !== now.closest("tr").innerHTML);
         }
 
         const create = document.querySelector(createButton);
@@ -495,5 +508,5 @@
     }
 
     window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, open, watch, outdated, finish, readFor, close, page,
-        leaving, stay, saved, tell, fromAddress };
+        leaving, stay, saved, unsaved, tell, fromAddress };
 })();

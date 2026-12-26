@@ -109,6 +109,11 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/banner-groups");
         page.locator("#open-create").click();
         var group = page.locator("#group-dialog");
+        aGroupsPlacesAreChosenOnTheSitesOwnPage(group);
+        group.locator("input[name=code]").fill("browser_side");
+        group.locator("input[name=name]").fill("브라우저 옆 그룹");
+        saveAndClose("#group-submit", "배너 그룹 '브라우저 옆 그룹'을(를) 등록했습니다.");
+        page.locator("#open-create").click();
         for (var device : new String[]{"PC", "PHONE", "APP"}) {
             slot(group, "HOME_TOP:" + device).check();
         }
@@ -116,11 +121,6 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         group.locator("input[name=code]").fill("browser_banner");
         group.locator("input[name=name]").fill("브라우저 배너 그룹");
         saveAndClose("#group-submit", "배너 그룹 '브라우저 배너 그룹'을(를) 등록했습니다.");
-        page.locator("#open-create").click();
-        aGroupsPlacesAreChosenOnTheSitesOwnPage(group);
-        group.locator("input[name=code]").fill("browser_side");
-        group.locator("input[name=name]").fill("브라우저 옆 그룹");
-        saveAndClose("#group-submit", "배너 그룹 '브라우저 옆 그룹'을(를) 등록했습니다.");
 
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
@@ -256,8 +256,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(row.locator(".slot-on")).isChecked();
     }
 
+    /** The page beside the form; a press in it does nothing while another one is being loaded. */
     private com.microsoft.playwright.FrameLocator places() {
-        return page.frameLocator("#banner-preview-screen iframe:last-child");
+        return page.frameLocator("#banner-preview-screen:not([aria-busy]) iframe:last-child");
     }
 
     /** The map beside the group form: pressing a place adds it and pressing it again takes it off, on the device shown only. */
@@ -520,11 +521,11 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
         assertThat(places().locator(".site-slot[data-slot=HEADER_LARGE] .place-draft")).isVisible();
         anEmptyPlaceJoinsTheGroupOrGetsItsOwn(group);
-        // Once a group is chosen, the place of another one is offered: nothing changes until it is said which.
+        // Once a group is chosen, the place of another one is its alone: that one is offered, and nothing changes until it is taken.
         var chosen = group.inputValue();
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
-        assertThat(status).hasText("PC 웹의 '사이드바 하단'은(는) '브라우저 옆 그룹' 그룹의 자리입니다. 더하면 두 그룹의 배너가 번갈아 나옵니다.");
-        assertThat(page.locator("#place-add")).hasText("'게시판 목록 맨 위' 그룹에 이 자리 더하기");
+        assertThat(status).hasText("PC 웹의 '사이드바 하단' 자리는 '브라우저 옆 그룹' 그룹이 씁니다. 이 배너를 여기에 내려면 그룹을 바꾸세요.");
+        assertThat(page.locator("#place-add")).isHidden();
         assertThat(group).hasValue(chosen);
         // Drawn anew for another field, the page still says it.
         dialog.locator("input[name=sortOrder]").dispatchEvent("input");
@@ -572,7 +573,6 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(places().locator(".site-slot[data-slot=BOARD_TOP] .place-draft")).isVisible();
         assertThat(page.locator("#banner-form input[name=name]")).hasValue("브라우저 배너");
         page.locator("#banner-preview button[data-page=HOME]").click();
-        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).isVisible(); // Until then a press does nothing.
     }
 
     /** A group made in another tab is in the list back in this one, and nothing filled in is lost. */

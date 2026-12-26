@@ -161,8 +161,8 @@ class PostgresFlywayMigrationTest {
                 + "and tablename = 'admin_menu_positions'", String.class, SCHEMA)).as("V28")
                 .contains("idx_admin_menu_positions_group");
         assertThat(jdbcTemplate.queryForList("select indexname from pg_indexes where schemaname = ? and tablename = 'articles'",
-                String.class, SCHEMA)).as("V9, V70").contains("idx_articles_list", "idx_articles_plain_list", "idx_articles_author",
-                "idx_articles_recent").doesNotContain("idx_articles_notice");
+                String.class, SCHEMA)).as("V9, V70, V155").contains("idx_articles_order", "idx_articles_category_order", "idx_articles_plain_list", "idx_articles_author",
+                "idx_articles_recent").doesNotContain("idx_articles_notice", "idx_articles_list", "idx_articles_category");
         assertThat(jdbcTemplate.queryForList("select indexname from pg_indexes where schemaname = ? "
                 + "and tablename = 'article_comments'", String.class, SCHEMA)).as("V10")
                 .contains("idx_article_comments_article", "idx_article_comments_parent", "idx_article_comments_author");
@@ -406,6 +406,31 @@ class PostgresFlywayMigrationTest {
         assertThat(plan).contains("Index Scan", "has_photo").doesNotContain("Seq Scan", "Sort");
     }
 
+    /** Notices stay in their place among the posts, so a list page is read in the index's order, a deep one from it alone. */
+    @Test
+    void v155ReadsAListWithItsNoticesInIndexOrder() {
+        var group = jdbcTemplate.queryForObject("insert into board_groups (code, name, created_at, updated_at) "
+                + "values ('pg_order', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP) returning id", Long.class);
+        var board = jdbcTemplate.queryForObject("insert into boards (board_group_id, code, name, created_at, updated_at) "
+                + "values (?, 'pg_order', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP) returning id", Long.class, group);
+        boardPartitions.onBoardCreated(new BoardCreatedEvent(board));
+        var category = jdbcTemplate.queryForObject("insert into board_categories (board_id, name) values (?, '서버') returning id",
+                Long.class, board);
+        jdbcTemplate.update("insert into articles (board_id, thread_no, title, content, created_at, updated_at, is_notice, category_id) "
+                + "select ?, -n, 'pg', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP, n % 500 = 0, case when n % 2 = 0 then ?::bigint end "
+                + "from generate_series(1, 5000) n", board, category);
+        jdbcTemplate.execute("vacuum analyze articles");
+        var from = " from articles where board_id = " + board;
+        var order = " order by thread_no, reply_path limit 20";
+        for (var query : new String[]{"select id, title" + from + order,
+                "select id, title" + from + " and category_id = " + category + order}) {
+            assertThat(String.join("\n", jdbcTemplate.queryForList("explain " + query, String.class))).as(query)
+                    .contains("Index Scan").doesNotContain("Seq Scan", "Sort");
+        }
+        assertThat(String.join("\n", jdbcTemplate.queryForList("explain select id" + from + order + " offset 2000", String.class)))
+                .contains("Index Only Scan").doesNotContain("Sort");
+    }
+
     /** Every partition gets the column, its index and the foreign key: a deleted category leaves its posts without one. */
     @Test
     void v119FilesPostsOfEveryPartitionUnderACategoryThatMayGo() {
@@ -421,7 +446,7 @@ class PostgresFlywayMigrationTest {
                 + "created_at, updated_at) values (?, 0, 't', 'c', ?, LOCALTIMESTAMP, LOCALTIMESTAMP) returning id",
                 Long.class, board, category);
         assertThat(jdbcTemplate.queryForObject("select count(*) from pg_indexes where schemaname = ? and tablename = ? "
-                + "and indexdef like '%(category_id, board_id, is_notice, thread_no, reply_path)%'", Integer.class, SCHEMA,
+                + "and indexdef like '%(category_id, board_id, thread_no, reply_path)%'", Integer.class, SCHEMA,
                 "articles_b" + board)).isEqualTo(1);
         assertThatThrownBy(() -> jdbcTemplate.update("update articles set category_id = ? where id = ?", category + 1000, article))
                 .isInstanceOf(DataIntegrityViolationException.class);

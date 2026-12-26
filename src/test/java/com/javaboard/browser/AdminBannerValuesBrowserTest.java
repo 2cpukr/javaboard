@@ -43,8 +43,8 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
 
     @BeforeEach
     void twoGroups() {
-        groups.save(new BannerGroup(FIRST, "값 첫째", "첫 메모", spots("HOME_TOP", "BOARD_TOP"), 3, true));
-        groups.save(new BannerGroup(SECOND, "값 둘째", null, spots("HEADER_LARGE"), 4, false));
+        groups.save(new BannerGroup(FIRST, "값 첫째", "첫 메모", spots("HOME_TOP", "BOARD_TOP"), true));
+        groups.save(new BannerGroup(SECOND, "값 둘째", null, spots("HEADER_LARGE"), false));
     }
 
     @AfterEach
@@ -64,7 +64,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
     void eachGroupOpensWithWhatIsStored() {
         page.navigate("/admin/banner-groups");
         var form = open(page, FIRST);
-        shows(form, "값 첫째", "첫 메모", "3", true, "HOME_TOP", "BOARD_TOP");
+        shows(form, "값 첫째", "첫 메모", true, "HOME_TOP", "BOARD_TOP");
         press("HOME_TOP:PC");
         turnTo("page", "BOARD");
         press("SIDEBAR_BOTTOM:PC");
@@ -78,7 +78,6 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         stored(FIRST, "HOME_TOP:PHONE", "HOME_TOP:APP", "SIDEBAR_BOTTOM:PC", "BOARD_TOP:PC", "BOARD_TOP:APP");
         box(form, "COMMENTS_BOTTOM:APP").check();
         box(form, "HOME_TOP:PHONE").uncheck();
-        form.locator("input[name=sortOrder]").fill("9");
         save(form);
         stored(FIRST, "HOME_TOP:APP", "SIDEBAR_BOTTOM:PC", "BOARD_TOP:PC", "BOARD_TOP:APP", "COMMENTS_BOTTOM:APP");
         leave(page);
@@ -86,7 +85,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
                 "게시판 목록 맨 위 PC 웹 · 앱", "글 보기 댓글 아래 앱"});
 
         open(page, SECOND);
-        shows(form, "값 둘째", "", "4", false, "HEADER_LARGE");
+        shows(form, "값 둘째", "", false, "HEADER_LARGE");
         box(form, "HOME_TOP:PHONE").check();
         box(form, "HEADER_LARGE:PC").uncheck();
         form.locator("input[name=name]").fill("저장 안 할 이름");
@@ -95,10 +94,10 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#group-dialog")).isHidden();
 
         open(page, FIRST);
-        shows(form, "값 첫째", "둘째 메모", "9", true, "HOME_TOP:APP", "SIDEBAR_BOTTOM:PC", "BOARD_TOP:PC", "BOARD_TOP:APP", "COMMENTS_BOTTOM:APP");
+        shows(form, "값 첫째", "둘째 메모", true, "HOME_TOP:APP", "SIDEBAR_BOTTOM:PC", "BOARD_TOP:PC", "BOARD_TOP:APP", "COMMENTS_BOTTOM:APP");
         leave(page);
         open(page, SECOND);
-        shows(form, "값 둘째", "", "4", false, "HEADER_LARGE");
+        shows(form, "값 둘째", "", false, "HEADER_LARGE");
         leave(page);
         stored(SECOND, "HEADER_LARGE");
     }
@@ -115,20 +114,20 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         save(other);
 
         var form = open(page, FIRST);
-        shows(form, "다른 탭 이름", "첫 메모", "3", true, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
+        shows(form, "다른 탭 이름", "첫 메모", true, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
         form.locator("input[name=description]").fill("이 탭 메모");
         save(form);
         stored(FIRST, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
 
         // The other tab's form is still open, filled with what was there before this one saved.
-        other.locator("input[name=sortOrder]").fill("1");
+        other.locator("input[name=description]").fill("다른 탭 메모");
         tab.locator("#group-submit").click();
         assertThat(tab.locator("#group-errors")).containsText("그사이 다른 창에서 이 그룹이 바뀌었습니다.");
-        assertThat(group(FIRST).getSortOrder()).isEqualTo(3);
+        assertThat(group(FIRST).getDescription()).isEqualTo("이 탭 메모");
         leave(tab);
         tab.locator(".ask-box-yes").click();
         open(tab, FIRST);
-        shows(other, "다른 탭 이름", "이 탭 메모", "3", true, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
+        shows(other, "다른 탭 이름", "이 탭 메모", true, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
         tab.close();
 
         // Left without a change, a list that is older than what the form showed is read again.
@@ -138,6 +137,112 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         open(page, FIRST);
         leave(page);
         assertThat(row(page, FIRST)).containsText("서버에서 바꾼 이름");
+    }
+
+    /** A place another group has says whose it is, in the list and on the page, and leads there: nothing is taken off it from here. */
+    @Test
+    void aPlaceAnotherGroupHasIsTakenOffThereFirst() {
+        page.navigate("/admin/banner-groups");
+        var form = open(page, SECOND);
+        var ask = page.locator(".ask-box");
+        assertThat(form.locator("#slots-taken")).hasText("이름이 적힌 칸은 다른 그룹이 쓰는 자리입니다.");
+        assertThat(owner(form, "HOME_TOP:PC")).hasText("값 첫째");
+        assertThat(box(form, "HOME_TOP:PC")).isHidden();
+        assertThat(box(form, "SIDEBAR_BOTTOM:PC")).isVisible();
+        owner(form, "HOME_TOP:PC").click();
+        assertThat(ask).containsText("'값 첫째' 그룹이 쓰는 자리입니다.");
+        assertThat(ask).containsText("먼저 그 그룹에서 이 자리를 빼야 고를 수 있습니다.");
+        screenshot("admin-banner-group-taken");
+        page.locator(".ask-box-no").click();
+        assertThat(placeInSight("HOME_TOP")).hasText("'값 첫째' 그룹의 자리");
+        placeInSight("HOME_TOP").click();
+        assertThat(page.locator(".ask-box-yes")).hasText("그 그룹 열기");
+        page.keyboard().press("Escape");
+        assertThat(ask).hasCount(0);
+        assertThat(ticked(form)).containsExactly("HEADER_LARGE:PC");
+
+        // Its form comes in this one's stead, on the page with the place; what was not saved here is given up knowingly.
+        form.locator("input[name=description]").fill("버릴 메모");
+        placeInSight("HOME_TOP").click();
+        assertThat(page.locator(".ask-box-yes")).hasText("저장 안 하고 그 그룹 열기");
+        page.locator(".ask-box-yes").click();
+        assertThat(form.locator("input[name=code]")).hasValue(FIRST);
+        assertThat(form.locator("#slots-note")).hasText("'값 첫째' 그룹입니다. 첫 화면 맨 위(PC 웹) 자리를 비우려면 체크를 풀고 저장하세요.");
+        assertThat(box(form, "HOME_TOP:PC")).isFocused();
+        shows(form, "값 첫째", "첫 메모", true, "HOME_TOP", "BOARD_TOP");
+        assertThat(form.locator("[data-unsaved]")).isEmpty();
+        assertThat(owner(form, "HEADER_LARGE:PC")).hasText("값 둘째 (꺼짐)");
+        owner(form, "HEADER_LARGE:PC").click();
+        assertThat(ask).containsText("지금은 꺼 둔 그룹입니다.");
+        page.keyboard().press("Escape");
+        box(form, "HOME_TOP:PC").uncheck();
+        save(form);
+        leave(page);
+
+        open(page, SECOND);
+        shows(form, "값 둘째", "", false, "HEADER_LARGE");
+        press("HOME_TOP:PC");
+        save(form);
+        stored(FIRST, "HOME_TOP:PHONE", "HOME_TOP:APP", "BOARD_TOP");
+        stored(SECOND, "HOME_TOP:PC", "HEADER_LARGE");
+        leave(page);
+    }
+
+    /** Those that were put in one place before are told so over the button, which saves all the same; one taken off is not back. */
+    @Test
+    void groupsThatShareAPlaceAreToldAndSaved() {
+        var both = group(SECOND);
+        both.change(both.getName(), null, spots("HEADER_LARGE", "HOME_TOP:PC", "HOME_TOP:PHONE"), true);
+        groups.save(both);
+        page.navigate("/admin/banner-groups");
+        var form = open(page, SECOND);
+        var shared = form.locator("#slots-shared");
+        assertThat(shared).hasText("첫 화면 맨 위(PC 웹·모바일웹) 자리는 '값 첫째' 그룹도 쓰고 있어 겹칩니다. 두 그룹 가운데 하나에서 빼 주세요.");
+        assertThat(placeInSight("HOME_TOP")).hasText("✓ 이 그룹의 자리 ('값 첫째' 그룹과 겹침)");
+        screenshot("admin-banner-group-shared");
+        form.locator("input[name=description]").fill("겹친 채 저장");
+        save(form);
+        assertThat(shared).isVisible();
+        box(form, "HOME_TOP:PC").uncheck();
+        assertThat(shared).containsText("첫 화면 맨 위(모바일웹) 자리는");
+        box(form, "HOME_TOP:PHONE").uncheck();
+        assertThat(shared).isHidden();
+        assertThat(box(form, "HOME_TOP:PC")).isVisible(); // Until it is saved the change can be taken back.
+        save(form);
+        assertThat(owner(form, "HOME_TOP:PC")).hasText("값 첫째");
+        stored(SECOND, "HEADER_LARGE");
+        leave(page);
+        open(page, FIRST);
+        assertThat(shared).isHidden();
+        leave(page);
+    }
+
+    /** The only place of a group can be taken off it, for another one to have. */
+    @Test
+    void aGroupIsLeftWithoutAPlace() {
+        page.navigate("/admin/banner-groups");
+        var form = open(page, SECOND);
+        press("HEADER_LARGE:PC");
+        assertThat(form.locator("#slots-note")).hasText("고른 위치가 없어 이 그룹의 배너는 나오지 않습니다.");
+        form.locator("input[name=active]").check();
+        save(form);
+        stored(SECOND);
+        leave(page);
+        assertThat(row(page, SECOND).locator("td").first()).hasText("자리 없음");
+        open(page, SECOND);
+        shows(form, "값 둘째", "", true);
+        leave(page);
+        open(page, FIRST);
+        press("HEADER_LARGE:PC");
+        save(form);
+        leave(page);
+        expectNotice("배너 그룹 '값 첫째'을(를) 수정했습니다.");
+
+        // A banner of a group in no place says where to choose one.
+        page.navigate("/admin/banners");
+        page.locator("#open-create").click();
+        page.locator("#banner-form select[name=groupId]").selectOption(String.valueOf(group(SECOND).getId()));
+        assertThat(page.locator("#banner-form [data-says]")).hasText("자리가 없는 배너 그룹이라 저장해도 보이지 않습니다. 배너 그룹 수정 창에서 자리를 고르세요.");
     }
 
     /** The page on the screen until another device's is there takes no press: it would count for that device. */
@@ -174,7 +279,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         expectNotice("서버에 연결하지 못했습니다. 로그인 상태를 확인해 주세요.");
         assertThat(page.locator("#group-dialog")).isHidden();
         page.unroute("**/admin/banner-groups");
-        var gone = groups.save(new BannerGroup("browser_value_c", "값 셋째", null, spots("HOME_TOP"), 5, true));
+        var gone = groups.save(new BannerGroup("browser_value_c", "값 셋째", null, spots("SIDEBAR_BOTTOM"), true));
         page.reload();
         groups.delete(gone);
         row(page, "browser_value_c").locator(".edit-group").click();
@@ -241,6 +346,11 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         return form.locator("input[name=slots][value='" + place + "']");
     }
 
+    /** What is in that box's stead when another group has the place: its name. */
+    private static Locator owner(Locator form, String place) {
+        return form.locator("td:has(input[value='" + place + "']) .slot-owner");
+    }
+
     private static List<String> ticked(Locator form) {
         return form.locator("input[name=slots]:checked").all().stream().map(Locator::inputValue).toList();
     }
@@ -268,16 +378,15 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         return page.frameLocator("#banner-preview-screen iframe:last-child").locator(".site-slot[data-slot=" + slot + "]");
     }
 
-    private void shows(Locator form, String name, String description, String sortOrder, boolean active, String... places) {
+    private void shows(Locator form, String name, String description, boolean active, String... places) {
         assertThat(form.locator("input[name=name]")).hasValue(name);
         assertThat(form.locator("input[name=description]")).hasValue(description);
-        assertThat(form.locator("input[name=sortOrder]")).hasValue(sortOrder);
         assertThat(form.locator("input[name=active]").isChecked()).isEqualTo(active);
         assertThat(ticked(form)).containsExactlyInAnyOrderElementsOf(spots(places).stream().map(BannerSpot::toString).toList());
     }
 
     private BannerGroup group(String code) {
-        return groups.findAllByOrderBySortOrderAscIdAsc().stream().filter(one -> one.getCode().equals(code)).findFirst().orElseThrow();
+        return groups.findAllByOrderByIdAsc().stream().filter(one -> one.getCode().equals(code)).findFirst().orElseThrow();
     }
 
     /** {@code HOME_TOP:PC}, or {@code HOME_TOP} on every device that has it. */
@@ -291,7 +400,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
 
     private void change(String code, String name) {
         var group = group(code);
-        group.change(name, group.getDescription(), group.getSpots(), group.getSortOrder(), group.isActive());
+        group.change(name, group.getDescription(), group.getSpots(), group.isActive());
         groups.save(group);
     }
 }

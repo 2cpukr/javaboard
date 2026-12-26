@@ -130,6 +130,16 @@ class McpReadingRulesTest extends McpTestSupport {
         }
     }
 
+    /** The first page has a notice above the posts and in its place (as the web's); an AI app hears of it once. */
+    @Test
+    void aNoticeIsListedOnce() throws Exception {
+        open();
+        long notice = write(member("mcpr-writer"), board, "한 번만 알릴 공지", "내용");
+        jdbcTemplate.update("UPDATE articles SET is_notice = TRUE WHERE id = ?", notice);
+        var posts = tool(MEMBER, accessToken("mcpr-writer", "공지 앱"), "list_posts", "{\"board\":\"mcpr_free\"}");
+        assertThat(posts.split("한 번만 알릴 공지", -1)).hasSize(2);
+    }
+
     @Test
     void whatABlockedMemberWroteIsCoveredAsOnTheWeb() throws Exception {
         open();

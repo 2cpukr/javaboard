@@ -255,9 +255,9 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         assertThat(notices()).hasCount(0);
         assertThat(horn()).hasAttribute("aria-pressed", "true");
 
-        // The group's notice is hidden on its own board too, where it is the only one.
+        // The group's notice is hidden on its own board too, where it is the only one; it stays in its place among the posts.
         page.navigate(NEWS);
-        assertThat(page.locator(".article-row:visible")).hasCount(1);
+        assertThat(page.locator(".article-row:visible")).hasCount(2);
         assertThat(horn()).hasAttribute("aria-pressed", "true");
 
         // One that is new shows, and hiding it leaves the others hidden.
