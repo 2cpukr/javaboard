@@ -879,3 +879,4 @@
 - [x] 글을 읽을 수 없는 사람의 게시판 검색은 제목과 글쓴이만 (2026-12-26-list-only-search.txt)
 - [x] AI 앱으로 쓴 글·댓글에 어느 앱인지 남길 DB 준비, MCP도 웹과 같은 목록·읽기 권한으로 (2026-12-27-mcp-same-permissions.txt)
 - [x] 봇·DDoS 점검에서 찾은 약점 수정: 큰 요청 본문으로 서버 메모리 터뜨리기를 본문 크기 제한 필터로 막음(MCP·앱·사이트, 읽기 전 413) (2026-12-26-request-body-size-limit.txt)
+- [x] 회원 MCP는 일반 회원만(관리자 계정 연결·사용 거부, 회원→관리자 전환 포함), 잘못된 토큰·막은 앱 거절을 보안 로그에 MCP 표시로 남김 (2026-12-26-mcp-members-only-and-refusal-log.txt)
