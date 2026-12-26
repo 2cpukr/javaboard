@@ -15,12 +15,14 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.support.BrowserTestSupport;
+import org.assertj.core.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import javax.imageio.ImageIO;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -82,5 +84,13 @@ abstract class CollectionBrowserTestSupport extends BrowserTestSupport {
         }
         page.locator("#content form[enctype] button[type=submit]").last().click();
         assertThat(page.locator("#article-title")).containsText(title);
+    }
+
+    /** The collection's name and its posts' titles are as large as the text under them. */
+    void expectOneTextSize(String where) {
+        Assertions.assertThat((List<?>) page.evaluate("""
+                () => [...document.querySelectorAll(".pc-head h1, .sc-head h1, .pc-title, .pc-opening")]
+                        .map(text => getComputedStyle(text).fontSize).filter(size => size !== "14px")""")).as(where).isEmpty();
+        assertThat(page.locator(".pc-title").first()).isVisible();
     }
 }

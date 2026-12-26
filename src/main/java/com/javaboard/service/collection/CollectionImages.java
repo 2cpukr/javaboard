@@ -32,7 +32,7 @@ public class CollectionImages {
     /** The kind of {@code ThumbnailQueue} jobs of these pictures. */
     public static final String THUMBNAILS = "COLLECTION";
     /** Where they are shown: this address and the picture's number. */
-    public static final String SHOWN = "/collections/images";
+    public static final String SHOWN = "/moum/images";
     static final long MAX_BYTES = 5L * 1024 * 1024;
     /** Footer pictures not in a saved footer a member may have at once. */
     static final int MAX_LOOSE = 20;

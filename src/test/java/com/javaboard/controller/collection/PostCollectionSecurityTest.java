@@ -98,7 +98,7 @@ class PostCollectionSecurityTest extends CollectionWebTest {
         submitForm(reader, MINE, MINE + "/posts/" + post + "/move", Map.of("direction", "DOWN"));
         assertThat(inCollection(post)).isEqualTo(1);
         assertThat(location(get(browser(), MINE))).startsWith("/login");
-        assertThat(get(browser(), "/collections/theme?c=" + "0".repeat(6) + "%7Dbody").statusCode()).as("nothing but colours").isEqualTo(404);
+        assertThat(get(browser(), "/moum/theme?c=" + "0".repeat(6) + "%7Dbody").statusCode()).as("nothing but colours").isEqualTo(404);
         assertThat(submitForm(reader, MINE, MINE + "/theme/colors", Map.of("colors", "red;}body{")).statusCode()).isEqualTo(400);
     }
 
@@ -139,8 +139,8 @@ class PostCollectionSecurityTest extends CollectionWebTest {
                 htmlRequest(MINE + "/footer/images").setHeader("Accept", "application/json"));
         assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(200);
         long mine = ((Number) com.jayway.jsonpath.JsonPath.read(uploaded.body(), "$.id")).longValue();
-        assertThat(get(browser(), "/collections/images/" + mine).statusCode()).as("not saved yet").isEqualTo(404);
-        assertThat(get(writer, "/collections/images/" + mine).statusCode()).isEqualTo(200);
+        assertThat(get(browser(), "/moum/images/" + mine).statusCode()).as("not saved yet").isEqualTo(404);
+        assertThat(get(writer, "/moum/images/" + mine).statusCode()).isEqualTo(200);
 
         var doc = """
                 {"type":"doc","content":[{"type":"paragraph","content":[
@@ -150,11 +150,11 @@ class PostCollectionSecurityTest extends CollectionWebTest {
                 {"type":"image","attrs":{"id":%d,"width":30,"height":20}},{"type":"image","attrs":{"id":%d}}]}""".formatted(mine, mine + 1000);
         submitForm(writer, MINE, MINE + "/footer", Map.of("content", "", "contentDoc", doc));
         var shown = page(browser(), address + "/" + post);
-        assertThat(shown).contains("&lt;script&gt;alert(1)", "rel=\"nofollow ugc noopener noreferrer\"", "/collections/images/" + mine)
-                .doesNotContain("<script>alert(1)", "javascript:alert", "/collections/images/" + (mine + 1000));
-        assertThat(get(browser(), "/collections/images/" + mine).statusCode()).isEqualTo(200);
+        assertThat(shown).contains("&lt;script&gt;alert(1)", "rel=\"nofollow ugc noopener noreferrer\"", "/moum/images/" + mine)
+                .doesNotContain("<script>alert(1)", "javascript:alert", "/moum/images/" + (mine + 1000));
+        assertThat(get(browser(), "/moum/images/" + mine).statusCode()).isEqualTo(200);
         open(writer, false);
-        assertThat(get(browser(), "/collections/images/" + mine).statusCode()).as("closed").isEqualTo(404);
+        assertThat(get(browser(), "/moum/images/" + mine).statusCode()).as("closed").isEqualTo(404);
     }
 
     @Test

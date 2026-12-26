@@ -60,10 +60,12 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
             assertThat(page.locator(".pc-tiles > li")).hasCount(3);
             screenshot("site-collection-" + width);
             expectNoSidewaysScroll("first page " + width);
+            expectOneTextSize("first page " + width);
             page.navigate("/site-collections");
             assertThat(page.locator(".sc-all > li", new Page.LocatorOptions().setHasText("올해의 구축기"))).hasCount(1);
             screenshot("site-collection-all-" + width);
             expectNoSidewaysScroll("all " + width);
+            expectOneTextSize("all " + width);
             closePageAndCheckTheConsole();
         }
         as("brs-author", () -> {

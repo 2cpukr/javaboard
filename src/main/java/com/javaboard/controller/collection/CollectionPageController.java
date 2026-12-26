@@ -36,7 +36,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A member's 내 글 모음 as anyone opens it ({@code /collections/<key>}) and a post opened from it, in the collection's own
+ * A member's 내 글 모음 as anyone opens it ({@code /moum/<key>}) and a post opened from it, in the collection's own
  * look: no site header or sidebar. What each viewer sees follows the boards' permissions ({@link CollectionReader}).
  */
 @SitePage
@@ -61,11 +61,11 @@ public class CollectionPageController implements SitePublicPages {
 
     @Override
     public List<String> paths() {
-        return List.of("/collections/*", "/collections/*/*");
+        return List.of("/moum/*", "/moum/*/*");
     }
 
     /** The collection; its member may look at it in an imported theme's colours before saving them ({@code palette}). */
-    @GetMapping("/collections/{key}")
+    @GetMapping("/moum/{key}")
     public String collection(@PathVariable String key, @RequestParam(required = false) String palette,
                              @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                              HttpServletRequest request, HttpServletResponse response, Model model) {
@@ -86,7 +86,7 @@ public class CollectionPageController implements SitePublicPages {
     }
 
     /** A post opened from the collection: only one the viewer sees there; opened like on its board (views, points). */
-    @GetMapping("/collections/{key}/{articleId:\\d+}")
+    @GetMapping("/moum/{key}/{articleId:\\d+}")
     public String post(@PathVariable String key, @PathVariable Long articleId,
                        @RequestParam(defaultValue = "1") int cpage,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
@@ -114,8 +114,8 @@ public class CollectionPageController implements SitePublicPages {
     /** An address the collection had before leads to the same page at its address now. */
     @ExceptionHandler
     public String moved(CollectionMovedException moved, HttpServletRequest request) {
-        var rest = request.getRequestURI().substring(request.getContextPath().length()).replaceFirst("^/collections/[^/]+", "");
-        return "redirect:/collections/" + moved.key() + rest;
+        var rest = request.getRequestURI().substring(request.getContextPath().length()).replaceFirst("^/moum/[^/]+", "");
+        return "redirect:/moum/" + moved.key() + rest;
     }
 
     private void addFrame(Model model, CollectionLook look, Authentication authentication) {
@@ -125,7 +125,7 @@ public class CollectionPageController implements SitePublicPages {
     }
 
     /** An imported theme's colours as a stylesheet (the pages may not carry styles themselves); never anything but colours. */
-    @GetMapping("/collections/theme")
+    @GetMapping("/moum/theme")
     public ResponseEntity<String> theme(@RequestParam("c") String code) {
         var palette = CollectionPalette.of(code).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/css;charset=UTF-8"))
