@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
 @Component
 public class WarmUp {
 
-    static final String USER_AGENT = "javaboard-warm-up-bot";
+    /** Also what the User-Agent statistics show for the site's own requests. */
+    public static final String USER_AGENT = "javaboard-warm-up-bot";
     private static final int BOARDS = 3;
     private static final int POSTS_PER_BOARD = 6;
     private static final Pattern BOARD_LINK = Pattern.compile("href=\"(/boards/[^/\"?#]+)[\"?#]");

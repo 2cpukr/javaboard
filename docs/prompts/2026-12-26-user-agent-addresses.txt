@@ -1,0 +1,27 @@
+(User-Agent 통계 화면 사진에서 GPTBot 줄을 가리키며) user agent를 선택 하고, 그 user agent에 과련된 ip 통계를 볼 수 있을까? 그래야 차단할지 말지, 뭐를 차단할지 판단할 수 있어
+
+(시안을 보여 드리고 어디까지 IP를 남길지 물음) 시안대로, 브라우저의 IP도 모두
+
+브라우져의 ip를 모두 보는 것은, 가끔 특수한 브라우져들이 들어와서, 그럴때 대응을 위해서. windows 95 같은
+
+(특수한 브라우저를 찾는 칸의 시안을 보여 드림) 시안대로 넣기
+
+사용자 결정:
+- 봇만이 아니라 방문자 모두의 IP를 날마다 User-Agent와 함께 요청 수로 세어 90일 보관(추천은 봇·프로그램만이었음). 연 주소와 회원은 남기지 않음.
+- User-Agent를 누르면 어떤 IP에서 왔는지 대역으로 묶어 보임. 차단 단추 없이 봇 차단·IP 차단 링크와 무엇을 막는 편이 나은지만.
+- 목록에 찾기 칸과 "오래된 브라우저만", "오래된 브라우저" 표시.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- V152: user_agent_ip_stats(날, User-Agent 해시, IP마다 요청·차단 수와 처음·마지막 시각). UserAgentAddressCounter가 메모리에서 세어 1분마다 씀. 설정 agent_stats.ip_retention_days(기본 90일).
+- User-Agent로 IP 보기 GET /admin/agent-stats/{행 번호}(AgentAddressService): 접속한 쪽, 요청, IP와 대역 수, 지금 막는지, 참고(이름으로 막을지 IP로 막을지), 대역별 표.
+- IP 모아 보기에 "사이트 접속" 줄(UserAgentTrail): 정상 접속의 횟수와 User-Agent도 보임.
+- User-Agent 통계 목록: 글자로 찾기(?q=), 오래된 브라우저만(?old=true), 배지. 요청 수와 상관없이 그 달이나 날의 모두에서 찾음(UserAgentSearch).
+- 개인정보처리방침 견본 3항에 "접속 통계 90일" 줄, 1항 부정 이용 방지에 자동 수집.
+
+새 공통 코드: OldBrowser. 재사용: PendingCounts, UpdateOrInsert, AddressTrail, OpenedPersonal, personal-info :: ip, MemberMask, RequestAgent, SearchWords.likePattern. DB 변경: V152. API 변경 없음(관리자 화면 주소 하나 더함).
+
+분류마다 개선사항: 기능 AgentAddressesTest·OldBrowserTest 더함 / 성능 요청마다 DB에 쓰지 않음, IP 6만 개인 User-Agent도 PostgreSQL에서 0.16초, 목록은 IP 500개까지 / 화면 AdminBlocksAndLogsBrowserTest에 찾기·펼치기·접기 / 보안 IP는 가리고 "개인정보 보기"로만 열고 감사 로그에 남김, 스로틀링 수는 그 메뉴 권한이 있을 때만 / 데이터 보관 기간이 지나면 지움, 1분에 새 조합 20,000가지까지만 셈.
+
+알아 둘 것: 이 버전부터 세므로 그 전 요청의 IP는 모름. 한 행이 약 380바이트라 하루 1만 명쯤 오는 사이트는 90일에 약 350MB. 이미 개인정보처리방침을 게시한 사이트는 관리자가 보관 기간 줄을 직접 더해야 함.

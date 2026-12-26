@@ -1,6 +1,6 @@
 # DB 설계 및 이관 기준
 
-## 테이블 구성 (61개: 앱 59개 + 세션 2개, Flyway 기록 테이블 제외)
+## 테이블 구성 (62개: 앱 60개 + 세션 2개, Flyway 기록 테이블 제외)
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
@@ -25,7 +25,7 @@
 - 알림(V18): `notifications`, `notification_channel_settings`
 - 로그인 실패 시간 창(V19): `users.login_failed_since`
 - 게시글 투표(V20): `polls`, `poll_options`, `poll_votes`, `poll_vote_options`, `boards.use_poll`
-- User-Agent 통계(V21): `user_agent_daily_stats`
+- User-Agent 통계(V21): `user_agent_daily_stats`, IP마다 `user_agent_ip_stats`(V152)
 - 첨부 파일(V22): `article_attachments`, `attachment_downloads`, `boards.use_attachment`·`attachment_*`
 - 업로드 사용량(V54): `upload_usage`
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
@@ -165,6 +165,7 @@
 - V138: 쓰이지 않는 앱 게시판 탭 상자의 설정 행 `app.home_boards`·`app.home_posts` 삭제(앱의 게시판 탭이 모든 게시판을 한 줄씩 보임)
 - V142: 관리자 메뉴 그룹 "배너 팝업"을 "팝업"(`popups`, `popup-stats`, 바로 위)과 "배너"로 나눔. 관리자가 바꾼 그룹 이름과 이미 옮긴 메뉴는 그대로. 표는 바뀌지 않음
 - V141: 쪽지 사진 `message_photos`(`group_id` BIGINT NOT NULL, `original_name` VARCHAR(255), `stored_name` 유일 `uk_message_photos_stored`, `image_type`·`file_size`·`image_width`·`image_height`·`thumbnail_name`·`created_at`, CHECK `ck_message_photos_type`, 인덱스 `idx_message_photos_group`)와 `messages.photo_group_id` BIGINT NULL(한 번에 보낸 쪽지들이 함께 가지는 사진 묶음 = 그 첫 쪽지 번호, 첫 쪽지가 먼저 지워질 수 있어 FK 없음, 인덱스 `idx_messages_photo_group`; FEATURES "Messages")
+- V152: User-Agent별 IP `user_agent_ip_stats`(id, `stat_date` DATE(저장 시간대 날짜), `agent_hash` VARCHAR(64)(`user_agent_daily_stats`와 같음), `ip_address` VARCHAR(45), `request_count`, `blocked_count` BIGINT, `first_seen_at`, `last_seen_at`, UNIQUE `uk_user_agent_ip_stats`(agent_hash, stat_date, ip_address), 인덱스 `idx_user_agent_ip_stats_ip`(ip_address, stat_date), `idx_user_agent_ip_stats_date`). 방문자 모두, 연 주소와 회원은 없음. 사이트 설정 `agent_stats.ip_retention_days`(기본 90일)보다 오래된 날은 삭제
 - V148: `rate_limit_logs`에 `blocked_until` TIMESTAMP(풀리는 시각, 안 막았으면 `created_at`과 같음), `refused_count` BIGINT(그동안 거절한 요청 수), `agent_kind` VARCHAR(20)(`PROGRAM`·`ROBOT`·`BROWSER`·`BROWSERS`), `agent_name` VARCHAR(60) 추가, 모두 예전 행은 NULL. `area` 확인 제약에 `SIGN_IN`(로그인 실패로 IP의 로그인이 막힘) 추가
 - V149: IP 모아 보기. `rate_limit_logs`에 `user_agents`·`paths` VARCHAR(2000) 추가(한 줄에 `횟수<탭>값`, 예전 행은 NULL). IP로 찾는 인덱스 `idx_attachment_downloads_ip`, `idx_member_audit_logs_ip`, `idx_error_logs_ip`(모두 `ip_address`, `created_at`)
 - V139: 출석 덕담 글자수를 모든 방식이 함께 쓰도록 `attendance.rps.min_length`를 5, `attendance.rps.max_length`를 20으로 바꾸고 `attendance.greeting_length` 행 삭제

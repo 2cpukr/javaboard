@@ -2,10 +2,13 @@ package com.javaboard.service.analytics;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.dto.analytics.AgentDayTotal;
+import com.javaboard.dto.analytics.AgentFilter;
 import com.javaboard.dto.analytics.AgentStatsView;
 import com.javaboard.dto.common.StatsMonth;
 import com.javaboard.repository.analytics.UserAgentDailyStatRepository;
+import com.javaboard.repository.analytics.UserAgentSearch;
 import com.javaboard.service.block.UserAgentRules;
+import com.javaboard.service.visitor.OldBrowser;
 import com.javaboard.service.visitor.VisitorAgent;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -30,13 +33,15 @@ public class UserAgentStatsQueryService {
     public static final int TOP_AGENTS = 100;
 
     private final UserAgentDailyStatRepository stats;
+    private final UserAgentSearch search;
     private final UserAgentMonths monthly;
     private final UserAgentRules rules;
     private final StorageTimeZone storageTimeZone;
 
-    public UserAgentStatsQueryService(UserAgentDailyStatRepository stats, UserAgentMonths monthly,
+    public UserAgentStatsQueryService(UserAgentDailyStatRepository stats, UserAgentSearch search, UserAgentMonths monthly,
                                       UserAgentRules rules, StorageTimeZone storageTimeZone) {
         this.stats = stats;
+        this.search = search;
         this.monthly = monthly;
         this.rules = rules;
         this.storageTimeZone = storageTimeZone;
@@ -48,6 +53,12 @@ public class UserAgentStatsQueryService {
      */
     @Transactional(readOnly = true)
     public AgentStatsView stats(String month, String day) {
+        return stats(month, day, AgentFilter.ALL);
+    }
+
+    /** {@link #stats(String, String)} with only the User-Agents the filter keeps in the top list. */
+    @Transactional(readOnly = true)
+    public AgentStatsView stats(String month, String day, AgentFilter filter) {
         var shown = StatsMonth.of(month, LocalDate.now(storageTimeZone.zone()));
         var chosenDay = parseDay(day);
         if (chosenDay != null && !shown.contains(chosenDay)) {
@@ -63,14 +74,18 @@ public class UserAgentStatsQueryService {
         var from = chosenDay != null ? chosenDay : shown.firstDay();
         var to = chosenDay != null ? chosenDay : shown.lastDay();
         var currentRules = rules.rules();
-        var agents = stats.topAgents(from, to, PageRequest.of(0, TOP_AGENTS)).stream()
-                .map(agent -> new AgentStatsView.Agent(agent.userAgent(), agent.requests(), agent.blocked(),
-                        VisitorAgent.isRobot(agent.userAgent()), rule(currentRules, agent.userAgent())))
+        var found = filter.isAll()
+                ? new UserAgentSearch.Found(stats.topAgents(from, to, PageRequest.of(0, TOP_AGENTS)),
+                        chosenDay != null ? stats.countAgents(from, to) : chosenMonth.agents())
+                : search.find(from, to, filter.text(), filter.old() ? OldBrowser.signs() : List.of(), TOP_AGENTS);
+        var agents = found.agents().stream().map(agent -> new AgentStatsView.Agent(agent.id(), agent.userAgent(), agent.requests(), agent.blocked(),
+                        VisitorAgent.isRobot(agent.userAgent()),
+                        OldBrowser.sign(agent.userAgent()).isPresent(), rule(currentRules, agent.userAgent())))
                 .toList();
         return new AgentStatsView(shown, chosenDay, days, total(shown.month().toString(), days, chosenMonth.agents()),
                 max(days), months, max(months), total(String.valueOf(shown.month().getYear()), months,
                 stats.countAgents(shown.yearStart(), shown.yearEnd())),
-                agents, chosenDay != null ? stats.countAgents(from, to) : chosenMonth.agents());
+                agents, found.count(), filter);
     }
 
     private String rule(List<String> currentRules, String userAgent) {

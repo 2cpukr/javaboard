@@ -845,3 +845,4 @@
 - [x] 메뉴 권한 주기를 다른 관리자에게 맡기기, 자기 권한까지만 (2026-12-26-menu-permission-deputy.txt)
 - [x] 저장하지 않고 다른 화면으로 갈 때 브라우저 경고 대신 누른 단추 아래 작은 창으로 묻기 (2026-12-26-ask-before-leaving.txt)
 - [x] IP를 누르면 그 IP가 남긴 모든 기록을 한 화면에(IP 모아 보기), 한 번 연 IP는 1시간 동안 가리지 않기 (2026-12-26-ip-overview.txt)
+- [x] User-Agent를 누르면 어떤 IP에서 왔는지 보고(방문자 모두, 90일), 특수한 브라우저 찾기 (2026-12-26-user-agent-addresses.txt)

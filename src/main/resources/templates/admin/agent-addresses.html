@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'agent-stats')}">
+<head>
+    <title th:text="'User-Agent로 IP 보기 | ' + ${@generalSiteSettings.title()}">User-Agent로 IP 보기 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
+        <script defer th:src="@{/admin/agent-stats-ui/ranges.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* Where one User-Agent of the statistics came from (AgentAddressService), to tell whether to block its name or an IP. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <p class="text-sm"><a th:href="@{/admin/agent-stats}" class="font-medium text-indigo-700 hover:underline">← User-Agent 통계</a></p>
+                <h1 class="admin-title mt-1">User-Agent로 IP 보기</h1>
+                <p class="mt-1 text-sm text-slate-500">이 User-Agent로 들어온 IP를 최근 30일에서 모았습니다(1분마다 반영).</p>
+            </div>
+            <div class="flex gap-4">
+                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="text-sm font-medium text-indigo-700 hover:underline">봇 차단 →</a>
+                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" class="text-sm font-medium text-indigo-700 hover:underline">IP 차단 →</a>
+            </div>
+        </header>
+
+        <section class="admin-card" aria-labelledby="glance-title">
+            <div class="border-b border-slate-200 px-5 py-4"><h2 id="glance-title" class="text-base font-semibold text-slate-900">한눈에 보기</h2></div>
+            <dl class="divide-y divide-slate-100">
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">User-Agent</dt>
+                    <dd id="agent-text" class="min-w-0 break-all font-mono text-xs leading-5 text-slate-700" th:text="${agent.userAgent().isEmpty()} ? '(없음)' : ${agent.userAgent()}">Mozilla/5.0</dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">접속한 쪽</dt>
+                    <dd id="agent-sender" class="min-w-0 text-sm text-slate-900"><th:block th:text="${agent.sender()}">로봇 (챗GPT봇)</th:block>
+                        <span th:if="${agent.trust()}" class="mt-0.5 block text-xs text-slate-500" th:text="${agent.trust()}">스스로 밝힌 이름이라 거짓일 수도 있습니다</span></dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">요청</dt>
+                    <dd id="agent-requests" class="min-w-0 text-sm text-slate-900"
+                        th:text="|${#numbers.formatInteger(agent.requests(), 1, 'COMMA')}번, 차단한 것 ${#numbers.formatInteger(agent.blocked(), 1, 'COMMA')}번|">1,984번, 차단한 것 0번</dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">IP</dt>
+                    <dd id="agent-ips" class="min-w-0 text-sm text-slate-900">
+                        <th:block th:if="${agent.addresses() == 0}">남은 것 없음</th:block>
+                        <th:block th:if="${agent.addresses() > 0}" th:text="|${#numbers.formatInteger(agent.addresses(), 1, 'COMMA')}개${agent.more() ? '' : ', 대역 ' + agent.ranges().size() + '곳'}|">8개, 대역 3곳</th:block>
+                        <span th:if="${agent.share()}" class="mt-0.5 block text-xs text-slate-500" th:text="${agent.share()}">요청의 96%가 한 대역(203.0.113.*)에서 왔습니다</span>
+                        <span th:if="${agent.addresses() > 0 and agent.counted() < agent.requests()}" class="mt-0.5 block text-xs text-slate-500"
+                              th:text="|IP를 아는 요청은 ${#numbers.formatInteger(agent.counted(), 1, 'COMMA')}번입니다. 이 기능이 생긴 뒤의 요청부터 셉니다.|">IP를 아는 요청은 120번입니다.</span>
+                    </dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">지금</dt>
+                    <dd id="agent-now" class="min-w-0 text-sm text-slate-900">
+                        <span th:if="${agent.rule()}" class="inline-flex items-center break-all rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-red-50 text-red-700 ring-red-200" th:text="|봇 차단함 · ${agent.rule()}|">봇 차단함 · GPTBot</span>
+                        <span th:unless="${agent.rule()}" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-200">봇 차단 안 함</span>
+                        <span th:if="${agent.heldOff() != null and agent.heldOff() > 0}" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-red-50 text-red-700 ring-red-200" th:text="|IP ${agent.heldOff()}개 스로틀링으로 막는 중|">IP 1개 스로틀링으로 막는 중</span>
+                    </dd>
+                </div>
+                <div th:if="${agent.advice()}" class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">참고</dt>
+                    <dd id="agent-advice" class="min-w-0 text-sm text-slate-900" th:text="${agent.advice()}">막으려면 IP보다 봇 차단에 이름을 넣는 편이 낫습니다.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="admin-card" aria-labelledby="ranges-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="ranges-title" class="text-base font-semibold text-slate-900">IP 대역</h2>
+                <p class="mt-1 text-sm text-slate-500">IP를 누르면 그 IP가 남긴 모든 기록을 봅니다.<th:block th:if="${agent.more()}"
+                    th:text="| 요청이 많은 IP ${#numbers.formatInteger(maxAddresses, 1, 'COMMA')}개만 보입니다.|"> 요청이 많은 IP 500개만 보입니다.</th:block></p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="IP 대역 표">
+                <table class="admin-table" th:with="showsThrottling=${agent.heldOff() != null}">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">IP 대역</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">IP</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">요청</th>
+                        <th scope="col" class="w-1/4 px-4 py-3"><span class="sr-only">막대</span></th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">차단</th>
+                        <th th:if="${showsThrottling}" scope="col" class="whitespace-nowrap px-4 py-3 text-right">스로틀링</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">마지막</th>
+                    </tr>
+                    </thead>
+                    <th:block th:each="range, at : ${agent.ranges()}">
+                    <tbody class="border-t border-slate-100">
+                    <tr class="agent-range">
+                        <td class="whitespace-nowrap px-4 py-3 font-mono text-sm text-slate-900"><span th:text="${range.label()}">203.0.113.*</span>
+                            <button type="button" class="range-toggle ml-2 font-sans text-xs font-medium text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="aria-expanded=${at.first},aria-controls=|range-${at.index}|,aria-label=|${range.label()} IP 목록|"
+                                    th:text="${at.first} ? '접기' : 'IP 펼치기'">IP 펼치기</button></td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="|${range.addresses().size()}개|">6개</td>
+                        <td class="px-4 py-3 text-right font-medium tabular-nums text-slate-900"><th:block th:text="${#numbers.formatInteger(range.requests(), 1, 'COMMA')}">1,908</th:block>
+                            <span class="block whitespace-nowrap text-xs font-normal text-slate-500" th:text="${range.percent()}">96%</span></td>
+                        <td class="px-4 py-3"><meter class="block h-3 w-full" min="0" th:max="${agent.max()}" th:value="${range.requests()}" th:text="${range.requests()}" aria-hidden="true">0</meter></td>
+                        <td class="px-4 py-3 text-right tabular-nums text-slate-500" th:text="${#numbers.formatInteger(range.blocked(), 1, 'COMMA')}">0</td>
+                        <td th:if="${showsThrottling}" class="whitespace-nowrap px-4 py-3 text-right tabular-nums"
+                            th:classappend="${range.throttled() > 0} ? 'font-semibold text-red-700' : 'text-slate-500'" th:text="${range.throttled() > 0} ? |${range.throttled()}번| : '-'">2번</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${range.last()}">2026-12-26 16:28</td>
+                    </tr>
+                    </tbody>
+                    <tbody th:id="|range-${at.index}|" class="divide-y divide-slate-100" th:attr="hidden=${at.first ? null : 'hidden'}">
+                    <tr th:each="address : ${range.addresses()}" class="agent-address bg-slate-50" data-personal-row>
+                        <td class="px-4 py-2 pl-10"><a th:replace="~{admin/personal-info :: ip(${address.ip()}, ${log}, ${address.id()})}">203.0.113.7</a>
+                            <th:block th:if="${address.masked()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/ip-activity/' + ${log} + '/' + ${address.id()} + '/personal'})}"></button></th:block></td>
+                        <td></td>
+                        <td class="px-4 py-2 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(address.requests(), 1, 'COMMA')}">702</td>
+                        <td class="px-4 py-2"><meter class="block h-3 w-full" min="0" th:max="${agent.max()}" th:value="${address.requests()}" th:text="${address.requests()}" aria-hidden="true">0</meter></td>
+                        <td class="px-4 py-2 text-right tabular-nums text-slate-500" th:text="${#numbers.formatInteger(address.blocked(), 1, 'COMMA')}">0</td>
+                        <td th:if="${showsThrottling}" class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-slate-500" th:text="${address.throttled() > 0} ? |${address.throttled()}번| : '-'">1번</td>
+                        <td class="whitespace-nowrap px-4 py-2 text-xs tabular-nums text-slate-600" th:text="${address.last()}">2026-12-26 16:28</td>
+                    </tr>
+                    </tbody>
+                    </th:block>
+                    <tbody th:if="${agent.ranges().isEmpty()}">
+                    <tr>
+                        <td colspan="7" class="px-4 py-6 text-center text-slate-500">최근 30일에 남은 IP가 없습니다. 이 기능이 생긴 뒤의 요청부터 셉니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

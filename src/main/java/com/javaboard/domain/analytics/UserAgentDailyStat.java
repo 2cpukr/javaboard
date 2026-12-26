@@ -46,7 +46,9 @@ public class UserAgentDailyStat {
         this.blockedCount = blockedCount;
     }
 
+    public Long getId() { return id; }
     public LocalDate getStatDate() { return statDate; }
+    public String getAgentHash() { return agentHash; }
     public String getUserAgent() { return userAgent; }
     public long getRequestCount() { return requestCount; }
     public long getBlockedCount() { return blockedCount; }
