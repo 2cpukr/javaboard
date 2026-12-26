@@ -9,6 +9,8 @@ import com.javaboard.service.collection.SiteCollectionSwitch;
 import com.javaboard.service.member.MemberBioSwitch;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.util.List;
 
@@ -157,6 +160,42 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
                     word.setEnd(name, name.data.trimEnd().length);
                     return count.getBoundingClientRect().left - word.getBoundingClientRect().right;
                 }))""")).doubleValue()).as("between a board's name and its count").isGreaterThan(2);
+    }
+
+    /** The box AI shows its two parts without a press, beside each other on a laptop and under each other on a phone; the tick is
+        saved at once, and the member is back at the box. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"laptop, 1215, 640, true", "phone, 390, 844, false", "small-phone, 320, 640, false"})
+    void theBoxAiIsAlwaysOpen(String screen, int width, int height, boolean beside) {
+        siteSettings().put("mcp.member_enabled", "true");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(width, height));
+            signInAs("brm-member", PASSWORD);
+            page.navigate("/my/profile");
+            var parts = page.locator("#my-ai .my-ai-part");
+            assertThat(parts).hasCount(2);
+            assertThat(page.locator("#ai-member-url")).isVisible();
+            assertThat(page.locator("#ai-copy")).isVisible();
+            assertThat(page.locator("#ai-apps")).hasCount(0);
+            var connect = parts.first().boundingBox();
+            var hide = parts.last().boundingBox();
+            assertThat(hide.y < connect.y + connect.height).as("beside each other").isEqualTo(beside);
+            assertThat((List<?>) page.evaluate("""
+                    [...document.querySelectorAll('#my-ai .my-ai-part *')].filter(text => text.textContent.trim()
+                        && innerWidth > 350 && getComputedStyle(text).fontSize !== '14px').map(text => text.textContent.trim())"""))
+                    .as("text of another size").isEmpty();
+            expectNoSidewaysScroll("/my/profile");
+            page.locator("#my-ai").screenshot(new Locator.ScreenshotOptions()
+                    .setPath(Path.of("build/browser-screenshots/my-ai-" + screen + ".png")));
+            for (var hidden : List.of(true, false)) {
+                page.waitForNavigation(() -> page.locator("#ai-hide").click());
+                assertThat(page.url()).endsWith("/my/profile?saved#my-ai");
+                assertThat(page.locator("#ai-hide")).isChecked(
+                        new LocatorAssertions.IsCheckedOptions().setChecked(hidden));
+            }
+        } finally {
+            siteSettings().put("mcp.member_enabled", "false");
+        }
     }
 
     /** Who the member is over the account and what they did, which stand beside each other on a laptop and under each other on a phone. */
