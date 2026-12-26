@@ -1,13 +1,16 @@
 package com.javaboard.controller.admin.board;
 
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserGroup;
 import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserGroupMemberRepository;
@@ -25,7 +28,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.net.URLEncoder;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -68,6 +73,9 @@ class BoardAdminTest extends WebIntegrationTest {
 
     @Autowired
     private BoardRepository boardRepository;
+
+    @Autowired
+    private ArticleRepository articleRepository;
 
     @Autowired
     private BoardGroupRepository boardGroupRepository;
@@ -140,8 +148,8 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(can("board-member", "BOARD_GROUP", id, AclPermission.MANAGE)).isFalse();
 
         var duplicate = call("POST", GROUPS, "{\"code\":\"community\",\"name\":\"다른 이름\"}");
-        assertProblem(duplicate, 409, GROUPS, "이미 사용 중인 그룹 코드입니다.");
-        assertProblem(call("POST", GROUPS, "{\"name\":\"코드 없음\"}"), 400, GROUPS, "그룹 코드를 입력하세요.");
+        assertProblem(duplicate, 409, GROUPS, "다른 그룹이 쓰는 영문 이름입니다.");
+        assertProblem(call("POST", GROUPS, "{\"name\":\"코드 없음\"}"), 400, GROUPS, "영문 이름을 입력하세요.");
         assertThat(call("POST", GROUPS, "{\"code\":\"9bad\",\"name\":\"x\"}").statusCode()).isEqualTo(400);
 
         var updated = call("PUT", GROUPS + "/" + id, "{\"code\":\"ignored\",\"name\":\"모임\",\"active\":false}");
@@ -225,7 +233,7 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(lastAudit("BOARD_CREATE")).containsEntry("target_id", String.valueOf(id));
         assertThat(rules("BOARD", id)).as("a new board follows its group").isEmpty();
 
-        assertProblem(call("POST", BOARDS, board(notice, "notice", 20, "SHOW_TEXT")), 409, BOARDS, "이미 사용 중인 게시판 코드입니다.");
+        assertProblem(call("POST", BOARDS, board(notice, "notice", 20, "SHOW_TEXT")), 409, BOARDS, "다른 게시판이 쓰는 영문 주소입니다.");
         assertThat(call("POST", BOARDS, board(notice, "rows", 4, "SHOW_TEXT")).statusCode()).isEqualTo(400);
         assertThat(call("POST", BOARDS, board(notice, "rows", 101, "SHOW_TEXT")).statusCode()).isEqualTo(400);
         assertThat(call("POST", BOARDS, board(notice, "Bad-Code", 20, "SHOW_TEXT")).statusCode()).isEqualTo(400);
@@ -346,7 +354,7 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(can("board-member", "BOARD", id, AclPermission.READ)).isFalse();
         assertThat(can("board-vip", "BOARD", id, AclPermission.WRITE)).isTrue();
         assertThat(can("board-vip", "BOARD", id, AclPermission.COMMENT)).as("unchecked is denied").isFalse();
-        assertThat(get("/admin/boards")).contains("게시판 권한");
+        assertThat(get("/admin/boards")).contains("따로 정함");
 
         assertThat(call("PUT", "/api/admin/acl/BOARD/" + id, "{\"grants\":[]}").statusCode()).isEqualTo(200);
         assertThat(can(null, "BOARD", id, AclPermission.READ)).as("back to the group's").isTrue();
@@ -371,9 +379,75 @@ class BoardAdminTest extends WebIntegrationTest {
 
         var boards = get("/admin/boards");
         assertThat(boards).contains("<title>게시판 관리 | Javaboard</title>", "boards-ui/boards-", "screen_board",
-                "그룹 따름", "data-parent-type=\"BOARD_GROUP\"", "name=\"deletedCommentDisplay\" value=\"HIDE\"",
+                "그룹과 같음", "data-parent-type=\"BOARD_GROUP\"", "name=\"deletedCommentDisplay\" value=\"HIDE\"",
                 "흔적 없이 숨김");
         assertThat(boards).containsPattern("<option value=\"" + group + "\">화면 그룹</option>");
+    }
+
+    /** Who looks after a board is chosen by nickname, never by username; one who could not is refused with the reason. */
+    @Test
+    void aBoardIsGivenToAMemberByNickname() throws Exception {
+        long group = createGroup("keep_group", "맡길 그룹");
+        long board = createBoard(group, "keep_board");
+        members().nickname("board-vip", "맡을사람");
+        var path = "/api/admin/acl/BOARD/" + board;
+
+        var found = member(path, ADMIN, "맡을사람");
+        assertThat(found.statusCode()).as(found.body()).isEqualTo(200);
+        assertThat(found.body()).doesNotContain("board-vip");
+        var json = JsonPath.parse(found.body());
+        assertThat(json.read("$.label", String.class)).isEqualTo("맡을사람");
+        var id = json.read("$.subjectKey", String.class);
+
+        assertProblem(member(path, ADMIN, "board-vip"), 400, path + "/member", "회원을 찾을 수 없습니다.");
+        var blocked = userRepository.save(new User("board-blocked", passwordEncoder.encode(PASSWORD)));
+        blocked.setStatus(MemberStatus.BLOCKED);
+        userRepository.save(blocked);
+        members().nickname("board-blocked", "막힌사람");
+        assertThat(member(path, ADMIN, "막힌사람").body()).contains("맡길 수 없는 회원입니다");
+        assertThat(member(path, "board-no-menu", "맡을사람").statusCode()).as("needs the board menu").isEqualTo(403);
+
+        // The group's keeper is told on the board's table while the board follows it, and after it has rules of its own.
+        var manage = "{\"grants\":[{\"subjectType\":\"USER\",\"subjectKey\":\"" + id + "\",\"permission\":\"MANAGE\"}]}";
+        assertThat(call("PUT", "/api/admin/acl/BOARD_GROUP/" + group, manage).statusCode()).isEqualTo(200);
+        var view = JsonPath.parse(send(request(path, ADMIN, PASSWORD)).body());
+        assertThat(view.read("$.inherited", Boolean.class)).isTrue();
+        assertThat(view.<List<String>>read("$.parentRows[*].label")).containsExactly("맡을사람");
+        assertThat(view.<List<String>>read("$.rows[?(@.subjectType=='USER')].label")).isEmpty();
+        assertThat(can("board-vip", "BOARD", board, AclPermission.MANAGE)).isTrue();
+        assertThat(JsonPath.parse(send(request("/api/admin/acl/BOARD_GROUP/" + group, ADMIN, PASSWORD)).body())
+                .<List<Object>>read("$.parentRows")).as("nothing above a group").isEmpty();
+    }
+
+    private HttpResponse<String> member(String path, String administrator, String nickname) throws Exception {
+        return send(request(path + "/member?nickname=" + URLEncoder.encode(nickname, StandardCharsets.UTF_8), administrator, PASSWORD));
+    }
+
+    @Test
+    void theListOpensBoardsAndOffersDeletingOnlyThoseWithoutPosts() throws Exception {
+        long group = createGroup("row_group", "줄 그룹");
+        long empty = createBoard(group, "row_empty");
+        long written = createBoard(group, "row_written");
+        long closed = createBoard(group, "row_closed");
+        articleRepository.save(Article.post(boardRepository.findById(written).orElseThrow(),
+                userRepository.findByUsername("board-member").orElseThrow(), "남은 글", "본문", false));
+        assertThat(call("PUT", BOARDS + "/" + closed, board(group, "row_closed", 20, "SHOW_TEXT")
+                .replace("\"description\"", "\"active\":false,\"description\"")).statusCode()).isEqualTo(200);
+
+        var page = get("/admin/boards");
+        assertThat(row(page, empty)).contains("href=\"/boards/row_empty\"", ">열림<").doesNotContain("disabled=\"disabled\"");
+        assertThat(row(page, written)).contains("disabled=\"disabled\"", "글이 있어 삭제할 수 없습니다.");
+        assertThat(row(page, closed)).contains(">닫힘<").doesNotContain("href=\"/boards/row_closed\"", "그룹이 닫힘");
+
+        assertThat(call("PUT", GROUPS + "/" + group, "{\"name\":\"줄 그룹\",\"active\":false}").statusCode()).isEqualTo(200);
+        assertThat(row(get("/admin/boards"), empty)).as("closed with its group").contains(">닫힘<", "그룹이 닫힘")
+                .doesNotContain("href=\"/boards/row_empty\"");
+    }
+
+    private static String row(String page, long board) {
+        var start = page.indexOf("class=\"board-row\" data-id=\"" + board + "\"");
+        assertThat(start).as("row of " + board).isPositive();
+        return page.substring(start, page.indexOf("</tr>", start));
     }
 
     private String get(String path) throws Exception {
