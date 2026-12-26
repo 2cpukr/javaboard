@@ -52,7 +52,7 @@
              class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 th:id="${listId + '-title'}" class="box-title" th:text="${title}">최근 게시글</h2>
-            <a th:if="${more != null and !#lists.isEmpty(posts)}" th:href="@{${more}}" class="text-xs text-slate-500 hover:text-indigo-700"
+            <a th:if="${more != null and !#lists.isEmpty(posts)}" th:href="@{${more}}" class="text-mark text-slate-500 hover:text-indigo-700"
                th:attr="aria-label=|${title} 더보기|">더보기</a>
         </div>
         <ul th:unless="${#lists.isEmpty(posts)}" class="recent-list mt-2 space-y-0.5">
@@ -81,7 +81,7 @@
                     <h3 class="box-title">
                         <a th:href="@{/boards/{code}(code=${widget.board.code})}" class="hover:text-indigo-700" th:text="${widget.board.name}">게시판</a>
                     </h3>
-                    <a th:href="@{/boards/{code}(code=${widget.board.code})}" class="text-xs text-slate-500 hover:text-indigo-700"
+                    <a th:href="@{/boards/{code}(code=${widget.board.code})}" class="text-mark text-slate-500 hover:text-indigo-700"
                        th:attr="aria-label=|${widget.board.name} 더보기|">더보기</a>
                 </div>
                 <!--/* The body comes from the board's latest-post skin; the fragment name is from code only. */-->

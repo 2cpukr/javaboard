@@ -1,0 +1,12 @@
+최신글의 더보기는 작은 폰트=12px로
+
+(첫 화면의 "최근 게시글"과 "자유게시판" 상자의 "더보기"에 동그라미를 친 사진을 함께 보냄)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 첫 화면 상자(최근 게시글, 게시판 위젯) 제목 줄의 "더보기"를 14px에서 작은 표시 크기 12px(--jb-mark-size, text-mark)로. 색과 자리는 그대로.
+
+DB·설정·API 변경: 없음. 앱: 그대로.
+
+테스트: HomeScreensBrowserTest("더보기" 12px, PC·휴대폰 폭), HomePageWebTest PASS. 전체는 PR의 CI.
