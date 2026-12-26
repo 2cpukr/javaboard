@@ -34,6 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SecretArticleTest extends BoardWebTest {
 
     private static final String ADMIN = "secret-admin";
+    /** The lock, then tags only, then the title's "자물쇠확인 " (marked in the search's results). */
+    private static final String LOCK_BEFORE = "class=\"secret-mark[^>]*>\\s*<svg[^>]*><path[^>]*></svg></span>(\\s*<[^>]*>)*자물쇠확인(</mark>)? ";
     private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
 
     @Autowired
@@ -98,17 +100,18 @@ class SecretArticleTest extends BoardWebTest {
     }
 
     @Test
-    void theAuthorsOwnListsAndTheSearchShowTheLockAfterTheTitle() throws Exception {
+    void theAuthorsOwnListsAndTheSearchShowTheLockBeforeTheTitle() throws Exception {
         var writer = member("secret-writer");
         long hidden = write(writer, optional, "자물쇠확인 비밀글", true, false);
         write(writer, optional, "자물쇠확인 보통글", false, false);
         submitForm(writer, post(optional, hidden), post(optional, hidden) + "/scrap", Map.of());
 
         for (var path : List.of("/my", "/my/articles", "/my/scraps", "/search?q=" + URLEncoder.encode("자물쇠확인", StandardCharsets.UTF_8),
+                post(optional, hidden),
                 "/admin/members/" + userId("secret-writer") + "/activity")) {
             var html = page(path.startsWith("/admin") ? admin() : writer, path);
-            assertThat(html).as(path).containsPattern(" 비밀글(</[^>]*>)?\\s*(</a>\\s*)?<span class=\"secret-mark");
-            assertThat(html).as(path + ": not on an open post").doesNotContainPattern(" 보통글(</[^>]*>)?\\s*(</a>\\s*)?<span class=\"secret-mark");
+            assertThat(html).as(path).containsPattern(LOCK_BEFORE + "비밀글");
+            assertThat(html).as(path + ": not on an open post").doesNotContainPattern(LOCK_BEFORE + "보통글");
         }
     }
 
@@ -128,11 +131,10 @@ class SecretArticleTest extends BoardWebTest {
         assertThat(page(other, "/boards/" + optional.getCode())).as("the list shows its title with a lock")
                 .contains("선택한 비밀글", "secret-mark");
         var home = page(other, "/");
-        // After the title in both places, not by the date.
-        assertThat(home).containsPattern("title-line[^>]*><span class=\"post-title[^>]*>선택한 비밀글</span><span class=\"secret-mark");
-        var recent = home.substring(home.indexOf("id=\"recent-posts\""));
-        recent = recent.substring(recent.indexOf("선택한 비밀글"));
-        assertThat(recent.substring(0, recent.indexOf("</li>"))).as("so do the home page's newest posts").contains("secret-mark");
+        var lockThenTitle = "title-line[^>]*><span class=\"secret-mark[^>]*>\\s*<svg[^>]*><path[^>]*></svg></span><span class=\"post-title[^>]*>선택한 비밀글<";
+        int newest = home.indexOf("id=\"recent-posts\"");
+        assertThat(home.substring(newest, home.indexOf("</section>", newest))).as("before it in the newest posts").containsPattern(lockThenTitle);
+        assertThat(home.substring(home.indexOf("data-board=\"" + optional.getCode()))).as("and in the board's box").containsPattern(lockThenTitle);
         var refused = get(other, post(optional, hidden));
         assertThat(refused.statusCode()).isEqualTo(403);
         assertThat(refused.body()).contains(SecretAccess.REFUSED).doesNotContain("선택한 비밀글 본문");

@@ -230,7 +230,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
     @ParameterizedTest(name = "{0}")
     @CsvSource({"phone, 360, 740", "tablet, 768, 1024"})
     @SuppressWarnings("unchecked")
-    void aLongTitleGoesOnToTheNextLineWithItsMarksBesideTheLastWord(String screen, int width, int height) {
+    void aLongTitleGoesOnToTheNextLineWithItsLockBesideTheFirstWordAndItsMarksBesideTheLast(String screen, int width, int height) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height).setIsMobile(true).setHasTouch(true));
         page.navigate("/boards/brr_titles");
         screenshot("reading-long-titles-" + screen);
@@ -239,11 +239,11 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                 () => [...document.querySelectorAll(".article-row")].map(row => {
                     const line = row.querySelector(".title-line");
                     const words = [...row.querySelector(".post-title").getClientRects()];
-                    const last = words.at(-1);
-                    const marks = [...row.querySelectorAll(".secret-mark, .comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
+                    const first = words[0], last = words.at(-1), lock = row.querySelector(".secret-mark").getBoundingClientRect();
+                    const marks = [...row.querySelectorAll(".comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
                     return {
                         title: line.textContent, lines: words.length, cut: line.scrollHeight > line.clientHeight + 1,
-                        beside: marks.length === 3
+                        beside: marks.length === 2 && lock.top < first.bottom && lock.bottom > first.top && lock.right <= first.left + 1
                             && marks.every(mark => mark.top < last.bottom && mark.bottom > last.top && mark.left > last.left)
                     };
                 })""");
@@ -251,30 +251,40 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                 .anySatisfy(row -> assertThat(row).containsEntry("lines", 2));
     }
 
-    /** User decision 2026-12-25: the lock, the comment count and the "N" are one size and one height, small, thin and high after the title. */
+    /** User decision 2026-12-25: the comment count and the "N" are one size and one height, small, thin and high after the title. */
     @ParameterizedTest(name = "{0}")
     @CsvSource({"desktop, 1280, 800", "phone, 360, 740"})
     void theMarksAfterATitleAreOneSizeAndOneHeightSmallAndHigh(String screen, int width, int height) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
         page.navigate("/boards/brr_titles");
         var row = page.locator(".article-row").first();
-        for (var mark : List.of(".secret-mark", ".comment-mark", ".fresh-mark")) {
+        for (var mark : List.of(".comment-mark", ".fresh-mark")) {
             expectASmallLetterHighAfter(row.locator(".post-title"), row.locator(mark));
             assertThat(style(row.locator(mark), "fontSize")).as(mark).isEqualTo(style(row.locator(".comment-mark"), "fontSize"));
             assertThat(style(row.locator(mark), "fontWeight")).as(mark + " is thin").isEqualTo("400");
         }
         assertThat((Boolean) row.evaluate("""
                 row => {
-                    const middles = [".secret-mark svg", ".comment-mark", ".fresh-mark"].map(mark => {
+                    const middles = [".comment-mark", ".fresh-mark"].map(mark => {
                         const box = row.querySelector(mark).getBoundingClientRect();
                         return (box.top + box.bottom) / 2;
                     });
                     return Math.max(...middles) - Math.min(...middles) <= 1.5;
                 }""")).as("at one height").isTrue();
-        // The lock's middle over the line the letters stand on, in letter sizes: with this computer's own font, and with one
-        // as tall over that line as the Korean font of Windows (맑은 고딕), where a lock placed by its box stood 2px too high.
+    }
+
+    /** User decision 2026-12-26: after the title it was not seen. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"desktop, 1280, 800", "phone, 360, 740"})
+    void theLockOfASecretPostStandsBeforeItsTitleAsLargeAsItsLetters(String screen, int width, int height) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, height));
+        page.navigate("/boards/brr_titles");
+        var row = page.locator(".article-row").first();
+        assertThat(style(row.locator(".secret-mark"), "fontSize")).isEqualTo(style(row.locator(".post-title"), "fontSize"));
+        // The top and the foot of the lock over the line the letters stand on, in letter sizes, as Korean letters have them: with this computer's own font, and with one
+        // as tall over that line as the Korean font of Windows (맑은 고딕), where an icon placed by its box stands 2px too high.
         for (var font : List.of("own", "tall")) {
-            var over = ((Number) row.evaluate("""
+            var ends = (List<?>) row.evaluate("""
                     async (row, font) => {
                         if (font === "tall") {
                             const names = ["DejaVu Sans", "Liberation Sans", "Noto Sans CJK KR", "Inter", "Arial", "Helvetica"];
@@ -283,15 +293,18 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                             document.fonts.add(await tall.load());
                             document.body.style.fontFamily = "Tall";
                         }
-                        const count = row.querySelector(".comment-mark"), foot = document.createElement("span");
+                        const title = row.querySelector(".post-title"), foot = document.createElement("span");
                         foot.style.display = "inline-block";
-                        count.append(foot);
+                        title.prepend(foot);
                         const line = foot.getBoundingClientRect().bottom;
                         foot.remove();
-                        const lock = row.querySelector(".secret-mark svg").getBoundingClientRect();
-                        return (line - (lock.top + lock.bottom) / 2) / parseFloat(getComputedStyle(count).fontSize);
-                    }""", font)).doubleValue();
-            assertThat(over).as("level with the digits, font: " + font).isBetween(0.28, 0.40);
+                        const lock = row.querySelector(".secret-mark svg").getBoundingClientRect(), words = title.getClientRects()[0];
+                        const size = parseFloat(getComputedStyle(title).fontSize), edge = lock.height * 1.25 / 24;
+                        return [(line - lock.top - edge) / size, (line - lock.bottom + edge) / size, words.left - lock.right];
+                    }""", font);
+            assertThat(((Number) ends.get(0)).doubleValue()).as("its top, font: " + font).isBetween(0.80, 0.93);
+            assertThat(((Number) ends.get(1)).doubleValue()).as("its foot, font: " + font).isBetween(-0.15, -0.02);
+            assertThat(((Number) ends.get(2)).doubleValue()).as("before the title").isGreaterThanOrEqualTo(-1);
         }
     }
 

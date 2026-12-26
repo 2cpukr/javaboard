@@ -14,7 +14,7 @@
 </nav>
 
 <!--/* A box of 마이페이지 (my/home.html) looks like a board's box on the home page: its name and the newest rows
-       (MyBoardActivity.Row). A comment shows its text, a post its title, lock when secret and comment count. It has no 더보기: the menu over the
+       (MyBoardActivity.Row). A comment shows its text, a post its title (a lock before it when secret) and comment count. It has no 더보기: the menu over the
        boxes always shows the same names (user decision 2026-12-25); the name is a link too. */-->
 <section th:fragment="box(kind, name, rows, none)" th:id="|my-${kind}|" class="board-widget rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
          th:attr="aria-labelledby=|my-${kind}-title|">
@@ -23,8 +23,7 @@
         <li th:each="row : ${rows}">
             <a th:href="@{${row.path()}}" class="flex items-center gap-2 py-1.5 text-sm hover:text-indigo-700">
                 <span class="flex min-w-0 flex-1 items-baseline gap-1">
-                    <span class="truncate text-slate-700" th:text="${row.text() != null} ? ${#strings.abbreviate(row.text(), 100)} : ${row.title()}">제목</span>
-                    <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
+                    <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="truncate text-slate-700" th:text="${row.text() != null} ? ${#strings.abbreviate(row.text(), 100)} : ${row.title()}">제목</span>
                     <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
                 </span>
                 <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${row.date()}">날짜</span>
