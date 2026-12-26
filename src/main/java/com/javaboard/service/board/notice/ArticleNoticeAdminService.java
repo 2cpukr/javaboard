@@ -59,8 +59,8 @@ public class ArticleNoticeAdminService {
 
     /**
      * One page of the board's list: its notices (on every page), then its posts (all of them while searching). An
-     * administrator who may only look at the menu sees what any reader does: no 1:1 inquiries, and no secret post found
-     * by its text.
+     * administrator who may only look at the menu sees no 1:1 inquiries and searches the titles and authors only, so
+     * that no post they may not read is found by its text.
      */
     @Transactional(readOnly = true)
     public BoardNoticePage page(Long boardId, int page, ArticleSearch search) {
@@ -69,8 +69,9 @@ public class ArticleNoticeAdminService {
         for (var notice : articles.wideNotices(boardId, NoticeScope.SITE)) {
             siteNotices.put(notice.id(), view(notice));
         }
-        return new BoardNoticePage(BoardSummary.of(board), query.listWithNotices(board, page, search,
-                menus.canManage(BoardAdminService.MENU)), siteNotices);
+        boolean manages = menus.canManage(BoardAdminService.MENU);
+        return new BoardNoticePage(BoardSummary.of(board), query.listWithNotices(board, page, search.readable(manages),
+                manages), siteNotices);
     }
 
     private SiteNoticeView view(WideNoticePeriod notice) {
