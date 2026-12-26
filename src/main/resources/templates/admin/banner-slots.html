@@ -69,8 +69,8 @@
                                     <th:block th:unless="${group.placed}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block>
                                     <span th:if="${slot.on}" class="text-xs tabular-nums text-slate-500" th:text="|게시 중 ${group.live} / ${group.total}|">게시 중 1 / 2</span>
                                     <span th:unless="${slot.on}"><span th:replace="~{admin/banner-places :: off}"></span></span>
-                                    <a th:href="@{/admin/banner-groups} + '#group-' + ${group.id}" th:aria-label="|${group.name} 자리 바꾸기|"
-                                       class="move-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">자리 바꾸기</a>
+                                    <a th:href="@{/admin/banner-groups} + '#group-' + ${group.id}" th:aria-label="|${group.name} 자리 고르기|"
+                                       class="move-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">자리 고르기</a>
                                 </li>
                             </ul>
                         </td>

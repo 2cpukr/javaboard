@@ -177,7 +177,7 @@ class PostgresFlywayMigrationTest {
                 "member_audit_logs", "board_audit_logs", "security_audit_logs").doesNotContain("admin_access_logs");
         assertThat(jdbcTemplate.queryForList("select indexname from pg_indexes where schemaname = ? "
                 + "and tablename like 'banner%'", String.class, SCHEMA)).as("V12")
-                .contains("uq_banner_groups_code", "idx_banner_groups_slot", "idx_banners_group", "pk_banner_daily_stats",
+                .contains("uq_banner_groups_code", "pk_banner_group_slots", "idx_banners_group", "pk_banner_daily_stats",
                         "idx_banner_daily_stats_date");
         assertThat(jdbcTemplate.queryForList("select constraint_name from information_schema.table_constraints "
                 + "where table_schema = ? and table_name like 'banner%' and constraint_type in ('CHECK', 'FOREIGN KEY')",
@@ -446,7 +446,7 @@ class PostgresFlywayMigrationTest {
                 "visit_logs:r", "search_logs:r", "attachment_downloads:r", "point_histories:r",
                 "error_logs:r", "not_found_logs:r", "mcp_usage:r", "rate_limit_logs:r", "attendance_checks:r", "slow_query_logs:r",
                 "mail_request_logs:r", "banner_daily_stats:r", "popup_daily_stats:r");
-        assertThat(constraint("pk_banner_daily_stats")).isEqualTo("PRIMARY KEY (banner_id, stat_date)");
+        assertThat(constraint("pk_banner_daily_stats")).isEqualTo("PRIMARY KEY (banner_id, stat_date, slot)");
         assertThat(constraint("pk_popup_daily_stats")).isEqualTo("PRIMARY KEY (popup_id, stat_date)");
         assertThat(constraint("mcp_usage_pkey")).isEqualTo("PRIMARY KEY (id, usage_month)");
         assertThat(constraint("articles_pkey")).isEqualTo("PRIMARY KEY (id, board_id)");

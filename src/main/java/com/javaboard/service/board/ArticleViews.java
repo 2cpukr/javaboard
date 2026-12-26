@@ -34,7 +34,7 @@ public class ArticleViews implements MemoryQueue {
     private final ArticleRepository articles;
     private final NewTransaction transaction;
     private final ApplicationEventPublisher events;
-    private final DailyCounter counts;
+    private final DailyCounter<Long> counts;
     private final boolean immediate;
     /** The board of each post whose views wait to be written (the posts table is partitioned by board). */
     private final Map<Long, Long> boards = new ConcurrentHashMap<>();
@@ -48,7 +48,7 @@ public class ArticleViews implements MemoryQueue {
         this.transaction = transaction;
         this.events = events;
         this.immediate = flushSeconds <= 0;
-        this.counts = new DailyCounter("view", 1, (id, day, counted) -> write(id, counted[VIEWS]), storageTimeZone,
+        this.counts = new DailyCounter<>("view", 1, (id, day, counted) -> write(id, counted[VIEWS]), storageTimeZone,
                 () -> flushSeconds, !immediate, this::writeTogether);
     }
 

@@ -336,7 +336,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     @Test
     void aBannerCountsOnceADayInEachBrowser() throws Exception {
         var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
-                "{\"code\":\"browser_count\",\"name\":\"세는 배너\",\"slot\":\"HOME_TOP\",\"sortOrder\":0,\"active\":true}");
+                "{\"code\":\"browser_count\",\"name\":\"세는 배너\",\"slots\":[\"HOME_TOP\"],\"sortOrder\":0,\"active\":true}");
         org.assertj.core.api.Assertions.assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
         var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "count.png",
                 "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
@@ -363,6 +363,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         } finally {
             jdbcTemplate.update("DELETE FROM banner_daily_stats");
             jdbcTemplate.update("DELETE FROM banners");
+            jdbcTemplate.update("DELETE FROM banner_group_slots");
             jdbcTemplate.update("DELETE FROM banner_groups");
         }
     }
@@ -370,7 +371,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     @Test
     void aBannerIsCountedAndAnAdSenseUnitFilledOnlyOnceItShows() throws Exception {
         var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
-                "{\"code\":\"browser_slot\",\"name\":\"브라우저 배너\",\"slot\":\"HOME_TOP\",\"sortOrder\":0,\"active\":true}");
+                "{\"code\":\"browser_slot\",\"name\":\"브라우저 배너\",\"slots\":[\"HOME_TOP\"],\"sortOrder\":0,\"active\":true}");
         org.assertj.core.api.Assertions.assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
         long groupId = com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class);
         var unit = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
@@ -400,7 +401,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             page.waitForRequest("**/go/seen**", () -> page.evaluate("document.querySelectorAll('.site-slot').forEach(slot => {"
                     + " slot.dataset.testShown = ''; slot.style.display = ''; }); window.dispatchEvent(new Event('resize'));"));
             org.assertj.core.api.Assertions.assertThat(reports).hasSize(1);
-            org.assertj.core.api.Assertions.assertThat(reports.get(0)).endsWith("/go/seen?i=" + unitId);
+            org.assertj.core.api.Assertions.assertThat(reports.get(0)).endsWith("/go/seen?i=" + unitId + "-HOME_TOP");
             org.assertj.core.api.Assertions.assertThat(page.evaluate("window.adsbygoogle.length")).isEqualTo(1);
 
             // Once per page: a later change of width reports and fills nothing again.
@@ -411,6 +412,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         } finally {
             jdbcTemplate.update("DELETE FROM banner_daily_stats");
             jdbcTemplate.update("DELETE FROM banners");
+            jdbcTemplate.update("DELETE FROM banner_group_slots");
             jdbcTemplate.update("DELETE FROM banner_groups");
         }
     }

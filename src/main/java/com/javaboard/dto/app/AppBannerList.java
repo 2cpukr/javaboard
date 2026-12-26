@@ -8,7 +8,7 @@ import java.util.List;
 /** The image banners of one place for the app. */
 @Schema(description = "한 위치의 이미지 배너")
 public record AppBannerList(List<Item> banners,
-                            @Schema(description = "보인 배너를 알리는 주소: POST {seenPath}?i=1,2 (사이트 주소 기준, 본문 없음)")
+                            @Schema(description = "보인 배너를 알리는 주소: POST {seenPath}?i={id}-{slot},… (예: 12-HOME_TOP. 사이트 주소 기준, 본문 없음)")
                             String seenPath) {
 
     @Schema(description = "배너 하나. imageUrl·clickUrl은 사이트 주소 기준 경로이고, clickUrl(없으면 링크 없음)을 "

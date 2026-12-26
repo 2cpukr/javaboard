@@ -1,8 +1,8 @@
 "use strict";
 
 // The slots drawn by fragments/banner (named without "banner"/"ad" so filter lists skip it). Once a page has loaded,
-// and again when its width changes, each item that takes up room on the screen is reported to the slot's data-seen
-// address, once a day per browser (today.js). One request tells of all of them: that is when an impression counts,
+// and again when its width changes, each item that takes up room on the screen (data-item: which one and where) is
+// reported to the slot's data-seen address, once a day per browser in each place (today.js). One request tells of all of them: that is when an impression counts,
 // so an item the page hides for the screen's width is not counted. Clicks are counted by the server (/go/).
 // Each AdSense unit that shows is filled once: loads Google's ad script once (pages that may show ads allow it in their
 // Content-Security-Policy) and asks it to fill the unit. A hidden unit is left alone (Google cannot size it), and

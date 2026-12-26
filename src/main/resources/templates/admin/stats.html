@@ -53,7 +53,7 @@
 <span th:fragment="deleted(day)" th:if="${day}" class="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
       th:text="|${day} 삭제|">2026-12-10 삭제</span>
 
-<!--/* The statistics of one banner or popup (ItemStatsView): what it is, the days shown, their counts in large, and each day.
+<!--/* The statistics of one banner or popup (ItemStatsView): what it is, the days shown and their counts in large (its days: itemDays).
        allLabel: the button back to every one of them (action), for the same days; whole: what all its days are called;
        hides: whether "다시 보지 않기" is counted (popups). */-->
 <th:block th:fragment="item(item, action, allLabel, whole, hides)">
@@ -77,9 +77,15 @@
             <th:block th:if="${hides}"><div th:replace="~{admin/stats :: tile('다시 보지 않기', ${#numbers.formatInteger(item.total.hides, 1, 'COMMA')})}"></div></th:block>
         </dl>
     </section>
+</th:block>
+
+<!--/* Each day of an ItemStatsView: title: above the table; allDays: the address of the days without a place chosen, null
+       when none is. */-->
+<th:block th:fragment="itemDays(item, title, hides, allDays)">
     <section th:unless="${#lists.isEmpty(item.days)}" class="admin-card" aria-labelledby="daily-title">
         <div class="border-b border-slate-200 px-5 py-4">
-            <h2 id="daily-title" class="text-base font-semibold text-slate-900">날짜별</h2>
+            <h2 id="daily-title" class="text-base font-semibold text-slate-900" th:text="${title}">날짜별</h2>
+            <a th:if="${allDays}" id="all-places" th:href="${allDays}" class="text-sm font-medium text-indigo-600 hover:underline">모든 위치 보기</a>
         </div>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="daily-title">
             <table class="admin-table">

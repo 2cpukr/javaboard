@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,7 +20,7 @@ class ItemStatsTest {
 
     /** Made on a day at noon, shown from the start of one until the start of another ("" for an open end). */
     private static ItemStats.Item item(String made, String startsAt, String endsAt) {
-        return new ItemStats.Item(1L, "광고", null, null, "첫 화면 맨 위", at(made + "T12:00"),
+        return new ItemStats.Item(1L, "광고", null, null, "첫 화면 맨 위", List.of(), at(made + "T12:00"),
                 startsAt.isEmpty() ? null : at(startsAt + "T00:00"), endsAt.isEmpty() ? null : at(endsAt + "T00:00"));
     }
 

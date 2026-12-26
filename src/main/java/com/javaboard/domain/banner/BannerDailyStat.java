@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 
 /**
- * Impressions and clicks of one banner on one day of the storage time zone ({@code banner_daily_stats}), with the group
+ * Impressions and clicks of one banner in one place on one day of the storage time zone ({@code banner_daily_stats}), with the group
  * the banner was in when the day's first ones were written: a banner moved later leaves them with that group.
  */
 @Entity
@@ -31,8 +31,8 @@ public class BannerDailyStat {
     protected BannerDailyStat() {
     }
 
-    public BannerDailyStat(Long bannerId, LocalDate statDate, BannerGroup group, long impressions, long clicks) {
-        this.id = new BannerDailyStatId(bannerId, statDate);
+    public BannerDailyStat(BannerPlace place, LocalDate statDate, BannerGroup group, long impressions, long clicks) {
+        this.id = new BannerDailyStatId(place.bannerId(), statDate, place.slot().name());
         this.groupId = group == null ? null : group.getId();
         this.groupName = group == null ? null : group.getName();
         this.impressions = impressions;
@@ -41,6 +41,11 @@ public class BannerDailyStat {
 
     public Long getBannerId() { return id.getBannerId(); }
     public LocalDate getStatDate() { return id.getStatDate(); }
+
+    /** A {@link BannerSlot} name, or empty when the place is not known. */
+    public String getSlot() {
+        return id.getSlot();
+    }
     public String getGroupName() { return groupName; }
     public long getImpressions() { return impressions; }
     public long getClicks() { return clicks; }

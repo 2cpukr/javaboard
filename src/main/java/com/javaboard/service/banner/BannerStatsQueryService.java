@@ -2,6 +2,7 @@ package com.javaboard.service.banner;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.banner.BannerGroup;
+import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.dto.common.DateRange;
 import com.javaboard.dto.common.ItemStatsView;
 import com.javaboard.dto.banner.BannerStatsRow;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,7 +31,8 @@ import java.util.Optional;
 
 /**
  * Banner statistics for the admin menu {@value #MENU}: impressions, clicks and click-through rate of every banner in a
- * period (at most {@link ItemStats#MAX_DAYS} days, default the last {@link ItemStats#DEFAULT_DAYS}), or of one banner by day.
+ * period (at most {@link ItemStats#MAX_DAYS} days, default the last {@link ItemStats#DEFAULT_DAYS}), or of one banner by day and
+ * place.
  * Deleted banners follow the others when they have counts in the period. Counts stay with the group a banner was in that
  * day: one moved to another group has a row for each. Days are dates of the storage time zone; counts still in memory
  * ({@link BannerCounter}) are not included yet.
@@ -71,7 +74,8 @@ public class BannerStatsQueryService {
         Map<Long, Map<String, long[]>> totals = new HashMap<>(); // By banner, then the group it was in.
         for (var row : stats.totals(start, end)) {
             totals.computeIfAbsent((Long) row[0], id -> new LinkedHashMap<>())
-                    .put((String) row[1], new long[]{((Number) row[2]).longValue(), ((Number) row[3]).longValue()});
+                    .merge((String) row[1], new long[]{((Number) row[3]).longValue(), ((Number) row[4]).longValue()},
+                            (one, other) -> new long[]{one[0] + other[0], one[1] + other[1]});
         }
         var all = new ArrayList<BannerStatsRow>();
         var others = new HashSet<>(totals.keySet());
@@ -95,17 +99,29 @@ public class BannerStatsQueryService {
         return new BannerStatsView(groupNames, chosenGroup, text, start, end, rows, total);
     }
 
-    /** One banner by day: the days asked for, or all it has been shown; empty when there never was such a banner. */
+    /**
+     * One banner by day: the days asked for, or all it has been shown, in the place asked for (a {@link BannerSlot} name) or
+     * in all of them; empty when there never was such a banner.
+     */
     @Transactional(readOnly = true)
-    public Optional<ItemStatsView> one(Long id, LocalDate from, LocalDate to) {
+    public Optional<ItemStatsView> one(Long id, LocalDate from, LocalDate to, String place) {
         return banners.findById(id)
                 .map(banner -> new ItemStats.Item(id, banner.getName(), null, BannerImageStore.url(banner.getImageFile()),
-                        banner.getGroup().getSlot().label(), banner.getCreatedAt(), banner.getStartsAt(), banner.getEndsAt()))
+                        BannerSlot.brief(banner.getGroup().getSlots()),
+                        banner.getGroup().getSlots().stream().map(slot -> place(slot.name())).toList(),
+                        banner.getCreatedAt(), banner.getStartsAt(), banner.getEndsAt()))
                 .or(() -> deletedBanners.findById(id).map(banner -> ItemStats.Item.deleted(id, banner.getName(),
                         displayTime.formatDate(banner.getDeletedAt()), banner.getGroupName())))
-                .map(item -> itemStats.view(item, from, to, stats.countedDays(id), (start, end) -> stats.daily(id, start, end)
-                        .stream().map(day -> new ItemStats.Counts(day.getStatDate(), day.getImpressions(), day.getClicks(), 0))
-                        .toList()));
+                .map(item -> itemStats.view(item, from, to, place, stats.countedDays(id), (start, end) -> stats.daily(id, start, end)
+                        .stream().map(day -> new ItemStats.Counts(day.getStatDate(), place(day.getSlot()), day.getImpressions(),
+                                day.getClicks(), 0)).toList()));
+    }
+
+    /** The place {@code slot} names; the last one for counts whose place is not known (empty). */
+    private static ItemStats.Place place(String slot) {
+        return Arrays.stream(BannerSlot.values()).filter(one -> one.name().equals(slot)).findFirst()
+                .map(one -> new ItemStats.Place(one.ordinal(), slot, one.label()))
+                .orElseGet(() -> new ItemStats.Place(Integer.MAX_VALUE, "UNKNOWN", "알 수 없는 위치"));
     }
 
     /** The names of the banner groups there are, to choose from beside one banner. */

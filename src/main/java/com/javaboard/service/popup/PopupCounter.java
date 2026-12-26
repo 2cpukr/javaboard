@@ -23,12 +23,12 @@ public class PopupCounter implements MemoryQueue {
     private static final int CLICKS = 1;
     private static final int HIDES = 2;
 
-    private final DailyCounter counts;
+    private final DailyCounter<Long> counts;
 
     public PopupCounter(PopupStatsWriter writer, StorageTimeZone storageTimeZone,
                         @Value("${javaboard.popup.stats-flush-seconds:60}") int flushSeconds,
                         @Value("${javaboard.popup.scheduled-flush:true}") boolean scheduled) {
-        this.counts = new DailyCounter("popup", 3,
+        this.counts = new DailyCounter<>("popup", 3,
                 (id, day, counted) -> writer.add(id, day, counted[IMPRESSIONS], counted[CLICKS], counted[HIDES]),
                 storageTimeZone, () -> flushSeconds, scheduled);
     }

@@ -106,28 +106,28 @@ class BannerSiteTest extends BannerTestSupport {
         // avoid them (EasyList, AdGuard Base, uBlock filters and List-KR were checked against this markup).
         assertThat(top).doesNotContainIgnoringCase("banner").doesNotContain("/ad", "\"ad", " ad-", "ads/");
         assertThat(desktop.body()).doesNotContain("/site-ui/banner");
-        assertThat(top).contains("data-item=\"" + live + "\"", "href=\"/go/" + live + "\"",
+        assertThat(top).contains("data-item=\"" + live + "-HOME_TOP\"", "href=\"/go/" + live + "-HOME_TOP\"",
                         "target=\"_blank\"", "rel=\"nofollow sponsored noopener\"", "alt=\"지금 안내\"")
-                .doesNotContain("data-item=\"" + future + "\"",
-                        "data-item=\"" + ended + "\"", "data-item=\"" + off + "\"");
-        assertThat(slot(desktop.body(), "HEADER_LARGE")).contains("data-item=\"" + noLink + "\"").doesNotContain("/go/" + noLink + "\"");
-        assertThat(slot(desktop.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + pc + "\"")
-                .doesNotContain("data-item=\"" + mobile + "\"");
+                .doesNotContain("data-item=\"" + future + "-",
+                        "data-item=\"" + ended + "-", "data-item=\"" + off + "-");
+        assertThat(slot(desktop.body(), "HEADER_LARGE")).contains("data-item=\"" + noLink + "-HEADER_LARGE\"").doesNotContain("/go/" + noLink);
+        assertThat(slot(desktop.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + pc + "-")
+                .doesNotContain("data-item=\"" + mobile + "-");
         assertThat(desktop.body()).satisfies(inOrder("data-slot=\"HOME_TOP\"", "data-slot=\"SIDEBAR_BOTTOM\""));
 
         var phone = page("/", PHONE);
-        assertThat(slot(phone.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + mobile + "\"")
-                .doesNotContain("data-item=\"" + pc + "\"");
+        assertThat(slot(phone.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + mobile + "-")
+                .doesNotContain("data-item=\"" + pc + "-");
 
         // Behind an administrator's preview empty places are marked too, and the device is the one it shows.
         assertThat(page("/").body()).doesNotContain("data-slot=\"HEADER_SMALL\"");
         assertThat(preview("/", "pc")).contains("data-slot=\"HEADER_SMALL\"", "data-slot=\"HEADER_LARGE\"",
-                "data-item=\"" + live + "\"", "data-item=\"" + pc + "\"").doesNotContain("data-item=\"" + mobile + "\"");
-        assertThat(preview("/", "phone")).contains("data-item=\"" + mobile + "\"").doesNotContain("data-item=\"" + pc + "\"");
+                "data-item=\"" + live + "-HOME_TOP\"", "data-item=\"" + pc + "-").doesNotContain("data-item=\"" + mobile + "-");
+        assertThat(preview("/", "phone")).contains("data-item=\"" + mobile + "-").doesNotContain("data-item=\"" + pc + "-");
 
         // A switched-off group shows nothing.
         call("PUT", GROUPS + "/" + home, """
-                {"name":"꺼진 그룹","slot":"HOME_TOP","sortOrder":0,"active":false}""");
+                {"name":"꺼진 그룹","slots":["HOME_TOP"],"sortOrder":0,"active":false}""");
         assertThat(page("/").body()).doesNotContain("data-slot=\"HOME_TOP\"");
     }
 
@@ -141,8 +141,8 @@ class BannerSiteTest extends BannerTestSupport {
         try {
             siteSettings().put(HomeLayout.ROWS, "banner:site_column | popular\nrecent | banner:site_top\nbanner:site_empty | banner:nowhere");
             var wide = page("/").body();
-            assertThat(slot(wide, "HOME_COLUMN")).contains("data-item=\"" + placed + "\"")
-                    .doesNotContain("data-item=\"" + unplaced + "\"");
+            assertThat(slot(wide, "HOME_COLUMN")).contains("data-item=\"" + placed + "-")
+                    .doesNotContain("data-item=\"" + unplaced + "-");
             assertThat(wide.split("data-slot=\"HOME_COLUMN\"", -1)).as("another slot's group and an unknown code draw nothing").hasSize(2);
             assertThat(wide.split("data-slot=\"HOME_TOP\"", -1)).as("only in its own place").hasSize(2);
             assertThat(wide).contains("md:grid-cols-2")
@@ -160,10 +160,10 @@ class BannerSiteTest extends BannerTestSupport {
             siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_column\nbanner:site_empty\nbanner:site_column2 | popular");
             var rows = page("/").body();
             assertThat(rows.split("home-wide", -1)).as("the newest posts and one banner").hasSize(3);
-            assertThat(rows).satisfies(inOrder("id=\"recent-posts\"", "home-wide", "data-item=\"" + placed + "\"",
-                    "md:grid-cols-2", "data-item=\"" + unplaced + "\"", "id=\"popular-posts\""));
+            assertThat(rows).satisfies(inOrder("id=\"recent-posts\"", "home-wide", "data-item=\"" + placed + "-",
+                    "md:grid-cols-2", "data-item=\"" + unplaced + "-", "id=\"popular-posts\""));
             assertThat(page("/", PHONE).body()).as("a phone: as written").satisfies(inOrder("id=\"recent-posts\"",
-                    "data-item=\"" + placed + "\"", "data-item=\"" + unplaced + "\"", "id=\"popular-posts\""));
+                    "data-item=\"" + placed + "-", "data-item=\"" + unplaced + "-", "id=\"popular-posts\""));
             assertThat(preview("/", "pc")).as("a place to choose, also an empty one").contains("data-group=\"site_empty\"");
         } finally {
             siteSettings().put(HomeLayout.ROWS, "");
@@ -183,7 +183,7 @@ class BannerSiteTest extends BannerTestSupport {
 
         var list = page("/boards/banner_free");
         assertThat(list.statusCode()).isEqualTo(200);
-        assertThat(slot(list.body(), "BOARD_TOP")).contains("data-item=\"" + banner + "\"");
+        assertThat(slot(list.body(), "BOARD_TOP")).contains("data-item=\"" + banner + "-");
         assertThat(slot(page("/").body(), "BOARD_TOP")).isEmpty();
         assertThat(slot(list.body(), "COMMENTS_BOTTOM")).as("no banner placed there yet").isEmpty();
 
@@ -204,7 +204,7 @@ class BannerSiteTest extends BannerTestSupport {
         long below = createBanner(imageBanner(createGroup("site_comments", "COMMENTS_BOTTOM"), "댓글 아래 배너", uploadPng(), null, ""));
         view = page("/boards/banner_free/" + post);
         assertThat(view.body()).as("under the comments, before the last 목록")
-                .satisfies(inOrder("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "data-list-button"));
+                .satisfies(inOrder("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "-", "data-list-button"));
         assertThat(slot(page("/boards/banner_free").body(), "COMMENTS_BOTTOM")).as("not on the list").isEmpty();
     }
 
@@ -352,6 +352,31 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(number(stats(banner).get("clicks"))).isEqualTo(2);
     }
 
+    /** A group in several places: a visitor counts once a day in each, and only where the banner shows. */
+    @Test
+    void eachPlaceOfABannerCountsApart() throws Exception {
+        long group = createGroup("site_places", "HOME_TOP,BOARD_TOP");
+        long banner = createBanner(imageBanner(group, "두 곳", uploadPng(), "https://example.com/two", ""));
+        assertThat(slot(page("/").body(), "HOME_TOP")).contains("data-item=\"" + banner + "-HOME_TOP\"", "href=\"/go/" + banner + "-HOME_TOP\"");
+        var browser = browser();
+        String both = "i=" + banner + "-HOME_TOP," + banner + "-BOARD_TOP";
+        assertThat(seen(browser, both, null).statusCode()).isEqualTo(202);
+        for (int again = 0; again < 3; again++) {
+            assertThat(seen(browser, both, null).statusCode()).isEqualTo(204);
+        }
+        // Not one of its places, or not told which.
+        assertThat(seen(browser, "i=" + banner + "-SIDEBAR_BOTTOM," + banner, null).statusCode()).isEqualTo(204);
+        assertThat(seen(browser, "i=" + banner + "-NOWHERE", null).statusCode()).isEqualTo(400);
+        for (var place : List.of("-BOARD_TOP", "-BOARD_TOP", "-SIDEBAR_BOTTOM", "")) {
+            assertThat(get(browser, "/go/" + banner + place).headers().firstValue(HttpHeaders.LOCATION)).hasValue("https://example.com/two");
+        }
+        assertThat(get(browser(), "/go/" + banner + "-HOME_TOP").headers().firstValue(HttpHeaders.LOCATION))
+                .hasValue("/go/" + banner + "-HOME_TOP?marked=true");
+        counter.flush();
+        assertThat(jdbcTemplate.queryForList("SELECT slot || ' ' || impressions || ' ' || clicks FROM banner_daily_stats "
+                + "WHERE banner_id = ? ORDER BY slot", String.class, banner)).containsExactly("BOARD_TOP 1 1", "HOME_TOP 1 0");
+    }
+
     @Test
     void sitePagesLetTheAdScriptRunOnlyWhileAdSenseIsShowing() throws Exception {
         assertThat(page("/").headers().firstValue("Content-Security-Policy"))
@@ -361,14 +386,14 @@ class BannerSiteTest extends BannerTestSupport {
         long ads = createBanner(adSenseBanner(group, "애드센스"));
         var home = page("/");
         assertThat(home.headers().firstValue("Content-Security-Policy")).hasValue(PageContentSecurityPolicy.AD_PAGE_POLICY);
-        assertThat(slot(home.body(), "HOME_TOP")).contains("class=\"slot-item adsbygoogle", "data-item=\"" + ads + "\"",
+        assertThat(slot(home.body(), "HOME_TOP")).contains("class=\"slot-item adsbygoogle", "data-item=\"" + ads + "-",
                 "data-ad-client=\"ca-pub-1234567890123456\"", "data-ad-slot=\"9876543210\"");
         assertThat(home.body()).contains("/site-ui/slots").doesNotContain("pagead2.googlesyndication.com/pagead/js");
         // Only public pages run Google's ad script: a sign-in, link, search or member page keeps the strict policy
         // and draws no AdSense unit, even in a slot of the header that every page has (Google never gets its address).
         long header = createGroup("site_ads_header", "HEADER_SMALL");
         long headerAds = createBanner(adSenseBanner(header, "머리글 애드센스"));
-        assertThat(slot(page("/").body(), "HEADER_SMALL")).contains("data-item=\"" + headerAds + "\"");
+        assertThat(slot(page("/").body(), "HEADER_SMALL")).contains("data-item=\"" + headerAds + "-");
         for (var path : List.of("/login", "/find-password", "/search?q=banner")) {
             var other = page(path);
             assertThat(other.headers().firstValue("Content-Security-Policy")).as(path)

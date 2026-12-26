@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.Random;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -29,7 +30,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
     @AfterEach
     void removeAds() {
-        for (var table : List.of("banner_daily_stats", "deleted_banners", "banners", "banner_groups", "popup_daily_stats", "deleted_popups", "popups")) {
+        for (var table : List.of("banner_daily_stats", "deleted_banners", "banners", "banner_group_slots", "banner_groups", "popup_daily_stats", "deleted_popups", "popups")) {
             jdbcTemplate.update("DELETE FROM " + table);
         }
     }
@@ -40,9 +41,10 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         return JsonPath.parse(response.body()).read("$.id", Long.class);
     }
 
-    private long group(String code) throws Exception {
+    private long group(String code, String... more) throws Exception {
         return post("/api/admin/banner-groups", """
-                {"code":"%s","name":"메인 상단","slot":"HOME_TOP","sortOrder":0,"active":true}""".formatted(code));
+                {"code":"%s","name":"메인 상단","slots":["%s"],"sortOrder":0,"active":true}"""
+                .formatted(code, String.join("\",\"", Stream.concat(Stream.of("HOME_TOP"), Stream.of(more)).toList())));
     }
 
     private long banner(long group, String name, String startsAt, String endsAt) throws Exception {
@@ -128,6 +130,34 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         assertThat(form.locator("[data-unsaved]")).isEmpty();
     }
 
+    /** Of a group in several places, what differs is told with the place's name and what is alike once. */
+    @Test
+    void aBannerInSeveralPlacesSaysWhatDiffersByPlace() throws Exception {
+        long both = group("ads_places", "BOARD_TOP", "SIDEBAR_BOTTOM");
+        banner(group("ads_one_place"), "누리호스팅", "2099-02-01T00:00", "2099-03-01T00:00");
+        page.navigate("/admin/banners");
+        page.locator("#open-create").click();
+        var form = page.locator("#banner-form");
+        var says = form.locator("[data-says]");
+        form.locator("select[name=groupId]").selectOption(String.valueOf(both));
+        assertThat(says).containsText("지금부터 끌 때까지 계속 첫 화면 맨 위, 사이드바 하단, 게시판 상단에 나옵니다.");
+        field(form, "startsDay").fill("2099-02-01");
+        field(form, "endsDay").fill("2099-02-10");
+        assertThat(says).containsText("첫 화면 맨 위: 이 기간에 누리호스팅도");
+        assertThat(form.locator("#share-note")).containsText("첫 화면 맨 위: ");
+        assertThat(form.locator("#share-note")).containsText("사이드바 하단, 게시판 상단: 이 기간에 이 자리에는 이 배너만 나옵니다.");
+        assertThat(form.locator("#image-size")).containsText("· 게시판 상단: ");
+        screenshot("admin-banner-several-places");
+        // The side column is not on a phone: only what is left out is told, the rest still shows.
+        form.locator("input[name=device][value=MOBILE], select[name=device]").first().evaluate("""
+                one => {
+                    if (one.type === "radio") { one.checked = true; } else { one.value = "MOBILE"; }
+                    one.dispatchEvent(new Event("input", { bubbles: true }));
+                    one.dispatchEvent(new Event("change", { bubbles: true }));
+                }""");
+        assertThat(says).containsText("첫 화면 맨 위, 게시판 상단에 나옵니다(모바일에만).");
+    }
+
     @Test
     void aPopupTakesALargePictureAndIsNeverEmpty() throws Exception {
         page.setViewportSize(1280, 632); // A notebook's window.
@@ -181,7 +211,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         long group = group("ads_stats");
         long ad = banner(group, "한빛메모리", "2020-01-01T00:00", "2099-01-01T00:00");
         banner(group, "누리호스팅", "2020-01-01T00:00", "2099-01-01T00:00");
-        jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks) VALUES (?, ?, 1234, 56)",
+        jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, slot, impressions, clicks) VALUES (?, ?, 'HOME_TOP', 1234, 56)",
                 ad, java.sql.Date.valueOf(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(1)));
         page.navigate("/admin/banners");
         page.locator("tr.banner-row:has-text('한빛메모리') a:has-text('통계')").click();

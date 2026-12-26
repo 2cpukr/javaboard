@@ -8,16 +8,17 @@ import com.javaboard.service.board.home.HomeBannerPlaces;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * For the admin lists: which of the banners inside their period visitors really see ({@link BannerStanding}). A place
- * shows one banner at a time ({@link SiteBanners}), so in a slot that keeps its first one the others wait behind it.
+ * For the admin lists: which of the banners inside their period visitors really see, in each place of their group
+ * ({@link BannerStanding}). A place shows one banner at a time ({@link SiteBanners}), so in a slot that keeps its first
+ * one the others wait behind it.
  */
 @Component
 public class BannerStandings {
@@ -30,67 +31,61 @@ public class BannerStandings {
         this.home = home;
     }
 
-    /** By banner id, of those showing at {@code now}; {@code banners} are in the order their places show them. */
+    /** By banner id, of every banner; {@code banners} are in the order a slot shows them. */
     Map<Long, BannerStanding> of(List<Banner> banners, Instant now) {
+        var live = banners.stream().filter(banner -> banner.getGroup().isActive() && banner.isShowingAt(now)).toList();
+        var placed = live.stream().map(Banner::getGroup).filter(group -> group.showsIn(BannerSlot.HOME_COLUMN))
+                .map(group -> group.getCode()).distinct().collect(Collectors.toMap(Function.identity(), home::count));
         var standings = new HashMap<Long, BannerStanding>();
-        var places = new LinkedHashMap<String, List<Banner>>();
         for (var banner : banners) {
-            if (!banner.getGroup().isActive() || !banner.isShowingAt(now)) {
-                continue;
-            }
-            String hidden = hidden(banner);
-            if (hidden == null) {
-                places.computeIfAbsent(SiteBanners.place(banner.getGroup()), place -> new ArrayList<>()).add(banner);
-            } else {
-                standings.put(banner.getId(), new BannerStanding(hidden, null));
-            }
-        }
-        var fixed = slots.fixed();
-        for (var place : places.values()) {
-            boolean first = fixed.contains(place.getFirst().getGroup().getSlot());
-            for (int at = 0; at < place.size(); at++) {
-                var banner = place.get(at);
-                standings.put(banner.getId(), first ? new BannerStanding(covered(banner, place.subList(0, at)) ? "앞 배너에 가려짐" : null, null)
-                        : new BannerStanding(null, percent(banner, place)));
-            }
+            boolean showing = live.contains(banner);
+            standings.put(banner.getId(), new BannerStanding(banner.getGroup().getSlots().stream()
+                    .map(slot -> showing ? place(slot, banner, live, placed) : new BannerStanding.Place(slot, null, null)).toList()));
         }
         return standings;
     }
 
-    private String hidden(Banner banner) {
-        var group = banner.getGroup();
-        if (slots.off().contains(group.getSlot())) {
-            return "위치 꺼짐";
+    private BannerStanding.Place place(BannerSlot slot, Banner banner, List<Banner> live, Map<String, Integer> placed) {
+        String group = banner.getGroup().getCode();
+        String hidden = slots.off().contains(slot) ? "위치 꺼짐"
+                : slot == BannerSlot.HOME_COLUMN && placed.get(group) == 0 ? "자리 없음"
+                : phones(slot, banner).findAny().isEmpty() ? "휴대폰엔 없는 위치" : null;
+        if (hidden != null) {
+            return new BannerStanding.Place(slot, hidden, null);
         }
-        if (group.getSlot() == BannerSlot.HOME_COLUMN && !home.placed(group.getCode())) {
-            return "자리 없음";
+        // Between the home page's boxes a group has places of its own; elsewhere every group of the slot shares one.
+        var together = live.stream().filter(one -> slot == BannerSlot.HOME_COLUMN ? one.getGroup().getCode().equals(group)
+                : one.getGroup().showsIn(slot)).toList();
+        if (slots.fixed().contains(slot)) {
+            boolean covered = covered(slot, banner, together.subList(0, together.indexOf(banner)));
+            return new BannerStanding.Place(slot, covered ? "앞 배너에 가려짐" : null, null);
         }
-        return phones(banner).findAny().isEmpty() ? "휴대폰엔 없는 위치" : null;
+        return new BannerStanding.Place(slot, null, percent(slot, banner, together));
     }
 
     /** The devices that show it: computers ({@code false}), phones ({@code true}). */
-    private static Stream<Boolean> phones(Banner banner) {
-        return Stream.of(false, true).filter(phone -> showsOn(banner, phone));
+    private static Stream<Boolean> phones(BannerSlot slot, Banner banner) {
+        return Stream.of(false, true).filter(phone -> showsOn(slot, banner, phone));
     }
 
-    private static boolean showsOn(Banner banner, boolean phone) {
-        return banner.getDevice().shows(phone) && (!phone || banner.getGroup().getSlot().onPhones());
+    private static boolean showsOn(BannerSlot slot, Banner banner, boolean phone) {
+        return banner.getDevice().shows(phone) && (!phone || slot.onPhones());
     }
 
     /** Whether one before it shows wherever it would. An AdSense unit leaves members' pages and the app to the next image. */
-    private static boolean covered(Banner banner, List<Banner> before) {
-        return phones(banner).allMatch(phone -> before.stream().anyMatch(one -> showsOn(one, phone)
+    private static boolean covered(BannerSlot slot, Banner banner, List<Banner> before) {
+        return phones(slot, banner).allMatch(phone -> before.stream().anyMatch(one -> showsOn(slot, one, phone)
                 && (one.getType() == BannerType.IMAGE || banner.getType() == BannerType.ADSENSE)));
     }
 
     /** Its part of the shares on the devices that show it; both named when they differ. */
-    private static String percent(Banner banner, List<Banner> place) {
-        var parts = phones(banner).map(phone -> percent(banner, place, phone)).toList();
+    private static String percent(BannerSlot slot, Banner banner, List<Banner> together) {
+        var parts = phones(slot, banner).map(phone -> percent(slot, banner, together, phone)).toList();
         return parts.stream().distinct().count() == 1 ? parts.getFirst() : "PC " + parts.get(0) + ", 휴대폰 " + parts.get(1);
     }
 
-    private static String percent(Banner banner, List<Banner> place, boolean phone) {
-        int all = place.stream().filter(one -> showsOn(one, phone)).mapToInt(Banner::getShare).sum();
+    private static String percent(BannerSlot slot, Banner banner, List<Banner> together, boolean phone) {
+        int all = together.stream().filter(one -> showsOn(slot, one, phone)).mapToInt(Banner::getShare).sum();
         return Math.round(100.0 * banner.getShare() / all) + "%";
     }
 }

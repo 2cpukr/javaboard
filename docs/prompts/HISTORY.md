@@ -831,3 +831,4 @@
 - [x] 비밀글 자물쇠를 모든 화면에서 제목 바로 앞으로, 글자 크기로 (2026-12-26-secret-lock-before-title.txt)
 - [x] 첫 화면 상자의 "더보기"를 작은 글자 12px로 (2026-12-26-home-more-small-text.txt)
 - [x] 배너·팝업 등록을 컴퓨터가 낯선 담당자도 쓰기 쉽게(날짜만, 저장 전 안내, 겹치는 배너, 큰 그림), 통계는 그 광고 하나만 (2026-12-26-banner-popup-for-beginners.txt)
+- [x] 배너 그룹 하나를 여러 위치에, 통계는 위치마다 따로(위치별 표와 날짜별 표) (2026-12-26-banner-group-many-places.txt)

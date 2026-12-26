@@ -1,6 +1,7 @@
 package com.javaboard.service.board.home;
 
-import com.javaboard.dto.banner.BannerHomePlace;
+import com.javaboard.dto.banner.BannerHomePlaces.Place;
+import com.javaboard.dto.banner.BannerHomePlaces.Side;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,17 +56,38 @@ record HomeRow(boolean wide, List<HomeLine> left, List<HomeLine> right) {
         return new HomeRow(false, Stream.ofNullable(left).toList(), Stream.ofNullable(right).toList());
     }
 
-    /** These rows with {@code box} in a row of its own before the row {@code at}, and nowhere else. */
-    static List<HomeRow> placed(List<HomeRow> rows, HomeLine box, int at, BannerHomePlace.Side side) {
-        var placed = new ArrayList<HomeRow>();
-        placed.addAll(without(rows.subList(0, at), box));
-        placed.add(switch (side) {
+    /**
+     * These rows with {@code box} also in a row of its own at each place {@code added} (before the row it names, their
+     * number for the end) and no longer in those {@code removed} (its own places among these rows).
+     */
+    static List<HomeRow> changed(List<HomeRow> rows, HomeLine box, List<Place> added, List<Place> removed) {
+        var changed = new ArrayList<HomeRow>();
+        for (int at = 0; at <= rows.size(); at++) {
+            int row = at;
+            added.stream().filter(place -> place.row() == row)
+                    .forEach(place -> changed.add(alone(box, place.side())));
+            if (at < rows.size()) {
+                changed.add(rows.get(at).without(box, removed.stream().filter(place -> place.row() == row).map(Place::side).toList()));
+            }
+        }
+        return keeping(changed, line -> true);
+    }
+
+    private static HomeRow alone(HomeLine box, Side side) {
+        return switch (side) {
             case WIDE -> new HomeRow(true, List.of(box), List.of());
             case LEFT -> halves(box, null);
             case RIGHT -> halves(null, box);
-        });
-        placed.addAll(without(rows.subList(at, rows.size()), box));
-        return placed;
+        };
+    }
+
+    private HomeRow without(HomeLine box, List<Side> sides) {
+        return new HomeRow(wide, sides.contains(wide ? Side.WIDE : Side.LEFT) ? others(left, box) : left,
+                sides.contains(Side.RIGHT) ? others(right, box) : right);
+    }
+
+    private static List<HomeLine> others(List<HomeLine> half, HomeLine box) {
+        return half.stream().filter(line -> !line.equals(box)).toList();
     }
 
     /** These rows without {@code box}. */

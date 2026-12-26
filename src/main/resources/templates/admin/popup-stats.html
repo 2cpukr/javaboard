@@ -18,6 +18,7 @@
         <th:block th:if="${item != null}">
             <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', 'popup', ${item.id}, ${item.from}, ${item.to}, null, null, '팝업 이름', null)}"></form>
             <th:block th:replace="~{admin/stats :: item(${item}, '/admin/popup-stats', '전체 팝업 보기', '팝업이 뜬 기간 전체', true)}"></th:block>
+            <th:block th:replace="~{admin/stats :: itemDays(${item}, '날짜별', true, null)}"></th:block>
         </th:block>
         <th:block th:if="${item == null}">
             <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', null, null, ${stats.from}, ${stats.to}, null, null, '팝업 이름', ${stats.query})}"></form>

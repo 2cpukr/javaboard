@@ -1,12 +1,24 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.board.BoardGroupRepository;
+import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.options.FilePayload;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.regex.Pattern;
 
@@ -19,6 +31,26 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
 
     private static final byte[] ONE_PIXEL_PNG = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    @Autowired
+    private BoardGroupRepository boardGroups;
+
+    @Autowired
+    private BoardRepository boards;
+
+    @Autowired
+    private AclPolicyRepository policies;
+
+    /** A board visitors may open, for the banner places on a board's list. */
+    @BeforeAll
+    void seedABoardForVisitors() {
+        var group = boardGroups.save(new BoardGroup("browser_place_group", "배너 자리 그룹", 90, true));
+        var board = boards.save(new Board(group, "browser_places", new BoardSettings("배너 자리 게시판", null, 15,
+                DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+        for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
+            policies.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission, AclSubjectType.LEVEL, "1"));
+        }
+    }
 
     @Test
     void aMailIsPreviewedAsItsBoxesStandWithoutSaving() {
@@ -96,13 +128,13 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/banner-groups");
         page.locator("#open-create").click();
         var group = page.locator("#group-dialog");
-        group.locator("select[name=slot]").selectOption("HOME_TOP");
+        slot(group, "HOME_TOP").check();
         group.locator("input[name=code]").fill("browser_banner");
         group.locator("input[name=name]").fill("브라우저 배너 그룹");
         page.locator("#group-submit").click();
         expectNotice("배너 그룹 '브라우저 배너 그룹'을(를) 등록했습니다.");
         page.locator("#open-create").click();
-        aGroupsPlaceIsChosenOnTheSitesOwnPage(group);
+        aGroupsPlacesAreChosenOnTheSitesOwnPage(group);
         group.locator("input[name=code]").fill("browser_side");
         group.locator("input[name=name]").fill("브라우저 옆 그룹");
         page.locator("#group-submit").click();
@@ -195,6 +227,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.banner-group-row:has-text('browser_header') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 머리글 그룹'을(를) 삭제했습니다.");
+        page.locator("tr.banner-group-row:has-text('board_top') .delete-group").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("배너 그룹 '게시판 상단'을(를) 삭제했습니다.");
         page.locator("tr.banner-group-row:has-text('browser_side') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 옆 그룹'을(를) 삭제했습니다.");
@@ -243,30 +278,56 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         return page.frameLocator("#banner-preview-screen iframe:last-child");
     }
 
-    /** The map beside the group form: pressing a place moves the group there, and the form says which devices show it. */
-    private void aGroupsPlaceIsChosenOnTheSitesOwnPage(Locator group) {
-        var about = group.locator(".slot-about:visible");
+    /** The map beside the group form: pressing a place adds it and pressing it again takes it off, on every page and device. */
+    private void aGroupsPlacesAreChosenOnTheSitesOwnPage(Locator group) {
         var status = page.locator("#banner-preview-status");
-        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("이 그룹의 배너가 나올 자리");
-        assertThat(about.locator(".place-reach")).hasText(new String[]{"PC 웹 나옴", "모바일웹 나옴", "앱 나옴"});
+        var note = group.locator("#slots-note");
+        assertThat(group.locator("input[name=slots]:checked")).hasCount(0);
+        assertThat(status).hasText("아직 고른 자리가 없습니다. 점선 자리를 누르세요.");
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
-        assertThat(group.locator("select[name=slot]")).hasValue("SIDEBAR_BOTTOM");
-        assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]")).hasText("이 그룹의 배너가 나올 자리");
-        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("첫 화면 맨 위");
-        assertThat(about.locator(".place-reach")).hasText(new String[]{"PC 웹 나옴", "모바일웹 안 나옴", "앱 안 나옴"});
-        screenshot("admin-banner-group-place");
+        assertThat(slot(group, "SIDEBAR_BOTTOM")).isChecked();
+        assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]")).hasText("✓ 이 그룹의 자리");
+        assertThat(note).containsText("휴대폰(모바일웹·앱)에는 나오지 않습니다. 휴대폰에도 보이려면 '첫 화면 맨 위'");
+        places().locator(".site-slot[data-slot=HOME_TOP]").click();
+        assertThat(slot(group, "SIDEBAR_BOTTOM")).isChecked();
+        assertThat(note).containsText("칸 크기가 서로 다릅니다(본문 너비, 좁은 옆 칸)");
+        // How many each page and device has.
+        assertThat(count("page=HOME")).hasText("2");
+        assertThat(count("page=BOARD")).hasText("1");
+        assertThat(count("screen=pc")).hasText("2");
+        assertThat(count("screen=app")).hasText("1");
+        screenshot("admin-banner-group-places");
+        places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
+        assertThat(slot(group, "SIDEBAR_BOTTOM")).not().isChecked();
+        assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]")).hasText("사이드바 하단");
+        assertThat(count("page=BOARD")).isHidden();
+        assertThat(note).hasText("");
+        // The list turns the page to what it ticks, and says when the device has no such place.
         page.locator("#banner-preview [data-screen=app]").click();
+        slot(group, "BOARD_TOP").check();
+        assertThat(places().locator(".site-slot[data-slot=BOARD_TOP]")).hasText("✓ 이 그룹의 자리");
+        assertThat(count("screen=app")).hasText("2");
+        slot(group, "SIDEBAR_BOTTOM").check();
         assertThat(status).hasText("앱 화면에는 '사이드바 하단' 위치가 나오지 않습니다.");
-        assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).isVisible();
         screenshot("admin-banner-group-app");
         page.locator("#banner-preview [data-screen=pc]").click();
         // A home column shows only the group its code is written for.
-        group.locator("select[name=slot]").selectOption("HOME_COLUMN");
+        slot(group, "HOME_COLUMN").check();
         assertThat(status).containsText("이 그룹은 아직 첫 화면에 자리가 없습니다. 상자 사이의");
-        group.locator("select[name=slot]").selectOption("SIDEBAR_BOTTOM");
+        for (var name : new String[]{"HOME_COLUMN", "HOME_TOP", "BOARD_TOP"}) {
+            slot(group, name).uncheck();
+        }
     }
 
-    /** The gaps between the home page's boxes: a wide place, then a half one, saved into the site setting home.rows. */
+    private Locator slot(Locator group, String name) {
+        return group.locator("input[name=slots][value=" + name + "]");
+    }
+
+    private Locator count(String button) {
+        return page.locator("#banner-preview [data-" + button + "] .place-count");
+    }
+
+    /** The gaps between the home page's boxes: a wide place and a half one, saved into the site setting home.rows. */
     @Test
     void aBannerGroupIsPutBetweenTheHomePagesBoxes() {
         siteSettings().set(HomeLayout.ROWS, "recent 5\npopular 5 | recent 3");
@@ -278,22 +339,25 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             group.locator("input[name=name]").fill("첫 화면 배너");
             assertThat(places().locator(".place-gaps")).hasCount(3);
             gap(1, "WIDE").click();
-            assertThat(group.locator("select[name=slot]")).hasValue("HOME_COLUMN");
+            assertThat(slot(group, "HOME_COLUMN")).isChecked();
             var place = places().locator(".site-slot[data-slot=HOME_COLUMN]");
-            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            assertThat(place).hasText("✓ 이 그룹의 자리");
             org.assertj.core.api.Assertions.assertThat(place.boundingBox().width)
                     .isCloseTo(places().locator("#recent-posts").first().boundingBox().width, org.assertj.core.api.Assertions.within(1.0));
             assertThat(page.locator("#banner-preview-status")).containsText("저장하면 첫 화면 배치(home.rows)에 이 자리가 적힙니다.");
             gap(2, "RIGHT").click();
+            assertThat(place).hasCount(2);
+            assertThat(group.locator(".slot-places:visible")).hasText("2곳");
+            place.first().click(); // Off again.
             assertThat(place).hasCount(1);
             var popular = places().locator("#popular-posts").boundingBox();
             var half = place.boundingBox();
             org.assertj.core.api.Assertions.assertThat(half.x).as("in the right half").isGreaterThan(popular.x + popular.width);
             screenshot("admin-banner-group-home-half");
             page.locator("#banner-preview [data-screen=phone]").click();
-            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            assertThat(place).hasText("✓ 이 그룹의 자리");
             page.locator("#banner-preview [data-screen=pc]").click();
-            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            assertThat(place).hasText("✓ 이 그룹의 자리");
             page.locator("#group-submit").click();
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 등록했습니다.");
             assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3\n| banner:browser_home");
@@ -306,17 +370,30 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             page.keyboard().press("Escape");
             assertThat(group).isHidden();
 
-            // Another place in the list lets the pressed gap go.
+            // One more place; the saved one is taken off, back on and off again before it is saved.
             page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
-            assertThat(place).hasText("이 그룹의 배너가 나올 자리");
+            assertThat(place).hasText("✓ 이 그룹의 자리");
             gap(0, "LEFT").click();
-            assertThat(place).hasText("옮길 자리 (아직 저장 안 됨)");
+            assertThat(place).hasText(new String[]{"✓ 더한 자리 (저장 전)", "✓ 이 그룹의 자리"});
             assertThat(group.locator("[data-unsaved]")).hasText("아직 저장 안 됨");
             group.locator("[data-close]").first().click(); // Only the place is new: closing asks first.
             assertThat(page.getByText("저장하지 않은 내용이 있습니다.")).isVisible();
             page.keyboard().press("Escape");
-            group.locator("select[name=slot]").selectOption("HOME_TOP");
-            assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("옮길 자리 (아직 저장 안 됨)");
+            place.last().click();
+            assertThat(place.last()).hasText("뺀 자리 (저장 전)");
+            place.last().click();
+            assertThat(place.last()).hasText("✓ 이 그룹의 자리");
+            place.last().click();
+            places().locator(".site-slot[data-slot=HOME_TOP]").click();
+            page.locator("#group-submit").click();
+            expectNotice("배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
+            assertThat(group).hasAttribute("data-home-layout", "banner:browser_home |\nrecent 5\npopular 5 | recent 3");
+            assertThat(page.locator("tr.banner-group-row:has-text('browser_home') .group-slot")).hasText(new String[]{"첫 화면 맨 위", "첫 화면 상자 사이"});
+
+            // Without the place in the list the group leaves the home page.
+            page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
+            slot(group, "HOME_COLUMN").uncheck();
+            assertThat(place).hasText("뺀 자리 (저장 전)");
             page.locator("#group-submit").click();
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
             assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3");
@@ -353,11 +430,12 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
                 }""")).isEqualTo("true true");
         // A place no group shows in says so and keeps the choice.
         places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
-        assertThat(status).hasText("'머리글 큰 배너' 자리에는 배너 그룹이 없습니다.");
+        assertThat(status).containsText("'머리글 큰 배너' 자리에는 배너 그룹이 없습니다.");
         var before = group.inputValue();
         aGroupMadeInAnotherTabIsInTheList(dialog);
         places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
         assertThat(places().locator(".site-slot[data-slot=HEADER_LARGE] .place-draft")).isVisible();
+        anEmptyPlaceJoinsTheGroupOrGetsItsOwn(group);
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
         assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM] .place-draft")).isVisible();
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("첫 화면 맨 위");
@@ -382,11 +460,30 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(places().locator(".place-draft")).isVisible();
     }
 
-    /** 배너 그룹 만들기 opens another tab; back in this one the list has the group, and nothing filled in is lost. */
+    /** Beside an empty place: the chosen group shows there too, or a new group without a code; the form keeps what was filled in. */
+    private void anEmptyPlaceJoinsTheGroupOrGetsItsOwn(Locator group) {
+        places().locator(".site-slot[data-slot=HEADER_SMALL]").click();
+        assertThat(page.locator("#place-add")).hasText("'브라우저 머리글 그룹' 그룹에 이 자리 더하기");
+        page.locator("#place-add").click();
+        assertThat(page.locator("#admin-notice")).containsText("'브라우저 머리글 그룹' 그룹에 '머리글 작은 배너' 자리를 더했습니다.");
+        assertThat(places().locator(".header-slots .place-draft")).hasCount(2);
+        assertThat(page.locator("#image-size")).containsText("· 머리글 작은 배너: 234×60px");
+        page.locator("#banner-preview button[data-page=BOARD]").click();
+        places().locator(".site-slot[data-slot=BOARD_TOP]").click();
+        page.locator("#place-group").click();
+        assertThat(page.locator("#admin-notice")).containsText("배너 그룹 '게시판 상단'을(를) 만들었습니다.");
+        assertThat(group.locator("option:checked")).hasText("게시판 상단 (게시판 상단)");
+        assertThat(places().locator(".site-slot[data-slot=BOARD_TOP] .place-draft")).isVisible();
+        assertThat(page.locator("#banner-form input[name=name]")).hasValue("브라우저 배너");
+        page.locator("#banner-preview button[data-page=HOME]").click();
+    }
+
+    /** A group made in another tab is in the list back in this one, and nothing filled in is lost. */
     private void aGroupMadeInAnotherTabIsInTheList(Locator dialog) {
-        var tab = page.context().waitForPage(() -> page.locator("#banner-preview-groups").click());
+        var tab = page.context().newPage();
+        tab.navigate("/admin/banner-groups");
         tab.locator("#open-create").click();
-        tab.locator("#group-form select[name=slot]").selectOption("HEADER_LARGE");
+        tab.locator("#group-form input[name=slots][value=HEADER_LARGE]").check();
         tab.locator("#group-form input[name=code]").fill("browser_header");
         tab.locator("#group-form input[name=name]").fill("브라우저 머리글 그룹");
         tab.locator("#group-submit").click();

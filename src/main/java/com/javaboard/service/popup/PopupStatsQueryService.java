@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -90,11 +91,11 @@ public class PopupStatsQueryService {
     public Optional<ItemStatsView> one(Long id, LocalDate from, LocalDate to) {
         return popups.findById(id)
                 .map(popup -> new ItemStats.Item(id, popup.getName(), null, PopupImageStore.url(popup.getBackgroundImage()),
-                        popup.getPlacement().label(), popup.getCreatedAt(), popup.getStartsAt(), popup.getEndsAt()))
+                        popup.getPlacement().label(), List.of(), popup.getCreatedAt(), popup.getStartsAt(), popup.getEndsAt()))
                 .or(() -> deletedPopups.findById(id).map(popup -> ItemStats.Item.deleted(id, popup.getName(),
                         displayTime.formatDate(popup.getDeletedAt()), popup.getType().label())))
-                .map(item -> itemStats.view(item, from, to, stats.countedDays(id), (start, end) -> stats.daily(id, start, end)
-                        .stream().map(day -> new ItemStats.Counts(day.getStatDate(), day.getImpressions(), day.getClicks(), day.getHides()))
+                .map(item -> itemStats.view(item, from, to, null, stats.countedDays(id), (start, end) -> stats.daily(id, start, end)
+                        .stream().map(day -> new ItemStats.Counts(day.getStatDate(), null, day.getImpressions(), day.getClicks(), day.getHides()))
                         .toList()));
     }
 

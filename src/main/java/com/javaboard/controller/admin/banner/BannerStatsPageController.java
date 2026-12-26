@@ -26,15 +26,16 @@ public class BannerStatsPageController {
         this.stats = stats;
     }
 
-    /** One banner's statistics ({@code banner}), or every banner's: when none is given, or others are searched for from there. */
+    /** One banner's statistics ({@code banner}, its days in one {@code place}), or every banner's: when none is given, or others are searched for from there. */
     @GetMapping(value = "/admin/banner-stats", produces = MediaType.TEXT_HTML_VALUE)
     public String bannerStats(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                               @RequestParam(required = false) Long banner,
+                              @RequestParam(required = false) String place,
                               @RequestParam(required = false) String group,
                               @RequestParam(required = false) String q, Model model) {
         boolean searched = NameSearch.text(group) != null || NameSearch.text(q) != null;
-        var item = banner == null || searched ? null : stats.one(banner, from, to).orElse(null);
+        var item = banner == null || searched ? null : stats.one(banner, from, to, place).orElse(null);
         if (item == null) {
             model.addAttribute("stats", stats.stats(from, to, group, q));
             model.addAttribute("daysChosen", from != null || to != null);

@@ -11,12 +11,12 @@ import java.util.Optional;
 public interface BannerRepository extends JpaRepository<Banner, Long> {
 
     /** Every banner with its group, in the order one slot shows them (group, then banner). */
-    @Query("select b from Banner b join fetch b.group g order by g.sortOrder, g.id, b.sortOrder, b.id")
+    @Query("select b from Banner b join fetch b.group g left join fetch g.slots order by g.sortOrder, g.id, b.sortOrder, b.id")
     List<Banner> findAllInOrder();
 
-    /** The active banners of active groups (their period is checked when shown), with their groups. */
-    @Query("select b from Banner b join fetch b.group g where b.active = true and g.active = true "
-            + "order by g.slot, g.sortOrder, g.id, b.sortOrder, b.id")
+    /** The active banners of active groups (their period is checked when shown), with their groups, in the order one slot shows them. */
+    @Query("select b from Banner b join fetch b.group g join fetch g.slots where b.active = true and g.active = true "
+            + "order by g.sortOrder, g.id, b.sortOrder, b.id")
     List<Banner> findLive();
 
     @Query("select b.group from Banner b where b.id = :id")

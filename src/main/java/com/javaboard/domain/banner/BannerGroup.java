@@ -2,10 +2,14 @@ package com.javaboard.domain.banner;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
- * A group of banners shown together in one {@link BannerSlot} ({@code banner_groups}), e.g. "메인 상단 광고". The code
- * is fixed once created. Several groups may share a slot; they are shown in their sort order.
+ * A group of banners shown together ({@code banner_groups}), e.g. "메인 상단 광고", in every {@link BannerSlot} it is put
+ * in. The code is fixed once created. Several groups may share a slot; they are shown in their sort order.
  */
 @Entity
 @Table(name = "banner_groups")
@@ -24,9 +28,12 @@ public class BannerGroup {
     @Column(length = 255)
     private String description;
 
+    /** At least one (the request asks for it). */
+    @ElementCollection
+    @CollectionTable(name = "banner_group_slots", joinColumns = @JoinColumn(name = "banner_group_id"))
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
-    private BannerSlot slot;
+    @Column(name = "slot", nullable = false, length = 30)
+    private Set<BannerSlot> slots = new HashSet<>();
 
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
@@ -43,9 +50,10 @@ public class BannerGroup {
     protected BannerGroup() {
     }
 
-    public BannerGroup(String code, String name, String description, BannerSlot slot, int sortOrder, boolean active) {
+    public BannerGroup(String code, String name, String description, Collection<BannerSlot> slots, int sortOrder,
+                       boolean active) {
         this.code = code;
-        change(name, description, slot, sortOrder, active);
+        change(name, description, slots, sortOrder, active);
     }
 
     @PrePersist
@@ -58,10 +66,11 @@ public class BannerGroup {
         updatedAt = Instant.now();
     }
 
-    public void change(String name, String description, BannerSlot slot, int sortOrder, boolean active) {
+    public void change(String name, String description, Collection<BannerSlot> slots, int sortOrder, boolean active) {
         this.name = name;
         this.description = description;
-        this.slot = slot;
+        this.slots.retainAll(slots);
+        this.slots.addAll(slots);
         this.sortOrder = sortOrder;
         this.active = active;
     }
@@ -70,7 +79,9 @@ public class BannerGroup {
     public String getCode() { return code; }
     public String getName() { return name; }
     public String getDescription() { return description; }
-    public BannerSlot getSlot() { return slot; }
+    /** Where it shows, as {@link BannerSlot} lists them. */
+    public List<BannerSlot> getSlots() { return slots.stream().sorted().toList(); }
+    public boolean showsIn(BannerSlot slot) { return slots.contains(slot); }
     public int getSortOrder() { return sortOrder; }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
     public Instant getCreatedAt() { return createdAt; }

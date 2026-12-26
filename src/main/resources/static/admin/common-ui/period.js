@@ -137,13 +137,13 @@
     // "저장하면 1월 1일(금)부터 1월 31일(일)까지 첫 화면 맨 위에 나옵니다."
     //   where  the end of that sentence
     //   never  why it will not be seen there, said instead (null: it will)
-    //   also   what else to know, below it (null: nothing)
-    function say(line, period, { where, never = null, also = null }) {
+    //   also   what else to know, below it, each on its line
+    function say(line, period, { where, never = null, also = [] }) {
         const [name, problem] = Object.entries(period.problems())[0] ?? [];
         const instead = problem ? `${labels[name]}: ${problem}` : period.never() ?? never;
         const warning = text => part("span", "block font-semibold text-amber-800", text);
         const parts = instead ? [warning(instead)]
-            : ["저장하면 ", part("strong", "font-semibold text-slate-900", period.when()), ` ${where}`, ...(also ? [warning(also)] : [])];
+            : ["저장하면 ", part("strong", "font-semibold text-slate-900", period.when()), ` ${where}`, ...also.map(warning)];
         if (line.textContent !== parts.map(one => one.textContent ?? one).join("")) {
             line.replaceChildren(...parts); // Read out by screen readers: only when it says something else.
         }

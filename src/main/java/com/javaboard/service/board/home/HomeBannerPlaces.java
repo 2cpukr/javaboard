@@ -1,6 +1,6 @@
 package com.javaboard.service.board.home;
 
-import com.javaboard.dto.banner.BannerHomePlace;
+import com.javaboard.dto.banner.BannerHomePlaces;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.exception.BusinessException;
@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * The place on the home page an administrator presses for a banner group (admin/banner-groups): written into the site
+ * The places on the home page an administrator presses for a banner group (admin/banner-groups): written into the site
  * setting {@link HomeLayout#ROWS}. The default home page is written there first as it shows now.
  */
 @Service
@@ -40,22 +40,22 @@ public class HomeBannerPlaces {
     }
 
     /**
-     * Puts the banner group there and takes it off its earlier place, in the caller's transaction (audited as a change
-     * of the setting). 409 when the page was laid out anew since the administrator looked at it.
+     * Puts the banner group in the places added and takes it off those removed, in the caller's transaction (audited as
+     * a change of the setting). 409 when the page was laid out anew since the administrator looked at it.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void place(String group, BannerHomePlace place) {
+    public void change(String group, BannerHomePlaces places) {
         var rows = rows();
-        if (!HomeRow.text(rows).equals(place.layout()) || place.row() > rows.size()) {
+        if (!HomeRow.text(rows).equals(places.layout()) || places.added().stream().anyMatch(place -> place.row() > rows.size())) {
             throw new BusinessException(HttpStatus.CONFLICT, "homePlace",
                     "그사이 첫 화면 배치가 바뀌었습니다. 화면을 새로 고친 뒤 자리를 다시 고르세요.");
         }
-        save(HomeRow.placed(rows, HomeLine.banner(group), place.row(), place.side()));
+        save(HomeRow.changed(rows, HomeLine.banner(group), places.added(), places.removed()));
     }
 
     /**
-     * Takes the banner group off the home page, in the caller's transaction, when it is deleted or shows in another
-     * place from now on: its line would wait there for a group made later with the same code.
+     * Takes the banner group off the home page, in the caller's transaction, when it is deleted or no longer shows
+     * there: its line would wait there for a group made later with the same code.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void remove(String group) {
@@ -72,9 +72,9 @@ public class HomeBannerPlaces {
                 HomeRow.text(HomeRow.keeping(rows, layout::known))));
     }
 
-    /** Whether the banner group has a place on the home page. */
-    public boolean placed(String group) {
-        return layout.rows().stream().flatMap(HomeRow::boxes).anyMatch(HomeLine.banner(group)::equals);
+    /** In how many places of the home page the banner group is. */
+    public int count(String group) {
+        return (int) layout.rows().stream().flatMap(HomeRow::boxes).filter(HomeLine.banner(group)::equals).count();
     }
 
     private List<HomeRow> rows() {

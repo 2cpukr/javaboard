@@ -70,6 +70,7 @@ class BannerSlotsTest extends BannerTestSupport {
         long side = createGroup("switch_side", "SIDEBAR_BOTTOM");
         createBanner(imageBanner(top, "위 배너", uploadPng(), null, ""));
         createBanner(imageBanner(side, "옆 배너", uploadPng(), null, ""));
+        int audited = switchesAudited();
         try {
             assertThat(home()).contains("data-slot=\"HOME_TOP\"", "data-slot=\"SIDEBAR_BOTTOM\"");
             assertThat(turn("HOME_TOP", "false")).isEqualTo(204);
@@ -77,12 +78,11 @@ class BannerSlotsTest extends BannerTestSupport {
             assertThat(off()).as("one slot's switch keeps the others'").isEqualTo("HOME_TOP,BOARD_TOP");
             assertThat(home()).doesNotContain("data-slot=\"HOME_TOP\"").contains("data-slot=\"SIDEBAR_BOTTOM\"");
             assertThat(send(request("/api/v1/banners?slot=HOME_TOP")).body()).contains("\"banners\":[]");
-            assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'SITE_SETTING_UPDATE' "
-                    + "AND target_id = 'banner.slots_off'", Integer.class)).isEqualTo(2);
+            assertThat(switchesAudited() - audited).isEqualTo(2);
 
             // The administrator's screens say so.
             assertThat(admin("/admin/banner-slots")).contains("class=\"place-off ");
-            assertThat(admin("/admin/banner-groups")).contains("class=\"place-off ", "data-slot=\"HOME_TOP\" data-label=\"첫 화면 맨 위\" data-page=\"HOME\" data-off=\"true\"");
+            assertThat(admin("/admin/banner-groups")).contains("class=\"place-off ", "data-slot=\"HOME_TOP\" data-label=\"첫 화면 맨 위\" data-page=\"HOME\" data-pages=\"HOME\" data-phone=\"true\" data-app=\"true\" data-off=\"true\"");
             assertThat(admin("/admin/banners").split(">위치 꺼짐<", -1)).as("the banner in the slot only").hasSize(2);
 
             assertThat(turn("NOWHERE", "false")).isEqualTo(404);
@@ -155,6 +155,42 @@ class BannerSlotsTest extends BannerTestSupport {
         }
     }
 
+    @Test
+    void aGroupShowsInEveryPlaceItIsPutInWithEachPlacesOwnRules() throws Exception {
+        long many = createGroup("many_places", "HOME_TOP,BOARD_TOP,COMMENTS_BOTTOM,HOME_COLUMN,HEADER_SMALL");
+        long board = createGroup("one_place", "BOARD_TOP");
+        long banner = createBanner(imageBanner(many, "여러 곳", uploadPng(), null, ",\"share\":80"));
+        long beside = createBanner(imageBanner(board, "게시판만", uploadPng(), null, ",\"share\":20"));
+        try {
+            for (var slot : List.of("HOME_TOP", "COMMENTS_BOTTOM", "HEADER_SMALL")) {
+                assertThat(only(siteBanners.show(slot))).isEqualTo(banner);
+            }
+            assertThat(only(siteBanners.showInColumn("many_places"))).isEqualTo(banner);
+            assertThat(siteBanners.show("HEADER_LARGE")).isEmpty();
+            for (var slot : List.of("HOME_TOP", "COMMENTS_BOTTOM")) {
+                assertThat(send(request("/api/v1/banners?slot=" + slot)).body()).contains("\"id\":" + banner);
+            }
+            assertThat(admin("/admin/banners")).as("each place on its own").contains(">100%<", ">80%<", ">20%<", "자리 없음", ">자리마다<", ">게시 중<")
+                    .contains("여러 곳", "그룹 many_places (첫 화면 맨 위 외 4곳)");
+
+            // Another group is before it in one place only; a switched-off place leaves the others alone.
+            assertThat(call("PUT", GROUPS + "/" + many, """
+                    {"name":"뒤 그룹","slots":["HOME_TOP","BOARD_TOP","COMMENTS_BOTTOM"],"sortOrder":1}""").statusCode()).isEqualTo(200);
+            assertThat(turns("BOARD_TOP", "false")).isEqualTo(204);
+            assertThat(turn("COMMENTS_BOTTOM", "false")).isEqualTo(204);
+            assertThat(only(siteBanners.show("BOARD_TOP"))).isEqualTo(beside);
+            assertThat(only(siteBanners.show("HOME_TOP"))).isEqualTo(banner);
+            assertThat(siteBanners.show("COMMENTS_BOTTOM")).isEmpty();
+            assertThat(admin("/admin/banners")).contains("앞 배너에 가려짐", "위치 꺼짐", ">게시 중<");
+            assertThat(turn("HOME_TOP", "false")).isEqualTo(204);
+            assertThat(admin("/admin/banners")).contains("보이는 자리 없음");
+        } finally {
+            assertThat(turns("BOARD_TOP", "true")).isEqualTo(204);
+            assertThat(turn("COMMENTS_BOTTOM", "true")).isEqualTo(204);
+            assertThat(turn("HOME_TOP", "true")).isEqualTo(204);
+        }
+    }
+
     private static long only(List<ShownBanner> banners) {
         assertThat(banners).hasSize(1);
         return banners.getFirst().id();
@@ -166,6 +202,11 @@ class BannerSlotsTest extends BannerTestSupport {
 
     private int turn(String slot, String on) throws Exception {
         return call("PUT", "/api/admin/banner-slots/" + slot + "/on", "{\"on\":" + on + "}").statusCode();
+    }
+
+    private int switchesAudited() {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'SITE_SETTING_UPDATE' "
+                + "AND target_id = 'banner.slots_off'", Integer.class);
     }
 
     private String off() {

@@ -6,59 +6,85 @@ const form = document.querySelector("#group-form");
 const COLUMN = "HOME_COLUMN";
 const home = window.homePlaces.start(document.querySelector("#group-dialog").dataset.homeLayout ?? "", () => form.elements.code.value.trim());
 
-const keepPlace = () => { form.elements.homePlace.value = JSON.stringify(home.value()); };
-const dropPlace = () => { home.clear(); keepPlace(); };
-
-// Choosing another place in the list drops the pressed gap (before the map below is painted again).
-form.elements.slot.addEventListener("change", () => form.elements.slot.value === COLUMN || dropPlace());
+const boxes = [...form.elements.slots];
+const box = slot => boxes.find(one => one.value === slot);
+const slots = () => boxes.filter(one => one.checked).map(one => one.value);
 
 // Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked,
-// and on the home page also the gaps between its boxes (banners-ui/home-places.js).
+// and on the home page also the gaps between its boxes (banners-ui/home-places.js). Pressing a place is ticking it in
+// the form's list, which holds the choice for every page and device.
 const names = new Map([...document.querySelectorAll(".edit-group")].map(({ dataset }) => [dataset.code, dataset.name]));
-let saved = null; // The group being changed as the list has it.
+let saved = null; // The slots of the group being changed as the list has them.
+let looked = null; // The slot ticked last.
 const map = window.placeMap.start(document.querySelector("#group-dialog"), {
-    fields: [form.elements.slot, form.elements.code],
-    slot: () => form.elements.slot.value,
+    fields: [document.querySelector("#group-slots"), form.elements.code],
+    slots,
     code: () => form.elements.code.value.trim(),
+    look: () => looked,
+    has: place => place.dataset.slot === COLUMN ? own(place) && home.has(place) : box(place.dataset.slot).checked,
+    count: slot => slot === COLUMN ? home.count() : 1,
     nameOf: code => names.get(code),
     pick(place) {
         // Another group's place between the boxes is not this group's: only the gaps are.
         if (place.dataset.slot === COLUMN) {
             return false;
         }
-        dropPlace();
-        form.elements.slot.value = place.dataset.slot;
+        const one = box(place.dataset.slot);
+        one.checked = !one.checked;
+        looked = one.checked ? one.value : null;
         return true;
     },
-    refuses: place => `'${names.get(place.dataset.group) ?? place.dataset.group}' 그룹의 자리입니다. 이 그룹은 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데 하나를 누르세요.`,
+    refuses: place => `'${names.get(place.dataset.group) ?? place.dataset.group}' 그룹의 자리입니다. 이 그룹은 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데서 누르세요.`,
     arrange: home.arrange,
     press(target) {
-        const pressed = home.press(target);
-        if (pressed) {
-            form.elements.slot.value = COLUMN;
-            keepPlace();
+        if (target.closest(`.site-slot[data-slot="${COLUMN}"]`) && !own(target.closest(".site-slot")) || !home.press(target)) {
+            return false;
         }
-        return pressed;
+        box(COLUMN).checked = home.count() > 0;
+        looked = null;
+        return true;
     },
-    items(held, here) {
-        const moved = home.value() || saved && form.elements.slot.value !== saved.slot;
-        const box = map.words(saved && moved ? "옮길 자리 (아직 저장 안 됨)" : "이 그룹의 배너가 나올 자리");
-        box.classList.add("place-mine");
-        return here ? [box] : [];
+    items(held, here, place) {
+        const column = place.dataset.slot === COLUMN;
+        const was = Boolean(saved) && (column ? own(place) && !home.added(place) : saved.includes(place.dataset.slot));
+        if (!here && !was) {
+            return [];
+        }
+        const words = map.words(!here ? "뺀 자리 (저장 전)" : was || !saved ? "✓ 이 그룹의 자리" : "✓ 더한 자리 (저장 전)");
+        words.classList.add(here ? "place-mine" : "place-left");
+        return [words];
     },
     draws: () => true,
-    note: () => !form.elements.active.checked ? "비활성 그룹이라 저장해도 배너가 나오지 않습니다."
-        : home.value() ? "저장하면 첫 화면 배치(home.rows)에 이 자리가 적힙니다. 그 뒤로는 배치에 적힌 상자만 나오니, 새 게시판은 사이트 설정에 더해 주세요."
+    note: (device, page) => !form.elements.active.checked ? "비활성 그룹이라 저장해도 배너가 나오지 않습니다."
+        : page === "HOME" && home.value()?.added.length ? "저장하면 첫 화면 배치(home.rows)에 이 자리가 적힙니다. 그 뒤로는 배치에 적힌 상자만 나오니, 새 게시판은 사이트 설정에 더해 주세요."
         : null
 });
+const own = place => place.dataset.group === form.elements.code.value.trim();
 
-function showAbout() {
-    for (const about of document.querySelectorAll(".slot-about")) {
-        about.hidden = about.dataset.slot !== form.elements.slot.value;
-    }
+// What the choice means, whichever page is beside the form: devices that show none of it, and rooms of different sizes.
+function tellChoice() {
+    const chosen = slots().map(map.place);
+    form.elements.homePlaces.value = JSON.stringify(home.value());
+    box(COLUMN).closest("label").querySelector(".slot-places").textContent = home.count() ? `${home.count()}곳` : "";
+    const on = kind => Object.values(boxes).map(one => map.place(one.value)).filter(place => place[kind] === "true").map(place => `'${place.label}'`);
+    const none = kind => !chosen.some(place => place[kind] === "true");
+    const phones = none("phone") ? `휴대폰(모바일웹·앱)에는 나오지 않습니다. 휴대폰에도 보이려면 ${on("phone").join(", ")} 가운데서 더 고르세요.`
+        : none("app") ? `앱에는 나오지 않습니다. 앱에도 보이려면 ${on("app").join(", ")} 가운데서 더 고르세요.` : "";
+    const rooms = new Set(slots().map(slot => box(slot).dataset.room));
+    const sizes = rooms.size > 1 ? `고른 위치의 칸 크기가 서로 다릅니다(${[...rooms].join(", ")}). 같은 그림이 칸마다 다른 크기로 나오고${chosen.some(place => place.size) ? ", 머리글 칸은 비율이 안 맞으면 옆이 빕니다" : " 좁은 칸에서는 작아집니다"}. 그림을 따로 쓰려면 그룹을 나누세요.` : "";
+    document.querySelector("#slots-note").textContent = chosen.length ? [phones, sizes].filter(Boolean).join("\n") : "";
 }
 
-form.elements.slot.addEventListener("change", showAbout);
+// Before the map's own listener paints the choice.
+document.querySelector("#group-slots").addEventListener("change", event => {
+    if (event.target.name === "slots") {
+        looked = event.target.checked ? event.target.value : null;
+        if (event.target.value === COLUMN) {
+            home.all(event.target.checked);
+        }
+    }
+    tellChoice();
+}, true);
 form.elements.active.addEventListener("change", map.paint);
 
 window.adminDialogs.editor({
@@ -69,28 +95,29 @@ window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", description: "설명", slot: "표시 위치", sortOrder: "정렬 순서", active: "활성", homePlace: "첫 화면 자리" },
+    labels: { code: "코드", name: "이름", description: "설명", slots: "표시 위치", sortOrder: "정렬 순서", active: "활성", homePlaces: "첫 화면 자리" },
     readonlyWhenEditing: ["code"],
     fill(fields, data) {
-        saved = data;
-        dropPlace();
+        saved = data ? data.slots.split(",") : null;
+        looked = null;
+        home.clear();
         if (data) {
-            fields.slot.value = data.slot;
+            boxes.forEach(one => { one.checked = saved.includes(one.value); });
             fields.code.value = data.code;
             fields.name.value = data.name;
             fields.description.value = data.description ?? "";
             fields.sortOrder.value = data.sortOrder;
             fields.active.checked = data.active === "true";
         }
-        showAbout();
+        tellChoice();
         map.open();
     },
     save: (id, fields) => request(id ? encodeURIComponent(id) : "", {
         method: id ? "PUT" : "POST",
         json: {
-            slot: fields.slot.value, code: fields.code.value, name: fields.name.value,
+            slots: slots(), code: fields.code.value, name: fields.name.value,
             description: fields.description.value, sortOrder: fields.sortOrder.value, active: fields.active.checked,
-            homePlace: fields.slot.value === COLUMN ? home.value() : null
+            homePlaces: box(COLUMN).checked ? home.value() : null
         }
     }),
     doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`
@@ -102,6 +129,6 @@ window.adminDialogs.confirmDelete({
     doneMessage: name => `배너 그룹 '${name}'을(를) 삭제했습니다.`
 });
 
-// From the banner slots screen (자리 바꾸기).
+// From the banner slots screen (자리 고르기).
 window.adminDialogs.fromAddress("group-", id =>
     document.querySelector(`.edit-group[data-id="${CSS.escape(id)}"]`)?.click());
