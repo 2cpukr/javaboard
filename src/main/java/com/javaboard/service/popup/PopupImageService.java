@@ -52,7 +52,7 @@ public class PopupImageService {
     public UploadedImage upload(MultipartFile file) {
         var name = store.store(file);
         var path = store.find(name).orElseThrow().path();
-        var size = ImageDimensions.of(path).filter(found -> found.width > 0 && found.height > 0).orElse(null);
+        var size = ImageDimensions.of(path).orElse(null);
         if (size == null) {
             LocalFiles.delete(path);
             throw new BusinessException(HttpStatus.BAD_REQUEST, "file", "이미지의 크기를 읽을 수 없습니다. 다른 파일을 고르세요.");

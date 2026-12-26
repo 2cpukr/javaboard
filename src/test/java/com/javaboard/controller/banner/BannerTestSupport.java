@@ -89,9 +89,14 @@ abstract class BannerTestSupport extends WebIntegrationTest {
         return uploadFile(BANNERS + "/images", admin(), PASSWORD, filename, "image/png", content);
     }
 
-    /** Uploads a PNG and returns the stored name. */
+    /** Uploads a PNG that does not tell its size and returns the stored name. */
     protected String uploadPng() throws Exception {
-        var response = upload("banner.png", PNG);
+        return uploadPng(PNG);
+    }
+
+    /** Uploads a PNG and returns the stored name. */
+    protected String uploadPng(byte[] content) throws Exception {
+        var response = upload("banner.png", content);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return JsonPath.parse(response.body()).read("$.imageFile", String.class);
     }
