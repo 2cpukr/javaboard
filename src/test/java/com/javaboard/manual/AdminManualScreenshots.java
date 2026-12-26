@@ -8,6 +8,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.support.BrowserTestSupport;
 import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -26,6 +27,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -180,9 +182,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
         api("POST", "/api/admin/popups", """
                 {"name":"서비스 점검 안내","type":"LAYER","placement":"HOME","audience":"ALL","width":400,"height":300,
                  "contentFormat":"TEXT","content":"12월 20일 새벽 2시부터 4시까지 점검합니다.","hideDays":1}""");
-        api("POST", "/api/admin/popups", """
+        long meeting = id(api("POST", "/api/admin/popups", """
                 {"name":"가을 정기 모임","type":"LAYER","placement":"ALL","audience":"MEMBER","width":400,"height":300,
-                 "contentFormat":"TEXT","content":"정기 모임 신청을 받습니다.","hideDays":7}""");
+                 "contentFormat":"TEXT","content":"정기 모임 신청을 받습니다.","hideDays":7}"""));
+        api("PUT", "/api/admin/popups/" + meeting + "/on", "{\"on\":false}");
         long bannerGroup = id(api("POST", "/api/admin/banner-groups", """
                 {"code":"home_top","name":"메인 광고","description":"첫 화면과 게시판 위","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0}"""));
         // Error records: a server error and addresses that asked for pages that do not exist (crawlers).
@@ -244,11 +247,24 @@ class AdminManualScreenshots extends BrowserTestSupport {
             jdbc.update(insert, eventBanner, date, "HOME_TOP", seen[day][0], seen[day][1], bannerGroup, "메인 광고");
             jdbc.update(insert, eventBanner, date, "BOARD_TOP", seen[day][0] * 3 / 5, seen[day][1] / 3, bannerGroup, "메인 광고");
         }
-        var second = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "banner2.png", "image/png", bannerImage());
+        // One in each state of the list's buttons: shown now, booked, over.
+        addBanner(bannerGroup, "겨울 할인", "winter", null, null);
+        addBanner(bannerGroup, "새해 인사", "new-year", now.toLocalDate().plusDays(7), now.toLocalDate().plusDays(21));
+        addBanner(bannerGroup, "가을 할인", "autumn", now.toLocalDate().minusDays(75), now.toLocalDate().minusDays(45));
+    }
+
+    private void addBanner(long group, String name, String address, LocalDate from, LocalDate to) throws IOException, InterruptedException {
+        var image = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, address + ".png", "image/png", bannerImage());
         api("POST", "/api/admin/banners", """
-                {"groupId":%d,"name":"겨울 할인","type":"IMAGE","imageFile":"%s","imageAlt":"겨울 할인",
-                 "linkUrl":"https://example.com/winter","openInNewWindow":true,"device":"ALL","sortOrder":1,"share":20}"""
-                .formatted(bannerGroup, JsonPath.parse(second.body()).read("$.imageFile", String.class)));
+                {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","imageAlt":"%2$s",
+                 "linkUrl":"https://example.com/%s","openInNewWindow":true,"device":"ALL","sortOrder":1,"share":20,
+                 "startsAt":%s,"endsAt":%s}"""
+                .formatted(group, name, JsonPath.parse(image.body()).read("$.imageFile", String.class), address, start(from), start(to)));
+    }
+
+    /** The start of a day as the API takes it, or none. */
+    private static String start(LocalDate day) {
+        return day == null ? "null" : "\"" + day.atStartOfDay() + "\"";
     }
 
     @Test
@@ -278,7 +294,12 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.frameLocator("#banner-preview-screen iframe").locator(".place-draft").waitFor();
         page.waitForTimeout(500);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-new.png")));
+        page.locator("#banner-submit").click();
+        page.locator("#banner-dialog [data-close]:text-is('닫기')").waitFor(); // Saved, and still open.
+        page.locator("#banner-dialog .admin-dialog-actions").screenshot(new Locator.ScreenshotOptions()
+                .setPath(IMAGES.resolve("banner-saved.png")));
         closeDialog();
+        page.locator("#admin-notice").waitFor(); // The list was loaded again.
         go("/admin/boards");
         openDialog(".edit-board", "board-edit");
         page.locator(".edit-board").first().click();

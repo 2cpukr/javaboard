@@ -1,0 +1,9 @@
+/* What someone comes to is tinted for a moment: a comment (a notification's, or their own just saved:
+   site-ui/comments.js) and, on the admin pages, the row of what was saved (common-ui/notice.js). */
+@keyframes arrived {
+    from, 60% { background-color: color-mix(in srgb, var(--brand-500, #6366f1) 9%, transparent); }
+}
+.is-arrived { animation: arrived 3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    .is-arrived { animation-timing-function: step-end; }
+}

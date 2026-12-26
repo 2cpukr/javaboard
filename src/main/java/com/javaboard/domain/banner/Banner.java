@@ -105,6 +105,13 @@ public class Banner {
         this.active = active;
     }
 
+    /** Switches it on or off; false when it was so already. */
+    public boolean turn(boolean on) {
+        boolean changed = isActive() != on;
+        active = on;
+        return changed;
+    }
+
     /** Makes it an image banner; the AdSense fields are cleared. */
     public void showImage(String imageFile, String imageAlt, String linkUrl, boolean openInNewWindow) {
         this.type = BannerType.IMAGE;

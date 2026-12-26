@@ -92,6 +92,15 @@ public class BannerAdminService {
         return toView(banner, Instant.now(), null);
     }
 
+    /** Switches a banner on or off (the list's switch); nothing happens when it is so already. */
+    @Transactional
+    public void turn(Long id, boolean on) {
+        if (find(id).turn(on)) {
+            auditRecorder.recordAdminAction(AuditAction.BANNER_UPDATE, String.valueOf(id), "active=" + on);
+            events.publishEvent(new BannersChangedEvent());
+        }
+    }
+
     @Transactional
     public void delete(Long id) {
         var banner = find(id);

@@ -148,6 +148,9 @@
                 if (!place) {
                     return false;
                 }
+                if (!pages.has(place.ownerDocument)) {
+                    return true; // Laid out before the group was saved; the page as it is now is on its way.
+                }
                 const pressed = at(place);
                 const without = list => list.filter(one => !same(one, pressed));
                 if (place.matches(".place-gap")) {
