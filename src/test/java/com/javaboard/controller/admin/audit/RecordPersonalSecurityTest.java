@@ -113,7 +113,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
             var attended = save(new AttendanceCheck(somebody, month, "words", "덕담",
                     new AttendancePoints(1, 1, 1, 1, 1, 0, 1, 0))).getId();
             var client = save(new McpClient("recmask-client", "가림 앱", List.of("https://example.test/callback"), IP)).getId();
-            var signIn = new AppSession(member, "x", "가림 앱", client, IP, "agent");
+            var signIn = new AppSession(member, "x", "가림 앱", client, false, IP, "agent");
             var later = Instant.now().plusSeconds(3600);
             signIn.renew("recmask-access", later, "recmask-refresh", "recmask-family", later, IP, "agent");
             var connection = save(signIn).getId();

@@ -35,9 +35,10 @@ public class AppSessionService {
 
     /**
      * Who an access token stands for. {@code mcpClientId}: the AI app the sign-in is for (MCP connector), {@code null}
-     * for the member app; each takes only its own kind ({@code AppTokenAuthentication}, {@code McpTokenAuthentication}).
+     * for the member app; each takes only its own kind ({@code AppTokenAuthentication}). {@code mcpWrite}: the member lets
+     * that AI app write too.
      */
-    public record SignedIn(Long sessionId, Long userId, SessionAccount account, Long mcpClientId) {
+    public record SignedIn(Long sessionId, Long userId, SessionAccount account, Long mcpClientId, boolean mcpWrite) {
 
         public boolean mcp() {
             return mcpClientId != null;
@@ -74,22 +75,25 @@ public class AppSessionService {
     /** A new sign-in for a member whose password just passed. */
     @Transactional
     public AppTokens signIn(Long userId, String deviceName, String ipAddress, String userAgent) {
-        return signIn(userId, deviceName, null, ipAddress, userAgent);
+        return signIn(userId, deviceName, null, false, ipAddress, userAgent);
     }
 
     /**
-     * A new sign-in of the AI app {@code mcpClientId} for a member who just allowed it (MCP connector). A 401 for an
+     * A new sign-in of the AI app {@code mcpClientId} for a member who just allowed it (MCP connector), {@code write}: also to
+     * write. A 401 for an
      * account gone meanwhile leaves the caller's transaction (the used code) to commit.
      */
     @Transactional(noRollbackFor = BusinessException.class)
-    public AppTokens signInMcp(Long userId, Long mcpClientId, String appName, String ipAddress, String userAgent) {
-        return signIn(userId, appName, mcpClientId, ipAddress, userAgent);
+    public AppTokens signInMcp(Long userId, Long mcpClientId, String appName, boolean write, String ipAddress,
+                               String userAgent) {
+        return signIn(userId, appName, mcpClientId, write, ipAddress, userAgent);
     }
 
-    private AppTokens signIn(Long userId, String deviceName, Long mcpClientId, String ipAddress, String userAgent) {
+    private AppTokens signIn(Long userId, String deviceName, Long mcpClientId, boolean mcpWrite, String ipAddress,
+                             String userAgent) {
         var session = new AppSession(userId, currentFingerprint(userId).orElseThrow(
                 () -> new BusinessException(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN)),
-                cut(deviceName, DEVICE_NAME_LENGTH), mcpClientId, ipAddress, cut(userAgent, USER_AGENT_LENGTH));
+                cut(deviceName, DEVICE_NAME_LENGTH), mcpClientId, mcpWrite, ipAddress, cut(userAgent, USER_AGENT_LENGTH));
         var tokens = renew(session, newToken(), ipAddress, userAgent);
         sessions.save(session);
         return tokens;
@@ -152,7 +156,8 @@ public class AppSessionService {
         return sessions.findTokenCheck(hash(accessToken))
                 .filter(session -> Instant.now().isBefore(session.accessExpiresAt()))
                 .filter(session -> SessionAccountGuard.fingerprint(session.passwordHash()).equals(session.passwordFingerprint()))
-                .map(session -> new SignedIn(session.id(), session.userId(), session.account(), session.mcpClientId()));
+                .map(session -> new SignedIn(session.id(), session.userId(), session.account(),
+                        session.mcpClientId(), session.mcpWrite()));
     }
 
     /**

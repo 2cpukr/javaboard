@@ -110,10 +110,12 @@ class McpAdminTest extends McpTestSupport {
         var others = directory.all().stream().filter(entry -> entry.mcpOpen() && !entry.id().equals(board.getId()))
                 .map(entry -> String.valueOf(entry.id())).toList();
         var saved = sendJson("PUT", "/api/admin/mcp/boards", "mcpa-admin", PASSWORD,
-                "{\"open\":[" + String.join(",", others) + "]}");
+                "{\"open\":[" + String.join(",", others) + "],\"writable\":[" + board.getId() + "]}");
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
         List<Boolean> states = JsonPath.read(saved.body(), "$[?(@.id == " + board.getId() + ")].mcpOpen");
         assertThat(states).containsExactly(false);
+        List<Boolean> writable = JsonPath.read(saved.body(), "$[?(@.id == " + board.getId() + ")].mcpWritable");
+        assertThat(writable).as("writing needs reading").containsExactly(false);
         assertThat(lastAudit("MCP_BOARDS_UPDATE").get("detail").toString()).contains("closed=");
         try {
             assertThat(toolError(GUEST, null, "list_posts", "{\"board\":\"mcpa_board\"}")).contains("AI");
@@ -122,14 +124,14 @@ class McpAdminTest extends McpTestSupport {
         } finally {
             var all = directory.all().stream().map(entry -> String.valueOf(entry.id())).toList();
             assertThat(sendJson("PUT", "/api/admin/mcp/boards", "mcpa-admin", PASSWORD,
-                    "{\"open\":[" + String.join(",", all) + "]}").statusCode()).isEqualTo(200);
+                    "{\"open\":[" + String.join(",", all) + "],\"writable\":[]}").statusCode()).isEqualTo(200);
         }
         assertThat(tool(GUEST, null, "list_posts", "{\"board\":\"mcpa_board\"}")).contains("통계 글");
     }
 
     @Test
     void unknownBoardsAreRefused() throws Exception {
-        var refused = sendJson("PUT", "/api/admin/mcp/boards", "mcpa-admin", PASSWORD, "{\"open\":[987654321]}");
+        var refused = sendJson("PUT", "/api/admin/mcp/boards", "mcpa-admin", PASSWORD, "{\"open\":[987654321],\"writable\":[]}");
         assertThat(refused.statusCode()).isEqualTo(400);
     }
 

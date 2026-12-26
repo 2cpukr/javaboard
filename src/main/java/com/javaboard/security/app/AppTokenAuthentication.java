@@ -42,6 +42,8 @@ public class AppTokenAuthentication {
     private static final String SESSION_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".SESSION";
     /** Request attribute: the AI app (MCP client row id) an AI app's sign-in is for. */
     private static final String MCP_CLIENT_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".MCP_CLIENT";
+    /** Request attribute: the member lets that AI app write too. */
+    private static final String MCP_WRITE_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".MCP_WRITE";
     static final String INVALID_TOKEN = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
 
     /** The fixed path recorded for a refused AI app token (never the raw request, which carries the token). */
@@ -66,6 +68,11 @@ public class AppTokenAuthentication {
     /** The AI app (MCP client row id) whose token made this request, if it carried one. */
     public static Optional<Long> mcpClientId(HttpServletRequest request) {
         return request.getAttribute(MCP_CLIENT_ATTRIBUTE) instanceof Long id ? Optional.of(id) : Optional.empty();
+    }
+
+    /** Whether the member lets the AI app whose token made this request write posts and comments. */
+    public static boolean mcpWrite(HttpServletRequest request) {
+        return Boolean.TRUE.equals(request.getAttribute(MCP_WRITE_ATTRIBUTE));
     }
 
     /** {@link #mcpClientId(HttpServletRequest)} of the request this thread serves; {@code null} for none or outside one. */
@@ -114,6 +121,7 @@ public class AppTokenAuthentication {
                             request.setAttribute(SESSION_ATTRIBUTE, found.sessionId());
                             if (found.mcpClientId() != null) {
                                 request.setAttribute(MCP_CLIENT_ATTRIBUTE, found.mcpClientId());
+                                request.setAttribute(MCP_WRITE_ATTRIBUTE, found.mcpWrite());
                             }
                             // The account as the token check read it: no second read of the user for the principal,
                             // the page header or the permission check.

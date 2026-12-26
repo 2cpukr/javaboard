@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.dto.report.ReportForm;
 import com.javaboard.dto.report.ReportTargetView;
@@ -30,9 +31,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AppMessageReportController {
 
     private final MessageReportService reports;
-    private final AppForms forms;
+    private final CheckedForms forms;
 
-    public AppMessageReportController(MessageReportService reports, AppForms forms) {
+    public AppMessageReportController(MessageReportService reports, CheckedForms forms) {
         this.reports = reports;
         this.forms = forms;
     }

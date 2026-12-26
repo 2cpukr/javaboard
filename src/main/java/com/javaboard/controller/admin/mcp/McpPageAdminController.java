@@ -43,6 +43,7 @@ public class McpPageAdminController {
     public String mcpPage(@RequestParam(required = false) String month, Model model) {
         model.addAttribute("guestEnabled", mcp.guestEnabled());
         model.addAttribute("memberEnabled", mcp.memberEnabled());
+        model.addAttribute("memberWriteEnabled", mcp.memberWriteEnabled());
         model.addAttribute("guestPath", McpAddresses.GUEST_PATH);
         model.addAttribute("memberPath", McpAddresses.MEMBER_PATH);
         model.addAttribute("settingGroup", McpSettings.GROUP);

@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppMessageCompose;
 import com.javaboard.dto.app.AppMessagePage;
 import com.javaboard.dto.app.AppMessageView;
@@ -52,7 +53,7 @@ public class AppMessageController {
     private final MessageQueryService queries;
     private final MessageService messages;
     private final MessageSettings settings;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final RequestKeys once;
     private final MemberDisplayNames names;
     private final MessageKeeping keeping;
@@ -62,7 +63,7 @@ public class AppMessageController {
     private final MessagePhotos photos;
 
     public AppMessageController(MessageQueryService queries, MessageService messages, MessageSettings settings,
-                                AppForms forms, MemberDisplayNames names, MessageKeeping keeping, RequestKeys once,
+                                CheckedForms forms, MemberDisplayNames names, MessageKeeping keeping, RequestKeys once,
                                 MessageReportService reports, MessageWriting writing, MessageBoxNotice notice,
                                 MessagePhotos photos) {
         this.photos = photos;
