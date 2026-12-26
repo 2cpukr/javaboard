@@ -78,6 +78,11 @@ public class MemberIconService {
         return store.urlOf(store.exists(large) ? large : iconFile);
     }
 
+    /** The same for an icon known by where its small picture is shown from ({@code MemberDisplayNames.Author.icon}). */
+    public String largeUrlOf(String url) {
+        return url == null ? null : largeUrl(url.substring(LevelIconStore.URL_PREFIX.length()));
+    }
+
     /**
      * Replaces the member's icon with the uploaded picture (400 on field {@code file} when it is not one we take). It is
      * drawn before the transaction, which would hold a database connection meanwhile.
