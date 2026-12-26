@@ -119,7 +119,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                         <tr th:each="row : ${rows}" th:class="|mail-top-${top}-row|">
-                            <td class="break-all px-4 py-2 font-medium text-slate-900" th:text="${row.value()}">203.0.113.45</td>
+                            <td class="break-all px-4 py-2 font-medium text-slate-900"><th:block th:if="${top == 'ip'}"><a th:replace="~{admin/personal-info :: ip(${row.value()}, 'mail-requests', ${row.row()})}">203.0.113.45</a></th:block><th:block th:unless="${top == 'ip'}" th:text="${row.value()}">alice</th:block></td>
                             <td class="px-4 py-2 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(row.requests(), 1, 'COMMA')}">0</td>
                             <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.sent(), 1, 'COMMA')}">0</td>
                             <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.notSent(), 1, 'COMMA')}">0</td>
@@ -169,8 +169,8 @@
                             <th:block th:if="${row.username() != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
                         </td>
                         <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700">
-                            <span data-personal="ip" th:text="${row.ip() ?: '-'}">203.0.113.45</span>
-                            <th:block th:if="${row.username() == null and row.ip() != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
+                            <th:block th:if="${row.ip() != null}"><a th:replace="~{admin/personal-info :: ip(${row.ip()}, 'mail-requests', ${row.id()})}">203.0.113.7</a></th:block><th:block th:if="${row.ip() == null}">-</th:block>
+                            <th:block th:if="${row.username() == null and row.ip() != null and #strings.contains(row.ip(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(view.recent())}">

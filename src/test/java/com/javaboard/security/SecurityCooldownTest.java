@@ -2,6 +2,7 @@ package com.javaboard.security;
 
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
+import com.javaboard.service.ratelimit.RequestSender;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.block.BlockedAddresses;
@@ -58,7 +59,7 @@ class SecurityCooldownTest {
         assertThat(refused.getStatus()).isEqualTo(429);
         assertThat(refused.getHeader("Retry-After")).isEqualTo("600");
         assertThat(run(filter, "/boards/free", "203.0.113.21").getStatus()).isEqualTo(200);
-        verify(recorder).refused(RateLimitArea.SECURITY_LOG, "203.0.113.20", null, null);
+        verify(recorder).refused(RateLimitArea.SECURITY_LOG, "203.0.113.20", null, new RequestSender(null, "/boards/free"));
         assertThat(run(filter, "/admin/login", "203.0.113.20").getStatus()).as("admins are never shut out").isEqualTo(200);
 
         now.set(now.get().plus(Duration.ofMinutes(10)));

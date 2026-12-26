@@ -31,10 +31,30 @@ public interface RateLimitLogRepository extends JpaRepository<RateLimitLog, Long
             + "group by l.ipAddress order by count(l) desc")
     List<Long> timesOfEach(@Param("addresses") Collection<String> addresses, @Param("since") Instant since);
 
-    /** Adds refused requests to the record; its {@code createdAt} names the monthly partition. */
+    /** What a record's requests were sent by and what they asked for, as stored. */
+    record Sample(String userAgents, String paths) {
+    }
+
+    /** The samples of the address's {@code max} newest records since then (index {@code idx_rate_limit_logs_ip}). */
+    @Query("select new com.javaboard.repository.ratelimit.RateLimitLogRepository$Sample(l.userAgents, l.paths) from RateLimitLog l "
+            + "where l.ipAddress = :address and l.createdAt >= :since order by l.createdAt desc limit :max")
+    List<Sample> samples(@Param("address") String address, @Param("since") Instant since, @Param("max") int max);
+
+    /** How many requests of the address were refused since then. */
+    @Query("select coalesce(sum(l.refusedCount), 0) from RateLimitLog l where l.ipAddress = :address and l.createdAt >= :since")
+    long refusedOf(@Param("address") String address, @Param("since") Instant since);
+
+    /** The address's records that still hold it off at {@code now}, the longest first. */
+    @Query("select l from RateLimitLog l where l.ipAddress = :address and l.createdAt >= :since and l.blockedUntil > :now "
+            + "and l.blockedUntil > l.createdAt order by l.blockedUntil desc")
+    List<RateLimitLog> holding(@Param("address") String address, @Param("since") Instant since, @Param("now") Instant now);
+
+    /** Adds refused requests to the record, with what sent all of them and what they asked for; its {@code createdAt} names the monthly partition. */
     @Modifying
-    @Query("update RateLimitLog l set l.refusedCount = l.refusedCount + :count, l.agentKind = :kind, l.agentName = :name "
+    @Query("update RateLimitLog l set l.refusedCount = l.refusedCount + :count, l.agentKind = :kind, l.agentName = :name, "
+            + "l.userAgents = :userAgents, l.paths = :paths "
             + "where l.id = :id and l.createdAt = :at")
     int addRefused(@Param("id") long id, @Param("at") Instant at, @Param("count") long count,
-                   @Param("kind") AgentKind kind, @Param("name") String name);
+                   @Param("kind") AgentKind kind, @Param("name") String name, @Param("userAgents") String userAgents,
+                   @Param("paths") String paths);
 }

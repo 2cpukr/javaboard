@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, ${overview.menu()})}">
+<head>
+    <title th:text="'IP 모아 보기 | ' + ${@generalSiteSettings.title()}">IP 모아 보기 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* What one IP address left in every record the administrator may see (AddressOverviewService), opened from a row of one
+       of them: that row's menu is the open one. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6" data-personal-row>
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <p class="text-sm"><a id="ip-back" th:href="@{${overview.back()}}" class="font-medium text-indigo-700 hover:underline" th:text="|← ${overview.menuLabel()}|">← 스로틀링</a></p>
+                <h1 class="admin-title mt-1"><span id="ip-shown" data-personal="ip" th:text="${overview.ip()}">203.0.113.7</span> 모아 보기</h1>
+                <th:block th:if="${overview.masked()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/ip-activity/' + ${overview.from().replace(':', '/')} + '/personal'})}"></button></th:block>
+                <p class="mt-1 text-sm text-slate-500">이 IP가 남긴 기록을 최근 30일에서 모았습니다.</p>
+            </div>
+            <div class="flex gap-4">
+                <a th:if="${@adminMenuAccess.canRead('bot-block')}" th:href="@{/admin/bot-block}" class="text-sm font-medium text-indigo-700 hover:underline">봇 차단 →</a>
+                <a th:if="${@adminMenuAccess.canRead('ip-blocks')}" th:href="@{/admin/ip-blocks}" class="text-sm font-medium text-indigo-700 hover:underline">IP 차단 →</a>
+            </div>
+        </header>
+
+        <section class="admin-card" aria-labelledby="glance-title">
+            <div class="border-b border-slate-200 px-5 py-4"><h2 id="glance-title" class="text-base font-semibold text-slate-900">한눈에 보기</h2></div>
+            <dl id="ip-glance" class="divide-y divide-slate-100">
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">접속한 쪽</dt>
+                    <dd class="min-w-0 text-sm text-slate-900"><th:block th:text="${overview.sender()} ?: '알 수 없음'">로봇 (챗GPT봇)</th:block>
+                        <span th:if="${overview.caution()}" class="mt-0.5 block text-xs text-slate-500" th:text="${overview.caution()}">스스로 밝힌 이름이라 거짓일 수도 있습니다</span></dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">User-Agent</dt>
+                    <dd class="min-w-0 space-y-2 text-sm text-slate-900">
+                        <div th:each="agent : ${overview.agents()}" class="ip-agent">
+                            <span class="block break-all font-mono text-xs leading-5 text-slate-700" th:text="${agent.text()}">Mozilla/5.0</span>
+                            <span class="block text-xs text-slate-500" th:text="${agent.where()}">스로틀링 5번</span>
+                        </div>
+                        <span th:if="${overview.agents().isEmpty()}" class="text-slate-500">남은 것 없음</span>
+                    </dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">처음과 마지막</dt>
+                    <dd id="ip-period" class="min-w-0 text-sm text-slate-900" th:text="${overview.first()} ? |${overview.first()} ~ ${overview.last()}| : '-'">2026-12-24 09:12 ~ 2026-12-26 15:06</dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">회원</dt>
+                    <dd id="ip-members" class="min-w-0 text-sm text-slate-900">
+                        <th:block th:if="${overview.members() == null}">보안 로그를 볼 권한이 없어 알 수 없음</th:block>
+                        <th:block th:if="${overview.members() == 0}">로그인한 적 없음</th:block>
+                        <th:block th:if="${overview.members() != null and overview.members() > 0}">
+                            <strong class="font-semibold" th:text="|${overview.members()}명이 로그인함|">8명이 로그인함</strong>
+                            <span class="mt-0.5 block text-xs text-slate-500">차단하면 이 회원들도 사이트를 볼 수 없습니다</span>
+                        </th:block>
+                    </dd>
+                </div>
+                <div class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">지금</dt>
+                    <dd id="ip-now" class="min-w-0 text-sm text-slate-900">
+                        <th:block th:if="${overview.hold()}">
+                            <span th:unless="${overview.hold().signInOnly()}" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-red-50 text-red-700 ring-red-200" th:text="|막는 중 · ${overview.hold().until()}에 풀림|">막는 중 · 15:11에 풀림</span>
+                            <span th:if="${overview.hold().signInOnly()}" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-amber-50 text-amber-700 ring-amber-200" th:text="|로그인만 막음 · ${overview.hold().until()}에 풀림|">로그인만 막음 · 15:35에 풀림</span>
+                        </th:block>
+                        <span th:if="${overview.blocked()}" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-red-50 text-red-700 ring-red-200">IP 차단함</span>
+                        <span th:unless="${overview.blocked()}" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-200">IP 차단 안 함</span>
+                        <span th:if="${overview.isProtected()}" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset bg-slate-100 text-slate-600 ring-slate-200">차단하면 안 되는 IP</span>
+                    </dd>
+                </div>
+                <div th:if="${overview.robot() != null}" class="px-5 py-3 sm:flex sm:gap-4">
+                    <dt class="w-32 shrink-0 text-sm font-medium text-slate-500">참고</dt>
+                    <dd id="ip-robot" class="min-w-0 text-sm text-slate-900"
+                        th:text="|로봇은 IP를 바꿔 가며 올 수 있습니다. 막으려면 봇 차단에 이름${overview.robot().isEmpty() ? '' : '(' + overview.robot() + ')'}을 넣는 편이 낫습니다.|">로봇은 IP를 바꿔 가며 올 수 있습니다.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="admin-card" aria-labelledby="ip-records-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="ip-records-title" class="text-base font-semibold text-slate-900">기록</h2>
+                <p class="mt-0.5 text-sm text-slate-500">볼 수 있는 메뉴의 기록만 보입니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="이 IP의 기록 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">어디에</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">횟수</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">마지막</th>
+                        <th scope="col" class="px-4 py-3">내용</th>
+                        <th scope="col" class="px-4 py-3"><span class="sr-only">그 기록 보기</span></th>
+                    </tr>
+                    </thead>
+                    <tbody id="ip-records" class="divide-y divide-slate-100">
+                    <tr th:each="line : ${overview.lines()}" class="align-top">
+                        <td class="whitespace-nowrap px-4 py-3 font-medium text-slate-800" th:text="${line.place()}">스로틀링</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(line.count(), 1, 'COMMA')}">5</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${line.last()} ?: '-'">2026-12-26 15:06</td>
+                        <td class="break-words px-4 py-3 text-slate-700" th:text="${line.summary()}">너무 많은 요청 5번, 거절한 요청 1,204</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right"><a th:if="${line.link()}" th:href="@{${line.link()}}" class="text-sm font-medium text-indigo-700 hover:underline" th:text="|${line.menuLabel()} →|">스로틀링 →</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="admin-card" aria-labelledby="ip-paths-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="ip-paths-title" class="text-base font-semibold text-slate-900">연 주소</h2>
+                <p class="mt-0.5 text-sm text-slate-500">스로틀링에 걸린 때와 오류가 난 때의 주소입니다. 정상으로 연 화면은 DB에 남기지 않습니다.</p>
+            </div>
+            <ul id="ip-paths" class="space-y-1 px-5 py-4">
+                <li th:each="path : ${overview.paths()}" class="flex gap-4 text-sm">
+                    <span class="w-16 shrink-0 text-right tabular-nums text-slate-500" th:text="${path.times() == null} ? '' : |${#numbers.formatInteger(path.times(), 1, 'COMMA')}번|">412번</span>
+                    <span class="min-w-0"><span class="break-all font-mono text-xs leading-5 text-slate-800" th:text="${path.path()}">/boards/free</span>
+                        <span class="ml-2 text-xs text-slate-500" th:text="${path.where()}">스로틀링</span></span>
+                </li>
+                <li th:if="${overview.paths().isEmpty()}" class="text-sm text-slate-500">남은 주소가 없습니다.</li>
+            </ul>
+            <details class="border-t border-slate-200">
+                <summary class="cursor-pointer px-5 py-4 text-sm font-medium text-slate-700">정상 접속까지 모두 보려면</summary>
+                <div class="px-5 pb-4 text-sm text-slate-600">서버 담당자가 서버에서 이 명령을 실행합니다.<th:block th:if="${overview.masked()}"> IP는 '개인정보 보기'를 누르면 보입니다.</th:block>
+                    <code class="mt-2 block break-all rounded-md bg-slate-100 px-3 py-2 font-mono text-xs text-slate-800">sudo grep '^<span data-personal="ip" th:text="${overview.ip()}">203.0.113.7</span> ' /var/log/nginx/access.log | tail -100</code></div>
+            </details>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -32,12 +32,13 @@ public class DownloadLogPageAdminController {
     /** Narrowed as {@link DownloadLogFilter} says; {@code page} is 1-based. */
     @GetMapping(value = "/admin/attachment-downloads", produces = MediaType.TEXT_HTML_VALUE)
     public String downloadsPage(@RequestParam(required = false) Long board, @RequestParam(required = false) String field,
-                                @RequestParam(required = false) String value,
+                                @RequestParam(required = false) String value, @RequestParam(required = false) Long same,
                                 @RequestParam(defaultValue = "1") int page, Model model) {
-        var filter = DownloadLogFilter.of(board, field, value);
+        var filter = DownloadLogFilter.of(board, field, value, same);
         AdminListPage.show(model, "downloads", page, number -> downloads.page(filter, number));
         model.addAttribute("boards", downloads.boards());
         model.addAttribute("filter", filter);
+        model.addAttribute("sameIp", downloads.addressName(filter));
         model.addAttribute("fields", DownloadLogFilter.Field.values());
         model.addAttribute("retentionMonths", downloads.retentionMonths());
         return "admin/attachment-downloads";

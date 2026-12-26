@@ -8,6 +8,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.system.AdminAlertSpans;
@@ -59,6 +60,10 @@ public class RateLimitLogQueryService {
         }
     }
 
+    /** Until when an address is held off, and from what. */
+    public record Holding(State state, String until) {
+    }
+
     /** What the record's address may do now. */
     public enum State { REFUSED, SIGN_IN_REFUSED, ENDED, NOT_REFUSED }
 
@@ -67,15 +72,18 @@ public class RateLimitLogQueryService {
     private final AdminAlertSpans alerts;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
+    private final OpenedPersonal opened;
     private final AdminListSettings listSettings;
 
-    public RateLimitLogQueryService(RateLimitLogRepository logs, RefusedRequests refusals, AdminAlertSpans alerts, MemberDisplayNames names, DisplayTime displayTime,
+    public RateLimitLogQueryService(RateLimitLogRepository logs, RefusedRequests refusals, AdminAlertSpans alerts,
+                                    MemberDisplayNames names, DisplayTime displayTime, OpenedPersonal opened,
                                     AdminListSettings listSettings) {
         this.logs = logs;
         this.refusals = refusals;
         this.alerts = alerts;
         this.names = names;
         this.displayTime = displayTime;
+        this.opened = opened;
         this.listSettings = listSettings;
     }
 
@@ -91,11 +99,16 @@ public class RateLimitLogQueryService {
                 row.getIpAddress()));
     }
 
-    /** What was asked for; a record's address sent back as the form shows it, masked, still means that record. */
+    /** What was asked for; a record's address sent back as the form shows it still means that record. */
     @Transactional(readOnly = true)
     public RateLimitLogFilter filter(RateLimitArea area, LocalDate from, LocalDate to, String ip, Long same) {
-        var typed = ip != null && same != null && ip.strip().equals(MemberMask.ip(recorded(same))) ? null : ip;
-        return new RateLimitLogFilter(area, from, to, typed, same, null);
+        if (ip != null && same != null) {
+            var recorded = recorded(same);
+            if (ip.strip().equals(recorded) || ip.strip().equals(MemberMask.ip(recorded))) {
+                return new RateLimitLogFilter(area, from, to, null, same, null);
+            }
+        }
+        return new RateLimitLogFilter(area, from, to, ip, same, null);
     }
 
     /**
@@ -128,6 +141,20 @@ public class RateLimitLogQueryService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
     }
 
+    /** The address of {@link #address} as the screen shows it: a record's masked unless this administrator opened it. */
+    public String shownAddress(RateLimitLogFilter filter, String address) {
+        return filter.same() == null ? address : opened.ip(address);
+    }
+
+    /** What holds the address off now: a refusal of everything before one of signing in; empty when nothing does. */
+    @Transactional(readOnly = true)
+    public Optional<Holding> holding(String address) {
+        var now = Instant.now();
+        var held = logs.holding(address, now.minus(DAY), now);
+        return held.stream().filter(row -> state(row, now) == State.REFUSED).findFirst().or(() -> held.stream().findFirst())
+                .map(row -> new Holding(state(row, now), until(row.getBlockedUntil(), now)));
+    }
+
     /** One page (1-based) of the records the filter keeps, of {@code address} ({@link #address}) unless it is null. */
     @Transactional(readOnly = true)
     public Page<Row> page(RateLimitLogFilter filter, String address, int page) {
@@ -137,7 +164,7 @@ public class RateLimitLogQueryService {
         var times = timesOf(rows.getContent());
         var now = Instant.now();
         return rows.map(row -> new Row(row.getId(), displayTime.format(row.getCreatedAt()), row.getArea().label(),
-                timesUntil(row, times.getOrDefault(row.getIpAddress(), List.of())), MemberMask.ip(row.getIpAddress()),
+                timesUntil(row, times.getOrDefault(row.getIpAddress(), List.of())), opened.ip(row.getIpAddress()),
                 RequestAgent.text(row.getAgentKind(), row.getAgentName()), RequestAgent.caution(row.getAgentKind(), row.getAgentName()),
                 row.getUserId() == null ? null : MemberDisplayNames.maskedNameOf(people, row.getUserId()),
                 row.getRefusedCount(), state(row, now), until(row.getBlockedUntil(), now)));

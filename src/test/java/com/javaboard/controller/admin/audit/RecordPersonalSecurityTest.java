@@ -29,6 +29,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.member.OpenedPersonal;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
@@ -81,6 +82,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
     @Autowired private TransactionTemplate transaction;
     @Autowired private PasswordEncoder encoder;
     @Autowired private AdminAuditLogRepository adminLogs;
+    @Autowired private OpenedPersonal opened;
 
     private Long member;
     private List<Case> cases;
@@ -103,7 +105,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                     + " (수수료 1점)", PointReason.GIFT_SEND, "1", null, null)).getId();
             var mail = save(new MailRequest(MailRequestKind.PASSWORD_RESET, MailRequestResult.SENT, member, "x", IP)).getId();
             var strangerMail = save(new MailRequest(MailRequestKind.PASSWORD_RESET, MailRequestResult.NO_MEMBER, null, "x", IP)).getId();
-            var limit = save(new RateLimitLog(RateLimitArea.APP, IP, member, Duration.ZERO, AgentKind.PROGRAM, "curl")).getId();
+            var limit = save(new RateLimitLog(RateLimitArea.APP, IP, member, Duration.ZERO, AgentKind.PROGRAM, "curl", null, null)).getId();
             var error = save(new ServerError(500, "GET", "/recmask", "java.lang.IllegalStateException", "m", null, member, IP, "agent")).getId();
             var notFound = save(new NotFoundLog(IP, month, 404, false, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
             var download = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, member, IP, "agent")).getId();
@@ -139,6 +141,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
     @BeforeEach
     void membersMayConnect() {
         siteSettings().set("mcp.member_enabled", "true");
+        opened.clear();
     }
 
     @Test
@@ -158,6 +161,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
     @Test
     void lookingAtOneRowIsAuditedWithoutTheValues() throws Exception {
         for (var each : cases) {
+            opened.clear();
             var shown = personal(each, MANAGER);
             assertThat(shown.statusCode()).as(each.personal() + " " + shown.body()).isEqualTo(200);
             assertThat(JsonPath.parse(shown.body()).<Map<String, Object>>read("$")).as(each.personal())
@@ -171,6 +175,32 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                 assertThat(log.getDetail()).endsWith("row=" + each.row());
             }
         }
+    }
+
+    /** For an hour, on every screen, only for the one who opened it, with one audit row and one of the limit's views. */
+    @Test
+    void anOpenedAddressStaysOpenForWhoOpenedIt() throws Exception {
+        var from = cases.stream().filter(each -> each.values().equals(FROM)).toList();
+        var before = adminLogs.count();
+        for (var each : from) {
+            assertThat(personal(each, MANAGER).body()).contains(IP);
+            assertThat(personal(each, MANAGER).body()).contains(IP);
+        }
+        assertThat(adminLogs.count()).as("one look at one address").isEqualTo(before + 1);
+        for (var each : cases.stream().filter(shown -> shown.values().containsKey("ip")).toList()) {
+            var opener = send(request("/admin/" + each.page(), MANAGER, PASSWORD).header("Accept", "text/html")).body();
+            assertThat(opener).as(each.page()).contains(">" + IP + "</a>").doesNotContain(NICKNAME, MEMBER);
+            assertThat(opener.contains("/" + each.personal() + "/personal")).as("only a masked name still needs the button: " + each.personal())
+                    .isEqualTo(each.values().size() > 1);
+            assertThat(send(request("/admin/" + each.page(), READER, PASSWORD).header("Accept", "text/html")).body())
+                    .as(each.page()).doesNotContain(IP);
+        }
+
+        // Its member is not open yet, so that is one more look; the same row again is not.
+        var named = cases.stream().filter(each -> each.values().equals(NAMED_FROM)).findFirst().orElseThrow();
+        assertThat(personal(named, MANAGER).body()).contains(NICKNAME);
+        assertThat(personal(named, MANAGER).body()).contains(NICKNAME);
+        assertThat(adminLogs.count()).isEqualTo(before + 2);
     }
 
     @Test

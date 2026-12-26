@@ -7,7 +7,6 @@ import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.WebRateLimit;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.member.LogPersonalViewService;
-import com.javaboard.service.member.MemberMask;
 import com.javaboard.service.ratelimit.RateLimitLogFilter;
 import com.javaboard.service.ratelimit.RateLimitLogQueryService;
 import com.javaboard.service.settings.AppliedLimitList;
@@ -61,7 +60,7 @@ public class RateLimitLogPageController {
         rateLimits.writePending();
         model.addAttribute("filter", filter);
         model.addAttribute("areas", RateLimitArea.values());
-        model.addAttribute("shownIp", filter.same() == null ? address : MemberMask.ip(address));
+        model.addAttribute("shownIp", rateLimits.shownAddress(filter, address));
         model.addAttribute("limits", limits.now());
         model.addAttribute("settingTab", settingLinks.tab(WebRateLimit.ALL_KEY));
         AdminListPage.show(model, "records", page, number -> rateLimits.page(filter, address, number));

@@ -197,8 +197,8 @@
                         <tbody class="divide-y divide-slate-100">
                         <tr th:each="row : ${calls.addresses()}" class="mcp-address-row align-top hover:bg-slate-50/60" data-personal-row>
                             <td class="px-4 py-3 text-slate-700">
-                                <span class="font-mono" data-personal="ip" th:text="${row.ipAddress()}">203.0.113.5</span>
-                                <button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/calls/' + ${row.id()} + '/personal'})}"></button>
+                                <a th:replace="~{admin/personal-info :: ip(${row.ipAddress()}, 'mcp', ${row.id()})}">203.0.113.7</a>
+                                <th:block th:if="${#strings.contains(row.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/calls/' + ${row.id()} + '/personal'})}"></button></th:block>
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">

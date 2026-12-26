@@ -17,7 +17,8 @@ import java.time.temporal.ChronoUnit;
 /**
  * A client went over a request limit (V82 {@code rate_limit_logs}, kept apart from the security log): once each time it
  * goes over, not for every request refused afterwards. The limit, the address, the member (when signed in), when it ends
- * by itself, how many requests were refused until then and the short name of what sent them are kept; partitioned by month on PostgreSQL and dropped after {@code log.rate_limit_retention_months}.
+ * by itself, how many requests were refused until then,
+ * what sent them and what they asked for are kept; partitioned by month on PostgreSQL and dropped after {@code log.rate_limit_retention_months}.
  */
 @Entity
 @Table(name = "rate_limit_logs")
@@ -55,11 +56,20 @@ public class RateLimitLog {
     @Column(name = "agent_name", updatable = false, length = 60)
     private String agentName;
 
+    /** The User-Agents, one per line after how many requests had it (V149); null in older records or without any. */
+    @Column(name = "user_agents", updatable = false, length = 2000)
+    private String userAgents;
+
+    /** The paths asked for, like {@link #userAgents}, without query strings. */
+    @Column(updatable = false, length = 2000)
+    private String paths;
+
     protected RateLimitLog() {
     }
 
     /** Held off for {@code block} (zero: only recorded), by a client of this kind and name. */
-    public RateLimitLog(RateLimitArea area, String ipAddress, Long userId, Duration block, AgentKind agentKind, String agentName) {
+    public RateLimitLog(RateLimitArea area, String ipAddress, Long userId, Duration block, AgentKind agentKind, String agentName,
+                        String userAgents, String paths) {
         // Milliseconds, as the counts added later find the row by it too.
         this.createdAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         this.area = area;
@@ -69,6 +79,8 @@ public class RateLimitLog {
         this.refusedCount = 0L;
         this.agentKind = agentKind;
         this.agentName = agentName;
+        this.userAgents = userAgents;
+        this.paths = paths;
     }
 
     @PrePersist
@@ -87,4 +99,6 @@ public class RateLimitLog {
     public Long getRefusedCount() { return refusedCount; }
     public AgentKind getAgentKind() { return agentKind; }
     public String getAgentName() { return agentName; }
+    public String getUserAgents() { return userAgents; }
+    public String getPaths() { return paths; }
 }

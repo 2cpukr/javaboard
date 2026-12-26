@@ -19,10 +19,7 @@ import com.javaboard.service.system.AdminAlerts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -121,9 +118,11 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, 
             return;
         }
         try {
-            var agent = RequestAgent.of(currentUserAgent());
+            var samples = new RequestSamples(RequestSender.current());
+            var first = samples.stored();
             refusals.start(transaction.get(() -> logs.save(
-                    new RateLimitLog(area, ipAddress, userId, block, agent.kind(), agent.name()))), agent);
+                    new RateLimitLog(area, ipAddress, userId, block, first.agent().kind(), first.agent().name(),
+                            first.userAgents(), first.paths()))), samples);
         } catch (RuntimeException e) {
             log.error("Rate limit record of {} not saved: {}", area, e.getMessage());
         }
@@ -132,19 +131,14 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, 
 
     /** A request was refused because its client went over a limit of {@code area} before. */
     public void refused(RateLimitArea area, String ipAddress, Long userId) {
-        refused(area, ipAddress, userId, currentUserAgent());
+        refused(area, ipAddress, userId, RequestSender.current());
     }
 
     /** The same where the request is not yet the thread's (a filter before the application's own). */
-    public void refused(RateLimitArea area, String ipAddress, Long userId, String userAgent) {
+    public void refused(RateLimitArea area, String ipAddress, Long userId, RequestSender request) {
         if (ipAddress != null) {
-            refusals.add(area, ipAddress, userId, userAgent);
+            refusals.add(area, ipAddress, userId, request);
         }
-    }
-
-    private static String currentUserAgent() {
-        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes web
-                ? web.getRequest().getHeader(HttpHeaders.USER_AGENT) : null;
     }
 
     private void alert(RateLimitArea area, String ipAddress, Duration block) {

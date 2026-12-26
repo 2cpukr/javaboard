@@ -73,8 +73,8 @@
                                   th:text="|24시간 동안 ${record.times()}번|">24시간 동안 1번</span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3">
-                            <a th:href="@{${filter.linkOf(record.id())}}" class="record-ip font-mono text-indigo-700 hover:underline" data-personal="ip" th:text="${record.ipAddress()}">203.0.113.7</a>
-                            <button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/rate-limits/' + ${record.id()} + '/personal'})}"></button>
+                            <a th:replace="~{admin/personal-info :: ip(${record.ipAddress()}, 'rate-limits', ${record.id()})}">203.0.113.7</a>
+                            <th:block th:if="${record.member() != null or #strings.contains(record.ipAddress(), '*')}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/rate-limits/' + ${record.id()} + '/personal'})}"></button></th:block>
                         </td>
                         <td class="px-4 py-3 text-slate-800">
                             <span class="record-agent" th:text="${record.agent()} ?: '-'">프로그램 (python-requests)</span>

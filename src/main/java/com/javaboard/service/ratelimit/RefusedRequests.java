@@ -1,6 +1,5 @@
 package com.javaboard.service.ratelimit;
 
-import com.javaboard.domain.ratelimit.AgentKind;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
 import com.javaboard.repository.common.NewTransaction;
@@ -17,13 +16,11 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * How many requests a throttling record's client was refused while it was held off, and what sent them. Counted in memory
+ * How many requests a throttling record's client was refused while it was held off, what sent them and what they asked for. Counted in memory
  * (each server its own records) and added to the record every {@code javaboard.rate-limit.flush-interval}, when the
  * screen is opened and when the server stops, so a flood costs no write per request.
  */
@@ -31,8 +28,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RefusedRequests implements MemoryQueue {
 
     static final int MAX_TRACKED = 10_000;
-    /** Different senders told apart at one address; more change nothing on the screen. */
-    private static final int MAX_AGENTS = 5;
 
     /** A client held off by the limits of one place; one the site's page limit and its 404 limit share. */
     private record Client(RateLimitArea place, Long userId, String ipAddress) {
@@ -43,26 +38,18 @@ public class RefusedRequests implements MemoryQueue {
         }
     }
 
-    /** The record of a client held off until {@code until}, with the senders seen so far. */
-    private record Held(long id, Instant createdAt, Instant until, List<RequestAgent> agents) {
-
-        Held with(RequestAgent agent) {
-            if (agents.contains(agent) || agents.size() >= MAX_AGENTS) {
-                return this;
-            }
-            var more = new ArrayList<>(agents);
-            more.add(agent);
-            return new Held(id, createdAt, until, List.copyOf(more));
-        }
+    /** The record of a client held off until {@code until}, with what its requests were so far. */
+    private record Held(RecordKey record, Instant until, RequestSamples samples) {
     }
 
     private record RecordKey(long id, Instant createdAt) {
     }
 
-    private record Refused(long count, AgentKind kind, String name) {
+    /** {@code samples} are those of the whole record, not only of these requests. */
+    private record Refused(long count, RequestSamples samples) {
 
         Refused plus(Refused later) {
-            return new Refused(count + later.count, later.kind, later.name);
+            return new Refused(count + later.count, later.samples);
         }
     }
 
@@ -82,7 +69,7 @@ public class RefusedRequests implements MemoryQueue {
     }
 
     /** The client of {@code record}, just saved, is held off from now on. */
-    void start(RateLimitLog record, RequestAgent agent) {
+    void start(RateLimitLog record, RequestSamples samples) {
         if (!record.getBlockedUntil().isAfter(record.getCreatedAt())) {
             return;
         }
@@ -91,21 +78,16 @@ public class RefusedRequests implements MemoryQueue {
         }
         if (held.size() < MAX_TRACKED) {
             held.put(Client.of(record.getArea(), record.getIpAddress(), record.getUserId()),
-                    new Held(record.getId(), record.getCreatedAt(), record.getBlockedUntil(), List.of(agent)));
+                    new Held(new RecordKey(record.getId(), record.getCreatedAt()), record.getBlockedUntil(), samples));
         }
     }
 
     /** One request of a client held off by {@code area} was refused; nothing when it has no record. */
-    void add(RateLimitArea area, String ipAddress, Long userId, String userAgent) {
-        var client = Client.of(area, ipAddress, userId);
-        if (held.get(client) == null) {
-            return;
-        }
-        var agent = RequestAgent.of(userAgent);
-        var record = held.computeIfPresent(client, (key, current) -> current.with(agent));
+    void add(RateLimitArea area, String ipAddress, Long userId, RequestSender request) {
+        var record = held.get(Client.of(area, ipAddress, userId));
         if (record != null) {
-            var sender = RequestAgent.together(record.agents());
-            pending.add(new RecordKey(record.id(), record.createdAt()), new Refused(1, sender.kind(), sender.name()));
+            record.samples().add(request);
+            pending.add(record.record(), new Refused(1, record.samples()));
         }
     }
 
@@ -132,8 +114,11 @@ public class RefusedRequests implements MemoryQueue {
     }
 
     private long write(Map<RecordKey, Refused> records) {
-        transaction.run(() -> records.forEach((record, refused) ->
-                logs.addRefused(record.id(), record.createdAt(), refused.count(), refused.kind(), refused.name())));
+        transaction.run(() -> records.forEach((record, refused) -> {
+            var samples = refused.samples().stored();
+            logs.addRefused(record.id(), record.createdAt(), refused.count(), samples.agent().kind(), samples.agent().name(),
+                    samples.userAgents(), samples.paths());
+        }));
         return records.size();
     }
 

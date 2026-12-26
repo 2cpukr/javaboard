@@ -376,12 +376,12 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         recipients.save(new TelegramRecipient("보안 담당", "222", List.of(RateLimitBurstAlert.ID)));
         var now = Instant.now();
         for (int i = 0; i < 4; i++) {
-            rateLimitLogs.save(new RateLimitLog(RateLimitArea.APP, "203.0.113." + i, null, Duration.ofMinutes(5), AgentKind.PROGRAM, "curl"));
+            rateLimitLogs.save(new RateLimitLog(RateLimitArea.APP, "203.0.113." + i, null, Duration.ofMinutes(5), AgentKind.PROGRAM, "curl", null, null));
         }
         burst.check(now.plusSeconds(1));
         assertThat(MESSAGES).isEmpty();
 
-        rateLimitLogs.save(new RateLimitLog(RateLimitArea.MCP, "203.0.113.9", null, Duration.ofMinutes(5), AgentKind.PROGRAM, "curl"));
+        rateLimitLogs.save(new RateLimitLog(RateLimitArea.MCP, "203.0.113.9", null, Duration.ofMinutes(5), AgentKind.PROGRAM, "curl", null, null));
         burst.check(now.plusSeconds(2));
         burst.check(now.plusSeconds(2));
         assertThat(MESSAGES).singleElement().asString()

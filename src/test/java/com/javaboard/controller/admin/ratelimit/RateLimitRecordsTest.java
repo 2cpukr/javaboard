@@ -14,6 +14,7 @@ import com.javaboard.security.WebRateLimit;
 import com.javaboard.service.message.BlockRules;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.service.ratelimit.RefusedRequests;
+import com.javaboard.service.ratelimit.RequestSender;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
@@ -156,9 +157,9 @@ class RateLimitRecordsTest extends WebIntegrationTest {
     @Test
     void aRecordTellsWhatSentItHowManyWereRefusedAndUntilWhen() throws Exception {
         recorder.wentOver(RateLimitArea.WEB, "192.0.2.61", null, FIVE_MINUTES);
-        recorder.refused(RateLimitArea.WEB, "192.0.2.61", null, "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36");
-        recorder.refused(RateLimitArea.WEB_NOT_FOUND, "192.0.2.61", null, "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Version/17.0 Safari/605.1.15");
-        recorder.refused(RateLimitArea.WEB, "192.0.2.62", null, "curl/8.5.0");
+        recorder.refused(RateLimitArea.WEB, "192.0.2.61", null, new RequestSender("Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36", "/boards/free"));
+        recorder.refused(RateLimitArea.WEB_NOT_FOUND, "192.0.2.61", null, new RequestSender("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Version/17.0 Safari/605.1.15", "/boards/free"));
+        recorder.refused(RateLimitArea.WEB, "192.0.2.62", null, new RequestSender("curl/8.5.0", "/boards/free"));
         recorder.wentOver(RateLimitArea.SIGN_IN, "192.0.2.61", null, FIVE_MINUTES);
         recorder.wentOver(RateLimitArea.WEB, "192.0.2.61", null, Duration.ZERO);
 

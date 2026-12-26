@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * What a request says it was sent by, short enough for a list: "프로그램 (python-requests)", "검색 로봇 (구글봇)",
- * "Chrome · Windows". The User-Agent itself is not kept.
+ * "Chrome · Windows". The User-Agent itself is kept apart ({@link RequestSender}).
  *
  * @param name the program's, robot's or browser's name; empty when it does not say
  */
@@ -42,7 +42,7 @@ public record RequestAgent(AgentKind kind, String name) {
     }
 
     /** One for all of {@code agents} (at least one) that sent requests from an address: several browsers, or the first. */
-    static RequestAgent together(List<RequestAgent> agents) {
+    public static RequestAgent together(List<RequestAgent> agents) {
         var first = agents.getFirst();
         if (agents.stream().filter(agent -> agent.kind() == AgentKind.BROWSER).count() > 1) {
             return new RequestAgent(AgentKind.BROWSERS, "");
@@ -51,7 +51,7 @@ public record RequestAgent(AgentKind kind, String name) {
     }
 
     /** As the records show it; {@code null} for a record from before this was kept. */
-    static String text(AgentKind kind, String name) {
+    public static String text(AgentKind kind, String name) {
         if (kind == null) {
             return null;
         }
@@ -64,7 +64,7 @@ public record RequestAgent(AgentKind kind, String name) {
     }
 
     /** What to think of before blocking the address, or {@code null}. */
-    static String caution(AgentKind kind, String name) {
+    public static String caution(AgentKind kind, String name) {
         if (kind == AgentKind.BROWSERS) {
             return "회사·학교처럼 여럿이 함께 쓰는 IP일 수 있음";
         }

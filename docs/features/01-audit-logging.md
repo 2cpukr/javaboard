@@ -12,8 +12,13 @@
 - 회원·게시판·보안 로그는 아이디와 IP를 서버에서 가려 보냅니다(`AuditLogReader.masked`, 관리자 감사 로그만 그대로; 상세의 `username=`도, 가명은 그대로; 사용자 결정 2026-12-23).
   - "개인정보 보기" `POST /api/admin/<메뉴>/{id}/personal`(그 메뉴의 MANAGE)이 그 행의 아이디·IP를 줍니다. 공통 `LogPersonalViewService`가 부를 때마다 관리자 감사 로그 `LOG_MEMBER_VIEW`(대상 회원 번호, 상세 `row=<메뉴>:<행>`)나 `LOG_ADDRESS_VIEW`(회원이 없는 행, 대상 `<메뉴>:<행>`)를 남기고, 한도는 회원 정보 조회와 합쳐 셉니다(`MemberInfoViewLimit`).
   - 회원이나 IP를 보여 주는 기록 화면도 모두 같습니다(닉네임·아이디·IP를 가림, 사용자 결정 2026-12-23): 메일 요청(`mail-requests`), 스로틀링(`rate-limits`), 오류(`error-logs`, 404는 `error-logs/not-found`), 다운로드(`attachment-downloads`), 포인트(`points`), 출석(`attendance`), MCP(`mcp/calls`, `mcp/connections`). 새 기록 화면도 이렇게 만듭니다(`RecordPersonalSecurityTest`).
+  - 한 번 연 IP는 그 관리자에게 1시간 동안 모든 기록 화면에서 가리지 않습니다(`OpenedPersonal`, 사용자 결정 2026-12-26). 이미 열린 IP를 다시 볼 때는 감사 로그를 남기지 않고 한도에도 세지 않습니다. 서버 메모리에만 두므로 서버마다 따로이고 다시 시작하면 가려집니다. 닉네임·아이디는 새로 고치면 다시 가려집니다.
   - 링크는 줄에서 처음 나오는 개인정보 바로 아래(조각 `admin/personal-info :: reveal`, `admin/common-ui/personal-info.js`).
   - 한 회원의 기록은 `?member=<회원 번호>`로 거릅니다(찾기 칸에는 가린 아이디). 다른 기록 화면에서 같은 IP·아이디의 기록으로 가는 링크는 그 값을 가진 기록 번호(`?same=<기록 번호>`)로 겁니다. 전체 아이디나 IP를 주소·`data-*`에 넣지 않습니다.
+- IP 모아 보기(사용자 결정 2026-12-26, `service/addressview`, `GET /admin/ip-activity/{기록}/{행 번호}`): 어느 기록 화면에서든 IP를 누르면 그 IP가 최근 30일 동안 모든 기록에 남긴 것을 한 화면에 보여 줍니다(접속한 쪽, User-Agent 원문, 처음·마지막, 로그인한 회원 수, 기록마다의 횟수와 링크, 연 주소). 차단 단추는 없고 IP 차단·봇 차단 링크만 둡니다.
+  - 주소에는 IP 대신 기록 번호를 쓰고, IP는 "개인정보 보기"를 눌러야 보입니다(위와 같은 감사·한도).
+  - 권한은 그 행의 메뉴이고, 그 관리자가 볼 수 있는 메뉴의 기록만 읽습니다. 정상 접속은 DB에 없으므로 화면은 웹 서버(nginx) 기록에서 찾는 명령을 안내합니다.
+  - 기록마다 `service/address/AddressTrail` 빈 하나가 자기 표에서 읽습니다. IP를 남기는 새 기록은 이 빈을 더하면 화면에 나옵니다.
 - 줄마다 "더보기"(`<details class="audit-more">`, `admin/audit-logs-ui/audit-logs.js`): 펼칠 때 `GET /api/admin/<메뉴>/{id}/details`(각 감사 로그 컨트롤러, 그 메뉴의 READ)로 `AuditLogReader.details` — `[{label, value}]`, 관리자 감사 로그는 HTTP 방식·대상, 그다음 User-Agent·상세(비면 `—`). 목록 HTML에는 넣지 않습니다. 내용은 그 행 다음의 숨은 행 `tr.audit-more-row`(작업 구분~실행 일시를 합친 칸)에 보여 원래 행 너비·높이가 바뀌지 않고(내용은 `w-0 min-w-full` 상자 안이라 긴 User-Agent는 줄바꿈되고 표의 열 폭 계산에 들어가지 않음), 펼치면 "접기". Referer·쿼리 문자열은 저장하지 않습니다(사용자 결정).
 - 작업 이름·주소·대상 종류는 `AuditAction` 상수이고, 새 작업마다 상수(종류 포함)와 `AuditActionBadges` 색을 더합니다. 사이트 저장소는 코어를 고치지 않고 `AuditActionType`을 구현한 자기 enum을 `AuditActionSource` 빈으로 더합니다(`AuditActions`가 코어 것 다음에 모음: 이름은 겹치면 기동 실패, 60자 이하, 보안 작업은 불가). `AuditRecorder`는 `AuditActions`가 모르는 작업을 거부하고, 감사 로그 화면의 "작업 구분"은 `@auditActions.names(kind)`, 사이트 작업 배지는 그 작업의 `badgeClasses()`(없으면 회색)입니다. 역할 이름과 `@PreAuthorize` 식은 `AdminRoles`, 회원 상태 값은 `MemberStatus`.
 - 관리자 변경, 회원 본인 작업(`MEMBER_REGISTER`, `MEMBER_UPDATE`, `MEMBER_WITHDRAW`, `MEMBER_USERNAME_CHANGE`, `MEMBER_SOCIAL_REGISTER`/`LINK`/`UNLINK` 상세 `provider=<id>`), 글·댓글(`ARTICLE_*`, `COMMENT_*`)은 업무와 같은 트랜잭션(`MANDATORY`)에 기록해 함께 롤백됩니다.
@@ -24,6 +29,7 @@
   - `service/ratelimit/RateLimitRecorder.wentOver`가 넘을 때 한 번만 씀(`RateLimiter.refusal`의 `started`: 막힘이 새로 시작되거나 그 기간에 처음 넘은 요청, 같은 순간의 요청 여럿 가운데 하나만), 자기 트랜잭션·예외 없음.
   - 막힌 동안 거절한 요청은 `refused`가 `RefusedRequests`(서버 메모리)에 세고, 30초마다(`javaboard.rate-limit.flush-interval`)·화면을 열 때·서버가 멈출 때 그 기록의 `refused_count`에 더합니다. 요청마다 DB에 쓰지 않습니다.
   - 접속한 쪽은 `RequestAgent`가 User-Agent로 정한 종류와 짧은 이름(프로그램, 검색 로봇, 브라우저, 한 IP에서 여러 브라우저)입니다. User-Agent는 꾸밀 수 있어 참고만 합니다.
+  - V149: 막은 때와 막힌 동안의 User-Agent 원문(5가지, 300자까지)과 연 주소(10가지, 120자까지)를 횟수와 함께 `user_agents`·`paths`에 둡니다(`RequestSender`, `RequestSamples`, IP 모아 보기에 씀). 쿼리 문자열은 저장하지 않고, 주소의 긴 토큰 같은 조각은 `…`로 바꿉니다. 보관 기간은 스로틀링 기록과 같습니다.
   - 로그인 실패로 IP 전체의 로그인이 막힌 것도 남깁니다(`SIGN_IN`, `LoginAttemptLimiter`). 아이디 하나만 잠긴 것은 남기지 않습니다.
   - 넘으면 바로 관리자 알림(`AdminAlerts.raise`, kind `RATE_LIMIT`, key `area:<한도 종류>` — IP·회원 번호는 넣지 않음), 같은 종류는 `security.rate_limit_alert_minutes`(기본 10, 0~1440, 그룹 "스로틀링") 동안 다시 알리지 않고 IP 수만 모아 다음 알림 내용에 넣음(서버 메모리, 서버마다). 문구는 `RateLimitAlertText`: 이미 막았고 저절로 풀린다는 것과 할 일(24시간에 3번부터 "차단을 살펴보세요").
   - 알림의 "스로틀링 보기"는 `?alert=<알림 번호>`로 열려 그 알림의 원인만 보입니다(사용자 요청 2026-12-26). 원인이 IP 하나면 그 IP의 기록 모두, 여럿이면 그 종류의 앞선 알림 뒤부터 이 알림까지의 기록(`AdminAlertSpans`). 지워진 알림이면 모든 기록입니다.

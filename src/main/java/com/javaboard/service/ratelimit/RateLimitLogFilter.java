@@ -64,11 +64,6 @@ public record RateLimitLogFilter(RateLimitArea area, LocalDate from, LocalDate t
         return alert == null ? link(ip, same) : RateLimitLogQueryService.PATH + "?alert=" + alert.id();
     }
 
-    /** The same limit and days for the address of the record {@code id}; from an alert, all of the address's. */
-    public String linkOf(Long id) {
-        return alert == null ? link(null, id) : RateLimitLogQueryService.PATH + "?same=" + id;
-    }
-
     private String link(String ip, Long same) {
         var parts = new ArrayList<String>();
         if (area != null) {
