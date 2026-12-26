@@ -14,19 +14,22 @@ form.elements.slot.addEventListener("change", () => form.elements.slot.value ===
 
 // Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked,
 // and on the home page also the gaps between its boxes (banners-ui/home-places.js).
+const names = new Map([...document.querySelectorAll(".edit-group")].map(({ dataset }) => [dataset.code, dataset.name]));
 const map = window.placeMap.start(document.querySelector("#group-dialog"), {
     fields: [form.elements.slot, form.elements.code],
     slot: () => form.elements.slot.value,
     code: () => form.elements.code.value.trim(),
+    nameOf: code => names.get(code),
     pick(place) {
         // Another group's place between the boxes is not this group's: only the gaps are.
-        if (place.dataset.slot === COLUMN && place.dataset.group !== form.elements.code.value.trim()) {
-            return true;
+        if (place.dataset.slot === COLUMN) {
+            return false;
         }
         dropPlace();
         form.elements.slot.value = place.dataset.slot;
         return true;
     },
+    refuses: place => `'${names.get(place.dataset.group) ?? place.dataset.group}' 그룹의 자리입니다. 이 그룹은 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데 하나를 누르세요.`,
     arrange: home.arrange,
     press(target) {
         const pressed = home.press(target);

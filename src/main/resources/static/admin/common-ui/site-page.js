@@ -4,9 +4,10 @@
 // sitePage.read(address, device) resolves to a copy of the page as a guest sees it, or null when the site does not show
 // it (maintenance): without its scripts, dialogs and popups, so it reports no banner as seen, and asked for in a way the
 // server counts no visit (service/visitor/PreviewRequest). device is "pc" or "phone": whose page the server draws.
-// sitePage.html(page) is the page as text for a frame. sitePage.fit(screen, frame, size, room) scales a frame as wide
-// and high as size to the box around screen, at most room high; sitePage.show(screen, html, { size, room, title, ready })
-// puts html on the screen in such a frame, in place of the one before once it is ready.
+// The pages are kept until sitePage.forget(). sitePage.html(page) is the page as text for a frame. sitePage.fit(screen,
+// frame, size, room) scales a frame as wide and high as size to the box around screen, at most room high;
+// sitePage.show(screen, html, { size, room, title, ready }) puts html on the screen in such a frame, in place of the
+// one before once it is ready.
 window.sitePage = (() => {
     const AROUND = 32;
     const pages = new Map();
@@ -33,6 +34,9 @@ window.sitePage = (() => {
     async function read(address, device = "pc") {
         return (await fetched(address, device))?.cloneNode(true) ?? null;
     }
+
+    // Pages asked for from now on are read anew.
+    const forget = () => pages.clear();
 
     const html = page => `<!doctype html>${page.documentElement.outerHTML}`;
 
@@ -67,5 +71,5 @@ window.sitePage = (() => {
         screen.append(frame);
     }
 
-    return { read, html, fit, show };
+    return { read, forget, html, fit, show };
 })();

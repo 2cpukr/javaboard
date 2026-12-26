@@ -182,6 +182,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.banner-group-row:has-text('browser_banner') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 배너 그룹'을(를) 삭제했습니다.");
+        page.locator("tr.banner-group-row:has-text('browser_header') .delete-group").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("배너 그룹 '브라우저 머리글 그룹'을(를) 삭제했습니다.");
         page.locator("tr.banner-group-row:has-text('browser_side') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 옆 그룹'을(를) 삭제했습니다.");
@@ -263,6 +266,14 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 등록했습니다.");
             assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3\n| banner:browser_home");
 
+            // Another group sees whose place it is, and Esc closes the dialog from inside the page too.
+            page.locator("#open-create").click();
+            assertThat(place).hasText("첫 화면 칸 (첫 화면 배너)");
+            place.click();
+            assertThat(page.locator("#banner-preview-status")).containsText("'첫 화면 배너' 그룹의 자리입니다.");
+            page.keyboard().press("Escape");
+            assertThat(group).isHidden();
+
             // Another place in the list lets the pressed gap go.
             page.locator("tr.banner-group-row:has-text('browser_home') .edit-group").click();
             assertThat(place).hasText("이 그룹의 배너가 나올 자리");
@@ -274,7 +285,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("이 그룹의 배너가 나올 자리");
             page.locator("#group-submit").click();
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3\n| banner:browser_home");
+            assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3");
             page.locator("tr.banner-group-row:has-text('browser_home') .delete-group").click();
             page.locator("#delete-confirm").click();
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 삭제했습니다.");
@@ -309,8 +320,10 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         // A place no group shows in says so and keeps the choice.
         places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
         assertThat(status).hasText("'머리글 큰 배너' 자리에는 배너 그룹이 없습니다.");
-        assertThat(page.locator("#banner-preview-groups")).isVisible();
         var before = group.inputValue();
+        aGroupMadeInAnotherTabIsInTheList(dialog);
+        places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
+        assertThat(places().locator(".site-slot[data-slot=HEADER_LARGE] .place-draft")).isVisible();
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
         assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM] .place-draft")).isVisible();
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("홈 상단");
@@ -333,6 +346,24 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#banner-preview [data-screen=pc]").click();
         places().locator("#site-header a").first().click();
         assertThat(places().locator(".place-draft")).isVisible();
+    }
+
+    /** 배너 그룹 만들기 opens another tab; back in this one the list has the group, and nothing filled in is lost. */
+    private void aGroupMadeInAnotherTabIsInTheList(Locator dialog) {
+        var tab = page.context().waitForPage(() -> page.locator("#banner-preview-groups").click());
+        tab.locator("#open-create").click();
+        tab.locator("#group-form select[name=slot]").selectOption("HEADER_LARGE");
+        tab.locator("#group-form input[name=code]").fill("browser_header");
+        tab.locator("#group-form input[name=name]").fill("브라우저 머리글 그룹");
+        tab.locator("#group-submit").click();
+        assertThat(tab.locator("tr.banner-group-row:has-text('browser_header')")).isVisible();
+        tab.close();
+        var before = dialog.locator("select[name=groupId]").inputValue();
+        // A headless browser never hides a tab.
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+        assertThat(dialog.locator("select[name=groupId] option:has-text('브라우저 머리글 그룹')")).hasCount(1);
+        assertThat(dialog.locator("select[name=groupId]")).hasValue(before);
+        assertThat(dialog.locator("input[name=name]")).hasValue("브라우저 배너");
     }
 
     /** 취소 and 이대로 저장 are in sight without scrolling, also in 크게 보기; 취소 asks once something was written. */

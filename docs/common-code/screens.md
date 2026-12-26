@@ -61,7 +61,7 @@
 ## 관리자 스크립트
 - `static/admin/common-ui/`의 공통 파일(레이아웃이 모든 관리자 화면에 불러옴)
   - `api.js`: `adminApi.client(경로)`(요청·CSRF·오류 변환), `adminApi.showErrors`, 설정 폼 저장 `adminApi.saveForm`(버튼 끄기·오류 칸 비우기·보내기·완료 문구로 새로고침, 예: 출석·봇 차단·편집기·미니 게임), 이미지 바로 올리기·미리보기 `adminApi.imageUpload`(배너·팝업 배경)
-  - `site-page.js`(쓰는 화면만 넣음): 관리자 미리보기 뒤에 사이트의 진짜 화면을 비회원 화면으로 받아(`sitePage.read(주소, "pc"|"phone")`, 통계에 안 셈) 줄인 프레임에 보이기(`fit`, `show`). 팝업·배너·배너 그룹 등록 화면이 씀. 고르는 단추 모양은 `.admin-pill`, 누르면 바로 저장되는 켜고 끄기는 `.admin-switch`(`<input type="checkbox" role="switch">`).
+  - `site-page.js`(쓰는 화면만 넣음): 관리자 미리보기 뒤에 사이트의 진짜 화면을 비회원 화면으로 받아(`sitePage.read(주소, "pc"|"phone")`, 통계에 안 셈) 줄인 프레임에 보이기(`fit`, `show`), 받아 둔 화면을 다시 받게 하기(`forget`). 팝업·배너·배너 그룹 등록 화면이 씀. 고르는 단추 모양은 `.admin-pill`, 누르면 바로 저장되는 켜고 끄기는 `.admin-switch`(`<input type="checkbox" role="switch">`).
   - `banners-ui/place-map.js`(조각 `admin/banner-places :: preview`): 폼 옆에 배너 자리 지도(진짜 화면과 앱 그림). 폼마다 고른 자리·그릴 것·안내만 넘김(`placeMap.start(dialog, owner)`). 화면에 자리를 더하려면 `arrange`·`press`(배너 그룹 창의 `home-places.js`).
   - `dialogs.js`: 닫기 버튼, 다른 화면의 링크로 창을 바로 여는 `adminDialogs.fromAddress`(`#board-<id>`, `#setting-<키>`), `adminDialogs.confirmEach`(행 버튼 → 확인 대화상자 → 요청 → 새로고침), 화면의 표준 삭제 대화상자 `#delete-dialog`를 쓰면 `adminDialogs.confirmDelete`(버튼·요청·완료 문구만)), `adminDialogs.editor`(등록·수정 겸용 폼 대화상자: 채우기·저장·완료 문구만 넘김, 완료 문구는 저장 응답도 받음, 수정 때 읽기 전용 칸), `adminDialogs.loaded`(행마다 서버에서 읽어 채우고 저장하는 설정 대화상자: 게시판 포인트·스킨 설정·양식·안내문, 새로고침 없이 완료 문구). 두 폼 대화상자는 저장하지 않은 내용이 있으면 Esc·닫기 버튼에서 먼저 묻고, 스크립트로 닫을 때는 `adminDialogs.close(dialog)`(닫혔는지 돌려줌)
   - `read-only.js`(레이아웃이 보기만 있는 메뉴에서만 넣음): 저장하는 폼(`action` 없음)의 칸 잠그기·제출 버튼 숨기기. 변경을 시작하는 버튼·링크에는 `data-manage`(관리자 CSS가 `.admin-read-only` 아래에서 숨김)

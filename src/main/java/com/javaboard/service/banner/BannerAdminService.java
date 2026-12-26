@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -53,11 +54,12 @@ public class BannerAdminService {
         this.events = events;
     }
 
-    /** Every banner in display order (slot, group, banner). */
+    /** Every banner in display order (slot as {@link com.javaboard.domain.banner.BannerSlot} lists them, group, banner). */
     @Transactional(readOnly = true)
     public List<BannerAdminView> findAll() {
         var now = Instant.now();
-        return banners.findAllInOrder().stream().map(banner -> toView(banner, now)).toList();
+        return banners.findAllInOrder().stream().sorted(Comparator.comparing((Banner banner) -> banner.getGroup().getSlot()))
+                .map(banner -> toView(banner, now)).toList();
     }
 
     @Transactional

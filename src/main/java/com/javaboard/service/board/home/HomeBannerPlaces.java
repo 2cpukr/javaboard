@@ -50,8 +50,26 @@ public class HomeBannerPlaces {
             throw new BusinessException(HttpStatus.CONFLICT, "homePlace",
                     "그사이 첫 화면 배치가 바뀌었습니다. 화면을 새로 고친 뒤 자리를 다시 고르세요.");
         }
+        save(HomeRow.placed(rows, HomeLine.banner(group), place.row(), place.side()));
+    }
+
+    /**
+     * Takes the banner group off the home page, in the caller's transaction, when it is deleted or shows in another
+     * place from now on: its line would wait there for a group made later with the same code.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void remove(String group) {
+        var rows = layout.rows();
+        var others = HomeRow.without(rows, HomeLine.banner(group));
+        if (!others.equals(rows)) {
+            save(others);
+        }
+    }
+
+    /** Without the lines of groups that are gone, which the setting refuses. */
+    private void save(List<HomeRow> rows) {
         settings.updateSetting(new SiteSettingUpdateRequest(HomeLayout.ROWS,
-                HomeRow.text(HomeRow.placed(rows, HomeLine.banner(group), place.row(), place.side()))));
+                HomeRow.text(HomeRow.keeping(rows, layout::known))));
     }
 
     private List<HomeRow> rows() {

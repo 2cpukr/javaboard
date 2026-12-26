@@ -102,7 +102,14 @@ class BannerAdminTest extends BannerTestSupport {
                     GROUPS, "그사이 첫 화면 배치가 바뀌었습니다. 화면을 새로 고친 뒤 자리를 다시 고르세요.");
             assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM banner_groups WHERE code = 'home_late'", Long.class)).isZero();
 
-            // Moved, and changed without a place or for another slot.
+            // A code no such group has is refused in the setting too.
+            for (var line : List.of("banner:nowhere", "recent | banner:home_late")) {
+                assertThat(call("PUT", "/api/admin/settings", """
+                        {"settingKey":"home.rows","settingValue":"%s"}""".formatted(line)).body())
+                        .contains("배너그룹코드(표시 위치가 첫 화면 칸인 그룹)");
+            }
+
+            // Moved, changed without a place, and gone from the page once it shows in another slot or is deleted.
             long id = JsonPath.parse(response.body()).read("$.id", Long.class);
             assertThat(call("PUT", GROUPS + "/" + id, place.formatted("ignored", "HOME_COLUMN",
                     "recent 5\\nbanner:home_place\\npopular", "LEFT")).statusCode()).isEqualTo(200);
@@ -110,7 +117,12 @@ class BannerAdminTest extends BannerTestSupport {
             assertThat(call("PUT", GROUPS + "/" + id, """
                     {"name":"첫 화면","slot":"HOME_COLUMN","sortOrder":1}""").statusCode()).isEqualTo(200);
             assertThat(call("PUT", GROUPS + "/" + id, place.formatted("ignored", "HOME_TOP", "", "WIDE")).statusCode()).isEqualTo(200);
-            assertThat(rows()).isEqualTo("recent 5\nbanner:home_place |\npopular");
+            assertThat(rows()).isEqualTo("recent 5\npopular");
+            assertThat(call("PUT", GROUPS + "/" + id, place.formatted("ignored", "HOME_COLUMN", "recent 5\\npopular", "WIDE"))
+                    .statusCode()).isEqualTo(200);
+            assertThat(rows()).isEqualTo("recent 5\nbanner:home_place\npopular");
+            assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).isEqualTo(204);
+            assertThat(rows()).isEqualTo("recent 5\npopular");
             assertThat(call("POST", GROUPS, place.formatted("home_bad", "HOME_COLUMN", "", "MIDDLE")).statusCode()).isEqualTo(400);
         } finally {
             siteSettings().set(HomeLayout.ROWS, "");
@@ -260,6 +272,21 @@ class BannerAdminTest extends BannerTestSupport {
             createGroup("empty_main", "HOME_TOP");
             assertThat(get(client, "/admin/banners").body()).contains("등록된 배너가 없습니다. 배너 등록 버튼으로 추가하세요.");
             assertThat(get(client, "/admin/banner-stats").body()).contains("등록된 배너가 없습니다.");
+        }
+    }
+
+    /** The groups and banners follow the slots as 배너 위치 관리 lists them, not their names. */
+    @Test
+    void theListsAreInTheOrderOfTheSlots() throws Exception {
+        for (var slot : List.of("BOARD_TOP", "SIDEBAR_BOTTOM", "HOME_TOP")) {
+            createBanner(adSenseBanner(createGroup("order_" + slot.toLowerCase(), slot), "광고 " + slot));
+        }
+        try (var client = browser()) {
+            login(client, admin(), PASSWORD);
+            assertThat(get(client, "/admin/banner-groups").body())
+                    .satisfies(inOrder(">order_home_top<", ">order_sidebar_bottom<", ">order_board_top<"));
+            assertThat(get(client, "/admin/banners").body())
+                    .satisfies(inOrder(">광고 HOME_TOP<", ">광고 SIDEBAR_BOTTOM<", ">광고 BOARD_TOP<"));
         }
     }
 

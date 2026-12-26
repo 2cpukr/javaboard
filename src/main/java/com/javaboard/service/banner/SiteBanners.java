@@ -9,6 +9,7 @@ import com.javaboard.domain.banner.BannerHover;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.dto.banner.ShownBanner;
+import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.board.home.ColumnBanners;
 import com.javaboard.service.common.KeptValue;
@@ -51,14 +52,17 @@ public class SiteBanners implements ColumnBanners {
     public static final String SEEN_PATH = CLICK_PREFIX + "seen";
 
     private final BannerRepository banners;
+    private final BannerGroupRepository groups;
     private final BannerCounter counter;
     private final BannerHoverSettings hovers;
     private final BannerSlotSettings switches;
     private final KeptValue<List<Banner>> kept;
 
-    public SiteBanners(BannerRepository banners, BannerCounter counter, BannerHoverSettings hovers, BannerSlotSettings switches,
+    public SiteBanners(BannerRepository banners, BannerGroupRepository groups, BannerCounter counter,
+                       BannerHoverSettings hovers, BannerSlotSettings switches,
                        @Value("${javaboard.banner.cache-ttl:30s}") Duration ttl) {
         this.banners = banners;
+        this.groups = groups;
         this.counter = counter;
         this.hovers = hovers;
         this.switches = switches;
@@ -91,7 +95,13 @@ public class SiteBanners implements ColumnBanners {
     @Override
     @Transactional(readOnly = true)
     public boolean takesRoomInColumn(String code) {
-        return marksPlaces() || !showInColumn(code).isEmpty();
+        return marksPlaces() ? isColumnGroup(code) : !showInColumn(code).isEmpty();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isColumnGroup(String code) {
+        return groups.existsByCodeAndSlot(code, BannerSlot.HOME_COLUMN);
     }
 
     /** The banners of these groups to draw on this request: in their period, for the visitor's device. */

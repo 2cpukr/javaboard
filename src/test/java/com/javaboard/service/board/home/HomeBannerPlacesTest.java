@@ -33,8 +33,10 @@ class HomeBannerPlacesTest {
     private final SiteSettingRepository stored = mock(SiteSettingRepository.class);
     private final SiteSettingService settings = mock(SiteSettingService.class);
     private final BoardAccess access = mock(BoardAccess.class);
+    /** The groups "ad" and "side" show in the home columns. */
+    private final ColumnBanners banners = mock(ColumnBanners.class, call -> List.of("ad", "side").contains(call.getArgument(0)));
     private final HomeBannerPlaces places = new HomeBannerPlaces(
-            new HomeLayout(new SettingCache(stored, Duration.ZERO), mock(ColumnBanners.class)), access, settings);
+            new HomeLayout(new SettingCache(stored, Duration.ZERO), banners), access, settings);
 
     private void set(String key, String value) {
         when(stored.findById(key)).thenReturn(Optional.of(new SiteSetting(key, value, "STRING", "")));
@@ -48,6 +50,10 @@ class HomeBannerPlacesTest {
     /** What pressing there saves on the page as it is now. */
     private String saved(int row, Side side) {
         places.place("ad", new BannerHomePlace(places.layout(), row, side));
+        return saved();
+    }
+
+    private String saved() {
         var request = ArgumentCaptor.forClass(SiteSettingUpdateRequest.class);
         verify(settings).updateSetting(request.capture());
         assertThat(request.getValue().settingKey()).isEqualTo(HomeLayout.ROWS);
@@ -64,6 +70,29 @@ class HomeBannerPlacesTest {
     void aHalfBannerLeavesItsEarlierPlace() {
         set(HomeLayout.ROWS, "banner:ad\nrecent\nfree | banner:ad\n| banner:ad\nqna |");
         assertThat(saved(5, Side.RIGHT)).isEqualTo("recent\nfree |\nqna |\n| banner:ad");
+    }
+
+    @Test
+    void aGroupTakenOffThePageLeavesTheOthersWhereTheyAre() {
+        set(HomeLayout.ROWS, "recent\nbanner:ad\nfree | banner:ad\nbanner:side | banner:ad");
+        places.remove("ad");
+        assertThat(saved()).isEqualTo("recent\nfree |\nbanner:side |");
+    }
+
+    @Test
+    void aGroupThatIsNotOnThePageChangesNothing() {
+        set(HomeLayout.ROWS, "recent\nbanner:side");
+        places.remove("ad");
+        set(HomeLayout.ROWS, ""); // The default page is not written down for it either.
+        places.remove("ad");
+        verify(settings, never()).updateSetting(any());
+    }
+
+    /** The setting refuses such a line, left there before groups took theirs along. */
+    @Test
+    void theLinesOfGroupsThatAreGoneAreNotSavedAgain() {
+        set(HomeLayout.ROWS, "recent\nbanner:gone\nfree | banner:gone");
+        assertThat(saved(3, Side.WIDE)).isEqualTo("recent\nfree |\nbanner:ad");
     }
 
     @Test

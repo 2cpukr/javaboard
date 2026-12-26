@@ -67,7 +67,7 @@ public class BannerApiController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "배너 삭제", description = "통계와 이미지 파일도 함께 지웁니다. CSRF 토큰이 필요하고 BANNER_DELETE로 감사 기록됩니다.")
+    @Operation(summary = "배너 삭제", description = "이미지 파일도 함께 지우고 통계는 남깁니다. CSRF 토큰이 필요하고 BANNER_DELETE로 감사 기록됩니다.")
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

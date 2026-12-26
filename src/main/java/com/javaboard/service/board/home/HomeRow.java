@@ -5,6 +5,7 @@ import com.javaboard.dto.banner.BannerHomePlace;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -57,21 +58,25 @@ record HomeRow(boolean wide, List<HomeLine> left, List<HomeLine> right) {
     /** These rows with {@code box} in a row of its own before the row {@code at}, and nowhere else. */
     static List<HomeRow> placed(List<HomeRow> rows, HomeLine box, int at, BannerHomePlace.Side side) {
         var placed = new ArrayList<HomeRow>();
-        rows.subList(0, at).forEach(row -> row.without(box).ifPresent(placed::add));
+        placed.addAll(without(rows.subList(0, at), box));
         placed.add(switch (side) {
             case WIDE -> new HomeRow(true, List.of(box), List.of());
             case LEFT -> halves(box, null);
             case RIGHT -> halves(null, box);
         });
-        rows.subList(at, rows.size()).forEach(row -> row.without(box).ifPresent(placed::add));
+        placed.addAll(without(rows.subList(at, rows.size()), box));
         return placed;
     }
 
-    /** The row without that box; empty when nothing is left in it. */
-    private Optional<HomeRow> without(HomeLine box) {
-        var others = new HomeRow(wide, left.stream().filter(line -> !line.equals(box)).toList(),
-                right.stream().filter(line -> !line.equals(box)).toList());
-        return others.left.isEmpty() && others.right.isEmpty() ? Optional.empty() : Optional.of(others);
+    /** These rows without {@code box}. */
+    static List<HomeRow> without(List<HomeRow> rows, HomeLine box) {
+        return keeping(rows, line -> !line.equals(box));
+    }
+
+    /** These rows with only the boxes {@code kept}; a row nothing is left in goes. */
+    static List<HomeRow> keeping(List<HomeRow> rows, Predicate<HomeLine> kept) {
+        return rows.stream().map(row -> new HomeRow(row.wide, row.left.stream().filter(kept).toList(),
+                row.right.stream().filter(kept).toList())).filter(row -> row.boxes().findAny().isPresent()).toList();
     }
 
     Stream<HomeLine> boxes() {

@@ -8,8 +8,8 @@ import java.util.List;
 
 public interface BannerRepository extends JpaRepository<Banner, Long> {
 
-    /** Every banner with its group, in display order (group, then banner). */
-    @Query("select b from Banner b join fetch b.group g order by g.slot, g.sortOrder, g.id, b.sortOrder, b.id")
+    /** Every banner with its group, in the order one slot shows them (group, then banner). */
+    @Query("select b from Banner b join fetch b.group g order by g.sortOrder, g.id, b.sortOrder, b.id")
     List<Banner> findAllInOrder();
 
     /** The active banners of active groups (their period is checked when shown), with their groups. */
