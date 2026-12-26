@@ -189,14 +189,18 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.navigate(post("비밀 댓글 " + screen, 1).path());
         var secret = page.locator("#comment-form input[name=secret]");
         var note = page.locator("#comment-form .comment-secret-note");
+        var choice = page.locator("#comment-form .comment-secret-choice");
         assertThat(note).isHidden();
+        // As small and faint as 비밀글 of the writing screen.
+        assertThat(choice).hasCSS("font-size", "12px");
+        assertThat(secret).hasCSS("border-top-color", style(choice, "color"));
         secret.check();
         // One line for the choice, its note and the character count, on a phone too.
-        var choice = page.locator("#comment-form .comment-secret-choice").boundingBox();
+        var line = choice.boundingBox();
         var count = page.locator("#comment-form .char-count").boundingBox();
         assertThat(count.y + count.height / 2).as("level with the count")
-                .isCloseTo(choice.y + choice.height / 2, within(3.0));
-        assertThat(count.x).as("the count at the right").isGreaterThan(choice.x + choice.width);
+                .isCloseTo(line.y + line.height / 2, within(3.0));
+        assertThat(count.x).as("the count at the right").isGreaterThan(line.x + line.width);
         assertThat(note).isVisible();
         assertThat(note).hasText("나와 관리자만 봅니다");
         newComment().fill("가".repeat(2_001));
