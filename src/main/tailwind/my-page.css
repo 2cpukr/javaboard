@@ -50,6 +50,12 @@ summary.my-who { cursor: pointer; }
 .my-who-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .my-who-name { font-weight: 600; color: var(--jb-slate-900); }
 .my-who > .my-fact-word { flex: none; }
+/* Why the member has no icon to change (an administrator took it away). */
+.my-who-note { word-break: keep-all; }
+@media (max-width: 639px) {
+    .my-who:has(.my-who-note) { flex-wrap: wrap; row-gap: 0.5rem; }
+    .my-who-note { flex-basis: 100%; }
+}
 .my-boxes .my-who { padding: 0.875rem 0 0.5rem; }
 /* Its form takes the row's place: the picture stays, every button is beside it and the card keeps its height. */
 .my-icon-form { grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 0.25rem 1rem; min-height: 6.75rem; margin: 0; border: 0; padding: 1.125rem 1.25rem; background: none; }

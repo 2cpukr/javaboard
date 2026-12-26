@@ -82,10 +82,48 @@ class MemberProfileAdminTest extends WebIntegrationTest {
         assertThat(tooLong.statusCode()).isEqualTo(400);
     }
 
+    /** Taking icons away removes the present one and says so in the list; unticking lets the member upload again. */
+    @Test
+    void anAdministratorTakesIconsAwayFromAMemberAndGivesThemBack() throws Exception {
+        var created = sendJson("POST", "/api/admin/members", ADMIN, PASSWORD, """
+                {"username":"icon-copycat","password":"Spam!pass1","email":"icon-copycat@example.com","nickname":"아이콘흉내"}""");
+        long copycat = JsonPath.parse(created.body()).read("$.id", Long.class);
+        jdbc.update("UPDATE user_profiles SET icon_file = ? WHERE user_id = ?", "fedcba9876543210fedcba9876543210.png", copycat);
+        var path = "/api/admin/members/" + copycat + "/profile";
+        assertThat(membersFound()).doesNotContain("아이콘 금지<");
+
+        var banned = sendJson("PUT", path, ADMIN, PASSWORD, "{\"removeIcon\":false,\"iconBanned\":true}");
+        assertThat(banned.statusCode()).as(banned.body()).isEqualTo(200);
+        assertThat(JsonPath.parse(banned.body()).read("$.iconBanned", Boolean.class)).isTrue();
+        assertThat(JsonPath.parse(banned.body()).read("$.iconUrl", String.class)).isNull();
+        assertThat(profiles.findIconFile(copycat)).isEmpty();
+        assertThat(profileEdits(copycat)).hasSize(1).last().asString().endsWith("changed=icon-banned");
+        assertThat(membersFound()).contains("아이콘 금지<");
+
+        // Saved again, or saved without a word about it, nothing changes and nothing is audited.
+        sendJson("PUT", path, ADMIN, PASSWORD, "{\"removeIcon\":false,\"iconBanned\":true}");
+        sendJson("PUT", path, ADMIN, PASSWORD, "{\"removeIcon\":false}");
+        assertThat(profiles.isIconBanned(copycat)).isTrue();
+        assertThat(profileEdits(copycat)).hasSize(1);
+
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, "{\"removeIcon\":false,\"iconBanned\":false}").statusCode()).isEqualTo(200);
+        assertThat(profiles.isIconBanned(copycat)).isFalse();
+        assertThat(profileEdits(copycat)).hasSize(2).last().asString().endsWith("changed=icon-allowed");
+    }
+
+    private String membersFound() throws Exception {
+        return send(request("/admin/members?q=icon-copycat", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body();
+    }
+
+    private java.util.List<String> profileEdits(long member) {
+        return jdbc.queryForList("SELECT detail FROM admin_audit_logs WHERE action = 'MEMBER_PROFILE_EDIT' AND target_id = ? ORDER BY id",
+                String.class, String.valueOf(member));
+    }
+
     @Test
     void theMemberDialogHasTheProfilePart() throws Exception {
         var page = send(request("/admin/members", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body();
-        assertThat(page).contains("id=\"info-profile\"", "name=\"bio\"", "name=\"signature\"", "name=\"removeIcon\"",
+        assertThat(page).contains("id=\"info-profile\"", "name=\"bio\"", "name=\"signature\"", "name=\"removeIcon\"", "name=\"iconBanned\"",
                 "/admin/members-ui/member-profile");
     }
 }

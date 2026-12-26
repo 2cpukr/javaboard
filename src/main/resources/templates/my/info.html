@@ -29,12 +29,13 @@
 
     <!--/* Who the member is to others: the picture, the texts. The picture (MyIconController, MemberIconService) is large here and
            on the sidebar's card, and small instead of the nickname next to posts and comments; while administrators have icons
-           off there is only the first letter. Its form has every
+           off there is only the first letter, and for a member they took icons away from a note says so. Its form has every
            button beside the picture, where the name was (user decision 2026-12-26; under it on phones), and what was chosen shows
            at once (site-ui/my-icon.js). */-->
     <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="프로필">
-    <div th:unless="${@memberIconSettings.enabled()}" class="my-who" th:insert="~{fragments/my :: who}"></div>
-    <details th:if="${@memberIconSettings.enabled()}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
+    <div th:unless="${@memberIconSettings.enabled() and !profile.iconBanned}" class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span
+            th:if="${@memberIconSettings.enabled()}" id="icon-banned" class="my-who-note">관리자가 아이콘 사용을 막았습니다.</span></div>
+    <details th:if="${@memberIconSettings.enabled() and !profile.iconBanned}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
         <summary class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span class="my-fact-word">아이콘 변경</span></summary>
         <form th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form my-icon-form"
               th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, iconHeight=${@memberIconSettings.height()}, iconWidth=${@memberIconSettings.maxWidth()}">

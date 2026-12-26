@@ -7,6 +7,7 @@ import com.javaboard.dto.board.CategoryView;
 import com.javaboard.exception.SearchBusyException;
 import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.search.SearchQueries;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,13 +29,15 @@ public class BoardListModel {
     private final SearchQueries searchQueries;
     private final GlobalNotices globalNotices;
     private final BoardSkins skins;
+    private final MemberIconSettings iconSettings;
 
     public BoardListModel(PostLister lister, SearchQueries searchQueries, GlobalNotices globalNotices,
-                          BoardSkins skins) {
+                          BoardSkins skins, MemberIconSettings iconSettings) {
         this.lister = lister;
         this.searchQueries = searchQueries;
         this.globalNotices = globalNotices;
         this.skins = skins;
+        this.iconSettings = iconSettings;
     }
 
     /** {@link #add} for the list's own page, which records the search that ran ({@link PostLister#record}). */
@@ -66,6 +69,8 @@ public class BoardListModel {
         var skin = skins.of(board.getSkin());
         // Names on the rows then write messages about their post (fragments/member :: name).
         model.addAttribute("messagesNamePost", skin.messagesNamePost());
+        // The author's column has room for an icon and a nickname (site.css .with-icon-names).
+        model.addAttribute("iconNames", skin.namesBesideIcons() && iconSettings.enabled());
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
         model.addAllAttributes(skin.listExtras(board, list, permissions));

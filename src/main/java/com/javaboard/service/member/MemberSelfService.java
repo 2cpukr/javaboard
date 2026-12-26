@@ -95,7 +95,8 @@ public class MemberSelfService {
         var profile = rules.profile(user);
         return new MemberProfileView(user.getUsername(), profile.getNickname(), profile.getEmail(),
                 displayTime.format(user.getCreatedAt()), user.hasPassword(), Boolean.TRUE.equals(user.getUsernameGenerated()),
-                LevelIconStore.url(profile.getIconFile()), nicknameLimit.nextChange(profile).orElse(null));
+                LevelIconStore.url(profile.getIconFile()), profile.isIconBanned(),
+                nicknameLimit.nextChange(profile).orElse(null));
     }
 
     /**

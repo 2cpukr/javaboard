@@ -170,6 +170,11 @@ public class MarketBoardSkin implements BoardSkin {
     }
 
     @Override
+    public boolean namesBesideIcons() {
+        return true;
+    }
+
+    @Override
     public String suggestedSettings() {
         return "secretMode=OFF listScope=ALL usePoll=false popularEnabled=false";
     }

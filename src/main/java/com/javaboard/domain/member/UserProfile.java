@@ -57,6 +57,11 @@ public class UserProfile {
     @Column(name = "icon_file", length = 40)
     private String iconFile;
 
+    /** An administrator took nickname icons away from the member (V162); only {@code MemberIconService}. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "icon_banned", nullable = false)
+    private boolean iconBanned = false;
+
     /** The member keeps their posts and comments away from AI apps (MCP connector, V63); only {@code McpHiddenMembers}. */
     @Column(name = "mcp_hidden", nullable = false)
     private boolean mcpHidden = false;
@@ -108,6 +113,7 @@ public class UserProfile {
     public boolean isBioShown() { return bioShown; }
     public boolean isSignatureShown() { return signatureShown; }
     public String getIconFile() { return iconFile; }
+    public boolean isIconBanned() { return iconBanned; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
