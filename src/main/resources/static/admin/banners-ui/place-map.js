@@ -3,25 +3,29 @@
 // The map of the places for banners beside a form (admin/banner-places.html :: preview): the site's real page as a guest
 // gets it (common-ui/site-page.js), where the server marks every place, also an empty one (fragments/banner, data-slot; a
 // home column's place with its group's code), or a drawing of the app's page with the places the app has. Pressing a place
-// asks the form to choose it. Nothing is saved here.
+// asks the form to choose it on the device shown ("pc", "phone" or "app"), whatever is chosen on the others. Nothing is
+// saved here.
 // placeMap.start(dialog, owner) returns { open(), paint(), reload(), holds(place, slot, code), words(text) }: open() when the
 // form is filled, paint() when what it draws changed, reload() when the site did. The owner is the form:
 //   fields            its fields whose change moves the choice
-//   slots(), code()   the chosen BannerSlots and the group's code (which home column)
+//   slots(device), code()   the BannerSlots chosen on the device and the group's code (which home column)
 //   look()            optional: the slot to turn the page to and tell about after a change, or null to stay; without it
 //                     the first of slots() when the page has none of them
+//   turn()            optional: the device to turn to after a change, or null to stay
+//   shows(device)     optional: told of the device that is shown
 //   has(place)        optional: whether a place on the page is chosen, when slots() and code() do not say
 //   nameOf(code)      a group's name for a home column's place, if known
-//   pick(place)       chooses the place (or takes it back); false when nothing can
-//   refuses(place)    why pick() did not; without it offer(place) tells what can be done there, with the buttons for it
-//   draws(device)     whether what it makes shows on "pc", "phone" or "app"
-//   items(held, here, place)   what to draw in a place the site shows held in (here: a chosen one, and it draws there); none: its name
+//   pick(place, device)   chooses the place (or takes it back); false when nothing can
+//   refuses(place)    why pick() did not; without it offer(place, device) tells what can be done there, with the buttons for it
+//   draws(device)     whether what it makes shows on the device
+//   items(held, here, place, device)   what to draw in a place the site shows held in (here: a chosen one, and it draws there); none: its name
 //   arrange(document, device)  optional: lays the home page out with more places before they are looked for, and again on a change
 //   press(target)     optional: true when it took a click on the page for itself (a place not marked by the server)
 //   note(device, page)   what to tell about the choice, or null
-//   measured(widths)  optional: [slot, width] of each chosen place on this site's "pc" page, when that is on the screen
-// Each page's and device's button says how many of the chosen places it has (count(slot), optional: of one slot).
+//   measured(widths, device)   optional: [slot, width] of each chosen place on the page on the screen
+// Each page's and device's button says how many of the places chosen there it has (count(slot, device), optional: of one slot).
 // place(name) of what start() returns is what the server says of a BannerSlot: label, size, pages, phone, app, off, turns.
+// placeMap.SCREENS are the devices by what to call them.
 (() => {
     const SIZES = { pc: { width: 1280, height: 1330 }, phone: { width: 390, height: 860 }, app: { width: 390, height: 780 } };
     const SCREENS = { pc: "PC 웹", phone: "모바일웹", app: "앱" };
@@ -54,12 +58,13 @@
         let refused = null; // The place pressed last, when pressing it did not choose it.
 
         const room = () => Math.max(LEAST_HEIGHT, window.innerHeight - ROOM_AROUND);
-        const chosen = place => place.isConnected && (owner.has?.(place) ?? owner.slots().some(slot => holds(place, slot, owner.code())));
+        const chosen = place => place.isConnected && (owner.has?.(place) ?? owner.slots(device).some(slot => holds(place, slot, owner.code())));
         const here = () => site ? [...site.places.keys()].filter(place => chosen(place) && place.getClientRects().length) : [];
         /** Whether the page has the slot on the device. */
         const has = (slot, onPage, on) => on === "app" ? slots[slot].app === "true" && slots[slot].page === onPage
             : slots[slot].pages.split(" ").includes(onPage) && (on === "pc" || slots[slot].phone === "true");
-        const count = shown => owner.slots().filter(shown).reduce((sum, slot) => sum + (owner.count?.(slot) ?? 1), 0);
+        /** How many of the places chosen on the device those that are shown are. */
+        const count = (on, shown) => owner.slots(on).filter(shown).reduce((sum, slot) => sum + (owner.count?.(slot, on) ?? 1), 0);
 
         // How many of the chosen places the button's page or device has.
         function mark(button, number) {
@@ -81,7 +86,7 @@
             }
             for (const [slot, held] of site.places) {
                 const mine = chosen(slot);
-                const items = owner.items(held, mine && owner.draws(device), slot);
+                const items = owner.items(held, mine && owner.draws(device), slot, device);
                 items.forEach(item => item.classList.toggle("place-draft", mine && !held.includes(item)));
                 slot.classList.toggle("place-chosen", mine);
                 slot.classList.toggle("place-empty", items.length === 0);
@@ -96,19 +101,16 @@
 
         function tell() {
             const places = here();
-            const wanted = owner.slots();
-            pages.forEach(button => mark(button, count(slot => has(slot, button.dataset.page, device))));
-            screens.forEach(button => mark(button, count(slot => pages.some(one => has(slot, one.dataset.page, button.dataset.screen)))));
-            owner.measured?.(device === "pc" ? places.map(place => [place.dataset.slot, place.clientWidth]) : []);
+            const wanted = owner.slots(device);
+            pages.forEach(button => mark(button, count(device, slot => has(slot, button.dataset.page, device))));
+            screens.forEach(button => mark(button, count(button.dataset.screen, () => true)));
+            owner.measured?.(places.map(place => [place.dataset.slot, place.clientWidth]), device);
             newGroup.hidden = true;
-            const look = owner.look?.() ?? (places.length ? null : wanted[0]);
-            const never = look && !pages.some(one => has(look, one.dataset.page, device));
             const off = places.find(place => slots[place.dataset.slot].off === "true");
-            status.textContent = !wanted.length ? "아직 고른 자리가 없습니다. 점선 자리를 누르세요."
-                : never ? `${SCREENS[device]} 화면에는 '${slots[look].label}' 위치가 나오지 않습니다.`
+            status.textContent = !wanted.length ? `${SCREENS[device]}에는 고른 자리가 없습니다. 점선 자리를 누르세요.`
                 : wanted.includes(COLUMN) && page === "HOME" && device !== "app" && !places.some(place => place.dataset.slot === COLUMN)
-                    ? owner.arrange ? "이 그룹은 아직 첫 화면에 자리가 없습니다. 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데서 누르세요."
-                        : "이 그룹은 아직 첫 화면에 자리가 없습니다. 배너 그룹 수정 창에서 자리를 고르세요."
+                    ? owner.arrange ? `${SCREENS[device]} 첫 화면에는 아직 자리가 없습니다. 상자 사이의 점선 자리를 누르세요.`
+                        : `이 그룹은 아직 ${SCREENS[device]} 첫 화면에 자리가 없습니다. 배너 그룹 수정 창에서 자리를 고르세요.`
                 : !places.length ? `이 화면에는 고른 자리가 없습니다. ${wanted.map(slot => `'${slots[slot].label}' 위치는 ${pageNames(slot)}에 있습니다`).join(". ")}.`
                 : off ? `꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '${slots[off.dataset.slot].label}' 위치를 켜세요.`
                 : owner.note(device, page) ?? hint;
@@ -119,7 +121,7 @@
 
         function answer() {
             const why = owner.refuses?.(refused);
-            status.textContent = why ?? owner.offer(refused);
+            status.textContent = why ?? owner.offer(refused, device);
             newGroup.hidden = Boolean(why);
         }
 
@@ -137,7 +139,7 @@
         }
 
         function choose(slot) {
-            if (owner.pick(slot)) {
+            if (owner.pick(slot, device)) {
                 changed();
             } else {
                 refused = slot;
@@ -206,6 +208,7 @@
             site = refused = null;
             pages.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.page === page)));
             screens.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.screen === device)));
+            owner.shows?.(device);
             fit();
             const real = device === "app" ? appPage()
                 : await window.sitePage.read(pages.find(button => button.dataset.page === page).dataset.address, device);
@@ -230,17 +233,19 @@
             window.sitePage.fit(screen, screen.lastElementChild, SIZES[device], room());
         }
 
-        // The page that shows the chosen place, when the one on the screen does not.
+        // The device and page that show the chosen place, when those on the screen do not.
         function follow() {
             refused = null;
             if (site) {
                 site.places = find(site.document, site.places);
             }
-            const wanted = owner.look ? owner.look() : here().length ? null : owner.slots()[0];
-            const button = wanted && !has(wanted, page, device)
-                && pages.find(one => has(wanted, one.dataset.page, device) && !one.disabled);
-            if (button) {
-                page = button.dataset.page;
+            const on = owner.turn?.() ?? device;
+            const wanted = owner.look ? owner.look() : here().length ? null : owner.slots(on)[0];
+            const button = wanted && !has(wanted, page, on)
+                && pages.find(one => has(wanted, one.dataset.page, on) && !one.disabled);
+            if (button || on !== device) {
+                page = button ? button.dataset.page : page;
+                device = on;
                 load();
             } else {
                 paint();
@@ -276,8 +281,8 @@
             open() {
                 window.sitePage.forget(); // It may have changed since the form was open last.
                 page = "HOME";
-                device = "pc";
-                const [first] = owner.slots();
+                device = Object.keys(SCREENS).find(one => owner.slots(one).length) ?? "pc";
+                const [first] = owner.slots(device);
                 const wanted = first && pages.find(button => has(first, button.dataset.page, device) && !button.disabled);
                 if (wanted) {
                     page = wanted.dataset.page;
@@ -287,5 +292,5 @@
         };
     }
 
-    window.placeMap = { start };
+    window.placeMap = { start, SCREENS };
 })();

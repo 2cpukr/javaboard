@@ -1,5 +1,6 @@
 package com.javaboard.dto.banner;
 
+import com.javaboard.domain.banner.BannerScreen;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -34,7 +35,9 @@ public record BannerHomePlaces(
             @Schema(description = "그 배치의 몇째 줄인지(0부터). 더할 때는 그 줄 앞이고, 줄 수와 같으면 맨 아래", example = "1")
             int row,
             @NotNull(message = "긴 배너인지 반 칸인지 고르세요.")
-            Side side
+            Side side,
+            @Schema(description = "PC(PC 웹)나 PHONE(모바일웹) 한쪽만일 때. 없으면 둘 다", example = "PC")
+            BannerScreen screen
     ) {
     }
 

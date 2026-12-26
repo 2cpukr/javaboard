@@ -1,5 +1,6 @@
 package com.javaboard.service.board.home;
 
+import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.dto.banner.BannerHomePlaces.Place;
 import com.javaboard.dto.banner.BannerHomePlaces.Side;
 
@@ -57,20 +58,48 @@ record HomeRow(boolean wide, List<HomeLine> left, List<HomeLine> right) {
     }
 
     /**
-     * These rows with {@code box} also in a row of its own at each place {@code added} (before the row it names, their
-     * number for the end) and no longer in those {@code removed} (its own places among these rows).
+     * These rows with the banner group also in a row of its own at each place {@code added} (before the row it names, their
+     * number for the end) and no longer in those {@code removed} (its own places among these rows), each on its screen.
      */
-    static List<HomeRow> changed(List<HomeRow> rows, HomeLine box, List<Place> added, List<Place> removed) {
+    static List<HomeRow> changed(List<HomeRow> rows, String group, List<Place> added, List<Place> removed) {
         var changed = new ArrayList<HomeRow>();
         for (int at = 0; at <= rows.size(); at++) {
             int row = at;
             added.stream().filter(place -> place.row() == row)
-                    .forEach(place -> changed.add(alone(box, place.side())));
+                    .forEach(place -> changed.add(alone(HomeLine.banner(group, place.screen()), place.side())));
             if (at < rows.size()) {
-                changed.add(rows.get(at).without(box, removed.stream().filter(place -> place.row() == row).map(Place::side).toList()));
+                changed.add(removed.stream().filter(place -> place.row() == row).reduce(rows.get(at),
+                        (left, place) -> left.without(group, place), (one, other) -> other));
             }
         }
-        return keeping(changed, line -> true);
+        return together(keeping(changed, line -> true));
+    }
+
+    /** These rows with a banner group's place on computers and the same one right by it on phones written as one. */
+    private static List<HomeRow> together(List<HomeRow> rows) {
+        var together = new ArrayList<HomeRow>();
+        for (var row : rows) {
+            var both = together.isEmpty() ? Optional.<HomeRow>empty() : together.getLast().with(row);
+            both.ifPresent(one -> together.removeLast());
+            together.add(both.orElse(row));
+        }
+        return together;
+    }
+
+    /** This row and {@code next} as one, when each is the same banner group's alone, in the same place, on another screen. */
+    private Optional<HomeRow> with(HomeRow next) {
+        if (boxes().count() != 1 || next.boxes().count() != 1 || side() != next.side()) {
+            return Optional.empty();
+        }
+        var mine = boxes().findFirst().orElseThrow();
+        var other = next.boxes().findFirst().orElseThrow();
+        return mine.screen() != null && other.screen() != null && mine.screen() != other.screen() && mine.banner(other.code())
+                ? Optional.of(alone(HomeLine.banner(mine.code(), null), side())) : Optional.empty();
+    }
+
+    /** Where the row's only box is. */
+    private Side side() {
+        return wide ? Side.WIDE : right.isEmpty() ? Side.LEFT : Side.RIGHT;
     }
 
     private static HomeRow alone(HomeLine box, Side side) {
@@ -81,18 +110,19 @@ record HomeRow(boolean wide, List<HomeLine> left, List<HomeLine> right) {
         };
     }
 
-    private HomeRow without(HomeLine box, List<Side> sides) {
-        return new HomeRow(wide, sides.contains(wide ? Side.WIDE : Side.LEFT) ? others(left, box) : left,
-                sides.contains(Side.RIGHT) ? others(right, box) : right);
+    private HomeRow without(String group, Place place) {
+        return new HomeRow(wide, place.side() == (wide ? Side.WIDE : Side.LEFT) ? off(left, group, place.screen()) : left,
+                place.side() == Side.RIGHT ? off(right, group, place.screen()) : right);
     }
 
-    private static List<HomeLine> others(List<HomeLine> half, HomeLine box) {
-        return half.stream().filter(line -> !line.equals(box)).toList();
+    private static List<HomeLine> off(List<HomeLine> half, String group, BannerScreen screen) {
+        return half.stream().flatMap(line -> line.banner(group) ? line.off(screen).stream() : Stream.of(line)).toList();
     }
 
-    /** These rows without {@code box}. */
-    static List<HomeRow> without(List<HomeRow> rows, HomeLine box) {
-        return keeping(rows, line -> !line.equals(box));
+    /** These rows without the banner group on {@code screen}. */
+    static List<HomeRow> without(List<HomeRow> rows, String group, BannerScreen screen) {
+        return keeping(rows.stream().map(row -> new HomeRow(row.wide, off(row.left, group, screen),
+                off(row.right, group, screen))).toList(), line -> true);
     }
 
     /** These rows with only the boxes {@code kept}; a row nothing is left in goes. */

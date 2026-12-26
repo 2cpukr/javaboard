@@ -56,6 +56,19 @@ public enum BannerSlot {
         return inApp;
     }
 
+    /** Whether a screen of this kind has the slot. */
+    public boolean on(BannerScreen screen) {
+        return switch (screen) {
+            case PC -> true;
+            case PHONE -> onPhones;
+            case APP -> inApp;
+        };
+    }
+
+    public List<BannerScreen> screens() {
+        return Arrays.stream(BannerScreen.values()).filter(this::on).toList();
+    }
+
     public String label() {
         return label;
     }

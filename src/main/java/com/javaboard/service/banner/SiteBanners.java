@@ -6,6 +6,7 @@ import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerHover;
 import com.javaboard.domain.banner.BannerPlace;
+import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.dto.banner.ShownBanner;
@@ -127,7 +128,10 @@ public class SiteBanners implements ColumnBanners {
         return banners.getLast();
     }
 
-    /** The banners of the slot (of {@code group} alone if given) that can show on this request, in order: in their period, for the visitor's device. */
+    /**
+     * The banners of the slot (of {@code group} alone if given) that can show on this request, in order: in their period,
+     * their group put there for the visitor's kind of screen and they for the device.
+     */
     private List<Banner> candidates(BannerSlot slot, String group) {
         var request = currentRequest();
         var userAgent = request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
@@ -135,7 +139,7 @@ public class SiteBanners implements ColumnBanners {
                 .orElseGet(() -> VisitorAgent.isMobile(userAgent));
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
-        return in(slot).filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isShowingAt(now)
+        return in(slot, mobile ? BannerScreen.PHONE : BannerScreen.PC).filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .toList();
     }
@@ -159,7 +163,7 @@ public class SiteBanners implements ColumnBanners {
     @Transactional(readOnly = true)
     public List<ShownBanner> showInApp(BannerSlot place) {
         var now = Instant.now();
-        return one(place, in(place).filter(banner -> banner.isShowingAt(now)
+        return one(place, in(place, BannerScreen.APP).filter(banner -> banner.isShowingAt(now)
                         && banner.getDevice().shows(true) && banner.getType() == BannerType.IMAGE)
                 .toList());
     }
@@ -224,10 +228,10 @@ public class SiteBanners implements ColumnBanners {
         return off.isEmpty() ? live : live.stream().filter(banner -> !off.containsAll(banner.getGroup().getSlots())).toList();
     }
 
-    /** Those the slot shows, one at a time; none when it is switched off. */
-    private Stream<Banner> in(BannerSlot slot) {
+    /** Those the slot shows on such a screen, one at a time; none when it is switched off. */
+    private Stream<Banner> in(BannerSlot slot, BannerScreen screen) {
         return switches.off().contains(slot) ? Stream.empty()
-                : kept.get(banners::findLive).stream().filter(banner -> banner.getGroup().showsIn(slot));
+                : kept.get(banners::findLive).stream().filter(banner -> banner.getGroup().showsIn(slot, screen));
     }
 
     private static ShownBanner toShown(Banner banner, BannerSlot slot) {

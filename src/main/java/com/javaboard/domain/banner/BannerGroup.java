@@ -9,7 +9,7 @@ import java.util.Set;
 
 /**
  * A group of banners shown together ({@code banner_groups}), e.g. "메인 상단 광고", in every {@link BannerSlot} it is put
- * in. The code is fixed once created. Several groups may share a slot; they are shown in their sort order.
+ * in, on each kind of screen apart ({@link BannerSpot}). The code is fixed once created. Several groups may share a slot; they are shown in their sort order.
  */
 @Entity
 @Table(name = "banner_groups")
@@ -31,9 +31,7 @@ public class BannerGroup {
     /** At least one (the request asks for it). */
     @ElementCollection
     @CollectionTable(name = "banner_group_slots", joinColumns = @JoinColumn(name = "banner_group_id"))
-    @Enumerated(EnumType.STRING)
-    @Column(name = "slot", nullable = false, length = 30)
-    private Set<BannerSlot> slots = new HashSet<>();
+    private Set<BannerSpot> spots = new HashSet<>();
 
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
@@ -50,10 +48,10 @@ public class BannerGroup {
     protected BannerGroup() {
     }
 
-    public BannerGroup(String code, String name, String description, Collection<BannerSlot> slots, int sortOrder,
+    public BannerGroup(String code, String name, String description, Collection<BannerSpot> spots, int sortOrder,
                        boolean active) {
         this.code = code;
-        change(name, description, slots, sortOrder, active);
+        change(name, description, spots, sortOrder, active);
     }
 
     @PrePersist
@@ -66,11 +64,12 @@ public class BannerGroup {
         updatedAt = Instant.now();
     }
 
-    public void change(String name, String description, Collection<BannerSlot> slots, int sortOrder, boolean active) {
+    public void change(String name, String description, Collection<BannerSpot> spots, int sortOrder, boolean active) {
         this.name = name;
         this.description = description;
-        this.slots.retainAll(slots);
-        this.slots.addAll(slots);
+        var wanted = BannerSpot.each(spots);
+        this.spots.retainAll(wanted);
+        this.spots.addAll(wanted);
         this.sortOrder = sortOrder;
         this.active = active;
     }
@@ -79,9 +78,12 @@ public class BannerGroup {
     public String getCode() { return code; }
     public String getName() { return name; }
     public String getDescription() { return description; }
-    /** Where it shows, as {@link BannerSlot} lists them. */
-    public List<BannerSlot> getSlots() { return slots.stream().sorted().toList(); }
-    public boolean showsIn(BannerSlot slot) { return slots.contains(slot); }
+    /** Where it shows, on which screens, as {@link BannerSlot} lists them. */
+    public List<BannerSpot> getSpots() { return spots.stream().sorted().toList(); }
+    /** Where it shows on any screen. */
+    public List<BannerSlot> getSlots() { return spots.stream().map(BannerSpot::slot).distinct().sorted().toList(); }
+    public boolean showsIn(BannerSlot slot) { return spots.stream().anyMatch(spot -> spot.slot() == slot); }
+    public boolean showsIn(BannerSlot slot, BannerScreen screen) { return spots.contains(new BannerSpot(slot, screen)); }
     public int getSortOrder() { return sortOrder; }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
     public Instant getCreatedAt() { return createdAt; }

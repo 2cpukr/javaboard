@@ -1,5 +1,6 @@
 package com.javaboard.service.board.home;
 
+import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.dto.banner.BannerHomePlaces;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -50,17 +52,20 @@ public class HomeBannerPlaces {
             throw new BusinessException(HttpStatus.CONFLICT, "homePlace",
                     "그사이 첫 화면 배치가 바뀌었습니다. 화면을 새로 고친 뒤 자리를 다시 고르세요.");
         }
-        save(HomeRow.changed(rows, HomeLine.banner(group), places.added(), places.removed()));
+        save(HomeRow.changed(rows, group, places.added(), places.removed()));
     }
 
     /**
-     * Takes the banner group off the home page, in the caller's transaction, when it is deleted or no longer shows
-     * there: its line would wait there for a group made later with the same code.
+     * Takes the banner group off the home page on these screens, in the caller's transaction, when it is deleted or no
+     * longer shows there: its line would wait there for a group made later with the same code.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void remove(String group) {
+    public void remove(String group, Collection<BannerScreen> screens) {
         var rows = layout.rows();
-        var others = HomeRow.without(rows, HomeLine.banner(group));
+        var others = rows;
+        for (var screen : screens) {
+            others = HomeRow.without(others, group, screen);
+        }
         if (!others.equals(rows)) {
             save(others);
         }
@@ -72,9 +77,9 @@ public class HomeBannerPlaces {
                 HomeRow.text(HomeRow.keeping(rows, layout::known))));
     }
 
-    /** In how many places of the home page the banner group is. */
-    public int count(String group) {
-        return (int) layout.rows().stream().flatMap(HomeRow::boxes).filter(HomeLine.banner(group)::equals).count();
+    /** In how many places of the home page the banner group is on {@code screen}. */
+    public int count(String group, BannerScreen screen) {
+        return (int) layout.rows().stream().flatMap(HomeRow::boxes).filter(line -> line.banner(group) && line.on(screen)).count();
     }
 
     private List<HomeRow> rows() {
@@ -92,7 +97,7 @@ public class HomeBannerPlaces {
         var written = new LinkedHashSet<>(guests);
         written.addAll(first(access.open()));
         var rows = new ArrayList<HomeRow>();
-        rows.add(new HomeRow(true, List.of(new HomeLine(HomeLayout.RECENT, 0, false)), List.of()));
+        rows.add(new HomeRow(true, List.of(new HomeLine(HomeLayout.RECENT, 0)), List.of()));
         for (var group : access.open()) {
             // A board that lists only one's own posts has no box on the home page.
             var boards = group.boards().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::code)
@@ -115,6 +120,6 @@ public class HomeBannerPlaces {
     }
 
     private static HomeLine board(String code) {
-        return new HomeLine(code, 0, false);
+        return new HomeLine(code, 0);
     }
 }

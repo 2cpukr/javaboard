@@ -1,5 +1,6 @@
 package com.javaboard.service.board.home;
 
+import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingCache;
@@ -21,7 +22,8 @@ import java.util.stream.Stream;
  * ({@link HomeRow}), a box as wide as both columns or two half boxes. A box ({@link HomeLine}) is {@value #RECENT} (the
  * newest posts of every board), {@value #POPULAR} (the popular posts of every board, {@link HomePopularPosts}), a board
  * code (its home widget, wherever the board is in the menu), each with how many posts it shows if a number follows, or
- * {@code banner:} and a banner group's code (a group of the banner slot HOME_COLUMN). Empty: the default home page
+ * {@code banner:} and a banner group's code (a group of the banner slot HOME_COLUMN), on computers or phones only when
+ * {@code :pc} or {@code :phone} follows. Empty: the default home page
  * (newest posts, then the widgets of the first boards by board group). {@link BoardHomeService} builds only what is
  * placed ({@link #placement()}); {@link #sections} lays it out with no query.
  */
@@ -33,7 +35,7 @@ public class HomeLayout implements SiteSettingDefinitions {
     public static final String POPULAR = "popular";
 
     private static final String REFUSED = "줄마다 recent, popular, 게시판 영문 주소(뒤에 글 수 1~" + HomeLine.MAX_POSTS
-            + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
+            + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹. 뒤에 :pc나 :phone을 붙이면 그 화면에만)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
 
     private final ColumnBanners banners;
     private final CachedSetting<List<HomeRow>> rows;
@@ -50,7 +52,7 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄, 위에서부터). 하나만 쓰면 긴 상자(예: gallery 8), 가운데 |를 넣으면 반 칸 둘(예: free | qna). 쓸 수 있는 것: recent(전체 최근 글), popular(전체 인기글), 게시판 영문 주소(예: free), banner:배너그룹코드. 뒤에 숫자는 글 수(1~30). 비우면 기본 첫 화면(메뉴 앞 12개 게시판)",
+        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄, 위에서부터). 하나만 쓰면 긴 상자(예: gallery 8), 가운데 |를 넣으면 반 칸 둘(예: free | qna). 쓸 수 있는 것: recent(전체 최근 글), popular(전체 인기글), 게시판 영문 주소(예: free), banner:배너그룹코드(뒤에 :pc나 :phone을 붙이면 PC 웹이나 모바일웹에만). 뒤에 숫자는 글 수(1~30). 비우면 기본 첫 화면(메뉴 앞 12개 게시판)",
                 this::checked, REFUSED));
     }
 
@@ -140,10 +142,11 @@ public class HomeLayout implements SiteSettingDefinitions {
         }
         var widgets = new LinkedHashMap<String, BoardHomeService.Widget>();
         home.groups().forEach(group -> group.widgets().forEach(widget -> widgets.put(widget.board().code(), widget)));
+        var screen = phone ? BannerScreen.PHONE : BannerScreen.PC;
         var sections = new ArrayList<Section>();
         for (var row : placedRows) {
-            var section = new Section(row.wide(), row.wide() ? List.of(cells(row.left(), home, widgets))
-                    : List.of(cells(row.left(), home, widgets), cells(row.right(), home, widgets)));
+            var halves = row.wide() ? List.of(row.left()) : List.of(row.left(), row.right());
+            var section = new Section(row.wide(), halves.stream().map(half -> cells(half, screen, home, widgets)).toList());
             // Nothing of the row is for this visitor (a board they may not list, no banner now): no empty row.
             if (section.columns().stream().allMatch(List::isEmpty)) {
                 continue;
@@ -170,13 +173,13 @@ public class HomeLayout implements SiteSettingDefinitions {
         return Stream.concat(first.stream(), then.stream()).toList();
     }
 
-    private List<Cell> cells(List<HomeLine> lines, BoardHomeService.Home home,
-                                    Map<String, BoardHomeService.Widget> widgets) {
+    private List<Cell> cells(List<HomeLine> lines, BannerScreen screen, BoardHomeService.Home home,
+                             Map<String, BoardHomeService.Widget> widgets) {
         var cells = new ArrayList<Cell>();
         for (var line : lines) {
             if (line.banner()) {
                 // A group with nothing to show now leaves no empty row.
-                if (banners.takesRoomInColumn(line.code())) {
+                if (line.on(screen) && banners.takesRoomInColumn(line.code())) {
                     cells.add(Cell.banner(line.code()));
                 }
             } else if (RECENT.equals(line.code())) {

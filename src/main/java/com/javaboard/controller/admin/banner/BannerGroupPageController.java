@@ -1,6 +1,7 @@
 package com.javaboard.controller.admin.banner;
 
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.domain.banner.BannerScreen;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
@@ -36,6 +37,7 @@ public class BannerGroupPageController {
     public String bannerGroups(Model model) {
         model.addAttribute("groups", service.findAll());
         model.addAttribute("slots", BannerSlot.values());
+        model.addAttribute("screens", BannerScreen.values());
         model.addAttribute("offSlots", switches.off().stream().map(BannerSlot::name).toList());
         model.addAttribute("fixedSlots", switches.fixed().stream().map(BannerSlot::name).toList());
         model.addAttribute("samples", samples.find());

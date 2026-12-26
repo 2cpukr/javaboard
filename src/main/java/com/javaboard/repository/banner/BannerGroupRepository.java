@@ -12,9 +12,9 @@ public interface BannerGroupRepository extends JpaRepository<BannerGroup, Long> 
 
     boolean existsByCode(String code);
 
-    @Query("select count(g) > 0 from BannerGroup g where g.code = :code and :slot member of g.slots")
+    @Query("select count(g) > 0 from BannerGroup g join g.spots spot where g.code = :code and spot.slot = :slot")
     boolean existsByCodeAndSlot(String code, BannerSlot slot);
 
-    @EntityGraph(attributePaths = "slots")
+    @EntityGraph(attributePaths = "spots")
     List<BannerGroup> findAllByOrderBySortOrderAscIdAsc();
 }

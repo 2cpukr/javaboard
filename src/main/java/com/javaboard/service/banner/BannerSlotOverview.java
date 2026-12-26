@@ -41,9 +41,9 @@ public class BannerSlotOverview {
             boolean on = !switches.off().contains(slot);
             var live = shown.stream().filter(banner -> banner.standing().seenIn(slot))
                     .collect(Collectors.groupingBy(banner -> banner.groupId(), Collectors.counting()));
-            var inSlot = all.stream().filter(group -> group.showsIn(slot))
-                    .map(group -> new BannerSlotView.Group(group.id(), group.code(), group.name(), group.active(),
-                            slot != BannerSlot.HOME_COLUMN || group.homePlaces() > 0, live.getOrDefault(group.id(), 0L), group.bannerCount()))
+            var inSlot = all.stream().filter(group -> group.slots().contains(slot))
+                    .map(group -> new BannerSlotView.Group(group.id(), group.code(), group.name(), group.active(), group.only(slot),
+                            slot != BannerSlot.HOME_COLUMN || !group.unplaced(), live.getOrDefault(group.id(), 0L), group.bannerCount()))
                     .toList();
             slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(), slot.onPhones(), slot.inApp(), on,
                     !switches.fixed().contains(slot), hovers.of(slot).id(), inSlot, inSlot.stream().mapToLong(BannerSlotView.Group::live).sum()));
