@@ -194,7 +194,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
                  "contentFormat":"TEXT","content":"정기 모임 신청을 받습니다.","hideDays":7}"""));
         api("PUT", "/api/admin/popups/" + meeting + "/on", "{\"on\":false}");
         long bannerGroup = id(api("POST", "/api/admin/banner-groups", """
-                {"code":"home_top","name":"메인 광고","description":"첫 화면과 게시판 위","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0}"""));
+                {"code":"home_top","name":"메인 광고","description":"첫 화면과 게시판 위","slots":["HOME_TOP","BOARD_TOP:PC","BOARD_TOP:PHONE"],"sortOrder":0}"""));
         // Error records: a server error and addresses that asked for pages that do not exist (crawlers).
         var now = java.time.LocalDateTime.now(storageTimeZone.zone());
         jdbc.update("""

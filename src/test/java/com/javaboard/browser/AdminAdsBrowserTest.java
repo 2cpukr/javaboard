@@ -280,7 +280,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
                     one.dispatchEvent(new Event("input", { bubbles: true }));
                     one.dispatchEvent(new Event("change", { bubbles: true }));
                 }""");
-        assertThat(says).containsText("첫 화면 맨 위, 게시판 목록 맨 위에 나옵니다(모바일에만).");
+        assertThat(says).containsText("첫 화면 맨 위, 게시판 목록 맨 위에 나옵니다(모바일웹·앱에만).");
     }
 
     /** Leaving a day's box draws the places anew; the press that left it counts all the same. */

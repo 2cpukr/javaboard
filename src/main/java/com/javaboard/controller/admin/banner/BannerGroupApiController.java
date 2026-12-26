@@ -1,7 +1,7 @@
 package com.javaboard.controller.admin.banner;
 
 import com.javaboard.domain.security.AdminRoles;
-import com.javaboard.domain.banner.BannerSlot;
+import com.javaboard.domain.banner.BannerSpot;
 import com.javaboard.dto.banner.BannerGroupAdminView;
 import com.javaboard.dto.banner.BannerGroupRequest;
 import com.javaboard.security.menu.AdminMenu;
@@ -47,10 +47,10 @@ public class BannerGroupApiController {
         return service.update(id, request);
     }
 
-    @PutMapping(value = "/{id}/slots/{slot}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "배너 그룹에 위치 더하기", description = "그룹의 다른 위치는 그대로 두고 한 곳을 더합니다(이미 있으면 그대로). CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
-    public BannerGroupAdminView addSlot(@PathVariable Long id, @PathVariable BannerSlot slot) {
-        return service.addSlot(id, slot);
+    @PutMapping(value = "/{id}/slots/{place}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "배너 그룹에 위치 더하기", description = "그룹의 다른 위치는 그대로 두고 한 곳을 더합니다(이미 있으면 그대로). HOME_TOP:PC처럼 화면(PC, PHONE, APP)까지 쓰면 그 화면에만, HOME_TOP만 쓰면 그 위치가 있는 모든 화면에 더합니다. CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
+    public BannerGroupAdminView addPlace(@PathVariable Long id, @PathVariable BannerSpot place) {
+        return service.addPlace(id, place);
     }
 
     @DeleteMapping("/{id}")

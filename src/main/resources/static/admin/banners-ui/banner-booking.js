@@ -2,17 +2,17 @@
 
 // What else is booked in the place of the banner being made while it runs (admin/banners.html), told before it is saved.
 // Nothing is refused: a place shows one banner at a time, so they take turns by their shares, or the first in order stays.
-// bannerBooking.of(mine, others, { turns, phones, now }) returns
+// bannerBooking.of(mine, others, { turns, now }) returns
 //   line            what to know before saving, or null
 //   shares          how often each shows, for each stretch of days with the same banners
-//   ahead(screen)   the banner that shows on the screen ("PC", "MOBILE") instead of this one meanwhile, where the first stays
-// A banner is { name, from, to (moments of common-ui/period.js; to FOREVER: open), device, type, share }; another one also says
-// whether it stands first (before mine) and is still scheduled. turns: the place's banners take turns; phones: phones show the place.
+//   ahead(device)   the banner that shows on the device instead of this one meanwhile, where the first stays
+// A banner is { name, from, to (moments of common-ui/period.js; to FOREVER: open), devices (those of place-map.js it shows in the
+// place on), type, share }; another one also says whether it stands first (before mine) and is still scheduled. turns: the
+// place's banners take turns.
 (() => {
     const FOREVER = "9999-12-31T23:59";
-    const SCREENS = { PC: "PC", MOBILE: "모바일" };
 
-    const shows = (banner, screen) => banner.device === "ALL" || banner.device === screen;
+    const shows = (banner, device) => banner.devices.includes(device);
     const part = (share, banners) => `${Math.round(100 * share / (banners.reduce((sum, one) => sum + one.share, 0) || 1))}%`;
 
     function names(banners) {
@@ -45,29 +45,29 @@
             : "이 배너만";
     }
 
-    function takingTurns(mine, met, screens, now) {
-        const plans = screens.map(screen => stretches(mine, met.filter(one => shows(one, screen))));
+    function takingTurns(mine, met, now) {
+        const plans = mine.devices.map(device => stretches(mine, met.filter(one => shows(one, device))));
         const texts = plans.map(plan =>
             plan.map(stretch => daysOf(stretch, plan.length === 1, now) + sharesOf(mine, stretch)).join(". "));
         const same = new Set(texts).size === 1;
+        const on = text => mine.devices.filter((device, at) => texts[at] === text).map(device => window.placeMap.SCREENS[device]).join("·");
         const always = same && plans[0].length === 1;
         const ratio = !always ? "" : met.length === 1 && met[0].share === mine.share ? "(반반)" : `(이 배너 ${part(mine.share, [mine, ...met])})`;
         return {
             how: `${plans.some(plan => plan.length > 1) ? "겹치는 동안 " : ""}번갈아 나옵니다${ratio}.`,
-            shares: `번갈아 하나씩 나옵니다. ${same ? texts[0] : texts.map((text, at) => `${SCREENS[screens[at]]}: ${text}`).join(" / ")}`
+            shares: `번갈아 하나씩 나옵니다. ${same ? texts[0] : [...new Set(texts)].map(text => `${on(text)}: ${text}`).join(" / ")}`
         };
     }
 
-    // An AdSense unit in front leaves members' pages and the app to the next image.
+    // An AdSense unit in front leaves members' pages to the next image.
     const covers = (front, behind) => front.type === "IMAGE" || behind.type !== "IMAGE";
 
-    function of(mine, others, { turns, phones, now }) {
-        const screens = Object.keys(SCREENS).filter(screen => shows(mine, screen) && (screen === "PC" || phones));
-        const met = others.filter(one => one.from < mine.to && mine.from < one.to && screens.some(screen => shows(one, screen)));
+    function of(mine, others, { turns, now }) {
+        const met = others.filter(one => one.from < mine.to && mine.from < one.to && mine.devices.some(device => shows(one, device)));
         const told = (banners, before, how) => `이 기간에 ${before}${names(banners)}도 `
             + `${banners.every(one => one.scheduled) ? "예약되어 있어" : "있어"} ${how}`;
         if (turns) {
-            const { how, shares } = met.length ? takingTurns(mine, met, screens, now)
+            const { how, shares } = met.length ? takingTurns(mine, met, now)
                 : { shares: "이 기간에 이 자리에는 이 배너만 나옵니다." };
             return { line: met.length ? told(met, "", how) : null, shares, ahead: () => null };
         }
@@ -77,7 +77,7 @@
             line: ahead.length ? told(ahead, "순서가 앞인 ", "겹치는 동안 이 배너는 가려집니다.")
                 : behind.length ? told(behind, "", "겹치는 동안 순서가 앞인 이 배너만 나옵니다.") : null,
             shares: "",
-            ahead: screen => ahead.find(one => shows(one, screen)) ?? null
+            ahead: device => ahead.find(one => shows(one, device)) ?? null
         };
     }
 

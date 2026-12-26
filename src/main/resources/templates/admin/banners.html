@@ -68,7 +68,7 @@
                             </div>
                         </td>
                         <td class="break-keep px-2 py-3 text-slate-700"><span th:text="${banner.groupName}">메인</span>
-                            <span th:each="place : ${banner.standing.places}" class="banner-place block text-xs text-slate-500"><span th:text="${place.slot.label()}">첫 화면 맨 위</span>
+                            <span th:each="place : ${banner.standing.places}" class="banner-place block text-xs text-slate-500"><span th:text="${place.slot.label()} + (${place.only} ? ' (' + ${place.only} + ')' : '')">첫 화면 맨 위 (PC 웹)</span>
                                 <th:block th:if="${banner.standing.differs()}"><span th:if="${place.percent}" class="tabular-nums" th:text="${place.percent}">80%</span>
                                     <span th:if="${place.hidden}" class="font-medium text-amber-800" th:text="${place.hidden}">앞 배너에 가려짐</span></th:block></span></td>
                         <td class="px-2 py-3 whitespace-nowrap text-slate-700" th:text="${banner.deviceLabel}">모두</td>
@@ -143,7 +143,7 @@
                     <select name="groupId" required
                             class="admin-input">
                         <option th:each="group : ${groups}" th:value="${group.id}"
-                                th:attr="data-slots=${group.slotNames()},data-sort-order=${group.sortOrder},data-code=${group.code},data-name=${group.name},data-active=${group.active},data-placed=${group.homePlaces > 0}"
+                                th:attr="data-places=${group.places()},data-sort-order=${group.sortOrder},data-code=${group.code},data-name=${group.name},data-active=${group.active},data-unplaced=${group.unplacedOn()}"
                                 th:text="${group.name} + ' (' + ${group.where()} + ')' + (${group.active} ? '' : ' - 꺼 둔 그룹')">메인 (첫 화면 맨 위)</option>
                     </select>
                 </label>

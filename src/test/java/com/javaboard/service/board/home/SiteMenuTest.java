@@ -92,9 +92,11 @@ class SiteMenuTest {
     void homeRowsAreAWideBoxOrTwoHalves() {
         assertThat(HomeRow.checked("recent  5\nfree|qna 7\n\n gallery 8\nfree |\n| banner: Side"))
                 .contains("recent 5\nfree | qna 7\ngallery 8\nfree |\n| banner:side");
+        assertThat(HomeRow.checked("banner:side:PC\nfree | banner: Side : phone")).contains("banner:side:pc\nfree | banner:side:phone");
         assertThat(HomeRow.checked("")).contains("");
         for (var refused : List.of("|", "free | qna | recent", "free | 자유", "free qna", "recent 0", "recent 31", "recent 100",
-                "recent many", "free 1 2", "자유 10", "banner:", "banner:a b", "banner:side 3", "banner:<b>")) {
+                "recent many", "free 1 2", "자유 10", "banner:", "banner:a b", "banner:side 3", "banner:<b>", "banner:side:app",
+                "banner:side:", "banner:side:pc:phone", "free:pc")) {
             assertThat(HomeRow.checked("free\n" + refused)).as(refused).isEmpty();
         }
     }
@@ -118,5 +120,11 @@ class SiteMenuTest {
                 new HomeLayout.Section(false, List.of(List.of(free, side), List.of(qna, popular))), last);
         assertThat(layout.sections(home, true)).as("a phone: as written, left first").containsExactly(recent,
                 new HomeLayout.Section(false, List.of(List.of(free, qna, side, popular))), last);
+
+        // A group's place on one kind of screen only.
+        set(HomeLayout.ROWS, "banner:side:pc\nfree | banner:side:phone\nbanner:side:phone");
+        var alone = new HomeLayout.Section(true, List.of(List.of(side)));
+        assertThat(layout.sections(home, false)).containsExactly(alone, new HomeLayout.Section(false, List.of(List.of(free), List.of())));
+        assertThat(layout.sections(home, true)).containsExactly(new HomeLayout.Section(false, List.of(List.of(free, side))), alone);
     }
 }

@@ -131,6 +131,31 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(page("/").body()).doesNotContain("data-slot=\"HOME_TOP\"");
     }
 
+    /** What is chosen for computers, phones and the app is each one's alone. */
+    @Test
+    void aGroupShowsOnlyOnTheScreensItIsPutInItsPlacesFor() throws Exception {
+        String desk = "data-item=\"" + createBanner(imageBanner(createGroup("site_desk", "HOME_TOP:PC,SIDEBAR_BOTTOM"), "책상", uploadPng(), null, "")) + "-";
+        String hand = "data-item=\"" + createBanner(imageBanner(createGroup("site_hand", "HOME_TOP:PHONE,HOME_COLUMN"), "손", uploadPng(), null, "")) + "-";
+        long app = createBanner(imageBanner(createGroup("site_app", "HOME_TOP:APP"), "앱", uploadPng(), null, ""));
+        for (int again = 0; again < 5; again++) { // Never in turn with one of another screen.
+            assertThat(slot(page("/").body(), "HOME_TOP")).contains(desk);
+            assertThat(slot(page("/", PHONE).body(), "HOME_TOP")).contains(hand);
+            assertThat(JsonPath.<List<Integer>>read(send(request("/api/v1/banners?slot=HOME_TOP")).body(), "$.banners[*].id")).containsExactly((int) app);
+        }
+        assertThat(slot(preview("/", "pc"), "HOME_TOP")).contains(desk);
+        assertThat(slot(preview("/", "phone"), "HOME_TOP")).contains(hand);
+        assertThat(slot(page("/", PHONE).body(), "SIDEBAR_BOTTOM")).as("a tablet as wide as a computer has the places a phone has not").contains(desk);
+        try {
+            siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_hand:phone\n| banner:site_hand:pc");
+            assertThat(page("/").body()).doesNotContain("home-wide\" data-slot").satisfies(inOrder("id=\"recent-posts\"", "md:grid-cols-2", hand));
+            assertThat(page("/", PHONE).body().split(hand, -1)).as("on top and between the boxes").hasSize(3);
+            assertThat(preview("/", "pc").split("data-group=\"site_hand\"", -1)).hasSize(2);
+            assertThat(preview("/", "phone").split("data-group=\"site_hand\"", -1)).hasSize(2);
+        } finally {
+            siteSettings().put(HomeLayout.ROWS, "");
+        }
+    }
+
     @Test
     void aGroupPlacedInAHomeColumnShowsWhereItsCodeIsWritten() throws Exception {
         long placed = createBanner(imageBanner(createGroup("site_column", "HOME_COLUMN"), "칸 배너", uploadPng(), null, ""));
