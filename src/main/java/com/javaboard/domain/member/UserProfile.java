@@ -57,7 +57,7 @@ public class UserProfile {
     @Column(name = "icon_file", length = 40)
     private String iconFile;
 
-    /** An administrator took nickname icons away from the member (V161); only {@code MemberIconService}. */
+    /** An administrator took nickname icons away from the member (V162); only {@code MemberIconService}. */
     @org.hibernate.annotations.ColumnDefault("false")
     @Column(name = "icon_banned", nullable = false)
     private boolean iconBanned = false;

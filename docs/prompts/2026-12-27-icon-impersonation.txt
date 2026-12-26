@@ -15,10 +15,10 @@
 
 변경 내용
 - 중고장터 스킨의 목록·글·댓글에 아이콘과 닉네임을 함께(BoardSkin.namesBesideIcons, NamesBesideIcons). 목록의 글쓴이 칸을 넓힘. 최근 게시글(/recent)은 칸이 좁아 장터 글에는 닉네임만.
-- 회원 정보 수정 창에 "닉네임 아이콘 사용 금지"(V161 user_profiles.icon_banned): 지금 아이콘을 지우고 새로 못 올림, 회원 목록에 표시, 내 정보에 안내, 감사 로그, 앱 API의 banned.
+- 회원 정보 수정 창에 "닉네임 아이콘 사용 금지"(V162 user_profiles.icon_banned): 지금 아이콘을 지우고 새로 못 올림, 회원 목록에 표시, 내 정보에 안내, 감사 로그, 앱 API의 banned.
 
 custom/에 템플릿을 복사해 둔 사이트: fragments/member.html, fragments/board.html, board/recent.html, board/skins/basic.html, my/info.html이 바뀜.
-DB: V161(칸 하나, 기본 꺼짐).
+DB: V162(칸 하나, 기본 꺼짐).
 
 테스트: MarketSellerTest, MessageWebTest, MemberIconTest, AppIconTest, MemberProfileAdminTest, RecentPostsTest 통과. 2cpu와 합쳐 PC·휴대폰 폭으로 확인. 전체는 PR의 CI.
 
