@@ -29,35 +29,32 @@
 
     <!--/* Who the member is to others: the picture, the texts. The picture (MyIconController, MemberIconService) is large here and
            on the sidebar's card, and small instead of the nickname next to posts and comments; while administrators have icons
-           off there is only the first letter. Its form opens under it, and what was chosen shows at once (site-ui/my-icon.js). */-->
-    <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="프로필"
-             th:with="picture=${siteMember?.iconUrl}">
-    <div th:unless="${@memberIconSettings.enabled()}" class="my-who" th:insert="~{::who}"></div>
+           off there is only the first letter. Its form has every
+           button beside the picture, where the name was (user decision 2026-12-26; under it on phones), and what was chosen shows
+           at once (site-ui/my-icon.js). */-->
+    <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="프로필">
+    <div th:unless="${@memberIconSettings.enabled()}" class="my-who" th:insert="~{fragments/my :: who}"></div>
     <details th:if="${@memberIconSettings.enabled()}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
-        <summary class="my-who"><th:block th:replace="~{::who}"></th:block><span class="my-fact-word">아이콘 변경</span></summary>
+        <summary class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span class="my-fact-word">아이콘 변경</span></summary>
         <form th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form my-icon-form"
               th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, iconHeight=${@memberIconSettings.height()}, iconWidth=${@memberIconSettings.maxWidth()}">
+            <span th:replace="~{fragments/my :: face}"></span>
+            <div class="my-icon-buttons">
             <div class="my-icon-choose">
                 <input id="icon-file" type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp" required
                        th:data-max-bytes="${maxBytes}"
                        th:attr="aria-describedby=${iconError != null} ? 'icon-hint icon-error' : 'icon-hint'">
-                <label for="icon-file" class="my-button rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">사진 고르기</label>
+                <label for="icon-file" class="my-button rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">사진</label>
             </div>
             <!--/* After the other button, so that Enter saves; no picture need be chosen to take the old one away. */-->
             <div th:replace="~{fragments/my :: rowEnd('icon', ~{::removeIcon})}"><button th:fragment="removeIcon" th:if="${profile.iconUrl != null}" id="remove-icon" type="submit"
                     th:formaction="@{/my/icon/delete}" formnovalidate class="my-row-quiet">지우기</button></div>
+            </div>
             <p id="icon-hint" class="my-icon-hint">글과 댓글에서 <span id="icon-small" th:data-height="${iconHeight}" th:data-width="${iconWidth}"><img
-                    th:if="${profile.iconUrl != null}" class="member-icon inline-block w-auto align-middle" th:srcset="|${profile.iconUrl} 2x|" alt=""></span> 닉네임 대신 보입니다.</p>
+                    th:if="${profile.iconUrl != null}" class="member-icon inline-block w-auto align-middle" th:srcset="|${profile.iconUrl} 2x|" alt=""></span> 닉네임 대신 보입니다.<th:block th:with="shape=${@memberIconSettings.wideShape()}"><span th:if="${shape != null}" id="icon-shape" th:text="| 옆으로 긴 그림(${shape})이 잘 어울립니다.|"> 옆으로 긴 그림(4:1)이 잘 어울립니다.</span></th:block></p>
             <p th:if="${iconError != null}" id="icon-error" role="alert" class="text-sm text-rose-700" th:text="${iconError}">오류</p>
         </form>
     </details>
-    <th:block th:if="false"><th:block th:fragment="who">
-        <span class="my-face" aria-hidden="true"><img th:if="${picture != null}" th:src="@{${picture}}" alt=""><span
-                th:unless="${picture != null}" class="my-face-letter bg-indigo-100 font-bold text-indigo-700" th:text="${siteMember?.initial()}">자</span></span>
-        <span class="my-who-text"><span class="my-who-name" th:text="${profile.nickname}">닉네임</span>
-            <span th:with="mark=${@memberLevels.mark(siteMember?.level)}"><span th:if="${mark != null}" th:text="|${mark.shortName()} · |">Lv 2 · </span><span th:unless="${profile.usernameChangeable}" id="my-username" th:text="|아이디 ${profile.username}|">아이디 member01</span></span>
-            <span id="my-joined" th:text="|가입일 ${#strings.substring(profile.joinedAt, 0, 10)}|">가입일 2026-01-01</span></span>
-    </th:block></th:block>
 
     <!--/* The profile text others see (MemberBioService): in the "프로필 보기" popup of their name only, while 공개 is
            checked and the text is not empty. Plain text; web addresses become links. */-->
@@ -269,9 +266,9 @@
     <section id="my-activity" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-activity-title">
     <h2 id="my-activity-title" class="box-title border-b border-slate-100">활동</h2>
     <th:block th:each="line : ${lines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
+    <p class="my-foot"><a id="withdraw-link" th:href="@{/my/withdraw}">회원 탈퇴</a></p>
     </section>
     </div>
-    <p class="my-foot"><a id="withdraw-link" th:href="@{/my/withdraw}">회원 탈퇴</a></p>
 </main>
 </body>
 </html>

@@ -271,9 +271,9 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         var home = get(client, "/my");
         assertThat(home.statusCode()).isEqualTo(200);
         assertThat(home.body()).contains("id=\"my-articles\"", "id=\"my-comments\"", "id=\"my-scraps\"", "id=\"my-info\"",
-                        "self-landing-nick", "self-landing@example.com", "href=\"/my/profile?edit=nickname\"",
-                        "href=\"/my/profile?edit=email\"", "href=\"/my/profile?edit=password\"")
-                .as("마이페이지 shows no form").doesNotContain("value=\"self-landing-nick\"");
+                        "self-landing-nick", "아이디 self-landing<", "id=\"my-account-link\"")
+                .as("마이페이지 shows who it is, no form and no email").doesNotContain("value=\"self-landing-nick\"",
+                        "self-landing@example.com", "edit=email", "edit=password");
         var info = get(client, "/my/profile");
         assertThat(info.statusCode()).isEqualTo(200);
         assertThat(info.body()).contains("아이디 self-landing<", "가입일 ", "value=\"self-landing-nick\"",
