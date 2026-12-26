@@ -245,7 +245,7 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT is_notice FROM articles WHERE id = ?", Boolean.class, ignored)).isFalse();
         var list = page(writer, "/boards/art_free");
         assertThat(list).satisfies(inOrder("notice-row", "필독 공지", "공지인 척"));
-        assertThat(list.split("필독 공지", -1)).as("listed once, above the posts").hasSize(2);
+        assertThat(list).as("and in its own place").satisfies(inOrder("id=\"notice-" + notice, "필독 공지", "공지인 척", "id=\"post-" + notice, "필독 공지"));
 
         var view = "/boards/art_free/" + ignored;
         jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('HOUR', -1, created_at), "

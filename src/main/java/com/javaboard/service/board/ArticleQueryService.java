@@ -72,8 +72,9 @@ public class ArticleQueryService {
     }
 
     /**
-     * One page of the board. Without a search, notices are listed above the posts of the first page, not again on the
-     * next ones, and left out of the posts; a search looks through every post, notices included, but not others' secret
+     * One page of the board. Without a search, notices are listed above the posts of the first page (not of the next
+     * ones) and also stay among the posts where they were written, so that a post made a notice does not vanish from its
+     * place (user decision 2026-12-26); a search looks through every post, notices included, but not others' secret
      * posts unless {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs
      * besides notices; moderators see all. Narrowed to posts with a picture it has no notices above. A search is
      * {@link #searched}, best called there.
@@ -115,7 +116,7 @@ public class ArticleQueryService {
 
     private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator,
                                  boolean noticesOnEveryPage) {
-        Specification<Article> where = (root, query, cb) -> cb.and(cb.equal(root.get("board"), board), cb.isFalse(root.get("notice")));
+        Specification<Article> where = (root, query, cb) -> cb.equal(root.get("board"), board);
         if (board.getListScope().ownOnly(moderator)) {
             where = where.and((root, query, cb) -> viewerId == null ? cb.disjunction()
                     : cb.equal(root.get("author").get("id"), viewerId));

@@ -30,15 +30,18 @@ class BoardListIndexTest extends BoardWebTest {
     }
 
     @Test
-    void theIdsComeInListOrderWithoutNotices() throws Exception {
+    void theIdsComeInListOrderWithNoticesInTheirPlace() throws Exception {
         var writer = member("bli-writer");
         long first = write(writer, board, "첫 글", "본문");
         write(writer, board, "둘째 글", "본문");
         reply(writer, board, first, "첫 글의 답글");
-        write(writer, board, "공지", "본문", true);
+        long notice = write(writer, board, "공지", "본문");
+        jdbcTemplate.update("UPDATE articles SET is_notice = TRUE WHERE id = ?", notice);
+        write(writer, board, "공지 다음 글", "본문");
+        assertThat(summaries.findPlainListIds(board, PageRequest.of(0, 10))).hasSize(5).element(1).isEqualTo(notice);
         for (int size : new int[]{2, 10}) {
             for (int index = 0; index < 2; index++) {
-                var plain = summaries.findByBoardAndNoticeFalse(board, PageRequest.of(index, size, Sort.by("threadNo", "replyPath")))
+                var plain = summaries.findByBoard(board, PageRequest.of(index, size, Sort.by("threadNo", "replyPath")))
                         .stream().map(ArticleSummary::getId).toList();
                 assertThat(summaries.findPlainListIds(board, PageRequest.of(index, size))).as(size + "/" + index)
                         .isEqualTo(plain);
