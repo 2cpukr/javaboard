@@ -1,6 +1,7 @@
 package com.javaboard.domain.banner;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -66,6 +67,17 @@ public enum BannerSlot {
     /** The fixed size of the slot's images, for whoever draws one; empty where an image takes the width of its place. */
     public String size() {
         return size;
+    }
+
+    /** The room an image gets there in a few words: the fixed size, or which column it is as wide as. */
+    public String room() {
+        return !size.isEmpty() ? size.replaceFirst("\\(.*", "") : this == SIDEBAR_BOTTOM ? "좁은 옆 칸" : "본문 너비";
+    }
+
+    /** The site's pages that show the slot; the app has it on {@link #page()} only. */
+    public List<Page> pages() {
+        return page == Page.EVERY ? List.of(Page.HOME, Page.BOARD, Page.POST)
+                : this == BOARD_TOP ? List.of(Page.BOARD, Page.POST) : List.of(page);
     }
 
     /** The slot named {@code name}. */

@@ -34,16 +34,16 @@ public class BannerSlotOverview {
 
     @Transactional(readOnly = true)
     public List<BannerSlotView> slots() {
-        var live = banners.findAll().stream()
-                .filter(banner -> ShowingStatus.LIVE.name().equals(banner.status()) && banner.standing().hidden() == null)
-                .collect(Collectors.groupingBy(banner -> banner.groupId(), Collectors.counting()));
-        var bySlot = groups.findAll().stream().collect(Collectors.groupingBy(group -> group.slot()));
+        var shown = banners.findAll().stream().filter(banner -> ShowingStatus.LIVE.name().equals(banner.status())).toList();
+        var all = groups.findAll();
         var slots = new ArrayList<BannerSlotView>();
         for (var slot : Arrays.asList(BannerSlot.values())) {
             boolean on = !switches.off().contains(slot);
-            var inSlot = bySlot.getOrDefault(slot.name(), List.of()).stream()
+            var live = shown.stream().filter(banner -> banner.standing().seenIn(slot))
+                    .collect(Collectors.groupingBy(banner -> banner.groupId(), Collectors.counting()));
+            var inSlot = all.stream().filter(group -> group.showsIn(slot))
                     .map(group -> new BannerSlotView.Group(group.id(), group.code(), group.name(), group.active(),
-                            group.placed(), live.getOrDefault(group.id(), 0L), group.bannerCount()))
+                            slot != BannerSlot.HOME_COLUMN || group.homePlaces() > 0, live.getOrDefault(group.id(), 0L), group.bannerCount()))
                     .toList();
             slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(), slot.onPhones(), slot.inApp(), on,
                     !switches.fixed().contains(slot), hovers.of(slot).id(), inSlot, inSlot.stream().mapToLong(BannerSlotView.Group::live).sum()));

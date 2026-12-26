@@ -1,6 +1,7 @@
 package com.javaboard.controller.admin.banner;
 
 import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.dto.banner.BannerGroupAdminView;
 import com.javaboard.dto.banner.BannerGroupRequest;
 import com.javaboard.security.menu.AdminMenu;
@@ -35,7 +36,7 @@ public class BannerGroupApiController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "배너 그룹 등록", description = "표시 위치(slot)를 정해 그룹을 만듭니다. homePlace를 보내면 첫 화면 배치(home.rows)에 자리를 적습니다(그사이 배치가 바뀌었으면 409). CSRF 토큰이 필요하고 BANNER_GROUP_CREATE로 감사 기록됩니다.")
+    @Operation(summary = "배너 그룹 등록", description = "표시 위치(slots)를 하나 이상 정해 그룹을 만듭니다. homePlaces를 보내면 첫 화면 배치(home.rows)에 자리를 적습니다(그사이 배치가 바뀌었으면 409). CSRF 토큰이 필요하고 BANNER_GROUP_CREATE로 감사 기록됩니다.")
     public BannerGroupAdminView create(@Valid @RequestBody BannerGroupRequest request) {
         return service.create(request);
     }
@@ -44,6 +45,12 @@ public class BannerGroupApiController {
     @Operation(summary = "배너 그룹 수정", description = "코드는 바꿀 수 없습니다(보낸 값은 무시). CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
     public BannerGroupAdminView update(@PathVariable Long id, @Valid @RequestBody BannerGroupRequest request) {
         return service.update(id, request);
+    }
+
+    @PutMapping(value = "/{id}/slots/{slot}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "배너 그룹에 위치 더하기", description = "그룹의 다른 위치는 그대로 두고 한 곳을 더합니다(이미 있으면 그대로). CSRF 토큰이 필요하고 BANNER_GROUP_UPDATE로 감사 기록됩니다.")
+    public BannerGroupAdminView addSlot(@PathVariable Long id, @PathVariable BannerSlot slot) {
+        return service.addSlot(id, slot);
     }
 
     @DeleteMapping("/{id}")

@@ -18,15 +18,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Banner groups ({@code banner_groups}), on the admin menu {@value #MENU}: where on the site a set of banners is
  * shown. The code is fixed once created; a group with banners cannot be deleted. Every change is audited in the same
- * transaction and refreshes the banners of the site pages. A place pressed on the home page is written into the home
- * page's layout with it ({@link HomeBannerPlaces}), and taken off it when the group moves elsewhere or is deleted.
+ * transaction and refreshes the banners of the site pages. Places pressed on the home page are written into the home
+ * page's layout with it ({@link HomeBannerPlaces}), and taken off it when the group leaves them or is deleted.
  */
 @Service
 public class BannerGroupAdminService {
@@ -53,25 +58,23 @@ public class BannerGroupAdminService {
         this.stats = stats;
     }
 
-    /** Every group by slot (as {@link BannerSlot} lists them) and sort order, with its number of banners. */
+    /** Every group by its first slot (as {@link BannerSlot} lists them) and sort order, with its number of banners. */
     @Transactional(readOnly = true)
     public List<BannerGroupAdminView> findAll() {
         var counts = counts();
         return groups.findAllByOrderBySortOrderAscIdAsc().stream()
-                .sorted(Comparator.comparing(BannerGroup::getSlot))
+                .sorted(Comparator.comparing(group -> group.getSlots().getFirst()))
                 .map(group -> toView(group, counts.getOrDefault(group.getId(), 0L))).toList();
     }
 
     @Transactional
     public BannerGroupAdminView create(BannerGroupRequest request) {
-        if (request.code() == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "code", "그룹 코드를 입력하세요.");
-        }
-        if (groups.existsByCode(request.code())) {
+        String code = request.code() == null ? freeCode(request.slots()) : request.code();
+        if (groups.existsByCode(code)) {
             throw new BusinessException(HttpStatus.CONFLICT, "code", "이미 사용 중인 그룹 코드입니다.");
         }
-        var group = groups.saveAndFlush(new BannerGroup(request.code(), request.name(), request.description(),
-                request.slot(), request.sortOrder(), request.active()));
+        var group = groups.saveAndFlush(new BannerGroup(code, request.name(), request.description(),
+                request.slots(), request.sortOrder(), request.active()));
         auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_CREATE, String.valueOf(group.getId()));
         placeOnHome(group, request);
         events.publishEvent(new BannersChangedEvent());
@@ -84,18 +87,38 @@ public class BannerGroupAdminService {
             stats.renameGroup(id, request.name());
         }
         var group = find(id);
-        group.change(request.name(), request.description(), request.slot(), request.sortOrder(), request.active());
+        group.change(request.name(), request.description(), request.slots(), request.sortOrder(), request.active());
         auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_UPDATE, String.valueOf(id));
         placeOnHome(group, request);
         events.publishEvent(new BannersChangedEvent());
         return toView(group, counts().getOrDefault(id, 0L));
     }
 
+    /** Puts the group in one more slot (pressed beside the banner form); nothing changes when it is there. */
+    @Transactional
+    public BannerGroupAdminView addSlot(Long id, BannerSlot slot) {
+        var group = find(id);
+        if (!group.showsIn(slot)) {
+            var slots = EnumSet.of(slot, group.getSlots().toArray(BannerSlot[]::new));
+            group.change(group.getName(), group.getDescription(), slots, group.getSortOrder(), group.isActive());
+            auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_UPDATE, String.valueOf(id));
+            events.publishEvent(new BannersChangedEvent());
+        }
+        return toView(group, counts().getOrDefault(id, 0L));
+    }
+
+    /** A code for a group made without one: its first slot's name, with a number when that is taken. */
+    private String freeCode(Collection<BannerSlot> slots) {
+        String name = Collections.min(slots).name().toLowerCase(Locale.ROOT);
+        return Stream.iterate(1, number -> number + 1).map(number -> number == 1 ? name : name + "_" + number)
+                .filter(code -> !groups.existsByCode(code)).findFirst().orElseThrow();
+    }
+
     private void placeOnHome(BannerGroup group, BannerGroupRequest request) {
-        if (group.getSlot() != BannerSlot.HOME_COLUMN) {
+        if (!group.showsIn(BannerSlot.HOME_COLUMN)) {
             homePlaces.remove(group.getCode());
-        } else if (request.homePlace() != null) {
-            homePlaces.place(group.getCode(), request.homePlace());
+        } else if (request.homePlaces() != null) {
+            homePlaces.change(group.getCode(), request.homePlaces());
         }
     }
 
@@ -124,8 +147,8 @@ public class BannerGroupAdminService {
 
     private BannerGroupAdminView toView(BannerGroup group, long bannerCount) {
         return new BannerGroupAdminView(group.getId(), group.getCode(), group.getName(), group.getDescription(),
-                group.getSlot().name(), group.getSlot().label(), group.getSortOrder(), group.isActive(),
-                group.getSlot() != BannerSlot.HOME_COLUMN || homePlaces.placed(group.getCode()), bannerCount,
+                group.getSlots(), group.getSortOrder(), group.isActive(),
+                homePlaces.count(group.getCode()), bannerCount,
                 displayTime.format(group.getCreatedAt()));
     }
 }

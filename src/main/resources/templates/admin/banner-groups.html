@@ -16,7 +16,7 @@
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="admin-title">배너 그룹</h1>
-                <p class="mt-1 text-sm text-slate-500">배너를 보여 줄 위치마다 배너 묶음을 만듭니다. 위치를 통째로 끄고 켜는 것은 <a th:href="@{/admin/banner-slots}" class="font-medium text-indigo-600 hover:underline">배너 위치 관리</a>에서 합니다.</p>
+                <p class="mt-1 text-sm text-slate-500">배너 묶음을 만들고, 그 묶음이 나올 위치를 하나 이상 고릅니다. 위치를 통째로 끄고 켜는 것은 <a th:href="@{/admin/banner-slots}" class="font-medium text-indigo-600 hover:underline">배너 위치 관리</a>에서 합니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
@@ -46,9 +46,13 @@
                     </thead>
                     <tbody id="banner-groups" class="divide-y divide-slate-100">
                     <tr th:each="group : ${groups}" class="banner-group-row" th:attr="data-id=${group.id}">
-                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800"><span th:text="${group.slotLabel}">첫 화면 맨 위</span>
-                            <th:block th:if="${#lists.contains(offSlots, group.slot)}"><th:block th:replace="~{admin/banner-places :: off}"></th:block></th:block>
-                            <th:block th:unless="${group.placed}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block></td>
+                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800">
+                            <ul class="space-y-1">
+                                <li th:each="slot : ${group.slots}" class="group-slot">
+                                    <span th:text="${slot.label()} + (${slot.name() == 'HOME_COLUMN' and group.homePlaces > 1} ? ' ' + ${group.homePlaces} + '곳' : '')">첫 화면 맨 위</span>
+                                    <th:block th:if="${#lists.contains(offSlots, slot.name())}"><th:block th:replace="~{admin/banner-places :: off}"></th:block></th:block>
+                                    <th:block th:if="${slot.name() == 'HOME_COLUMN' and group.homePlaces == 0}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block></li>
+                            </ul></td>
                         <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${group.sortOrder}">0</td>
                         <td class="px-4 py-3 font-mono text-xs font-medium text-slate-900" th:text="${group.code}">main_top</td>
                         <td class="px-4 py-3 text-slate-800">
@@ -60,7 +64,7 @@
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
                                     class="edit-group mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-slot=${group.slot},data-sort-order=${group.sortOrder},data-active=${group.active}">수정</button>
+                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-slots=${group.slotNames()},data-sort-order=${group.sortOrder},data-active=${group.active}">수정</button>
                             <button data-manage type="button"
                                     class="delete-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${group.id},data-name=${group.name}"
@@ -77,7 +81,7 @@
         </section>
     </div>
 
-    <!--/* The form, and beside it the site's own page with every place (banners-ui/place-map.js): pressing one moves the group there. */-->
+    <!--/* The form, and beside it the site's own page with every place (banners-ui/place-map.js): pressing one adds it to the group or takes it off. */-->
     <dialog id="group-dialog" aria-labelledby="group-title" th:attr="data-home-layout=${homeLayout}"
             class="admin-dialog w-[calc(100vw-2rem)] max-w-[80rem] lg:overflow-hidden">
       <div class="lg:grid lg:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)]">
@@ -86,29 +90,27 @@
             <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
-                <div>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <select name="slot" required
-                                class="admin-input">
-                            <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.label()}">첫 화면 맨 위</option>
-                        </select>
-                    </label>
-                    <!--/* Where the chosen place is and which devices show it (banner-groups.js shows the one). */-->
-                    <div th:each="slot : ${slots}" class="slot-about mt-2" hidden th:attr="data-slot=${slot.name()}">
-                        <span th:replace="~{admin/banner-places :: reach(true, 'PC 웹')}"></span>
-                        <span th:replace="~{admin/banner-places :: reach(${slot.onPhones()}, '모바일웹')}"></span>
-                        <span th:replace="~{admin/banner-places :: reach(${slot.inApp()}, '앱')}"></span>
-                        <p class="mt-1 text-xs text-slate-500" th:text="${slot.where()}">첫 화면 맨 위</p>
+                <fieldset id="group-slots">
+                    <legend class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span> <span class="font-normal text-slate-500">여러 곳을 골라도 됩니다</span></legend>
+                    <!--/* Every place, chosen or not, whichever page is shown beside the form. */-->
+                    <div class="mt-1 divide-y divide-slate-100 rounded-md border border-slate-300">
+                        <label th:each="slot : ${slots}" class="flex items-center gap-2 px-3 py-2 text-sm" th:title="${slot.where()}">
+                            <input type="checkbox" name="slots" th:value="${slot.name()}" th:attr="data-room=${slot.room()}" class="admin-checkbox">
+                            <span class="min-w-0 flex-1"><span class="font-medium text-slate-800" th:text="${slot.label()}">첫 화면 맨 위</span>
+                                <span class="slot-places text-xs font-semibold text-indigo-700"></span>
+                                <span class="block text-xs text-slate-500" th:text="${slot.room()}">본문 너비</span></span>
+                            <span class="shrink-0 text-xs text-slate-500" th:text="'PC 웹' + (${slot.onPhones()} ? ' · 모바일웹' : '') + (${slot.inApp()} ? ' · 앱' : '')">PC 웹 · 모바일웹 · 앱</span>
+                        </label>
                     </div>
-                </div>
-                <!--/* The place pressed between the home page's boxes; a field, so closing without saving asks first. */-->
-                <input type="hidden" name="homePlace">
+                    <p id="slots-note" class="mt-2 whitespace-pre-line text-xs text-amber-800" role="status"></p>
+                </fieldset>
+                <!--/* The places pressed between the home page's boxes; a field, so closing without saving asks first. */-->
+                <input type="hidden" name="homePlaces">
                 <label class="block">
-                    <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="code" required autocomplete="off" maxlength="30"
+                    <span class="text-sm font-medium text-slate-700">코드</span>
+                    <input name="code" autocomplete="off" maxlength="30"
                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">영문 소문자로 시작, 2~30자 (소문자, 숫자, _). 예: main_top</span>
+                    <span class="mt-1 block text-xs text-slate-500">비우면 저절로 정해집니다. 직접 적으려면 영문 소문자로 시작, 2~30자(소문자, 숫자, _).</span>
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -135,7 +137,7 @@
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('group-submit', '저장')}"></div>
         </form>
-        <section th:replace="~{admin/banner-places :: preview('자리 고르기', '점선이 배너를 둘 수 있는 자리입니다. 누르면 이 그룹의 자리가 그곳으로 바뀝니다. 저장하기 전에는 바뀌지 않습니다.')}"></section>
+        <section th:replace="~{admin/banner-places :: preview('자리 고르기', '점선이 배너를 둘 수 있는 자리입니다. 누르면 이 그룹의 자리로 더해지고, 다시 누르면 빠집니다. 여러 곳을 골라도 됩니다.')}"></section>
       </div>
     </dialog>
 

@@ -57,14 +57,14 @@ public class BannerAdminService {
         this.events = events;
     }
 
-    /** Every banner in display order (slot as {@link com.javaboard.domain.banner.BannerSlot} lists them, group, banner). */
+    /** Every banner in display order (the group's first slot as {@link com.javaboard.domain.banner.BannerSlot} lists them, group, banner). */
     @Transactional(readOnly = true)
     public List<BannerAdminView> findAll() {
         var now = Instant.now();
-        var inOrder = banners.findAllInOrder().stream()
-                .sorted(Comparator.comparing((Banner banner) -> banner.getGroup().getSlot())).toList();
+        var inOrder = banners.findAllInOrder();
         var seen = standings.of(inOrder, now);
-        return inOrder.stream().map(banner -> toView(banner, now, seen.getOrDefault(banner.getId(), BannerStanding.PLAIN))).toList();
+        return inOrder.stream().sorted(Comparator.comparing((Banner banner) -> banner.getGroup().getSlots().getFirst()))
+                .map(banner -> toView(banner, now, seen.get(banner.getId()))).toList();
     }
 
     @Transactional
@@ -135,8 +135,7 @@ public class BannerAdminService {
         var group = banner.getGroup();
         String status = ShowingStatus.of(banner.isActive() && group.isActive(), banner.getStartsAt(),
                 banner.getEndsAt(), now).name();
-        return new BannerAdminView(banner.getId(), group.getId(), group.getName(), group.getSlot().name(), group.getSlot().label(),
-                banner.getName(), banner.getType().name(), banner.getType().label(), banner.getImageFile(),
+        return new BannerAdminView(banner.getId(), group.getId(), group.getName(), banner.getName(), banner.getType().name(), banner.getType().label(), banner.getImageFile(),
                 BannerImageStore.url(banner.getImageFile()), Objects.toString(banner.getImageAlt(), ""),
                 Objects.toString(banner.getLinkUrl(), ""), banner.isOpenInNewWindow(),
                 Objects.toString(banner.getAdsenseClient(), ""), Objects.toString(banner.getAdsenseSlot(), ""),

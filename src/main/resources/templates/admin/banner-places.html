@@ -20,10 +20,10 @@
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <div class="flex flex-wrap items-center gap-2">
             <h3 id="banner-preview-title" class="mr-1 text-sm font-semibold text-slate-900" th:text="${title}">미리보기</h3>
-            <button type="button" class="admin-pill" data-page="HOME" th:attr="data-address=@{/}" aria-pressed="true">첫 화면</button>
-            <button type="button" class="admin-pill" data-page="BOARD" th:attr="data-address=${samples.board}" aria-pressed="false"
+            <button type="button" class="admin-pill" data-page="HOME" data-name="첫 화면" th:attr="data-address=@{/}" aria-pressed="true">첫 화면</button>
+            <button type="button" class="admin-pill" data-page="BOARD" data-name="게시판 목록" th:attr="data-address=${samples.board}" aria-pressed="false"
                     th:disabled="${samples.board == null}" th:title="${samples.board == null} ? '비회원이 볼 수 있는 게시판이 없습니다.' : null">게시판 목록</button>
-            <button type="button" class="admin-pill" data-page="POST" th:attr="data-address=${samples.post}" aria-pressed="false"
+            <button type="button" class="admin-pill" data-page="POST" data-name="글 보기" th:attr="data-address=${samples.post}" aria-pressed="false"
                     th:disabled="${samples.post == null}" th:title="${samples.post == null} ? '비회원이 볼 수 있는 글이 없습니다.' : null">글 보기</button>
         </div>
         <div class="flex gap-2">
@@ -35,12 +35,16 @@
     <div class="flex flex-1 items-start justify-center bg-slate-200 p-4"><div id="banner-preview-screen"
          th:attr="data-style=@{/admin/banners-ui/places.css},data-app-style=@{/admin/banners-ui/app-page.css}"
          class="relative overflow-hidden rounded-lg bg-white shadow-sm"></div></div>
-    <p class="border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+    <div class="flex items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
         <span id="banner-preview-status" role="status" th:text="${hint}">점선이 배너를 둘 수 있는 자리입니다.</span>
-        <a id="banner-preview-groups" hidden th:href="@{/admin/banner-groups}" target="_blank" rel="noopener" class="font-medium text-indigo-600 hover:underline">배너 그룹 만들기</a>
-    </p>
+        <!--/* For a place no group shows in, beside the banner form (banner-places.js). */-->
+        <span id="banner-preview-groups" hidden class="shrink-0"><span class="flex gap-2">
+            <button type="button" id="place-add" class="rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:opacity-60">지금 그룹에 이 자리 더하기</button>
+            <button type="button" id="place-group" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">새 그룹 만들기</button>
+        </span></span>
+    </div>
     <!--/* Every place: its name and the page that shows it. */-->
-    <template id="banner-places"><i th:each="slot : ${slots}" th:attr="data-slot=${slot.name()},data-label=${slot.label()},data-page=${slot.page().name()},data-size=${slot.size()},data-off=${#lists.contains(offSlots, slot.name())},data-turns=${!#lists.contains(fixedSlots, slot.name())}"></i></template>
+    <template id="banner-places"><i th:each="slot : ${slots}" th:attr="data-slot=${slot.name()},data-label=${slot.label()},data-page=${slot.page().name()},data-pages=${#strings.listJoin(slot.pages(), ' ')},data-phone=${slot.onPhones()},data-app=${slot.inApp()},data-size=${slot.size()},data-off=${#lists.contains(offSlots, slot.name())},data-turns=${!#lists.contains(fixedSlots, slot.name())}"></i></template>
     <!--/* The member app's pages, drawn: the app is not a page a browser can open. Its places are where the app has them. */-->
     <template class="app-page" data-page="HOME">
         <header><b th:text="${@generalSiteSettings.title()}">Javaboard</b></header>

@@ -4,7 +4,6 @@ import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.service.visitor.PreviewRequest;
 import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
-import com.javaboard.domain.banner.BannerGroup;
 import com.javaboard.domain.banner.BannerHover;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
@@ -30,6 +29,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The banners site pages show ({@code @siteBanners} in {@code fragments/banner}). The active banners of active
@@ -78,7 +78,8 @@ public class SiteBanners implements ColumnBanners {
      */
     @Transactional(readOnly = true)
     public List<ShownBanner> show(String slot) {
-        return one(candidates(slot));
+        var place = BannerSlot.valueOf(slot);
+        return one(place, candidates(place, null));
     }
 
     /**
@@ -87,14 +88,14 @@ public class SiteBanners implements ColumnBanners {
      */
     @Transactional(readOnly = true)
     public List<ShownBanner> showInColumn(String code) {
-        return one(candidates(columnPlace(code)));
+        return one(BannerSlot.HOME_COLUMN, candidates(BannerSlot.HOME_COLUMN, code));
     }
 
     /** Whether the group's place in a home column takes room on this page: it has a banner to draw, or places are marked. */
     @Override
     @Transactional(readOnly = true)
     public boolean takesRoomInColumn(String code) {
-        return marksPlaces() ? isColumnGroup(code) : !candidates(columnPlace(code)).isEmpty();
+        return marksPlaces() ? isColumnGroup(code) : !candidates(BannerSlot.HOME_COLUMN, code).isEmpty();
     }
 
     @Override
@@ -104,26 +105,14 @@ public class SiteBanners implements ColumnBanners {
     }
 
     /**
-     * Where a group's banners show one at a time: its slot, or in the home columns its own place ({@code home.rows} has
-     * one for each group).
-     */
-    static String place(BannerGroup group) {
-        return group.getSlot() == BannerSlot.HOME_COLUMN ? columnPlace(group.getCode()) : group.getSlot().name();
-    }
-
-    private static String columnPlace(String group) {
-        return BannerSlot.HOME_COLUMN + ":" + group;
-    }
-
-    /**
      * The one of these that shows now: the first where the slot keeps it, or each in turn by its share. Behind an
      * administrator's preview always the first.
      */
-    private List<ShownBanner> one(List<Banner> banners) {
+    private List<ShownBanner> one(BannerSlot slot, List<Banner> banners) {
         if (banners.isEmpty()) {
             return List.of();
         }
-        boolean first = banners.size() == 1 || marksPlaces() || switches.fixed().contains(banners.getFirst().getGroup().getSlot());
+        boolean first = banners.size() == 1 || marksPlaces() || switches.fixed().contains(slot);
         return List.of(toShown(first ? banners.getFirst() : drawn(banners)));
     }
 
@@ -138,16 +127,15 @@ public class SiteBanners implements ColumnBanners {
         return banners.getLast();
     }
 
-    /** The banners of the place that can show on this request, in order: in their period, for the visitor's device. */
-    private List<Banner> candidates(String place) {
+    /** The banners of the slot (of {@code group} alone if given) that can show on this request, in order: in their period, for the visitor's device. */
+    private List<Banner> candidates(BannerSlot slot, String group) {
         var request = currentRequest();
         var userAgent = request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
         boolean mobile = request.filter(PreviewRequest::is).map(PreviewRequest::phone)
                 .orElseGet(() -> VisitorAgent.isMobile(userAgent));
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
-        return live().stream()
-                .filter(banner -> place(banner.getGroup()).equals(place) && banner.isShowingAt(now)
+        return in(slot).filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .toList();
     }
@@ -171,8 +159,7 @@ public class SiteBanners implements ColumnBanners {
     @Transactional(readOnly = true)
     public List<ShownBanner> showInApp(BannerSlot place) {
         var now = Instant.now();
-        return one(live().stream()
-                .filter(banner -> banner.getGroup().getSlot() == place && banner.isShowingAt(now)
+        return one(place, in(place).filter(banner -> banner.isShowingAt(now)
                         && banner.getDevice().shows(true) && banner.getType() == BannerType.IMAGE)
                 .toList());
     }
@@ -216,11 +203,17 @@ public class SiteBanners implements ColumnBanners {
         kept.clear();
     }
 
-    /** Those of the slots that are switched on. */
+    /** Those with a place that is switched on. */
     private List<Banner> live() {
         var live = kept.get(banners::findLive);
         var off = switches.off();
-        return off.isEmpty() ? live : live.stream().filter(banner -> !off.contains(banner.getGroup().getSlot())).toList();
+        return off.isEmpty() ? live : live.stream().filter(banner -> !off.containsAll(banner.getGroup().getSlots())).toList();
+    }
+
+    /** Those the slot shows, one at a time; none when it is switched off. */
+    private Stream<Banner> in(BannerSlot slot) {
+        return switches.off().contains(slot) ? Stream.empty()
+                : kept.get(banners::findLive).stream().filter(banner -> banner.getGroup().showsIn(slot));
     }
 
     private static ShownBanner toShown(Banner banner) {

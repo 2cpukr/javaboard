@@ -11,12 +11,18 @@
         const groups = () => [...list.options];
         const banners = new Map([...document.querySelectorAll(".edit-banner")].map(({ dataset }) => [dataset.id, dataset]));
         let editing = null;
+        let empty = null; // The pressed slot no group shows in.
+        const addPlace = dialog.querySelector("#place-add");
+        const addGroup = dialog.querySelector("#place-group");
+        const groupsApi = window.adminApi.client("../api/admin/banner-groups");
 
         const chosen = () => list.selectedOptions[0];
+        const groupOf = id => groups().find(group => group.value === id);
+        const slotsOf = group => group.dataset.slots.split(",");
         const adsense = () => form.elements.type.value !== "IMAGE";
         // Where a banner stands in the site's order: its group's place in the list, its own number, its age.
         const standing = ({ groupId, sortOrder, id }) =>
-            [groups().findIndex(group => group.value === groupId), Number(sortOrder), Number(id)];
+            [Number(groupOf(groupId)?.dataset.sortOrder), Number(groupId), Number(sortOrder), Number(id)];
         const before = (one, other) => {
             const at = one.findIndex((value, index) => value !== other[index]);
             return at >= 0 && one[at] < other[at];
@@ -44,15 +50,23 @@
 
         const map = window.placeMap.start(dialog, {
             fields: [list],
-            slot: () => chosen().dataset.slot,
+            slots: () => slotsOf(chosen()),
             code: () => chosen().dataset.code,
             nameOf: code => groups().find(group => group.dataset.code === code)?.dataset.name,
             pick(place) {
-                const here = groups().filter(group => map.holds(place, group.dataset.slot, group.dataset.code));
-                if (here.length) {
+                const here = groups().filter(group => slotsOf(group).some(slot => map.holds(place, slot, group.dataset.code)));
+                if (here.length && !here.includes(chosen())) {
                     list.value = (here.find(group => group.dataset.active === "true") ?? here[0]).value;
                 }
                 return here.length > 0;
+            },
+            // Nothing shows there yet: the chosen group can, or a new one of its own.
+            empty(place) {
+                empty = place.dataset.slot;
+                const also = [...banners.values()].filter(banner => banner.groupId === list.value && banner.id !== editing).length;
+                addPlace.textContent = `'${chosen().dataset.name}' 그룹에 이 자리 더하기`;
+                return `'${map.place(empty).label}' 자리에는 배너 그룹이 없습니다. 어떻게 할까요?${
+                    also ? ` 더하면 '${chosen().dataset.name}' 그룹의 다른 배너 ${also}개도 함께 나옵니다.` : ""}`;
             },
             draws: device => forDevice(device) && !(device === "app" && adsense()),
             // A place shows one banner at a time: the one being made, in its own.
@@ -62,7 +76,7 @@
                 : !forDevice(device) ? `보일 기기를 ${device === "pc" ? "모바일" : "PC"}로 골라서 이 화면에는 나오지 않습니다.`
                 : device === "app" && adsense() ? "앱에는 애드센스 배너가 나오지 않습니다."
                 : chosen().dataset.active !== "true" ? "비활성 그룹이라 저장해도 사이트에 나오지 않습니다."
-                : inFront(device) ? `앞에 있는 '${inFront(device).name}' 배너가 나오고 이 배너는 가려집니다. 정렬 순서를 더 작게 하거나, 배너 위치 관리에서 '번갈아 하나씩'을 고르세요.`
+                : inFront(device) ? `${inFront(device).place}에는 앞에 있는 '${inFront(device).name}' 배너가 나오고 이 배너는 가려집니다. 정렬 순서를 더 작게 하거나, 배너 위치 관리에서 '번갈아 하나씩'을 고르세요.`
                 : form.elements.startsAt.value > now() ? `${form.elements.startsAt.value.replace("T", " ")}부터 나옵니다.`
                 : null,
             measured: tellSize
@@ -75,50 +89,63 @@
             return new Date(at.getTime() + Date.now() - opened).toISOString().slice(0, 16);
         };
 
-        const turns = () => map.place(chosen().dataset.slot).turns === "true";
+        const turns = slot => map.place(slot).turns === "true";
         const showsOn = (banner, device) => banner.device === "ALL" || (banner.device === "PC") === (device === "pc");
 
-        // The other banners shown now in the chosen place, in its order.
-        function others() {
-            const { slot, code } = chosen().dataset;
+        // The other banners shown now in the slot of the chosen group, in its order.
+        function others(slot) {
             return [...banners.values()].filter(banner => {
-                const group = groups().find(one => one.value === banner.groupId)?.dataset;
-                return banner.id !== editing && banner.status === "LIVE" && group?.slot === slot
-                    && (slot !== "HOME_COLUMN" || group.code === code);
+                const group = groupOf(banner.groupId);
+                return banner.id !== editing && banner.status === "LIVE" && group && slotsOf(group).includes(slot)
+                    && (slot !== "HOME_COLUMN" || group === chosen());
             }).sort((one, other) => before(standing(one), standing(other)) ? -1 : 1);
         }
 
-        // The banner that shows on the device instead of this one, where the first one stays.
+        // The first place where another banner shows on the device instead of this one ({ place, name }): the first one stays there.
         function inFront(device) {
             const mine = standing({ groupId: list.value, sortOrder: form.elements.sortOrder.value, id: editing ?? Infinity });
-            return turns() ? null : others().find(banner => showsOn(banner, device) && before(standing(banner), mine)
-                && (banner.type === "IMAGE" || adsense()));
+            return slotsOf(chosen()).filter(slot => !turns(slot)).map(slot => ({ place: map.place(slot).label,
+                name: others(slot).find(banner => showsOn(banner, device) && before(standing(banner), mine)
+                    && (banner.type === "IMAGE" || adsense()))?.name })).find(({ name }) => name);
         }
 
-        // The size an image is shown at: the header's boxes have a fixed one, the other places the width the site gives them.
+        // The size an image is shown at in each place: the header's boxes have a fixed one, the other places the width the
+        // site gives them (known once a page with the place was shown).
         const widths = new Map();
-        function tellSize(width) {
-            const { slot, code } = chosen().dataset;
-            const key = `${slot} ${code}`;
-            if (width) {
-                widths.set(key, width);
+        function tellSize(shown) {
+            const { code } = chosen().dataset;
+            const slots = slotsOf(chosen());
+            for (const slot of new Set(shown.map(([name]) => name))) {
+                const all = shown.filter(([name]) => name === slot).map(([, width]) => width);
+                widths.set(`${slot} ${code}`, [...new Set([Math.max(...all), Math.min(...all)])]);
             }
-            const known = widths.get(key);
-            const size = map.place(slot).size || (known && `가로 ${known}px(선명하게는 ${2 * known}px), 높이는 자유`);
-            document.querySelector("#image-size").textContent = size ? `권장 크기: ${size}` : "";
+            const sizes = slots.map(slot => {
+                const width = widths.get(`${slot} ${code}`);
+                return [map.place(slot).label, map.place(slot).size || (width ? `가로 ${width.join("px 또는 ")}px(선명하게는 ${2 * width[0]}px), 높이는 자유` : "그 화면을 누르면 나옵니다")];
+            });
+            const fixed = slots.some(slot => map.place(slot).size);
+            document.querySelector("#image-size").textContent = sizes.length === 1 ? `권장 크기: ${sizes[0][1]}`
+                : ["권장 크기", ...sizes.map(([place, size]) => `· ${place}: ${size}`),
+                    ...fixed && sizes.length > 1 ? ["머리글 칸은 그 비율의 그림이 아니면 옆이 빕니다."] : []].join("\n");
         }
 
-        // The field for how this place shows several banners, and how often each shows as it is filled in.
+        // The fields for how the group's places show several banners, and how often each shows as it is filled in.
         function tellPlace() {
-            document.querySelector("#order-field").hidden = turns();
-            document.querySelector("#share-field").hidden = !turns();
+            const turning = slotsOf(chosen()).filter(turns);
+            document.querySelector("#order-field").hidden = turning.length === slotsOf(chosen()).length;
+            document.querySelector("#share-field").hidden = !turning.length;
             const mine = Math.max(0, Number(form.elements.share.value) || 0);
-            const rest = others();
-            const all = rest.reduce((sum, banner) => sum + Number(banner.share), mine);
-            const part = share => `${Math.round(100 * share / (all || 1))}%`;
-            document.querySelector("#share-note").textContent = rest.length
-                ? `번갈아 하나씩 나옵니다. 지금 이 배너 ${part(mine)}, ${rest.map(banner => `${banner.name} ${part(banner.share)}`).join(", ")}`
-                : "이 자리에 다른 배너가 없어 늘 이 배너가 나옵니다. 배너가 더 생기면 이 비율로 번갈아 나옵니다.";
+            const told = new Map(); // Places by what is told about them.
+            for (const slot of turning) {
+                const rest = others(slot);
+                const all = rest.reduce((sum, banner) => sum + Number(banner.share), mine);
+                const part = share => `${Math.round(100 * share / (all || 1))}%`;
+                const text = rest.length ? `번갈아 하나씩 나옵니다. 지금 이 배너 ${part(mine)}, ${rest.map(banner => `${banner.name} ${part(banner.share)}`).join(", ")}`
+                    : "이 자리에 다른 배너가 없어 늘 이 배너가 나옵니다. 배너가 더 생기면 이 비율로 번갈아 나옵니다.";
+                told.set(text, [...told.get(text) ?? [], map.place(slot).label]);
+            }
+            document.querySelector("#share-note").textContent = [...told].map(([text, places]) =>
+                told.size > 1 ? `${places.join(", ")}: ${text}` : text).join("\n");
         }
 
         list.addEventListener("change", tellPlace);
@@ -129,21 +156,42 @@
         // Told once the upload is done, without an event.
         new MutationObserver(map.paint).observe(image, { attributes: true, attributeFilter: ["src", "hidden"] });
 
-        // Groups made or changed in another tab (배너 그룹 만들기) are in the list once the administrator is back; what
+        // The group is changed or made at once; the banner stays in the form until it is saved.
+        async function fill(send, done) {
+            addPlace.disabled = addGroup.disabled = true;
+            try {
+                const group = await send();
+                await readGroups(String(group.id));
+                window.adminNotice.show(done(group));
+            } catch (error) {
+                dialog.querySelector("#banner-preview-status").textContent = `바꾸지 못했습니다. ${error.message}`;
+            } finally {
+                addPlace.disabled = addGroup.disabled = false;
+            }
+        }
+
+        addPlace.addEventListener("click", () => fill(
+            () => groupsApi(`${encodeURIComponent(list.value)}/slots/${empty}`, { method: "PUT" }),
+            group => `'${group.name}' 그룹에 '${map.place(empty).label}' 자리를 더했습니다.`));
+        addGroup.addEventListener("click", () => fill(
+            () => groupsApi("", { method: "POST", json: { name: map.place(empty).label, slots: [empty], sortOrder: 0, active: true } }),
+            group => `배너 그룹 '${group.name}'을(를) 만들었습니다.`));
+
+        // Groups made or changed here or in another tab are in the list once the administrator is back; what
         // was filled in stays.
-        async function readGroups() {
+        async function readGroups(wanted = list.value) {
             const page = await fetch(window.location.href, { headers: { Accept: "text/html" } })
                 .then(response => response.ok ? response.text() : "").catch(() => "");
             const fresh = new DOMParser().parseFromString(page, "text/html").querySelector("#banner-form select[name=groupId]");
             if (!fresh?.options.length || !dialog.open || fresh.innerHTML === list.innerHTML) {
                 return;
             }
-            const kept = list.value;
             list.replaceChildren(...fresh.options);
-            list.value = kept;
+            list.value = wanted;
             if (!chosen()) {
                 list.selectedIndex = 0;
             }
+            tellPlace();
             map.reload();
         }
 

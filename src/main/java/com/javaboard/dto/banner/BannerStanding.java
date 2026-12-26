@@ -1,15 +1,50 @@
 package com.javaboard.dto.banner;
 
+import com.javaboard.domain.banner.BannerSlot;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/**
- * Whether a banner that could show now is seen: {@code hidden} says why no visitor gets it, {@code null} when some do.
- * {@code percent} is how often it shows where banners take turns ({@code 80%}), {@code null} where the first one
- * always shows.
- */
-@Schema(description = "게시 중인 배너가 실제로 보이는지")
-public record BannerStanding(String hidden, String percent) {
+import java.util.List;
 
-    /** Seen, or not to show at all now. */
-    public static final BannerStanding PLAIN = new BannerStanding(null, null);
+/** Whether a banner that could show now is seen, in each place of its group. */
+@Schema(description = "게시 중인 배너가 자리마다 실제로 보이는지")
+public record BannerStanding(List<Place> places) {
+
+    /**
+     * One place: {@code hidden} says why no visitor gets the banner there, {@code null} when some do. {@code percent} is
+     * how often it shows where banners take turns ({@code 80%}), {@code null} where the first one always shows.
+     */
+    public record Place(BannerSlot slot, String hidden, String percent) {
+    }
+
+    /** Why no visitor sees it anywhere; {@code null} when some do. */
+    public String hidden() {
+        if (places.stream().anyMatch(place -> place.hidden() == null)) {
+            return null;
+        }
+        return same(places.stream().map(Place::hidden).toList()) ? places.getFirst().hidden() : "보이는 자리 없음";
+    }
+
+    /** How often it shows where that is the same in every place it is seen in; {@code null} when not. */
+    public String percent() {
+        var seen = places.stream().filter(place -> place.hidden() == null).map(place -> String.valueOf(place.percent())).toList();
+        return !seen.isEmpty() && same(seen) ? places.stream().filter(place -> place.hidden() == null).findFirst().get().percent() : null;
+    }
+
+    /** Whether the places differ, so each is to be told on its own. */
+    public boolean differs() {
+        return !same(places.stream().map(place -> place.hidden() + " " + place.percent()).toList());
+    }
+
+    /** Whether the first banner stays in one of its places ({@code fixedSlots}: slot names), so its number counts. */
+    public boolean fixedIn(List<String> fixedSlots) {
+        return places.stream().anyMatch(place -> fixedSlots.contains(place.slot().name()));
+    }
+
+    public boolean seenIn(BannerSlot slot) {
+        return places.stream().anyMatch(place -> place.slot() == slot && place.hidden() == null);
+    }
+
+    private static boolean same(List<String> values) {
+        return values.stream().distinct().count() == 1;
+    }
 }

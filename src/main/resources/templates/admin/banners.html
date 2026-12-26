@@ -66,18 +66,20 @@
                             </div>
                         </td>
                         <td class="px-4 py-3 text-slate-700"><span th:text="${banner.groupName}">메인</span>
-                            <span class="block text-xs text-slate-500" th:text="${banner.slotLabel}">첫 화면 맨 위</span></td>
+                            <span th:each="place : ${banner.standing.places}" class="banner-place block text-xs text-slate-500"><span th:text="${place.slot.label()}">첫 화면 맨 위</span>
+                                <th:block th:if="${banner.standing.differs()}"><span th:if="${place.percent}" class="tabular-nums" th:text="${place.percent}">80%</span>
+                                    <span th:if="${place.hidden}" class="font-medium text-amber-800" th:text="${place.hidden}">앞 배너에 가려짐</span></th:block></span></td>
                         <td class="px-4 py-3 whitespace-nowrap text-slate-700" th:text="${banner.deviceLabel}">모두</td>
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
                             <span class="block" th:text="${banner.startsAt} ?: '바로'">시작</span>
                             <span class="block" th:text="'~ ' + (${banner.endsAt} ?: '계속')">~ 종료</span>
                         </td>
                         <td class="px-4 py-3 text-right tabular-nums text-slate-600">
-                            <span class="banner-percent" th:if="${banner.standing.percent}" th:text="${banner.standing.percent}">80%</span>
-                            <span th:unless="${banner.standing.percent}" th:text="${#lists.contains(fixedSlots, banner.slot)} ? '순서 ' + ${banner.sortOrder} : '-'">0</span></td>
+                            <span class="banner-percent" th:if="${banner.standing.percent()}" th:text="${banner.standing.percent()}">80%</span>
+                            <span th:unless="${banner.standing.percent()}" th:with="fixed=${banner.standing.fixedIn(fixedSlots)}" th:text="${fixed} ? '순서 ' + ${banner.sortOrder} : (${banner.standing.differs()} ? '자리마다' : '-')">0</span></td>
                         <td class="px-4 py-3 whitespace-nowrap">
-                            <span th:unless="${banner.standing.hidden}"><span th:replace="~{admin/badges :: showing(${banner.status})}"></span></span>
-                            <span th:if="${banner.standing.hidden}" th:text="${banner.standing.hidden}"
+                            <span th:unless="${banner.standing.hidden()}"><span th:replace="~{admin/badges :: showing(${banner.status})}"></span></span>
+                            <span th:if="${banner.standing.hidden()}" th:text="${banner.standing.hidden()}"
                                   class="showing-status inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">앞 배너에 가려짐</span>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
@@ -138,8 +140,8 @@
                     <select name="groupId" required
                             class="admin-input">
                         <option th:each="group : ${groups}" th:value="${group.id}"
-                                th:attr="data-slot=${group.slot},data-code=${group.code},data-name=${group.name},data-active=${group.active}"
-                                th:text="${group.name} + ' (' + ${group.slotLabel} + ')' + (${group.active} ? '' : ' - 비활성')">메인 (첫 화면 맨 위)</option>
+                                th:attr="data-slots=${group.slotNames()},data-sort-order=${group.sortOrder},data-code=${group.code},data-name=${group.name},data-active=${group.active}"
+                                th:text="${group.name} + ' (' + ${group.where()} + ')' + (${group.active} ? '' : ' - 비활성')">메인 (첫 화면 맨 위)</option>
                     </select>
                 </label>
                 <label class="block">
@@ -168,7 +170,7 @@
                         </label>
                         <input type="hidden" name="imageFile">
                         <span id="image-status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP · 2MB 이하. 고르면 바로 올라갑니다.</span>
-                        <span id="image-size" class="mt-1 block text-xs text-slate-500"></span>
+                        <span id="image-size" class="mt-1 block whitespace-pre-line text-xs text-slate-500"></span>
                         <img id="image-preview" hidden alt="올린 배너 이미지 미리보기"
                              class="mt-2 max-h-40 rounded border border-slate-200 bg-slate-50 object-contain">
                     </div>
@@ -234,7 +236,7 @@
                     <span class="text-sm font-medium text-slate-700">노출 비율(%)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="share" type="number" required min="1" max="100" value="50"
                            class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span id="share-note" class="mt-1 block text-xs text-slate-500">이 자리의 배너가 번갈아 하나씩 나옵니다.</span>
+                    <span id="share-note" class="mt-1 block whitespace-pre-line text-xs text-slate-500">이 자리의 배너가 번갈아 하나씩 나옵니다.</span>
                 </label></div>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
                     <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
@@ -244,7 +246,7 @@
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('banner-submit', '저장')}"></div>
         </form>
-        <section th:replace="~{admin/banner-places :: preview('미리보기', '점선이 배너를 둘 수 있는 자리입니다. 누르면 그 자리로 바뀝니다. 저장하기 전에는 사이트에 나오지 않습니다.')}"></section>
+        <section th:replace="~{admin/banner-places :: preview('미리보기', '이 배너가 나올 자리에 배너를 넣어 보여 줍니다. 다른 점선 자리를 누르면 그 자리의 그룹으로 바뀝니다. 저장하기 전에는 사이트에 나오지 않습니다.')}"></section>
       </div>
     </dialog>
 
