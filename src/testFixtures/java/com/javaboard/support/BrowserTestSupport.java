@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class BrowserTestSupport extends WebIntegrationTest {
 
-    private static final Path SCREENSHOTS = Path.of("build/browser-screenshots");
+    protected static final Path SCREENSHOTS = Path.of("build/browser-screenshots");
 
     private Playwright playwright;
     protected Browser browser;

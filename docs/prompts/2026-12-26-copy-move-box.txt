@@ -21,3 +21,5 @@ custom/에 복사해 쓰는 사람용: board/copy.html(폼에 copy-form 클래�
 DB·설정 변경: 없음.
 
 테스트: ArticleCopyTest(제자리에서 보냈을 때의 답과 거부, 권한), BoardManagerBrowserTest(PC·휴대폰에서 상자로 옮기기, 글이 그대로 보임, 답글 달린 글). 전체는 PR의 CI.
+
+함께 고친 테스트: AdminMenusBrowserTest(메뉴를 끄는 도중에 전체 화면 사진을 찍으면, 화면이 창보다 길 때 놓을 자리를 잃어 가끔 실패하던 것. 보이는 만큼만 찍음).
