@@ -65,7 +65,7 @@
   - 글 상자에 준비한 글(답하는 쪽지 등)을 넣는 버튼: `site-ui/quote-button.js`, `button[data-quote-for="글 상자 id"]`에 `data-quote`(넣을 글), 넣은 글이 그대로 있는 동안 안 눌림, 처음에는 `hidden`. 웹편집기 위에서는 편집기가 넣음(글 상자의 `javaboardQuote`, `src/main/editor/editor.js`). 넣을 글을 한도에 맞춰 자르기는 `TextLengthLimit.quoted(머리, 글)`
   - 돋보기로 여닫는 목록 검색은 `static/site-ui/search-fold.js`(`fragments/search-fold`의 폼, 쪽지함·스크랩),
   - 회원을 닉네임으로 적는 칸(사이트·관리자 공통, 사용자 결정 2026-12-25)은 `fragments/name-box :: one(id, name, 값, 필수 여부, 최대 길이, 확인 주소, 거절됨, describedBy)`와 `static/site-ui/name-box.js`(화면 스크립트보다 먼저 불러옴, 모양 `src/main/tailwind/name-box.css`): Enter·"추가"·칸을 떠날 때 이름표로 들어가고 다음 칸으로 감, 글자 칸의 이름과 값은 그대로라 폼 코드는 바뀌지 않음. 확인 주소는 저장할 때와 같은 규칙을 `dto/common/NameCheck.of(…)`로 돌려 답함. 여러 명을 넣는 쪽지는 `messages.js`가 같은 조각(`name`, `put`)과 `javaboardPutButton`·`javaboardWhenLeft`를 씀,
-  - 준비한 글에서 고르거나 직접 쓰는 한 줄 칸은 `<input list>`와 `<datalist>`에 `static/site-ui/pick-list.js`(모양 `src/main/tailwind/pick-list.css`): 브라우저 목록은 칸의 글과 맞는 것만 보이므로, 칸이나 화살표를 누를 때마다 보기를 모두 보임. 예: 가위바위보 출석의 덕담.
+  - 준비한 글에서 고르거나 직접 쓰는 칸은 `textarea[data-pick-list="<datalist id>"]`에 `static/site-ui/pick-list.js`(모양 `src/main/tailwind/pick-list.css`): 칸이나 화살표를 누를 때마다 보기를 모두 보임(브라우저 목록은 칸의 글과 맞는 것만 보임). 두 줄로 보이지만 글은 한 줄(Enter는 보내기, 붙여 넣은 줄바꿈은 빈칸). 출석 게임의 덕담 칸은 `fragments/attendance :: greetingBox(최소, 최대, 보기)`.
   - 화면별 스크립트(`board.js`, `messages.js`, `my-info.js` 등)는 그 화면에만
 
 ## 관리자 스크립트

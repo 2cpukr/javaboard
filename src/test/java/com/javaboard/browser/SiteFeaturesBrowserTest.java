@@ -7,6 +7,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceGames;
+import com.javaboard.service.attendance.AttendanceRpsRules;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.minigame.snail.SnailSettings;
 import com.javaboard.support.BrowserTest;
@@ -307,9 +308,16 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             box.press("ArrowDown");
             box.press("Enter");
             assertThat(box).hasValue(phrases.nth(2).textContent());
-            box.fill("직접 쓴 덕담");
+            box.fill("직접 쓴\n덕담");
             assertThat(phrases.first()).isHidden();
             assertThat(box).hasValue("직접 쓴 덕담");
+            box.fill("가".repeat(20));
+            assertThat(box).hasJSProperty("scrollTop", 0);
+            org.assertj.core.api.Assertions.assertThat(box.evaluate("box => box.scrollHeight <= box.clientHeight"))
+                    .as("the longest greeting shows whole").isEqualTo(true);
+            box.press("Enter"); // Sends, without a hand.
+            assertThat(page.locator(".attendance-form [role=alert]")).containsText(AttendanceRpsRules.HAND_REQUIRED);
+            assertThat(box).hasValue("가".repeat(20));
         }
     }
 
@@ -335,7 +343,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         page.setViewportSize(phone.width, phone.height);
     }
 
-    /** Every text of the page has the size of the box titles, but the smaller line under a greeting; the month arrows, level marks and emoji are signs. */
+    /** Every text of the page has the size of the box titles, but the smaller line under a greeting, the game's name and the greeting box's label; the month arrows, level marks and emoji are signs. */
     private void expectOneTextSizeOnTheAttendancePage() {
         Object others = page.evaluate("""
                 () => {
@@ -347,7 +355,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                         const text = texts.currentNode.data.trim();
                         const at = texts.currentNode.parentElement;
                         if (!text || at.closest('.sr-only, .level-mark, .calendar-previous, .calendar-next, [aria-hidden=true]')) continue;
-                        const small = at.closest('.greeting-line') !== null;
+                        const small = at.closest('.greeting-line, .attendance-game, label[for=greeting]') !== null;
                         if (small ? parseFloat(getComputedStyle(at).fontSize) >= parseFloat(size) : getComputedStyle(at).fontSize !== size) others.push(text);
                     }
                     return others.join(', ');
