@@ -43,6 +43,11 @@ public class McpClient {
     @Column(name = "document_expires_at")
     private Instant documentExpiresAt;
 
+    /** A member wrote, edited or deleted something on a board with it (V159): kept, so the records keep its name. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "has_written", nullable = false)
+    private boolean written;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -95,5 +100,6 @@ public class McpClient {
     public String getIpAddress() { return ipAddress; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public boolean hasWritten() { return written; }
     public Instant getDocumentExpiresAt() { return documentExpiresAt; }
 }

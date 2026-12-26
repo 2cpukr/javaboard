@@ -23,9 +23,19 @@ public interface McpClientRepository extends JpaRepository<McpClient, Long> {
     /** How many apps registered from this address since then (a cap against scripts registering apps in a loop). */
     long countByIpAddressAndCreatedAtAfter(String ipAddress, Instant since);
 
-    /** Apps registered before then that no member allowed (no sign-in and no code waiting). */
+    /** Marks an app a member wrote with, once. */
     @Modifying
-    @Query("delete from McpClient c where c.createdAt < :before "
+    @Query("update McpClient c set c.written = true where c.id = :id and c.written = false")
+    int markWritten(Long id);
+
+    /** The registration address is only for the hourly cap: not kept with an app that stays because it wrote. */
+    @Modifying
+    @Query("update McpClient c set c.ipAddress = '' where c.written = true and c.createdAt < :before and c.ipAddress <> ''")
+    int forgetAddresses(Instant before);
+
+    /** Apps registered before then that no member allowed (no sign-in and no code waiting) and none wrote with. */
+    @Modifying
+    @Query("delete from McpClient c where c.createdAt < :before and c.written = false "
             + "and not exists (select s.id from AppSession s where s.mcpClientId = c.id) "
             + "and not exists (select a.id from McpAuthCode a where a.clientId = c.id)")
     int deleteUnused(Instant before);
