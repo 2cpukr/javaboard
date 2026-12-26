@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
         "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s",
-        "javaboard.board.visitor-cache=5s", "javaboard.attachment.picture-cache=60s"})
+        "javaboard.board.visitor-cache=true", "javaboard.attachment.picture-cache=60s"})
 class PostCollectionCacheTest extends CollectionWebTest {
 
     private static final Pattern PICTURE = Pattern.compile("src=\"([^\"]+/image\\?size=small)\"");

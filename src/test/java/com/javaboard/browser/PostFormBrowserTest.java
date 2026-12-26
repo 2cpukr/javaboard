@@ -154,6 +154,54 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         page.waitForURL(java.util.regex.Pattern.compile("/boards/brf_text/\\d+$"));
     }
 
+    /** With plain text too, as in the web editor: what was written stays in sight, and so does the button. */
+    @ParameterizedTest
+    @CsvSource({"mobile, 360, 740", "desktop, 1215, 640"})
+    void thePlainTextsBoxGrowsWithTheText(String screen, int width, int height) {
+        open(screen, "browser-form-" + screen);
+        page.setViewportSize(width, height);
+        page.navigate("/boards/brf_text/write");
+        var box = page.locator(".text-box");
+        var text = page.locator("#article-body");
+        double empty = box.boundingBox().height;
+        text.fill("짧은 글");
+        org.assertj.core.api.Assertions.assertThat(box.boundingBox().height).as("a short text leaves it as it was").isEqualTo(empty);
+        text.fill("사양을 한 줄에 하나씩 적습니다.\n".repeat(60));
+        org.assertj.core.api.Assertions.assertThat(box.boundingBox().height).isGreaterThan(1000);
+        org.assertj.core.api.Assertions.assertThat((Boolean) text.evaluate("text => text.scrollHeight <= text.clientHeight"))
+                .as("nothing scrolls inside it").isTrue();
+        text.press("Control+End");
+        page.keyboard().type("마지막 줄");
+        if (screen.equals("desktop")) {
+            assertThat(submit()).isInViewport();
+        }
+        screenshot(screen + "-post-form-long-text");
+        text.fill("");
+        org.assertj.core.api.Assertions.assertThat(box.boundingBox().height).isEqualTo(empty);
+    }
+
+    /** The page opens anew with the text, and why it was not taken is far below its beginning. */
+    @ParameterizedTest
+    @CsvSource({"brf_rich, mobile", "brf_rich, desktop", "brf_text, mobile", "brf_text, desktop"})
+    void aLongTextRefusedByTheServerShowsWhy(String board, String screen) {
+        open(screen, "browser-form-" + screen);
+        page.navigate("/boards/" + board + "/write");
+        page.locator("#title").fill("로그를 붙입니다");
+        // The colours of a terminal come along as control characters.
+        var log = "로그 한 줄입니다.\n".repeat(60) + "\u001b[31mFAILED\u001b[0m";
+        var text = board.equals("brf_rich") ? text() : page.locator("#article-body");
+        if (board.equals("brf_rich")) {
+            Clipboard.paste(text, log);
+        } else {
+            text.fill(log);
+        }
+        page.waitForNavigation(() -> submit().click());
+        assertThat(page.locator("#content-error")).isInViewport();
+        assertThat(text).isFocused();
+        assertThat(text).containsText("FAILED");
+        screenshot(screen + "-post-form-refused-" + board);
+    }
+
     @Test
     void typingKeepsTheMemberSignedIn() {
         open("desktop", "browser-form-desktop");

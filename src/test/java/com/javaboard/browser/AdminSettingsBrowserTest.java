@@ -124,7 +124,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         page.locator("form.game-form[data-game=snail] button[type=submit]").click();
         assertThat(page.locator("#game-snail-errors")).containsText("달팽이 수는");
         page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("5");
-        page.locator("form.game-form[data-game=snail] button[type=submit]").click();
+        saveAgain("form.game-form[data-game=snail] button[type=submit]");
         expectNotice("달팽이 경주 설정을 저장했습니다.");
     }
 
@@ -143,8 +143,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("댓글 봇 설정을 저장했습니다.");
         assertThat(bot.locator(".name-chip span")).hasText("댓글봇회원");
         bot.locator("[data-remove]").click();
-        // Saving reloads the page; going on before it has would cut the new navigation off (net::ERR_ABORTED).
-        page.waitForNavigation(() -> bot.locator("button[type=submit]").click());
+        saveAgain("form.game-form:has(input[name='minigame.comment_bot.member']) button[type=submit]");
         page.navigate("/admin/minigames");
         assertThat(nickname).hasValue("");
         assertThat(bot.locator(".name-chip")).hasCount(0);
@@ -179,7 +178,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("스로틀링 급증 조건을 저장했습니다.");
         assertThat(page.locator("#rules-form textarea[name=rules]")).hasValue("1분 7");
         page.locator("#rules-form textarea[name=rules]").fill("1분 5\n10분 20");
-        page.locator("#rules-form button[type=submit]").click();
+        saveAgain("#rules-form button[type=submit]");
         expectNotice("스로틀링 급증 조건을 저장했습니다.");
 
         row.locator(".delete-recipient").click();
@@ -444,5 +443,13 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         } finally {
             jdbcTemplate.update("DELETE FROM policy_drafts");
         }
+    }
+
+    /**
+     * Saves what was just saved once more. Saving loads the page again, and until then the notice of the time before is
+     * still there: what comes next would be done on the page about to go.
+     */
+    private void saveAgain(String submit) {
+        page.waitForNavigation(() -> page.locator(submit).click());
     }
 }

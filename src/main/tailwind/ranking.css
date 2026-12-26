@@ -1,0 +1,62 @@
+/* 회원순위 (templates/rankings.html): one box, its title line with the days and the periods, then the three lists (user decision
+   2026-12-27). Every text is one size but the mark on the first one's picture; places and names differ by weight and tint. The rows stand under
+   .ranking-lists: 출석체크 has rows of the same names. */
+.ranking-box { --ranking-side: 1rem; overflow: hidden; overflow: clip; font-size: var(--jb-text-size); line-height: 1.25rem; }
+@media (min-width: 640px) { .ranking-box { --ranking-side: 1.25rem; } }
+/* #content: before what a theme gives the title line of a box. */
+#content .ranking-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; min-height: 2.75rem; padding: 0.375rem 0.5rem 0.375rem var(--ranking-side); }
+.ranking-days { color: var(--jb-slate-500); white-space: nowrap; }
+.ranking-periods { display: flex; margin-left: auto; overflow: hidden; border: 1px solid var(--jb-slate-300); border-radius: var(--rounded-btn, 0.5rem); background-color: var(--jb-page); }
+.ranking-periods > a { padding: 0.25rem 0.875rem; white-space: nowrap; color: var(--jb-slate-500); }
+.ranking-periods > a + a { border-left: 1px solid var(--jb-slate-300); }
+.ranking-periods > a:hover { color: var(--brand-700); }
+.ranking-periods > a[aria-current] { background-color: var(--brand-100); color: var(--brand-800); font-weight: 700; }
+.ranking-periods > a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
+
+.ranking-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ranking-lists > section { min-width: 0; padding-bottom: 0.5rem; }
+.ranking-lists > section + section { border-left: 1px solid var(--jb-slate-200); }
+.ranking-lists .ranking-row { display: flex; align-items: center; gap: 0.625rem; min-height: 2rem; padding: 0 var(--ranking-side); }
+.ranking-lists .ranking-rank { flex: none; width: 1.75rem; border-radius: 2px; text-align: center; line-height: 1.375rem; font-variant-numeric: tabular-nums; color: var(--jb-slate-500); }
+.ranking-lists .ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--jb-slate-900); }
+.ranking-lists .ranking-score { flex: none; font-variant-numeric: tabular-nums; color: var(--jb-slate-600); }
+/* The first three places: gold, silver and bronze with dark letters, the same in every theme. */
+.ranking-lists .ranking-row:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) :is(.ranking-rank, .ranking-name),
+.ranking-lists .ranking-row:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) > .ranking-score { font-weight: 700; }
+.ranking-lists .ranking-row:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) > .ranking-score { color: var(--jb-slate-900); }
+.ranking-lists [data-rank="1"] > .ranking-rank, .ranking-first-mark { background-color: #f0d58c; color: #5a4206; }
+.ranking-lists [data-rank="2"] > .ranking-rank { background-color: #cfd7e3; color: #33405a; }
+.ranking-lists [data-rank="3"] > .ranking-rank { background-color: #e6c1a3; color: #5e3212; }
+/* The first of a list: large, with the nickname icon (a wide one as wide as fits) or the first letter. */
+.ranking-lists .ranking-row:first-child { gap: 0.875rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--jb-slate-200); padding-top: 1rem; padding-bottom: 0.9375rem; background-image: linear-gradient(var(--brand-50), var(--jb-page)); }
+.ranking-lists .ranking-row:first-child > .ranking-score { color: var(--brand-700); }
+.ranking-face { position: relative; }
+.ranking-face > :is(img, .my-face-letter) { height: 3rem; border-radius: 0.25rem; }
+.ranking-face > img { max-width: 5.5rem; }
+@media (min-width: 768px) and (max-width: 1023px) { .ranking-face > img { max-width: 3.5rem; } }
+.ranking-face > .my-face-letter { width: 3rem; font-size: var(--jb-text-size); }
+.ranking-face > .ranking-first-mark { position: absolute; right: -0.4375rem; bottom: -0.375rem; display: block; width: 1.25rem; height: 1.25rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--jb-page); text-align: center; font-size: var(--jb-mark-size); line-height: 1.25rem; }
+.ranking-first-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.ranking-first-text > .ranking-name { flex: none; }
+.ranking-first-of { white-space: nowrap; color: var(--jb-slate-500); }
+.ranking-none, .ranking-nobody { padding: 2rem var(--ranking-side); text-align: center; word-break: keep-all; color: var(--jb-slate-500); }
+.ranking-nobody { padding-top: 3rem; padding-bottom: 3.125rem; }
+.ranking-nobody > svg { width: 2.25rem; height: 2.25rem; margin: 0 auto 0.625rem; color: var(--jb-slate-300); }
+
+.ranking-picks { display: none; }
+@media (max-width: 767px) {
+    /* The days go under the title, and one list shows at a time. */
+    #content .ranking-head { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .ranking-days { order: 1; width: 100%; }
+    .ranking-periods > a { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .ranking-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--jb-slate-200); }
+    .ranking-picks > label { position: relative; padding: 0.75rem 0 0.625rem; border-bottom: 2px solid transparent; text-align: center; color: var(--jb-slate-500); cursor: pointer; }
+    .ranking-picks > label:has(:checked) { border-color: var(--brand-800); color: var(--brand-800); font-weight: 700; }
+    .ranking-picks > label:has(:focus-visible) { outline: 2px solid var(--brand-500); outline-offset: -2px; }
+    .ranking-lists { grid-template-columns: minmax(0, 1fr); }
+    .ranking-lists > section + section { border-left: 0; }
+    .ranking-lists .ranking-row { min-height: 2.375rem; }
+    .ranking-box:has([value="points"]:checked) .ranking-lists > :not(#ranking-points),
+    .ranking-box:has([value="articles"]:checked) .ranking-lists > :not(#ranking-articles),
+    .ranking-box:has([value="comments"]:checked) .ranking-lists > :not(#ranking-comments) { display: none; }
+}
