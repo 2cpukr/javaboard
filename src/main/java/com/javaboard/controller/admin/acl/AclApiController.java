@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -40,6 +41,14 @@ public class AclApiController {
             + "규칙이 하나도 없으면 inherited=true(상위 대상의 권한을 따름)입니다.")
     public AclMatrixView get(@PathVariable String resourceType, @PathVariable String resourceKey) {
         return service.matrix(new AclResourceRef(resourceType, resourceKey));
+    }
+
+    @GetMapping(value = "/member", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "맡길 회원 찾기", description = "정확한 닉네임의 회원을 권한 표에 넣을 줄로 줍니다. 맡길 수 없으면 400과 이유. "
+            + "대상을 관리하는 관리자 메뉴의 관리 권한이 필요합니다.")
+    public AclMatrixView.Row member(@PathVariable String resourceType, @PathVariable String resourceKey,
+                                    @RequestParam String nickname) {
+        return service.member(new AclResourceRef(resourceType, resourceKey), nickname);
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

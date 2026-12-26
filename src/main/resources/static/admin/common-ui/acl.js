@@ -1,187 +1,262 @@
 "use strict";
 
-// The permission table of a member resource (a board, a board group...), shared by the admin pages that own them.
+// The permission dialog of a member resource (a board, a board group...), shared by the admin pages that own them.
 // adminAcl.attach(".edit-acl") opens templates/admin/acl.html :: dialog for each button: data-type and data-key name
-// the resource (GET/PUT /api/admin/acl/{type}/{key}), data-name titles the dialog, and data-parent-type,
-// data-parent-key and data-parent-name name the resource it follows while it has no rules of its own. A resource that
-// follows its parent starts from the parent's checkboxes; saving makes them its own, and "따르기" removes its rules.
-// An administrator who may only look (data-read-only="true", or a read-only page) sees the table without saving.
-// Level rules (LEVEL n = level n and above) share one row with a "레벨 n 이상" select per permission; saving keeps one
-// grant per permission, at the lowest level chosen.
+// the resource (GET/PUT /api/admin/acl/{type}/{key}), data-name titles the dialog, and data-parent-key and
+// data-parent-name name the resource it follows while it has no rules of its own. A resource that follows its parent
+// starts from the parent's permissions; saving a change makes them its own, and "같게 하기" removes its rules.
+// An administrator who may only look (data-read-only="true", or a read-only page) sees them without saving.
+//
+// Three parts: who looks after it (members with MANAGE, by nickname; they are given every permission, as MANAGE alone
+// does not let them read), who may do the rest (one select per permission, "level n and above"; saving keeps one grant
+// per permission at the lowest level chosen), and the member groups with a permission of their own (checkboxes). MANAGE
+// is not offered by level: one that is there already is shown and can be taken away.
 (() => {
     const request = window.adminApi.client("../api/admin/acl");
-    const permissionLabels = {
-        LIST: "목록", READ: "읽기", WRITE: "글쓰기", REPLY: "답글", COMMENT: "댓글", DELETE: "삭제", DOWNLOAD: "다운로드", MANAGE: "관리"
+    const asks = {
+        LIST: "목록 보기", READ: "글 읽기", WRITE: "글쓰기", REPLY: "답글", COMMENT: "댓글", DELETE: "삭제", DOWNLOAD: "파일 내려받기"
+    };
+    const columns = {
+        LIST: "목록", READ: "읽기", WRITE: "글쓰기", REPLY: "답글", COMMENT: "댓글", DELETE: "삭제", DOWNLOAD: "파일", MANAGE: "맡김"
+    };
+    // What the resource is called in the dialog; "대상" for a kind not listed.
+    const kinds = {
+        BOARD: { name: "게시판", about: "남의 글·댓글을 지우고, 공지를 올리고, 비밀글을 봅니다." },
+        BOARD_GROUP: {
+            name: "그룹", about: "이 그룹의 게시판(권한을 따로 정한 게시판은 빼고)에서 남의 글·댓글을 지우고, 공지를 올리고, 비밀글을 봅니다."
+        }
     };
     const LEVEL = "LEVEL";
+    const USER = "USER";
+    const MANAGE = "MANAGE";
 
     const dialog = document.querySelector("#acl-dialog");
     if (!dialog) {
         return;
     }
-    const title = dialog.querySelector("#acl-title");
-    const status = dialog.querySelector("#acl-status");
-    const hidden = dialog.querySelector("#acl-hidden");
-    const head = dialog.querySelector("#acl-head");
-    const body = dialog.querySelector("#acl-body");
-    const errors = dialog.querySelector("#acl-errors");
-    const save = dialog.querySelector("#acl-save");
-    const inherit = dialog.querySelector("#acl-inherit");
+    const part = id => dialog.querySelector(`#acl-${id}`);
+    const errors = part("errors");
+    const save = part("save");
+    const inherit = part("inherit");
     let target = null;
     let matrix = null;
+    let start = "";
     let readOnly = false;
 
-    function path(type, key) {
-        return `${encodeURIComponent(type)}/${encodeURIComponent(key)}`;
+    const keepers = window.adminAclKeepers({
+        box: part("keeper-box"),
+        find: nickname => request(`${path()}/member?nickname=${encodeURIComponent(nickname)}`),
+        changed: () => matrix && describeParentKeepers()
+    });
+
+    const path = () => `${encodeURIComponent(target.type)}/${encodeURIComponent(target.key)}`;
+    const kind = () => kinds[target.type]?.name ?? "대상";
+    const manages = row => row.granted.includes(MANAGE);
+    const names = rows => rows.map(row => row.label).join(", ");
+
+    function element(tag, text, className) {
+        const made = document.createElement(tag);
+        made.textContent = text;
+        made.className = className;
+        return made;
     }
 
-    function cell(tag, text, className) {
-        const element = document.createElement(tag);
-        element.textContent = text;
-        if (className) {
-            element.className = className;
+    /** rows: what the resource has, or what it follows; the subjects without a permission come from its own table. */
+    function render(rows) {
+        const levels = matrix.rows.filter(row => row.subjectType === LEVEL);
+        const lowest = permission => rows.find(row => row.subjectType === LEVEL && row.granted.includes(permission));
+        const members = rows.filter(row => row.subjectType === USER);
+        part("keepers").hidden = !matrix.permissions.includes(MANAGE);
+        keepers.fill(members.filter(manages), readOnly);
+        part("levels").replaceChildren(...matrix.permissions.filter(permission => permission !== MANAGE)
+            .map(permission => levelRow(permission, levels, lowest(permission))));
+
+        const managing = lowest(MANAGE);
+        part("level-manage").hidden = !managing;
+        part("level-manage-box").checked = Boolean(managing);
+        part("level-manage-box").value = managing?.subjectKey ?? "";
+        part("level-manage-box").disabled = readOnly;
+        part("level-manage-who").textContent = managing?.label ?? "";
+
+        renderGroups([...matrix.rows.filter(row => row.subjectType !== LEVEL && row.subjectType !== USER)
+            .map(row => ({ ...row, granted: rows.find(same(row))?.granted ?? [] })),
+            ...members.filter(row => !manages(row))]);
+    }
+
+    const same = row => other => other.subjectType === row.subjectType && other.subjectKey === row.subjectKey;
+
+    function levelRow(permission, levels, chosen) {
+        const label = element("label", "", "flex items-center justify-between gap-3");
+        const select = element("select", "", "acl-level w-52 shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm "
+            + "focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500");
+        select.dataset.permission = permission;
+        for (const row of levels) {
+            select.append(new Option(row.label, row.subjectKey));
         }
-        return element;
-    }
-
-    function granted(source) {
-        const set = new Set();
-        for (const row of source?.rows ?? []) {
-            for (const permission of row.granted) {
-                set.add(`${row.subjectType}|${row.subjectKey}|${permission}`);
-            }
-        }
-        return set;
-    }
-
-    function render(view, checked) {
-        head.replaceChildren(cell("th", "대상", "px-3 py-2"),
-            ...view.permissions.map(permission => cell("th", permissionLabels[permission] ?? permission, "px-3 py-2 text-center")));
-        for (const th of head.children) {
-            th.scope = "col";
-        }
-        const levels = view.rows.filter(row => row.subjectType === LEVEL);
-        const rows = view.rows.filter(row => row.subjectType !== LEVEL).map(row => checkboxRow(view, row, checked));
-        body.replaceChildren(...(levels.length ? [levelRow(view, levels, checked)] : []), ...rows);
-    }
-
-    function rowLabel(text) {
-        const label = cell("th", text, "px-3 py-2 text-left font-medium text-slate-800");
-        label.scope = "row";
+        select.append(new Option("맡은 사람만", ""));
+        select.value = chosen?.subjectKey ?? "";
+        select.disabled = readOnly;
+        label.append(element("span", asks[permission] ?? permission, "text-sm text-slate-700"), select);
         return label;
     }
 
-    function levelRow(view, levels, checked) {
-        const tr = document.createElement("tr");
-        tr.append(rowLabel("레벨"));
-        for (const permission of view.permissions) {
-            const td = cell("td", "", "px-3 py-2 text-center");
-            const select = document.createElement("select");
-            select.className = "acl-level rounded-md border border-slate-300 px-1.5 py-1 text-xs";
-            select.dataset.permission = permission;
-            select.setAttribute("aria-label", `레벨 ${permissionLabels[permission] ?? permission}`);
-            select.append(new Option("–", ""));
-            for (const row of levels) {
-                select.append(new Option(`${row.subjectKey} ${row.label} 이상`, row.subjectKey));
-            }
-            const lowest = levels.find(row => checked.has(`${LEVEL}|${row.subjectKey}|${permission}`));
-            select.value = lowest ? lowest.subjectKey : "";
-            td.append(select);
-            tr.append(td);
+    function renderGroups(rows) {
+        const groups = part("groups");
+        groups.hidden = rows.length === 0;
+        groups.open = rows.some(row => row.granted.length > 0);
+        part("head").replaceChildren(element("th", "", "px-2 py-2"), ...matrix.permissions.map(permission =>
+            element("th", columns[permission] ?? permission, "whitespace-nowrap px-2 py-2 text-center")));
+        for (const th of part("head").children) {
+            th.scope = "col";
         }
-        return tr;
-    }
-
-    function checkboxRow(view, row, checked) {
-        const tr = document.createElement("tr");
-        tr.append(rowLabel(row.label));
-        for (const permission of view.permissions) {
-            const td = cell("td", "", "px-3 py-2 text-center");
-            const box = document.createElement("input");
-            box.type = "checkbox";
-            box.className = "acl-grant h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500";
-            box.dataset.subjectType = row.subjectType;
-            box.dataset.subjectKey = row.subjectKey;
-            box.dataset.permission = permission;
-            box.checked = checked.has(`${row.subjectType}|${row.subjectKey}|${permission}`);
-            box.setAttribute("aria-label", `${row.label} ${permissionLabels[permission] ?? permission}`);
-            td.append(box);
-            tr.append(td);
-        }
-        return tr;
+        part("body").replaceChildren(...rows.map(row => {
+            const tr = document.createElement("tr");
+            const name = element("th", row.label, "px-2 py-2 text-left font-medium text-slate-800");
+            name.scope = "row";
+            tr.append(name, ...matrix.permissions.map(permission => {
+                const td = element("td", "", "px-2 py-2 text-center");
+                const box = element("input", "", "acl-grant h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500");
+                box.type = "checkbox";
+                box.dataset.subjectType = row.subjectType;
+                box.dataset.subjectKey = row.subjectKey;
+                box.dataset.permission = permission;
+                box.checked = row.granted.includes(permission);
+                box.disabled = readOnly;
+                box.setAttribute("aria-label", `${row.label} ${columns[permission] ?? permission}`);
+                td.append(box);
+                return td;
+            }));
+            return tr;
+        }));
     }
 
     function grants() {
-        const levels = [...body.querySelectorAll(".acl-level")].filter(select => select.value)
+        const levels = [...dialog.querySelectorAll(".acl-level")].filter(select => select.value)
             .map(select => ({ subjectType: LEVEL, subjectKey: select.value, permission: select.dataset.permission }));
-        return levels.concat([...body.querySelectorAll(".acl-grant:checked")].map(box => ({
-            subjectType: box.dataset.subjectType, subjectKey: box.dataset.subjectKey, permission: box.dataset.permission
-        })));
+        const byLevel = part("level-manage-box");
+        if (byLevel.checked && byLevel.value) {
+            levels.push({ subjectType: LEVEL, subjectKey: byLevel.value, permission: MANAGE });
+        }
+        const members = keepers.rows().flatMap(row => matrix.permissions.map(permission =>
+            ({ subjectType: USER, subjectKey: row.subjectKey, permission })));
+        // Someone made to look after it may have had a row of their own in the table.
+        const kept = new Set(members.map(grant => grant.subjectKey));
+        const checked = [...dialog.querySelectorAll(".acl-grant:checked")].map(({ dataset }) => ({
+            subjectType: dataset.subjectType, subjectKey: dataset.subjectKey, permission: dataset.permission
+        })).filter(grant => grant.subjectType !== USER || !kept.has(grant.subjectKey));
+        return [...levels, ...members, ...checked];
     }
 
-    function describe(view) {
+    const stateOf = list => JSON.stringify(list.map(grant => `${grant.subjectType}|${grant.subjectKey}|${grant.permission}`).sort());
+
+    function describe() {
         const parent = target.parentName;
-        if (!view.inherited) {
-            status.textContent = "이 대상만의 권한입니다. 체크하지 않은 권한은 거부됩니다.";
-        } else if (target.parentKey) {
-            status.textContent = `자기 권한이 없어 '${parent}'의 권한을 따릅니다(아래는 그 권한). 저장하면 이 대상만의 권한이 됩니다.`;
-        } else {
-            status.textContent = "권한이 하나도 없어 모두 거부됩니다. 체크해 저장하세요.";
+        let text = `이 ${kind()}의 권한입니다.`;
+        if (!matrix.inherited && target.parentKey) {
+            text = `이 ${kind()}만 따로 정한 권한입니다. '${parent}' 그룹의 권한을 바꿔도 여기는 그대로입니다.`;
+        } else if (!matrix.inherited && target.type === "BOARD_GROUP") {
+            text = "이 그룹의 권한입니다. 권한을 따로 정하지 않은 게시판은 모두 이대로 합니다.";
+        } else if (matrix.inherited) {
+            text = target.parentKey ? `지금은 '${parent}' 그룹과 같습니다. 바꾸면 이 ${kind()}만 달라집니다.`
+                : "정한 권한이 없어 아무도 쓸 수 없습니다. 골라서 저장하세요.";
         }
-        hidden.hidden = view.hiddenRules === 0;
-        hidden.textContent = `화면에 보이지 않는 규칙 ${view.hiddenRules}개(거부 규칙, 다른 우선순위)는 저장해도 그대로 남습니다.`;
-        inherit.hidden = readOnly || !target.parentKey || view.inherited;
-        inherit.textContent = `'${parent}' 권한 따르기`;
+        part("status").textContent = text;
+        part("keepers-title").textContent = `이 ${kind()}을 맡은 사람`;
+        part("keepers-about").textContent = kinds[target.type]?.about ?? "";
+        part("hidden").hidden = matrix.hiddenRules === 0;
+        part("hidden").textContent = `화면에 보이지 않는 규칙 ${matrix.hiddenRules}개(거부 규칙, 다른 우선순위)는 저장해도 그대로 남습니다.`;
+        inherit.hidden = readOnly || !target.parentKey || matrix.inherited;
+        inherit.textContent = `'${parent}' 그룹과 같게 하기`;
+    }
+
+    // A resource with rules of its own does not look at its group's, so who looks after the group is not looking after it.
+    function describeParentKeepers() {
+        const chosen = new Set(keepers.rows().map(row => row.subjectKey));
+        const ofParent = matrix.parentRows.filter(row => row.subjectType === USER && manages(row));
+        const left = ofParent.filter(row => !chosen.has(row.subjectKey));
+        const both = matrix.inherited ? ofParent.filter(row => chosen.has(row.subjectKey)) : [];
+        const lines = [];
+        if (both.length) {
+            lines.push(`${names(both)} 님은 '${target.parentName}' 그룹을 맡아 이 ${kind()}도 함께 맡습니다.`);
+        }
+        if (left.length) {
+            lines.push(`'${target.parentName}' 그룹을 맡은 ${names(left)} 님은 이 ${kind()}을 맡지 않습니다.`
+                + (readOnly ? "" : " 맡기려면 위에 넣으세요."));
+        }
+        part("parent-keepers").textContent = lines.join(" ");
     }
 
     async function open(button) {
-        target = { ...button.dataset };
+        const asked = { ...button.dataset };
+        target = asked;
+        matrix = null;
         // Looking only: a row's own data-read-only (the overview lists kinds of several menus), else the page's menu.
         readOnly = target.readOnly === undefined ? document.body.classList.contains("admin-read-only")
             : target.readOnly === "true";
         save.hidden = readOnly;
-        title.textContent = `${target.name} 권한`;
-        errors.hidden = true;
-        head.replaceChildren();
-        body.replaceChildren();
-        status.textContent = "불러오는 중…";
-        hidden.hidden = true;
-        inherit.hidden = true;
+        part("title").textContent = `${target.name} 권한`;
+        part("status").textContent = "불러오는 중…";
+        part("content").hidden = part("hidden").hidden = errors.hidden = inherit.hidden = true;
         save.disabled = true;
         dialog.showModal();
         try {
-            matrix = await request(path(target.type, target.key));
-            let checked = granted(matrix);
-            if (matrix.inherited && target.parentKey) {
-                // The parent's table may be on a menu this administrator cannot read; then start empty.
-                checked = granted(await request(path(target.parentType, target.parentKey)).catch(() => null));
+            const view = await request(path());
+            if (target !== asked) {
+                return;
             }
-            render(matrix, checked);
-            describe(matrix);
-            for (const control of body.querySelectorAll("input, select")) {
-                control.disabled = readOnly;
-            }
+            matrix = view;
+            render(matrix.inherited ? matrix.parentRows : matrix.rows);
+            describe();
+            start = stateOf(grants());
+            part("content").hidden = false;
             save.disabled = false;
         } catch (error) {
-            status.textContent = "";
+            if (target === asked) {
+                part("status").textContent = "";
+                window.adminApi.showErrors(errors, error);
+            }
+        }
+    }
+
+    async function send(chosen, message) {
+        try {
+            await request(path(), { method: "PUT", json: { grants: chosen } });
+            window.adminNotice.reloadWith(message);
+        } catch (error) {
             window.adminApi.showErrors(errors, error);
         }
     }
 
-    async function put(grants, message) {
+    async function saving(work) {
         save.disabled = inherit.disabled = true;
         try {
-            await request(path(target.type, target.key), { method: "PUT", json: { grants } });
-            window.adminNotice.reloadWith(message);
-        } catch (error) {
-            window.adminApi.showErrors(errors, error);
+            await work();
         } finally {
             save.disabled = inherit.disabled = false;
         }
     }
 
-    save.addEventListener("click", () => put(grants(), `'${target.name}' 권한을 저장했습니다.`));
-    inherit.addEventListener("click", () => put([], `'${target.name}'이(가) 이제 '${target.parentName}'의 권한을 따릅니다.`));
+    save.addEventListener("click", () => saving(async () => {
+        if (!await keepers.settle()) {
+            return; // Said under the box.
+        }
+        const chosen = grants();
+        if (matrix.inherited && target.parentKey && stateOf(chosen) === start) {
+            // Saving would cut it off from its group for nothing.
+            dialog.close();
+            window.adminNotice.show(`바꾼 것이 없어 '${target.name}'은(는) 그대로 '${target.parentName}' 그룹과 같습니다.`);
+            return;
+        }
+        if (!chosen.length) {
+            // The server takes an empty table as "follow the parent", which would open it to the parent's readers.
+            window.adminApi.showErrors(errors, { status: 400,
+                message: `맡은 사람이 없어 아무도 쓸 수 없게 됩니다. 맡을 사람을 넣거나, 쓰지 않으려면 "수정"에서 ${kind()}을 닫으세요.` });
+            return;
+        }
+        await send(chosen, `'${target.name}' 권한을 저장했습니다.`);
+    }));
+    inherit.addEventListener("click", () => saving(() =>
+        send([], `'${target.name}'의 권한이 이제 '${target.parentName}' 그룹과 같습니다.`)));
 
     function attach(selector) {
         for (const button of document.querySelectorAll(selector)) {

@@ -3,6 +3,7 @@ package com.javaboard.service.acl;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.dto.acl.AclGrantRequest;
 import com.javaboard.dto.acl.AclMatrixView;
 import com.javaboard.exception.BusinessException;
@@ -12,6 +13,8 @@ import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.acl.subject.AclSubjectSource;
 import com.javaboard.service.acl.subject.AclSubjectSources;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.member.MemberLookup;
+import com.javaboard.service.member.level.MemberLevels;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -43,6 +46,7 @@ public class AclRuleService {
 
     /** Rules listed per side in the audit detail; more are counted. */
     static final int AUDITED_RULES = 50;
+    static final String NOT_GRANTABLE = "맡길 수 없는 회원입니다(차단·탈퇴한 회원, 또는 이미 모든 것을 할 수 있는 최고 관리자).";
 
     private final AclPolicyRepository rules;
     private final AclRuleStore ruleStore;
@@ -50,9 +54,12 @@ public class AclRuleService {
     private final AclSubjectSources subjects;
     private final AdminMenuAccess adminMenuAccess;
     private final AuditRecorder auditRecorder;
+    private final MemberLookup members;
 
     public AclRuleService(AclPolicyRepository rules, AclResourceTypes resourceTypes, AclSubjectSources subjects,
-                          AdminMenuAccess adminMenuAccess, AuditRecorder auditRecorder, AclRuleStore ruleStore) {
+                          AdminMenuAccess adminMenuAccess, AuditRecorder auditRecorder, AclRuleStore ruleStore,
+                          MemberLookup members) {
+        this.members = members;
         this.ruleStore = ruleStore;
         this.rules = rules;
         this.resourceTypes = resourceTypes;
@@ -80,6 +87,22 @@ public class AclRuleService {
                 .toList());
         auditRecorder.recordAdminAction(AuditAction.ACL_UPDATE, resource.toString(), changes(shown, saved));
         return view(resource, type);
+    }
+
+    /**
+     * The member with this nickname as a row to grant, for an administrator who may change the resource: refused (400)
+     * when nobody has it, or they could not use a permission (blocked, withdrawn) or need none (the top administrator).
+     */
+    @Transactional(readOnly = true)
+    public AclMatrixView.Row member(AclResourceRef resource, String nickname) {
+        authorize(resource, AclPermission.MANAGE);
+        var user = members.byNickname(nickname)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "nickname", MemberLookup.NOBODY));
+        if (members.activeByUsername(user.getUsername()).filter(active -> active.getMemberLevel() > MemberLevels.VISITOR).isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", NOT_GRANTABLE);
+        }
+        var subject = AclSubject.user(user.getId());
+        return row(List.of(), subject, subjects.find(subject.type()).orElseThrow().rows(List.of(subject.key())).get(subject.key()));
     }
 
     /** The resources (keys of one type) with rules of their own; the others follow their parent. */
@@ -144,11 +167,29 @@ public class AclRuleService {
         var all = rules.findByResourceTypeAndResourceKey(resource.type(), resource.key());
         var rowsByKind = rows(all);
         var shown = shown(all, rowsByKind);
+        return new AclMatrixView(resource.type(), resource.key(), type.permissions(), rows(shown, rowsByKind),
+                all.isEmpty(), all.size() - shown.size(), parentRows(resource));
+    }
+
+    /** The rows with a permission of the nearest resource above that has rules: what this one follows without its own. */
+    private List<AclMatrixView.Row> parentRows(AclResourceRef resource) {
+        var parent = resourceTypes.parentsOf(List.of(resource)).get(resource);
+        for (int depth = 1; parent != null && depth < MemberAclService.MAX_DEPTH; depth++) {
+            var all = rules.findByResourceTypeAndResourceKey(parent.type(), parent.key());
+            if (!all.isEmpty()) {
+                var rowsByKind = rows(all);
+                return rows(shown(all, rowsByKind), rowsByKind).stream().filter(row -> !row.granted().isEmpty()).toList();
+            }
+            parent = resourceTypes.parentsOf(List.of(parent)).get(parent);
+        }
+        return List.of();
+    }
+
+    private static List<AclMatrixView.Row> rows(List<AclPolicy> shown, Map<AclSubjectSource, Map<String, String>> rowsByKind) {
         var rows = new ArrayList<AclMatrixView.Row>();
-        rowsByKind.forEach((source, labels) -> labels.forEach((key, label) ->
-                rows.add(row(shown, new AclSubject(source.type(), key), label))));
-        return new AclMatrixView(resource.type(), resource.key(), type.permissions(), List.copyOf(rows),
-                all.isEmpty(), all.size() - shown.size());
+        rowsByKind.forEach((source, labels) -> labels.forEach((key, label) -> rows.add(row(shown,
+                new AclSubject(source.type(), key), source.type() == AclSubjectType.LEVEL ? AclLevelText.of(key, label) : label))));
+        return List.copyOf(rows);
     }
 
     private static AclMatrixView.Row row(List<AclPolicy> current, AclSubject subject, String label) {

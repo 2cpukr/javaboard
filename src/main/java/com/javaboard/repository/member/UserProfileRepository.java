@@ -69,6 +69,10 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
             + "where p.userId in :userIds")
     List<Object[]> findNicknames(Collection<Long> userIds);
 
+    /** Only the nicknames ({@code [id, nickname]} rows), for lists that name members to an administrator. */
+    @Query("select p.userId, p.nickname from UserProfile p where p.userId in :userIds and p.nickname is not null")
+    List<Object[]> findNicknameTexts(Collection<Long> userIds);
+
     /** Marks whether the member's profile text is shown to others (only {@code MemberBioService}). */
     @Modifying
     @Query("update UserProfile p set p.bioShown = :shown where p.userId = :userId")

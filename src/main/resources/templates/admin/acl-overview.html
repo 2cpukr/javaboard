@@ -4,7 +4,7 @@
 <head>
     <title th:text="'권한 관리 | ' + ${@generalSiteSettings.title()}">권한 관리 | Javaboard</title>
     <th:block th:fragment="assets">
-        <script defer th:src="@{/admin/common-ui/acl.js}"></script>
+        <th:block th:replace="~{admin/acl :: scripts}"></th:block>
         <script defer th:src="@{/admin/acl-ui/acl-overview.js}"></script>
     </th:block>
 </head>
@@ -51,8 +51,8 @@
                     <tr>
                         <th scope="col" class="px-4 py-3">대상</th>
                         <th scope="col" class="px-4 py-3">적용</th>
-                        <th scope="col" th:each="permission : ${overview.permissions}" class="px-3 py-3 text-center"
-                            th:text="${permission.label()}">읽기</th>
+                        <th scope="col" th:each="permission : ${overview.permissions}" class="break-keep px-3 py-3 text-center"
+                            th:text="${permission.name() == 'MANAGE' ? '맡은 사람' : permission.label()}">읽기</th>
                         <th scope="col" class="px-4 py-3 text-right"><span class="sr-only">관리</span></th>
                     </tr>
                     </thead>
@@ -65,15 +65,15 @@
                             <span th:text="${row.name()}">자유게시판</span>
                         </th>
                         <td class="acl-state px-4 py-3 whitespace-nowrap text-xs">
-                            <span th:if="${row.own()}" class="rounded-full bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">자체</span>
+                            <span th:if="${row.own() and row.parentName() != null}" class="rounded-full bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">따로 정함</span>
                             <span th:if="${!row.own() and row.parentName() != null}" class="rounded-full bg-slate-50 px-2 py-0.5 font-semibold text-slate-600 ring-1 ring-inset ring-slate-200"
-                                  th:text="|${row.parentName()} 따름|">그룹 따름</span>
+                                  th:text="|${row.parentName()} 그룹과 같음|">그룹과 같음</span>
                             <span th:if="${!row.own() and row.parentName() == null}" class="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">규칙 없음</span>
                         </td>
-                        <td th:each="cell : ${row.cells()}" class="acl-cell px-3 py-3 text-center text-xs"
+                        <td th:each="cell : ${row.cells()}" class="acl-cell break-keep px-3 py-3 text-center text-xs"
                             th:classappend="${row.own()} ? 'text-slate-700' : 'text-slate-400'">
                             <th:block th:if="${cell.applies() and cell.allowed() == null}">
-                                <span th:text="${cell.who()} ?: '–'">2 일반 이상</span>
+                                <span th:text="${cell.who()} ?: '–'">회원만</span>
                             </th:block>
                             <th:block th:if="${cell.applies() and cell.allowed() != null}">
                                 <span th:if="${cell.allowed()}" class="acl-allow block font-semibold text-emerald-700">허용</span>

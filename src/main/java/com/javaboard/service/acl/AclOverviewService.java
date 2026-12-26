@@ -1,6 +1,7 @@
 package com.javaboard.service.acl;
 
 import com.javaboard.domain.security.AclEffect;
+import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.dto.acl.AclOverview;
@@ -43,6 +44,7 @@ public class AclOverviewService {
     public static final String MENU = "acl";
 
     static final String NO_RULE = "규칙 없음";
+    static final String KEEPERS_ONLY = "맡은 사람만";
     private static final String LEVEL = "LEVEL:";
     private static final String GROUP = "GROUP:";
 
@@ -73,7 +75,7 @@ public class AclOverviewService {
 
     /**
      * @param choice {@code LEVEL:n} or {@code GROUP:code}, or blank
-     * @param member a member's username (wins over {@code choice}), or blank
+     * @param member a member's nickname (wins over {@code choice}), or blank
      */
     @Transactional(readOnly = true)
     public AclOverview overview(String choice, String member) {
@@ -100,8 +102,7 @@ public class AclOverviewService {
                     parentEntry == null ? null : parent.type(), parentEntry == null ? null : parent.key(),
                     parentEntry == null ? null : parentEntry.entry().name(),
                     permissions.stream().map(permission -> !entry.type().permissions().contains(permission) ? Cell.NONE
-                            : cell(applying.stream().filter(rule -> rule.getAction() == permission).toList(), labels,
-                            chosen)).toList(), menus.canManage(entry.type().adminMenu())));
+                            : cell(applying, permission, labels, chosen)).toList(), menus.canManage(entry.type().adminMenu())));
         }
         return new AclOverview(permissions, List.copyOf(rows), chosen == null ? null : chosen.subject(),
                 choices(AclSubjectType.LEVEL, LEVEL), choices(AclSubjectType.GROUP, GROUP));
@@ -178,14 +179,27 @@ public class AclOverviewService {
         return labels;
     }
 
-    private Cell cell(List<AclPolicy> rules, Map<AclSubject, String> labels, Chosen chosen) {
+    private Cell cell(List<AclPolicy> applying, AclPermission permission, Map<AclSubject, String> labels, Chosen chosen) {
+        var rules = applying.stream().filter(rule -> rule.getAction() == permission).toList();
         if (chosen != null && chosen.counts() != null) {
             var deciding = AclDecision.deciding(rules, chosen.counts());
             return new Cell(true, "", deciding.map(rule -> rule.getEffect() == AclEffect.ALLOW).orElse(false),
                     deciding.map(rule -> (rule.getEffect() == AclEffect.DENY ? "거부: " : "") + name(rule, labels))
                             .orElse(NO_RULE));
         }
-        return new Cell(true, who(rules, labels), null, null);
+        if (permission == AclPermission.MANAGE) {
+            return new Cell(true, who(rules, labels), null, null);
+        }
+        // Who looks after it may do everything there: named under 관리 only, not in every column.
+        var keepers = applying.stream().filter(AclOverviewService::namesKeeper).map(AclPolicy::getSubjectKey)
+                .collect(Collectors.toSet());
+        var others = rules.stream().filter(rule -> rule.getSubjectType() != AclSubjectType.USER || !rule.isDefaultAllow()
+                || !keepers.contains(rule.getSubjectKey())).toList();
+        return new Cell(true, others.isEmpty() && !rules.isEmpty() ? KEEPERS_ONLY : who(others, labels), null, null);
+    }
+
+    private static boolean namesKeeper(AclPolicy rule) {
+        return rule.isDefaultAllow() && rule.getSubjectType() == AclSubjectType.USER && rule.getAction() == AclPermission.MANAGE;
     }
 
     /** The subjects a permission is given to: the lowest level, then groups and members; other rules counted. */
@@ -203,10 +217,10 @@ public class AclOverviewService {
         return String.join(", ", names);
     }
 
-    /** "2 일반 이상" for a level, the group's name, the member's username. */
+    /** {@link AclLevelText#brief} for a level, the group's name, the member's nickname. */
     private static String name(AclPolicy rule, Map<AclSubject, String> labels) {
         var label = labels.getOrDefault(AclSubject.of(rule), rule.getSubjectKey());
-        return rule.getSubjectType() == AclSubjectType.LEVEL ? rule.getSubjectKey() + " " + label + " 이상" : label;
+        return rule.getSubjectType() == AclSubjectType.LEVEL ? AclLevelText.brief(rule.getSubjectKey(), label) : label;
     }
 
     private static int level(String key) {

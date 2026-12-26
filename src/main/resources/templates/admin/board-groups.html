@@ -4,7 +4,7 @@
 <head>
     <title th:text="'게시판 그룹 | ' + ${@generalSiteSettings.title()}">게시판 그룹 | Javaboard</title>
     <th:block th:fragment="assets">
-        <script defer th:src="@{/admin/common-ui/acl.js}"></script>
+        <th:block th:replace="~{admin/acl :: scripts}"></th:block>
         <script defer th:src="@{/admin/board-groups-ui/board-groups.js}"></script>
     </th:block>
 </head>
@@ -14,7 +14,7 @@
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="admin-title">게시판 그룹</h1>
-                <p class="mt-1 text-sm text-slate-500">게시판을 묶는 그룹과 그 권한, 게시판 순서를 관리합니다. 자기 권한이 없는 게시판은 그룹의 권한을 따릅니다.</p>
+                <p class="mt-1 text-sm text-slate-500">게시판을 묶는 그룹과 그 권한, 게시판 순서를 관리합니다. 권한을 따로 정하지 않은 게시판은 그룹과 같습니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
@@ -32,7 +32,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h2 th:id="|group-${group.id}|" class="text-base font-semibold text-slate-900" th:text="${group.name}">커뮤니티</h2>
                         <span class="font-mono text-xs text-slate-500" th:text="${group.code}">community</span>
-                        <th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block>
+                        <th:block th:replace="~{admin/badges :: opened(${group.active})}"></th:block>
                         <span class="board-count text-xs text-slate-500" th:text="|게시판 ${group.boardCount}개|">게시판 0개</span>
                     </div>
                     <div class="flex items-center gap-1 whitespace-nowrap">
@@ -59,7 +59,7 @@
                         <span class="min-w-0">
                             <span class="font-medium text-slate-900" th:text="${board.name()}">자유게시판</span>
                             <span class="ml-1 font-mono text-xs text-slate-500" th:text="${board.code()}">free</span>
-                            <span th:unless="${board.open()}" class="ml-1 text-xs text-slate-400">(안 보임)</span>
+                            <span th:unless="${board.open()}" class="ml-1 text-xs text-slate-400">(닫힘)</span>
                         </span>
                         <span class="whitespace-nowrap"><th:block th:replace="~{admin/groups :: moveButtons(${board.name()}, ${place.first}, ${place.last})}"></th:block></span>
                     </li>
@@ -74,14 +74,14 @@
             class="w-full max-w-md admin-dialog">
         <form id="group-form" method="dialog" novalidate class="p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
-            <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다. 새 그룹은 맨 아래에 붙고, 모든 방문자 읽기, 모든 회원 글쓰기·답글·댓글 권한으로 시작합니다.</p>
+            <p class="mt-1 text-sm text-slate-500">새 그룹은 맨 아래에 붙습니다. 처음에는 누구나 읽고, 회원은 모두 글쓰기·답글·댓글을 할 수 있습니다.</p>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label class="block">
-                    <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <span class="text-sm font-medium text-slate-700">영문 이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="code" required autocomplete="off" maxlength="30"
                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">영문 소문자로 시작, 2~30자 (소문자, 숫자, _). 예: community</span>
+                    <span class="mt-1 block text-xs text-slate-500">관리용 이름이라 방문자에게는 안 보이고, 만든 뒤 바꿀 수 없습니다. 영문 소문자로 시작, 2~30자(소문자, 숫자, _). 예: community</span>
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -90,8 +90,8 @@
                 </label>
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">활성</span>
-                        <span class="block text-xs text-slate-500">해제하면 이 그룹의 게시판이 화면에 보이지 않습니다.</span></span>
+                    <span><span class="font-medium text-slate-700">그룹 열기</span>
+                        <span class="block text-xs text-slate-500">체크를 풀면 이 그룹의 게시판을 모두 닫습니다. 글은 그대로 남습니다.</span></span>
                 </label>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('group-submit', '저장')}"></div>
