@@ -239,7 +239,7 @@ class MarketSellerTest extends BoardWebTest {
         assertThat(refused.statusCode()).isEqualTo(403);
         assertThat(refused.body()).contains("거래가 끝난 글입니다. (완료)", "단골장터 목록으로").doesNotContain("비밀글입니다", "네 개 있음");
         assertThat(get(browser(), post(id)).body()).contains("거래가 끝난 글입니다. (완료)", "로그인");
-        assertThat(get(member("mks-other"), post(id) + "?refusal").body()).as("told on the list it is pressed in")
+        assertThat(getJson(browser(), post(id) + "?refusal").body()).as("told on the list it is pressed in")
                 .contains("거래가 끝난 글입니다. (완료)");
     }
 
