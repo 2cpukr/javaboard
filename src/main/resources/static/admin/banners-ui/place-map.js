@@ -74,7 +74,7 @@
             const missing = slot ? !slot.getClientRects().length : [page, "EVERY"].includes(shownOn);
             newGroup.hidden = true;
             status.textContent = !slot && owner.slot() === COLUMN && page === "HOME" && device !== "app"
-                    ? `이 그룹은 아직 첫 화면에 자리가 없습니다. 사이트 설정의 home.left나 home.right에 banner:${owner.code() || "그룹코드"}를 적으면 나옵니다.`
+                    ? `이 그룹은 아직 첫 화면에 자리가 없습니다. 사이트 설정의 home.rows나 home.left·home.right에 banner:${owner.code() || "그룹코드"}를 적으면 나옵니다.`
                 : missing ? `${SCREENS[device]} 화면에는 '${label}' 자리가 나오지 않습니다.`
                 : !slot ? `'${label}' 자리는 ${pageName(shownOn)} 화면에 있습니다.`
                 : off === "true" ? `꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '${label}'을 켜세요.`

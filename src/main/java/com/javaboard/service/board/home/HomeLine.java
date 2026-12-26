@@ -52,7 +52,7 @@ record HomeLine(String code, int posts, boolean banner) {
                 : Optional.of(lines.stream().map(HomeLine::text).collect(Collectors.joining("\n")));
     }
 
-    private String text() {
+    String text() {
         return banner ? BANNER + code : posts == 0 ? code : code + " " + posts;
     }
 }

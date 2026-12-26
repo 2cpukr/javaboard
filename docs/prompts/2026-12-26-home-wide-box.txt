@@ -1,0 +1,26 @@
+갤러리 같은거는 긴 상자를 만들어야 할수도 있어. 시안 보여줘
+
+(첫 화면 최근 게시글을 왼쪽에만 두는 법과, 중간에도 긴 상자를 둘 수 있는지 묻고 답한 데 이어서. PC·휴대폰·설정 화면 시안을 보여 드리고 물음) → 시안대로 만들기
+
+이거 물어본 이유가, 첫화면에 배너를 지정해서 넣을 수 있을까??? 하는거야
+
+사용자 결정:
+- 새 사이트 설정 home.rows: 한 줄이 화면 한 줄. 하나만 쓰면 두 칸 너비의 긴 상자, "왼쪽 | 오른쪽"이면 반 칸 둘. 비우면 지금까지처럼 home.left·home.right.
+- 긴 갤러리 상자는 PC에서 한 줄에 사진 4장, 휴대폰은 2장.
+- 배너 그룹(첫 화면 칸)도 긴 줄과 반 칸에 모두.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- HomeRow(home.rows의 한 줄), HomeLayout.sections(긴 상자와 두 칸 묶음, 휴대폰은 적은 순서대로 한 줄). 이어진 반 칸 줄은 같은 두 칸에 쌓고, 보는 사람에게 보일 것이 없는 줄(볼 수 없는 게시판, 게시 중인 배너 없는 그룹)은 뺌.
+- index.html은 묶음마다 그림. 갤러리 최신글 스킨 조각은 wide=true면 PC 4칸. site.css 다시 만듦.
+- SiteBanners.takesRoomInColumn. 배너 위치 설명과 자리 고르기 안내 글에 home.rows를 더함.
+- 매뉴얼(site.md, banners.md, boards.md), docs/features(02-site-pages, 04-banners, 05-boards, 05-latest-post-skins).
+
+사이트 저장소에서 index.html이나 board/latest/gallery.html을 복사해 쓰면 옮길 것: homeLayout.columns·inPhoneOrder 대신 homeLayout.sections(home, 휴대폰인지).
+
+재사용: HomeLine, SiteMenu.lines, SiteBanners.showInColumn. DB·API 변경: 없음(설정 하나 더함). 앱: 그대로.
+
+분류마다 개선사항: 기능 SiteMenuTest·BannerSiteTest·GallerySkinTest에 더함 / 성능 없음(이미 만든 위젯에서 고르고 배너는 기억해 둔 목록에서 봄) / 화면 HomeScreensBrowserTest에 너비·간격 더함 / 보안 없음 / 데이터 없음.
+
+테스트: SiteMenuTest, GallerySkinTest, PopularHomeWidgetTest, HomeQueriesTest, HomePageWebTest, BannerSiteTest, TemplateContentSecurityPolicyTest, TestHelperUsageTest PASS. 브라우저 HomeScreensBrowserTest, AdminMailAndBannersBrowserTest, GalleryBrowserTest PASS.

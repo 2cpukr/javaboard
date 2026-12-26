@@ -153,7 +153,18 @@ class BannerSiteTest extends BannerTestSupport {
 
             assertThat(page("/", PHONE).body()).as("one column, the lists before the banners").doesNotContain("md:grid-cols-2")
                     .satisfies(inOrder("id=\"home-columns\"", "id=\"recent-posts\"", "id=\"popular-posts\"", "data-slot=\"HOME_COLUMN\""));
+
+            // A row of its own as wide as both columns, or half of one; a group with no banner now leaves no row.
+            siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_column\nbanner:nowhere\nbanner:site_column2 | popular");
+            var rows = page("/").body();
+            assertThat(rows.split("home-wide", -1)).as("the newest posts and one banner").hasSize(3);
+            assertThat(rows).satisfies(inOrder("id=\"recent-posts\"", "home-wide", "data-item=\"" + placed + "\"",
+                    "md:grid-cols-2", "data-item=\"" + unplaced + "\"", "id=\"popular-posts\""));
+            assertThat(page("/", PHONE).body()).as("a phone: as written").satisfies(inOrder("id=\"recent-posts\"",
+                    "data-item=\"" + placed + "\"", "data-item=\"" + unplaced + "\"", "id=\"popular-posts\""));
+            assertThat(preview("/", "pc")).as("a place to choose, also an empty one").contains("data-group=\"nowhere\"");
         } finally {
+            siteSettings().put(HomeLayout.ROWS, "");
             siteSettings().put(HomeLayout.LEFT, "");
             siteSettings().put(HomeLayout.RIGHT, "");
         }
