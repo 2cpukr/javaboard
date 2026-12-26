@@ -1,7 +1,7 @@
 package com.javaboard.browser;
 
 import com.javaboard.domain.banner.BannerGroup;
-import com.javaboard.domain.banner.BannerSlot;
+import com.javaboard.domain.banner.BannerSpot;
 import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.support.BrowserTest;
@@ -15,13 +15,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
-import static com.javaboard.domain.banner.BannerSlot.BOARD_TOP;
-import static com.javaboard.domain.banner.BannerSlot.COMMENTS_BOTTOM;
-import static com.javaboard.domain.banner.BannerSlot.HEADER_LARGE;
-import static com.javaboard.domain.banner.BannerSlot.HOME_TOP;
-import static com.javaboard.domain.banner.BannerSlot.SIDEBAR_BOTTOM;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,8 +43,8 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
 
     @BeforeEach
     void twoGroups() {
-        groups.save(new BannerGroup(FIRST, "값 첫째", "첫 메모", List.of(HOME_TOP, BOARD_TOP), 3, true));
-        groups.save(new BannerGroup(SECOND, "값 둘째", null, List.of(HEADER_LARGE), 4, false));
+        groups.save(new BannerGroup(FIRST, "값 첫째", "첫 메모", spots("HOME_TOP", "BOARD_TOP"), 3, true));
+        groups.save(new BannerGroup(SECOND, "값 둘째", null, spots("HEADER_LARGE"), 4, false));
     }
 
     @AfterEach
@@ -58,42 +56,51 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         }
     }
 
-    /** One group after the other, chosen over several pages, saved twice without closing, and left without saving. */
+    /**
+     * One group after the other, chosen over several pages and devices, saved twice without closing, and left without
+     * saving. What is chosen on one device is that device's alone.
+     */
     @Test
     void eachGroupOpensWithWhatIsStored() {
         page.navigate("/admin/banner-groups");
         var form = open(page, FIRST);
-        shows(form, "값 첫째", "첫 메모", "3", true, HOME_TOP, BOARD_TOP);
-        press(HOME_TOP);
-        page.locator("#banner-preview button[data-page=BOARD]").click();
-        press(SIDEBAR_BOTTOM);
-        page.locator("#banner-preview [data-screen=phone]").click();
-        press(BOARD_TOP);
+        shows(form, "값 첫째", "첫 메모", "3", true, "HOME_TOP", "BOARD_TOP");
+        press("HOME_TOP:PC");
+        turnTo("page", "BOARD");
+        press("SIDEBAR_BOTTOM:PC");
+        turnTo("screen", "phone");
+        press("BOARD_TOP:PHONE");
+        turnTo("screen", "app");
+        press("BOARD_TOP:APP");
+        press("BOARD_TOP:APP");
         form.locator("input[name=description]").fill("둘째 메모");
         save(form);
-        stored(FIRST, SIDEBAR_BOTTOM);
-        slot(form, COMMENTS_BOTTOM).check();
+        stored(FIRST, "HOME_TOP:PHONE", "HOME_TOP:APP", "SIDEBAR_BOTTOM:PC", "BOARD_TOP:PC", "BOARD_TOP:APP");
+        box(form, "COMMENTS_BOTTOM:APP").check();
+        box(form, "HOME_TOP:PHONE").uncheck();
         form.locator("input[name=sortOrder]").fill("9");
         save(form);
-        stored(FIRST, SIDEBAR_BOTTOM, COMMENTS_BOTTOM);
+        stored(FIRST, "HOME_TOP:APP", "SIDEBAR_BOTTOM:PC", "BOARD_TOP:PC", "BOARD_TOP:APP", "COMMENTS_BOTTOM:APP");
         leave(page);
+        assertThat(row(page, FIRST).locator(".group-slot")).containsText(new String[]{"첫 화면 맨 위 앱", "사이드바 하단 PC 웹",
+                "게시판 목록 맨 위 PC 웹 · 앱", "글 보기 댓글 아래 앱"});
 
         open(page, SECOND);
-        shows(form, "값 둘째", "", "4", false, HEADER_LARGE);
-        slot(form, HOME_TOP).check();
-        slot(form, HEADER_LARGE).uncheck();
+        shows(form, "값 둘째", "", "4", false, "HEADER_LARGE");
+        box(form, "HOME_TOP:PHONE").check();
+        box(form, "HEADER_LARGE:PC").uncheck();
         form.locator("input[name=name]").fill("저장 안 할 이름");
         leave(page);
         page.locator(".ask-box-yes").click();
         assertThat(page.locator("#group-dialog")).isHidden();
 
         open(page, FIRST);
-        shows(form, "값 첫째", "둘째 메모", "9", true, SIDEBAR_BOTTOM, COMMENTS_BOTTOM);
+        shows(form, "값 첫째", "둘째 메모", "9", true, "HOME_TOP:APP", "SIDEBAR_BOTTOM:PC", "BOARD_TOP:PC", "BOARD_TOP:APP", "COMMENTS_BOTTOM:APP");
         leave(page);
         open(page, SECOND);
-        shows(form, "값 둘째", "", "4", false, HEADER_LARGE);
+        shows(form, "값 둘째", "", "4", false, "HEADER_LARGE");
         leave(page);
-        stored(SECOND, HEADER_LARGE);
+        stored(SECOND, "HEADER_LARGE");
     }
 
     /** The list was opened before another tab changed the group: the form shows the change, and saving keeps it. */
@@ -103,15 +110,15 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         var tab = page.context().newPage();
         tab.navigate("/admin/banner-groups");
         var other = open(tab, FIRST);
-        slot(other, BOARD_TOP).uncheck();
+        box(other, "BOARD_TOP:APP").uncheck();
         other.locator("input[name=name]").fill("다른 탭 이름");
         save(other);
 
         var form = open(page, FIRST);
-        shows(form, "다른 탭 이름", "첫 메모", "3", true, HOME_TOP);
+        shows(form, "다른 탭 이름", "첫 메모", "3", true, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
         form.locator("input[name=description]").fill("이 탭 메모");
         save(form);
-        stored(FIRST, HOME_TOP);
+        stored(FIRST, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
 
         // The other tab's form is still open, filled with what was there before this one saved.
         other.locator("input[name=sortOrder]").fill("1");
@@ -121,7 +128,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         leave(tab);
         tab.locator(".ask-box-yes").click();
         open(tab, FIRST);
-        shows(other, "다른 탭 이름", "이 탭 메모", "3", true, HOME_TOP);
+        shows(other, "다른 탭 이름", "이 탭 메모", "3", true, "HOME_TOP", "BOARD_TOP:PC", "BOARD_TOP:PHONE");
         tab.close();
 
         // Left without a change, a list that is older than what the form showed is read again.
@@ -131,6 +138,30 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         open(page, FIRST);
         leave(page);
         assertThat(row(page, FIRST)).containsText("서버에서 바꾼 이름");
+    }
+
+    /** The page on the screen until another device's is there takes no press: it would count for that device. */
+    @Test
+    void aPlaceIsPressedOnTheDeviceInSight() {
+        page.navigate("/admin/banner-groups");
+        var form = open(page, FIRST);
+        press("HOME_TOP:PC");
+        var held = new ArrayList<Route>();
+        page.route("**/*", route -> {
+            if ("phone".equals(route.request().headerValue("X-Javaboard-Preview"))) {
+                held.add(route);
+            } else {
+                route.resume();
+            }
+        });
+        page.locator("#banner-preview button[data-screen=phone]").click();
+        placeInSight("HOME_TOP").click();
+        assertThat(ticked(form)).contains("HOME_TOP:PHONE").doesNotContain("HOME_TOP:PC");
+        page.waitForCondition(() -> !held.isEmpty());
+        held.forEach(Route::resume);
+        assertThat(page.locator("#banner-preview-screen[aria-busy]")).hasCount(0);
+        press("HOME_TOP:PHONE");
+        page.unroute("**/*");
     }
 
     /** Nothing older is shown when the page cannot be read, or when the group is gone. */
@@ -143,7 +174,7 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         expectNotice("서버에 연결하지 못했습니다. 로그인 상태를 확인해 주세요.");
         assertThat(page.locator("#group-dialog")).isHidden();
         page.unroute("**/admin/banner-groups");
-        var gone = groups.save(new BannerGroup("browser_value_c", "값 셋째", null, List.of(HOME_TOP), 5, true));
+        var gone = groups.save(new BannerGroup("browser_value_c", "값 셋째", null, spots("HOME_TOP"), 5, true));
         page.reload();
         groups.delete(gone);
         row(page, "browser_value_c").locator(".edit-group").click();
@@ -205,38 +236,62 @@ class AdminBannerValuesBrowserTest extends AdminBrowserTestSupport {
         assertThat(form.locator("[data-unsaved]")).hasText("저장했습니다.");
     }
 
-    private Locator slot(Locator form, BannerSlot slot) {
-        return form.locator("input[name=slots][value=" + slot + "]");
+    /** The form's box of a place on one device, e.g. {@code HOME_TOP:PC}. */
+    private static Locator box(Locator form, String place) {
+        return form.locator("input[name=slots][value='" + place + "']");
     }
 
-    /** Presses the place on the page beside the form. */
-    private void press(BannerSlot slot) {
-        var box = slot(page.locator("#group-form"), slot);
-        boolean on = box.isChecked();
-        page.frameLocator("#banner-preview-screen iframe:last-child").locator(".site-slot[data-slot=" + slot + "]").click();
-        assertThat(box).isChecked(new LocatorAssertions.IsCheckedOptions().setChecked(!on));
+    private static List<String> ticked(Locator form) {
+        return form.locator("input[name=slots]:checked").all().stream().map(Locator::inputValue).toList();
     }
 
-    private void shows(Locator form, String name, String description, String sortOrder, boolean active, BannerSlot... slots) {
+    /** Shows another page or device beside the form. */
+    private void turnTo(String what, String name) {
+        page.locator("#banner-preview button[data-" + what + "=" + name + "]").click();
+        assertThat(page.locator("#banner-preview-screen[aria-busy]")).hasCount(0);
+    }
+
+    /** Presses the place on the page beside the form, which shows its device: only that box changes. */
+    private void press(String place) {
+        var form = page.locator("#group-form");
+        var wanted = new TreeSet<>(ticked(form));
+        boolean on = !wanted.remove(place);
+        if (on) {
+            wanted.add(place);
+        }
+        placeInSight(place.substring(0, place.indexOf(':'))).click();
+        assertThat(box(form, place)).isChecked(new LocatorAssertions.IsCheckedOptions().setChecked(on));
+        assertThat(ticked(form)).containsExactlyInAnyOrderElementsOf(wanted);
+    }
+
+    private Locator placeInSight(String slot) {
+        return page.frameLocator("#banner-preview-screen iframe:last-child").locator(".site-slot[data-slot=" + slot + "]");
+    }
+
+    private void shows(Locator form, String name, String description, String sortOrder, boolean active, String... places) {
         assertThat(form.locator("input[name=name]")).hasValue(name);
         assertThat(form.locator("input[name=description]")).hasValue(description);
         assertThat(form.locator("input[name=sortOrder]")).hasValue(sortOrder);
         assertThat(form.locator("input[name=active]").isChecked()).isEqualTo(active);
-        assertThat(form.locator("input[name=slots]:checked").all()).extracting(Locator::inputValue)
-                .containsExactlyInAnyOrder(List.of(slots).stream().map(Enum::name).toArray(String[]::new));
+        assertThat(ticked(form)).containsExactlyInAnyOrderElementsOf(spots(places).stream().map(BannerSpot::toString).toList());
     }
 
     private BannerGroup group(String code) {
         return groups.findAllByOrderBySortOrderAscIdAsc().stream().filter(one -> one.getCode().equals(code)).findFirst().orElseThrow();
     }
 
-    private void stored(String code, BannerSlot... slots) {
-        assertThat(group(code).getSlots()).containsExactlyInAnyOrder(slots);
+    /** {@code HOME_TOP:PC}, or {@code HOME_TOP} on every device that has it. */
+    private static List<BannerSpot> spots(String... places) {
+        return BannerSpot.each(Stream.of(places).map(BannerSpot::valueOf).toList());
+    }
+
+    private void stored(String code, String... places) {
+        assertThat(group(code).getSpots()).isEqualTo(spots(places));
     }
 
     private void change(String code, String name) {
         var group = group(code);
-        group.change(name, group.getDescription(), group.getSlots(), group.getSortOrder(), group.isActive());
+        group.change(name, group.getDescription(), group.getSpots(), group.getSortOrder(), group.isActive());
         groups.save(group);
     }
 }

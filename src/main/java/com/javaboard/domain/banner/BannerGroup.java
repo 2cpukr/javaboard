@@ -9,7 +9,8 @@ import java.util.Set;
 
 /**
  * A group of banners shown together ({@code banner_groups}), e.g. "메인 상단 광고", in every {@link BannerSlot} it is put
- * in, on each kind of screen apart ({@link BannerSpot}). The code is fixed once created. Several groups may share a slot; they are shown in their sort order.
+ * in, on each kind of screen apart ({@link BannerSpot}). The code is fixed once created. Several groups may share a slot;
+ * they are shown in their sort order.
  */
 @Entity
 @Table(name = "banner_groups")

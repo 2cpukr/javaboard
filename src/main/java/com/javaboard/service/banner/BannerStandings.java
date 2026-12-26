@@ -80,24 +80,25 @@ public class BannerStandings {
         if (!screens(slot, banner).isEmpty()) {
             return null;
         }
-        return slot.screens().stream().anyMatch(screen -> put(slot, banner, screen)) ? "자리 없음"
-                : banner.getDevice() == BannerDevice.PC ? "PC엔 없는 위치" : "휴대폰엔 없는 위치";
+        if (slot.screens().stream().noneMatch(screen -> put(slot, banner, screen))) {
+            return !slot.onPhones() ? "휴대폰엔 없는 위치" : banner.getDevice() == BannerDevice.PC ? "PC 자리 없음" : "모바일 자리 없음";
+        }
+        return slot == BannerSlot.HOME_COLUMN ? "자리 없음" : "앱엔 애드센스 안 나옴";
     }
 
-    /** The kinds of screens that show it in the slot. */
+    /** The kinds of screens that show it in the slot; the app has no AdSense units. */
     private List<BannerScreen> screens(BannerSlot slot, Banner banner) {
         return slot.screens().stream().filter(screen -> showsOn(slot, banner, screen)).toList();
     }
 
     private boolean showsOn(BannerSlot slot, Banner banner, BannerScreen screen) {
-        return put(slot, banner, screen)
+        return put(slot, banner, screen) && (screen != BannerScreen.APP || banner.getType() == BannerType.IMAGE)
                 && (slot != BannerSlot.HOME_COLUMN || home.count(banner.getGroup().getCode(), screen) > 0);
     }
 
-    /** Whether its group is put there for such a screen and the banner is for the device; the app has no AdSense units. */
+    /** Whether its group is put there for such a screen and the banner is for the device. */
     private static boolean put(BannerSlot slot, Banner banner, BannerScreen screen) {
-        return banner.getGroup().showsIn(slot, screen) && banner.getDevice().shows(screen != BannerScreen.PC)
-                && (screen != BannerScreen.APP || banner.getType() == BannerType.IMAGE);
+        return banner.getGroup().showsIn(slot, screen) && banner.getDevice().shows(screen != BannerScreen.PC);
     }
 
     /** Whether one before it shows wherever it would. An AdSense unit leaves members' pages to the next image. */

@@ -10,8 +10,9 @@ import java.util.List;
 public record BannerStanding(List<Place> places) {
 
     /**
-     * One place: {@code only} names the screens the group is put there for, {@code null} for all the place has. {@code hidden} says why no visitor gets the banner there, {@code null} when some do. {@code percent} is
-     * how often it shows where banners take turns ({@code 80%}), {@code null} where the first one always shows.
+     * One place: {@code only} names the screens the group is put there for, {@code null} for all the place has.
+     * {@code hidden} says why no visitor gets the banner there, {@code null} when some do. {@code percent} is how often it
+     * shows where banners take turns ({@code 80%}), {@code null} where the first one always shows.
      */
     public record Place(BannerSlot slot, String only, String hidden, String percent) {
     }

@@ -115,7 +115,7 @@ class BannerSlotsTest extends BannerTestSupport {
         assertThat(shown.get(seldom)).as("15%%").isBetween(90, 210);
         assertThat(home().split("data-item=", -1)).as("one on the page").hasSize(2);
         assertThat(JsonPath.<List<Integer>>read(send(request("/api/v1/banners?slot=HOME_TOP")).body(), "$.banners[*].id")).hasSize(1);
-        assertThat(admin("/admin/banners")).as("on both kinds of screens").contains("PC 80%, 휴대폰 40%", "PC 15%, 휴대폰 8%", ">50%<")
+        assertThat(admin("/admin/banners")).as("on both kinds of screens").contains("PC 웹 80%, 모바일웹·앱 40%", "PC 웹 15%, 모바일웹·앱 8%", ">50%<")
                 .doesNotContain("앞 배너에 가려짐");
 
         try {
@@ -163,6 +163,24 @@ class BannerSlotsTest extends BannerTestSupport {
         } finally {
             assertThat(turn("SIDEBAR_BOTTOM", "true")).isEqualTo(204);
         }
+    }
+
+    /** The group is put there, but not for the screens the banner is for; the lists name the screens a group is put there for. */
+    @Test
+    void aBannerForAScreenItsGroupIsNotPutInForIsNotSeen() throws Exception {
+        long phones = createGroup("why_phones", "HOME_TOP:PHONE,HOME_TOP:APP");
+        createBanner(imageBanner(phones, "PC용", uploadPng(), null, ",\"device\":\"PC\""));
+        createBanner(imageBanner(createGroup("why_computers", "BOARD_TOP:PC"), "폰용", uploadPng(), null, ",\"device\":\"MOBILE\""));
+        createBanner(adSenseBanner(createGroup("why_app", "COMMENTS_BOTTOM:APP"), "앱 애드센스"));
+        assertThat(states()).containsExactlyInAnyOrder("PC 자리 없음", "모바일 자리 없음", "앱엔 애드센스 안 나옴");
+        assertThat(admin("/admin/banners")).contains("첫 화면 맨 위 (모바일웹·앱)", "게시판 목록 맨 위 (PC 웹)", "글 보기 댓글 아래 (앱)");
+        assertThat(admin("/admin/banner-slots")).contains("모바일웹·앱에만", "PC 웹에만", ">앱에만<");
+        assertThat(admin("/admin/banner-groups")).contains(">모바일웹 · 앱<", ">PC 웹<", ">앱<");
+
+        // The one for both shows on the screens the group has, in turn with those there only.
+        createBanner(imageBanner(phones, "모두", uploadPng(), null, ",\"share\":30"));
+        createBanner(imageBanner(createGroup("why_all", "HOME_TOP"), "다른 그룹", uploadPng(), null, ",\"share\":70"));
+        assertThat(admin("/admin/banners")).contains(">30%<", "PC 웹 100%, 모바일웹·앱 70%");
     }
 
     @Test

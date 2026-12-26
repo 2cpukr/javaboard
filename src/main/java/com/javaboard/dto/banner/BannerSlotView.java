@@ -10,7 +10,10 @@ import java.util.List;
 public record BannerSlotView(String slot, String label, String where, boolean onPhones, boolean inApp,
                              boolean on, boolean turns, String hover, List<Group> groups, long live) {
 
-    /** A banner group in the slot, on the screens {@code only} names ({@code null}: on all it has); {@code placed} is false for one of the home columns without a place there. */
+    /**
+     * A banner group in the slot, on the screens {@code only} names ({@code null}: on all it has); {@code placed} is false
+     * for one of the home columns without a place there.
+     */
     public record Group(Long id, String code, String name, boolean active, String only, boolean placed, long live, long total) {
     }
 }

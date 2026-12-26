@@ -173,6 +173,9 @@
                 event.preventDefault();
                 event.stopPropagation();
                 const slot = event.target.closest(".site-slot");
+                if (site?.document !== document) {
+                    return; // Another page or device was asked for: this one stays in sight only until that is there.
+                }
                 if (owner.press?.(event.target)) {
                     changed(); // The place pressed is in sight already.
                 } else if (slot) {
@@ -186,6 +189,7 @@
                     dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
                 }
             });
+            screen.removeAttribute("aria-busy");
             paint();
             scroll();
         }
@@ -206,6 +210,7 @@
         async function load() {
             const turn = ++asked;
             site = refused = null;
+            screen.setAttribute("aria-busy", "true");
             pages.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.page === page)));
             screens.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.screen === device)));
             owner.shows?.(device);
@@ -216,6 +221,7 @@
                 return;
             }
             if (!real) {
+                screen.removeAttribute("aria-busy");
                 screen.replaceChildren();
                 status.textContent = "이 화면을 불러오지 못했습니다. 사이트가 점검 중이거나 비회원이 볼 수 없는 화면입니다.";
                 return;

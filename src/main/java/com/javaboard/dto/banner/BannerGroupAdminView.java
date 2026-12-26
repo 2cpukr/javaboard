@@ -16,7 +16,8 @@ import java.util.stream.Collectors;
  * between the home page's boxes it is, by the screens it is to show there on (0 for one it has no place on yet).
  */
 @Schema(description = "배너 그룹 관리 항목")
-public record BannerGroupAdminView(Long id, String code, String name, String description, List<BannerSpot> spots,
+public record BannerGroupAdminView(Long id, String code, String name, String description,
+                                   @JsonProperty("slots") List<BannerSpot> spots,
                                    int sortOrder, boolean active, Map<BannerScreen, Integer> homePlaces, long bannerCount,
                                    String createdAt) {
 

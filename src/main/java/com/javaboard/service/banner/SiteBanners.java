@@ -130,7 +130,8 @@ public class SiteBanners implements ColumnBanners {
 
     /**
      * The banners of the slot (of {@code group} alone if given) that can show on this request, in order: in their period,
-     * their group put there for the visitor's kind of screen and they for the device.
+     * their group put there for the visitor's kind of screen and they for the device. The places phones do not have show on
+     * a tablet as wide as a computer: they are the computer's there too.
      */
     private List<Banner> candidates(BannerSlot slot, String group) {
         var request = currentRequest();
@@ -139,7 +140,8 @@ public class SiteBanners implements ColumnBanners {
                 .orElseGet(() -> VisitorAgent.isMobile(userAgent));
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
-        return in(slot, mobile ? BannerScreen.PHONE : BannerScreen.PC).filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isShowingAt(now)
+        return in(slot, mobile && slot.onPhones() ? BannerScreen.PHONE : BannerScreen.PC)
+                .filter(banner -> (group == null || banner.getGroup().getCode().equals(group)) && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .toList();
     }
