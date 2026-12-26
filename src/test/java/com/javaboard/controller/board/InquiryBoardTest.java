@@ -78,6 +78,10 @@ class InquiryBoardTest extends BoardWebTest {
         assertThat(page(member("inq-manager"), list())).contains("zqinqmine", "zqinqtheirs");
         assertThat(page(admin(), list())).contains("zqinqmine", "zqinqtheirs");
         assertThat(location(get(browser(), list()))).as("visitors sign in first").startsWith("/login");
+        var managerList = page(member("inq-manager"), list());
+        var inPlace = managerList.substring(managerList.indexOf("id=\"post-" + notice + "\""));
+        assertThat(inPlace.substring(0, inPlace.indexOf("</li>"))).as("a notice waits for no answer")
+                .contains("문의 전에 읽어 주세요").doesNotContain("answer-state");
         assertThat(page(browser(), post(notice))).as("notices are for everyone").contains("안내");
 
         assertThat(get(asker, post(theirs)).statusCode()).isEqualTo(403);

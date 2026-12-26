@@ -13,6 +13,7 @@ import java.net.http.HttpClient;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -136,6 +137,18 @@ class OneLineBoardTest extends BoardWebTest {
         var list = page(manager, LIST);
         assertThat(list).contains("line-delete-button").doesNotContain("id=\"line-edit-" + id + "\"");
         assertThat(location(submitForm(manager, LIST, LIST + "/" + id + "/delete", Map.of()))).isEqualTo(LIST + "?deleted");
+    }
+
+    /** A line made a notice is above the lines and in its place, each with its own ids for its buttons. */
+    @Test
+    void aNoticeStaysInItsPlaceToo() throws Exception {
+        var writer = member("oln-writer");
+        long id = writeLine(writer, "공지가 된 줄");
+        jdbcTemplate.update("UPDATE articles SET is_notice = TRUE WHERE id = ?", id);
+        writeLine(writer, "공지 다음 줄");
+        assertThat(page(writer, LIST)).satisfies(inOrder("id=\"notice-" + id + "\"", "id=\"notice-edit-" + id + "\"",
+                "공지 다음 줄", "id=\"line-" + id + "\"", "id=\"line-edit-" + id + "\""));
+        assertThat(location(get(writer, LIST + "/" + id))).isEqualTo(LIST + "#line-" + id);
     }
 
     @Test

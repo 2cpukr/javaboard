@@ -43,13 +43,11 @@ class BoardPostCountsTest {
     }
 
     @Test
-    void countsAgainAfterANoticeOrFlagChange() {
+    void aNoticeCountsLikeAnyPost() {
         count(1L, 10);
         counts.onArticleSaved(new ArticleSavedEvent(board(1L), 5L, null, new ArticleForm("t", "c", true), true));
-        assertThat(count(1L, 10)).isEqualTo(10);
-        counts.onArticleFlagsChanged(new ArticleFlagsChangedEvent(1L, 5L));
-        assertThat(count(1L, 8)).isEqualTo(8);
-        assertThat(counted).hasValue(3);
+        assertThat(count(1L, 99)).isEqualTo(11);
+        assertThat(counted).hasValue(1);
     }
 
     private static Board board(Long id) {
