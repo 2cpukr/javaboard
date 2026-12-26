@@ -820,3 +820,4 @@
 - [x] 배너 위치마다 켜고 끄기와 나오는 기기 표시, 배너 그룹 창에서 화면을 보며 자리 고르기 (2026-12-26-banner-place-switches.txt)
 - [x] 팝업 등록에서 크기와 위치를 두 상자로 나누기 (2026-12-26-popup-size-and-place.txt)
 - [x] 취소·저장을 관리자 창 아래에 고정, 업데이트로 생긴 새 메뉴를 맨 위 "미분류"에 보이기 (2026-12-26-dialog-buttons-and-new-menus.txt)
+- [x] 머리글 작은 배너를 큰 배너 바로 왼쪽으로 (2026-12-26-header-small-banner.txt)
