@@ -20,6 +20,10 @@ record HomeLine(String code, int posts, boolean banner) {
     private static final String BANNER = "banner:";
     private static final Pattern POSTS = Pattern.compile("(\\S+)(?:\\s+(\\d{1,2}))?");
 
+    static HomeLine banner(String group) {
+        return new HomeLine(group, 0, true);
+    }
+
     /** The line's meaning; empty when it is not one of these. */
     static Optional<HomeLine> of(String line) {
         if (line.startsWith(BANNER)) {

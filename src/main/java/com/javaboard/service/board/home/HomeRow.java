@@ -1,5 +1,8 @@
 package com.javaboard.service.board.home;
 
+import com.javaboard.dto.banner.BannerHomePlace;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -38,7 +41,37 @@ record HomeRow(boolean wide, List<HomeLine> left, List<HomeLine> right) {
     static Optional<String> checked(String value) {
         var rows = all(value);
         return rows.size() != SiteMenu.lines(value).size() ? Optional.empty()
-                : Optional.of(rows.stream().map(HomeRow::text).collect(Collectors.joining("\n")));
+                : Optional.of(text(rows));
+    }
+
+    /** The rows as the setting holds them. */
+    static String text(List<HomeRow> rows) {
+        return rows.stream().map(HomeRow::text).collect(Collectors.joining("\n"));
+    }
+
+    /** Two halves side by side; null leaves one out. */
+    static HomeRow halves(HomeLine left, HomeLine right) {
+        return new HomeRow(false, Stream.ofNullable(left).toList(), Stream.ofNullable(right).toList());
+    }
+
+    /** These rows with {@code box} in a row of its own before the row {@code at}, and nowhere else. */
+    static List<HomeRow> placed(List<HomeRow> rows, HomeLine box, int at, BannerHomePlace.Side side) {
+        var placed = new ArrayList<HomeRow>();
+        rows.subList(0, at).forEach(row -> row.without(box).ifPresent(placed::add));
+        placed.add(switch (side) {
+            case WIDE -> new HomeRow(true, List.of(box), List.of());
+            case LEFT -> halves(box, null);
+            case RIGHT -> halves(null, box);
+        });
+        rows.subList(at, rows.size()).forEach(row -> row.without(box).ifPresent(placed::add));
+        return placed;
+    }
+
+    /** The row without that box; empty when nothing is left in it. */
+    private Optional<HomeRow> without(HomeLine box) {
+        var others = new HomeRow(wide, left.stream().filter(line -> !line.equals(box)).toList(),
+                right.stream().filter(line -> !line.equals(box)).toList());
+        return others.left.isEmpty() && others.right.isEmpty() ? Optional.empty() : Optional.of(others);
     }
 
     Stream<HomeLine> boxes() {
@@ -46,10 +79,10 @@ record HomeRow(boolean wide, List<HomeLine> left, List<HomeLine> right) {
     }
 
     private String text() {
-        return wide ? left.getFirst().text() : (text(left) + " | " + text(right)).strip();
+        return wide ? left.getFirst().text() : (half(left) + " | " + half(right)).strip();
     }
 
-    private static String text(List<HomeLine> half) {
-        return half.isEmpty() ? "" : half.getFirst().text();
+    private static String half(List<HomeLine> box) {
+        return box.isEmpty() ? "" : box.getFirst().text();
     }
 }

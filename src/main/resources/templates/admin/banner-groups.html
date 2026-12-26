@@ -6,6 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
         <script defer th:src="@{/admin/banners-ui/place-map.js}"></script>
+        <script defer th:src="@{/admin/banners-ui/home-places.js}"></script>
         <script defer th:src="@{/admin/banner-groups-ui/banner-groups.js}"></script>
     </th:block>
 </head>
@@ -76,7 +77,7 @@
     </div>
 
     <!--/* The form, and beside it the site's own page with every place (banners-ui/place-map.js): pressing one moves the group there. */-->
-    <dialog id="group-dialog" aria-labelledby="group-title"
+    <dialog id="group-dialog" aria-labelledby="group-title" th:attr="data-home-layout=${homeLayout}"
             class="admin-dialog w-[calc(100vw-2rem)] max-w-[80rem] lg:overflow-hidden">
       <div class="lg:grid lg:grid-cols-[minmax(0,27.5rem)_minmax(0,1fr)]">
         <form id="group-form" method="dialog" novalidate class="admin-dialog-scroll p-6">
@@ -100,6 +101,8 @@
                         <p class="mt-1 text-xs text-slate-500" th:text="${slot.where()}">첫 화면 맨 위</p>
                     </div>
                 </div>
+                <!--/* The place pressed between the home page's boxes; a field, so closing without saving asks first. */-->
+                <input type="hidden" name="homePlace">
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="code" required autocomplete="off" maxlength="30"

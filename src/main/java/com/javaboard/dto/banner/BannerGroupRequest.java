@@ -4,6 +4,7 @@ import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.dto.common.Codes;
 import com.javaboard.dto.common.PlainText;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -31,7 +32,10 @@ public record BannerGroupRequest(
         @Schema(description = "같은 위치에서 작을수록 먼저", example = "0")
         Integer sortOrder,
         @Schema(description = "false면 이 그룹의 배너를 보이지 않습니다. 없으면 true.", example = "true")
-        Boolean active
+        Boolean active,
+        @Valid
+        @Schema(description = "첫 화면에서 새로 고른 자리(사이트 설정 home.rows에 적음). 없으면 첫 화면 배치를 그대로 둡니다.")
+        BannerHomePlace homePlace
 ) {
     public BannerGroupRequest {
         code = Codes.normalize(code);

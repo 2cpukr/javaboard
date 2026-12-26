@@ -12,6 +12,8 @@
 //   pick(place)       chooses the place; false when nothing can
 //   draws(device)     whether what it makes shows on "pc", "phone" or "app"
 //   items(held, here) what to draw in a place the site shows held in (here: the chosen one, and it draws there); none: its name
+//   arrange(document, device)  optional: lays the home page out with more places before they are looked for, and again on a change
+//   press(target)     optional: true when it took a click on the page for itself (a place not marked by the server)
 //   note(device)      what to tell about the choice, or null
 (() => {
     const SIZES = { pc: { width: 1280, height: 1330 }, phone: { width: 390, height: 860 }, app: { width: 390, height: 780 } };
@@ -44,7 +46,7 @@
         let site = null; // The page in the frame: its document and what each place held.
 
         const room = () => Math.max(LEAST_HEIGHT, window.innerHeight - ROOM_AROUND);
-        const chosen = place => holds(place, owner.slot(), owner.code());
+        const chosen = place => place.isConnected && holds(place, owner.slot(), owner.code());
         const place = () => site && [...site.places.keys()].find(chosen);
 
         function nameOf(slot) {
@@ -74,7 +76,8 @@
             const missing = slot ? !slot.getClientRects().length : [page, "EVERY"].includes(shownOn);
             newGroup.hidden = true;
             status.textContent = !slot && owner.slot() === COLUMN && page === "HOME" && device !== "app"
-                    ? `이 그룹은 아직 첫 화면에 자리가 없습니다. 사이트 설정의 home.rows나 home.left·home.right에 banner:${owner.code() || "그룹코드"}를 적으면 나옵니다.`
+                    ? owner.arrange ? "이 그룹은 아직 첫 화면에 자리가 없습니다. 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데 하나를 누르세요."
+                        : "이 그룹은 아직 첫 화면에 자리가 없습니다. 배너 그룹 수정 창에서 자리를 고르세요."
                 : missing ? `${SCREENS[device]} 화면에는 '${label}' 자리가 나오지 않습니다.`
                 : !slot ? `'${label}' 자리는 ${pageName(shownOn)} 화면에 있습니다.`
                 : off === "true" ? `꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '${label}'을 켜세요.`
@@ -101,26 +104,38 @@
                 newGroup.hidden = false;
                 return;
             }
-            owner.fields[0].dispatchEvent(new Event("change", { bubbles: true }));
+            changed();
         }
 
-        // Only looked at: nothing on the page is followed, sent or reached with the keyboard (the form's list is).
-        function ready(frame) {
-            const document = frame.contentDocument;
-            site = { document, places: new Map([...document.querySelectorAll(".site-slot[data-slot]")].map(slot =>
-                [slot, [...slot.children].map(item => {
+        const changed = () => owner.fields[0].dispatchEvent(new Event("change", { bubbles: true }));
+
+        // Every place on the page and what the server drew in it (a place keeps that while the owner arranges the page).
+        function find(document, known = new Map()) {
+            if (page === "HOME" && device !== "app") {
+                owner.arrange?.(document, device);
+            }
+            return new Map([...document.querySelectorAll(".site-slot[data-slot]")].map(slot =>
+                [slot, known.get(slot) ?? [...slot.children].map(item => {
                     if (item.localName !== "ins") {
                         return item;
                     }
                     const box = words("구글 애드센스");
                     box.dataset.item = item.dataset.item;
                     return box;
-                })])) };
+                })]));
+        }
+
+        // Only looked at: nothing on the page is followed, sent or reached with the keyboard (the form's list is).
+        function ready(frame) {
+            const document = frame.contentDocument;
+            site = { document, places: find(document) };
             document.addEventListener("click", event => {
                 event.preventDefault();
                 event.stopPropagation();
                 const slot = event.target.closest(".site-slot");
-                if (slot) {
+                if (owner.press?.(event.target)) {
+                    changed();
+                } else if (slot) {
                     choose(slot);
                 }
             }, true);
@@ -172,6 +187,9 @@
 
         // The page that shows the chosen place, when the one on the screen does not.
         function follow() {
+            if (site) {
+                site.places = find(site.document, site.places);
+            }
             const wanted = slots[owner.slot()].page;
             const button = pages.find(one => one.dataset.page === wanted);
             if (!place() && wanted !== page && button && !button.disabled) {

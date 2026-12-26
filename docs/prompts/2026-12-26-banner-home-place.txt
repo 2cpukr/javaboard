@@ -1,0 +1,23 @@
+그러면 "첫 화면 칸" 이라는 배너 위치도 넣을 수 있게 해줘
+
+2개를 같이하개는 못해?
+
+(배너 그룹 창의 첫 화면에서 상자 사이를 눌러 자리를 고르는 시안을 보여 드리고, 긴 배너와 반 칸 배너를 함께 고르게 고쳐 다시 물음) → 시안대로 만들기
+
+사용자 결정:
+- 상자 사이마다 "왼쪽 반 칸·긴 배너·오른쪽 반 칸"을 눌러 고름. 저장하면 home.rows에 저절로 적힘.
+- 기본 첫 화면이나 home.left·home.right였으면 지금 상자들도 함께 home.rows로 옮김(그 뒤 새 게시판은 직접 더함).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- home-places.js(첫 화면의 상자를 지금 배치대로 다시 놓고 사이마다 자리), place-map.js에 arrange·press, 배너 그룹 창에 연결.
+- HomeBannerPlaces: 지금 배치를 home.rows 모양으로 읽고, 그룹 저장과 같은 트랜잭션에서 자리를 적음(전 자리는 지움). 보던 배치와 다르면 409.
+- BannerGroupRequest에 homePlace(없으면 전과 같음), BoardAccess.open.
+- 매뉴얼 banners.md와 사진(banner-group-new, banner-group-home), docs/features/04-banners.md, docs/common-code/screens.md.
+
+재사용: HomeRow, HomeLine, SiteSettingService.updateSetting. DB 변경: 없음. API 변경: 배너 그룹 등록·수정 요청에 선택 칸 하나. 앱: 그대로.
+
+분류마다 개선사항: 기능 HomeBannerPlacesTest·BannerAdminTest에 더함 / 성능 없음(배너 그룹 화면에서만 게시판 메뉴를 읽음, 기억해 둔 목록) / 화면 AdminMailAndBannersBrowserTest에 더함. 점선 자리는 마우스로만 고르고, 키보드로는 사이트 설정에서 씀 / 보안 배너 그룹 메뉴 관리자가 home.rows의 배너 자리를 바꿀 수 있음(다른 상자는 그대로, 감사 기록 남음) / 데이터 그룹과 자리를 함께 저장하거나 함께 취소.
+
+테스트: HomeBannerPlacesTest, SiteMenuTest, ModuleBoundaryTest, 배너 테스트 전부, HomePageWebTest, HomeQueriesTest, PageQueriesTest, TemplateContentSecurityPolicyTest, TestHelperUsageTest PASS. 브라우저 AdminMailAndBannersBrowserTest PASS.

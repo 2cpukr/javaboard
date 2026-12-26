@@ -12,6 +12,7 @@
 - 등록 창의 자리 화면(사용자 결정 2026-12-26, 조각 `admin/banner-places :: preview`, 스크립트 `banners-ui/place-map.js`): 배너와 배너 그룹 등록·수정 창 오른쪽에 사이트의 진짜 화면(첫 화면, 비회원이 볼 수 있는 최근 글과 그 게시판 목록 — `VisitorSamples`)을 PC 웹·모바일웹으로 보이고, 배너를 둘 수 있는 자리마다 점선. 앱은 브라우저로 열 수 없어 조각의 그림(`template.app-page`, `app-page.css`)으로 앱에 있는 자리만 보임. 저장하지 않음. 그 화면에 없는 자리, 꺼진 위치, 기기·비활성은 아래 글로 알림.
   - 배너 창(`banner-places.js`): 자리를 누르면 그 자리의 그룹(활성 먼저)이 골라지고, 만드는 배너가 이미 있는 배너들 사이 자기 순서에 그려짐.
   - 배너 그룹 창(`banner-groups.js`): 자리를 누르면 그룹의 표시 위치가 그곳으로 바뀌고, 고른 위치가 어느 기기에 나오는지 칸 아래에 보임.
+  - 첫 화면 상자 사이(사용자 결정 2026-12-26, `banners-ui/home-places.js`, 배너 그룹 창만): 줄 사이마다 "왼쪽 반 칸·긴 배너·오른쪽 반 칸". 그 화면의 상자를 지금 배치(`data-home-layout`, `HomeBannerPlaces.layout`)의 줄대로 다시 놓고 누른 자리를 보임. 저장 요청의 `homePlace`(보던 배치, 몇째 줄 앞, 왼쪽·긴·오른쪽)를 `service/board/home/HomeBannerPlaces`가 그룹 저장과 같은 트랜잭션에서 `home.rows`에 적음(`SITE_SETTING_UPDATE` 감사, 전 자리는 지움). 기본 첫 화면과 `home.left`·`home.right`는 지금 상자들을 먼저 줄로 옮기고(기본은 비회원과 전체의 메뉴 앞 12개 게시판), 그사이 배치가 바뀌었으면 409.
   - 화면은 `common-ui/site-page.js`(팝업 미리보기와 공통)가 쿠키 없이 `X-Javaboard-Preview: pc|phone` 머리글로 받음. 서버(`PreviewRequest`)는 방문·글 조회수에 세지 않고, 그 기기의 화면을 그리며, 빈 자리도 `<div class="site-slot" data-slot>`로 냄(첫 화면 칸은 `data-group`에 그룹 코드). 보통 화면에는 나오지 않음.
   - 자리가 나오는 화면은 `BannerSlot.page`. 점선 모양은 `banners-ui/places.css`.
 - 보이기: `SiteBanners`(빈 `siteBanners`, 게시 중 목록을 `javaboard.banner.cache-ttl` 캐시, `BannersChangedEvent`로 비움)가 위치를 그립니다.
