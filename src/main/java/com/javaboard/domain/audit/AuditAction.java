@@ -86,6 +86,8 @@ public enum AuditAction implements AuditActionType {
     MEMBER_SOCIAL_ADMIN_UNLINK("DELETE", "/api/admin/members/{id}/social/{provider}", "MEMBER"),
     MEMBER_GROUP_UPDATE("PATCH", "/api/admin/members/{id}/groups", "MEMBER"),
     MEMBER_STATUS_UPDATE("PATCH", "/api/admin/members/{id}/status", "MEMBER"),
+    /** An administrator let in a member kept out by too many wrong passwords. */
+    MEMBER_SIGN_IN_UNLOCK("DELETE", "/api/admin/members/{id}/sign-in-lock", "MEMBER"),
     MEMBER_DELETE("DELETE", "/api/admin/members/{id}", "MEMBER"),
     MEMBER_PURGE("DELETE", "/api/admin/withdrawn-members/{id}", "MEMBER"),
     MEMBER_RESTORE("POST", "/api/admin/withdrawn-members/{id}/restore", "MEMBER"),

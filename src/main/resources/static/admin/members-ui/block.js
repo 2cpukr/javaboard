@@ -9,7 +9,7 @@
     const fields = form.elements;
     const errors = document.querySelector("#block-errors");
     const submit = document.querySelector("#block-submit");
-    const name = document.querySelector("#block-username");
+    const who = document.querySelector("#block-who");
     const day = document.querySelector("#block-day");
     const ends = document.querySelector("#block-ends");
     let target = null;
@@ -55,7 +55,7 @@
             const username = button.dataset.username;
             if (button.dataset.next === "BLOCKED") {
                 target = button.dataset;
-                name.textContent = username;
+                window.memberInfo.who(who, button.closest("tr"));
                 form.reset();
                 errors.hidden = true;
                 showEnd();

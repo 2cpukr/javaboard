@@ -130,6 +130,23 @@ infoForm.addEventListener("submit", async event => {
     }
 });
 
+// 풀기: a member kept out by wrong passwords may try again at once (a member blocked here has 차단 해제 instead).
+for (const button of document.querySelectorAll(".unlock-sign-in")) {
+    button.addEventListener("click", async () => {
+        if (button.disabled) {
+            return;
+        }
+        button.disabled = true;
+        try {
+            await request(`${encodeURIComponent(button.dataset.id)}/sign-in-lock`, { method: "DELETE" });
+            reloadWith(`회원 '${button.dataset.username}'의 로그인 막힘을 풀었습니다. 바로 다시 로그인할 수 있습니다.`);
+        } catch (error) {
+            button.disabled = false;
+            window.alert(error.status ? error.message : window.adminApi.connectionError);
+        }
+    });
+}
+
 for (const button of document.querySelectorAll(".edit-groups")) {
     button.addEventListener("click", () => {
         if (button.disabled) {
@@ -167,7 +184,7 @@ groupsForm.addEventListener("submit", async event => {
 window.adminDialogs.confirmEach({
     buttons: ".delete-member",
     dialog: document.querySelector("#delete-dialog"),
-    name: document.querySelector("#delete-username"),
+    opening: button => window.memberInfo.who(document.querySelector("#delete-who"), button.closest("tr")),
     nameKey: "username",
     errors: document.querySelector("#delete-errors"),
     confirm: document.querySelector("#delete-confirm"),
@@ -193,13 +210,21 @@ bulkForm.addEventListener("submit", async event => {
     }
     const from = Number(bulkForm.elements.from.value);
     const to = Number(bulkForm.elements.to.value);
-    if (!await window.askBox(bulkSubmit, `레벨 ${from} 이상인 회원을 모두 레벨 ${to}(으)로 바꿀까요?`)) {
-        return;
-    }
+    bulkErrors.hidden = true;
     bulkSubmit.disabled = true;
     try {
+        const { changed: members } = await request(`levels?from=${from}&to=${to}`);
+        if (members === 0) {
+            showErrors(bulkErrors, { status: 400, message: `레벨 ${to}(으)로 바꿀 회원이 없습니다.` });
+            return;
+        }
+        bulkSubmit.disabled = false; // The question hangs on the button.
+        if (!await window.askBox(bulkSubmit, `레벨 ${from} 이상인 회원 ${members.toLocaleString("ko-KR")}명(탈퇴 회원 포함)을 모두 레벨 ${to}(으)로 바꿀까요?`)) {
+            return;
+        }
+        bulkSubmit.disabled = true;
         const result = await request("levels", { method: "POST", json: { from, to } });
-        reloadWith(`회원 ${result.changed}명의 레벨을 ${to}(으)로 바꿨습니다.`);
+        reloadWith(`회원 ${result.changed.toLocaleString("ko-KR")}명의 레벨을 ${to}(으)로 바꿨습니다.`);
     } catch (error) {
         showErrors(bulkErrors, error);
     } finally {

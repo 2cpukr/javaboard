@@ -12,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
 /**
- * An administrator blocks a member, lifts the block or withdraws the member (soft delete), each audited in the same
+ * An administrator blocks a member, lifts the block, lets in one kept out by wrong passwords or withdraws the member
+ * (soft delete), each audited in the same
  * transaction. Undoing a withdrawal is {@link MemberRestoreService}, purging for good {@link MemberPurgeService}.
  */
 @Service
@@ -20,14 +21,17 @@ public class MemberStatusAdminService {
 
     private final MemberLookup members;
     private final MemberSuspensions suspensions;
+    private final MemberSignInLocks signInLocks;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final MemberViews views;
 
-    public MemberStatusAdminService(MemberLookup members, MemberSuspensions suspensions, CurrentAdmin currentAdmin,
+    public MemberStatusAdminService(MemberLookup members, MemberSuspensions suspensions,
+                                    MemberSignInLocks signInLocks, CurrentAdmin currentAdmin,
                                     AuditRecorder auditRecorder, MemberViews views) {
         this.members = members;
         this.suspensions = suspensions;
+        this.signInLocks = signInLocks;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
         this.views = views;
@@ -52,6 +56,15 @@ public class MemberStatusAdminService {
 
         auditRecorder.recordAdminAction(AuditAction.MEMBER_STATUS_UPDATE, String.valueOf(user.getId()), detail);
         return views.member(user);
+    }
+
+    /** Lets the member try signing in again after too many wrong passwords. A blocked member stays blocked. */
+    @Transactional
+    public void unlockSignIn(Long memberId) {
+        currentAdmin.require();
+        var user = members.lockChangeable(memberId);
+        signInLocks.release(user);
+        auditRecorder.recordAdminAction(AuditAction.MEMBER_SIGN_IN_UNLOCK, String.valueOf(user.getId()));
     }
 
     /**

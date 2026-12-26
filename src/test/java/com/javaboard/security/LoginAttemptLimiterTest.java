@@ -64,6 +64,23 @@ class LoginAttemptLimiterTest {
     }
 
     @Test
+    void theLatestLockOfEachUsernameIsToldWhereverItWasTyped() {
+        for (int i = 0; i < 3; i++) {
+            limiter.recordFailure("victim", ATTACKER);
+        }
+        clock.advance(Duration.ofMinutes(5));
+        for (int i = 0; i < 3; i++) {
+            limiter.recordFailure("Victim", OWNER);
+        }
+        limiter.recordFailure("someone", OWNER);
+        assertThat(limiter.lockedAnywhere(java.util.List.of("victim", "someone")))
+                .containsOnlyKeys("victim").containsEntry("victim", clock.instant().plus(Duration.ofMinutes(15)));
+        assertThat(limiter.lockedAnywhere(java.util.List.of("someone"))).isEmpty();
+        clock.advance(Duration.ofMinutes(15));
+        assertThat(limiter.lockedAnywhere(java.util.List.of("victim"))).isEmpty();
+    }
+
+    @Test
     void failuresOutsideTheWindowAreNotCounted() {
         limiter.recordFailure("slow", ATTACKER);
         limiter.recordFailure("slow", ATTACKER);

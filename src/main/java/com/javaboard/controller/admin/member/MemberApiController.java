@@ -126,6 +126,19 @@ public class MemberApiController {
         return statuses.updateStatus(id, request);
     }
 
+    @DeleteMapping("/{id}/sign-in-lock")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "로그인 막힘 풀기",
+            description = "비밀번호를 여러 번 틀려 잠깐 막힌 회원이 바로 다시 로그인할 수 있게 합니다. 관리자가 차단한 회원은 차단된 그대로입니다. CSRF 토큰이 필요합니다.")
+    @ApiResponse(responseCode = "204", description = "풀기 성공(막히지 않은 회원도 같음)")
+    @ApiResponse(responseCode = "404", description = "회원 없음(관리자 계정 포함)",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "탈퇴한 회원",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public void unlockSignIn(@PathVariable Long id) {
+        statuses.unlockSignIn(id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "회원 삭제(탈퇴 처리)",

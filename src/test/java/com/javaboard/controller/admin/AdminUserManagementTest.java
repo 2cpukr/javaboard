@@ -46,7 +46,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     private static final String API = "/api/admin/users";
     private static final String PAGE = "/admin/users";
     private static final String PASSWORD = "test-password";
-    private static final String PROTECTED_MESSAGE = "보호된 관리자 계정(슈퍼 관리자)은 삭제할 수 없습니다.";
+    private static final String PROTECTED_MESSAGE = "보호된 관리자 계정(최고 관리자)은 삭제할 수 없습니다.";
 
     @Autowired
     private UserRepository userRepository;
@@ -176,9 +176,9 @@ class AdminUserManagementTest extends WebIntegrationTest {
             login(client, "users-admin");
             var page = client.send(htmlRequest(PAGE).build(), HttpResponse.BodyHandlers.ofString());
             assertThat(page.statusCode()).isEqualTo(200);
-            assertThat(page.body()).contains("관리자 추가·수정·삭제는 슈퍼 관리자만 할 수 있습니다.");
-            assertThat(page.body()).containsPattern("현재 로그인 계정: <strong[^>]*>users-admin</strong>\\s*\\(<span[^>]*>ADMIN</span>\\)");
-            assertThat(page.body()).contains("title=\"슈퍼 관리자만 삭제할 수 있습니다.\"");
+            assertThat(page.body()).contains("관리자 추가·수정·삭제는 최고 관리자만 할 수 있습니다.");
+            assertThat(page.body()).containsPattern("현재 로그인 계정: <strong[^>]*>users-admin</strong>\\s*\\(<span[^>]*>관리자</span>\\)");
+            assertThat(page.body()).contains("title=\"최고 관리자만 삭제할 수 있습니다.\"");
             assertThat(page.body()).containsPattern("id=\"open-create\"[^>]*disabled=\"disabled\"");
         }
     }
@@ -317,7 +317,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     void onlyTheOwnerCanEditAProtectedSuperAdminAccount() throws Exception {
         assertProblem(put("users-super", otherSuperAdmin.getId(), """
                 {"nickname":"가로채기","email":"takeover@example.com","password":"Takeover!1"}
-                """, true), 403, API + "/" + otherSuperAdmin.getId(), "보호된 관리자 계정(슈퍼 관리자)은 본인만 수정할 수 있습니다.");
+                """, true), 403, API + "/" + otherSuperAdmin.getId(), "보호된 관리자 계정(최고 관리자)은 본인만 수정할 수 있습니다.");
         var other = userRepository.findById(otherSuperAdmin.getUser().getId()).orElseThrow();
         assertThat(passwordEncoder.matches(PASSWORD, other.getPasswordHash())).isTrue();
         assertThat(profileRepository.findById(other.getId())).isEmpty();
@@ -469,7 +469,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
             assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">역할 · 상태 · 로그인 · 생성일</th>", ">관리</th>"));
             assertThat(html).doesNotContain("활성화 여부", "colspan=\"6\"");
             assertThat(row(html, "listed-admin")).satisfies(inOrder("<span class=\"nickname ", "listed-admin 닉네임</span>", "<span class=\"username ", "listed-admin</span>",
-                    "<div class=\"email ", "listed-admin@example.com", "class=\"role-badge ", ">ADMIN</span>", "활성",
+                    "<div class=\"email ", "listed-admin@example.com", "class=\"role-badge ", ">관리자</span>", "활성",
                     "<div class=\"created-at "));
             assertThat(row(html, "listed-admin")).containsPattern("<div class=\"created-at [^\"]*\"\\s+title=\"생성 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\">생성 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
             assertThat(cookies.getCookieStore().getCookies()).anyMatch(cookie -> "XSRF-TOKEN".equals(cookie.getName()));

@@ -34,8 +34,8 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(create.locator("#group-title")).hasText("신규 그룹 등록");
         assertThat(create.locator("input[name=active]")).isHidden();
         assertThat(create).isVisible();
-        // Required fields carry the red * (code, name), the optional description does not.
-        assertThat(create.locator(".required-mark")).hasCount(2);
+        // Only the name carries the red *: the description may stay empty, and a code is made when none is typed.
+        assertThat(create.locator(".required-mark")).hasCount(1);
         screenshot("admin-group-create");
         create.locator("input[name=code]").fill("x");
         create.locator("input[name=name]").fill("잘못된코드");
@@ -100,7 +100,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         nickname.press("Enter");
         assertThat(grant.locator(".name-chip span")).hasText("포인트받는이");
         assertThat(nickname).isHidden();
-        assertThat(grant.locator("input[name=points]")).isFocused();
+        assertThat(grant.locator("input[name=side]:checked")).isFocused();
         assertThat(page.locator("#grant-errors")).isHidden();
         screenshot("admin-point-grant-name");
         // × takes the name out again, and "추가" puts one in as Enter does.
@@ -112,7 +112,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-point-grant-put");
         grant.locator("[data-put]").click();
         assertThat(grant.locator(".name-chip span")).hasText("포인트받는이");
-        assertThat(grant.locator("input[name=points]")).isFocused();
+        assertThat(grant.locator("input[name=side]:checked")).isFocused();
         grant.locator("[data-close]").click();
         page.locator("#open-grant").click();
         assertThat(grant.locator(".name-chip")).hasCount(0);
@@ -120,11 +120,12 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         grant.locator("input[name=points]").fill("0");
         grant.locator("input[name=reason]").fill("축하");
         page.locator("#grant-submit").click();
-        assertThat(page.locator("#grant-errors")).containsText("0이 아닌 포인트를 입력하세요.");
+        assertThat(page.locator("#grant-errors")).containsText("포인트는 1~1,000,000 사이의 숫자로 적어 주세요.");
         grant.locator("input[name=points]").fill("100");
+        assertThat(page.locator("#grant-balance")).containsText("지금 보유 0점 → 저장하면 100점");
         screenshot("admin-point-grant");
         page.locator("#grant-submit").click();
-        expectNotice("포인트받는이: +100점 (보유 100점)");
+        expectNotice("포인트받는이: 100점을 주었습니다. (보유 100점)");
         page.locator("#point-member").fill("포인트받는이");
         page.locator("form:has(#point-member) button[type=submit]").click();
         assertThat(page.locator("tr.point-row").first()).containsText("축하");
@@ -137,7 +138,23 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         grant.locator("input[name=points]").fill("5");
         grant.locator("input[name=reason]").fill("한 번 더");
         page.locator("#grant-submit").click();
-        expectNotice("포*****: +5점 (보유 105점)");
+        expectNotice("포*****: 5점을 주었습니다. (보유 105점)");
+
+        // 되돌리기 fills the dialog in with the opposite; taking more than they have is said before it is saved.
+        page.locator(".undo-grant").first().click();
+        assertThat(grant.locator("input[name=side][value=take]")).isChecked();
+        assertThat(grant.locator("input[name=points]")).hasValue("5");
+        assertThat(grant.locator("input[name=reason]")).hasValue("잘못 준 포인트 되돌리기");
+        assertThat(page.locator("#grant-submit")).hasText("빼기");
+        assertThat(page.locator("#grant-balance")).containsText("지금 보유 105점 → 저장하면 100점");
+        assertThat(page.locator("#grant-balance [data-short]")).isHidden();
+        screenshot("admin-point-undo");
+        grant.locator("input[name=points]").fill("200");
+        assertThat(page.locator("#grant-balance [data-after]")).hasText("-95점");
+        assertThat(page.locator("#grant-balance [data-short]")).isVisible();
+        grant.locator("input[name=points]").fill("5");
+        page.locator("#grant-submit").click();
+        expectNotice("포*****: 5점을 뺐습니다. (보유 100점)");
     }
 
     @Test
@@ -250,7 +267,15 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         // Blocking asks for a reason and for how long, with nothing chosen beforehand.
         memberRow("browser-member").locator(".toggle-status").click();
         var block = page.locator("#block-dialog");
-        assertThat(block.locator("#block-username")).hasText("br************");
+        // Whom it is about, as the list shows them: masked, and whole once "정보 조회" was pressed.
+        assertThat(block.locator("#block-who")).containsText("br************ · br****@example.com");
+        assertThat(block.locator("#block-who")).containsText("레벨 2 · 가입 ");
+        block.locator("[data-close]").click();
+        memberRow("browser-member").locator(".reveal-info").click();
+        assertThat(memberRow("browser-member").locator(".username")).hasText("browser-member");
+        memberRow("browser-member").locator(".toggle-status").click();
+        assertThat(block.locator("#block-who")).containsText("브라우저회원2 회원 번호 ");
+        assertThat(block.locator("#block-who")).containsText("browser-member · browser-member2@example.com");
         assertThat(block.locator("input[name=period]:checked")).hasCount(0);
         page.locator("#block-submit").click();
         assertThat(page.locator("#block-errors")).containsText("차단하는 이유를 입력하세요.");

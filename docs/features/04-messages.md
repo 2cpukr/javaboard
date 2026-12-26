@@ -1,6 +1,6 @@
 # 쪽지 (Messages)
 
-- 관리자 "차단 내역"(메뉴 `member-blocks`, 그룹 회원, `MemberBlockAdminPageController`, `MemberBlockAdminService`, `admin/member-blocks.html`·`admin/member-block.html`): 많이 차단당한 회원부터(차단한 회원 수, 마지막 차단 시각; `MessageBlockRepository.mostBlocked`), 이름을 누르면 그 회원이 차단당한 때와 사유. 누가 차단했는지는 보이지 않습니다(최소 정보). 보기 전용.
+- 관리자 "회원끼리 차단"(관리자가 차단한 회원과 헷갈리지 않게 붙인 이름, 위에 "차단된 회원 보기" → `/admin/members?status=BLOCKED`, 사용자 결정 2026-12-26; 메뉴 `member-blocks`, 그룹 회원, `MemberBlockAdminPageController`, `MemberBlockAdminService`, `admin/member-blocks.html`·`admin/member-block.html`): 많이 차단당한 회원부터(차단한 회원 수, 마지막 차단 시각; `MessageBlockRepository.mostBlocked`), 이름을 누르면 그 회원이 차단당한 때와 사유. 누가 차단했는지는 보이지 않습니다(최소 정보). 보기 전용.
 - V13 `messages`/`message_blocks`, `domain|repository|dto|service|controller/message`. 로그인한 계정만(`/messages/**`, 비로그인은 로그인 화면), 관리자 계정도 회원처럼 보내고 받지만 최고 관리자(SUPER_ADMIN)는 쪽지가 없습니다(사용자 결정 2026-12-19, `MessageAuthorizationManager`; 최고 관리자는 403·✉ 링크 없음·받는 사람으로 찾을 수 없음). 모든 POST는 CSRF 토큰.
 - 1대1. 여러 명(최대 10명, `MessageForm.MAX_RECIPIENTS`)에게 보내면 받는 사람마다 한 행이고 서로 보이지 않습니다. 답장은 보낸 사람 한 명에게.
 - 받는 사람은 정확한 닉네임으로만(`MemberLookup.activeByNickname`). 칸에 닉네임을 쓰고 Enter나 Tab, 쓰는 동안만 칸 안 오른쪽에 보이는 "추가"를 누르거나 다른 칸으로 가면 이름표가 되어 칸 안에 들어가고(쉼표로 여러 명, 사용자 결정 2026-12-25, 한 명을 적는 다른 폼도 같은 모양 `fragments/name-box`), 써 둔 채로 보내도 됩니다. `site-ui/messages.js`가 `GET /messages/recipients/check`로 확인해 받을 수 없는 이름은 이유와 함께 고칠 글자로 되돌립니다. 답장은 받는 사람이 정해져 있어 이름만 보입니다. 글쓴이 이름의 회원 메뉴 "쪽지 보내기"(위 "회원 공개 ID와 회원 메뉴")는 받는 사람을 채워 엽니다.

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @AdminMenu(PartitionAdminService.MENU)
 @RestController
 @RequestMapping("/api/admin/partitions")
-@Tag(name = "Admin - DB Partitions", description = "DB 파티션 API (슈퍼 관리자)")
+@Tag(name = "Admin - DB Partitions", description = "DB 파티션 API (최고 관리자)")
 public class PartitionApiController {
 
     private final PartitionAdminService service;

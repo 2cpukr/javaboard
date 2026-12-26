@@ -11,9 +11,14 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -147,13 +152,29 @@ public class LoginAttemptLimiter {
     }
 
     /**
-     * The username's password was set again through a mailed link: wrong guesses at the old one no longer count, from any
-     * address, so the new password signs in at once. Limits of an address as a whole stay.
+     * When the latest lock of each username at some address ends, for those locked now (usernames as given). Only what
+     * this server keeps in memory; an account's own lock is {@code users.locked_until}.
+     */
+    public Map<String, Instant> lockedAnywhere(Collection<String> usernames) {
+        var asked = usernames.stream().collect(Collectors.toMap(LoginAttemptLimiter::normalized, Function.identity(), (a, b) -> a));
+        var until = new HashMap<String, Instant>();
+        byAccountAndIp.forEachLocked((key, end) -> {
+            var username = asked.get(usernameOf(key));
+            if (username != null) {
+                until.merge(username, end, (a, b) -> a.isAfter(b) ? a : b);
+            }
+        });
+        return until;
+    }
+
+    /**
+     * The username's password was set again (through a mailed link or by an administrator), or an administrator let the
+     * member in again: wrong guesses so far no longer count, from any address, so the right password signs in at once.
+     * Limits of an address as a whole stay.
      */
     public void forget(String username) {
         var name = normalized(username);
-        // Keys are "address|username" (pair); an address holds no "|".
-        byAccountAndIp.resetAll(key -> key.substring(key.indexOf('|') + 1).equals(name));
+        byAccountAndIp.resetAll(key -> usernameOf(key).equals(name));
         accountStrikes.reset(name);
         accountLocks.recordSuccess(username);
     }
@@ -176,6 +197,11 @@ public class LoginAttemptLimiter {
 
     private static String pair(String username, String ipAddress) {
         return ipAddress == null || username == null ? null : ipAddress + "|" + normalized(username);
+    }
+
+    /** The username of a {@link #pair}: an address holds no "|". */
+    private static String usernameOf(String pair) {
+        return pair.substring(pair.indexOf('|') + 1);
     }
 
     private static String normalized(String username) {

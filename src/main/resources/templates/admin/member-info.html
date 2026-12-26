@@ -17,6 +17,13 @@
     <div class="email mt-0.5 truncate text-xs text-slate-500" th:text="${member.email} ?: '-'">member01@example.com</div>
 </div>
 
+<!--/* Whom a dialog is about, as the list shows them right now (memberInfo.who): masked unless "정보 조회" was pressed. */-->
+<div th:fragment="who(id)" th:id="${id}" class="mt-3 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+    <p class="truncate text-sm"><strong data-who="nickname" class="font-semibold text-slate-900"></strong> <span data-who="number" class="text-slate-500"></span></p>
+    <p data-who="account" class="mt-1 break-all"></p>
+    <p data-who="level" class="mt-1"></p>
+</div>
+
 <p th:fragment="note" class="member-info-note border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
     닉네임·아이디·이메일·로그인 IP는 가려서 보입니다. "정보 조회"를 누를 때마다 그 회원의 정보가 보이고, 누가 언제 어느 회원을 조회했는지 감사 로그에 남습니다.
 </p>

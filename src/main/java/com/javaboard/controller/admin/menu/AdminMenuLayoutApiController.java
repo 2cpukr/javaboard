@@ -29,7 +29,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/menus")
 @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
-@Tag(name = "Admin - Menus", description = "관리자 메뉴 그룹·순서 API (슈퍼 관리자)")
+@Tag(name = "Admin - Menus", description = "관리자 메뉴 그룹·순서 API (최고 관리자)")
 public class AdminMenuLayoutApiController extends GroupedLayoutApi {
 
     /** Whether the sidebar leaves the menu out. */

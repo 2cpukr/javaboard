@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -42,6 +43,16 @@ final class FailureLock {
             return Optional.empty();
         }
         return Optional.of(until);
+    }
+
+    /** Shows {@code locked} every key locked now and when its lock ends. */
+    void forEachLocked(BiConsumer<String, Instant> locked) {
+        var now = clock.instant();
+        locks.forEach((key, until) -> {
+            if (now.isBefore(until)) {
+                locked.accept(key, until);
+            }
+        });
     }
 
     /**

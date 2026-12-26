@@ -107,7 +107,14 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#appoint-errors")).isHidden();
         appoint.locator("input[name=otpExempt]").check();
         page.locator("#appoint-submit").click();
-        expectNotice("회원 '지정될회원'을(를) 관리자로 지정했습니다. \"메뉴 권한\"에서 맡길 메뉴를 주세요.");
+        expectNotice("회원 '지정될회원'을(를) 관리자로 지정했습니다. 맡길 메뉴를 골라 저장하세요.");
+        // Their menus are asked for at once, as they have none yet; a page loaded again does not ask twice.
+        assertThat(page.locator("#permission-dialog")).isVisible();
+        assertThat(page.locator("#permission-username")).hasText("browser-appointee");
+        assertThat(allLevels("모든 메뉴", "없음")).hasAttribute("aria-pressed", "true");
+        page.keyboard().press("Escape");
+        page.reload();
+        assertThat(page.locator("#permission-dialog")).isHidden();
         assertThat(adminRow("browser-appointee").locator(".kind-badge")).hasText("지정");
         assertThat(adminRow("browser-appointee").locator(".otp-exempt-badge")).isVisible();
 
