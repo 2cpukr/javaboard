@@ -168,7 +168,7 @@
             const fixed = slots.some(slot => map.place(slot).size);
             document.querySelector("#image-size").textContent = sizes.length === 1 ? `권장 크기: ${sizes[0][1]}`
                 : ["권장 크기", ...sizes.map(([place, size]) => `· ${place}: ${size}`),
-                    ...fixed && sizes.length > 1 ? ["머리글 칸은 그 비율의 그림이 아니면 옆이 빕니다."] : []].join("\n");
+                    ...fixed ? ["머리글 칸은 그 비율의 그림이 아니면 옆이 빕니다."] : []].join("\n");
         }
 
         // What saving does; the fields for how the places show several banners, and how often each shows meanwhile.

@@ -184,7 +184,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
                 {"name":"가을 정기 모임","type":"LAYER","placement":"ALL","audience":"MEMBER","width":400,"height":300,
                  "contentFormat":"TEXT","content":"정기 모임 신청을 받습니다.","hideDays":7}""");
         long bannerGroup = id(api("POST", "/api/admin/banner-groups", """
-                {"code":"home_top","name":"첫 화면 맨 위","description":"메인 화면 위","slots":["HOME_TOP"],"sortOrder":0}"""));
+                {"code":"home_top","name":"메인 광고","description":"첫 화면과 게시판 위","slots":["HOME_TOP","BOARD_TOP"],"sortOrder":0}"""));
         // Error records: a server error and addresses that asked for pages that do not exist (crawlers).
         var now = java.time.LocalDateTime.now(storageTimeZone.zone());
         jdbc.update("""
@@ -238,9 +238,11 @@ class AdminManualScreenshots extends BrowserTestSupport {
                         now.toLocalDate().minusDays(9), now.toLocalDate().plusDays(21))));
         int[][] seen = {{512, 21}, {498, 18}, {530, 24}, {301, 9}, {287, 11}, {544, 26}, {561, 22}, {539, 19}, {552, 27}, {260, 12}};
         for (int day = 0; day < seen.length; day++) {
-            jdbc.update("INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks, banner_group_id, group_name) "
-                    + "VALUES (?, ?, ?, ?, ?, ?)", eventBanner, now.toLocalDate().minusDays(9 - day), seen[day][0], seen[day][1],
-                    bannerGroup, "첫 화면 맨 위");
+            String insert = "INSERT INTO banner_daily_stats (banner_id, stat_date, slot, impressions, clicks, banner_group_id, group_name) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+            var date = now.toLocalDate().minusDays(9 - day);
+            jdbc.update(insert, eventBanner, date, "HOME_TOP", seen[day][0], seen[day][1], bannerGroup, "메인 광고");
+            jdbc.update(insert, eventBanner, date, "BOARD_TOP", seen[day][0] * 3 / 5, seen[day][1] / 3, bannerGroup, "메인 광고");
         }
         var second = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "banner2.png", "image/png", bannerImage());
         api("POST", "/api/admin/banners", """
