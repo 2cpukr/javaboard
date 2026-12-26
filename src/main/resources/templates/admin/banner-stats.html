@@ -10,7 +10,7 @@
         <header>
             <h1 class="admin-title">배너 통계</h1>
             <p id="stats-note" class="mt-1 text-sm text-slate-500"
-               th:text="|배너별 일별 노출·클릭 수입니다. 날짜는 저장 시간대 기준이며, 방금 생긴 수는 최대 ${flushSeconds}초 뒤에 반영됩니다. 노출은 브라우저가 화면에 실제로 보였다고 알린 배너만 셉니다(화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 검색 로봇은 세지 않음). 노출과 클릭은 브라우저마다(앱은 기기마다) 하루 한 번만 세므로, IP가 같아도 브라우저가 다르면 따로 셉니다. 통계는 ${retentionMonths}개월 동안 보관합니다(사이트 설정 log.banner_stats_retention_months).|">배너별 일별 노출·클릭 수입니다.</p>
+               th:text="|배너별 일별 노출·클릭 수입니다. 날짜는 저장 시간대 기준이며, 방금 생긴 수는 최대 ${flushSeconds}초 뒤에 반영됩니다. 노출은 브라우저가 화면에 실제로 보였다고 알린 배너만 셉니다(화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 검색 로봇은 세지 않음). 노출과 클릭은 브라우저마다(앱은 기기마다) 하루 한 번만 세므로, IP가 같아도 브라우저가 다르면 따로 셉니다. 배너를 다른 그룹으로 옮겨도 지난 수는 옛 그룹에 남습니다(옮긴 날은 먼저 세던 그룹). 통계는 ${retentionMonths}개월 동안 보관합니다(사이트 설정 log.banner_stats_retention_months).|">배너별 일별 노출·클릭 수입니다.</p>
         </header>
 
         <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', 'banner', ${stats.selectedId}, ${stats.from}, ${stats.to}, ${stats.groups}, ${stats.group}, '배너 이름', ${stats.query})}"></form>
@@ -41,7 +41,7 @@
                                class="font-medium text-indigo-700 hover:underline" th:text="${row.label}">겨울 이벤트</a>
                             <span th:replace="~{admin/stats :: deleted(${row.deletedOn})}"></span>
                         </td>
-                        <td class="px-4 py-3 text-slate-700" th:text="${row.groupName}">메인</td>
+                        <td class="px-4 py-3 text-slate-700"><span th:text="${row.groupName}">메인</span> <span th:if="${row.moved}" class="text-xs text-slate-500">옮기기 전</span></td>
                         <td class="px-4 py-3 text-slate-700" th:text="${row.typeLabel}">이미지</td>
                         <td class="px-4 py-3 text-right tabular-nums" th:text="${#numbers.formatInteger(row.impressions, 1, 'COMMA')}">0</td>
                         <td class="px-4 py-3 text-right tabular-nums" th:text="${#numbers.formatInteger(row.clicks, 1, 'COMMA')}">0</td>

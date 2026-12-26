@@ -17,7 +17,7 @@
 <!--/* formActions for a form with required fields: the note on the red * sits on the left of the buttons. */-->
 <div th:fragment="requiredActions(submitId, label)" class="admin-dialog-actions flex flex-wrap items-center justify-between gap-2">
     <p th:replace="~{fragments/form :: requiredNote}"></p>
-    <div class="ml-auto flex gap-2" th:insert="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></div>
+    <div class="ml-auto flex items-center gap-2"><span data-unsaved role="status" class="text-xs font-semibold text-amber-800"></span><th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block></div>
 </div>
 
 <!--/* The cancel and submit buttons of a form dialog's footer. */-->

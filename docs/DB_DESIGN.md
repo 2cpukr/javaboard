@@ -18,7 +18,7 @@
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
 - 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10), 카테고리 `board_categories`·`boards.category_mode`·`articles.category_id`(V119), 사진 글만 보기 `boards.photo_filter`·`articles.has_photo`(V132)
-- 배너(V12): `banner_groups`, `banners`, `banner_daily_stats`(V136 PostgreSQL 파티션), 지운 배너 `deleted_banners`(V135)
+- 배너(V12): `banner_groups`, `banners`, `banner_daily_stats`(V136 PostgreSQL 파티션), 지운 배너 `deleted_banners`(V135), 노출 비율 `banners.show_share`와 통계에 적는 그날의 그룹(V145)
 - 쪽지(V13): `messages`, `message_blocks`, 사진 `message_photos`(V141)
 - 현재 접속자(V14): `current_visitors`
 - 검색어 통계(V15, V42 결과 건수): `search_logs`, `daily_search_stats`
@@ -156,6 +156,7 @@
 - V132: 사진 글만 보기. `boards.photo_filter` BOOLEAN NOT NULL DEFAULT FALSE, `articles.has_photo` BOOLEAN NOT NULL DEFAULT FALSE(이미지 첨부나 웹편집기 이미지가 있는 글, 이미 있던 글도 채움), 인덱스 `idx_articles_photo`(`board_id`, `has_photo`, `thread_no`, `reply_path`).
 - V133(Java): 저장된 웹편집기 허용 기능(`site_settings`의 `editor.features`)에 `tiktok`을 한 번 더함. 표는 바뀌지 않음
 - V144(Java): 첫 화면 배치를 `home.rows` 하나로. 비어 있으면 `home.left`·`home.right`의 줄을 "왼쪽 | 오른쪽"으로 옮기고 그 두 설정 행을 삭제. 표는 바뀌지 않음
+- V145: `banners.show_share` INT NOT NULL DEFAULT 50(번갈아 나오는 자리에서 이 배너의 노출 비율, 1~100). `banner_daily_stats`에 그날 배너가 있던 그룹 `banner_group_id` BIGINT(외래 키 없음)와 `group_name` VARCHAR(100)을 더하고, 이미 있던 날은 지금 그룹(지운 배너는 지울 때의 그룹)으로 채움.
 - V134: 관리자 메뉴 "내 모음"(`my-collection`)을 없앰. 그 메뉴만 있던 지정 관리자는 `admin_users.is_active` FALSE(일반 회원), `acl_policies`·`admin_menu_positions`의 그 메뉴 행 삭제. 표는 바뀌지 않음
 - V135: 지운 배너·팝업의 통계 남기기. 외래 키 `fk_banner_daily_stats_banner`·`fk_popup_daily_stats_popup`을 없애고, 통계 화면에 보일 것을 `deleted_banners`(`banner_id` PK(지운 배너의 id, IDENTITY 아님), `name`, `group_name`, `banner_type`, `deleted_at`)와 `deleted_popups`(`popup_id` PK, `name`, `popup_type`, `deleted_at`)에 남김.
 - V136(`db/vendor/postgresql`, PostgreSQL만): `banner_daily_stats`·`popup_daily_stats`를 월별 파티션(RANGE `stat_date`, 가장 오래된 행의 달이나 지난 달부터 12개월 뒤까지)으로 다시 만듦. 있던 행은 옮김.

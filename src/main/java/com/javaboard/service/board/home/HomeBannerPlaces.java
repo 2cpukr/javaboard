@@ -72,6 +72,11 @@ public class HomeBannerPlaces {
                 HomeRow.text(HomeRow.keeping(rows, layout::known))));
     }
 
+    /** Whether the banner group has a place on the home page. */
+    public boolean placed(String group) {
+        return layout.rows().stream().flatMap(HomeRow::boxes).anyMatch(HomeLine.banner(group)::equals);
+    }
+
     private List<HomeRow> rows() {
         var placed = layout.rows();
         return placed.isEmpty() ? defaultPage() : placed;

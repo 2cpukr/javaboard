@@ -16,6 +16,8 @@
 //   arrange(document, device)  optional: lays the home page out with more places before they are looked for, and again on a change
 //   press(target)     optional: true when it took a click on the page for itself (a place not marked by the server)
 //   note(device)      what to tell about the choice, or null
+//   measured(width)   optional: how wide the chosen place is on this site's "pc" page, 0 when that is not on the screen
+// place(name) of what start() returns is what the server says of a BannerSlot: label, size, page, off, turns.
 (() => {
     const SIZES = { pc: { width: 1280, height: 1330 }, phone: { width: 390, height: 860 }, app: { width: 390, height: 780 } };
     const SCREENS = { pc: "PC 웹", phone: "모바일웹", app: "앱" };
@@ -73,15 +75,16 @@
 
         function tell() {
             const slot = place();
+            owner.measured?.(device === "pc" && slot ? slot.clientWidth : 0);
             const { label, page: shownOn, off } = slots[owner.slot()];
             const missing = slot ? !slot.getClientRects().length : [page, "EVERY"].includes(shownOn);
             newGroup.hidden = true;
             status.textContent = !slot && owner.slot() === COLUMN && page === "HOME" && device !== "app"
                     ? owner.arrange ? "이 그룹은 아직 첫 화면에 자리가 없습니다. 상자 사이의 '왼쪽 반 칸', '긴 배너', '오른쪽 반 칸' 가운데 하나를 누르세요."
                         : "이 그룹은 아직 첫 화면에 자리가 없습니다. 배너 그룹 수정 창에서 자리를 고르세요."
-                : missing ? `${SCREENS[device]} 화면에는 '${label}' 자리가 나오지 않습니다.`
-                : !slot ? `'${label}' 자리는 ${pageName(shownOn)} 화면에 있습니다.`
-                : off === "true" ? `꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '${label}'을 켜세요.`
+                : missing ? `${SCREENS[device]} 화면에는 '${label}' 위치가 나오지 않습니다.`
+                : !slot ? `'${label}' 위치는 ${pageName(shownOn)} 화면에 있습니다.`
+                : off === "true" ? `꺼 둔 위치라 저장해도 나오지 않습니다. 배너 위치 관리에서 '${label}' 위치를 켜세요.`
                 : owner.note(device) ?? hint;
         }
 
@@ -228,6 +231,7 @@
 
         return {
             holds, paint, words,
+            place: name => slots[name],
             // The site's pages as they are now, with the choice made so far.
             reload() {
                 window.sitePage.forget();

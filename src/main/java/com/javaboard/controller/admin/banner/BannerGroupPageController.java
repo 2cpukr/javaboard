@@ -37,6 +37,7 @@ public class BannerGroupPageController {
         model.addAttribute("groups", service.findAll());
         model.addAttribute("slots", BannerSlot.values());
         model.addAttribute("offSlots", switches.off().stream().map(BannerSlot::name).toList());
+        model.addAttribute("fixedSlots", switches.fixed().stream().map(BannerSlot::name).toList());
         model.addAttribute("samples", samples.find());
         model.addAttribute("homeLayout", homePlaces.layout());
         return "admin/banner-groups";

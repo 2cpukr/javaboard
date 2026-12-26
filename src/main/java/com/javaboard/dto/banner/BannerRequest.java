@@ -2,6 +2,7 @@ package com.javaboard.dto.banner;
 
 import com.javaboard.service.storage.PublicImageStore;
 
+import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerDevice;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.dto.common.Codes;
@@ -53,6 +54,9 @@ public record BannerRequest(
         @NotNull(message = "정렬 순서를 입력하세요.") @Min(value = 0, message = "정렬 순서는 0~9999여야 합니다.")
         @Max(value = 9999, message = "정렬 순서는 0~9999여야 합니다.")
         Integer sortOrder,
+        @Min(value = 1, message = "노출 비율은 1~100이어야 합니다.") @Max(value = 100, message = "노출 비율은 1~100이어야 합니다.")
+        @Schema(description = "번갈아 나오는 위치에서 다른 배너와 견준 노출 비율(1~100, 없으면 50)", example = "80")
+        Integer share,
         @Schema(description = "false면 보이지 않습니다. 없으면 true.")
         Boolean active
 ) {
@@ -68,6 +72,7 @@ public record BannerRequest(
         adsenseClient = Codes.optional(adsenseClient);
         adsenseSlot = Codes.optional(adsenseSlot);
         device = device == null ? BannerDevice.ALL : device;
+        share = share == null ? Banner.EVEN_SHARE : share;
         active = active == null || active;
     }
 }

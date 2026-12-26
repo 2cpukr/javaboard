@@ -6,6 +6,7 @@ import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.dto.banner.BannerGroupAdminView;
 import com.javaboard.dto.banner.BannerGroupRequest;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.banner.BannerDailyStatRepository;
 import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.audit.AuditRecorder;
@@ -38,15 +39,18 @@ public class BannerGroupAdminService {
     private final DisplayTime displayTime;
     private final ApplicationEventPublisher events;
     private final HomeBannerPlaces homePlaces;
+    private final BannerDailyStatRepository stats;
 
     public BannerGroupAdminService(BannerGroupRepository groups, BannerRepository banners, AuditRecorder auditRecorder,
-                                   DisplayTime displayTime, ApplicationEventPublisher events, HomeBannerPlaces homePlaces) {
+                                   DisplayTime displayTime, ApplicationEventPublisher events, HomeBannerPlaces homePlaces,
+                                   BannerDailyStatRepository stats) {
         this.groups = groups;
         this.banners = banners;
         this.auditRecorder = auditRecorder;
         this.displayTime = displayTime;
         this.events = events;
         this.homePlaces = homePlaces;
+        this.stats = stats;
     }
 
     /** Every group by slot (as {@link BannerSlot} lists them) and sort order, with its number of banners. */
@@ -76,6 +80,9 @@ public class BannerGroupAdminService {
 
     @Transactional
     public BannerGroupAdminView update(Long id, BannerGroupRequest request) {
+        if (!find(id).getName().equals(request.name())) {
+            stats.renameGroup(id, request.name());
+        }
         var group = find(id);
         group.change(request.name(), request.description(), request.slot(), request.sortOrder(), request.active());
         auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_UPDATE, String.valueOf(id));
@@ -117,7 +124,8 @@ public class BannerGroupAdminService {
 
     private BannerGroupAdminView toView(BannerGroup group, long bannerCount) {
         return new BannerGroupAdminView(group.getId(), group.getCode(), group.getName(), group.getDescription(),
-                group.getSlot().name(), group.getSlot().label(), group.getSortOrder(), group.isActive(), bannerCount,
+                group.getSlot().name(), group.getSlot().label(), group.getSortOrder(), group.isActive(),
+                group.getSlot() != BannerSlot.HOME_COLUMN || homePlaces.placed(group.getCode()), bannerCount,
                 displayTime.format(group.getCreatedAt()));
     }
 }

@@ -15,6 +15,7 @@ form.elements.slot.addEventListener("change", () => form.elements.slot.value ===
 // Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked,
 // and on the home page also the gaps between its boxes (banners-ui/home-places.js).
 const names = new Map([...document.querySelectorAll(".edit-group")].map(({ dataset }) => [dataset.code, dataset.name]));
+let saved = null; // The group being changed as the list has it.
 const map = window.placeMap.start(document.querySelector("#group-dialog"), {
     fields: [form.elements.slot, form.elements.code],
     slot: () => form.elements.slot.value,
@@ -40,7 +41,8 @@ const map = window.placeMap.start(document.querySelector("#group-dialog"), {
         return pressed;
     },
     items(held, here) {
-        const box = map.words("이 그룹의 배너가 나올 자리");
+        const moved = home.value() || saved && form.elements.slot.value !== saved.slot;
+        const box = map.words(saved && moved ? "옮길 자리 (아직 저장 안 됨)" : "이 그룹의 배너가 나올 자리");
         box.classList.add("place-mine");
         return here ? [box] : [];
     },
@@ -70,6 +72,7 @@ window.adminDialogs.editor({
     labels: { code: "코드", name: "이름", description: "설명", slot: "표시 위치", sortOrder: "정렬 순서", active: "활성", homePlace: "첫 화면 자리" },
     readonlyWhenEditing: ["code"],
     fill(fields, data) {
+        saved = data;
         dropPlace();
         if (data) {
             fields.slot.value = data.slot;

@@ -14,7 +14,7 @@
     <div class="admin-page">
         <header class="mb-6">
             <h1 class="admin-title">배너 위치 관리</h1>
-            <p class="mt-1 text-sm text-slate-500">배너가 나올 수 있는 위치와 거기에 둔 배너 그룹입니다. 위치마다 켜고 끕니다. 그룹은 <a th:href="@{/admin/banner-groups}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 그룹</a>에서, 배너는 <a th:href="@{/admin/banners}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 관리</a>에서 바꿉니다.</p>
+            <p class="mt-1 text-sm text-slate-500">배너가 나올 수 있는 위치와 거기에 둔 배너 그룹입니다. 위치마다 켜고 끕니다. 한 자리에는 배너가 하나씩 나오고, 여러 개면 번갈아 나올지 맨 앞 하나만 나올지 고릅니다. 그룹은 <a th:href="@{/admin/banner-groups}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 그룹</a>에서, 배너는 <a th:href="@{/admin/banners}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 관리</a>에서 바꿉니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -33,6 +33,7 @@
                         <th scope="col" class="px-2 py-3 whitespace-nowrap">모바일웹</th>
                         <th scope="col" class="px-2 py-3 whitespace-nowrap">앱</th>
                         <th scope="col" class="px-3 py-3">배너 그룹</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">여러 개일 때</th>
                         <th scope="col" class="px-4 py-3">마우스 효과</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">게시 중</th>
                     </tr>
@@ -40,7 +41,7 @@
                     <tbody class="divide-y divide-slate-100">
                     <tr th:each="slot : ${slots}" class="banner-slot-row" th:attr="data-slot=${slot.slot}">
                         <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800">
-                            <span th:text="${slot.label}">홈 상단</span>
+                            <span th:text="${slot.label}">첫 화면 맨 위</span>
                             <span class="block font-mono text-xs font-normal text-slate-400" th:text="${slot.slot}">HOME_TOP</span>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
@@ -53,7 +54,7 @@
                             </form>
                         </td>
                         <td class="min-w-[8rem] px-3 py-3 text-slate-600">
-                            <span th:text="${slot.where}">첫 화면 맨 위</span>
+                            <span th:text="${slot.where}">첫 화면의 상자들 위</span>
                         </td>
                         <td class="px-2 py-3"><span th:replace="~{admin/banner-places :: reach(true, null)}"></span></td>
                         <td class="px-2 py-3"><span th:replace="~{admin/banner-places :: reach(${slot.onPhones}, null)}"></span></td>
@@ -65,12 +66,22 @@
                                     <span class="text-slate-800" th:text="${group.name}">메인 상단</span>
                                     <span class="font-mono text-xs text-slate-400" th:text="${group.code}">main_top</span>
                                     <th:block th:unless="${group.active}"><th:block th:replace="~{admin/badges :: active(false)}"></th:block></th:block>
+                                    <th:block th:unless="${group.placed}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block>
                                     <span th:if="${slot.on}" class="text-xs tabular-nums text-slate-500" th:text="|게시 중 ${group.live} / ${group.total}|">게시 중 1 / 2</span>
                                     <span th:unless="${slot.on}"><span th:replace="~{admin/banner-places :: off}"></span></span>
                                     <a th:href="@{/admin/banner-groups} + '#group-' + ${group.id}" th:aria-label="|${group.name} 자리 바꾸기|"
                                        class="move-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">자리 바꾸기</a>
                                 </li>
                             </ul>
+                        </td>
+                        <td class="px-4 py-3">
+                            <form>
+                                <select class="slot-turns rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                        autocomplete="off" th:aria-label="|${slot.label}에 배너가 여러 개일 때|" th:attr="data-slot=${slot.slot},data-name=${slot.label}">
+                                    <option value="true" th:selected="${slot.turns}">번갈아 하나씩</option>
+                                    <option value="false" th:selected="${!slot.turns}">맨 앞 하나만 고정</option>
+                                </select>
+                            </form>
                         </td>
                         <td class="px-4 py-3">
                             <form class="slot-hover-form">
