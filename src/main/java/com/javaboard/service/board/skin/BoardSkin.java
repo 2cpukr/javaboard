@@ -252,6 +252,14 @@ public interface BoardSkin extends Skin {
         return false;
     }
 
+    /**
+     * Whether names on this skin's boards show the nickname beside a nickname icon, not the icon alone: icons can be
+     * copied, nicknames cannot, so where members trade nobody passes for another (user decision 2026-12-27).
+     */
+    default boolean namesBesideIcons() {
+        return false;
+    }
+
     /** The skin fields a new post's form starts with, by field name (e.g. a closing date weeks ahead). */
     default Map<String, String> startingExtras(Board board) {
         return Map.of();

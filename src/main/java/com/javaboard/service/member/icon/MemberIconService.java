@@ -30,6 +30,9 @@ import java.util.Set;
 @Service
 public class MemberIconService {
 
+    /** What a member without icons is told ({@link #ban}). */
+    public static final String BANNED = "관리자가 아이콘 사용을 막았습니다.";
+
     private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
 
     /** The large picture: twice the largest it is shown at (내 정보, my-page.css {@code .my-face}). */
@@ -86,6 +89,9 @@ public class MemberIconService {
      */
     public void upload(Long userId, MultipartFile file) {
         requireEnabled();
+        if (banned(userId)) {
+            throw refused();
+        }
         var pictures = redraw(file);
         transactions.executeWithoutResult(status -> replace(userId, pictures));
     }
@@ -95,7 +101,12 @@ public class MemberIconService {
         var old = profiles.findIconFile(userId).orElse(null);
         var name = store.store(pictures.small(), ImageType.PNG);
         store.storeBeside(name, pictures.large());
-        profiles.changeIconFile(userId, name);
+        // Asked again as it is written: an administrator may have banned the member while the picture was drawn.
+        if (profiles.putIconFile(userId, name) == 0) {
+            store.delete(name);
+            store.delete(LevelIconStore.nameBeside(name));
+            throw refused();
+        }
         deleteAfterCommit(old);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_ICON_UPDATE, user);
     }
@@ -125,6 +136,27 @@ public class MemberIconService {
         return true;
     }
 
+    /** Whether an administrator took icons away from the member: they have none and may not upload one. */
+    @Transactional(readOnly = true)
+    public boolean banned(Long userId) {
+        return profiles.isIconBanned(userId);
+    }
+
+    /**
+     * Takes icons away from the member, the present one too, or lets them upload one again; without auditing, like
+     * {@link #clear}. Whether anything changed.
+     */
+    @Transactional
+    public boolean ban(Long userId, boolean banned) {
+        if (profiles.banIcon(userId, banned) == 0) {
+            return false;
+        }
+        if (banned) {
+            clear(userId);
+        }
+        return true;
+    }
+
     /** The member's icon file goes once their purge commits ({@code MemberAccountDataCleaner}, before the row goes). */
     public void forget(Long userId) {
         profiles.findIconFile(userId).ifPresent(this::deleteAfterCommit);
@@ -135,6 +167,10 @@ public class MemberIconService {
             store.deleteAfterCommit(iconFile);
             store.deleteAfterCommit(LevelIconStore.nameBeside(iconFile));
         }
+    }
+
+    private static BusinessException refused() {
+        return new BusinessException(HttpStatus.FORBIDDEN, BANNED);
     }
 
     private void requireEnabled() {

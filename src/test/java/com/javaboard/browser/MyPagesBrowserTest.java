@@ -9,6 +9,8 @@ import com.javaboard.service.collection.SiteCollectionSwitch;
 import com.javaboard.service.member.MemberBioSwitch;
 import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.nio.file.Path;
+import java.sql.Timestamp;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -64,6 +68,20 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩 취소");
         }
         closePageAndCheckTheConsole();
+
+        // Two comments on posts with a short and a long title; the older one shows its whole date.
+        members().member("brm-commenter", PASSWORD, "댓글단이");
+        openPage(new Browser.NewContextOptions());
+        signInAs("brm-commenter", PASSWORD);
+        for (var title : List.of("짧은 제목", "휴대폰과 노트북의 한 줄에 다 들어가지 않을 만큼 길게 쓴 이 글의 제목입니다. 뒤는 점으로 줄여 보입니다")) {
+            write("brm_open", title, null);
+            page.locator("#comment-form textarea").fill("이 글에 단 댓글입니다. ".repeat(12));
+            page.locator("#comment-form button[type=submit]").click();
+            assertThat(page.locator("#comments")).containsText("이 글에 단 댓글입니다.");
+        }
+        closePageAndCheckTheConsole();
+        jdbcTemplate.update("UPDATE article_comments SET created_at = ? WHERE author_id = ? AND id = (SELECT MAX(id) FROM article_comments)",
+                Timestamp.valueOf("2020-01-02 03:04:05"), members().id("brm-commenter"));
     }
 
     @AfterAll
@@ -142,6 +160,42 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
                     word.setEnd(name, name.data.trimEnd().length);
                     return count.getBoundingClientRect().left - word.getBoundingClientRect().right;
                 }))""")).doubleValue()).as("between a board's name and its count").isGreaterThan(2);
+    }
+
+    /** The box AI shows its two parts without a press, beside each other on a laptop and under each other on a phone; the tick is
+        saved at once, and the member is back at the box. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"laptop, 1215, 640, true", "phone, 390, 844, false", "small-phone, 320, 640, false"})
+    void theBoxAiIsAlwaysOpen(String screen, int width, int height, boolean beside) {
+        siteSettings().put("mcp.member_enabled", "true");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(width, height));
+            signInAs("brm-member", PASSWORD);
+            page.navigate("/my/profile");
+            var parts = page.locator("#my-ai .my-ai-part");
+            assertThat(parts).hasCount(2);
+            assertThat(page.locator("#ai-member-url")).isVisible();
+            assertThat(page.locator("#ai-copy")).isVisible();
+            assertThat(page.locator("#ai-apps")).hasCount(0);
+            var connect = parts.first().boundingBox();
+            var hide = parts.last().boundingBox();
+            assertThat(hide.y < connect.y + connect.height).as("beside each other").isEqualTo(beside);
+            assertThat((List<?>) page.evaluate("""
+                    [...document.querySelectorAll('#my-ai .my-ai-part *')].filter(text => text.textContent.trim()
+                        && innerWidth > 350 && getComputedStyle(text).fontSize !== '14px').map(text => text.textContent.trim())"""))
+                    .as("text of another size").isEmpty();
+            expectNoSidewaysScroll("/my/profile");
+            page.locator("#my-ai").screenshot(new Locator.ScreenshotOptions()
+                    .setPath(Path.of("build/browser-screenshots/my-ai-" + screen + ".png")));
+            for (var hidden : List.of(true, false)) {
+                page.waitForNavigation(() -> page.locator("#ai-hide").click());
+                assertThat(page.url()).endsWith("/my/profile?saved#my-ai");
+                assertThat(page.locator("#ai-hide")).isChecked(
+                        new LocatorAssertions.IsCheckedOptions().setChecked(hidden));
+            }
+        } finally {
+            siteSettings().put("mcp.member_enabled", "false");
+        }
     }
 
     /** Who the member is over the account and what they did, which stand beside each other on a laptop and under each other on a phone. */
@@ -268,6 +322,52 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.navigate("/my/profile");
         page.locator("#row-nickname > summary").click();
         assertThat(page.locator("#nickname")).hasValue("다음사람");
+    }
+
+    /** A comment stands beside its post and board on a laptop, under them and further in on a phone; the date never covers a long title. */
+    @ParameterizedTest(name = "{0} px")
+    @ValueSource(ints = {1215, 640, 390, 320})
+    void aCommentStandsBesideItsPostOrUnderItOnAPhone(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-commenter", PASSWORD);
+        page.navigate("/my/comments");
+        assertThat(page.locator(".activity-comment")).hasCount(2);
+        double left = 0;
+        for (var row : page.locator(".activity-comment").all()) {
+            var title = row.locator(".activity-title").boundingBox();
+            var board = row.locator(".activity-board").boundingBox();
+            var text = row.locator(".activity-text").boundingBox();
+            var date = row.locator("> :last-child").boundingBox();
+            if (width < 640) {
+                assertThat(text.y).as("under the post").isGreaterThanOrEqualTo(title.y + title.height);
+                assertThat(text.x).as("further in").isGreaterThan(title.x + 15);
+                assertThat(board.x + board.width).as("the date after the board").isLessThan(date.x);
+            } else {
+                assertThat(text.x).as("beside the post").isGreaterThan(Math.max(title.x + title.width, board.x + board.width));
+                assertThat(text.y).as("on the line of the title").isCloseTo(title.y, within(1.0));
+                assertThat(date.y).as("the date on the line of the title").isCloseTo(title.y, within(1.0));
+                assertThat(text.x + text.width).as("the date after the comment").isLessThan(date.x);
+            }
+            assertThat(left == 0 ? text.x : left).as("the comments start on one line").isCloseTo(text.x, within(0.5));
+            left = text.x;
+        }
+        expectNoSidewaysScroll("comments " + width);
+        screenshot("my-pages-comments-" + width);
+    }
+
+    /** The board's name after a post is as small and as high as on the home page: the size of the comment count, raised over the title's middle. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"/my/articles", "/my/scraps"})
+    void theBoardAfterAPostIsSmallAndRaised(String path) {
+        openPage(new Browser.NewContextOptions().setViewportSize(1215, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate(path);
+        var board = page.locator(".activity-row .recent-board").first();
+        assertThat(board).hasCSS("font-size", "10px");
+        var name = board.boundingBox();
+        var title = page.locator(".activity-row .activity-title").first().boundingBox();
+        assertThat(name.y + name.height / 2).as("over the middle of the title").isLessThan(title.y + title.height / 2 - 2);
+        assertThat(name.x - title.x - title.width).as("right after the title").isBetween(4.0, 8.0);
     }
 
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */

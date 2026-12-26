@@ -1,8 +1,8 @@
 "use strict";
 
 // The profile part of the member edit dialog (admin/members.html #info-profile): on opening it shows the member's
-// profile text, signature and nickname icon (only the parts they have); on saving it sends the edited texts and the
-// icon removal (only what changed) to PUT /api/admin/members/{id}/profile. members.js calls read, show and save.
+// profile text, signature and nickname icon (only the parts they have) and whether they may use icons; on saving it sends the edited texts and the
+// icon removal or ban (only what changed) to PUT /api/admin/members/{id}/profile. members.js calls read, show and save.
 window.memberProfile = (() => {
     const request = window.adminApi.client("../api/admin/members");
     const box = document.querySelector("#info-profile");
@@ -28,6 +28,7 @@ window.memberProfile = (() => {
         fields.bio.value = profile.bio;
         fields.signature.value = profile.signature;
         fields.removeIcon.checked = false;
+        fields.iconBanned.checked = profile.iconBanned;
         parts.bio.hidden = !profile.bio;
         parts.signature.hidden = !profile.signature;
         parts.icon.hidden = !profile.iconUrl;
@@ -35,7 +36,7 @@ window.memberProfile = (() => {
             iconImage.src = profile.iconUrl;
         }
         hint.hidden = parts.bio.hidden && parts.signature.hidden;
-        box.hidden = hint.hidden && parts.icon.hidden;
+        box.hidden = false;
     }
 
     // Sends what the administrator changed, nothing when nothing did; then the form shows what is stored.
@@ -47,11 +48,12 @@ window.memberProfile = (() => {
             bio: fields.bio.value !== loaded.profile.bio ? fields.bio.value : null,
             signature: fields.signature.value !== loaded.profile.signature ? fields.signature.value : null,
             removeIcon: fields.removeIcon.checked,
+            iconBanned: fields.iconBanned.checked !== loaded.profile.iconBanned ? fields.iconBanned.checked : null,
             // As the dialog opened: refused (409) when another administrator changed a text this one changes too.
             bioBefore: loaded.profile.bio,
             signatureBefore: loaded.profile.signature
         };
-        if (json.bio !== null || json.signature !== null || json.removeIcon) {
+        if (json.bio !== null || json.signature !== null || json.removeIcon || json.iconBanned !== null) {
             show(memberId, await request(`${encodeURIComponent(memberId)}/profile`, { method: "PUT", json }));
         }
     }
