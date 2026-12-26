@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppCreated;
 import com.javaboard.dto.board.ArticleComments;
 import com.javaboard.service.app.AppBoardViews;
@@ -44,11 +45,11 @@ public class AppCommentController {
     private final CommentService service;
     private final CommentMedia media;
     private final AppBoardViews views;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final RequestKeys once;
 
     public AppCommentController(BoardAccess access, ArticleQueryService articles, CommentQueryService comments,
-                                CommentService service, CommentMedia media, AppBoardViews views, AppForms forms,
+                                CommentService service, CommentMedia media, AppBoardViews views, CheckedForms forms,
                                 RequestKeys once) {
         this.media = media;
         this.once = once;

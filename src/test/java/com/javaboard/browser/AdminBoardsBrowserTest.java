@@ -11,6 +11,7 @@ import com.javaboard.service.report.ReportReasons;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.SelectOption;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -726,5 +727,29 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         } finally {
             jdbcTemplate.update("DELETE FROM board_reports WHERE board_id = 987001");
         }
+    }
+
+    /** The MCP screen: writing needs reading, so closing a board to reading takes its writing with it. */
+    @Test
+    void aBoardOpensToAiAppsForWritingOnlyWhileTheyMayReadIt() {
+        boardForVisitors("bmcp_board", "에이아이 쓰기");
+        page.navigate("/admin/mcp");
+        var row = page.locator("tr.mcp-board", new Page.LocatorOptions().setHasText("에이아이 쓰기"));
+        var read = row.locator("input[name=open]");
+        var write = row.locator("input[name=writable]");
+        assertThat(read).isChecked();
+        assertThat(write).not().isChecked();
+        write.check();
+        page.locator("#mcp-boards-form button[type=submit]").click();
+        assertThat(page.locator("#admin-notice-text")).containsText("쓰기 1개");
+        page.reload();
+        assertThat(write).isChecked();
+        read.uncheck();
+        assertThat(write).isDisabled();
+        page.locator("#mcp-boards-form button[type=submit]").click();
+        assertThat(page.locator("#admin-notice-text")).containsText("쓰기 0개");
+        page.reload();
+        assertThat(write).isDisabled();
+        assertThat(write).not().isChecked();
     }
 }

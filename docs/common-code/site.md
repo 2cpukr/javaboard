@@ -1,7 +1,7 @@
 # 사이트 기능 (마이페이지·쪽지·알림·배너·메일·MCP·앱 API)
 
 - 내 정보의 줄: 다른 화면으로 가는 "보기" 줄은 그 화면의 컨트롤러 옆에 `controller/member/MyInfoLine` 구현 빈(`of(userId)`, 순서 `@Order`)만 더하면 내 정보와 마이페이지 첫 화면에 나옴(로그인 기록·신고·차단·모음). 그 자리에서 고치는 줄은 `my/info.html`에 `fragments/my :: row`로 넣고, 회원 정보 말고 필요한 자료는 `MyInfoSection` 구현 빈(`show(userId, model)`)이, 저장은 `MyInfoPage.save`가 맡음
-- AI 연결(MCP) 도구: `service/mcp/McpTool` 구현 빈(이름·설명·입력 스키마·`call`, 회원만이면 `membersOnly`), 게시판 열기·권한은 `McpBoards`(목록 LIST, 읽기 READ), 글 줄은 `McpPostRows`, 지금 요청이 어느 AI 앱인지는 `AppTokenAuthentication.currentMcpClientId()`, 인자는 `McpArguments`, 글 자르기 `McpTexts`
+- AI 연결(MCP) 도구: `service/mcp/McpTool` 구현 빈(이름·설명·입력 스키마·`call`, 회원만이면 `membersOnly`, 쓰면 `writes`), 쓰는 도구의 한도·한 번만·알림은 `McpWriting`, 게시판 열기·권한은 `McpBoards`(목록 LIST, 읽기 READ), 글 줄은 `McpPostRows`, 지금 요청이 어느 AI 앱인지는 `AppTokenAuthentication.currentMcpClientId()`, 인자는 `McpArguments`, 글 자르기 `McpTexts`
 - 사이트가 회원에게 보내는 쪽지(보낸 사람 없이 사이트 이름, 답장·차단·신고 없음): `MessageService.sendFromSite(받는 회원, 제목, 본문, 링크)`(마케팅 쪽지, 마케팅 동의 2년 안내)
 - DB 파티션(PostgreSQL): 파티션 테이블 목록·DDL 실행은 `service/partition/PartitionedTables`(카탈로그에서 읽음, H2에서는 빈 목록), 게시판 파티션 `BoardPartitions`, 월 파티션 `MonthlyPartitions`(이름↔달 `partition`·`month`, 지난 달 삭제 `drop`), 파티션 목록·크기 `PartitionedTables.partitions`, 모듈별로 지우면 안 되는 달 막기는 `PartitionDropGuard` 빈 추가.
   - 관리자 "DB 테이블"에 보일 테이블 설명은 `service/dbtable/TableDescriptions` 빈(이름→설명, 코어는 `CoreTableDescriptions`).
@@ -25,7 +25,7 @@
 - 메일 보내기: `service/mail/MailService.send(받는 사람, 제목, 본문)`(일반 텍스트, 백그라운드 발송, 설정 전에는 아무것도 안 함), 기다려서 결과를 받는 `sendNow`, 사용 가능 여부 `available()`, 메일 안 링크는 `link(경로)`(메일 설정의 사이트 주소 기준, 요청 Host를 쓰지 않음). 보낸 결과를 알아야 하면 `send(받는 사람, 제목, 본문, 만료, MailTrack)`로 넣고 `MailDeliveryListener` 빈에서 받습니다(보냄·실패와 이유 `MailFailure`·포기).
   - 화면에 절대 주소가 필요하면 `service/mail/SiteAddress`(`of(request)`·`current()`: 사이트 주소 `mail.site_url`, 없으면 요청 주소, 끝 `/` 없음; 글 canonical·미리보기 `PostShares`, MCP `McpAddresses`).
   - 실제 발송은 `MailTransport` 빈(`SmtpMailTransport`)
-- 회원 앱 API: 요청 회원은 `@AuthenticationPrincipal DatabaseUserPrincipal`(웹과 같음), 그 요청의 앱 로그인은 `AppTokenAuthentication.sessionId(request)`(꼭 있어야 하면 `requireSessionId`, 없으면 401), 앱 작업 결과(문구 + 바뀐 상태)는 `dto/app/AppDone`, 웹 폼 객체로 바꾼 앱 요청은 `controller/app/AppForms.checked`로 폼과 같은 검사(400),
+- 회원 앱 API: 요청 회원은 `@AuthenticationPrincipal DatabaseUserPrincipal`(웹과 같음), 그 요청의 앱 로그인은 `AppTokenAuthentication.sessionId(request)`(꼭 있어야 하면 `requireSessionId`, 없으면 401), 앱 작업 결과(문구 + 바뀐 상태)는 `dto/app/AppDone`, 웹 폼 객체로 바꾼 앱 요청은 `service/request/CheckedForms.checked`로 폼과 같은 검사(400),
   - 앱 설정 값은 `service/app/AppSettings.current()`, 사이트 주소(메일 링크·앱 공유)는 `MailSettings.siteUrl()`, 버전 비교는 `AppVersion`, 앱에 주는 무작위 비밀 값과 그 해시는 `service/app/AppSecrets`(토큰·SNS 코드), 이미 확인된 회원에게 앱 토큰 주기는 `AppSignIn.signUp`·`social`(SNS로 가입·연동)·`handedOver`, 앱에 로그인한 회원의 모양은 `service/app/AppMembers`, 앱이 시작한 SNS 로그인의 끝(앱 주소로)은 `security/app/AppHandoff.finish`(코드)·`signUp`(가입 티켓)·`route`(오류), 가입을 기다리는 SNS 계정은 `AppSocialSignups`, 앱 가입 요청의 만 14세 확인은 `dto/app/Over14Field`,
   - 앱이 시작한 SNS 연동은 티켓 `AppSignInCodeService.issueLink`·`takeLink`와 `AppHandoff.startLink`·`routeLink`, 앱 비밀번호 변경 뒤 이 기기 유지는 `AppSessionService.keepAfterPasswordChange`, 앱 글 보기는 `service/app/AppArticleViewer`, 쪽지 답장 제목은 `MessageQueryService.replyTitle`(웹 쓰기 화면과 앱이 같이 씀),
   - 알림 링크를 앱 화면 값으로는 `dto/app/AppDestination.of`, 웹 파일 주소를 앱에도 열 때는 같은 매핑에 `AttachmentController.APP` 주소를 더함, 사진의 촬영 위치 지우기는 `service/storage/PhotoMetadata.strip`(`AttachmentStore.store`가 부름)

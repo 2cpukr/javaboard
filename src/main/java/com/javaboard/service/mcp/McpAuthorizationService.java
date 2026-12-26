@@ -36,7 +36,11 @@ import java.util.List;
 public class McpAuthorizationService {
 
     /** One AI app sign-in of a member. */
-    public record Connection(Long id, String appName, Instant connectedAt, Instant lastUsedAt) {
+    public record Connection(Long id, String appName, Instant connectedAt, Instant lastUsedAt, boolean write) {
+    }
+
+    /** New tokens and whether the member lets their app write. */
+    public record Granted(AppTokens tokens, boolean write) {
     }
 
     /** The row "AI 앱" of the member's 내 정보. */
@@ -62,25 +66,26 @@ public class McpAuthorizationService {
         this.notifications = notifications;
     }
 
-    /** A code for the app, after the member allowed it; audited as MEMBER_MCP_CONNECT. */
+    /** A code for the app, after the member allowed it ({@code write}: also to write); audited as MEMBER_MCP_CONNECT. */
     @Transactional
-    public String allow(Long userId, McpClient client, String redirectUri, String challenge) {
+    public String allow(Long userId, McpClient client, String redirectUri, String challenge, boolean write) {
         if (!AppSignInCodeService.validChallenge(challenge) || !McpClientService.redirects(client, redirectUri)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "연결 요청이 올바르지 않습니다.");
         }
         var user = members.requireActive(userId);
         var code = AppSecrets.newSecret();
-        codes.save(new McpAuthCode(AppSecrets.hash(code), userId, client.getId(), redirectUri, challenge,
+        codes.save(new McpAuthCode(AppSecrets.hash(code), userId, client.getId(), redirectUri, challenge, write,
                 Instant.now().plus(Duration.ofMinutes(CODE_MINUTES))));
-        auditRecorder.recordMemberAction(AuditAction.MEMBER_MCP_CONNECT, user, "app=" + client.getClientName());
+        auditRecorder.recordMemberAction(AuditAction.MEMBER_MCP_CONNECT, user,
+                "app=" + client.getClientName() + (write ? ", write=true" : ""));
         notifications.notify(userId, NotificationType.AI_APP, null, client.getId(), CONNECTIONS, client.getClientName());
         return code;
     }
 
     /** Tokens for a code the app got, with its verifier; {@code invalid_grant} otherwise (the code is used up). */
     @Transactional(noRollbackFor = McpOAuthException.class)
-    public AppTokens exchange(McpClient client, String code, String verifier, String redirectUri, String ipAddress,
-                              String userAgent) {
+    public Granted exchange(McpClient client, String code, String verifier, String redirectUri, String ipAddress,
+                            String userAgent) {
         var found = code == null || code.isBlank() ? null : codes.findByCodeHash(AppSecrets.hash(code)).orElse(null);
         if (found == null) {
             throw McpOAuthException.invalidGrant(INVALID_CODE);
@@ -92,7 +97,8 @@ public class McpAuthorizationService {
             throw McpOAuthException.invalidGrant(INVALID_CODE);
         }
         try {
-            return sessions.signInMcp(found.getUserId(), client.getId(), client.getClientName(), ipAddress, userAgent);
+            return new Granted(sessions.signInMcp(found.getUserId(), client.getId(), client.getClientName(),
+                    found.isWriteAllowed(), ipAddress, userAgent), found.isWriteAllowed());
         } catch (BusinessException accountGone) {
             throw McpOAuthException.invalidGrant(INVALID_CODE);
         }
@@ -100,9 +106,11 @@ public class McpAuthorizationService {
 
     /** New tokens for the app's refresh token; {@code invalid_grant} when it is not good any more. */
     @Transactional(noRollbackFor = {McpOAuthException.class, BusinessException.class})
-    public AppTokens refresh(McpClient client, String refreshToken, String ipAddress, String userAgent) {
+    public Granted refresh(McpClient client, String refreshToken, String ipAddress, String userAgent) {
         try {
-            return sessions.refreshMcp(refreshToken == null ? "" : refreshToken, client.getId(), ipAddress, userAgent);
+            var tokens = sessions.refreshMcp(refreshToken == null ? "" : refreshToken, client.getId(), ipAddress, userAgent);
+            return new Granted(tokens, sessions.find(tokens.accessToken()).map(AppSessionService.SignedIn::mcpWrite)
+                    .orElse(false));
         } catch (BusinessException expired) {
             throw McpOAuthException.invalidGrant(expired.getMessage());
         }
@@ -112,7 +120,8 @@ public class McpAuthorizationService {
     @Transactional(readOnly = true)
     public List<Connection> connections(Long userId) {
         return signIns.findMcpSignIns(userId).stream()
-                .map(row -> new Connection((Long) row[0], (String) row[1], (Instant) row[2], (Instant) row[3]))
+                .map(row -> new Connection((Long) row[0], (String) row[1], (Instant) row[2], (Instant) row[3],
+                        (Boolean) row[4]))
                 .toList();
     }
 

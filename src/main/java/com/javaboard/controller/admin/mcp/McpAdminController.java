@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** The MCP screen's changes: which boards AI apps may read, and ending a member's AI app connection. */
+/** The MCP screen's changes: which boards AI apps may read and write on, and ending a member's AI app connection. */
 @AdminMenu(McpAdminService.MENU)
 @RestController
 @RequestMapping("/api/admin/mcp")
@@ -31,8 +31,12 @@ import java.util.List;
 @Validated
 public class McpAdminController {
 
-    /** {@code open}: ids of the boards AI apps may read; every other board is closed to them. */
-    public record BoardsRequest(@NotNull @Size(max = 10000) List<@NotNull Long> open) {
+    /**
+     * {@code open}: ids of the boards AI apps may read; every other board is closed to them. {@code writable}: those
+     * they may also write on (one not open is left out).
+     */
+    public record BoardsRequest(@NotNull @Size(max = 10000) List<@NotNull Long> open,
+                                @NotNull @Size(max = 10000) List<@NotNull Long> writable) {
     }
 
     private final McpAdminService mcp;
@@ -47,7 +51,7 @@ public class McpAdminController {
 
     @PutMapping(value = "/boards", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public List<McpAdminService.BoardRow> updateBoards(@Valid @RequestBody BoardsRequest request) {
-        return mcp.updateBoards(request.open());
+        return mcp.updateBoards(request.open(), request.writable());
     }
 
     /** Ends a member's AI app connection (the app must be allowed again). */

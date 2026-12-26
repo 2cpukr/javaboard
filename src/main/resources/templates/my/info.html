@@ -241,7 +241,8 @@
                 <div><ul class="space-y-2">
                     <li th:each="app : ${ai.connected()}" class="ai-app flex items-center gap-3">
                         <span class="min-w-0 flex-1"><span class="ai-app-name break-all text-slate-900" th:text="${app.name()}">AI 앱</span>
-                            <span class="block text-xs text-slate-500" th:text="|${#strings.substring(app.connectedAt(), 0, 10)} 연결 · ${#strings.substring(app.lastUsedAt(), 0, 10)} 사용|">2026-12-15 연결 · 2026-12-20 사용</span></span>
+                            <span class="block text-xs text-slate-500" th:text="|${#strings.substring(app.connectedAt(), 0, 10)} 연결 · ${#strings.substring(app.lastUsedAt(), 0, 10)} 사용|">2026-12-15 연결 · 2026-12-20 사용</span>
+                            <span th:if="${ai.writing()}" class="ai-app-scope block text-xs text-slate-500" th:text="${app.write() ? '읽기와 쓰기 허락' : '읽기만 허락'}">읽기만 허락</span></span>
                         <form th:action="@{/my/ai/apps/{id}/delete(id=${app.id()})}" method="post">
                             <button type="submit" class="ai-app-disconnect my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연결 끊기</button>
                         </form>
@@ -255,7 +256,7 @@
                         <code id="ai-member-url" class="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${ai.memberUrl()}">https://example.com/mcp/member</code>
                         <button type="button" id="ai-copy" th:attr="data-copy=${ai.memberUrl()}" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">복사</button>
                     </div>
-                    <p class="text-xs text-slate-500">AI 앱의 커넥터(MCP 서버) 추가 화면에 넣으세요. 연결한 앱은 내가 볼 수 있는 글을 읽기만 합니다.</p>
+                    <p class="text-xs text-slate-500">AI 앱의 커넥터(MCP 서버) 추가 화면에 넣으세요. <th:block th:text="${ai.writing()} ? '연결할 때 읽기만 할지, 글과 댓글도 쓰게 할지 고릅니다.' : '연결한 앱은 내가 볼 수 있는 글을 읽기만 합니다.'">연결한 앱은 내가 볼 수 있는 글을 읽기만 합니다.</th:block></p>
                 </div>
             </div>
             <div class="my-row-end"><a th:href="@{/my/profile}" class="my-row-close">닫기</a></div>

@@ -25,8 +25,9 @@ public class McpConnectionsAdmin {
 
     public static final int SHOWN = 100;
 
-    /** One connection, the member's nickname masked ({@code named}: not someone gone). */
-    public record Connection(Long id, String member, boolean named, String app, String connectedAt, String lastUsedAt) {
+    /** One connection, the member's nickname masked ({@code named}: not someone gone); {@code write}: it may write, too. */
+    public record Connection(Long id, String member, boolean named, String app, String connectedAt, String lastUsedAt,
+                             boolean write) {
     }
 
     private final AppSessionRepository signIns;
@@ -48,7 +49,7 @@ public class McpConnectionsAdmin {
         var people = names.of(rows.stream().map(row -> (Long) row[1]).toList());
         return rows.stream().map(row -> new Connection((Long) row[0], MemberDisplayNames.maskedNameOf(people, (Long) row[1]),
                 MemberDisplayNames.knownNameOf(people, (Long) row[1]) != null,
-                (String) row[2], displayTime.format((Instant) row[3]), displayTime.format((Instant) row[4]))).toList();
+                (String) row[2], displayTime.format((Instant) row[3]), displayTime.format((Instant) row[4]), (Boolean) row[5])).toList();
     }
 
     /** Whose connection {@code id} is, whole; empty when there is none. */

@@ -75,6 +75,7 @@ public class McpAuthorizePageController {
         model.addAttribute("challenge", checked.challenge());
         model.addAttribute("state", checked.state());
         model.addAttribute("resource", resource);
+        model.addAttribute("offersWriting", settings.memberWriteEnabled());
         return "oauth/authorize";
     }
 
@@ -85,6 +86,7 @@ public class McpAuthorizePageController {
                          @RequestParam(name = "state", required = false) String state,
                          @RequestParam(name = "resource", required = false) String resource,
                          @RequestParam(name = "decision", required = false) String decision,
+                         @RequestParam(name = "write", defaultValue = "false") boolean write,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, HttpServletRequest request,
                          Model model) {
         var checked = check(clientId, redirectUri, "code", challenge, "S256", state, resource, request);
@@ -94,7 +96,7 @@ public class McpAuthorizePageController {
         var back = UriComponentsBuilder.fromUriString(checked.redirectUri());
         if ("allow".equals(decision)) {
             back.queryParam("code", authorization.allow(principal.getUserId(), checked.client(), checked.redirectUri(),
-                    checked.challenge()));
+                    checked.challenge(), write && settings.memberWriteEnabled()));
         } else {
             back.queryParam("error", "access_denied");
         }

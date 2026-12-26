@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.mcp.McpAuthorizationService;
@@ -37,10 +38,10 @@ public class AppAiController {
     private final McpMemberCard card;
     private final McpHiddenMembers hidden;
     private final McpAuthorizationService authorization;
-    private final AppForms forms;
+    private final CheckedForms forms;
 
     public AppAiController(McpMemberCard card, McpHiddenMembers hidden, McpAuthorizationService authorization,
-                           AppForms forms) {
+                           CheckedForms forms) {
         this.card = card;
         this.hidden = hidden;
         this.authorization = authorization;
