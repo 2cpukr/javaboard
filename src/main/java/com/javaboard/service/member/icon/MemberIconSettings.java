@@ -8,6 +8,8 @@ import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 /**
@@ -72,5 +74,11 @@ public class MemberIconSettings implements SiteSettingDefinitions {
     /** Widest shown width in CSS pixels. */
     public int maxWidth() {
         return maxWidth.get();
+    }
+
+    /** The shape that fills the place of a nickname, as "4:1"; {@code null} when that place is not a wide one. */
+    public String wideShape() {
+        var width = BigDecimal.valueOf(maxWidth()).divide(BigDecimal.valueOf(height()), 1, RoundingMode.HALF_UP);
+        return width.compareTo(new BigDecimal("1.5")) < 0 ? null : width.stripTrailingZeros().toPlainString() + ":1";
     }
 }

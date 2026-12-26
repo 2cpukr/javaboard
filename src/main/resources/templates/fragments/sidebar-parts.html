@@ -27,10 +27,14 @@
        (fragments/member-actions). */-->
 <section th:fragment="profileCard" th:if="${siteMember != null}" id="profile-card" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
     <div class="flex items-center gap-3">
-        <!--/* The member's nickname icon, as wide as it is (a wide logo is not cut), or the first letter of the nickname. */-->
+        <!--/* The member's nickname icon, as wide as it is (a wide logo is not cut), or the first letter of the nickname. A
+               press opens where it is changed (user decision 2026-12-26), while members may have one. */-->
+        <a th:href="@{/my/profile(edit='icon')}" class="-mx-1 shrink-0 px-1" title="아이콘 변경" aria-label="아이콘 변경"
+           th:remove="${@memberIconSettings.enabled() and !siteMember.admin} ? 'none' : 'tag'">
         <img th:if="${siteMember.iconUrl != null}" th:src="@{${siteMember.iconUrl}}" alt="" class="profile-icon h-12 w-auto min-w-0 max-w-[5rem] shrink-0 rounded-lg object-contain">
         <span th:unless="${siteMember.iconUrl != null}" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-[18px] font-bold text-indigo-700"
               th:text="${siteMember.initial()}" aria-hidden="true">J</span>
+        </a>
         <div class="min-w-0 flex-1">
             <div th:replace="~{fragments/point :: balance}"></div>
             <div th:replace="~{fragments/profile-name :: name}"></div>

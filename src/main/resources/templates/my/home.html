@@ -6,7 +6,8 @@
 </head>
 <body>
 <!--/* 마이페이지 (MyPageController.home): the newest posts, comments and scraps and the account, in four boxes like those of the
-       boards on the home page (user decision 2026-12-24). A line of 내 정보 opens its row there, or its own page. */-->
+       boards on the home page (user decision 2026-12-24). 내 정보 shows who the member is and the lines
+       that lead to other pages; what is changed is on 내 정보 itself (user decision 2026-12-26). */-->
 <main id="content" class="my-page">
     <h1 class="sr-only">마이페이지</h1>
     <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
@@ -17,10 +18,8 @@
         <section th:replace="~{fragments/my :: box('scraps', '스크랩', ${newest.scraps()}, '스크랩한 글이 없습니다.')}"></section>
         <section id="my-info" class="board-widget rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200" aria-labelledby="my-info-title">
             <h2 th:replace="~{fragments/my :: boxName('info', '내 정보', '/my/profile')}"></h2>
-            <ul class="mt-2 space-y-0.5 text-sm">
-                <li><a th:replace="~{fragments/my :: fact('my-nickname', '닉네임', ${profile.nickname()}, null, false, '변경', '/my/profile?edit=nickname')}"></a></li>
-                <li><a th:replace="~{fragments/my :: fact('my-email', '이메일', ${profile.email()} ?: '없음', null, false, '변경', '/my/profile?edit=email')}"></a></li>
-                <li><a th:replace="~{fragments/my :: fact('my-password', '비밀번호', ${profile.hasPassword()} ? '••••••••' : '없음', null, false, '변경', '/my/profile?edit=password')}"></a></li>
+            <a id="my-account-link" th:href="@{/my/profile}" class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block></a>
+            <ul class="space-y-0.5 text-sm">
                 <li th:each="line : ${lines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></li>
             </ul>
         </section>

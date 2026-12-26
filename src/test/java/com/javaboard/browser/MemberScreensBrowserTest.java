@@ -300,7 +300,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/my");
         // 마이페이지 has the member's posts, comments, scraps and account together.
         assertThat(page.locator("#my-articles")).containsText("쓴 글이 없습니다.");
-        assertThat(page.locator("#my-nickname")).containsText(username + "-nick");
+        assertThat(page.locator("#my-info .my-who-name")).hasText(username + "-nick");
         expectFitsTheScreen(screen + "-my");
         // The latest sign-in leads to the full list of 90 days.
         page.locator("#my-sign-ins-link").click();
@@ -339,11 +339,12 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#info-notice")).hasText("저장했습니다.");
         assertThat(page.locator("#row-nickname .my-fact-now")).hasText(username + "-new");
 
-        // 마이페이지 leads straight to a row, and the confirmation just made still holds: no box for the password now.
+        // 마이페이지 leads to 내 정보 by the member's name, and the confirmation just made still holds: no box for the password now.
         page.locator("#my-home-link").click();
         page.waitForURL("**/my");
-        page.locator("#my-password").click();
-        page.waitForURL("**/my/profile?edit=password");
+        page.locator("#my-account-link").click();
+        page.waitForURL("**/my/profile");
+        page.locator("#row-password > summary").click();
         assertThat(page.locator("#newPassword")).isFocused();
         assertThat(page.locator("input[name=currentPassword]")).hasCount(0);
         page.locator("#newPassword").fill(NEW_PASSWORD);

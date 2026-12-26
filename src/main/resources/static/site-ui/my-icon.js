@@ -7,7 +7,8 @@
     const small = document.getElementById("icon-small");
     // Each place, the largest its picture is shown there, and what it showed when the page came.
     const places = [
-        { at: document.querySelector("#row-icon .my-face"), width: 120, height: 60 },
+        // In the row and in its form: one of the two is in sight, by the width of the page (my-page.css).
+        ...[...document.querySelectorAll("#row-icon .my-face")].map(at => ({ at, width: 120, height: 60 })),
         { at: small, width: Number(small.dataset.width), height: Number(small.dataset.height) },
     ].map(place => ({ ...place, stored: [...place.at.childNodes] }));
     let chosen = 0;

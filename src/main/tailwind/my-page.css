@@ -18,8 +18,8 @@
 .my-info > .box-title { margin: 0 1.25rem 0.5rem; padding: 1rem 0 0.625rem; }
 #my-profile { padding-bottom: 0; }
 #my-profile > .my-row:not(#row-icon) { border-top: 1px solid var(--jb-slate-100); }
-/* Two boxes beside each other, each as high as what it holds; its rows are as on a phone. */
-.my-info-boxes { display: grid; gap: 1rem; align-items: start; }
+/* Two boxes beside each other, as high as each other; its rows are as on a phone. */
+.my-info-boxes { display: grid; gap: 1rem; }
 .my-info-boxes > * { min-width: 0; }
 .my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; cursor: pointer; list-style: none; }
 .my-fact::-webkit-details-marker { display: none; }
@@ -50,17 +50,20 @@ summary.my-who { cursor: pointer; }
 .my-who-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .my-who-name { font-weight: 600; color: var(--jb-slate-900); }
 .my-who > .my-fact-word { flex: none; }
-.my-row[open] > summary.my-who { display: flex; }
-.my-row[open] > .my-who > .my-fact-word { display: none; }
-.my-icon-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; border-bottom: 0; }
+.my-boxes .my-who { padding: 0.875rem 0 0.5rem; }
+/* Its form takes the row's place: the picture stays, every button is beside it and the card keeps its height. */
+.my-icon-form { grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 0.25rem 1rem; min-height: 6.75rem; margin: 0; border: 0; padding: 1.125rem 1.25rem; background: none; }
+.my-icon-form > .my-face { grid-row: 1 / span 2; }
+.my-icon-form > p { grid-column: 2; }
+.my-icon-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .my-icon-choose { position: relative; }
 /* The label is its button; the box itself stays there for the keyboard, screen readers and the browser's own messages. */
 .my-icon-choose > input { position: absolute; inset: 0; width: 100%; height: 100% !important; opacity: 0; cursor: pointer; font-size: 0; }
 .my-icon-choose > label { pointer-events: none; }
 .my-icon-choose > input:hover + label { background: var(--jb-slate-50); }
 .my-icon-choose > input:focus-visible + label { outline: 2px solid var(--brand-500); outline-offset: 2px; }
-.my-icon-form > .my-row-end { flex: 1; padding-left: 0; }
-.my-icon-form > p { flex-basis: 100%; }
+.my-icon-form .my-row-end { display: contents; }
+.my-icon-form .my-row-end > .my-row-quiet { margin-left: 0; }
 .my-icon-hint { color: var(--jb-slate-500); }
 .my-icon-hint img { object-fit: contain; }
 .my-row-form .form-field { display: grid; grid-template-columns: var(--my-name) minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: 0.25rem var(--my-gap); }
@@ -82,9 +85,19 @@ summary.my-who { cursor: pointer; }
 .my-row-end > a:first-child { margin-left: -0.5rem; }
 .my-row-end > .my-row-quiet { margin-left: auto; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
-.my-foot { display: flex; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.8125rem); line-height: 2rem; color: var(--jb-slate-500); }
+.my-foot { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.8125rem); color: var(--jb-slate-500); }
 .my-foot > a { margin-left: auto; }
 .my-foot > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
+
+/* 포인트: a line for each time, its numbers under each other; the names of the columns are over them. */
+.my-points { padding-bottom: 0.5rem; font-size: var(--jb-text-size, 0.875rem); font-variant-numeric: tabular-nums; }
+.my-points-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.75rem; margin: 0 1.25rem 0.25rem; border-bottom: 1px solid var(--jb-slate-100); padding: 0.5rem 0; color: var(--jb-slate-500); }
+.my-point-balance { margin-left: 0.25rem; }
+.my-point-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 5rem 6rem; align-items: center; column-gap: 1rem; min-height: 2.5rem; padding: 0.375rem 1.25rem; }
+.my-point-row > :nth-child(n+3) { text-align: right; }
+.my-point-names { min-height: 2.25rem; padding-bottom: 0; }
+.my-point-time { white-space: nowrap; }
+.my-point-what { overflow-wrap: anywhere; word-break: keep-all; }
 
 /* The pages a line of 내 정보 leads to: a card of sections, each with its name on the left and its content on the right. */
 .my-section { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 1rem; padding: 1.125rem 1.25rem; }
@@ -154,6 +167,8 @@ summary.my-who { cursor: pointer; }
 /* The narrowest phones: the picture's word goes under the name, or the joined date would be cut. */
 @media (max-width: 359px) {
     .my-who { flex-wrap: wrap; row-gap: 0; }
+    .my-icon-buttons { gap: 0.25rem; }
+    .my-icon-form .my-row-end > :is(a, .my-row-quiet) { padding: 0 0.25rem; }
     .my-who > .my-fact-word { flex-basis: 100%; text-align: right; }
 }
 /* Phones: the words fit one line on the narrowest, a box shows three rows, a hint comes under its box and a section's name
@@ -169,9 +184,20 @@ summary.my-who { cursor: pointer; }
     .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
     .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
     .my-who { padding: 1rem; }
+    /* No room beside the picture: the name stays, the buttons are under it in one line. */
+    .my-row[open] > summary.my-who { display: flex; }
+    .my-row[open] > .my-who > .my-fact-word { display: none; }
+    .my-icon-form { display: block; min-height: 0; padding: 0 1rem 0.875rem; }
+    .my-icon-form > .my-face { display: none; }
+    .my-icon-form > p { margin-top: 0.5rem; }
+    .my-points-head { margin: 0 1rem 0.25rem; }
+    .my-point-row { grid-template-columns: minmax(0, 1fr) 6rem 3.5rem 3.75rem; column-gap: 0.5rem; min-height: 2.75rem; padding: 0.375rem 1rem; }
+    .my-point-time { order: 1; }
+    .my-point-row > :nth-child(n+3) { order: 2; }
+    .my-point-year { display: none; }
     .my-face > img { max-width: 24vw; }
     .my-info > .box-title { margin: 0 1rem 0.25rem; }
-    .my-foot { padding: 0 1rem; line-height: 2.75rem; }
+    .my-foot { padding: 0 1rem; }
     .my-section { grid-template-columns: minmax(0, 1fr); padding: 0.875rem 1rem; }
     .my-head { padding: 1rem 1rem 0.25rem; }
     .my-rows { padding-left: 1rem; padding-right: 1rem; }
@@ -181,4 +207,9 @@ summary.my-who { cursor: pointer; }
     .my-states > a { display: flex; min-height: 2.75rem; align-items: center; }
     .my-card .search-tabs { gap: 0; margin-left: -0.375rem; }
     .my-card .search-tabs > a { display: flex; min-height: 2.75rem; align-items: center; gap: 0.25em; padding: 0 0.375rem; }
+}
+/* The narrowest phones leave out what was left each time. */
+@media (max-width: 379px) {
+    .my-point-row { grid-template-columns: minmax(0, 1fr) 6rem 3.5rem; }
+    .my-point-row > :last-child:nth-child(4) { display: none; }
 }

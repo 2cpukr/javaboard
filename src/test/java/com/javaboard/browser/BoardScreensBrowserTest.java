@@ -537,17 +537,35 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
                     TestPictures.png(120, 30)));
             // It shows before it is saved: large in its place, small as beside posts.
-            assertThat(page.locator("#row-icon .my-face img")).hasAttribute("src", Pattern.compile("^data:image/png"));
+            assertThat(page.locator("#row-icon .my-face:visible img")).hasAttribute("src", Pattern.compile("^data:image/png"));
             assertThat(page.locator("#icon-small img")).hasCSS("height", "20px");
             page.locator("#row-icon .my-row-close").click();
-            assertThat(page.locator("#row-icon .my-face-letter")).isVisible();
+            assertThat(page.locator("#row-icon .my-face-letter:visible")).isVisible();
             page.locator("#row-icon > summary").click();
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
                     TestPictures.png(120, 30)));
             page.locator("#save-icon").click();
             page.waitForURL("**/my/profile?saved");
-            assertThat(page.locator("#row-icon .my-face img")).isVisible();
+            assertThat(page.locator("#row-icon .my-face:visible img")).isVisible();
             assertThat(page.locator("#profile-card .profile-icon")).isVisible();
+            // Every button of its form is at one place, in one line: none at the far end of the card.
+            for (int width : new int[]{1265, 390, 320}) {
+                page.setViewportSize(width, 700);
+                page.navigate("/my/profile?edit=icon");
+                org.assertj.core.api.Assertions.assertThat(((Number) page.evaluate("""
+                        (() => {
+                            const all = ['.my-icon-choose', '#save-icon', '.my-row-close', '#remove-icon']
+                                .map(button => document.querySelector('#row-icon ' + button).getBoundingClientRect());
+                            return Math.max(...all.slice(1).map((box, i) => Math.max(box.left - all[i].right,
+                                Math.abs((box.top + box.bottom) - (all[i].top + all[i].bottom)) / 2)));
+                        })()""")).doubleValue()).as(width + " px: how far apart").isBetween(0.0, 10.0);
+            }
+            page.setViewportSize(1265, 700);
+            // The picture on the card leads there from any page.
+            page.navigate("/my/points");
+            page.locator("#profile-card .profile-icon").click();
+            page.waitForURL("**/my/profile?edit=icon");
+            assertThat(page.locator("#save-icon")).isVisible();
             page.navigate("/boards/brw_keep/write");
             page.locator("#title").fill("아이콘 있는 글");
             page.locator("#article-body").fill("본문");

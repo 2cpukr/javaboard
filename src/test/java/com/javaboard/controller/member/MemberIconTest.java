@@ -98,7 +98,10 @@ class MemberIconTest extends BoardWebTest {
         var url = icon.group(1);
         assertThat(shown.split(Pattern.quote(url), -1)).as("the post and its comment").hasSize(3);
         assertThat(shown).contains("data-member-name=\"아이콘쓴이\"");
-        assertThat(page(writer, "/my/profile")).as("the row shows it").contains(url, "id=\"remove-icon\"");
+        assertThat(page(writer, "/my/profile")).as("the row shows it").contains(url, "id=\"remove-icon\"",
+                "옆으로 긴 그림(4:1)이 잘 어울립니다.");
+        assertThat(page(reader, path)).as("a press on the card's picture or letter leads to its form")
+                .containsPattern("<a href=\"/my/profile\\?edit=icon\"[^>]*>\\s*<span[^>]*>아</span>");
         assertThat(page(reader, "/boards/icon_board")).contains(url);
         // 300×50 fitted into 160×40: 160 wide, drawn on a band exactly 40 high.
         var kept = served(url);
@@ -109,7 +112,7 @@ class MemberIconTest extends BoardWebTest {
         var large = largeIcon(page(writer, path));
         assertThat(large).isNotEqualTo(url);
         assertThat(served(large).getWidth()).isEqualTo(240);
-        assertThat(page(writer, "/my/profile").split(Pattern.quote(large), -1)).as("the card and 내 정보").hasSize(3);
+        assertThat(page(writer, "/my/profile").split(Pattern.quote(large), -1)).as("the card, and 내 정보 in its row and its form").hasSize(4);
         assertThat(page(reader, path)).doesNotContain(large, "profile-icon");
 
         // A tall picture is as high as the band and narrower.
@@ -198,7 +201,7 @@ class MemberIconTest extends BoardWebTest {
         set(MemberIconSettings.ENABLED_KEY, "false");
         try {
             assertThat(page(confirmedMember("icon-reader"), "/boards/icon_board/" + post)).doesNotContain("member-icon");
-            assertThat(page(confirmedMember("icon-writer"), "/my/profile")).doesNotContain("id=\"row-icon\"", "profile-icon", "/site-ui/my-icon")
+            assertThat(page(confirmedMember("icon-writer"), "/my/profile")).doesNotContain("id=\"row-icon\"", "profile-icon", "edit=icon", "/site-ui/my-icon")
                     .contains("아이디 icon-writer<");
             assertThat(upload(picture(40, 20, "png"), "image/png").statusCode()).isEqualTo(404);
         } finally {

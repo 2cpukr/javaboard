@@ -74,8 +74,8 @@ class MyBoardActivityTest extends BoardWebTest {
         assertThat(box(home, "comments")).contains("/boards/myact_first/" + othersPost + "?c=" + commentId("남의 글에 단 댓글") + "\"",
                 "href=\"/my/comments\"", "남의 글에 단 댓글").doesNotContain("지울 댓글", "남이 단 댓글", "닫힐 게시판 댓글");
         assertThat(box(home, "scraps")).contains("href=\"/my/scraps\"", "스크랩한 글이 없습니다.");
-        assertThat(box(home, "info")).contains("내활동쓴이", "href=\"/my/profile?edit=nickname\"",
-                "href=\"/my/profile?edit=email\"", "href=\"/my/profile?edit=password\"", "id=\"my-sign-ins-link\"");
+        assertThat(box(home, "info")).contains("내활동쓴이", "id=\"my-account-link\" href=\"/my/profile\"",
+                "id=\"my-joined\"", "id=\"my-sign-ins-link\"").doesNotContain("edit=email", "edit=password");
 
         var fresh = page(member("myact-new"), "/my");
         assertThat(box(fresh, "articles")).contains("href=\"/my/articles\"", "쓴 글이 없습니다.");
