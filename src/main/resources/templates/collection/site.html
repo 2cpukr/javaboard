@@ -20,7 +20,7 @@
 <main id="content">
     <th:block th:if="${firstPage}" th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
-    <p th:unless="${look.open()}" class="pc-note pc-note-warn sc-closed">닫힌 모음입니다. 지금은 담당자와 최고 관리자에게만 보입니다.</p>
+    <p th:unless="${look.open()}" class="pc-note pc-note-warn sc-closed">닫힌 모음입니다. 지금은 담당자와 관리자에게만 보입니다.</p>
     <p th:if="${previewed}" class="pc-note pc-note-warn sc-closed">가져온 테마 색으로 미리 보고 있습니다. 아직 저장하지 않았습니다.</p>
     <img th:if="${look.banner() != null}" class="sc-banner" th:src="@{${look.banner().url()}}" alt=""
          th:width="${look.banner().width()}" th:height="${look.banner().height()}">

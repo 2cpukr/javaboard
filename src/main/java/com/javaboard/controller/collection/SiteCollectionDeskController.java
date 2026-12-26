@@ -35,7 +35,7 @@ import java.util.function.Supplier;
 
 /**
  * The screen a site collection is changed on: its posts, its dress and what authors took down. Mapped twice, for the
- * member who manages it ({@link MySiteCollectionController}) and for super administrators in the admin area; which one
+ * member who manages it ({@link MySiteCollectionController}) and for administrators in the admin area; which one
  * someone may change is checked by {@link SiteCollectionDesk}. Every change goes back to its place on the screen with
  * {@code saved} or {@code problem}.
  */

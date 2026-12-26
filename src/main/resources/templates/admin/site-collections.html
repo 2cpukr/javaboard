@@ -21,7 +21,8 @@
             <button data-manage type="button" id="new-collection" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">모음 만들기</button>
         </header>
         <p th:if="${siteOff}" id="site-off" class="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-800">사이트 모음이 꺼져 있어 아직 아무에게도 보이지 않습니다. 준비가 되면
-            <a class="font-semibold underline" th:href="@{${'/admin/settings' + settingTab}}">사이트 설정</a>에서 켜세요.</p>
+            <a class="font-semibold underline" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{${'/admin/settings' + settingTab}}">사이트 설정</a><th:block
+                    th:unless="${@adminMenuAccess.canRead('settings')}">사이트 설정</th:block>에서 켜세요.</p>
         <section class="admin-card" aria-label="사이트 모음 목록">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="사이트 모음 표">
                 <table class="admin-table">
@@ -40,7 +41,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
                             <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
-                            <a th:href="@{/admin/site-collections/{id}(id=${row.id()})}" th:class="${button}" th:aria-label="|${row.title()} 고치기|">고치기</a>
+                            <a data-manage th:href="@{/admin/site-collections/{id}(id=${row.id()})}" th:class="${button}" th:aria-label="|${row.title()} 고치기|">고치기</a>
                             <button data-manage type="button" th:class="${button} + ' change-manager'" th:aria-label="|${row.title()} 담당자|">담당자</button>
                             <button data-manage type="button" class="delete-collection rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                     th:attr="data-id=${row.id()},data-name=${row.title()}" th:aria-label="|${row.title()} 없애기|">없애기</button>

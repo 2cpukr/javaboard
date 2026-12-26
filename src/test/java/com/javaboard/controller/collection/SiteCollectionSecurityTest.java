@@ -33,7 +33,7 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         membersOnly = collectedFrom("2", "sites_members", "사이트 보안 회원 게시판");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
         admin = superAdministrator("sites-super");
-        grantAllAdminMenus(adminUsers.save(new AdminUser(userRepository.findByUsername("sites-plain").orElseThrow(), AdminRole.ADMIN)));
+        adminUsers.save(new AdminUser(userRepository.findByUsername("sites-plain").orElseThrow(), AdminRole.ADMIN));
     }
 
     @Test
@@ -73,17 +73,51 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         assertThat(postForm(manager, desk(manager, mine) + "/open", Map.of("open", "true")).statusCode()).as("no CSRF token").isEqualTo(403);
     }
 
-    /** Making someone an administrator is for super administrators, whatever menus an administrator has. */
+    /** The menu is given like any other: without it nothing, to look at the list only, to manage every collection. */
     @Test
-    void anotherAdministratorGivesNoCollectionAway() throws Exception {
+    void anotherAdministratorDoesWhatTheMenuPermissionAllows() throws Exception {
+        long post = write(member("sites-writer"), open, "부관리자가 고를 글", "본문");
         long id = make(admin, "보안 관리자", null);
         var plain = administrator("sites-plain");
-        assertThat(api(plain, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-reader\"}").statusCode()).isEqualTo(403);
-        assertThat(api(plain, "POST", API, "{\"title\":\"몰래\",\"manager\":\"sites-reader\"}").statusCode()).isEqualTo(403);
-        assertThat(api(plain, "GET", API + "/managers?q=sites-reader", null).statusCode()).isEqualTo(403);
-        assertThat(get(plain, desk(plain, id)).statusCode()).isIn(302, 403, 404);
-        assertThat(postForm(plain, desk(plain, id) + "/open", Map.of("open", "true")).statusCode()).isIn(302, 403, 404);
-        assertThat(get(member("sites-reader"), "/my/site-collections").statusCode()).as("manages none").isEqualTo(404);
+        try {
+            for (var level : List.of("NONE", "READ")) {
+                allow(level);
+                boolean reads = level.equals("READ");
+                var list = get(plain, "/admin/site-collections");
+                assertThat(list.statusCode()).as(level).isEqualTo(reads ? 200 : 403);
+                if (reads) {
+                    assertThat(list.body()).contains("보안 관리자", "admin-read-only");
+                }
+                assertThat(api(plain, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-reader\"}").statusCode()).as(level).isEqualTo(403);
+                assertThat(api(plain, "POST", API, "{\"title\":\"몰래\",\"manager\":\"sites-reader\"}").statusCode()).as(level).isEqualTo(403);
+                assertThat(api(plain, "DELETE", API + "/" + id, null).statusCode()).as(level).isEqualTo(403);
+                assertThat(api(plain, "GET", API + "/managers?q=sites-reader", null).statusCode()).as("finds no member: " + level).isEqualTo(403);
+                assertThat(get(plain, desk(plain, id)).statusCode()).as(level).isEqualTo(403);
+                assertThat(postForm(plain, desk(plain, id) + "/open", Map.of("open", "true")).statusCode()).as(level).isEqualTo(403);
+            }
+            assertThat(get(member("sites-reader"), "/my/site-collections").statusCode()).as("manages none").isEqualTo(404);
+
+            allow("MANAGE");
+            assertThat(get(plain, siteAddress(id)).statusCode()).as("looks at a closed one").isEqualTo(200);
+            pick(plain, id, open, post);
+            openSite(plain, id, true);
+            assertThat(page(browser(), siteAddress(id))).contains("부관리자가 고를 글");
+            assertThat(lastAudit("SITE_COLLECTION_UPDATE").get("detail").toString()).contains("sites-plain", "opened");
+            assertThat(api(plain, "GET", API + "/managers?q=sites-reader", null).body()).contains("사이트보안독자");
+            assertThat(api(plain, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-reader\"}").statusCode()).isEqualTo(204);
+            long made = make(plain, "부관리자가 만든 모음", null);
+            assertThat(api(plain, "DELETE", API + "/" + made, null).statusCode()).isEqualTo(204);
+            assertThat(get(plain, "/admin/settings").statusCode()).as("nothing beyond the menu").isEqualTo(403);
+        } finally {
+            allow("NONE");
+            api(admin, "DELETE", API + "/" + id, null);
+        }
+    }
+
+    private void allow(String level) throws Exception {
+        var plain = adminUsers.findByUser_Id(Long.valueOf(userId("sites-plain"))).orElseThrow();
+        assertThat(api(admin, "PUT", "/api/admin/users/" + plain.getId() + "/menu-permissions",
+                "{\"menus\":{\"site-collections\":\"" + level + "\"}}").statusCode()).isEqualTo(200);
     }
 
     /** A super administrator has no sign-in on the site; an administrator registered there manages one as a member does. */

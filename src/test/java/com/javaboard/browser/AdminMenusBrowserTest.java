@@ -20,11 +20,11 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-/** 메뉴 관리: menus and groups dragged to their place, hidden, found, and seen as another administrator; never a reload. */
+/** 메뉴 관리: menus and groups dragged to their place, hidden and found once unlocked, and an administrator's permissions; never a reload. */
 @BrowserTest
 class AdminMenusBrowserTest extends AdminBrowserTestSupport {
 
-    private static final Pattern FADED = Pattern.compile("\\bopacity-30\\b");
+    private static final Pattern FADED = Pattern.compile("\\bmenu-faded\\b");
 
     @Autowired
     private UserRepository userRepository;
@@ -61,6 +61,11 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         return page.locator(".menu-card[data-group-name='" + group + "']");
     }
 
+    private void unlock() {
+        page.locator("#layout-lock").click();
+        assertThat(page.locator("#menu-screen")).hasAttribute("data-mode", "arrange");
+    }
+
     private Locator sidebar(String key) {
         return page.locator("#admin-menu a[href='/admin/" + key + "']");
     }
@@ -87,6 +92,16 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
     @Test
     void menusAndGroupsAreDraggedToTheirPlaceAndTheSidebarFollowsWithoutAReload() {
         page.setViewportSize(1440, 1800);
+        // Locked as the screen opens: nothing to drag or press by mistake.
+        assertThat(row("popup-stats").locator(".drag-grip")).isHidden();
+        assertThat(row("popup-stats").locator(".menu-more")).isHidden();
+        assertThat(page.locator("#reset-menus")).isHidden();
+        drag(row("popup-stats"), row("banners"), true, false);
+        assertThat(page.locator("body > .menu-row")).hasCount(0);
+        page.mouse().up();
+        screenshot("admin-menus-locked");
+
+        unlock();
         drag(row("popup-stats"), row("banners"), true, false);
         assertThat(page.locator("body > .menu-row")).isVisible();
         screenshot("admin-menus-drag");
@@ -106,12 +121,15 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         expectNotice("그룹 '배너'의 순서를 바꿨습니다.");
         assertThat(page.locator(".menu-card").first()).hasAttribute("data-group-name", "배너");
         assertThat(page.locator("#admin-menu li.nav-group").first()).hasText("배너");
+        page.locator("#layout-lock").click();
+        assertThat(row("popups").locator(".menu-more")).isHidden();
         expectSameDocument();
     }
 
     @Test
-    void menusAreHiddenFoundAndSeenAsAnotherAdministrator() {
+    void menusAreHiddenAndFound() {
         page.setViewportSize(1440, 1800);
+        unlock();
         drag(row("minigames"), page.locator("[data-hidden-menus]"), false, true);
         expectNotice("메뉴 '미니 게임'을(를) 왼쪽 메뉴에서 숨겼습니다.");
         assertThat(page.locator("[data-hidden-menus] .menu-row")).hasAttribute("data-key", "minigames");
@@ -128,21 +146,89 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         page.locator("#menu-search").fill("");
         assertThat(row("members")).not().hasClass(FADED);
 
+        assertThat(row("mail").locator(".super-only")).hasAttribute("title", "최고 관리자만");
+        assertThat(row("members").locator(".super-only")).hasCount(0);
+    }
+
+    /** One administrator's permissions are set while the arrangement is locked, and nothing changes until saved. */
+    @Test
+    void anAdministratorIsGivenTheirMenusOnTheBoard() {
         if (userRepository.findByUsername("browser-menu-viewer").isEmpty()) {
             members().admin("browser-menu-viewer", PASSWORD, AdminRole.ADMIN);
         }
+        page.setViewportSize(1440, 1800);
         page.navigate("/admin/menus");
-        page.locator("#menu-viewer").selectOption(new SelectOption().setLabel("browser-menu-viewer"));
-        assertThat(row("members")).hasClass(FADED);
-        screenshot("admin-menus-viewer");
-        page.locator("#menu-viewer").selectOption("");
-        assertThat(row("members")).not().hasClass(FADED);
+        assertThat(row("members").locator(".menu-levels")).isHidden();
+        unlock();
+        assertThat(page.locator("#menu-admin")).isDisabled();
+        page.locator("#layout-lock").click();
+
+        page.locator("#menu-admin").selectOption(new SelectOption().setLabel("browser-menu-viewer"));
+        assertThat(page.locator("#permission-title")).hasText("browser-menu-viewer의 권한");
+        assertThat(level("members", "NONE")).isChecked();
+        assertThat(row("mail").locator(".menu-levels")).hasCount(0);
+        assertThat(page.locator("#permission-bar")).isHidden();
+
+        press("site-collections", "관리");
+        press("members", "보기");
+        assertThat(page.locator("#permission-count")).hasText("2");
+        screenshot("admin-menus-permissions");
+        page.locator("#permission-undo").click();
+        assertThat(level("members", "NONE")).isChecked();
+        assertThat(page.locator("#permission-bar")).isHidden();
+
+        press("site-collections", "관리");
+        page.locator("#permission-save").click();
+        expectNotice("관리자 'browser-menu-viewer'의 메뉴 권한을 저장했습니다.");
+        assertThat(page.locator("#permission-bar")).isHidden();
+
+        // Levels not saved are asked about before the arrangement is unlocked or someone else is shown.
+        press("members", "보기");
+        page.locator("#layout-lock").click();
+        page.locator(".ask-box-no").click();
+        assertThat(level("members", "READ")).isChecked();
+        page.locator("#layout-lock").click();
+        page.locator(".ask-box-yes").click();
+        assertThat(page.locator("#menu-screen")).hasAttribute("data-mode", "arrange");
+        assertThat(page.locator("#menu-admin")).hasValue("");
+
+        page.navigate("/admin/users");
+        page.locator(".menu-permissions[data-username='browser-menu-viewer']").click();
+        assertThat(page.locator("#permission-title")).hasText("browser-menu-viewer의 권한");
+        assertThat(level("site-collections", "MANAGE")).isChecked();
+        assertThat(level("members", "NONE")).isChecked();
+        page.setViewportSize(390, 844);
+        screenshot("admin-menus-permissions-phone");
+    }
+
+    private Locator level(String key, String level) {
+        return page.locator("input[name='level-" + key + "'][value=" + level + "]");
+    }
+
+    private void press(String key, String label) {
+        row(key).locator(".menu-levels label").getByText(label).click();
+    }
+
+    /** Wide screens open the screen from the header, phones from the folded menu. */
+    @Test
+    void theScreenOpensFromTheHeaderAndOnAPhoneFromTheMenu() {
+        page.navigate("/admin/dashboard");
+        assertThat(sidebar("menus")).isHidden();
+        page.locator("header .menus-link").click();
+        page.waitForURL("**/admin/menus");
+        assertThat(page.locator("header .menus-link")).hasAttribute("aria-current", "page");
+
+        page.setViewportSize(390, 844);
+        assertThat(page.locator("header .menus-link")).isHidden();
+        page.locator("#admin-menu-toggle").click();
+        assertThat(sidebar("menus")).isVisible();
     }
 
     /** One column on a phone, where the handle drags and the page scrolls elsewhere. */
     @Test
     void theBoardIsOneColumnOnAPhone() {
         page.setViewportSize(390, 844);
+        unlock();
         var first = card("사이트").boundingBox();
         var second = card("차단").boundingBox();
         assertThat(second.y).isGreaterThan(first.y + first.height);

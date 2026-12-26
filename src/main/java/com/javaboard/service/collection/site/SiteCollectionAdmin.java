@@ -12,7 +12,6 @@ import com.javaboard.repository.collection.PostCollectionItemRepository;
 import com.javaboard.repository.collection.PostCollectionRepository;
 import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.repository.collection.SiteCollectionTakedownRepository;
-import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.collection.CollectionImages;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -25,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Objects;
 
-/** The site's collections as super administrators keep them: made (closed), ordered, given to a manager and deleted. */
+/** The site's collections as whoever has the menu keeps them ({@link SiteCollectionStaff}): made (closed), ordered, given to a manager and deleted. */
 @Service
 public class SiteCollectionAdmin {
 
@@ -43,14 +42,14 @@ public class SiteCollectionAdmin {
     private final SiteSettingService settings;
     private final MemberDisplayNames names;
     private final MemberLookup members;
-    private final CurrentAdmin currentAdmin;
+    private final SiteCollectionStaff staff;
     private final AuditRecorder audit;
 
     public SiteCollectionAdmin(SiteCollectionRepository collections, PostCollectionRepository looks,
                                PostCollectionItemRepository items, SiteCollectionTakedownRepository takedowns,
                                CollectionImages images, SiteCollectionManagers managers, SiteCollectionFirstPage firstPage,
                                SiteSettingService settings, MemberDisplayNames names, MemberLookup members,
-                               CurrentAdmin currentAdmin, AuditRecorder audit) {
+                               SiteCollectionStaff staff, AuditRecorder audit) {
         this.collections = collections;
         this.looks = looks;
         this.items = items;
@@ -61,13 +60,13 @@ public class SiteCollectionAdmin {
         this.settings = settings;
         this.names = names;
         this.members = members;
-        this.currentAdmin = currentAdmin;
+        this.staff = staff;
         this.audit = audit;
     }
 
     @Transactional(readOnly = true)
     public List<SiteCollectionAdminRow> rows() {
-        currentAdmin.requireSuperAdmin();
+        staff.requireReader();
         var all = collections.findInOrder();
         var nicknames = names.of(all.stream().map(SiteCollection::getManagerId).filter(Objects::nonNull).toList());
         return all.stream().map(site -> new SiteCollectionAdminRow(site.getId(), site.getTitle(),
@@ -79,7 +78,7 @@ public class SiteCollectionAdmin {
 
     @Transactional
     public Long create(SiteCollectionCreateRequest request) {
-        currentAdmin.requireSuperAdmin();
+        staff.requireManager();
         var all = collections.lockAll();
         if (all.size() >= MAX) {
             throw new BusinessException(HttpStatus.CONFLICT, "사이트 모음은 " + MAX + "개까지 만들 수 있습니다.");
@@ -97,13 +96,13 @@ public class SiteCollectionAdmin {
     /** {@code username}: who looks after it from now on; blank for nobody. */
     @Transactional
     public void assign(Long id, String username) {
-        currentAdmin.requireSuperAdmin();
+        staff.requireManager();
         managers.assign(lock(id), username);
     }
 
     @Transactional
     public void move(Long id, MoveDirection direction) {
-        currentAdmin.requireSuperAdmin();
+        staff.requireManager();
         collections.lockAll();
         var ordered = collections.findInOrder();
         ordered.stream().filter(site -> site.getId().equals(id)).findFirst()
@@ -113,7 +112,7 @@ public class SiteCollectionAdmin {
     /** Deletes the collection; the posts stay on their boards, and what their authors asked for stays in force. */
     @Transactional
     public void delete(Long id) {
-        currentAdmin.requireSuperAdmin();
+        staff.requireManager();
         var site = lock(id);
         managers.assign(site, null);
         if (firstPage.isPicked(site)) {

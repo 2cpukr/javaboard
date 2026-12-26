@@ -108,13 +108,10 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         appoint.locator("input[name=otpExempt]").check();
         page.locator("#appoint-submit").click();
         expectNotice("회원 '지정될회원'을(를) 관리자로 지정했습니다. 맡길 메뉴를 골라 저장하세요.");
-        // Their menus are asked for at once, as they have none yet; a page loaded again does not ask twice.
-        assertThat(page.locator("#permission-dialog")).isVisible();
-        assertThat(page.locator("#permission-username")).hasText("browser-appointee");
+        // On 메뉴 관리 with them chosen, as they have no menu yet.
+        assertThat(page.locator("#permission-title")).hasText("지정될회원의 권한");
         assertThat(allLevels("모든 메뉴", "없음")).hasAttribute("aria-pressed", "true");
-        page.keyboard().press("Escape");
-        page.reload();
-        assertThat(page.locator("#permission-dialog")).isHidden();
+        page.navigate("/admin/users");
         assertThat(adminRow("browser-appointee").locator(".kind-badge")).hasText("지정");
         assertThat(adminRow("browser-appointee").locator(".otp-exempt-badge")).isVisible();
 
@@ -176,6 +173,7 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         try {
             page.navigate("/admin/menus");
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/menus']")).hasAttribute("aria-current", "page");
+            page.locator("#layout-lock").click();
             page.locator("#new-group").click();
             page.locator("#group-form input[name=name]").fill("브라우저 메뉴");
             page.locator("#group-submit").click();
@@ -199,15 +197,16 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
             // 관리자 관리: the menus of the administrator, set a whole group at once.
             page.navigate("/admin/users");
             page.locator(".menu-permissions[data-username='browser-menu-admin']").click();
-            assertThat(page.locator("#permission-dialog")).isVisible();
+            assertThat(page.locator("#permission-title")).hasText("browser-menu-admin의 권한");
             assertThat(menuLevel("menus")).hasCount(0);
             assertThat(allLevels("모든 메뉴", "없음")).hasAttribute("aria-pressed", "true");
             allLevels("회원 전체", "보기").click();
             assertThat(menuLevel("member-groups")).hasValue("READ");
             assertThat(allLevels("회원 전체", "보기")).hasAttribute("aria-pressed", "true");
             assertThat(allLevels("모든 메뉴", "없음")).hasAttribute("aria-pressed", "false");
-            page.locator("#permission-submit").click();
+            page.locator("#permission-save").click();
             expectNotice("관리자 'browser-menu-admin'의 메뉴 권한을 저장했습니다.");
+            page.navigate("/admin/users");
             page.locator(".menu-permissions[data-username='browser-menu-admin']").click();
             assertThat(menuLevel("members")).hasValue("READ");
             assertThat(menuLevel("settings")).hasValue("NONE");
@@ -215,8 +214,8 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
             page.locator("[role=radiogroup][aria-label='회원 관리'] label").getByText("관리").click();
             assertThat(menuLevel("members")).hasValue("MANAGE");
             assertThat(allLevels("회원 전체", "보기")).hasAttribute("aria-pressed", "false");
-            screenshot("admin-menu-permissions");
-            page.keyboard().press("Escape");
+            page.locator("#permission-undo").click();
+            page.navigate("/admin/users");
 
             // Another administrator with the same menus, then every menu at once.
             page.locator(".menu-permissions[data-username='browser-menu-second']").click();
@@ -224,8 +223,9 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
             page.locator("#permission-copy").selectOption(
                     new com.microsoft.playwright.options.SelectOption().setLabel("browser-menu-admin"));
             assertThat(menuLevel("members")).hasValue("READ");
-            page.locator("#permission-submit").click();
+            page.locator("#permission-save").click();
             expectNotice("관리자 'browser-menu-second'의 메뉴 권한을 저장했습니다.");
+            page.navigate("/admin/users");
             page.locator(".menu-permissions[data-username='browser-menu-second']").click();
             assertThat(menuLevel("member-groups")).hasValue("READ");
             allLevels("모든 메뉴", "관리").click();
@@ -243,7 +243,7 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
         }
     }
 
-    /** The chosen level of a menu in the permission dialog. */
+    /** The chosen level of a menu on 메뉴 관리. */
     private Locator menuLevel(String key) {
         return page.locator("input[name='level-" + key + "']:checked");
     }
@@ -256,7 +256,7 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
 
     /** The button that sets all menus, or a group's, to a level. */
     private Locator allLevels(String of, String level) {
-        return page.locator("#permission-dialog [role=group][aria-label='" + of + "'] button:text-is('" + level + "')");
+        return page.locator("[role=group][aria-label='" + of + "'] button:text-is('" + level + "')");
     }
 
     private Locator adminRow(String username) {

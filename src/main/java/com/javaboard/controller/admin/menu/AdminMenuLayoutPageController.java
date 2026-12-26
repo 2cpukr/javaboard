@@ -11,7 +11,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /**
- * The admin menu screen: the sidebar's groups and menus side by side, arranged by super administrators. The menus that
+ * The admin menu screen: the sidebar's groups and menus side by side, arranged by super administrators, who also give
+ * each administrator their menus there ({@code /api/admin/users/{id}/menu-permissions}). The menus that
  * always stay above the groups are not listed.
  */
 @AdminMenu(value = "menus", label = "메뉴 관리", superAdminOnly = true, order = 1,
@@ -37,7 +38,8 @@ public class AdminMenuLayoutPageController {
         model.addAttribute("groups", shown.subList(1, shown.size()));
         model.addAttribute("hiddenMenus", arranged.stream().flatMap(section -> section.menus().stream())
                 .filter(menu -> hidden.contains(menu.key())).toList());
-        model.addAttribute("viewers", admins.findAll().stream().filter(admin -> admin.active() && !admin.protectedAccount()).toList());
+        // Whose permissions can be set here: everyone but super administrators, who have every menu.
+        model.addAttribute("admins", admins.findAll().stream().filter(admin -> !admin.protectedAccount()).toList());
         return "admin/menus";
     }
 }

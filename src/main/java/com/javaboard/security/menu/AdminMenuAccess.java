@@ -60,12 +60,6 @@ public class AdminMenuAccess {
         return rulesAllow(principal.getAdminUserId(), menu, permission);
     }
 
-    /** The keys of the menus an administrator (ADMIN, by {@code admin_users.id}) may open. */
-    public List<String> readableBy(Long adminUserId) {
-        return menus.all().stream().map(AdminMenuRegistry.Menu::key).filter(menu -> menus.openToEveryAdmin(menu)
-                || !menus.superAdminOnly(menu) && rulesAllow(adminUserId, menu, AclPermission.READ)).toList();
-    }
-
     private boolean rulesAllow(Long adminUserId, String menu, AclPermission permission) {
         var rulesOnMenu = rulesOf(adminUserId).getOrDefault(menu, List.of()).stream()
                 .filter(rule -> rule.getAction() == permission).toList();

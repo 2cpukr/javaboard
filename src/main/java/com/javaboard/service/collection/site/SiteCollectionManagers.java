@@ -6,7 +6,6 @@ import com.javaboard.domain.member.User;
 import com.javaboard.dto.collection.SiteCollectionManagerView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.collection.SiteCollectionRepository;
-import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberLookup;
@@ -29,22 +28,22 @@ public class SiteCollectionManagers {
     private final SiteCollectionRepository collections;
     private final MemberLookup members;
     private final MemberDisplayNames names;
-    private final CurrentAdmin currentAdmin;
+    private final SiteCollectionStaff staff;
     private final AuditRecorder audit;
 
     public SiteCollectionManagers(SiteCollectionRepository collections, MemberLookup members, MemberDisplayNames names,
-                                  CurrentAdmin currentAdmin, AuditRecorder audit) {
+                                  SiteCollectionStaff staff, AuditRecorder audit) {
         this.collections = collections;
         this.members = members;
         this.names = names;
-        this.currentAdmin = currentAdmin;
+        this.staff = staff;
         this.audit = audit;
     }
 
     /** The active accounts with exactly this nickname or username. */
     @Transactional(readOnly = true)
     public List<SiteCollectionManagerView> find(String text) {
-        currentAdmin.requireSuperAdmin();
+        staff.requireManager();
         var asked = text == null ? "" : text.strip();
         if (asked.isEmpty()) {
             return List.of();
