@@ -63,10 +63,10 @@ public class BoardGroupAdminService {
     @Transactional
     public BoardGroupAdminView create(BoardGroupRequest request) {
         if (request.code() == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "code", "그룹 코드를 입력하세요.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "code", "영문 이름을 입력하세요.");
         }
         if (groups.existsByCode(request.code())) {
-            throw new BusinessException(HttpStatus.CONFLICT, "code", "이미 사용 중인 그룹 코드입니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "code", "다른 그룹이 쓰는 영문 이름입니다.");
         }
         var group = groups.saveAndFlush(new BoardGroup(request.code(), request.name(), groups.nextSortOrder(), request.active()));
         aclRules.replace(BoardAcl.group(group.getId()), BoardAcl.NEW_GROUP_GRANTS);

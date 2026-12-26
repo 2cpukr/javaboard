@@ -68,7 +68,8 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(acl.locator("select.acl-level[data-permission=LIST]")).hasValue("1");
         assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("1");
         assertThat(acl.locator("select.acl-level[data-permission=WRITE]")).hasValue("2");
-        assertThat(acl.locator("select.acl-level[data-permission=MANAGE]")).hasValue("");
+        assertThat(acl.locator("select.acl-level[data-permission=MANAGE]")).hasCount(0);
+        assertThat(acl.locator("#acl-level-manage")).isHidden();
         assertThat(acl.locator("#acl-inherit")).isHidden();
         screenshot("admin-board-group-acl");
         acl.locator("[data-close]").click();
@@ -93,36 +94,36 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#board-submit").click();
         expectNotice("게시판 '브라우저 자유'을(를) 만들었습니다.");
         var row = page.locator("tr.board-row:has-text('browser_free')");
-        assertThat(row).containsText("그룹 따름");
+        assertThat(row).containsText("그룹과 같음");
         assertThat(row.locator(".comment-display")).hasText("숨김");
 
         // While the board follows its group, the table starts from the group's checkboxes; saving makes them its own.
         row.locator(".edit-acl").click();
-        assertThat(acl.locator("#acl-status")).containsText("'브라우저 그룹'의 권한을 따릅니다");
+        assertThat(acl.locator("#acl-status")).containsText("지금은 '브라우저 그룹' 그룹과 같습니다.");
         assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("1");
         acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
         page.locator("#acl-save").click();
         expectNotice("'브라우저 자유' 권한을 저장했습니다.");
-        assertThat(page.locator("tr.board-row:has-text('browser_free') .acl-state")).hasText("게시판 권한");
+        assertThat(page.locator("tr.board-row:has-text('browser_free') .acl-state")).hasText("따로 정함");
 
         page.locator("tr.board-row:has-text('browser_free') .edit-acl").click();
         assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("2");
         assertThat(acl.locator("select.acl-level[data-permission=LIST]")).hasValue("1");
-        assertThat(acl.locator("#acl-inherit")).hasText("'브라우저 그룹' 권한 따르기");
+        assertThat(acl.locator("#acl-inherit")).hasText("'브라우저 그룹' 그룹과 같게 하기");
         acl.locator("#acl-inherit").click();
-        expectNotice("'브라우저 자유'이(가) 이제 '브라우저 그룹'의 권한을 따릅니다.");
-        assertThat(page.locator("tr.board-row:has-text('browser_free') .acl-state")).hasText("그룹 따름");
+        expectNotice("'브라우저 자유'의 권한이 이제 '브라우저 그룹' 그룹과 같습니다.");
+        assertThat(page.locator("tr.board-row:has-text('browser_free') .acl-state")).hasText("그룹과 같음");
 
         // The permission overview lists the board under its group and opens the same permission table.
         page.navigate("/admin/acl");
         var overviewRow = page.locator("tr.acl-row:has-text('브라우저 자유')");
-        assertThat(overviewRow.locator(".acl-state")).hasText("브라우저 그룹 따름");
+        assertThat(overviewRow.locator(".acl-state")).hasText("브라우저 그룹 그룹과 같음");
         overviewRow.locator(".edit-acl").click();
-        assertThat(acl.locator("#acl-status")).containsText("'브라우저 그룹'의 권한을 따릅니다");
+        assertThat(acl.locator("#acl-status")).containsText("지금은 '브라우저 그룹' 그룹과 같습니다.");
         acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
         page.locator("#acl-save").click();
         expectNotice("'브라우저 자유' 권한을 저장했습니다.");
-        assertThat(overviewRow.locator(".acl-state")).hasText("자체");
+        assertThat(overviewRow.locator(".acl-state")).hasText("따로 정함");
         page.locator("#acl-subject").selectOption("LEVEL:1");
         page.locator("#acl-subject-form button[type=submit]").click();
         assertThat(overviewRow.locator("td.acl-cell").nth(0)).containsText("허용");
@@ -339,6 +340,131 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("[data-close]").first().click();
     }
 
+    /** A skin tried and put back leaves the settings as they were, and the form shows what is saved. */
+    @Test
+    void aSkinChangesItsSettingsBackWhenItIsPutBack() {
+        page.navigate("/admin/board-groups");
+        page.locator("#open-create").click();
+        page.locator("#group-dialog input[name=code]").fill("skin_group");
+        page.locator("#group-dialog input[name=name]").fill("스킨 그룹");
+        page.locator("#group-submit").click();
+        expectNotice("게시판 그룹 '스킨 그룹'을(를) 등록했습니다.");
+
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("스킨 그룹"));
+        board.locator("input[name=code]").fill("skin_board");
+        board.locator("input[name=name]").fill("스킨 게시판");
+        board.locator("#board-setting-tabs [data-tab=view]").click();
+        board.locator("input[name=useReport]").check();
+        board.locator("#board-setting-tabs [data-tab=basic]").click();
+        var skin = board.locator("select[name=skin]");
+        var changes = board.locator("#skin-changes");
+        assertThat(changes).isHidden();
+        skin.selectOption("inquiry");
+        assertThat(changes.locator("li")).hasText(new String[]{"비밀글: 안 씀 → 항상 비밀글",
+                "목록 범위: 전체 → 본인 글만 (다른 회원의 글이 안 보임)", "신고: 켬 → 끔"});
+        screenshot("admin-board-skin-change");
+        // Another skin starts from what was there before the first.
+        skin.selectOption("jobs");
+        assertThat(changes).isHidden();
+        assertThat(board.locator("input[name=useReport]")).isChecked();
+        skin.selectOption("inquiry");
+        skin.selectOption("basic");
+        assertThat(changes).isHidden();
+        assertThat(board.locator("input[name=secretMode][value=OFF]")).isChecked();
+        assertThat(board.locator("input[name=listScope][value=ALL]")).isChecked();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '스킨 게시판'을(를) 만들었습니다.");
+        var row = page.locator("tr.board-row:has-text('skin_board')");
+        assertThat(row.locator(".vote-settings")).containsText("신고");
+        assertThat(row.locator(".secret-setting, .list-scope-setting")).hasCount(0);
+
+        // Saved with the other skin, its settings are the board's own: they stay, and the form says so.
+        row.locator(".edit-board").click();
+        skin.selectOption("inquiry");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '스킨 게시판'을(를) 수정했습니다.");
+        assertThat(row.locator(".secret-setting, .list-scope-setting")).hasCount(2);
+        row.locator(".edit-board").click();
+        assertThat(changes).isHidden();
+        skin.selectOption("basic");
+        assertThat(changes).containsText("앞 스킨의 설정이 남아 있습니다");
+        assertThat(changes.locator("li")).hasText(new String[]{"비밀글: 항상 비밀글", "목록 범위: 본인 글만 (다른 회원의 글이 안 보임)"});
+        skin.selectOption("inquiry");
+        assertThat(changes).isHidden();
+        board.locator("[data-close]").first().click();
+    }
+
+    /** Who looks after a board is typed by nickname; saving waits for the name, and one that is refused stops it. */
+    @Test
+    void aBoardIsGivenToMembersByNickname() {
+        members().member("keeper-one", PASSWORD, "맡은하나");
+        members().member("keeper-two", PASSWORD, "맡은둘");
+        page.navigate("/admin/board-groups");
+        page.locator("#open-create").click();
+        page.locator("#group-dialog input[name=code]").fill("keeper_group");
+        page.locator("#group-dialog input[name=name]").fill("맡길 그룹");
+        page.locator("#group-submit").click();
+        expectNotice("게시판 그룹 '맡길 그룹'을(를) 등록했습니다.");
+        page.locator(".board-group-row:has-text('keeper_group') .edit-acl").click();
+        var acl = page.locator("#acl-dialog");
+        var typed = acl.locator("#acl-keeper");
+        var names = acl.locator("#acl-keeper-box > .name-chip span");
+        assertThat(acl.locator("#acl-keepers-title")).hasText("이 그룹을 맡은 사람");
+        typed.fill("맡은하나");
+        typed.press("Enter");
+        assertThat(names).hasText(new String[]{"맡은하나"});
+        page.locator("#acl-save").click();
+        expectNotice("'맡길 그룹' 권한을 저장했습니다.");
+
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        page.locator("#board-dialog select[name=groupId]").selectOption(new SelectOption().setLabel("맡길 그룹"));
+        page.locator("#board-dialog input[name=code]").fill("keeper_board");
+        page.locator("#board-dialog input[name=name]").fill("맡길 게시판");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '맡길 게시판'을(를) 만들었습니다.");
+        var row = page.locator("tr.board-row:has-text('keeper_board')");
+        row.locator(".edit-acl").click();
+        assertThat(names).hasText(new String[]{"맡은하나"});
+        assertThat(acl.locator("#acl-parent-keepers")).hasText("맡은하나 님은 '맡길 그룹' 그룹을 맡아 이 게시판도 함께 맡습니다.");
+        // Nothing changed: the board keeps following its group.
+        page.locator("#acl-save").click();
+        assertThat(acl).isHidden();
+        assertThat(page.locator("#admin-notice-text")).containsText("바꾼 것이 없어");
+        assertThat(row.locator(".acl-state")).hasText("그룹과 같음");
+
+        row.locator(".edit-acl").click();
+        acl.locator("[aria-label='맡은하나 빼기']").click();
+        assertThat(acl.locator("#acl-parent-keepers")).containsText("'맡길 그룹' 그룹을 맡은 맡은하나 님은 이 게시판을 맡지 않습니다.");
+        expectStatus(400);
+        typed.fill("없는사람");
+        page.locator("#acl-save").click();
+        assertThat(acl.locator(".name-box-status")).hasText("없는사람: 회원을 찾을 수 없습니다.");
+        assertThat(typed).hasValue("없는사람");
+        assertThat(acl).isVisible();
+        screenshot("admin-acl-keeper-refused");
+        // Nobody left at all is not saved: an empty table would mean following the group again.
+        typed.fill("");
+        var levels = acl.locator("select.acl-level");
+        for (int i = 0; i < levels.count(); i++) {
+            levels.nth(i).selectOption("");
+        }
+        page.locator("#acl-save").click();
+        assertThat(acl.locator("#acl-errors")).containsText("맡은 사람이 없어 아무도 쓸 수 없게 됩니다.");
+        // Typed and saved at once, without 추가.
+        typed.fill("맡은둘");
+        page.locator("#acl-save").click();
+        expectNotice("'맡길 게시판' 권한을 저장했습니다.");
+        row.locator(".edit-acl").click();
+        assertThat(names).hasText(new String[]{"맡은둘"});
+        assertThat(acl.locator("#acl-status")).containsText("이 게시판만 따로 정한 권한입니다.");
+        screenshot("admin-acl-keepers");
+        acl.locator("[data-close]").click();
+    }
+
     @Test
     void aNewBoardTakesAnotherBoardsSettingsWithItsPermissionsAndPoints() {
         page.navigate("/admin/boards");
@@ -400,7 +526,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
 
         var target = page.locator("tr.board-row:has-text('copy_target')");
         assertThat(target.locator(".comment-display")).hasText("숨김");
-        assertThat(target.locator(".acl-state")).hasText("게시판 권한");
+        assertThat(target.locator(".acl-state")).hasText("따로 정함");
         target.locator(".edit-acl").click();
         assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("2");
         acl.locator("[data-close]").click();

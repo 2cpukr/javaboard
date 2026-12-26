@@ -29,10 +29,16 @@
       th:title="${group.active} ? ${group.code} : ${group.code} + ' (비활성 그룹)'"
       th:text="${group.name}">기업회원</span>
 
-<!--/* Active (green) / inactive (grey) badge of something an administrator can switch off (groups, boards). */-->
+<!--/* Active (green) / inactive (grey) badge of something an administrator can switch off (member and banner groups). */-->
 <th:block th:fragment="active(active)">
     <span th:if="${active}" class="active-badge inline-flex whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">활성</span>
     <span th:unless="${active}" class="active-badge inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">비활성</span>
+</th:block>
+
+<!--/* Open (green) / closed (grey) badge of a board or a board group. */-->
+<th:block th:fragment="opened(open)">
+    <span th:if="${open}" class="open-badge inline-flex whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">열림</span>
+    <span th:unless="${open}" class="open-badge inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">닫힘</span>
 </th:block>
 
 <!--/* Where something shown for a period stands (ShowingStatus: banners, popups). */-->

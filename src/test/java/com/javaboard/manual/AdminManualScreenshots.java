@@ -26,6 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -139,6 +140,9 @@ class AdminManualScreenshots extends BrowserTestSupport {
                     {"groupId":%d,"code":"%s","name":"%s","description":" ","pageRows":20,
                      "deletedCommentDisplay":"SHOW_TEXT","sortOrder":%d,"useReport":%s}""".formatted(group, boards[i][0], boards[i][1], i, i > 0));
         }
+        // 이서준 looks after the group's boards, 김민지 as well after 자유게시판, which has permissions of its own.
+        givenTo("BOARD_GROUP", group, "seojun");
+        givenTo("BOARD", jdbc.queryForObject("SELECT id FROM boards WHERE code = 'free'", Long.class), "seojun", "minji");
         jdbc.update("UPDATE boards SET skin = 'gallery' WHERE code = 'gallery'");
         jdbc.update("UPDATE boards SET skin = 'qna' WHERE code = 'qna'");
 
@@ -280,14 +284,14 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-new.png")));
         closeDialog();
         go("/admin/boards");
-        openDialog(".edit-board", "board-edit");
+        openDialog("tr:has-text('자유게시판') .edit-board", "board-edit");
         page.locator(".edit-board").first().click();
         page.locator("dialog[open] button[data-tab=view]").click();
         page.locator("dialog[open] input[name=useCollection]").scrollIntoViewIfNeeded();
         page.waitForTimeout(300);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("board-edit-collection.png")));
         closeDialog();
-        openDialog(".edit-acl", "board-acl");
+        openDialog("tr:has-text('자유게시판') .edit-acl", "board-acl");
         openDialog(".edit-points", "board-points");
         openDialog(".edit-write-texts", "board-write-texts");
 
@@ -429,6 +433,22 @@ class AdminManualScreenshots extends BrowserTestSupport {
         var response = sendJson(method, path, ADMIN, PASSWORD, body);
         assertThat(response.statusCode()).as(path + " " + response.body()).isLessThan(300);
         return response.body();
+    }
+
+    /** Everyone sees and reads, members write, and these members look after it. */
+    private void givenTo(String type, long key, String... usernames) throws Exception {
+        var grants = new ArrayList<>(List.of(grant("LEVEL", "1", "LIST"), grant("LEVEL", "1", "READ"), grant("LEVEL", "1", "DOWNLOAD"),
+                grant("LEVEL", "2", "WRITE"), grant("LEVEL", "2", "REPLY"), grant("LEVEL", "2", "COMMENT")));
+        for (var username : usernames) {
+            for (var permission : new String[]{"LIST", "READ", "WRITE", "REPLY", "COMMENT", "DOWNLOAD", "MANAGE"}) {
+                grants.add(grant("USER", String.valueOf(members().id(username)), permission));
+            }
+        }
+        api("PUT", "/api/admin/acl/" + type + "/" + key, "{\"grants\":[" + String.join(",", grants) + "]}");
+    }
+
+    private static String grant(String type, String key, String permission) {
+        return "{\"subjectType\":\"" + type + "\",\"subjectKey\":\"" + key + "\",\"permission\":\"" + permission + "\"}";
     }
 
     private static long id(String body) {

@@ -8,6 +8,7 @@ import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.dto.board.BoardGroupAdminView;
 import com.javaboard.service.board.BoardAdminService;
 import com.javaboard.service.board.BoardGroupAdminService;
 import org.springframework.http.MediaType;
@@ -39,7 +40,10 @@ public class BoardPageController {
     @GetMapping(value = "/admin/boards", produces = MediaType.TEXT_HTML_VALUE)
     public String boards(Model model) {
         model.addAttribute("boards", boards.findAll());
-        model.addAttribute("groups", groups.findAll());
+        model.addAttribute("boardsWithPosts", boards.withPosts());
+        var all = groups.findAll();
+        model.addAttribute("groups", all);
+        model.addAttribute("openGroups", all.stream().filter(BoardGroupAdminView::active).map(BoardGroupAdminView::id).toList());
         model.addAttribute("commentDisplays", DeletedCommentDisplay.values());
         model.addAttribute("attachmentServerMax", AttachmentNames.size(attachmentLimits.serverMaxBytes()));
         model.addAttribute("fileLimitKey", AttachmentLimits.FILE_KEY);
