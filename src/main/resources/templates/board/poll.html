@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="(${editing} ? '투표 수정' : '투표 만들기') + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">투표 만들기 | Javaboard</title>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/stored-forms.js}"></script></th:block>
 </head>
 <body>
 <!--/* The poll form of a post, for its author: title, period (service time zone; an empty start means now), options

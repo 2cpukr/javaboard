@@ -21,7 +21,7 @@ const remove = document.querySelector("#icon-remove");
 
 const saveHighest = async (highest, moves) => {
     await request("highest", { method: "PUT", json: { highest, moves } });
-    window.adminNotice.reloadWith(`최고 레벨을 ${highest}(으)로 저장했습니다.`);
+    window.adminDialogs.finish(lowerDialog, `최고 레벨을 ${highest}(으)로 저장했습니다.`);
 };
 
 highestForm.addEventListener("submit", async event => {
@@ -74,7 +74,7 @@ function askMoves(highest, uses) {
     }
     lowerSubmit.textContent = count ? `회원 ${count.toLocaleString("ko-KR")}명 옮기고 낮추기` : "낮추기";
     lowerErrors.hidden = true;
-    lowerDialog.showModal();
+    window.adminDialogs.open(lowerDialog);
 }
 
 lowerForm.addEventListener("submit", async event => {

@@ -16,7 +16,7 @@ const policyTabs = window.adminTabs.attach({
 });
 
 // Text typed but not saved survives the reload after a save of another document (or of anything else here): it is
-// kept in this browser tab while the page goes away and put back once.
+// kept in this browser tab while the page goes away and put back once, unless another draft was saved meanwhile.
 const unsavedKey = "policy-unsaved";
 const unsaved = (() => {
     const kept = JSON.parse(sessionStorage.getItem(unsavedKey) ?? "{}");
@@ -28,7 +28,7 @@ window.addEventListener("pagehide", () => {
     const texts = {};
     for (const [content, saved] of savedTexts) {
         if (content.value !== saved) {
-            texts[content.form.dataset.policyId] = content.value;
+            texts[content.form.dataset.policyId] = { text: content.value, over: saved };
         }
     }
     if (Object.keys(texts).length > 0) {
@@ -73,9 +73,9 @@ for (const form of document.querySelectorAll(".policy-form")) {
     const save = form.querySelector(".policy-save");
 
     const mark = policyTabs.tab(id).querySelector(".policy-tab-unsaved");
-    savedTexts.set(content, content.value);
-    if (typeof unsaved[id] === "string") {
-        content.value = unsaved[id];
+    savedTexts.set(content, content.defaultValue);
+    if (unsaved[id]?.over === content.defaultValue) {
+        content.value = unsaved[id].text;
     }
 
     const showState = () => {
@@ -106,7 +106,7 @@ for (const form of document.querySelectorAll(".policy-form")) {
         publishHelp.textContent = publishHelpText();
         publishErrors.replaceChildren();
         publishErrors.hidden = true;
-        publishDialog.showModal();
+        window.adminDialogs.open(publishDialog);
     });
 }
 
@@ -127,7 +127,7 @@ publishForm.addEventListener("submit", async event => {
             json: { effectiveDate: when === "day" ? day : null }
         });
         const title = publishing.form.dataset.title;
-        window.adminNotice.reloadWith(when === "day" ? `${title}을(를) ${day}부터 시행하도록 예약했습니다.`
+        window.adminDialogs.finish(publishDialog, when === "day" ? `${title}을(를) ${day}부터 시행하도록 예약했습니다.`
             : `${title}을(를) 게시했습니다.`);
     } catch (error) {
         window.adminApi.showErrors(publishErrors, error, { content: "본문", effectiveDate: "시행일" });

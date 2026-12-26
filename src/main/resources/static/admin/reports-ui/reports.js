@@ -1,6 +1,6 @@
 "use strict";
 
-// The reports page: the reasons box is saved through PUT ../api/admin/reports/reasons and then shows the list as
+// The reports page: the reasons box is saved through PUT ../api/admin/reports/reasons; the page then shows the list as
 // stored (trimmed, repeats and "기타" left out) with its count. A status button saves its status through
 // PUT ../api/admin/reports/{id}/status (for every report of the same post or comment), then the list reloads.
 // 허위신고 marks one member's report through PUT ../api/admin/reports/{id}/false (a warning to them).
@@ -10,30 +10,16 @@ const statusErrors = document.querySelector("#status-errors");
 const form = document.querySelector("#reasons-form");
 const box = form.elements.reasons;
 const count = document.querySelector("#reason-count");
-const errors = document.querySelector("#reasons-errors");
-const save = form.querySelector("button[type=submit]");
-let stored = box.value;
 
 box.addEventListener("input", () => {
     count.textContent = new Set(box.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean)).size;
 });
 
-form.addEventListener("submit", async event => {
-    event.preventDefault();
-    save.disabled = true;
-    errors.replaceChildren();
-    errors.hidden = true;
-    try {
-        const saved = await request("", { method: "PUT", json: { reasons: box.value } });
-        box.value = saved.reasons.join("\n");
-        stored = box.value;
-        count.textContent = saved.reasons.length;
-        window.adminNotice.show("신고 항목을 저장했습니다.");
-    } catch (error) {
-        window.adminApi.showErrors(errors, error, { reasons: "신고 항목" });
-    } finally {
-        save.disabled = false;
-    }
+window.adminApi.saveForm(form, {
+    errors: document.querySelector("#reasons-errors"),
+    labels: { reasons: "신고 항목" },
+    send: () => request("", { method: "PUT", json: { reasons: box.value } }),
+    done: "신고 항목을 저장했습니다."
 });
 
 /** Saves what the pressed button says and loads the list again with what was done, or shows why not. */
@@ -59,8 +45,7 @@ for (const button of document.querySelectorAll(".report-status-button")) {
         { status: button.dataset.status }, saved => `${saved.statusLabel}로 바꿨습니다.`));
 }
 
-// A post opens in a tab of its own, and deleting it there finishes its reports: back here the list is loaded again, unless
-// the reasons box has something not saved yet.
+// A post opens in a tab of its own, and deleting it there finishes its reports: back here the list is loaded again.
 let opened = false;
 for (const link of document.querySelectorAll("a.report-summary")) {
     link.addEventListener("click", () => {
@@ -68,7 +53,7 @@ for (const link of document.querySelectorAll("a.report-summary")) {
     });
 }
 document.addEventListener("visibilitychange", () => {
-    if (opened && document.visibilityState === "visible" && box.value === stored) {
-        location.reload();
+    if (opened && document.visibilityState === "visible") {
+        window.adminNotice.reloadWith();
     }
 });

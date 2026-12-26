@@ -16,13 +16,16 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Drives the admin screens in headless Chromium against the test server, so the page scripts (dialogs, fetch calls
@@ -33,6 +36,9 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
 
     protected static final String PASSWORD = "Br0wser!pass";
     protected static final String SUPER_ADMIN = "browser-super";
+
+    /** The pages the browser asked about in its own words ("사이트에서 나가시겠습니까?") before they were left. */
+    private final List<String> askedByTheBrowser = new ArrayList<>();
 
     @Autowired
     private UserRepository userRepository;
@@ -72,12 +78,30 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
     @BeforeEach
     void signIn() {
         openPage(new Browser.NewContextOptions());
+        askedByTheBrowser.clear();
+        page.onDialog(dialog -> {
+            if (dialog.type().equals("beforeunload")) {
+                askedByTheBrowser.add(page.url());
+            }
+        });
         page.navigate("/admin/login");
         assertThat(page.locator(".social-login")).hasCount(0);
         page.locator("#username").fill(SUPER_ADMIN);
         page.locator("#password").fill(PASSWORD);
         page.locator("button[type=submit]").click();
         page.waitForURL("**/admin/dashboard");
+    }
+
+    /** Whatever is left behind is asked about on the page, in our words: what was saved must not make the browser ask. */
+    @AfterEach
+    void theBrowserAsksNothingByItself() {
+        assertThat(askedByTheBrowser).as("pages the browser asked about before they were left").isEmpty();
+    }
+
+    /** Unless a page with something unsaved was closed, loaded again or left by its address: then only the browser can ask. */
+    protected void expectTheBrowserAsked() {
+        assertThat(askedByTheBrowser).as("pages the browser asked about before they were left").hasSize(1);
+        askedByTheBrowser.clear();
     }
 
     /** Saves a form that stays open afterwards, and leaves it: the list tells what was saved, at its row. */

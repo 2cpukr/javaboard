@@ -201,13 +201,14 @@
         dialog.showModal();
         try {
             const view = await request(path());
-            if (target !== asked) {
+            if (target !== asked || !dialog.open) {
                 return;
             }
             matrix = view;
             render(matrix.inherited ? matrix.parentRows : matrix.rows);
             describe();
             start = stateOf(grants());
+            window.adminDialogs.watch(dialog, () => stateOf(grants()) + part("keeper").value);
             part("content").hidden = false;
             save.disabled = false;
         } catch (error) {
@@ -221,7 +222,7 @@
     async function send(chosen, message) {
         try {
             await request(path(), { method: "PUT", json: { grants: chosen } });
-            window.adminNotice.reloadWith(message);
+            window.adminDialogs.finish(dialog, message);
         } catch (error) {
             window.adminApi.showErrors(errors, error);
         }

@@ -35,7 +35,7 @@
         button.disabled = true;
         try {
             await request(`${articleId}/siteNotice`, { method: "PUT", json: body });
-            window.adminNotice.reloadWith(done);
+            window.adminDialogs.finish(dialog, done);
         } catch (error) {
             window.adminApi.showErrors(errors, error, labels);
         } finally {
@@ -51,7 +51,7 @@
             dialog.querySelector("#site-notice-article").textContent = button.dataset.title;
             off.hidden = button.dataset.site !== "true";
             errors.hidden = true;
-            dialog.showModal();
+            window.adminDialogs.open(dialog);
         });
     }
     form.addEventListener("submit", event => {

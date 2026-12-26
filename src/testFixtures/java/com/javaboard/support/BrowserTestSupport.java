@@ -102,6 +102,39 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
                 }""");
     }
 
+    /**
+     * Shows the page again as {@link #hidesWhenShownAgain} does, and says whether a page with forms goes to be opened anew
+     * (site-ui/stored-forms.js).
+     */
+    protected static boolean opensAnew(Page tab) {
+        return (Boolean) tab.evaluate("""
+                () => {
+                    window.asItWasLeft = true;
+                    dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}));
+                    return document.body.inert;
+                }""");
+    }
+
+    /** Shows the page again, and waits until it was opened anew. */
+    protected static void showAgain(Page tab) {
+        assertThat(opensAnew(tab)).as("a page shown again by Back is opened anew").isTrue();
+        tab.waitForFunction("() => !window.asItWasLeft && document.readyState === 'complete'");
+    }
+
+    /**
+     * Goes back to the page before, which is asked from the server again (here the browser keeps none), and waits until the
+     * browser has put back what its boxes held when it was left: that comes last, after the page's scripts.
+     */
+    protected static void comeBack(Page tab) {
+        tab.goBack();
+        tab.waitForFunction("() => performance.getEntriesByType('navigation')[0].loadEventEnd > 0");
+    }
+
+    /** What was typed on pages left since and waits for them in this tab (site-ui/stored-forms.js), as it stands there. */
+    protected static String typedAndWaiting(Page tab) {
+        return (String) tab.evaluate("sessionStorage.getItem('javaboard-typed') ?? ''");
+    }
+
     /** Saves a full-page screenshot as build/browser-screenshots/{@code name}.png. */
     protected void screenshot(String name) {
         page.screenshot(new Page.ScreenshotOptions().setPath(SCREENSHOTS.resolve(name + ".png")).setFullPage(true));

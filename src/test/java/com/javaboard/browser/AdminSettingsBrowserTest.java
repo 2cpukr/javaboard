@@ -245,6 +245,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(value).hasValue(title + "!");
 
         page.navigate("/admin/dashboard");
+        expectTheBrowserAsked();
         page.navigate("/admin/settings#setting-member.signature_enabled");
         assertThat(page.locator("#boolean-value input:checked")).isFocused();
 

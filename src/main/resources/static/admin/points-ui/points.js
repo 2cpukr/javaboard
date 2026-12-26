@@ -76,7 +76,7 @@
         errors.hidden = true;
         show();
         look();
-        dialog.showModal();
+        window.adminDialogs.open(dialog);
     }
 
     form.addEventListener("input", show);
