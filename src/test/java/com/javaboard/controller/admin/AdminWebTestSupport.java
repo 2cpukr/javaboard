@@ -48,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * mock beans share one Spring context, so the seed finds existing accounts instead of creating them twice.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-abstract class AdminWebTestSupport extends WebIntegrationTest {
+public abstract class AdminWebTestSupport extends WebIntegrationTest {
 
     protected static final String PATH = "/api/admin/settings";
 
