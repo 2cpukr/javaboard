@@ -463,7 +463,7 @@ class PointTest extends BoardWebTest {
         assertThat(grant("", 5, "누구에게")).isEqualTo(400);
         var gift = member("pt-gift");
         assertThat(getJson(gift, balance + "memberId=" + id).statusCode()).isEqualTo(403);
-        assertThat(get(gift, "/my/points").body()).contains("가입 축하", "class=\"my-point-balance ")
+        assertThat(get(gift, "/my/points").body()).contains("가입 축하", " · 관리자 지급", "class=\"my-point-balance ")
                 .containsPattern("<a[^>]*id=\"my-points-link\"[^>]*aria-current=\"page\"");
         assertThat(get(gift, "/my/profile").body()).as("its own word over the pages, not a line of 내 정보 as well")
                 .containsOnlyOnce("my-points-link");
