@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 마이페이지 "신고 내역": the posts, comments and received messages the member reported and where handling stands, seen only by them (the
+ * 마이페이지 "신고": the posts, comments and received messages the member reported and where handling stands, seen only by them (the
  * reported member is never told). Offered only while some open board takes reports ({@link #open()}).
  */
 @Service

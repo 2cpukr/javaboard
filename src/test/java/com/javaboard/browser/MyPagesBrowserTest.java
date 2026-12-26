@@ -61,7 +61,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         for (int post = 1; post <= 4; post++) {
             write("brm_open", "마이페이지 글 " + post, null);
             page.locator("#scrap .scrap-button").click();
-            assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩취소");
+            assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩 취소");
         }
         closePageAndCheckTheConsole();
     }

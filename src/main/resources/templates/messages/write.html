@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, 'write', ~{::main})}">
 <head>
-    <title th:text="'쪽지 보내기 | ' + ${@generalSiteSettings.title()}">쪽지 보내기 | Javaboard</title>
+    <title th:text="'쪽지 쓰기 | ' + ${@generalSiteSettings.title()}">쪽지 쓰기 | Javaboard</title>
     <th:block th:fragment="assets"><script defer th:src="@{/site-ui/unsent-text.js}"></script><script defer th:src="@{/site-ui/name-box.js}"></script><th:block th:if="${photoMax > 0}"><script defer th:src="@{/site-ui/byte-size.js}"></script><script defer th:src="@{/site-ui/picture-thumb.js}"></script><script defer th:src="@{/site-ui/message-photos.js}"></script></th:block><script defer th:src="@{/site-ui/messages.js}"></script><th:block th:if="${photoMax > 0}"><script defer th:src="@{/site-ui/form-errors.js}"></script><script defer th:src="@{/site-ui/upload-progress.js}"></script></th:block><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
 </head>
 <body>
@@ -15,7 +15,7 @@
     <form th:action="@{/messages/write} + ${place.messageQuery()}" th:object="${form}" method="post" novalidate
           enctype="multipart/form-data" data-upload="사진"
           class="message-write pt-4">
-        <h1 class="sr-only">쪽지 보내기</h1>
+        <h1 class="sr-only">쪽지 쓰기</h1>
         <input th:if="${reply != null}" type="hidden" name="reply" th:value="${reply}">
         <div th:replace="~{fragments/form :: globalErrors}"></div>
         <!--/* An answer goes to the one member who wrote: only the name shows. */-->

@@ -98,7 +98,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
         page.waitForURL(url -> url.endsWith("/moum/bear-server"));
         assertThat(page.locator(".pc-tiles > li")).hasCount(4);
         page.context().grantPermissions(List.of("clipboard-read", "clipboard-write"));
-        page.locator(".pc-head button[aria-label='URL 복사']").click();
+        page.locator(".pc-head button[aria-label='URL']").click();
         assertThat(page.locator(".site-toast")).containsText("복사했습니다.");
         screenshot("collection-owner");
         for (var style : new String[]{"MAGAZINE", "LIST", "TILES"}) {

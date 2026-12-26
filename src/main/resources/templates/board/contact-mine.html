@@ -24,7 +24,7 @@
             <div th:replace="~{fragments/form :: field('contact', '연락처', 'text', 'off', true, null)}"></div>
             <div th:replace="~{fragments/form :: field('password', '비밀번호', 'password', 'current-password', true, null)}"></div>
             <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                <a th:href="@{/boards/{code}/contact(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">새로 문의하기</a>
+                <a th:href="@{/boards/{code}/contact(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">새로 문의</a>
                 <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">확인</button>
             </div>
         </form>
@@ -43,7 +43,7 @@
                         <a th:unless="${row.answered}" th:href="@{/boards/{code}/contact/mine/{id}/edit(code=${board.code},id=${row.id})}"
                            class="inquiry-edit-link rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
                         <form th:action="@{/boards/{code}/contact/mine/{id}/delete(code=${board.code},id=${row.id})}" method="post"
-                              data-confirm="이 문의를 지울까요? 되돌릴 수 없습니다.">
+                              data-confirm="이 문의를 삭제할까요? 되돌릴 수 없습니다.">
                             <button type="submit" class="inquiry-delete-button rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">삭제</button>
                         </form>
                     </div>
@@ -51,7 +51,7 @@
                 <li th:if="${#lists.isEmpty(rows)}" class="px-4 py-10 text-center text-slate-500 sm:px-5">남은 문의가 없습니다.</li>
             </ul>
             <div class="border-t border-slate-100 px-4 py-4 sm:px-5">
-                <a th:href="@{/boards/{code}/contact(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">새로 문의하기</a>
+                <a th:href="@{/boards/{code}/contact(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">새로 문의</a>
             </div>
         </th:block>
     </section>
