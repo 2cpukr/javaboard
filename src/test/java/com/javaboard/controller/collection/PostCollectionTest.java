@@ -155,8 +155,8 @@ class PostCollectionTest extends CollectionWebTest {
         assertThat(page(dresser, address + "?palette=" + colors)).contains("아직 저장하지 않았습니다", "data-palette=\"" + colors + "\"");
         assertThat(page(browser(), address + "?palette=" + colors)).as("others do not see a preview").doesNotContain("data-palette");
         submitForm(dresser, MINE, MINE + "/theme/colors", Map.of("colors", colors));
-        assertThat(page(browser(), address)).contains("data-palette=\"" + colors + "\"", "/collections/theme?c=" + colors);
-        assertThat(get(browser(), "/collections/theme?c=" + colors).body()).contains("--jb-primary:#336699");
+        assertThat(page(browser(), address)).contains("data-palette=\"" + colors + "\"", "/moum/theme?c=" + colors);
+        assertThat(get(browser(), "/moum/theme?c=" + colors).body()).contains("--jb-primary:#336699");
         assertThat(page(dresser, MINE)).contains("가져온 테마</span>");
         submitForm(dresser, MINE, MINE + "/theme", Map.of("theme", ""));
         assertThat(page(browser(), address)).doesNotContain("data-palette");

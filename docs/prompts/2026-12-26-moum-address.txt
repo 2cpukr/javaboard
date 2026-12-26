@@ -1,0 +1,24 @@
+모음의 주소를 moum이라고 할까? blog라고 할까? collections라고 할까?
+
+(어느 이름이든 쓰는 데는 차이가 없고, 주소를 붙였을 때 짧은 쪽이 moum이라고 답함)
+
+ㅇㅇ. 짧은거로. moum
+
+사용자 결정:
+- 회원 "내 글 모음"의 주소는 /moum/<주소>.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- /collections/<주소>, 모음에서 연 글, 모음의 사진(/images)과 가져온 색(/theme) 주소의 앞부분을 모두 /moum/으로.
+- 회원이 정하는 모음 주소에 쓸 수 없는 말에 "moum"을 더함.
+- 예전 /collections/ 주소는 넘겨 주지 않음(개발 중이라 이전 주소 호환은 두지 않는다는 규칙). 회원이 정한 예전 주소에서 지금 주소로 넘기는 것은 /moum/ 아래에서 그대로.
+- 사이트 모음(/site-collections), 마이페이지(/my/collection), 관리자 화면의 주소는 그대로.
+
+분류마다 개선사항: 기능 없음 / 성능 비회원에게 바뀌지 않은 모음을 다시 보내지 않는 규칙(304)도 새 주소로 / 화면 없음 / 보안 방문자에게 여는 주소는 이름만 바뀜(VisitorAccessTest) / 데이터 없음.
+
+DB 변경: 없음(주소의 앞부분은 저장하지 않음). API 변경: 없음.
+
+사이트 저장소: custom/에 복사한 모음 화면(collection/*, my/collection.html, my/site-collection.html)이 있으면 /collections/를 /moum/으로 바꿔야 함.
+
+테스트: 모음·방문자 주소·템플릿 규칙 테스트 111개를 돌려, 비회원 화면의 304 응답이 새 주소를 몰라 3개가 실패한 것을 고침(VisitorPageEtags). 다시 돌린 PostCollectionCacheTest 2, CollectionVisitsTest 3, VisitorPageEtagsTest 3, 브라우저 PostCollectionBrowserTest 2·SiteCollectionBrowserTest 1·MyPagesBrowserTest 12 PASS.

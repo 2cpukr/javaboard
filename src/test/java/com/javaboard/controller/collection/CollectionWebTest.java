@@ -57,7 +57,7 @@ abstract class CollectionWebTest extends BoardWebTest {
 
     /** The address of the member's collection. */
     String address(String username) {
-        return "/collections/" + jdbcTemplate.queryForObject("SELECT c.public_key FROM post_collections c JOIN users u "
+        return "/moum/" + jdbcTemplate.queryForObject("SELECT c.public_key FROM post_collections c JOIN users u "
                 + "ON u.id = c.member_id WHERE u.username = ?", String.class, username);
     }
 }

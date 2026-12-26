@@ -1,5 +1,5 @@
 /* 내 글 모음 and 사이트 모음 (templates/collection/*, my/collection.html, my/site-collection.html, admin/site-collection.html, the notes about them on a post's page): members' pages in the
-   colours they chose. Every colour is a theme variable, so a site theme or an imported one (/collections/theme) is
+   colours they chose. Every colour is a theme variable, so a site theme or an imported one (/moum/theme) is
    enough to change them all. */
 .pc { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem 2.5rem; }
 .pc-banner { display: block; width: 100%; height: auto; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 0 0 var(--rounded-box, 1rem) var(--rounded-box, 1rem); }

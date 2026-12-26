@@ -6,7 +6,7 @@ import java.time.Instant;
 
 /**
  * A member's 내 글 모음 (V127): the page that shows the posts they chose ({@link PostCollectionItem}) at
- * {@code /collections/<publicKey>}, while they keep it open. One per member; closing it keeps everything. One without a
+ * {@code /moum/<publicKey>}, while they keep it open. One per member; closing it keeps everything. One without a
  * member is the site's ({@link SiteCollection}, V129).
  */
 @Entity

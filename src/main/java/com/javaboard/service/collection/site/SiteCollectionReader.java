@@ -67,7 +67,7 @@ public class SiteCollectionReader {
         var paths = new HashMap<Long, String>();
         if (memberSwitch.enabled() && !memberIds.isEmpty()) {
             for (var row : memberCollections.findOpenKeys(memberIds)) {
-                paths.put((Long) row[0], "/collections/" + row[1]);
+                paths.put((Long) row[0], "/moum/" + row[1]);
             }
         }
         return paths;

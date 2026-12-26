@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * The "모음 주소" box of the member's page.
  *
- * @param base   what stands before the chosen part ({@code https://example.com/collections/})
+ * @param base   what stands before the chosen part ({@code https://example.com/moum/})
  * @param chosen the address the member chose, empty while it is the random one
  * @param old    addresses that still lead here
  */
