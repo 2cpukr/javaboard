@@ -92,7 +92,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             var place = new Place(tabs.x, tabs.y, tabs.height, (List<?>) page.evaluate("""
                     [...document.querySelectorAll('.my-tabs > a')].filter(word => word.getClientRects().length)
                         .map(word => Math.round(word.getBoundingClientRect().x))"""), page.locator(".my-tabs + *").boundingBox().y);
-            assertThat(place.words()).as(path + ": every word").hasSize(5);
+            assertThat(place.words()).as(path + ": every word").hasSize(6);
             first = first == null ? place : first;
             assertThat(place.x()).as(path + ": left").isCloseTo(first.x(), within(0.5));
             assertThat(place.y()).as(path + ": top").isCloseTo(first.y(), within(0.5));
