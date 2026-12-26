@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -75,6 +77,19 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
                           return a.top >= s.top && a.bottom <= s.bottom; }""")).isTrue();
         assertThat((Number) page.evaluate("window.scrollY")).isEqualTo(0);
         screenshot("admin-menu-short-window");
+    }
+
+    /** As on the site (HomeScreensBrowserTest), and the menu's own bar: the mouse is on the menu as the next screen opens. */
+    @Test
+    void theScrollBarsStayTheSameFromScreenToScreen() {
+        page.setViewportSize(1280, 560);
+        page.navigate("/admin/dashboard");
+        var menu = page.locator("aside.sidebar");
+        var bars = List.of(page.locator("html"), menu);
+        menu.hover();
+        var underTheMouse = bars.stream().map(bar -> style(bar, "scrollbarColor")).toList();
+        page.navigate("/admin/security-logs");
+        assertThat(bars.stream().map(bar -> style(bar, "scrollbarColor")).toList()).isEqualTo(underTheMouse);
     }
 
     /** 취소 and 저장 of every form dialog are at its bottom edge however far a long form is scrolled. */

@@ -1,0 +1,34 @@
+(2cpu 시험 서버의 글에서) 메일 로고를 눌러서 (첫 화면으로) 이동하면 화면의 폭이 달라지고, 뭔가 흔들리는 느낌이 나고 있어
+
+(2cpu 테마에서 글자 자리와 오른쪽 끝의 흰 띠를 고친 뒤: 2cpu-custom PR 89)
+
+이동은 거슬리네. 아직도. 화면은 괜챦음
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+찾은 방법: 2cpu를 합친 사이트를 진짜 크롬 창(1920x1080, 배율 150%)에 띄우고, 글과 첫 화면을 오가는 것을 1초에 60장씩 찍어 화면이 바뀐 장면만 골라 봄.
+
+찾은 원인
+- 늘(8번 옮기면 8번): 창의 스크롤 막대가 옅어졌다가 마우스를 움직이면 진해짐. 테마(daisyUI)가 막대의 색을 마우스가 위에 있을 때와 아닐 때 다르게 주는데, 갓 열린 화면은 마우스가 위에 있는지 아직 모름. 관리자 화면은 메뉴의 막대도 같음.
+- 브라우저가 그림이나 스크립트를 새로 읽을 때만:
+  - 머리글 배너의 자리가 한순간 빔(보일 때 받는 그림 loading="lazy"라서).
+  - 글쓴이의 닉네임 아이콘이 한순간 너비가 없어 옆의 시각과 조회가 75~150px 밀림(같은 까닭).
+  - 읽은 글의 제목이 "N"과 함께 진하게 보였다가 흐려지고 "+3"이 붙으면서 옆의 게시판 이름이 밀림(표시하는 스크립트가 첫 장면 뒤에 돌 때).
+
+변경 내용
+- 창의 스크롤 막대와 관리자 메뉴의 막대는 색이 늘 하나(마우스가 위에 있을 때 보이던 색이라, 쓰는 동안 보이는 모양은 그대로). 막대 자리를 비워 두던 규칙과 함께 새 파일 하나로 모음(src/main/tailwind/page-scrollbars.css, 사이트·관리자 공통).
+- 화면을 열 때 보이는 자리의 배너는 화면과 함께 받음(SiteBanners.waits, BannerSlot.inViewAtFirst). 아래쪽 자리와 휴대폰이 숨기는 자리(머리글, 오른쪽)는 전처럼 보일 때만 받음.
+- 닉네임 아이콘은 화면과 함께 받음.
+- 읽은 글 표시를 다 한 뒤에 화면이 처음 보임(blocking="render", 크롬·엣지·사파리). 다섯 화면에 있던 스크립트 줄은 조각 하나로(fragments/read-posts :: script).
+
+잰 것(시험용 PC, 크롬)
+- 옮길 때 첫 장면까지: 글에서 첫 화면 32ms → 31ms, 첫 화면에서 글 37ms → 40ms. 느린 PC(4배)를 흉내 내면 113 → 115ms, 105 → 108ms.
+- 사이트를 처음 여는 한 번만(스크립트를 아직 받지 않은 때) 0.02~0.14초 늦음(집과 휴대폰의 회선을 흉내 냄, HTTP/1.1).
+
+custom/에 복사해 쓰는 사람용: fragments/banner.html(picture에 waits), fragments/member.html(label의 loading·decoding 없음), 읽은 글 표시를 쓰는 화면(index.html, board/list.html, board/view.html, board/recent.html, board/inquiry-waiting.html)은 머리에서 fragments/read-posts :: script를 부름. 옛 복사본도 그대로 됩니다(깜빡임만 남음).
+
+DB·설정·앱 API 변경: 없음.
+
+테스트: 새로 더한 것은 BannerSiteTest.aPictureInViewAsThePageOpensDoesNotWait, ReadPostsBrowserTest.aPageIsFirstShownWithItsReadPostsMarked, HomeScreensBrowserTest.theWindowsScrollBarStaysTheSameFromPageToPage, AdminLayoutBrowserTest.theScrollBarsStayTheSameFromScreenToScreen(고치기 전 코드에서는 실패하는 것을 확인), MemberIconTest에 한 줄.
+
+남은 일: 없음.
