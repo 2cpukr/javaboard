@@ -59,10 +59,10 @@
             <li th:each="recent : ${posts}">
                 <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
                    class="grid grid-cols-1 gap-0.5 py-1.5 text-sm hover:text-indigo-700 md:flex md:items-center md:gap-2">
-                    <!--/* The title first (a secret post's lock before it), then its comment count and "N", then the board's name, faint, so the titles line up. */-->
+                    <!--/* The title first (a secret post's lock before it), then its comment count and "N", then the board's name, faint and raised like the count so that it is not read as the title's last word. */-->
                     <span class="title-line flex min-w-0 items-baseline gap-1"><th:block th:if="${recent.article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${recent.article.title}">제목</span><th:block
                             th:replace="~{fragments/board :: marks(${recent.article})}"></th:block></span>
-                    <span class="recent-board hidden shrink-0 text-xs text-slate-400 md:block" th:text="${recent.boardName}">게시판</span>
+                    <span class="recent-board board-mark -ml-0.5 hidden md:block" th:text="${recent.boardName}">게시판</span>
                     <span class="truncate text-xs text-slate-500 md:ml-auto md:text-sm md:shrink-0"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
                             th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block><span
                             class="md:hidden"> · <th:block th:text="${recent.article.date}">날짜</th:block></span></span>
