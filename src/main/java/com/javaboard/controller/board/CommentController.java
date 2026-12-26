@@ -46,10 +46,6 @@ public class CommentController {
         this.service = service;
     }
 
-    /** Where the post is to be opened after what was sent ({@code address}), or why it was refused ({@code error}). */
-    public record CommentResult(String address, String error) {
-    }
-
     @PostMapping("/boards/{code}/{id}/comments")
     public String write(@PathVariable String code, @PathVariable Long id, @Valid @ModelAttribute CommentForm form,
                         BindingResult result, @AuthenticationPrincipal DatabaseUserPrincipal principal,
@@ -59,10 +55,10 @@ public class CommentController {
 
     @PostMapping(value = "/boards/{code}/{id}/comments", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
-    public ResponseEntity<CommentResult> writeInPlace(@PathVariable String code, @PathVariable Long id,
-                                                      @Valid @ModelAttribute CommentForm form, BindingResult result,
-                                                      @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                                      Authentication authentication, HttpServletRequest request) {
+    public ResponseEntity<SentAnswer> writeInPlace(@PathVariable String code, @PathVariable Long id,
+                                                   @Valid @ModelAttribute CommentForm form, BindingResult result,
+                                                   @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                   Authentication authentication, HttpServletRequest request) {
         return answer(written(code, id, form, result, principal, authentication), code, id, request);
     }
 
@@ -87,11 +83,11 @@ public class CommentController {
 
     @PostMapping(value = "/boards/{code}/{id}/comments/{commentId}/edit", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
-    public ResponseEntity<CommentResult> editInPlace(@PathVariable String code, @PathVariable Long id,
-                                                     @PathVariable Long commentId, @Valid @ModelAttribute CommentForm form,
-                                                     BindingResult result,
-                                                     @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                                     Authentication authentication, HttpServletRequest request) {
+    public ResponseEntity<SentAnswer> editInPlace(@PathVariable String code, @PathVariable Long id,
+                                                  @PathVariable Long commentId, @Valid @ModelAttribute CommentForm form,
+                                                  BindingResult result,
+                                                  @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                  Authentication authentication, HttpServletRequest request) {
         return answer(edited(code, id, commentId, form, result, principal, authentication), code, id, request);
     }
 
@@ -115,12 +111,12 @@ public class CommentController {
 
     @PostMapping(value = "/boards/{code}/{id}/comments/{commentId}/delete", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
-    public ResponseEntity<CommentResult> deleteInPlace(@PathVariable String code, @PathVariable Long id,
-                                                       @PathVariable Long commentId,
-                                                       @RequestParam(defaultValue = "1") int cpage,
-                                                       @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                                       Authentication authentication, HttpServletRequest request) {
-        return answer(() -> deleted(code, id, commentId, cpage, principal, authentication), request);
+    public ResponseEntity<SentAnswer> deleteInPlace(@PathVariable String code, @PathVariable Long id,
+                                                    @PathVariable Long commentId,
+                                                    @RequestParam(defaultValue = "1") int cpage,
+                                                    @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                    Authentication authentication, HttpServletRequest request) {
+        return SentAnswer.of(() -> deleted(code, id, commentId, cpage, principal, authentication), request);
     }
 
     private String deleted(String code, Long id, Long commentId, int cpage, DatabaseUserPrincipal principal,
@@ -142,11 +138,11 @@ public class CommentController {
 
     @PostMapping(value = "/boards/{code}/{id}/comments/{commentId}/secret", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
-    public ResponseEntity<CommentResult> secretInPlace(@PathVariable String code, @PathVariable Long id,
-                                                       @PathVariable Long commentId, @RequestParam boolean secret,
-                                                       @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                                       Authentication authentication, HttpServletRequest request) {
-        return answer(() -> marked(code, id, commentId, secret, principal, authentication), request);
+    public ResponseEntity<SentAnswer> secretInPlace(@PathVariable String code, @PathVariable Long id,
+                                                    @PathVariable Long commentId, @RequestParam boolean secret,
+                                                    @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                    Authentication authentication, HttpServletRequest request) {
+        return SentAnswer.of(() -> marked(code, id, commentId, secret, principal, authentication), request);
     }
 
     private String marked(String code, Long id, Long commentId, boolean secret, DatabaseUserPrincipal principal,
@@ -176,19 +172,10 @@ public class CommentController {
         }
     }
 
-    private static ResponseEntity<CommentResult> answer(Saved saved, String code, Long articleId, HttpServletRequest request) {
+    private static ResponseEntity<SentAnswer> answer(Saved saved, String code, Long articleId, HttpServletRequest request) {
         var address = saved.commentId() == null ? null
                 : request.getContextPath() + PostLinks.comment(code, articleId, saved.commentId());
-        return ResponseEntity.status(saved.status()).body(new CommentResult(address, saved.error()));
-    }
-
-    /** Does {@code act}, which gives the address to open next. */
-    private static ResponseEntity<CommentResult> answer(Supplier<String> act, HttpServletRequest request) {
-        try {
-            return ResponseEntity.ok(new CommentResult(request.getContextPath() + act.get(), null));
-        } catch (BusinessException e) {
-            return ResponseEntity.status(e.getStatus()).body(new CommentResult(null, e.getMessage()));
-        }
+        return ResponseEntity.status(saved.status()).body(new SentAnswer(address, saved.error()));
     }
 
     /** Shows the comment, or goes back to the form that was sent with the reason. */
