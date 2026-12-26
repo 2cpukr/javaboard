@@ -882,3 +882,4 @@
 - [x] 봇·DDoS 점검에서 찾은 약점 수정: 큰 요청 본문으로 서버 메모리 터뜨리기를 본문 크기 제한 필터로 막음(MCP·앱·사이트, 읽기 전 413) (2026-12-26-request-body-size-limit.txt)
 - [x] 회원 MCP는 일반 회원만(관리자 계정 연결·사용 거부, 회원→관리자 전환 포함), 잘못된 토큰·막은 앱 거절을 보안 로그에 MCP 표시로 남김 (2026-12-26-mcp-members-only-and-refusal-log.txt)
 - [x] 출석 상자의 제목 줄에 출석 방식 이름, 덕담을 고른 뒤에도 보기가 모두 나오게 (2026-12-27-attendance-title-greeting-list.txt)
+- [x] AI 앱으로 쓴 글·댓글을 앱·회원·날짜로 찾아 함께 지우는 관리자 화면, 약관 견본에 AI 앱 문구 (2026-12-27-mcp-find-and-delete.txt)
