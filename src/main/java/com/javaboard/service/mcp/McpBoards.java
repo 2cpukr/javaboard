@@ -5,7 +5,9 @@ import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardEntry;
+import com.javaboard.domain.security.AclPermission;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.BoardDirectory;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -30,11 +32,14 @@ public class McpBoards {
     }
 
     static final String CLOSED = "게시판을 찾을 수 없거나 AI에 열려 있지 않습니다.";
+    static final String NOT_WRITABLE = "이 게시판은 AI 앱의 글쓰기를 받지 않습니다.";
 
     private final BoardAccess access;
+    private final BoardSkins skins;
     private final BoardDirectory directory;
 
-    public McpBoards(BoardAccess access, BoardDirectory directory) {
+    public McpBoards(BoardAccess access, BoardDirectory directory, BoardSkins skins) {
+        this.skins = skins;
         this.access = access;
         this.directory = directory;
     }
@@ -69,6 +74,27 @@ public class McpBoards {
     /** Whether administrators left the board with this code open to AI apps. */
     public boolean openCode(String code) {
         return directory.byCode(code).map(BoardEntry::mcpOpen).orElse(false);
+    }
+
+    /** The board with this code when the caller's AI app may write there: administrators opened it for that, too. */
+    public Opened writable(String code, McpCaller caller) {
+        var opened = open(code, caller.authentication());
+        if (!caller.write() || directory.byCode(code).filter(BoardEntry::mcpWritable).isEmpty()) {
+            throw new McpToolException(NOT_WRITABLE);
+        }
+        return opened;
+    }
+
+    /** The boards where the caller's AI app may do {@code permission} (WRITE, COMMENT), by id; none for a reader. */
+    public Set<Long> writable(McpCaller caller, AclPermission permission) {
+        if (!caller.write() || directory.all().stream().noneMatch(BoardEntry::mcpWritable)) {
+            return Set.of();
+        }
+        var allowed = access.with(caller.authentication(), permission);
+        return directory.all().stream()
+                .filter(board -> board.mcpWritable() && allowed.contains(board.id()))
+                .filter(board -> permission != AclPermission.WRITE || skins.of(board.skin()).usesPostForm())
+                .map(BoardEntry::id).collect(Collectors.toSet());
     }
 
     /**

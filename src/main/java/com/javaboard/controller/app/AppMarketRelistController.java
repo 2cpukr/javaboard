@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppArticleRequest;
 import com.javaboard.dto.app.AppCreated;
@@ -42,10 +43,10 @@ public class AppMarketRelistController {
 
     private final BoardAccess access;
     private final MarketRelisting relisting;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final RequestKeys once;
 
-    public AppMarketRelistController(BoardAccess access, MarketRelisting relisting, AppForms forms, RequestKeys once) {
+    public AppMarketRelistController(BoardAccess access, MarketRelisting relisting, CheckedForms forms, RequestKeys once) {
         this.access = access;
         this.relisting = relisting;
         this.forms = forms;

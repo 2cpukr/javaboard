@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppInquiryForm;
 import com.javaboard.dto.app.AppInquiryRequest;
@@ -39,10 +40,10 @@ public class AppInquiryController {
     private final BoardAccess access;
     private final BoardSkins skins;
     private final GuestInquiryService inquiries;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final RequestKeys once;
 
-    public AppInquiryController(BoardAccess access, BoardSkins skins, GuestInquiryService inquiries, AppForms forms,
+    public AppInquiryController(BoardAccess access, BoardSkins skins, GuestInquiryService inquiries, CheckedForms forms,
                                 RequestKeys once) {
         this.access = access;
         this.skins = skins;

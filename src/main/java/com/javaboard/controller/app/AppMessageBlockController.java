@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.message.BlockForm;
 import com.javaboard.dto.message.BlockView;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -34,9 +35,9 @@ public class AppMessageBlockController {
 
     private final MessageBlockService blocks;
     private final BlockLimits limits;
-    private final AppForms forms;
+    private final CheckedForms forms;
 
-    public AppMessageBlockController(MessageBlockService blocks, BlockLimits limits, AppForms forms) {
+    public AppMessageBlockController(MessageBlockService blocks, BlockLimits limits, CheckedForms forms) {
         this.blocks = blocks;
         this.limits = limits;
         this.forms = forms;

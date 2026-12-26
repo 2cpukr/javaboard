@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppSignInView;
 import com.javaboard.dto.app.AppSocialLinkRequest;
 import com.javaboard.dto.app.AppSocialRegisterRequest;
@@ -42,11 +43,11 @@ public class AppSocialSignupController {
     private final SocialLinkConfirmService links;
     private final SocialProviders providers;
     private final MemberEmailCheck emailCheck;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final AppSignIn signIn;
 
     public AppSocialSignupController(AppSocialSignups signups, MemberSocialService members, SocialLinkConfirmService links,
-                                     SocialProviders providers, MemberEmailCheck emailCheck, AppForms forms, AppSignIn signIn) {
+                                     SocialProviders providers, MemberEmailCheck emailCheck, CheckedForms forms, AppSignIn signIn) {
         this.signups = signups;
         this.members = members;
         this.links = links;

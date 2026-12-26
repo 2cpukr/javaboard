@@ -48,7 +48,9 @@ public enum NotificationType {
     /** An author took their post down from the site collection the member manages (V129; target: the post, actor: the author). */
     COLLECTION_TAKEDOWN("모음", "님이 글 내리기를 요청해 사이트 모음에서 글이 내려갔습니다."),
     /** A 중고장터 trade the member commented on ended (V158; target: the post, summary: 완료 or 미판매, actor: the seller). */
-    TRADE_CLOSED("거래", "님이 거래를 마쳤습니다.");
+    TRADE_CLOSED("거래", "님이 거래를 마쳤습니다."),
+    /** An AI app wrote for the member (V160; target: the post, summary: the app's name and what it wrote). */
+    AI_WRITE("AI 앱", "AI 앱", "이 내 이름으로 글이나 댓글을 올렸습니다. 내가 시킨 일이 아니면 지우고 마이페이지에서 연결을 끊으세요.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
     private static final class Site {

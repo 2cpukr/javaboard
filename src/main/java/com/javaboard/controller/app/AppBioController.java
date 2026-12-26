@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppBioView;
 import com.javaboard.dto.app.AppSignatureView;
 import com.javaboard.dto.member.BioForm;
@@ -36,10 +37,10 @@ public class AppBioController {
     private final MemberBioService bios;
     private final MemberBioLimit limit;
     private final MemberSignatureLimit signatureLimit;
-    private final AppForms forms;
+    private final CheckedForms forms;
 
     public AppBioController(MemberBioService bios, MemberBioLimit limit, MemberSignatureLimit signatureLimit,
-                            AppForms forms) {
+                            CheckedForms forms) {
         this.bios = bios;
         this.limit = limit;
         this.signatureLimit = signatureLimit;

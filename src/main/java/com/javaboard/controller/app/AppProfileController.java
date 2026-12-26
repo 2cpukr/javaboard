@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.dto.app.AppProfileSaved;
 import com.javaboard.dto.app.AppProfileView;
 import com.javaboard.dto.app.AppUsernameRequest;
@@ -45,14 +46,14 @@ public class AppProfileController {
     private final MemberConsentService consents;
     private final EmailVerificationService verification;
     private final AppSessionService sessions;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final AppReauthTickets reauth;
     private final UsernameChange usernameChange;
     private final MemberEmailCheck emailCheck;
 
     public AppProfileController(MemberSelfService members, SocialAccountQueryService socialAccounts,
                                 MemberConsentService consents, EmailVerificationService verification,
-                                AppSessionService sessions, AppForms forms, AppReauthTickets reauth,
+                                AppSessionService sessions, CheckedForms forms, AppReauthTickets reauth,
                                 UsernameChange usernameChange, MemberEmailCheck emailCheck) {
         this.emailCheck = emailCheck;
         this.usernameChange = usernameChange;

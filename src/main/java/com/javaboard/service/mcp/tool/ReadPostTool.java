@@ -200,6 +200,9 @@ public class ReadPostTool implements McpTool {
         int to = Math.min(shown.size(), from + max);
         content.put("comments", shown.subList(from, to).stream().map(comment -> {
             var item = new LinkedHashMap<String, Object>();
+            if (caller.write()) {
+                item.put("id", comment.id()); // for write_comment's reply_to
+            }
             item.put("author", comment.author());
             item.put("date", comment.writtenAt());
             if (comment.reply()) {

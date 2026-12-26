@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppDone;
 import com.javaboard.dto.board.BoardPermissions;
@@ -49,10 +50,10 @@ public class AppPollController {
     private final PollService polls;
     private final PollQueryService query;
     private final PollVoteService votes;
-    private final AppForms forms;
+    private final CheckedForms forms;
 
     public AppPollController(BoardAccess access, ArticleQueryService articles, PollService polls, PollQueryService query,
-                             PollVoteService votes, AppForms forms) {
+                             PollVoteService votes, CheckedForms forms) {
         this.access = access;
         this.articles = articles;
         this.polls = polls;

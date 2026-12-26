@@ -14,8 +14,8 @@
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">AI 연결 (MCP)</h1>
-            <p class="mt-1 text-sm text-slate-500">Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트의 글을 읽게 합니다(읽기만, 사진·파일 없음).
-                비회원 주소는 로그인 없이 비회원이 볼 수 있는 글만, 회원 주소는 회원이 AI 앱을 허락하면 그 회원이 볼 수 있는 글을 읽습니다.
+            <p class="mt-1 text-sm text-slate-500">Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트를 이용하게 합니다(사진·파일 없음).
+                비회원 주소는 로그인 없이 비회원이 볼 수 있는 글만, 회원 주소는 회원이 AI 앱을 허락하면 그 회원이 볼 수 있는 글을 읽습니다. 쓰기는 회원 주소에서만, 회원이 쓰기도 허락한 앱만 할 수 있습니다.
                 <th:block th:if="${settingTab != null}">켜고 끄기와 본문 글자 수·댓글 수는 <a th:href="@{/admin/settings} + ${settingTab}" class="font-medium text-indigo-600 hover:text-indigo-500">사이트 설정의
                 <span th:text="${settingGroup}">MCP</span> 그룹</a>, 호출 한도는 <span th:text="${rateLimitGroup}">스로틀링</span> 그룹에서 정합니다.</th:block>
                 <th:block th:if="${settingTab == null}">켜고 끄기와 호출 한도는 최고 관리자가 정합니다.</th:block></p>
@@ -23,18 +23,17 @@
 
         <dl class="grid gap-4 md:grid-cols-3">
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <dt class="text-sm text-slate-500">비회원 MCP</dt>
-                <dd class="mt-1 flex flex-wrap items-center gap-2">
-                    <span th:replace="~{admin/mcp :: state('mcp-guest-state', ${guestEnabled})}"></span>
-                    <code class="text-sm text-slate-700" th:text="${guestPath}">/mcp/guest</code>
+                <dt class="text-sm text-slate-500">비회원 MCP <code class="text-slate-700" th:text="${guestPath}">/mcp/guest</code></dt>
+                <dd class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                    읽기 <span th:replace="~{admin/mcp :: state('mcp-guest-state', ${guestEnabled})}"></span>
                     <a th:replace="~{admin/mcp :: settingsLink}"></a>
                 </dd>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <dt class="text-sm text-slate-500">회원 MCP (OAuth)</dt>
-                <dd class="mt-1 flex flex-wrap items-center gap-2">
-                    <span th:replace="~{admin/mcp :: state('mcp-member-state', ${memberEnabled})}"></span>
-                    <code class="text-sm text-slate-700" th:text="${memberPath}">/mcp/member</code>
+                <dt class="text-sm text-slate-500">회원 MCP <code class="text-slate-700" th:text="${memberPath}">/mcp/member</code></dt>
+                <dd class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                    읽기 <span th:replace="~{admin/mcp :: state('mcp-member-state', ${memberEnabled})}"></span>
+                    쓰기 <span th:replace="~{admin/mcp :: state('mcp-member-write-state', ${memberWriteEnabled})}"></span>
                     <a th:replace="~{admin/mcp :: settingsLink}"></a>
                 </dd>
             </div>
@@ -53,13 +52,15 @@
         <form id="mcp-boards-form" class="admin-card">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 class="text-base font-semibold text-slate-900">게시판별 AI 허용</h2>
-                <p class="mt-0.5 text-sm text-slate-500">끈 게시판은 AI 앱이 목록·검색·글 읽기 모두 못 합니다. 켜도 웹에서 그 사람이 읽을 수 없는 글은 주지 않습니다.</p>
+                <p class="mt-0.5 text-sm text-slate-500">읽기를 끈 게시판은 AI 앱이 목록·검색·글 읽기 모두 못 합니다. 켜도 웹에서 그 사람이 할 수 없는 것은 AI도 못 합니다.
+                    쓰기를 켠 게시판에는 회원이 허락한 AI 앱이 새 글과 댓글을 바로 올립니다.<th:block th:unless="${memberWriteEnabled}"> 지금은 회원 MCP 쓰기가 꺼져 있어, 켜 두어도 쓰지 못합니다.</th:block></p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판별 AI 허용 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
-                        <th scope="col" class="w-0 whitespace-nowrap px-4 py-3">AI 허용</th>
+                        <th scope="col" class="w-0 whitespace-nowrap px-4 py-3">AI 읽기</th>
+                        <th scope="col" class="w-0 whitespace-nowrap px-4 py-3">AI 쓰기</th>
                         <th scope="col" class="px-4 py-3">게시판</th>
                         <th scope="col" class="px-4 py-3">코드</th>
                     </tr>
@@ -71,6 +72,11 @@
                                    th:checked="${board.mcpOpen()}"
                                    class="admin-checkbox">
                         </td>
+                        <td class="px-4 py-3">
+                            <input type="checkbox" name="writable" th:value="${board.id()}" th:checked="${board.mcpWritable()}"
+                                   th:disabled="${!board.mcpOpen()}" th:attr="aria-label=|${board.group()} › ${board.name()} AI 쓰기|"
+                                   class="admin-checkbox">
+                        </td>
                         <td class="px-4 py-3 text-slate-700">
                             <label th:for="|mcp-board-${board.id()}|" th:text="|${board.group()} › ${board.name()}|">그룹 › 게시판</label>
                             <span th:unless="${board.open()}" class="ml-1 text-xs text-slate-400">(사용 안 함)</span>
@@ -78,7 +84,7 @@
                         <td class="px-4 py-3 text-slate-500"><code th:text="${board.code()}">free</code></td>
                     </tr>
                     <tr th:if="${boards.isEmpty()}">
-                        <td colspan="3" class="px-4 py-8 text-center text-slate-500">게시판이 없습니다.</td>
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">게시판이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -96,7 +102,7 @@
         <section th:if="${memberEnabled}" class="admin-card" aria-labelledby="mcp-connections-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="mcp-connections-title" class="text-base font-semibold text-slate-900">회원이 연결한 AI 앱</h2>
-                <p class="mt-0.5 text-sm text-slate-500">최근 사용 순, <span th:text="${connectionsShown}">100</span>개까지. [끊기]를 누르면 그 앱은 바로 못 읽고, 회원이 다시 허용해야 합니다.</p>
+                <p class="mt-0.5 text-sm text-slate-500">최근 사용 순, <span th:text="${connectionsShown}">100</span>개까지. [끊기]를 누르면 그 앱은 바로 막히고, 회원이 다시 허용해야 합니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원이 연결한 AI 앱 표">
                 <table class="admin-table">
@@ -104,6 +110,7 @@
                     <tr>
                         <th scope="col" class="px-4 py-3">회원</th>
                         <th scope="col" class="px-4 py-3">AI 앱</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">허락한 것</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">연결</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">최근 사용</th>
                         <th scope="col" class="w-0 px-4 py-3"><span class="sr-only">끊기</span></th>
@@ -116,6 +123,7 @@
                             <th:block th:if="${connection.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/connections/' + ${connection.id()} + '/personal'})}"></button></th:block>
                         </td>
                         <td class="break-all px-4 py-3 text-slate-700" th:text="${connection.app()}">Claude</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700" th:text="${connection.write() ? '읽기와 쓰기' : '읽기'}">읽기</td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.connectedAt()}">2026-12-15</td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.lastUsedAt()}">2026-12-15</td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
@@ -124,7 +132,7 @@
                         </td>
                     </tr>
                     <tr th:if="${connections.isEmpty()}">
-                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">연결된 AI 앱이 없습니다.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">연결된 AI 앱이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -251,7 +259,7 @@
             class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="mcp-end-title" class="text-lg font-semibold text-slate-900">AI 앱 연결 끊기</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="mcp-end-name" class="font-semibold text-slate-900"></strong> 연결을 끊을까요? 그 앱은 회원이 다시 허용할 때까지 글을 읽지 못합니다.</p>
+            <p class="mt-2 text-sm text-slate-600"><strong id="mcp-end-name" class="font-semibold text-slate-900"></strong> 연결을 끊을까요? 그 앱은 회원이 다시 허용할 때까지 아무것도 못 합니다.</p>
             <div th:replace="~{admin/dialogs :: errors('mcp-end-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('mcp-end-confirm', '끊기')}"></div>
         </div>

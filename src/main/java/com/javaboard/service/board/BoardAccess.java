@@ -24,6 +24,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Which boards a visitor sees and what they may do there. Only active boards of active groups are open; what each
@@ -145,6 +146,13 @@ public class BoardAccess {
     @Transactional(readOnly = true)
     public List<BoardMenu> readable(Authentication authentication) {
         return menu(authentication, AclPermission.READ);
+    }
+
+    /** The open boards where the visitor has {@code permission}, by id. */
+    @Transactional(readOnly = true)
+    public Set<Long> with(Authentication authentication, AclPermission permission) {
+        return menu(authentication, permission).stream().flatMap(group -> group.boards().stream())
+                .map(BoardMenu.Item::id).collect(Collectors.toSet());
     }
 
     /** The open boards the visitor manages, by group in display order. */

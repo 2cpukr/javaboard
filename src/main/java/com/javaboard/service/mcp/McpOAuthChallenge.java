@@ -9,8 +9,15 @@ import jakarta.servlet.http.HttpServletRequest;
 public final class McpOAuthChallenge {
 
     public static final String SCOPE = "read";
+    /** Posts and comments too, when the member ticks it on the consent page (while administrators have writing on). */
+    public static final String WRITE_SCOPE = "write";
 
     private McpOAuthChallenge() {
+    }
+
+    /** What a connection may do, as OAuth names it. */
+    public static String scopes(boolean write) {
+        return write ? SCOPE + " " + WRITE_SCOPE : SCOPE;
     }
 
     /** For a request that carried no token. */

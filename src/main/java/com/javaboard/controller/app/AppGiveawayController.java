@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppDone;
 import com.javaboard.dto.giveaway.GiveawayForm;
@@ -45,12 +46,12 @@ public class AppGiveawayController {
     private final GiveawayService giveaways;
     private final GiveawayQueryService query;
     private final GiveawayEntryService entries;
-    private final AppForms forms;
+    private final CheckedForms forms;
     private final PointSettings points;
     private final GiveawaySettings settings;
 
     public AppGiveawayController(BoardAccess access, ArticleQueryService articles, GiveawayService giveaways,
-                                 GiveawayQueryService query, GiveawayEntryService entries, AppForms forms,
+                                 GiveawayQueryService query, GiveawayEntryService entries, CheckedForms forms,
                                  PointSettings points, GiveawaySettings settings) {
         this.access = access;
         this.articles = articles;
