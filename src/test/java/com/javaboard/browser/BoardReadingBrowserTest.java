@@ -222,7 +222,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
 
     /** Both buttons, under the post and under its comments, lead there. */
     private void expectListButtons(String address) {
-        assertThat(page.locator(".list-button")).hasCount(2);
+        assertThat(page.locator(".list-button")).hasCount(3);
         assertThat(page.locator(".list-button").first()).hasAttribute("href", address);
         assertThat(page.locator(".list-button").last()).hasAttribute("href", address);
     }
@@ -342,19 +342,29 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         page.navigate(LIST + "/" + posts.getLast());
         var button = page.locator(".scrap-button");
         button.scrollIntoViewIfNeeded();
+        // Words alone, like the ones beside it: the word tells that the post is kept, without a color of its own (user decision 2026-12-26).
+        assertThat(button.locator("svg")).isHidden();
+        var plain = (String) button.evaluate("element => getComputedStyle(element).backgroundColor");
+        // "목록" is at both ends of the line.
+        var ends = page.locator(".post-actions :is(a, button)");
+        assertThat(ends.first()).hasText("목록");
+        assertThat(ends.last()).hasText("목록");
+        assertThat(ends.last()).isVisible();
         var before = button.boundingBox();
         page.evaluate("window.samePage = true");
         button.click();
         assertThat(page.locator(".site-toast")).hasText("스크랩했습니다.");
-        assertThat(button).hasAttribute("aria-pressed", "true");
+        assertThat(button).hasText("스크랩취소");
         var after = button.boundingBox();
-        assertThat(List.of(after.x, after.y, after.width)).isEqualTo(List.of(before.x, before.y, before.width));
+        assertThat(List.of(after.x + after.width, after.y)).as("the line stays").isEqualTo(List.of(before.x + before.width, before.y));
+        page.mouse().move(0, 0);
+        assertThat(button).hasCSS("background-color", plain);
 
         button.click();
         assertThat(page.locator(".site-toast")).hasText("스크랩을 취소했습니다.");
-        assertThat(button).hasAttribute("aria-pressed", "false");
+        assertThat(button).hasText("스크랩");
         assertThat(page.evaluate("window.samePage")).as("the page was not loaded again").isEqualTo(true);
         page.reload();
-        assertThat(button).hasAttribute("aria-pressed", "false");
+        assertThat(button).hasText("스크랩");
     }
 }

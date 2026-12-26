@@ -287,7 +287,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.navigate("/boards/brw_" + screen);
         page.locator(".article-row a").click();
         page.locator("#scrap .scrap-button").click();
-        assertThat(page.locator("#scrap .scrap-button")).hasAttribute("aria-pressed", "true");
+        assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩취소");
         expectNoSidewaysScroll(screen + "-board-scrap");
         page.navigate("/my/scraps");
         assertThat(page.locator(".activity-row")).hasCount(1);
