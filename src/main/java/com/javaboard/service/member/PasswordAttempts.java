@@ -36,7 +36,7 @@ public class PasswordAttempts {
         if (password == null || password.isEmpty()) {
             throw error(HttpStatus.BAD_REQUEST, field, MemberSelfService.PASSWORD_REQUIRED);
         }
-        var locked = limiter.lockRemaining(user.getUsername(), ipAddress);
+        var locked = limiter.refusal(user.getUsername(), ipAddress);
         if (locked.isPresent()) {
             throw error(HttpStatus.TOO_MANY_REQUESTS, field, LockPeriod.message(locked.get()));
         }

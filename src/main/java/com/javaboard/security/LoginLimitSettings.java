@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
@@ -90,7 +91,7 @@ public class LoginLimitSettings implements SiteSettingDefinitions, AppliedLimits
         return List.of(
                 AppliedLimit.feature(110, "로그인", counted, "한 IP의 한 아이디",
                         AppliedLimit.most(window, now.perAccountAndIp(), "번"), "그 IP에서 그 아이디만 " + lock, PER_ACCOUNT_AND_IP_KEY),
-                AppliedLimit.feature(111, "로그인", counted, AppliedLimit.PER_ADDRESS,
+                AppliedLimit.throttle(50, RateLimitArea.SIGN_IN.label(), counted, AppliedLimit.PER_ADDRESS,
                         AppliedLimit.most(window, now.perIp(), "번"), "그 IP의 로그인 " + lock, PER_IP_KEY),
                 AppliedLimit.feature(112, "로그인", counted, "아이디마다",
                         AppliedLimit.most(window, now.perAccount(), "번"), "그 아이디의 로그인 " + lock, PER_ACCOUNT_KEY));

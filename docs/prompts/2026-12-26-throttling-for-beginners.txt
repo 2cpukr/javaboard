@@ -1,0 +1,28 @@
+관리자 스러틀링을 보고 초보 관리자가 운영의 이슈를 파악하고 대처하는데 부족한 시스템 기능이나 ux가 있는지 찾아줘
+
+(번호 1~10으로 보여 드림)
+1. 개선 방법은? 2. 그거는 너무 리스크함. 차단 화면은 별도 있는게 나음 3. 차단하면 안되는 ip를 지정할 수 있게 해줘. 그 ip 입력 들어오면 거부하게 4. 개선 방법은? 5. 개선방버은? 6. 어쩔 수 없슴. 개선 안함 7. 개선 8. 개선 9. 개선 10. 개선
+
+(1·4·5의 방법과 그림을 보여 드림) 그렇게 개선 해줘
+
+스로틀링에서 확인을 눌러서 갔을때, 어떤 ip 때문인지 확인 불가, 이동할때 ip를 넣고 검색을 눌러줘야 하는거 아닌지?
+
+사용자 결정:
+- 스로틀링 화면에 바로 차단하는 단추는 두지 않음(차단은 IP 차단 화면에서만). 한도를 되돌린 뒤 바로 풀기도 하지 않음.
+- 차단하면 안 되는 IP를 지정하고, 그 IP를 차단하려 하면 거부.
+- 기록에 접속한 쪽, 24시간 동안 넘은 횟수, 거절한 요청 수, 풀리는 시각. 로그인 실패로 로그인이 막힌 IP도 남김.
+- 알림은 이미 막았고 저절로 풀린다는 것과 할 일을 적고, 누르면 그 알림의 IP만 보임.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- V148: rate_limit_logs에 blocked_until, refused_count, agent_kind, agent_name, area에 SIGN_IN.
+- 스로틀링 기록: 접속한 쪽(RequestAgent), 거절한 요청 수(RefusedRequests, 메모리에 세어 30초마다 씀), 24시간 동안 넘은 횟수, 지금 막는 중인지와 풀리는 시각. 무엇을 넘었나·기간·IP로 거르고, 화면에 보이는 가린 IP(203.0.113.*)로도 찾음(RateLimitLogFilter). 기록 표와 조건 표의 이름을 RateLimitArea 하나로 맞춤.
+- 한 번 넘은 것은 동시에 온 요청이 여럿이어도 한 줄(RateLimiter의 막기 시작을 한 번에 정함).
+- 알림(RateLimitAlertText): 이미 막은 시간과 할 일. "스로틀링 보기"는 알림 번호로 열려 그 원인만 보임(AdminAlertSpans), 전체 IP는 주소에 남지 않음. 텔레그램 "스로틀링 급증" 문구도 같게.
+- 로그인 실패로 IP의 로그인이 막히면 기록과 알림(LoginAttemptLimiter).
+- IP 차단: 차단하면 안 되는 IP(설정 ip_block.protected_addresses, 처음 값 127.0.0.1). 등록·수정·대역·다른 화면의 "차단" 모두 거부.
+
+재사용: SettingCache, NumberSetting, PendingCounts, MemoryQueue, SearchBot, VisitorAgent, HiddenCharacters, admin/stats 조각, adminDialogs.editor. DB 변경: V148. API 변경: 관리자 PUT /api/admin/ip-blocks/protected 추가.
+
+분류마다 개선사항: 기능 RateLimitRecordsTest·IpBlockTest·ErrorLogTest·RateLimitAlertTextTest·RequestAgentTest 더함 / 성능 거절한 요청은 메모리에 세어 모아 쓰고, 목록의 횟수는 한 쪽의 IP를 쿼리 하나로 셈 / 화면 새 창은 관리자 창 공통 스크립트, 새 색 없음 / 보안 가린 IP와 조회 한도는 그대로, 거부 문구에도 가린 IP를 드러내지 않음 / 데이터 새 칸은 예전 기록에서 비어 있음, PostgreSQL 파티션 표에서 마이그레이션 확인.

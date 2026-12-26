@@ -19,6 +19,7 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointHistory;
 import com.javaboard.domain.point.PointReason;
+import com.javaboard.domain.ratelimit.AgentKind;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
 import com.javaboard.domain.security.AclPermission;
@@ -43,6 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -101,7 +103,7 @@ class RecordPersonalSecurityTest extends WebIntegrationTest {
                     + " (수수료 1점)", PointReason.GIFT_SEND, "1", null, null)).getId();
             var mail = save(new MailRequest(MailRequestKind.PASSWORD_RESET, MailRequestResult.SENT, member, "x", IP)).getId();
             var strangerMail = save(new MailRequest(MailRequestKind.PASSWORD_RESET, MailRequestResult.NO_MEMBER, null, "x", IP)).getId();
-            var limit = save(new RateLimitLog(RateLimitArea.APP, IP, member)).getId();
+            var limit = save(new RateLimitLog(RateLimitArea.APP, IP, member, Duration.ZERO, AgentKind.PROGRAM, "curl")).getId();
             var error = save(new ServerError(500, "GET", "/recmask", "java.lang.IllegalStateException", "m", null, member, IP, "agent")).getId();
             var notFound = save(new NotFoundLog(IP, month, 404, false, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
             var download = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, member, IP, "agent")).getId();

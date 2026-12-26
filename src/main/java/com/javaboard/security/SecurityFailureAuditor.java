@@ -78,7 +78,7 @@ public class SecurityFailureAuditor implements AppliedLimits {
     @Override
     public List<AppliedLimit> appliedLimits() {
         int minutes = cooldown.minutes();
-        return List.of(AppliedLimit.throttle(40, "보안 실패", "로그인 실패, 권한 없는 접근, 잘못된 링크, 봇 확인 실패",
+        return List.of(AppliedLimit.throttle(40, RateLimitArea.SECURITY_LOG.label(), "로그인 실패, 권한 없는 접근, 잘못된 링크, 봇 확인 실패",
                 AppliedLimit.PER_ADDRESS, AppliedLimit.most("1분", maxRecordsPerIpPerMinute, "번"),
                 minutes == 0 ? "막지 않고 기록만 멈춤" : minutes + "분 동안 모든 요청 거절(관리자 화면은 빼고)",
                 SecurityCooldown.MINUTES_KEY));
@@ -152,7 +152,7 @@ public class SecurityFailureAuditor implements AppliedLimits {
             if (recent == maxRecordsPerIpPerMinute + 1) {
                 log.warn("Too many security failures from {}; not auditing more of them for the rest of the minute",
                         ipAddress);
-                rateLimits.wentOver(RateLimitArea.SECURITY_LOG, ipAddress, null);
+                rateLimits.wentOver(RateLimitArea.SECURITY_LOG, ipAddress, null, Duration.ofMinutes(cooldown.minutes()));
                 cooldown.start(ipAddress);
             }
             return;

@@ -16,11 +16,16 @@
                 <p class="mt-1 text-sm text-slate-500">등록한 IP 주소·대역에서 오는 요청을 공개 화면 전체에서 막습니다(403). 관리자 화면은 막지 않습니다.
                     지금 접속한 IP: <strong id="my-address" class="font-mono text-slate-700" th:text="${myAddress}">127.0.0.1</strong></p>
             </div>
-            <button data-manage type="button" id="open-create"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                IP 등록
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <button data-manage type="button" id="open-protected"
+                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        th:text="|차단하면 안 되는 IP (${#lists.size(protectedAddresses)})|">차단하면 안 되는 IP (1)</button>
+                <button data-manage type="button" id="open-create"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    IP 등록
+                </button>
+            </div>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -104,6 +109,23 @@
                 </label>
             </div>
             <div th:replace="~{admin/dialogs :: requiredActions('block-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="protected-dialog" aria-labelledby="protected-title"
+            class="w-full max-w-md admin-dialog">
+        <form id="protected-form" method="dialog" novalidate class="p-6">
+            <h2 id="protected-title" class="text-lg font-semibold text-slate-900">차단하면 안 되는 IP</h2>
+            <p class="mt-2 text-sm text-slate-600">여기에 적은 IP는 차단에 등록되지 않습니다. 스로틀링은 그대로 걸립니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('protected-errors')}"></div>
+            <label class="mt-4 block">
+                <span class="text-sm font-medium text-slate-700">IP 주소 · 대역</span>
+                <textarea name="addresses" rows="6" spellcheck="false" placeholder="203.0.113.7"
+                          class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          th:text="${#strings.listJoin(protectedAddresses, '&#10;')}">127.0.0.1</textarea>
+                <span class="mt-1 block text-xs text-slate-500">한 줄에 하나씩. 203.0.113.7은 그 주소만, 203.0.113.0/24는 203.0.113.0~255 전체입니다. 127.0.0.1은 서버 자신이니 그대로 두세요.</span>
+            </label>
+            <div th:replace="~{admin/dialogs :: formActions('protected-submit', '저장')}"></div>
         </form>
     </dialog>
 

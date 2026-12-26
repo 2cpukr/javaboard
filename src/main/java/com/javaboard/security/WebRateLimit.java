@@ -21,6 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -114,7 +115,7 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
         return List.of(
                 RateLimiter.rulesSetting(ALL_KEY, defaultAll, "웹 스로틀링(한 줄에 '기간 개수', 예: 1분 120): 로그인한 회원은 계정마다, 아니면 IP마다 사이트 화면 요청을 셉니다(CSS·스크립트·사진 파일과 관리자 화면은 세지 않음). 비우면 제한 없음"),
                 RateLimiter.rulesSetting(WRITE_KEY, defaultWrite, "웹 쓰기 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 글·댓글·쪽지·추천·로그인처럼 무언가 보내는 요청만 셉니다(웹편집기 사진은 빼고: 하루 업로드 한도가 셈). 비우면 제한 없음"),
-                RateLimiter.rulesSetting(NOT_FOUND_KEY, defaultNotFound, "없는 주소(404) 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 없는 주소를 훑는 봇을 막습니다. 404로 끝난 사이트 요청만 세고, 넘으면 아래 시간 동안 그 회원(또는 IP)의 사이트 요청을 거절합니다. 비우면 제한 없음"),
+                RateLimiter.rulesSetting(NOT_FOUND_KEY, defaultNotFound, "없는 주소(404) 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 없는 주소를 훑는 봇을 막습니다. 404로 끝난 사이트 요청만 세고, 넘으면 'web.rate_block_minutes'분 동안 그 회원(또는 IP)의 사이트 요청을 거절합니다. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
                         "웹 스로틀링 조건을 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 사이트 요청을 거절합니다. 0이면 넘은 기간이 끝날 때까지만"));
     }
@@ -123,11 +124,11 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
     public List<AppliedLimit> appliedLimits() {
         var outcome = limiter.outcome("사이트 요청");
         return List.of(
-                AppliedLimit.throttle(10, "사이트 화면", "모든 요청(사진 같은 파일과 관리자 화면은 빼고)",
+                AppliedLimit.throttle(10, RateLimitArea.WEB.label(), "모든 요청(사진 같은 파일과 관리자 화면은 빼고)",
                         AppliedLimit.PER_MEMBER_OR_ADDRESS, all.texts(), outcome, ALL_KEY),
-                AppliedLimit.throttle(11, "사이트 화면", "쓰기 요청(글·댓글·쪽지·추천·로그인, 웹편집기 사진은 빼고)",
+                AppliedLimit.throttle(11, RateLimitArea.WEB.label(), "쓰기 요청(글·댓글·쪽지·추천·로그인, 웹편집기 사진은 빼고)",
                         AppliedLimit.PER_MEMBER_OR_ADDRESS, write.texts(), outcome, WRITE_KEY),
-                AppliedLimit.throttle(12, "사이트 화면", "없는 주소(404) 요청",
+                AppliedLimit.throttle(12, RateLimitArea.WEB_NOT_FOUND.label(), "없는 주소를 연 요청",
                         AppliedLimit.PER_MEMBER_OR_ADDRESS, notFound.texts(), outcome, NOT_FOUND_KEY));
     }
 
@@ -166,14 +167,16 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
                 var refused = check(member, request.getRemoteAddr(), writes(request.getMethod(), AdminArea.path(request)));
                 if (refused.isEmpty()) {
                     chain.doFilter(request, response);
-                    if (response.getStatus() == HttpServletResponse.SC_NOT_FOUND && missed(member, request.getRemoteAddr())) {
-                        recorder.wentOver(RateLimitArea.WEB_NOT_FOUND, request.getRemoteAddr(), member);
+                    if (response.getStatus() == HttpServletResponse.SC_NOT_FOUND) {
+                        missed(member, request.getRemoteAddr()).ifPresent(block ->
+                                recorder.wentOver(RateLimitArea.WEB_NOT_FOUND, request.getRemoteAddr(), member, block));
                     }
                     return;
                 }
                 if (refused.get().started()) {
-                    recorder.wentOver(RateLimitArea.WEB, request.getRemoteAddr(), member);
+                    recorder.wentOver(RateLimitArea.WEB, request.getRemoteAddr(), member, refused.get().retryAfter());
                 }
+                recorder.refused(RateLimitArea.WEB, request.getRemoteAddr(), member);
                 var accept = request.getHeader(HttpHeaders.ACCEPT);
                 if (accept != null && accept.contains("text/html")) {
                     response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(RateLimiter.seconds(refused.get().retryAfter())));
@@ -195,8 +198,8 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
         return limiter.refusal(client, changes ? List.of(all, write) : List.of(all));
     }
 
-    /** Counts one request that ended in 404; true when this one took the member or address over the limit. */
-    boolean missed(Long member, String address) {
+    /** Counts one request that ended in 404; for how long the member or address is refused when this one took it over the limit. */
+    Optional<Duration> missed(Long member, String address) {
         return limiter.strike(client(member, address), notFound);
     }
 

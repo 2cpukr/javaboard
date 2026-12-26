@@ -2,14 +2,17 @@ package com.javaboard.controller.admin.ratelimit;
 
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.WebRateLimit;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.member.LogPersonalViewService;
 import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.ratelimit.RateLimitLogFilter;
 import com.javaboard.service.ratelimit.RateLimitLogQueryService;
 import com.javaboard.service.settings.AppliedLimitList;
 import com.javaboard.service.settings.SettingLinks;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,11 +20,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.util.UriComponentsBuilder;
+
+import java.time.LocalDate;
 
 /**
- * The throttling records: the limits in force now, then each time an address went over one, all or one address's (read
- * only).
+ * The throttling records: the limits in force now, then each time an address went over one, narrowed by limit,
+ * days and address (read only).
  */
 @AdminMenu(value = RateLimitLogQueryService.MENU, label = "스로틀링", group = "차단", order = 23,
         icon = "M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z")
@@ -41,25 +45,26 @@ public class RateLimitLogPageController {
         this.personal = personal;
     }
 
-    /** {@code ip} is a typed address; {@code same} is a record whose address is meant, so no link carries an address. */
+    /**
+     * {@code area} is a limit's name; {@code ip} is a typed address and {@code same} a record whose address is meant
+     * ({@link RateLimitLogFilter}); {@code alert} is an admin alert whose cause is meant.
+     */
     @GetMapping(value = "/admin/rate-limits", produces = MediaType.TEXT_HTML_VALUE)
-    public String rateLimitsPage(@RequestParam(required = false) String ip, @RequestParam(required = false) Long same,
+    public String rateLimitsPage(@RequestParam(required = false) String area,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                 @RequestParam(required = false) String ip, @RequestParam(required = false) Long same,
+                                 @RequestParam(required = false) Long alert,
                                  @RequestParam(defaultValue = "1") int page, Model model) {
-        var typed = ip == null || ip.isBlank() ? null : ip.strip();
-        var linked = typed == null ? same : null;
-        var address = linked == null ? typed : rateLimits.address(linked);
-        model.addAttribute("ip", typed);
-        model.addAttribute("shownIp", linked == null ? typed : MemberMask.ip(address));
+        var filter = alert == null ? rateLimits.filter(RateLimitLogFilter.area(area), from, to, ip, same) : rateLimits.causeOf(alert);
+        var address = rateLimits.address(filter);
+        rateLimits.writePending();
+        model.addAttribute("filter", filter);
+        model.addAttribute("areas", RateLimitArea.values());
+        model.addAttribute("shownIp", filter.same() == null ? address : MemberMask.ip(address));
         model.addAttribute("limits", limits.now());
         model.addAttribute("settingTab", settingLinks.tab(WebRateLimit.ALL_KEY));
-        AdminListPage.show(model, "records", page, number -> rateLimits.page(address, number));
-        var url = UriComponentsBuilder.fromPath("/admin/rate-limits");
-        if (linked != null) {
-            url.queryParam("same", linked);
-        } else if (typed != null) {
-            url.queryParam("ip", typed);
-        }
-        model.addAttribute("listUrl", url.encode().toUriString());
+        AdminListPage.show(model, "records", page, number -> rateLimits.page(filter, address, number));
         return "admin/rate-limits";
     }
 

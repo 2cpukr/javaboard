@@ -1,5 +1,7 @@
 package com.javaboard.security;
 
+import com.javaboard.domain.ratelimit.RateLimitArea;
+import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.block.BlockedAddresses;
@@ -18,6 +20,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** The cooling time after too many security failures: 429 outside the admin area for the minutes set, then over. */
@@ -47,13 +50,15 @@ class SecurityCooldownTest {
         when(settings.findById(any())).thenReturn(Optional.empty());
         var cooldown = new SecurityCooldown(new SettingCache(settings, Duration.ZERO), clock);
         var blocked = mock(BlockedAddresses.class);
-        var filter = new IpBlockFilter(blocked, cooldown);
+        var recorder = mock(RateLimitRecorder.class);
+        var filter = new IpBlockFilter(blocked, cooldown, recorder);
 
         cooldown.start("203.0.113.20");
         var refused = run(filter, "/boards/free", "203.0.113.20");
         assertThat(refused.getStatus()).isEqualTo(429);
         assertThat(refused.getHeader("Retry-After")).isEqualTo("600");
         assertThat(run(filter, "/boards/free", "203.0.113.21").getStatus()).isEqualTo(200);
+        verify(recorder).refused(RateLimitArea.SECURITY_LOG, "203.0.113.20", null, null);
         assertThat(run(filter, "/admin/login", "203.0.113.20").getStatus()).as("admins are never shut out").isEqualTo(200);
 
         now.set(now.get().plus(Duration.ofMinutes(10)));

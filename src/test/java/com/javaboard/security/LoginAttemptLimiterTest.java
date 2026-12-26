@@ -1,6 +1,8 @@
 package com.javaboard.security;
 
+import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.service.member.AccountLockService;
+import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.support.MutableClock;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +16,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class LoginAttemptLimiterTest {
@@ -24,8 +28,9 @@ class LoginAttemptLimiterTest {
 
     private final MutableClock clock = new MutableClock();
     private final AccountLockService accountLocks = mock(AccountLockService.class);
+    private final RateLimitRecorder recorder = mock(RateLimitRecorder.class);
     private LoginLimits limits = new LoginLimits(Duration.ofMinutes(10), Duration.ofMinutes(15), 3, 5, 8);
-    private final LoginAttemptLimiter limiter = new LoginAttemptLimiter(accountLocks, () -> limits, clock);
+    private final LoginAttemptLimiter limiter = new LoginAttemptLimiter(accountLocks, () -> limits, recorder, clock);
 
     {
         when(accountLocks.lockedUntil(any(), any())).thenReturn(Optional.empty());
@@ -176,8 +181,27 @@ class LoginAttemptLimiterTest {
 
         var broken = new LoginAttemptLimiter(accountLocks, () -> {
             throw new IllegalStateException("settings unavailable");
-        }, clock);
+        }, recorder, clock);
         broken.recordFailure("admin", ATTACKER);
+    }
+
+    /** Only the lock of a whole address is a throttling record: once when it starts, and each attempt it refuses. */
+    @Test
+    void theLockOfAnAddressIsRecordedOnceAndItsRefusalsAreCounted() {
+        limiter.recordFailure("one", ATTACKER);
+        limiter.recordFailure("one", ATTACKER);
+        limiter.recordFailure("one", ATTACKER);
+        assertThat(limiter.refusal("one", ATTACKER)).isPresent();
+        verifyNoInteractions(recorder);
+
+        limiter.recordFailure("two", ATTACKER);
+        limiter.recordFailure("three", ATTACKER);
+        limiter.recordFailure("four", ATTACKER);
+        verify(recorder, times(1)).wentOver(RateLimitArea.SIGN_IN, ATTACKER, null, Duration.ofMinutes(15));
+
+        assertThat(limiter.refusal("anyone", ATTACKER)).isPresent();
+        assertThat(limiter.refusal("anyone", OWNER)).isEmpty();
+        verify(recorder, times(1)).refused(RateLimitArea.SIGN_IN, ATTACKER, null);
     }
 
     @Test

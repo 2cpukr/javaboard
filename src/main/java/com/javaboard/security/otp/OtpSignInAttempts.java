@@ -33,7 +33,7 @@ public class OtpSignInAttempts {
 
     /** Minutes left while sign-in for this account from this address is locked; the waiting sign-in is dropped then. */
     public Optional<Long> lockedMinutes(HttpServletRequest request, OtpSignIn.Pending pending) {
-        var locked = limiter.lockRemaining(pending.authentication().getName(), request.getRemoteAddr());
+        var locked = limiter.refusal(pending.authentication().getName(), request.getRemoteAddr());
         locked.ifPresent(remaining -> signIn.drop(request));
         return locked.map(LockPeriod::minutes);
     }

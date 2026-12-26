@@ -136,6 +136,16 @@ class ErrorLogTest extends BoardWebTest {
         assertThat(addresses.indexOf("/not-found/" + often + "/personal")).isPositive()
                 .isLessThan(addresses.indexOf("/not-found/" + blockedOne + "/personal"));
 
+        // One that may not be blocked is refused, and the answer tells no address either.
+        protect("203.0.113.41");
+        try {
+            var refused = block(often);
+            assertThat(refused.statusCode()).isEqualTo(409);
+            assertThat(refused.body()).contains("차단하면 안 되는 IP").doesNotContain("203.0.113");
+        } finally {
+            protect("127.0.0.1");
+        }
+
         // "차단" sends the row; the answer tells no address, also when it is blocked already.
         assertThat(block(often).statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT reason FROM access_blocks WHERE block_value LIKE '203.0.113.41%'", String.class))
@@ -203,5 +213,9 @@ class ErrorLogTest extends BoardWebTest {
     private HttpResponse<String> block(Long row) throws Exception {
         return sendJson("POST", "/api/admin/ip-blocks/recorded", "err-admin", PASSWORD,
                 "{\"menu\":\"error-logs\",\"id\":" + row + "}");
+    }
+
+    private void protect(String address) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'ip_block.protected_addresses'", address);
     }
 }

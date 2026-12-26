@@ -12,6 +12,15 @@ class IpRangeTest {
     }
 
     @Test
+    void aRangeOverlapsOneThatHoldsPartOfIt() {
+        assertThat(range("203.0.113.0/24").overlaps(range("203.0.113.7"))).isTrue();
+        assertThat(range("203.0.113.7").overlaps(range("203.0.0.0/16"))).isTrue();
+        assertThat(range("203.0.113.0/25").overlaps(range("203.0.113.128/25"))).isFalse();
+        assertThat(range("203.0.113.7").text()).isEqualTo("203.0.113.7");
+        assertThat(range("203.0.113.7/24").text()).isEqualTo("203.0.113.0/24");
+    }
+
+    @Test
     void aPrefixMakesARangeFromItsFirstAddressAndNoPrefixIsOneAddress() {
         var wide = range("192.168.1.1/24");
         assertThat(wide).hasToString("192.168.1.0/24");
