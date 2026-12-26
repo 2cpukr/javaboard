@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
-        "javaboard.board.visitor-cache=5s"})
+        "javaboard.board.visitor-cache=true"})
 class PostTextQueriesTest extends BoardWebTest {
 
     private String post;
