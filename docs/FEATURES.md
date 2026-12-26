@@ -91,6 +91,7 @@
 - [투표 (Polls)](features/05-polls.md)
 - [나눔 신청 (Giveaways)](features/05-giveaways.md)
 - [첨부 파일 (Attachments)](features/05-attachments.md)
+- [첨부 고르기와 올리기 (Attachment form)](features/05-attachment-form.md)
 - [웹편집기 (Web editor)](features/05-web-editor.md)
 - [댓글 (Comments)](features/05-comments.md)
 - [게시판 스킨 (Skins)](features/05-skins.md)

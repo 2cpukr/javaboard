@@ -14,9 +14,10 @@ import { NodeSelection, Selection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
 import Highlight from '@tiptap/extension-highlight';
-import { TaskList, TaskItem } from '@tiptap/extension-list';
+import { OrderedList, TaskList, TaskItem } from '@tiptap/extension-list';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import { endOf, isBlank, ROW, writeBelow, WriteBelow } from './below.js';
+import { joinLines } from './code-lines.js';
 import { inPage, linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
 import { Arriving, putIn, putInPictures, putInPlaceOf } from './pictures.js';
 import { IMAGE_TYPES, pictureSender, refusals } from './sending.js';
@@ -278,7 +279,7 @@ function start(box, host = null) {
             code: has('code') ? {} : false,
             heading: has('heading') ? { levels: [2, 3] } : false,
             bulletList: has('bulletList') ? {} : false,
-            orderedList: has('orderedList') ? {} : false,
+            orderedList: false, // below
             listItem: has('bulletList') || has('orderedList') ? {} : false,
             listKeymap: has('bulletList') || has('orderedList') ? {} : false,
             blockquote: has('blockquote') ? {} : false,
@@ -293,6 +294,8 @@ function start(box, host = null) {
             } : false,
         }),
     ];
+    // Without its own way with pasted text, which makes a numbered list of "2025. 3. 12 메인보드 교체".
+    if (has('orderedList')) extensions.push(OrderedList.extend({ addProseMirrorPlugins: () => [] }));
     if (has('textAlign')) extensions.push(TextAlign);
     if (has('textColor')) extensions.push(textColor(colorKeys));
     const imageAddress = host ? host.imageAddress : (id) => (box.dataset.imageUrl || box.dataset.uploadUrl) + '/' + encodeURIComponent(id);
@@ -483,6 +486,10 @@ function start(box, host = null) {
         extensions,
         content,
         injectCSS: false,
+        // What is typed or pasted stays as it is ("64GB * 8장, 2TB * 4개", "-----"): formats come from the tools only. An
+        // address still becomes a link.
+        enableInputRules: false,
+        enablePasteRules: ['link'],
         editorProps: {
             // The tools stay at the top of the window (rich.css): the cursor is scrolled to below them.
             scrollMargin: besideTools,
@@ -677,7 +684,9 @@ function start(box, host = null) {
     if (has('orderedList')) button(icon('orderedList'), '번호 목록', () => chain().toggleOrderedList().run(), () => editor.isActive('orderedList'));
     if (has('taskList')) button(icon('taskList'), '체크 목록', () => chain().toggleTaskList().run(), () => editor.isActive('taskList'));
     if (has('blockquote')) button(icon('quote'), '인용', () => chain().toggleBlockquote().run(), () => editor.isActive('blockquote'));
-    if (has('codeBlock')) button(icon('codeBlock'), '코드 블록', () => chain().toggleCodeBlock().run(), () => editor.isActive('codeBlock'));
+    if (has('codeBlock')) {
+        button(icon('codeBlock'), '코드 블록', () => joinLines(editor.view) || chain().toggleCodeBlock().run(), () => editor.isActive('codeBlock'));
+    }
     if (has('details')) {
         button(icon('details'), '접기 칸 (누르면 펼쳐짐)', () => {
             if (editor.isActive('details')) chain().unsetDetails().run();

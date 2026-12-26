@@ -12,6 +12,7 @@ import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
+import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
@@ -26,14 +27,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
@@ -163,30 +159,6 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
                 })""", leaving);
     }
 
-    /** A picture that packs badly, so its file is as large as its size. */
-    private static byte[] noise(int width, int height) throws Exception {
-        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        var random = new Random(7);
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                image.setRGB(x, y, random.nextInt(0x1000000));
-            }
-        }
-        var file = new ByteArrayOutputStream();
-        ImageIO.write(image, "png", file);
-        return file.toByteArray();
-    }
-
-    /** Pastes a picture into the comment box, as after a screen capture. */
-    private void paste(byte[] picture) {
-        newComment().evaluate("""
-                (box, picture) => {
-                    const copied = new DataTransfer();
-                    copied.items.add(new File([Uint8Array.from(atob(picture), each => each.charCodeAt(0))], "image.png", { type: "image/png" }));
-                    box.dispatchEvent(new ClipboardEvent("paste", { clipboardData: copied, bubbles: true, cancelable: true }));
-                }""", Base64.getEncoder().encodeToString(picture));
-    }
-
     /** The day and the time stay in one piece: beside the name, or under it on a phone; the post's link button stays at the right. */
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
@@ -300,8 +272,8 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
-    void aLargePhotoIsMadeSmallerAndSentWithItsProgress(String screen) throws Exception {
-        var picture = noise(1200, 900);
+    void aLargePhotoIsMadeSmallerAndSentWithItsProgress(String screen) {
+        var picture = TestPictures.noise(1200, 900);
         assertThat(picture.length).as("too large as it is").isGreaterThan(MAX_BYTES);
         openAsWriter(screen);
         page.navigate(post("큰 사진 " + screen, 2).path());
@@ -343,13 +315,13 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
     }
 
     @Test
-    void aCopiedPictureIsTakenAndStaysWhenTheCommentIsRefused() throws Exception {
+    void aCopiedPictureIsTakenAndStaysWhenTheCommentIsRefused() {
         openAsWriter("desktop");
         page.navigate(post("붙여넣기", 1).path());
         var name = page.locator("#comment-form .comment-media-name");
-        paste(noise(60, 40));
+        Clipboard.paste(newComment(), TestPictures.png(60, 40));
         assertThat(name).hasText("사진 1장");
-        paste(noise(60, 40));
+        Clipboard.paste(newComment(), TestPictures.png(60, 40));
         assertThat(page.locator(".site-toast")).hasText("댓글 하나에 사진 1장 또는 링크 1개만 넣을 수 있습니다.");
 
         // Refused: why under the box, the text and the photo still there, on the same page.
@@ -394,11 +366,11 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
     /** The sign-in ran out while writing: the answer is a page (the sign-in screen), not a word under the box. */
     @Test
-    void aPhotoSentAfterTheSignInRanOutOpensTheSignInScreen() throws Exception {
+    void aPhotoSentAfterTheSignInRanOutOpensTheSignInScreen() {
         openAsWriter("desktop");
         page.navigate(post("로그인이 풀린 사진", 1).path());
         newComment().fill("로그인이 풀린 뒤 보냅니다.");
-        paste(noise(60, 40));
+        Clipboard.paste(newComment(), TestPictures.png(60, 40));
         assertThat(page.locator("#comment-form .comment-media-name")).hasText("사진 1장");
         page.context().clearCookies();
         expectStatus(403);
