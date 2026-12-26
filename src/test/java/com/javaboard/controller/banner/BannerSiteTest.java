@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.http.HttpHeaders;
 
+import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
@@ -251,16 +252,33 @@ class BannerSiteTest extends BannerTestSupport {
         counter.flush();
         assertThat(number(stats(banner).get("impressions"))).isZero();
 
-        assertThat(seen("i=" + banner + "," + banner + "," + other, null).statusCode()).as("no CSRF token").isEqualTo(204);
-        seen("i=" + banner, PHONE);
-        seen("i=" + banner, ROBOT);
-        seen("i=999999", null);
-        assertThat(seen("i=abc", null).statusCode()).isEqualTo(400);
+        // The first report only gives the browser its mark for the day; the next ones count, once each.
+        var pc = browser();
+        var first = seen(pc, "i=" + banner + "," + banner + "," + other, null);
+        assertThat(first.statusCode()).as("no CSRF token").isEqualTo(202);
+        assertThat(first.headers().allValues(HttpHeaders.SET_COOKIE)).anyMatch(cookie -> cookie.startsWith("daily_mark="));
+        for (int again = 0; again < 5; again++) {
+            assertThat(seen(pc, "i=" + banner + "," + banner + "," + other, null).statusCode()).isEqualTo(204);
+        }
+        var phone = browser();
+        seen(phone, "i=" + banner, PHONE);
+        seen(phone, "i=" + banner, PHONE);
+        // Called again and again without keeping the mark, with a made-up one, or by a robot: nothing.
+        for (int again = 0; again < 5; again++) {
+            assertThat(seen(browser(), "i=" + banner, null).statusCode()).isEqualTo(202);
+        }
+        assertThat(send(request("/go/seen?i=" + banner).header(HttpHeaders.COOKIE, "daily_mark=20991231.a.b")
+                .POST(HttpRequest.BodyPublishers.noBody())).statusCode()).isEqualTo(202);
+        assertThat(seen(pc, "i=" + banner, ROBOT).statusCode()).isEqualTo(204);
+        assertThat(seen(browser(), "i=" + banner, ROBOT).headers().allValues(HttpHeaders.SET_COOKIE))
+                .noneMatch(cookie -> cookie.startsWith("daily_mark="));
+        seen(pc, "i=999999", null);
+        assertThat(seen(pc, "i=abc", null).statusCode()).isEqualTo(400);
         assertThat(stats(banner).get("impressions")).as("counted only in memory until the batch").satisfies(value ->
                 assertThat(number(value)).isZero());
 
         counter.flush();
-        assertThat(number(stats(banner).get("impressions"))).as("once per report, robots not").isEqualTo(2);
+        assertThat(number(stats(banner).get("impressions"))).as("once per browser, robots not").isEqualTo(2);
         assertThat(number(stats(other).get("impressions"))).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM banner_daily_stats WHERE banner_id = ?",
                 Integer.class, banner)).as("one row per day").isEqualTo(1);
@@ -269,37 +287,52 @@ class BannerSiteTest extends BannerTestSupport {
         call("PUT", BANNERS + "/" + other, imageBanner(group, "다른 배너", jdbcTemplate.queryForObject(
                 "SELECT image_file FROM banners WHERE id = ?", String.class, other), null, "")
                 .replace("\"active\":true", "\"active\":false"));
-        seen("i=" + other, null);
+        seen(phone, "i=" + other, null);
         counter.flush();
         assertThat(number(stats(other).get("impressions"))).isEqualTo(1);
     }
 
-    /** What site-ui/slots.js sends by itself (sendBeacon: no CSRF token, no body). */
-    private HttpResponse<String> seen(String query, String userAgent) throws Exception {
+    /** What site-ui/slots.js sends by itself (no CSRF token, no body), from {@code browser} with its cookies. */
+    private HttpResponse<String> seen(HttpClient browser, String query, String userAgent) throws Exception {
         var request = request("/go/seen?" + query).POST(HttpRequest.BodyPublishers.noBody());
         if (userAgent != null) {
             request.setHeader(HttpHeaders.USER_AGENT, userAgent);
         }
-        return send(request);
+        return browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
-    void aClickGoesToTheLinkAndIsCountedUnlessTheBrowserClickedItToday() throws Exception {
+    void aClickGoesToTheLinkAndIsCountedOnceADayInEachBrowser() throws Exception {
         long group = createGroup("site_click", "HOME_TOP");
         long banner = createBanner(imageBanner(group, "클릭", uploadPng(), "https://example.com/landing?from=banner", ""));
         long noLink = createBanner(imageBanner(group, "링크없음", uploadPng(), null, ""));
 
-        var click = send(request("/go/" + banner).GET());
+        // The browser's first click of the day goes round once to get its mark.
+        var browser = browser();
+        var marking = get(browser, "/go/" + banner);
+        assertThat(marking.statusCode()).isEqualTo(302);
+        assertThat(marking.headers().firstValue(HttpHeaders.LOCATION)).hasValue("/go/" + banner + "?marked=true");
+        var click = get(browser, "/go/" + banner + "?marked=true");
         assertThat(click.statusCode()).isEqualTo(302);
         assertThat(click.headers().firstValue(HttpHeaders.LOCATION)).hasValue("https://example.com/landing?from=banner");
         assertThat(click.headers().firstValue(HttpHeaders.CACHE_CONTROL)).hasValueSatisfying(value ->
                 assertThat(value).contains("no-store"));
-        // The browser's second click today says so: followed, not counted.
-        assertThat(send(request("/go/" + banner + "?again=true").GET()).headers().firstValue(HttpHeaders.LOCATION))
-                .hasValue("https://example.com/landing?from=banner");
+        // Clicked again today: followed, not counted.
+        for (int again = 0; again < 5; again++) {
+            assertThat(get(browser, "/go/" + banner).headers().firstValue(HttpHeaders.LOCATION))
+                    .hasValue("https://example.com/landing?from=banner");
+        }
         // Another browser behind the same address counts apart; the address used before still counts and redirects.
-        send(request("/banners/" + banner + "/click").GET());
-        send(request("/go/" + banner).GET().setHeader(HttpHeaders.USER_AGENT, ROBOT));
+        var other = browser();
+        get(other, "/banners/" + banner + "/click");
+        get(other, "/go/" + banner + "?marked=true");
+        // Called again and again without keeping cookies, or by a robot: followed, not counted.
+        for (int again = 0; again < 5; again++) {
+            assertThat(send(request("/go/" + banner + "?marked=true").GET()).headers().firstValue(HttpHeaders.LOCATION))
+                    .hasValue("https://example.com/landing?from=banner");
+        }
+        assertThat(send(request("/go/" + banner).GET().setHeader(HttpHeaders.USER_AGENT, ROBOT)).headers()
+                .firstValue(HttpHeaders.LOCATION)).hasValue("https://example.com/landing?from=banner");
         counter.flush();
         assertThat(number(stats(banner).get("clicks"))).isEqualTo(2);
 
@@ -311,7 +344,7 @@ class BannerSiteTest extends BannerTestSupport {
         call("PUT", BANNERS + "/" + banner, imageBanner(group, "클릭", jdbcTemplate.queryForObject(
                 "SELECT image_file FROM banners WHERE id = ?", String.class, banner), "https://example.com/landing", "")
                 .replace("\"active\":true", "\"active\":false"));
-        var late = send(request("/go/" + banner).GET().setHeader(HttpHeaders.USER_AGENT, "Other-Browser"));
+        var late = send(request("/go/" + banner + "?marked=true").GET());
         assertThat(late.statusCode()).isEqualTo(302);
         counter.flush();
         assertThat(number(stats(banner).get("clicks"))).isEqualTo(2);

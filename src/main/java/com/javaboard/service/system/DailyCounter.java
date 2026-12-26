@@ -1,6 +1,7 @@
 package com.javaboard.service.system;
 
 import com.javaboard.config.StorageTimeZone;
+import com.javaboard.domain.common.Sha256;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -8,7 +9,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntSupplier;
 
@@ -17,13 +17,14 @@ import java.util.function.IntSupplier;
  * statistics table every {@code flushSeconds} and when the server stops, so a busy page costs no database write. Each item
  * has {@code kinds} counts a day (e.g. impressions and clicks), numbered from 0. Counts not yet written are lost if the
  * server dies; a failed write keeps them for the next batch. An owner may have a whole batch written {@link Together}
- * (one transaction for every item instead of one each): a failure then undoes and keeps the whole batch. {@link #countOnce} counts a visitor (IP) once a day per
- * item and kind (remembered by this server, at most {@value #MAX_REMEMBERED} a day; past that every one counts). Days
+ * (one transaction for every item instead of one each): a failure then undoes and keeps the whole batch. {@link #countOnce}
+ * counts a visitor once a day per item and kind (remembered by this server as a 64-bit hash until the day ends, at most
+ * {@value #MAX_REMEMBERED}, some 60 MB; past that every one counts). Days
  * are dates of the storage time zone. The owner bean calls {@link #tick()} every second and {@link #flush()} on stop.
  */
 public class DailyCounter {
 
-    public static final int MAX_REMEMBERED = 200_000;
+    public static final int MAX_REMEMBERED = 1_000_000;
     private static final Logger log = LoggerFactory.getLogger(DailyCounter.class);
 
     /** Writes one item's counts of a day; false when the item no longer exists (the counts are dropped). */
@@ -41,6 +42,13 @@ public class DailyCounter {
     private record Key(Long id, LocalDate day) {
     }
 
+    /** The visitors counted on a day; the next day starts a new one. */
+    private record Counted(LocalDate day, ConcurrentHashMap<Long, Boolean> visitors) {
+        private Counted(LocalDate day) {
+            this(day, new ConcurrentHashMap<>());
+        }
+    }
+
     private final String name;
     private final int kinds;
     private final Writer writer;
@@ -50,8 +58,7 @@ public class DailyCounter {
     /** {@code null}: each item is written on its own. */
     private final Together together;
     private final PendingCounts<Key, long[]> pending;
-    private final Set<String> countedToday = ConcurrentHashMap.newKeySet();
-    private volatile LocalDate countedDay;
+    private volatile Counted counted = new Counted(null);
     private final QueueActivity activity = new QueueActivity();
 
     public DailyCounter(String name, int kinds, Writer writer, StorageTimeZone storageTimeZone, IntSupplier flushSeconds,
@@ -73,19 +80,12 @@ public class DailyCounter {
                 PendingCounts.AfterFailure.STOP, DailyCounter::sum, activity, this::write);
     }
 
-    /** Adds one to the item's count of {@code kind} today. */
-    public void count(Long id, int kind) {
-        add(new Key(id, today()), kind);
-    }
-
     /** Counts unless {@code visitor} was already counted for this item and kind today; true when counted. */
     public boolean countOnce(Long id, int kind, String visitor) {
         var day = today();
-        if (!day.equals(countedDay)) {
-            countedDay = day;
-            countedToday.clear();
-        }
-        if (countedToday.size() < MAX_REMEMBERED && !countedToday.add(id + "|" + kind + "|" + visitor)) {
+        var today = counted(day).visitors();
+        if (today.mappingCount() < MAX_REMEMBERED
+                && today.putIfAbsent(Sha256.first64(id + "|" + kind + "|" + visitor), true) != null) {
             return false;
         }
         add(new Key(id, day), kind);
@@ -143,6 +143,19 @@ public class DailyCounter {
     /** The counts kept and what the writes did, for the system status screen (one row per item and day). */
     public QueueStatus status(String label) {
         return activity.status(label, pending.size());
+    }
+
+    private Counted counted(LocalDate day) {
+        var now = counted;
+        if (day.equals(now.day())) {
+            return now;
+        }
+        synchronized (this) {
+            if (!day.equals(counted.day())) {
+                counted = new Counted(day);
+            }
+            return counted;
+        }
     }
 
     private void add(Key key, int kind) {

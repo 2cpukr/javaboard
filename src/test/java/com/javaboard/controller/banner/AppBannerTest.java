@@ -40,10 +40,20 @@ class AppBannerTest extends BannerTestSupport {
                 "$.banners[*].id")).containsExactly((int) onBoards);
         assertThat(appCall("GET", "/api/v1/banners?slot=NOWHERE", null, null).statusCode()).isEqualTo(400);
 
-        assertThat(send(request("/go/seen?i=" + linked + "," + phoneOnly).setHeader("User-Agent", "Dart/3.9 (dart:io)")
-                .POST(HttpRequest.BodyPublishers.noBody())).statusCode()).isEqualTo(204);
+        // The app keeps the day's mark it is given in a header (no cookies) and reports once more with it.
+        var given = send(seen(linked + "," + phoneOnly));
+        assertThat(given.statusCode()).isEqualTo(202);
+        var mark = given.headers().firstValue("X-Daily-Mark").orElseThrow();
+        for (int again = 0; again < 3; again++) {
+            assertThat(send(seen(linked + "," + phoneOnly).header("X-Daily-Mark", mark)).statusCode()).isEqualTo(204);
+        }
         counter.flush();
         assertThat(jdbcTemplate.queryForObject("SELECT COALESCE(SUM(impressions), 0) FROM banner_daily_stats "
                 + "WHERE banner_id = ?", Long.class, linked)).isEqualTo(1);
+    }
+
+    private HttpRequest.Builder seen(String ids) {
+        return request("/go/seen?i=" + ids).setHeader("User-Agent", "Dart/3.9 (dart:io)").header("X-App-Platform", "android")
+                .POST(HttpRequest.BodyPublishers.noBody());
     }
 }

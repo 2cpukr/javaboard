@@ -9,8 +9,8 @@
 // inside the screen. A
 // TOP_BAR popup is a bar moved to the very top of the page, pushing the header and the page down.
 // Sizes, positions and backgrounds are set through the style object, never style attributes (Content-Security-Policy).
-// Shown popups, link clicks and "다시 보지 않기" are reported for the daily statistics, each once a day per browser (the
-// browser remembers what it reported, today.js, so people behind one address count apart); the popup window reports itself.
+// Shown popups and "다시 보지 않기" are reported for the daily statistics, each once a day per browser (today.js); the
+// popup window reports itself. Link clicks are counted by the server on their way (/popups/{id}/click).
 (() => {
     const HIDDEN = "javaboard.popup.hidden.";
     const COUNTED = "javaboard.popup.counted.";
@@ -29,8 +29,8 @@
     const firstToday = (box, what) => window.javaboardToday.first(`${COUNTED}${box.dataset.popup}.${what}`);
 
     function report(box, what) {
-        if (!drawing && navigator.sendBeacon && firstToday(box, what)) {
-            navigator.sendBeacon(`${box.dataset.report}/${what}`);
+        if (!drawing && firstToday(box, what)) {
+            window.javaboardToday.tell(`${box.dataset.report}/${what}`);
         }
     }
 
@@ -108,7 +108,7 @@
             if (event.target.closest("a, button, input, label, iframe")) {
                 return;
             }
-            const link = box.dataset.click + (!drawing && firstToday(box, "click") ? "" : "?again=true");
+            const link = box.dataset.click + (drawing ? "?again=true" : ""); // A preview is followed, not counted.
             if (box.dataset.newWindow === "true") {
                 window.open(link, "_blank", "noopener");
             } else if (inWindow && window.opener && !window.opener.closed) {

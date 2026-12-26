@@ -344,7 +344,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
         // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid; with them
         // the banners the browser showed (/go/seen) and a post page fetched ahead of the click that is shown now. The reports only add to counts (nothing of an account), so they
-        // take no CSRF token (sent by sendBeacon).
+        // take no CSRF token.
         RequestMatcher popupReports = new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/popups/*/seen"),
                 paths.matcher(HttpMethod.POST, "/popups/*/hidden"), paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH),
                 paths.matcher(HttpMethod.POST, BoardReadController.SEEN_PATH));

@@ -142,7 +142,12 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
             var layer = page.locator("dialog.site-popup");
             for (int visit = 0; visit < 2; visit++) {
-                page.navigate("/");
+                if (visit == 0) {
+                    page.waitForResponse(response -> response.url().endsWith("/seen") && response.status() == 204,
+                            () -> page.navigate("/"));
+                } else {
+                    page.navigate("/");
+                }
                 layer.locator(".popup-body").click();
                 page.waitForURL("**/latest");
             }
@@ -344,7 +349,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             for (int browser = 0; browser < 2; browser++) {
                 openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
                 // Answered before the page is left, so the report is not lost.
-                page.waitForResponse(response -> response.url().contains("/go/seen"), () -> page.navigate("/"));
+                page.waitForResponse(response -> response.url().contains("/go/seen") && response.status() == 204, () -> page.navigate("/"));
                 for (int visit = 0; visit < 2; visit++) {
                     page.navigate("/");
                     page.locator(".site-slot a.slot-item").click();

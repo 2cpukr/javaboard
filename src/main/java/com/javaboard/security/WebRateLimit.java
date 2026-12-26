@@ -8,6 +8,7 @@ import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.visitor.DailyMark;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,8 +42,9 @@ import java.util.regex.Pattern;
  * address the same way and is recorded as {@link RateLimitArea#WEB_NOT_FOUND}.
  * <p>
  * Not counted: files (styles, scripts, banner and icon images, the pictures of a post — a page with twenty pictures is
- * one request), the popup, banner and post-shown reports a browser sends by itself, and the admin area, so a limit never shuts
- * administrators out. The member app and the MCP connector have their own limits ({@code AppRateLimit},
+ * one request), the popup, banner and post-shown reports a browser sends by itself (except a report that asks for the day's
+ * {@link DailyMark}, so a script cannot have itself counted as any number of browsers), and the admin area, so a limit
+ * never shuts administrators out. The member app and the MCP connector have their own limits ({@code AppRateLimit},
  * {@code McpRateLimit}). Counted in memory per server instance. Tests start without limits
  * ({@code javaboard.web.default-rate-limits=false}).
  */
@@ -62,9 +64,11 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
     /** Files a page loads: site assets, banner, popup, level and site icon images, a post's pictures. */
     private static final Pattern FILES = Pattern.compile("^/(?:site-ui|site-images|banner-images|popup-images|level-icons"
             + "|site-icons)/.*|^/boards/[^/]+/images/[^/]+$|^/boards/[^/]+/[^/]+/files/[^/]+/image$|^/favicon\\.ico$");
-    /** What a browser reports by itself about a popup notice, the banners or the post it showed (sendBeacon). */
+    /** What a browser reports by itself about a popup notice, the banners or the post it showed. */
     private static final Pattern REPORTS = Pattern.compile("^/popups/[^/]+/(?:seen|hidden)$|^/go/seen$"
             + "|^/boards/[^/]+/[^/]+/seen$");
+    /** The ones of them that are given a {@link DailyMark} when they come without one. */
+    private static final Pattern MARKED_REPORTS = Pattern.compile("^/popups/.*|^/go/seen$");
     /** Where the web editor sends the pictures of a post. */
     private static final Pattern PICTURES_SENT = Pattern.compile("^/boards/[^/]+/images$");
 
@@ -77,17 +81,19 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
     private final RateLimiter.Limit notFound;
     private final SecurityProblemWriter problems;
     private final RateLimitRecorder recorder;
+    private final DailyMark marks;
 
     @Autowired
-    public WebRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
+    public WebRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder, DailyMark marks,
                         @Value("${javaboard.web.default-rate-limits:true}") boolean defaultLimits) {
-        this(cache, problems, recorder, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "",
+        this(cache, problems, recorder, marks, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "",
                 defaultLimits ? DEFAULT_NOT_FOUND : "", Clock.systemUTC());
     }
 
-    WebRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
+    WebRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder, DailyMark marks,
                  String defaultAll, String defaultWrite, String defaultNotFound, Clock clock) {
         this.recorder = recorder;
+        this.marks = marks;
         this.defaultAll = defaultAll;
         this.defaultWrite = defaultWrite;
         this.defaultNotFound = defaultNotFound;
@@ -135,7 +141,13 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
 
     /** Whether the request, a counted one, is counted as writing too. */
     static boolean writes(String method, String path) {
-        return !READS.contains(method) && !PICTURES_SENT.matcher(path).matches();
+        return !READS.contains(method) && !PICTURES_SENT.matcher(path).matches() && !REPORTS.matcher(path).matches();
+    }
+
+    /** A report without today's mark: it gets one, so it is counted like a page. A browser sends one or two a day. */
+    private boolean asksForMark(HttpServletRequest request, String path) {
+        return "POST".equals(request.getMethod()) && REPORTS.matcher(path).matches() && MARKED_REPORTS.matcher(path).matches()
+                && marks.of(request).isEmpty();
     }
 
     /** Runs once the session's account is known, so a signed-in member is counted by account. */
@@ -143,7 +155,8 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
         return new OncePerRequestFilter() {
             @Override
             protected boolean shouldNotFilter(HttpServletRequest request) {
-                return !counts(request.getMethod(), AdminArea.path(request));
+                var path = AdminArea.path(request);
+                return !counts(request.getMethod(), path) && !asksForMark(request, path);
             }
 
             @Override
