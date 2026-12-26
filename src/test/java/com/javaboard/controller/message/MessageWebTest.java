@@ -122,6 +122,27 @@ class MessageWebTest extends WebIntegrationTest {
         jdbcTemplate.update("UPDATE users SET unread_synced_at = NULL");
     }
 
+    /** Whom a message is from or to is said by nickname, never by an icon another member can copy (user decision 2026-12-27). */
+    @Test
+    void everyBoxNamesTheOtherMemberByNicknameEvenWithAnIcon() throws Exception {
+        jdbcTemplate.update("UPDATE user_profiles SET icon_file = ? WHERE user_id IN (?, ?)",
+                "1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f.png", id("msg-alice"), id("msg-bob"));
+        try {
+            var alice = member("msg-alice");
+            var bob = member("msg-bob");
+            send(alice, List.of("밥"), "닉네임으로 보이는 쪽지");
+            long received = messageTo("msg-bob", "닉네임으로 보이는 쪽지");
+            keeping.keep(id("msg-bob"), List.of(received), true);
+            for (var path : List.of("/messages/inbox", "/messages/kept")) {
+                assertThat(page(bob, path)).as(path).containsPattern("message-counterpart[^>]*>앨리스<").doesNotContain("member-icon");
+            }
+            assertThat(page(alice, "/messages/sent")).containsPattern("message-counterpart[^>]*>밥<").doesNotContain("member-icon");
+            assertThat(page(bob, "/messages/" + received)).containsPattern("message-from[^>]*><span>앨리스<").doesNotContain("member-icon");
+        } finally {
+            jdbcTemplate.update("UPDATE user_profiles SET icon_file = NULL WHERE user_id IN (?, ?)", id("msg-alice"), id("msg-bob"));
+        }
+    }
+
     /** Both sides removing a message at the same moment: each sees the other's change, so the row goes. */
     @Test
     void bothSidesRemovingInParallelDeleteTheMessage() throws Exception {

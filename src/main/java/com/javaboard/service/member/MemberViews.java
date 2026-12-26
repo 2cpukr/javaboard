@@ -98,7 +98,7 @@ public class MemberViews {
                 user.getStatus().name(), user.getMemberLevel(), displayTime.format(user.getCreatedAt()), displayTime.format(user.getLastLoginAt()),
                 MemberMask.ip(user.getLastLoginIp()), block == null ? null : block.getReason(),
                 block == null ? null : displayTime.lastDay(block.getExpiresAt()),
-                user.isLevelWaitingForEmail(), displayTime.format(lockedUntil));
+                user.isLevelWaitingForEmail(), profile != null && profile.isIconBanned(), displayTime.format(lockedUntil));
     }
 
     public static MemberGroupView group(UserGroup group) {

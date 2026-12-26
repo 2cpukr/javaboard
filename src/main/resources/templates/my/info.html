@@ -15,7 +15,7 @@
     </th:block>
 </head>
 <body>
-<!--/* 내 정보 (MyInfoPage): the member's profile, then the account and what they did, in boxes (user decision 2026-12-26), a row for each thing. A row with 변경 opens its form in its place and saves it alone
+<!--/* 내 정보 (MyInfoPage): the member's profile, then the account and what they did, in boxes (user decision 2026-12-26), and AI under them, a row for each thing. A row with 변경 opens its form in its place and saves it alone
        (fragments/my :: row); a line with 보기 leads to a page of its own (MyInfoLine). A form's boxes stand like the rows: the name, the
        box, the hint (my-page.css). The password is asked with the first change only, and next to it. */-->
 <main id="content" class="my-page">
@@ -24,17 +24,18 @@
     <p th:if="${param.saved != null || param.linked != null || param.unlinked != null || param.aiDisconnected != null}"
        id="info-notice" role="status" data-toast class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800"
        th:text="${param.linked != null} ? 'SNS 계정을 연동했습니다.' : (${param.unlinked != null} ? 'SNS 연동을 해제했습니다.'
-                : (${param.aiDisconnected != null} ? 'AI 앱 연결을 끊었습니다.' : '저장했습니다.'))">저장했습니다.</p>
+                : (${param.aiDisconnected != null} ? 'AI 연결을 끊었습니다.' : '저장했습니다.'))">저장했습니다.</p>
     <th:block th:replace="~{fragments/my :: emailNotice(false)}"></th:block>
 
     <!--/* Who the member is to others: the picture, the texts. The picture (MyIconController, MemberIconService) is large here and
            on the sidebar's card, and small instead of the nickname next to posts and comments; while administrators have icons
-           off there is only the first letter. Its form has every
+           off there is only the first letter, and for a member they took icons away from a note says so. Its form has every
            button beside the picture, where the name was (user decision 2026-12-26; under it on phones), and what was chosen shows
            at once (site-ui/my-icon.js). */-->
     <section id="my-profile" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-label="프로필">
-    <div th:unless="${@memberIconSettings.enabled()}" class="my-who" th:insert="~{fragments/my :: who}"></div>
-    <details th:if="${@memberIconSettings.enabled()}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
+    <div th:unless="${@memberIconSettings.enabled() and !profile.iconBanned}" class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span
+            th:if="${@memberIconSettings.enabled()}" id="icon-banned" class="my-who-note">관리자가 아이콘 사용을 막았습니다.</span></div>
+    <details th:if="${@memberIconSettings.enabled() and !profile.iconBanned}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
         <summary class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span class="my-fact-word">아이콘 변경</span></summary>
         <form th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form my-icon-form"
               th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, iconHeight=${@memberIconSettings.height()}, iconWidth=${@memberIconSettings.maxWidth()}">
@@ -219,49 +220,6 @@
             <div th:replace="~{fragments/my :: rowButtons('consents')}"></div>
         </form>
     </th:block></th:block>
-
-    <!--/* AI apps (MyAiController, McpMemberCard): whether they read what the member wrote, the ones the member connected and the
-           address to connect one with. Nothing here needs the password. */-->
-    <th:block th:if="${ai != null}"><th:block th:replace="~{fragments/my :: row('ai', 'AI 앱', ~{::aiNow}, ~{::aiBoxes}, false)}">
-        <th:block th:fragment="aiNow" th:with="names=${ai.connected().![name()]}"><span th:text="${names.isEmpty()} ? '없음' : ${#strings.listJoin(names, ' · ')}">없음</span><span
-                th:if="${ai.hidden()}" class="my-fact-detail"> 내 글 숨김</span></th:block>
-        <div th:fragment="aiBoxes" class="my-row-form">
-            <!--/* Sent when ticked (site-ui/send-when-picked.js); the button is for browsers without scripts. */-->
-            <form th:action="@{/my/ai}" method="post" data-send-when-picked class="form-field">
-                <span class="my-row-name">AI 앱</span>
-                <div class="my-row-wide">
-                    <label class="my-row-tick" title="AI 앱이 목록·검색·글 읽기를 해도 내 글은 빠지고, 내 댓글은 내용 없이 보입니다. 사이트 화면에는 그대로 보입니다."><input
-                            id="ai-hide" type="checkbox" name="hide" value="true" th:checked="${ai.hidden()}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        내 글·댓글을 AI 앱에 보이지 않기</label>
-                    <noscript><button type="submit" id="ai-save" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
-                </div>
-            </form>
-            <div th:if="${ai.apps() and !ai.connected().isEmpty()}" class="form-field">
-                <span class="my-row-name">연결한 앱</span>
-                <div><ul class="space-y-2">
-                    <li th:each="app : ${ai.connected()}" class="ai-app flex items-center gap-3">
-                        <span class="min-w-0 flex-1"><span class="ai-app-name break-all text-slate-900" th:text="${app.name()}">AI 앱</span>
-                            <span class="block text-xs text-slate-500" th:text="|${#strings.substring(app.connectedAt(), 0, 10)} 연결 · ${#strings.substring(app.lastUsedAt(), 0, 10)} 사용|">2026-12-15 연결 · 2026-12-20 사용</span>
-                            <span th:if="${ai.writing()}" class="ai-app-scope block text-xs text-slate-500" th:text="${app.write() ? '읽기와 쓰기 허락' : '읽기만 허락'}">읽기만 허락</span></span>
-                        <form th:action="@{/my/ai/apps/{id}/delete(id=${app.id()})}" method="post">
-                            <button type="submit" class="ai-app-disconnect my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연결 끊기</button>
-                        </form>
-                    </li>
-                </ul></div>
-            </div>
-            <div th:if="${ai.apps()}" id="ai-connect" class="form-field">
-                <span class="my-row-name">연결 주소</span>
-                <div class="my-row-wide space-y-1.5">
-                    <div class="flex items-center gap-2">
-                        <code id="ai-member-url" class="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${ai.memberUrl()}">https://example.com/mcp/member</code>
-                        <button type="button" id="ai-copy" th:attr="data-copy=${ai.memberUrl()}" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">복사</button>
-                    </div>
-                    <p class="text-xs text-slate-500">AI 앱의 커넥터(MCP 서버) 추가 화면에 넣으세요. <th:block th:text="${ai.writing()} ? '연결할 때 읽기만 할지, 글과 댓글도 쓰게 할지 고릅니다.' : '연결한 앱은 내가 볼 수 있는 글을 읽기만 합니다.'">연결한 앱은 내가 볼 수 있는 글을 읽기만 합니다.</th:block></p>
-                </div>
-            </div>
-            <div class="my-row-end"><a th:href="@{/my/profile}" class="my-row-close">닫기</a></div>
-        </div>
-    </th:block></th:block>
     </section>
 
     <section id="my-activity" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-activity-title">
@@ -270,6 +228,48 @@
     <p class="my-foot"><a id="withdraw-link" th:href="@{/my/withdraw}">회원 탈퇴</a></p>
     </section>
     </div>
+
+    <!--/* AI apps (MyAiController, McpMemberCard): two things that have nothing to do with each other, side by side and always open,
+           in words for members who never heard of MCP (user decision 2026-12-27). Left, how to let one's own AI read here, and the
+           ones allowed; right, whether AIs read what the member wrote. Nothing here needs the password. */-->
+    <section th:if="${ai != null}" id="my-ai" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-ai-title">
+    <h2 id="my-ai-title" class="box-title border-b border-slate-100">AI</h2>
+    <div class="my-ai-parts">
+        <div th:if="${ai.apps()}" id="ai-connect" class="my-ai-part">
+            <h3 class="my-ai-name">내 AI에게 이 사이트 글 찾아 달라고 하기</h3>
+            <p>Claude나 ChatGPT에게 “<th:block th:text="${@generalSiteSettings.title()}">Javaboard</th:block>에서 요즘 올라온 글 정리해 줘”처럼 말하면 됩니다. 처음 한 번만 연결하세요.</p>
+            <ol class="my-ai-steps">
+                <li>이 주소를 복사합니다.
+                    <div class="my-ai-address">
+                        <code id="ai-member-url" th:text="${ai.memberUrl()}">https://example.com/mcp/member</code>
+                        <button type="button" id="ai-copy" th:attr="data-copy=${ai.memberUrl()}" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">복사</button>
+                    </div></li>
+                <li><a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">Claude 커넥터</a>나 <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT 플러그인</a> 화면을 열고, 추가를 눌러 붙여 넣습니다.</li>
+                <li>이 사이트가 열리면 로그인하고 허락합니다.</li>
+            </ol>
+            <p id="ai-may" th:text="${ai.writing()} ? 'AI가 글을 읽기만 할지, 내 이름으로 쓰기도 할지는 허락할 때 고릅니다.' : 'AI는 내가 볼 수 있는 글을 읽기만 합니다.'">AI는 내가 볼 수 있는 글을 읽기만 합니다.</p>
+            <ul th:if="${!ai.connected().isEmpty()}" id="ai-apps" class="my-ai-apps" aria-label="연결한 AI">
+                <li th:each="app : ${ai.connected()}" class="ai-app">
+                    <span class="my-ai-app"><span class="ai-app-name" th:text="${app.name()}">Claude</span>
+                        <span class="ai-app-scope" th:text="|${#strings.substring(app.lastUsedAt(), 5, 10)} 사용${!ai.writing() ? '' : (app.write() ? ' · 읽기와 쓰기' : ' · 읽기만')}|">12-20 사용</span></span>
+                    <form th:action="@{/my/ai/apps/{id}/delete(id=${app.id()})}" method="post">
+                        <button type="submit" th:attr="aria-label=|${app.name()} 연결 끊기|" class="ai-app-disconnect my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연결 끊기</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+        <div class="my-ai-part">
+            <h3 id="ai-hide-name" class="my-ai-name">내 글을 AI에게 보이지 않기</h3>
+            <p id="ai-hide-hint">이 사이트에 연결한 AI가 내 글과 댓글을 읽지 못합니다. 사람에게는 그대로 보입니다.</p>
+            <!--/* Sent when ticked (site-ui/send-when-picked.js); the button is for browsers without scripts. */-->
+            <form th:action="@{/my/ai}" method="post" data-send-when-picked>
+                <label class="my-row-tick"><input id="ai-hide" type="checkbox" name="hide" value="true" th:checked="${ai.hidden()}" aria-labelledby="ai-hide-name" aria-describedby="ai-hide-hint"
+                       class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"> 보이지 않기</label>
+                <noscript><button type="submit" id="ai-save" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
+            </form>
+        </div>
+    </div>
+    </section>
 </main>
 </body>
 </html>

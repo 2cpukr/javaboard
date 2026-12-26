@@ -45,7 +45,7 @@ public class McpAuthorizationService {
     }
 
     /** The row "AI 앱" of the member's 내 정보. */
-    public static final String CONNECTIONS = "/my/profile?edit=ai";
+    public static final String CONNECTIONS = "/my/profile#my-ai";
     static final long CODE_MINUTES = 5;
     static final String INVALID_CODE = "인증 코드가 맞지 않거나 만료되었습니다. 다시 연결하세요.";
 

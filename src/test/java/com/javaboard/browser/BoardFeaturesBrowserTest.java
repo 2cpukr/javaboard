@@ -613,7 +613,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("secret-refused");
     }
 
-    /** 비밀글 is on the title's label line, over its right end and not over its box, and Enter goes from the title to the text. */
+    /** 비밀글 is on the title's label line, over its right end and not over its box, and Enter goes from the title to the text. It is
+     *  small and faint until ticked, as few posts are secret (user request 2026-12-27), and still easy to press. */
     @Test
     void theSecretChoiceSharesTheTitlesLine() {
         open("browser-feat-writer", false);
@@ -630,10 +631,23 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
                     .isCloseTo(label.y + label.height / 2, org.assertj.core.data.Offset.offset(3.0));
             org.assertj.core.api.Assertions.assertThat(choice.x + choice.width).as("at the right end at %d", width)
                     .isCloseTo(title.x + title.width, org.assertj.core.data.Offset.offset(1.0));
+            org.assertj.core.api.Assertions.assertThat(choice.height).as("room for a finger at %d", width)
+                    .isGreaterThanOrEqualTo(37);
         }
         page.locator("#title").press("Enter");
         assertThat(page.locator("#article-body")).isFocused();
         screenshot("secret-choice");
+
+        var choice = page.locator(".secret-choice");
+        var tick = choice.locator("input[type=checkbox]");
+        var faint = style(choice, "color");
+        assertThat(choice).hasCSS("font-size", "12px");
+        assertThat(tick).hasCSS("border-top-color", faint);
+        tick.check();
+        page.mouse().move(0, 0);
+        assertThat(choice).not().hasCSS("color", faint);
+        assertThat(tick).not().hasCSS("border-top-color", faint);
+        screenshot("secret-choice-ticked");
     }
 
     /** The page of a deleted post, on a phone and a desktop: its picture, and the way on to the board's list. */

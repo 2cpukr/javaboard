@@ -1,0 +1,25 @@
+그런데, 닉네임 중복은 막을 수 있는데, 아이콘 중복은 못 막을 것 같아. 어떻게 해야 해?
+
+(1 장터·쪽지에 닉네임 함께 보이기, 2 같은 그림 거절, 3 관리자가 지우기를 추천함)
+2번은 마땅한 방법이 없쟎아?
+
+1번만 하고, 관리자가 회원이 아이콘을 못 쓰게 하는 설정을 할 수 있게 해줘. 문제를 일으키는 회원은 아이콘을 못 쓰게 하는 응징을 하게
+
+(쪽지) 쪽지는 어차피 닉네임 넣어야 하쟎아 / ㅇㅇ 받은 글은 필요 하겠네 / 보낸 쪽지도 / 보관쪽지도
+
+사용자 결정:
+- 장터는 A안: 목록·글·댓글 모두 아이콘 옆에 닉네임(시안 승인). 아이콘 금지도 시안대로.
+- 같은 그림 거절은 하지 않음. 쪽지는 이미 닉네임만 나와 그대로 두고 테스트로 지킴.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 중고장터 스킨의 목록·글·댓글에 아이콘과 닉네임을 함께(BoardSkin.namesBesideIcons, NamesBesideIcons). 목록의 글쓴이 칸을 넓힘. 최근 게시글(/recent)은 칸이 좁아 장터 글에는 닉네임만.
+- 회원 정보 수정 창에 "닉네임 아이콘 사용 금지"(V162 user_profiles.icon_banned): 지금 아이콘을 지우고 새로 못 올림, 회원 목록에 표시, 내 정보에 안내, 감사 로그, 앱 API의 banned.
+
+custom/에 템플릿을 복사해 둔 사이트: fragments/member.html, fragments/board.html, board/recent.html, board/skins/basic.html, my/info.html이 바뀜.
+DB: V162(칸 하나, 기본 꺼짐).
+
+테스트: MarketSellerTest, MessageWebTest, MemberIconTest, AppIconTest, MemberProfileAdminTest, RecentPostsTest 통과. 2cpu와 합쳐 PC·휴대폰 폭으로 확인. 전체는 PR의 CI.
+
+남은 일: 앱(javaboard-flutter)의 장터에 닉네임 함께 보이기와 금지 안내.

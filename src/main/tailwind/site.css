@@ -8,6 +8,8 @@
 @import "./themes.css";
 /* The variables the colour classes read, shared with the admin pages. */
 @import "./theme-variables.css";
+/* The scroll bars that stay from page to page. */
+@import "./page-scrollbars.css";
 /* The box that asks yes or no by the pressed button. */
 @import "./ask-box.css";
 /* The banner slots' mouse effects. */
@@ -72,9 +74,10 @@ a.bg-indigo-600[aria-current], span.bg-indigo-600[aria-current], button.bg-indig
 body { font-size: var(--jb-text-size); }
 small { font-size: var(--jb-mark-size); }
 /* The words of every button, links that look like one too: change --jb-button-size alone to change them all. The buttons of a
-   single sign ("×") and the faint ones among small marks have their own size in their class. */
+   single sign ("×") and the faint ones among small marks have their own size in their class. text-mark is named as an
+   attribute: as a class, @apply text-mark would copy this rule along and make those small buttons large. */
 :root { --jb-button-size: var(--jb-text-size); }
-:is(button:is(.rounded-lg, .rounded-md, .rounded-full), a.rounded-lg, .pc-button, .social-button, .my-quiet, .my-row-quiet):not(.text-mark, [class*="text-["]) {
+:is(button:is(.rounded-lg, .rounded-md, .rounded-full), a.rounded-lg, .pc-button, .social-button, .my-quiet, .my-row-quiet):not([class~="text-mark"], [class*="text-["]) {
     font-size: var(--jb-button-size);
 }
 h1.text-2xl, h1.text-xl, h1.text-lg, #article-title { line-height: 1.5; }
@@ -99,14 +102,16 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 }
 /* A board's list (fragments/board.html :: row, board/skins): the columns of its head and rows on a wide screen, number,
    title, author, date and views, then the votes (a 1:1 문의 board: state and date). The title gets what is left. The
-   list over every board (board/recent.html) has the board's name where the number stands. */
+   list over every board (board/recent.html) has the board's name where the number stands. Where members trade
+   (.with-icon-names) the author's column holds a nickname icon and the nickname. */
 @media (min-width: 768px) {
-    .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
-    .article-columns.with-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
-    .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 6rem; }
-    .article-columns.with-state { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 6rem 5rem; }
-    .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
-    .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
+    .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem; }
+    .article-columns.with-votes { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 3rem; }
+    .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 6rem; }
+    .article-columns.with-state { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 6rem 5rem; }
+    .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem; }
+    .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 3rem; }
+    .with-icon-names { --author-column: 11.75rem; }
 }
 /* A post the reader has opened is grey in the lists, on the home page too. The browser knows which (:visited, and
    .read-post where it was opened at one of its comments: site-ui/read-posts.js); the site keeps nothing. */
@@ -217,12 +222,6 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     color: var(--jb-slate-700, #334155); font-size: var(--jb-text-size, 0.875rem); font-weight: 600; white-space: nowrap; }
 .next-new > a:hover { background-color: var(--jb-slate-50, #f8fafc); }
 .next-new svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
-   post) does not widen the page and shift the centered frame sideways. */
-html {
-    scrollbar-gutter: stable;
-}
 
 /* The hidden attribute always hides, even on elements with a display class (the ✉ unread badge at zero, buttons that
    scripts show): without this a class such as inline-flex would win over the browser's [hidden] rule. */
@@ -378,6 +377,14 @@ html {
     @media (forced-colors: active) {
         .faint-check { appearance: auto; }
         .faint-check::before { content: none !important; }
+    }
+    /* Such a box with its words, for what few posts and comments are (비밀글, 공지로 올리기, 비밀 댓글): small and in that tone
+       beside what everyone fills in (user request 2026-12-27), dark under the mouse and once ticked. */
+    .faint-choice { @apply flex items-center gap-1.5 text-mark text-faint; }
+    .faint-choice > .faint-check { width: 13px; height: 13px; }
+    .faint-choice:has(> :checked) { color: var(--jb-slate-700); }
+    @media (hover: hover) {
+        label.faint-choice:hover { color: var(--jb-slate-700); }
     }
     /* A nickname (fragments/member, .member-nick) is cut with "…" on its own, except inside a row cell that already
        cuts its whole line (.truncate, e.g. the board list's author cell): there it stays inline so the cell's "…" applies. */
@@ -546,7 +553,7 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .search-bar:has(> #search-fold:not([hidden])) > :not(#search-fold) { display: none; }
 }
 
-/* The message window keeps no empty strip for a scrollbar (html above): the line under its tabs goes to the edge. */
+/* The message window keeps no empty strip for a scrollbar (page-scrollbars.css): the line under its tabs goes to the edge. */
 @media (max-width: 800px) {
     html:has(> .message-window) { scrollbar-gutter: auto; }
 }

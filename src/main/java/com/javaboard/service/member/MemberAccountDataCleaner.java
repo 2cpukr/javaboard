@@ -44,7 +44,7 @@ public class MemberAccountDataCleaner implements MemberDataCleaner {
         MemberDataCleaner.execute(entityManager, userId,
                 "delete from UserGroupMember m where m.user.id = :id",
                 "update UserProfile p set p.name = null, p.email = null, p.emailVerified = false, p.emailVerifiedAt = null, "
-                        + "p.phone = null, p.bioShown = false, p.signatureShown = false, p.iconFile = null where p.userId = :id",
+                        + "p.phone = null, p.bioShown = false, p.signatureShown = false, p.iconFile = null, p.iconBanned = false where p.userId = :id",
                 "delete from EmailVerification e where e.user.id = :id",
                 "delete from UserConsent c where c.user.id = :id",
                 "delete from UserOAuthAccount o where o.user.id = :id",

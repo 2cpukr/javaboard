@@ -92,6 +92,20 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Query("update UserProfile p set p.iconFile = :iconFile where p.userId = :userId")
     int changeIconFile(Long userId, String iconFile);
 
+    /** Sets the icon a member uploaded, unless an administrator took icons away from them: 0 then. */
+    @Modifying
+    @Query("update UserProfile p set p.iconFile = :iconFile where p.userId = :userId and p.iconBanned = false")
+    int putIconFile(Long userId, String iconFile);
+
+    /** Whether an administrator took nickname icons away from the member. */
+    @Query("select count(p) > 0 from UserProfile p where p.userId = :userId and p.iconBanned = true")
+    boolean isIconBanned(Long userId);
+
+    /** Takes nickname icons away from the member or gives them back (only {@code MemberIconService}); 0 when it is so already. */
+    @Modifying
+    @Query("update UserProfile p set p.iconBanned = :banned where p.userId = :userId and p.iconBanned <> :banned")
+    int banIcon(Long userId, boolean banned);
+
     /** The profile of the account with this public id. */
     @Query("select p from UserProfile p join fetch p.user u where u.publicId = :publicId")
     Optional<UserProfile> findByPublicId(String publicId);

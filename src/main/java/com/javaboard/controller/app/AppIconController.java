@@ -45,7 +45,7 @@ public class AppIconController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "닉네임 아이콘 올리기", description = "multipart 칸 file(PNG·JPEG·GIF·WebP, maxKb 이하). 서버가 높이의 2배 PNG로 "
-            + "다시 그려 바꿈. 그림이 아니거나 크면 400(detail 문구를 그대로 보여 줌)")
+            + "다시 그려 바꿈. 그림이 아니거나 크면 400, 관리자가 막은 회원이면 403(detail 문구를 그대로 보여 줌)")
     public AppIconView upload(@RequestParam(value = "file", required = false) MultipartFile file,
                               @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         icons.upload(principal.getUserId(), file);
@@ -66,6 +66,7 @@ public class AppIconController {
     }
 
     private AppIconView view(Long userId) {
-        return new AppIconView(icons.url(userId), settings.height(), settings.maxWidth(), (int) (settings.maxBytes() / 1024));
+        return new AppIconView(icons.url(userId), settings.height(), settings.maxWidth(), (int) (settings.maxBytes() / 1024),
+                icons.banned(userId) ? MemberIconService.BANNED : null);
     }
 }

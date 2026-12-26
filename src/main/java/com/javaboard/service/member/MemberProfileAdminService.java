@@ -16,7 +16,7 @@ import java.util.ArrayList;
 
 /**
  * Administrators editing a member's profile text and signature (removing unsuitable parts, for reported profiles) and
- * taking away their nickname icon, in the member edit dialog. Works whether or not those features are switched on;
+ * taking away their nickname icon, once or until they may have one again, in the member edit dialog. Works whether or not those features are switched on;
  * the member is not notified. Audited as MEMBER_PROFILE_EDIT with what changed, never the text.
  */
 @Service
@@ -60,6 +60,9 @@ public class MemberProfileAdminService {
         if (request.removeIcon() && icons.clear(userId)) {
             changed.add("icon");
         }
+        if (request.iconBanned() != null && icons.ban(userId, request.iconBanned())) {
+            changed.add(request.iconBanned() ? "icon-banned" : "icon-allowed");
+        }
         if (!changed.isEmpty()) {
             auditRecorder.recordAdminAction(AuditAction.MEMBER_PROFILE_EDIT, String.valueOf(userId),
                     "changed=" + String.join(",", changed));
@@ -69,7 +72,7 @@ public class MemberProfileAdminService {
 
     private AdminMemberProfileView profileOf(Long userId) {
         var texts = bios.adminTexts(userId);
-        return new AdminMemberProfileView(texts.bio(), texts.signature(), icons.url(userId));
+        return new AdminMemberProfileView(texts.bio(), texts.signature(), icons.url(userId), icons.banned(userId));
     }
 
     private static void requireFits(TextLengthLimit limit, String text, String field) {
