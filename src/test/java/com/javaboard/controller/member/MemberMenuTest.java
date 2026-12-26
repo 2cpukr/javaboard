@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Members are pointed at only by their random public id: every account has one (new ones when saved, older ones from
- * the start-up fill), a member's name in a list, a post and its comments opens the member menu (쪽지 보내기, 작성글
+ * the start-up fill), a member's name in a list, a post and its comments opens the member menu (쪽지 쓰기, 작성글
  * 보기) whose links carry only that id, never the username or the numeric id; the links lead to the message form and
  * the board searched by author, and an unknown id is not found. Usernames start with "mnu-".
  */
@@ -95,7 +95,7 @@ class MemberMenuTest extends BoardWebTest {
                 .contains("member-name", "data-member-message=\"/members/" + key + "/message\"",
                         "data-member-posts=\"/members/" + key + "/posts?board=mnu_board\"");
         assertThat(page(writer, "/search?q=" + java.net.URLEncoder.encode("메뉴검색글", java.nio.charset.StandardCharsets.UTF_8)))
-                .as("no 쪽지 보내기 to oneself").contains("data-member-posts=\"/members/" + key + "/posts?board=mnu_board\"")
+                .as("no 쪽지 쓰기 to oneself").contains("data-member-posts=\"/members/" + key + "/posts?board=mnu_board\"")
                 .doesNotContain("data-member-message=\"/members/" + key);
         assertThat(page(browser(), "/search?q=" + java.net.URLEncoder.encode("메뉴검색글", java.nio.charset.StandardCharsets.UTF_8)))
                 .as("visitors get no menu").contains("메뉴글쓴이").doesNotContain("member-name");

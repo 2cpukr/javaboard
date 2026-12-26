@@ -13,7 +13,7 @@
                        th:value="${lineEditing == null ? lineText : ''}"
                        th:attr="aria-invalid=${lineError != null and lineEditing == null} ? 'true' : null,aria-describedby=${lineError != null and lineEditing == null} ? 'line-form-error' : null"
                        class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500">등록</button>
+                <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500">쓰기</button>
             </div>
             <p th:if="${lineError != null and lineEditing == null}" id="line-form-error" role="alert"
                class="line-error text-sm text-rose-700" th:text="${lineError}">오류</p>
