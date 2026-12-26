@@ -9,6 +9,7 @@ import com.javaboard.service.banner.BannerFolderUse;
 import com.javaboard.service.settings.sharepicture.SharePicture;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.service.settings.siteicon.SiteIconStore;
+import com.javaboard.support.TestPictures;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -19,8 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -67,17 +66,11 @@ class SiteIconAdminTest extends WebIntegrationTest {
                 "{\"settingKey\":\"site.icon\",\"settingValue\":\"\",\"valueType\":\"STRING\"}");
     }
 
-    private static byte[] picture(int width, int height) throws Exception {
-        var out = new ByteArrayOutputStream();
-        ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", out);
-        return out.toByteArray();
-    }
-
     @Test
     void anUploadedIconReplacesTheBundledOneOnEveryPage() throws Exception {
         assertThat(get(browser(), "/").body()).contains("/site-ui/icons/favicon-32");
 
-        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(300, 150));
+        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(300, 150));
         assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(200);
         String url = JsonPath.read(uploaded.body(), "$.url");
         assertThat(url).matches("/site-icons/[0-9a-f]{32}\\.png");
@@ -93,7 +86,7 @@ class SiteIconAdminTest extends WebIntegrationTest {
         assertThat(get(browser(), "/admin/login").body()).contains(url);
 
         // A new upload gets a new name, and the old file goes.
-        var second = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        var second = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(64, 64));
         String secondUrl = JsonPath.read(second.body(), "$.url");
         assertThat(secondUrl).isNotEqualTo(url);
         assertThat(send(request(url)).statusCode()).isEqualTo(404);
@@ -106,7 +99,7 @@ class SiteIconAdminTest extends WebIntegrationTest {
     /** 새로 설치하면서 DB만 옮기고 data 폴더를 옮기지 않은 사이트: 깨진 그림 대신 기본 아이콘. */
     @Test
     void aLostIconFileGivesTheBundledIcon() throws Exception {
-        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(64, 64));
         String url = JsonPath.read(uploaded.body(), "$.url");
         assertThat(get(browser(), "/").body()).contains(url);
         store.delete(url.substring(SiteIconStore.URL_PREFIX.length()));
@@ -117,7 +110,7 @@ class SiteIconAdminTest extends WebIntegrationTest {
         var settings = send(request("/admin/settings", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body();
         assertThat(settings).containsPattern("id=\"site-icon-preview\" src=\"/site-ui/icons/favicon-192").doesNotContain(url);
 
-        var again = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        var again = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(64, 64));
         assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
         assertThat(get(browser(), "/").body()).contains(JsonPath.<String>read(again.body(), "$.url"));
     }
@@ -125,7 +118,7 @@ class SiteIconAdminTest extends WebIntegrationTest {
     /** The icon is in the banner folder, whose nightly cleanup removes what no {@link BannerFolderUse} names. */
     @Test
     void theNightlyBannerCleanupKeepsTheIcon() throws Exception {
-        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(64, 64));
         String name = JsonPath.<String>read(uploaded.body(), "$.url").substring(SiteIconStore.URL_PREFIX.length());
         assertThat(folderUses).anySatisfy(use -> assertThat(use.namesInUse()).contains(name));
     }
@@ -135,7 +128,7 @@ class SiteIconAdminTest extends WebIntegrationTest {
     void anUploadedSharePictureIsWhatLinkPreviewsShow() throws Exception {
         var api = "/api/admin/settings/share-picture";
         try {
-            var uploaded = uploadFile(api, ADMIN, PASSWORD, "share.png", "image/png", picture(300, 300));
+            var uploaded = uploadFile(api, ADMIN, PASSWORD, "share.png", "image/png", TestPictures.png(300, 300));
             assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(200);
             String url = JsonPath.read(uploaded.body(), "$.url");
             assertThat(url).matches("/site-icons/[0-9a-f]{32}\\.jpg");

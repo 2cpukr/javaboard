@@ -25,6 +25,7 @@ import com.microsoft.playwright.Page;
 import com.javaboard.service.member.MemberBioSwitch;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.support.TestPictures;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -524,11 +525,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         try {
             signIn("desktop", "browser-voter-desktop");
             page.navigate("/my/profile?edit=icon");
-            var image = new java.awt.image.BufferedImage(120, 30, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            var out = new java.io.ByteArrayOutputStream();
-            javax.imageio.ImageIO.write(image, "png", out);
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
-                    out.toByteArray()));
+                    TestPictures.png(120, 30)));
             page.locator("#icon-password").fill(PASSWORD);
             page.locator("#save-icon").click();
             page.waitForURL("**/my/profile?saved");

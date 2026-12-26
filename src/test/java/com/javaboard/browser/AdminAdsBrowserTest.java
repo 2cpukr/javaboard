@@ -1,9 +1,14 @@
 package com.javaboard.browser;
 
 import com.javaboard.support.BrowserTest;
+import com.javaboard.support.TestPictures;
 import com.jayway.jsonpath.JsonPath;
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.FilePayload;
+import com.microsoft.playwright.options.WaitUntilState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -13,6 +18,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.regex.Pattern;
@@ -23,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Banners and popups as sales and support staff make them: days instead of times, a sentence that says what saving will do,
- * everything missing told at once, pictures as large as the designer sent them, and the numbers of one ad.
+ * everything missing told at once, pictures as large as the designer sent them, the numbers of one ad, and a visitor's page
+ * that does not move when the pictures arrive.
  */
 @BrowserTest
 class AdminAdsBrowserTest extends AdminBrowserTestSupport {
@@ -53,7 +60,11 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
     }
 
     private long banner(long group, String name, String device, String startsAt, String endsAt) throws Exception {
-        var image = uploadFile("/api/admin/banners/images", SUPER_ADMIN, PASSWORD, "ad.png", "image/png", picture(728, 90, false));
+        return banner(group, name, TestPictures.png(728, 90), device, startsAt, endsAt);
+    }
+
+    private long banner(long group, String name, byte[] picture, String device, String startsAt, String endsAt) throws Exception {
+        var image = uploadFile("/api/admin/banners/images", SUPER_ADMIN, PASSWORD, "ad.png", "image/png", picture);
         assertThat(image.statusCode()).as(image.body()).isEqualTo(201);
         return post("/api/admin/banners", """
                 {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","linkUrl":"https://www.example.com/event","openInNewWindow":true,
@@ -61,16 +72,55 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
                 JsonPath.parse(image.body()).read("$.imageFile", String.class), device, startsAt, endsAt));
     }
 
-    /** A PNG; one of {@code noise} does not compress, so it is about three bytes a pixel. */
-    private static byte[] picture(int width, int height, boolean noise) throws Exception {
+    /** A PNG that does not compress, so it is about three bytes a pixel. */
+    private static byte[] noise(int width, int height) throws Exception {
         var picture = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        if (noise) {
-            var pixels = new Random(1).ints((long) width * height, 0, 1 << 24).toArray();
-            picture.setRGB(0, 0, width, height, pixels, 0, width);
-        }
+        var pixels = new Random(1).ints((long) width * height, 0, 1 << 24).toArray();
+        picture.setRGB(0, 0, width, height, pixels, 0, width);
         var out = new ByteArrayOutputStream();
         ImageIO.write(picture, "png", out);
         return out.toByteArray();
+    }
+
+    /** The first visit, before anything is kept: the pictures' room is there while they are on their way. */
+    @Test
+    void nothingMovesOnThePageWhenThePicturesArrive() throws Exception {
+        banner(group("ads_room", "HOME_TOP", "SIDEBAR_BOTTOM"), "넓은 그림", TestPictures.png(1640, 200), "ALL", "", "");
+        banner(group("ads_room_large", "HEADER_LARGE"), "높은 그림", TestPictures.png(300, 150), "ALL", "", "");
+        banner(group("ads_room_small", "HEADER_SMALL"), "작은 그림", TestPictures.png(120, 30), "ALL", "", "");
+        context.close();
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 900));
+        var onTheirWay = new ArrayList<Route>();
+        page.route("**/site-images/**", onTheirWay::add);
+        page.navigate("/", new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
+        page.waitForCondition(() -> onTheirWay.size() >= 3);
+        assertThat(page.evaluate("[...document.querySelectorAll('.site-slot img')].map(picture => picture.naturalWidth)").toString())
+                .isEqualTo("[0, 0, 0, 0]");
+        var before = places();
+
+        page.unroute("**/site-images/**");
+        onTheirWay.forEach(Route::resume);
+        page.waitForFunction("() => [...document.querySelectorAll('.site-slot img')].every(picture => picture.naturalWidth)");
+        assertThat(places()).isEqualTo(before);
+        screenshot("ads-room");
+
+        // The header draws a picture as it was made, at most 60px high: neither made larger nor stretched.
+        assertThat(size("HEADER_SMALL")).isEqualTo("120x30");
+        assertThat(size("HEADER_LARGE")).isEqualTo("300x60");
+        assertThat(style(page.locator("[data-slot=HEADER_LARGE] img"), "objectFit")).isEqualTo("contain");
+    }
+
+    /** Where the parts of the page are, from its top. */
+    private String places() {
+        return (String) page.evaluate("""
+                () => [...document.querySelectorAll('[id], .site-slot')].filter(part => part.getClientRects().length).map(part => {
+                    const { x, y, width, height } = part.getBoundingClientRect();
+                    return `${part.id || part.dataset.slot}: ${[x, y, width, height].map(Math.round)}`;
+                }).join('\\n')""");
+    }
+
+    private String size(String slot) {
+        return (String) page.locator("[data-slot=" + slot + "] img").evaluate("picture => `${picture.width}x${picture.height}`");
     }
 
     private static Locator field(Locator form, String name) {
@@ -119,7 +169,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         field(form, "startsDay").fill("2099-01-01");
         field(form, "name").fill("한빛메모리 1월");
         assertThat(form.locator(".admin-invalid")).hasCount(1);
-        field(form, "imageUpload").setInputFiles(new FilePayload("ad.png", "image/png", picture(728, 90, false)));
+        field(form, "imageUpload").setInputFiles(new FilePayload("ad.png", "image/png", TestPictures.png(728, 90)));
         assertThat(errors).isHidden();
 
         field(form, "linkUrl").fill("www.example.com/sale");
@@ -153,7 +203,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         var says = form.locator("[data-says]");
         var unsaved = form.locator("[data-unsaved]");
         var close = form.locator("[data-close]");
-        var file = Files.write(folder.resolve("ad.png"), picture(728, 90, false));
+        var file = Files.write(folder.resolve("ad.png"), TestPictures.png(728, 90));
         field(form, "name").fill("한빛메모리 1월");
         pick(form, file);
         field(form, "startsDay").fill("2099-01-01");
@@ -170,7 +220,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
         // The designer's next try has the same name; what the browser would not tell of is taken all the same.
         var first = field(form, "imageFile").inputValue();
-        Files.write(file, picture(728, 120, false));
+        Files.write(file, TestPictures.png(728, 120));
         pick(form, file);
         assertThat(field(form, "imageFile")).not().hasValue(first);
         assertThat(unsaved).hasText("아직 저장 안 됨");
@@ -254,7 +304,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         assertThat(field(form, "active")).isChecked();
         assertThat(form.locator("[data-unsaved]")).isEmpty();
         field(form, "name").fill("대한서버 봄");
-        field(form, "imageUpload").setInputFiles(new FilePayload("ad.png", "image/png", picture(728, 90, false)));
+        field(form, "imageUpload").setInputFiles(new FilePayload("ad.png", "image/png", TestPictures.png(728, 90)));
         saveAndClose("#banner-submit", "배너 '대한서버 봄'을(를) 등록했습니다.");
         assertThat(page.locator("tr.banner-row")).hasCount(4);
     }
@@ -327,7 +377,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         System.arraycopy("GIF89a".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, moving, 0, 6);
         field(form, "backgroundUpload").setInputFiles(new FilePayload("moving.gif", "image/gif", moving));
         assertThat(status).hasText("움직이는 그림은 줄여서 올릴 수 없습니다. 2MB 이하로 만들어 다시 골라 주세요(지금 2.1MB).");
-        var large = picture(1200, 900, true);
+        var large = noise(1200, 900);
         assertThat(large.length).isGreaterThan(TWO_MEGABYTES);
         field(form, "backgroundUpload").setInputFiles(new FilePayload("large.png", "image/png", large));
         assertThat(status).hasText(Pattern.compile("3\\.[0-9]MB라서 2MB 아래로 줄여 올렸습니다\\."));

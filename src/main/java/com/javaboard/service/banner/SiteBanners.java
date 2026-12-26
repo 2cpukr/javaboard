@@ -54,16 +54,18 @@ public class SiteBanners implements ColumnBanners {
 
     private final BannerRepository banners;
     private final BannerGroupRepository groups;
+    private final BannerImageStore images;
     private final BannerCounter counter;
     private final BannerHoverSettings hovers;
     private final BannerSlotSettings switches;
     private final KeptValue<List<Banner>> kept;
 
-    public SiteBanners(BannerRepository banners, BannerGroupRepository groups, BannerCounter counter,
-                       BannerHoverSettings hovers, BannerSlotSettings switches,
+    public SiteBanners(BannerRepository banners, BannerGroupRepository groups, BannerImageStore images,
+                       BannerCounter counter, BannerHoverSettings hovers, BannerSlotSettings switches,
                        @Value("${javaboard.banner.cache-ttl:30s}") Duration ttl) {
         this.banners = banners;
         this.groups = groups;
+        this.images = images;
         this.counter = counter;
         this.hovers = hovers;
         this.switches = switches;
@@ -236,10 +238,12 @@ public class SiteBanners implements ColumnBanners {
                 : kept.get(banners::findLive).stream().filter(banner -> banner.getGroup().showsIn(slot, screen));
     }
 
-    private static ShownBanner toShown(Banner banner, BannerSlot slot) {
+    private ShownBanner toShown(Banner banner, BannerSlot slot) {
         boolean image = banner.getType() == BannerType.IMAGE;
         var place = new BannerPlace(banner.getId(), slot);
+        var size = images.sizeOf(banner.getImageFile());
         return new ShownBanner(banner.getId(), place.toString(), image, BannerImageStore.url(banner.getImageFile()),
+                size.map(found -> found.width).orElse(null), size.map(found -> found.height).orElse(null),
                 banner.getImageAlt() == null ? "" : banner.getImageAlt(),
                 image && banner.getLinkUrl() != null ? CLICK_PREFIX + place : null,
                 banner.isOpenInNewWindow(), banner.getAdsenseClient(), banner.getAdsenseSlot());

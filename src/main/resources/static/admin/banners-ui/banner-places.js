@@ -76,7 +76,7 @@
             const box = document.createElement("div");
             box.className = "slot-item overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200";
             const picture = document.createElement("img");
-            picture.className = "block h-auto w-full";
+            picture.className = "block h-auto";
             picture.src = image.src;
             picture.alt = "";
             box.append(picture);
