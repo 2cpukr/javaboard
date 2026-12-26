@@ -82,7 +82,7 @@ public class AddressOverviewService {
         var ip = opened.ip(address);
         return new AddressOverview(log + ":" + id, origin.menu(), menus.label(origin.menu()), "/admin/" + origin.menu(), ip,
                 !ip.equals(address), access.canManage(origin.menu()),
-                sender == null ? null : RequestAgent.text(sender.kind(), sender.name()), caution(sender),
+                sender == null ? null : RequestAgent.text(sender.kind(), sender.name()), sender == null ? null : sender.trust(),
                 agents.stream().map(source -> new AddressOverview.Agent(source.value(), source.where())).toList(),
                 robot(agents), time(parts.keySet().stream().map(Part::first).filter(Objects::nonNull).min(Comparator.naturalOrder()).orElse(null)),
                 time(parts.keySet().stream().map(Part::last).filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null)),
@@ -111,15 +111,6 @@ public class AddressOverviewService {
         var members = new HashSet<Long>();
         parts.forEach(part -> members.addAll(part.members()));
         return members.isEmpty() && !access.canRead(SecurityTrail.MENU) ? null : (Integer) members.size();
-    }
-
-    private static String caution(RequestAgent sender) {
-        if (sender == null || sender.kind() == AgentKind.BROWSER) {
-            return null;
-        }
-        var caution = RequestAgent.caution(sender.kind(), sender.name());
-        return sender.kind() == AgentKind.BROWSERS ? caution
-                : (caution == null ? "" : caution + ". ") + "스스로 밝힌 이름이라 거짓일 수도 있습니다";
     }
 
     /** The name a robot other than a search engine calls itself by; {@code null} without one. */

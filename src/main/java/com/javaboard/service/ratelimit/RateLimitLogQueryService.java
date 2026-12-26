@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -153,6 +154,20 @@ public class RateLimitLogQueryService {
         var held = logs.holding(address, now.minus(DAY), now);
         return held.stream().filter(row -> state(row, now) == State.REFUSED).findFirst().or(() -> held.stream().findFirst())
                 .map(row -> new Holding(state(row, now), until(row.getBlockedUntil(), now)));
+    }
+
+    /** How many times each of these addresses went over a limit since then; the others are left out. */
+    @Transactional(readOnly = true)
+    public Map<String, Long> timesOf(Collection<String> addresses, Instant since) {
+        return addresses.isEmpty() ? Map.of() : logs.countByAddress(addresses, since).stream()
+                .collect(Collectors.toMap(RateLimitLogRepository.Times::ipAddress, RateLimitLogRepository.Times::times));
+    }
+
+    /** How many of these addresses are held off now, from more than signing in. */
+    @Transactional(readOnly = true)
+    public long heldOff(Collection<String> addresses) {
+        var now = Instant.now();
+        return addresses.isEmpty() ? 0 : logs.countHeldOff(addresses, now.minus(DAY), now, RateLimitArea.SIGN_IN);
     }
 
     /** One page (1-based) of the records the filter keeps, of {@code address} ({@link #address}) unless it is null. */

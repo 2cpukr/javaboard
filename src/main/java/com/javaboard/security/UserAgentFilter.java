@@ -1,6 +1,7 @@
 package com.javaboard.security;
 
 import com.javaboard.controller.site.HealthController;
+import com.javaboard.service.analytics.UserAgentAddressCounter;
 import com.javaboard.service.analytics.UserAgentCounter;
 import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.block.BlockedAgentCounts;
@@ -23,8 +24,8 @@ import java.util.Optional;
 /**
  * Refuses requests whose User-Agent an administrator blocked (/admin/bot-block, {@link UserAgentRules}) with 403 and an
  * empty body, before any sign-in or page work, right after {@link IpBlockFilter}; and counts site requests per
- * User-Agent for the statistics ({@link UserAgentCounter}; static files are not counted). {@code /robots.txt} is never
- * blocked, so crawlers can always read what they may visit, nor {@code /healthz} (uptime watchers, not counted). The admin area is neither blocked nor counted, like
+ * User-Agent for the statistics ({@link UserAgentCounter}, with their addresses: {@link UserAgentAddressCounter};
+ * static files are not counted). {@code /robots.txt} is never blocked, so crawlers can always read what they may visit, nor {@code /healthz} (uptime watchers, not counted). The admin area is neither blocked nor counted, like
  * {@link IpBlockFilter}.
  */
 @Component
@@ -39,11 +40,14 @@ public class UserAgentFilter extends OncePerRequestFilter {
     private final UserAgentRules rules;
     private final BlockedAgentCounts blockedCounts;
     private final UserAgentCounter counter;
+    private final UserAgentAddressCounter addresses;
 
-    public UserAgentFilter(UserAgentRules rules, BlockedAgentCounts blockedCounts, UserAgentCounter counter) {
+    public UserAgentFilter(UserAgentRules rules, BlockedAgentCounts blockedCounts, UserAgentCounter counter,
+                           UserAgentAddressCounter addresses) {
         this.rules = rules;
         this.blockedCounts = blockedCounts;
         this.counter = counter;
+        this.addresses = addresses;
     }
 
     @Override
@@ -60,6 +64,7 @@ public class UserAgentFilter extends OncePerRequestFilter {
                 : rules.match(userAgent);
         if (!PreviewRequest.is(request) && NOT_COUNTED.stream().noneMatch(path::startsWith)) {
             counter.count(userAgent, rule.isPresent());
+            addresses.count(userAgent, request.getRemoteAddr(), rule.isPresent());
         }
         if (rule.isEmpty()) {
             chain.doFilter(request, response);
