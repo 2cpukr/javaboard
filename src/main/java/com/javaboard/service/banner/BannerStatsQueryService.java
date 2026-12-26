@@ -127,7 +127,7 @@ public class BannerStatsQueryService {
     /** The names of the banner groups there are, to choose from beside one banner. */
     @Transactional(readOnly = true)
     public List<String> groupNames() {
-        return groups.findAllByOrderBySortOrderAscIdAsc().stream().map(BannerGroup::getName).toList();
+        return groups.findAllByOrderByIdAsc().stream().map(BannerGroup::getName).toList();
     }
 
     /** The banner's row in the group it is in (or was when deleted), then those in groups it was moved from. */

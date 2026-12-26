@@ -36,7 +36,6 @@
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">표시 위치</th>
-                        <th scope="col" class="px-4 py-3 text-right">순서</th>
                         <th scope="col" class="px-4 py-3">코드</th>
                         <th scope="col" class="px-4 py-3">이름</th>
                         <th scope="col" class="px-4 py-3 text-right">배너 수</th>
@@ -53,8 +52,8 @@
                                     <span class="group-screens text-xs font-normal text-slate-500" th:text="${group.screens(slot)}">PC 웹 · 모바일웹 · 앱</span>
                                     <th:block th:if="${#lists.contains(offSlots, slot.name())}"><th:block th:replace="~{admin/banner-places :: off}"></th:block></th:block>
                                     <th:block th:if="${slot.name() == 'HOME_COLUMN' and group.unplaced()}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></th:block></li>
+                                <li th:if="${#lists.isEmpty(group.slots)}"><th:block th:replace="~{admin/banner-places :: unplaced}"></th:block></li>
                             </ul></td>
-                        <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${group.sortOrder}">0</td>
                         <td class="px-4 py-3 font-mono text-xs font-medium text-slate-900" th:text="${group.code}">main_top</td>
                         <td class="px-4 py-3 text-slate-800">
                             <span th:text="${group.name}">메인 상단</span>
@@ -65,7 +64,7 @@
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
                                     class="edit-group mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-sort-order=${group.sortOrder},data-active=${group.active},data-revision=${group.revision()}">수정</button>
+                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-description=${group.description},data-places=${group.places()},data-active=${group.active},data-revision=${group.revision()}">수정</button>
                             <button data-manage type="button"
                                     class="delete-group inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${group.id},data-name=${group.name}"
@@ -74,7 +73,7 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(groups)}">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">등록된 배너 그룹이 없습니다. '그룹 등록'으로 추가하세요.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">등록된 배너 그룹이 없습니다. '그룹 등록'으로 추가하세요.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -93,6 +92,7 @@
             <div class="mt-4 space-y-4">
                 <fieldset id="group-slots">
                     <legend class="text-sm font-medium text-slate-700">표시 위치<span th:replace="~{fragments/form :: requiredMark}"></span> <span class="font-normal text-slate-500">기기마다 따로 고릅니다</span></legend>
+                    <p id="slots-taken" hidden class="text-xs text-slate-500">이름이 적힌 칸은 다른 그룹이 쓰는 자리입니다.</p>
                     <!--/* Every place on every device that has it, chosen or not, whichever page is shown beside the form; the device
                            shown there has its column marked (banner-groups.js). */-->
                     <div class="mt-1 rounded-md border border-slate-300">
@@ -100,7 +100,7 @@
                             <thead class="text-xs text-slate-600">
                             <tr class="border-b border-slate-200">
                                 <th scope="col" class="px-3 py-2 text-left font-medium">위치</th>
-                                <th th:each="screen : ${screens}" scope="col" class="w-16 px-1 py-2 text-center font-medium" th:attr="data-screen=${#strings.toLowerCase(screen.name())}" th:text="${screen.label()}">PC 웹</th>
+                                <th th:each="screen : ${screens}" scope="col" class="w-16 px-1 py-2 text-center font-medium sm:w-[5.25rem]" th:attr="data-screen=${#strings.toLowerCase(screen.name())}" th:text="${screen.label()}">PC 웹</th>
                             </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -108,10 +108,14 @@
                                 <th scope="row" class="px-3 py-2 text-left font-normal" th:title="${slot.where()}"><span class="block font-medium text-slate-800" th:text="${slot.label()}">첫 화면 맨 위</span>
                                     <span class="block text-xs text-slate-500" th:text="${slot.room()}">본문 너비</span></th>
                                 <td th:each="screen : ${screens}" class="text-center" th:attr="data-screen=${#strings.toLowerCase(screen.name())}">
-                                    <label th:if="${slot.on(screen)}" class="flex h-12 cursor-pointer items-center justify-center gap-1">
-                                        <input type="checkbox" name="slots" th:value="|${slot.name()}:${screen.name()}|" th:attr="data-room=${slot.room()}" th:aria-label="|${slot.label()}, ${screen.label()}|" class="admin-checkbox">
-                                        <span class="slot-places text-xs font-semibold text-indigo-700"></span>
-                                    </label>
+                                    <th:block th:if="${slot.on(screen)}">
+                                        <div class="slot-box"><label class="flex h-12 cursor-pointer items-center justify-center gap-1">
+                                            <input type="checkbox" name="slots" th:value="|${slot.name()}:${screen.name()}|" th:attr="data-room=${slot.room()}" th:aria-label="|${slot.label()}, ${screen.label()}|" class="admin-checkbox">
+                                            <span class="slot-places text-xs font-semibold text-indigo-700"></span>
+                                        </label></div>
+                                        <!--/* In place of the box: the group that has the place. */-->
+                                        <button type="button" hidden class="slot-owner w-[calc(100%-0.5rem)] break-words break-keep rounded-md border border-slate-300 bg-slate-50 px-0.5 py-1 text-xs leading-tight text-slate-600 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"><span class="line-clamp-2"></span></button>
+                                    </th:block>
                                     <span th:unless="${slot.on(screen)}" class="text-slate-400" title="이 기기에는 없는 위치"><span aria-hidden="true">–</span><span class="sr-only">없음</span></span>
                                 </td>
                             </tr>
@@ -139,19 +143,13 @@
                            class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">관리용 메모입니다. 화면에는 보이지 않습니다.</span>
                 </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="sortOrder" type="number" required min="0" max="9999" value="0"
-                           class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">같은 위치에 그룹이 여럿이면 작을수록 앞입니다.</span>
-                </label>
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">활성</span>
                         <span class="block text-xs text-slate-500">해제하면 이 그룹의 배너가 모두 보이지 않습니다.</span></span>
                 </label>
             </div>
-            <div th:replace="~{admin/dialogs :: requiredActions('group-submit', '저장')}"></div>
+            <div th:replace="~{admin/dialogs :: warningActions('group-submit', '저장', 'slots-shared')}"></div>
         </form>
         <section th:replace="~{admin/banner-places :: preview('자리 고르기', '점선이 배너를 둘 수 있는 자리입니다. PC 웹, 모바일웹, 앱의 자리를 따로 고릅니다.')}"></section>
       </div>

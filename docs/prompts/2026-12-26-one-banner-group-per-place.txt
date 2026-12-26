@@ -1,0 +1,37 @@
+같은 위치에 있는 경우 정렬순서, 이거 숫자로만 해야 하나?
+(배너 그룹 수정 창의 "정렬 순서" 칸 사진)
+
+겹치지 못하게 하는게 더 좋지 않아? 정렬순서는 없애고?
+
+ㅇㅇ. 지금 배포를 안하고 임시서버만 있으니, 이미 겹쳐 있는거는 경고만 해줘도 충분해
+
+어차피 저장하려는 사람에게 하는 경고라서
+
+그냥 옮기면 사고 터질 수 있으니, 자기가 직접 빼고 하는거로
+
+사용자 결정:
+- 한 자리(위치와 기기)에는 배너 그룹 하나만. 배너 그룹의 정렬 순서는 없앰.
+- 시안 B(막고 알려 주기만). 다른 그룹의 자리를 저절로 옮겨 오는 시안 A는 쓰지 않음: 관리자가 그 그룹에서 직접 뺌.
+- 이미 겹쳐 있는 그룹은 옮기거나 빼지 않고, 그룹 창에서 저장하려는 사람에게 알리기만 함(저장은 됨).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+바꾼 것
+- 서버: 다른 그룹이 쓰는 자리를 더하는 등록·수정·위치 더하기는 409와 그 그룹 이름. 꺼 둔 그룹의 자리도 그 그룹의 자리임. 이미 그 자리에 있는 그룹은 그대로 저장됨. 첫 화면 상자 사이는 그룹마다 자리가 따로라 여러 그룹이 씀.
+- 정렬 순서: 배너 그룹의 칸과 요청·응답, `banner_groups.sort_order`(V156)를 없앰. 목록은 위치 순서, 전에 겹쳐 둔 그룹의 배너는 먼저 만든 그룹부터. 배너마다의 정렬 순서(맨 앞 하나만 고정한 위치)는 그대로.
+- 배너 그룹 창: 다른 그룹이 쓰는 칸에는 체크 칸 대신 그 그룹 이름이 적힘(꺼 둔 그룹은 "(꺼짐)"). 칸이나 화면의 자리를 누르면 어느 그룹이 쓰는지와 "그 그룹 열기"가 나옴. 누르면 같은 창이 그 그룹의 수정으로 바뀌고, 비울 자리에 초점이 감. 저장하지 않은 것이 있으면 단추가 "저장 안 하고 그 그룹 열기".
+- 이미 겹친 그룹: 겹친 칸에 테두리, 저장 단추 위에 어느 자리가 어느 그룹과 겹치는지. 한쪽에서 빼면 없어짐.
+- 배너 창: 다른 그룹의 자리를 누르면 "그룹으로 바꾸기"만 나옴("그룹에 이 자리 더하기"는 아무 그룹도 쓰지 않는 자리에서만).
+
+만들면서 정한 것
+- 자리가 하나뿐인 그룹의 자리를 다른 그룹에 줄 길이 없어서, 수정에서는 자리를 모두 빼고 저장할 수 있게 함(등록은 전처럼 하나 이상). 그 그룹의 배너는 나오지 않고, 배너 그룹·배너 관리·배너 위치 관리 목록과 배너 창에 "자리 없음"으로 알림.
+- DB에는 겹침을 막는 제약을 두지 않음: 전에 겹쳐 둔 행을 그대로 두어야 하고, 첫 화면 상자 사이는 여러 그룹이 씀.
+
+재사용한 공통 코드: `adminDialogs.editor`, `askBox`, `banners-ui/place-map.js`, `admin/banner-places :: unplaced`.
+새 공통 코드: `admin/dialogs :: warningActions`(저장은 되지만 이미 잘못된 것을 저장 단추 위에 알리는 줄), `adminDialogs.unsaved`, 열린 창에 다른 줄을 채우기(`editor`가 돌려주는 함수), 지도의 `taken`·`anchor`, `BannerSpot.labels`, `BannerGroup.BY_PLACE`.
+
+변경 파일: domain/banner(BannerGroup, BannerSlot, BannerSpot), dto/banner(BannerGroupRequest, BannerGroupAdminView, BannerStanding), repository/banner, service/banner(BannerGroupAdminService, BannerAdminService, BannerStandings, BannerStatsQueryService), controller/admin/banner, V156, templates/admin(banner-groups, banner-places, banners, dialogs), static/admin(banner-groups-ui, banners-ui, common-ui), 매뉴얼·사진·docs.
+
+공개 API: 관리자 화면의 배너 그룹 API만 바뀜(`sortOrder` 없음, 다른 그룹이 쓰는 자리는 409, 수정의 `slots`는 비워도 됨). 앱이 쓰는 `/api/v1/banners`는 그대로라 앱은 고칠 것이 없음.
+
+테스트: BannerAdminTest(다른 그룹의 자리 거절, 전에 겹쳐 둔 그룹은 뺄 때까지 그대로), BannerSlotsTest(자리를 모두 뺀 그룹), BannerSiteTest, FlywayMigrationTest, PostgresFlywayMigrationTest(PostgreSQL), AdminBannerValuesBrowserTest(막힌 자리에서 그 그룹으로 가서 빼고 돌아와 고르기, 겹친 그룹의 알림과 저장, 자리를 모두 빼기), AdminMailAndBannersBrowserTest, AdminAdsBrowserTest, SiteFeaturesBrowserTest와 관리자 화면 테스트 PASS. PostgreSQL을 쓰는 시험 사이트에서 PC·태블릿·휴대폰 폭으로 확인. 전체 테스트는 PR의 CI.

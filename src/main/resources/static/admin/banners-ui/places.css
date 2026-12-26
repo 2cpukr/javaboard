@@ -18,6 +18,10 @@ a, button { cursor: default !important; }
 .place-gap:hover { outline-color: #4f46e5; }
 .site-slot:hover { outline-color: #4f46e5; }
 .site-slot.place-chosen { outline: none; }
+/* Another group's, not for choosing in this one's form. */
+.site-slot.place-taken { outline: 1px solid #94a3b8; outline-offset: -1px; }
+.site-slot.place-taken:hover { outline-color: #475569; }
+.place-taken .place-words { background: #f1f5f9; font-weight: 500; }
 .place-draft { outline: 3px solid #4f46e5; outline-offset: 3px; }
 .header-slots .site-slot { min-height: 58px; }
 .header-slots .place-draft { outline-offset: -3px; }

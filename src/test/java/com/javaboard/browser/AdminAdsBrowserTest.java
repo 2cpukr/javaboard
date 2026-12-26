@@ -16,7 +16,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -44,18 +43,22 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         return JsonPath.parse(response.body()).read("$.id", Long.class);
     }
 
-    private long group(String code, String... more) throws Exception {
+    private long group(String code, String... slots) throws Exception {
         return post("/api/admin/banner-groups", """
-                {"code":"%s","name":"메인 상단","slots":["%s"],"sortOrder":0,"active":true}"""
-                .formatted(code, String.join("\",\"", Stream.concat(Stream.of("HOME_TOP"), Stream.of(more)).toList())));
+                {"code":"%s","name":"메인 상단","slots":["%s"],"active":true}""".formatted(code, String.join("\",\"", slots)));
     }
 
     private long banner(long group, String name, String startsAt, String endsAt) throws Exception {
+        return banner(group, name, "ALL", startsAt, endsAt);
+    }
+
+    private long banner(long group, String name, String device, String startsAt, String endsAt) throws Exception {
         var image = uploadFile("/api/admin/banners/images", SUPER_ADMIN, PASSWORD, "ad.png", "image/png", picture(728, 90, false));
         assertThat(image.statusCode()).as(image.body()).isEqualTo(201);
         return post("/api/admin/banners", """
                 {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","linkUrl":"https://www.example.com/event","openInNewWindow":true,
-                 "sortOrder":0,"active":true,"startsAt":"%s","endsAt":"%s"}""".formatted(group, name, JsonPath.parse(image.body()).read("$.imageFile", String.class), startsAt, endsAt));
+                 "device":"%s","sortOrder":0,"active":true,"startsAt":"%s","endsAt":"%s"}""".formatted(group, name,
+                JsonPath.parse(image.body()).read("$.imageFile", String.class), device, startsAt, endsAt));
     }
 
     /** A PNG; one of {@code noise} does not compress, so it is about three bytes a pixel. */
@@ -76,7 +79,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
     @Test
     void aBannerIsBookedInDaysAndSaysWhatSavingWillDo() throws Exception {
-        long group = group("ads_days");
+        long group = group("ads_days", "HOME_TOP");
         banner(group, "누리호스팅", "2099-02-01T00:00", "2099-03-01T00:00");
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
@@ -143,7 +146,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
     /** Saving leaves the window open, from then on for that banner; the list is told once it is closed. */
     @Test
     void aSavedBannerStaysOpenToBeChangedFurther(@TempDir Path folder) throws Exception {
-        group("ads_stay");
+        group("ads_stay", "HOME_TOP");
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
         var form = page.locator("#banner-form");
@@ -202,7 +205,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
     /** In the list a banner is switched off and on and copied for the next ad, and only those that stand so are looked at. */
     @Test
     void aBannerIsSwitchedCopiedAndLookedForInTheList() throws Exception {
-        long group = group("ads_list");
+        long group = group("ads_list", "HOME_TOP");
         banner(group, "한빛메모리", "2020-01-01T00:00", "2099-01-01T00:00");
         banner(group, "누리호스팅", "2020-01-01T00:00", "2099-01-01T00:00");
         banner(group, "대한서버", "2020-01-01T00:00", "2020-02-01T00:00");
@@ -258,19 +261,18 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
     /** Of a group in several places, what differs is told with the place's name and what is alike once. */
     @Test
     void aBannerInSeveralPlacesSaysWhatDiffersByPlace() throws Exception {
-        long both = group("ads_places", "BOARD_TOP", "SIDEBAR_BOTTOM");
-        banner(group("ads_one_place"), "누리호스팅", "2099-02-01T00:00", "2099-03-01T00:00");
+        long group = group("ads_places", "HOME_TOP", "BOARD_TOP", "SIDEBAR_BOTTOM");
+        banner(group, "누리호스팅", "MOBILE", "2099-02-01T00:00", "2099-03-01T00:00");
         page.navigate("/admin/banners");
         page.locator("#open-create").click();
         var form = page.locator("#banner-form");
         var says = form.locator("[data-says]");
-        form.locator("select[name=groupId]").selectOption(String.valueOf(both));
         assertThat(says).containsText("지금부터 끌 때까지 계속 첫 화면 맨 위, 사이드바 하단, 게시판 목록 맨 위에 나옵니다.");
         field(form, "startsDay").fill("2099-02-01");
         field(form, "endsDay").fill("2099-02-10");
-        assertThat(says).containsText("첫 화면 맨 위: 이 기간에 누리호스팅도");
-        assertThat(form.locator("#share-note")).containsText("첫 화면 맨 위: ");
-        assertThat(form.locator("#share-note")).containsText("사이드바 하단, 게시판 목록 맨 위: 이 기간에 이 자리에는 이 배너만 나옵니다.");
+        assertThat(says).containsText("첫 화면 맨 위, 게시판 목록 맨 위: 이 기간에 누리호스팅도"); // It is for phones, which have no side column.
+        assertThat(form.locator("#share-note")).containsText("첫 화면 맨 위, 게시판 목록 맨 위: 번갈아 하나씩 나옵니다.");
+        assertThat(form.locator("#share-note")).containsText("사이드바 하단: 이 기간에 이 자리에는 이 배너만 나옵니다.");
         assertThat(form.locator("#image-size")).containsText("· 게시판 목록 맨 위: ");
         screenshot("admin-banner-several-places");
         // The side column is not on a phone: only what is left out is told, the rest still shows.
@@ -286,7 +288,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
     /** Leaving a day's box draws the places anew; the press that left it counts all the same. */
     @Test
     void aPlaceIsPressedStraightFromADaysBox() throws Exception {
-        long top = group("ads_top");
+        long top = group("ads_top", "HOME_TOP");
         long side = group("ads_side", "SIDEBAR_BOTTOM");
         banner(side, "누리호스팅", "2020-01-01T00:00", "2099-01-01T00:00");
         page.navigate("/admin/banners");
@@ -351,7 +353,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
 
     @Test
     void theStatisticsOfAnAdAreItsOwn() throws Exception {
-        long group = group("ads_stats");
+        long group = group("ads_stats", "HOME_TOP");
         long ad = banner(group, "한빛메모리", "2020-01-01T00:00", "2099-01-01T00:00");
         banner(group, "누리호스팅", "2020-01-01T00:00", "2099-01-01T00:00");
         jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, slot, impressions, clicks) VALUES (?, ?, 'HOME_TOP', 1234, 56)",

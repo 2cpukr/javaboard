@@ -39,17 +39,20 @@ public class BannerStandings {
         var standings = new HashMap<Long, BannerStanding>();
         for (var banner : banners) {
             boolean showing = live.contains(banner);
-            String waiting = groupIsOff(banner, now) ? "그룹 꺼짐" : null;
+            String waiting = waiting(banner, now);
             standings.put(banner.getId(), new BannerStanding(banner.getGroup().getSlots().stream()
-                    .map(slot -> showing ? place(slot, banner, live) : new BannerStanding.Place(slot, only(slot, banner), waiting, null)).toList()));
+                    .map(slot -> showing ? place(slot, banner, live) : new BannerStanding.Place(slot, only(slot, banner), waiting, null)).toList(), waiting));
         }
         return standings;
     }
 
-    /** Whether nothing but its group keeps it off the site, now or once its period begins. */
-    private static boolean groupIsOff(Banner banner, Instant now) {
+    /** Why its group alone keeps it off the site, now or once its period begins; {@code null} when that does not. */
+    private static String waiting(Banner banner, Instant now) {
         var alone = ShowingStatus.of(banner.isActive(), banner.getStartsAt(), banner.getEndsAt(), now);
-        return !banner.getGroup().isActive() && (alone == ShowingStatus.LIVE || alone == ShowingStatus.SCHEDULED);
+        if (alone != ShowingStatus.LIVE && alone != ShowingStatus.SCHEDULED) {
+            return null;
+        }
+        return !banner.getGroup().isActive() ? "그룹 꺼짐" : banner.getGroup().getSlots().isEmpty() ? "자리 없음" : null;
     }
 
     /** The screens its group is put there for, when the slot is on others too. */
