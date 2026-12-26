@@ -14,3 +14,5 @@
 화면을 복사해 쓰는 사이트: board/list.html·view.html·list-box.html을 함께 옮겨야 함(box(titleId)가 box(underPost)로 바뀜).
 DB·설정·API: 그대로.
 테스트: PhoneBoardListBrowserTest(넓은 화면의 한 줄), BoardScreensBrowserTest, EditorBrowserTest.
+
+PR 검사의 화면 분류에서 AdminAdsBrowserTest.aSavedBannerStaysOpenToBeChangedFurther가 실패했습니다(이 작업의 화면과는 무관). 배너 수정 창은 서버에서 목록을 다시 읽은 뒤 열리는데, 테스트는 닫힌 창에도 있는 "취소"만 보고 창이 열리기 전에 Esc를 눌렀습니다. 창이 열린 것을 본 뒤 누르게 고쳤습니다(고치기 전 40번 중 40번, 고친 뒤 40번 중 0번 남음).
