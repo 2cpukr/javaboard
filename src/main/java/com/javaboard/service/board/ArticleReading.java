@@ -27,15 +27,18 @@ public class ArticleReading {
     private final List<CoveredPosts> covers;
     private final List<OpeningCharge> charges;
     private final ApplicationEventPublisher events;
+    private final VisitorCache visitorCache;
 
     public ArticleReading(ArticleQueryService articles, ArticleSummaryRepository summaries, SecretReaders secretReaders,
-                          List<CoveredPosts> covers, List<OpeningCharge> charges, ApplicationEventPublisher events) {
+                          List<CoveredPosts> covers, List<OpeningCharge> charges, ApplicationEventPublisher events,
+                          VisitorCache visitorCache) {
         this.articles = articles;
         this.summaries = summaries;
         this.secretReaders = secretReaders;
         this.covers = covers;
         this.charges = charges;
         this.events = events;
+        this.visitorCache = visitorCache;
     }
 
     /** A post opened for an AI app: covered for its reader (its text is not to be shown), or not. */
@@ -78,8 +81,12 @@ public class ArticleReading {
         return charges.stream().mapToLong(charge -> charge.price(board.getId(), id, readerId)).sum();
     }
 
-    private Article read(Board board, Long id, Long readerId, BoardPermissions permissions) {
+    private static void requireRead(BoardPermissions permissions) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+    }
+
+    private Article read(Board board, Long id, Long readerId, BoardPermissions permissions) {
+        requireRead(permissions);
         return articles.findVisible(board, id, readerId, permissions.moderate());
     }
 
@@ -95,7 +102,9 @@ public class ArticleReading {
     @Transactional
     public OpenedPost openPage(Board board, Long id, Long readerId, BoardPermissions permissions) {
         if (ArticleViewQuery.keptForVisitors(readerId, permissions)) {
-            var head = openHead(board, id, readerId, permissions);  // a visitor: nothing is covered
+            requireRead(permissions);
+            // A visitor: nothing is covered, and what one may open every visitor may.
+            var head = visitorCache.whenBusy("opened", () -> openHead(board, id, readerId, permissions), board.getId(), id);
             return new OpenedPost(head, SingletonSupplier.of(() -> articles.find(board, id)));
         }
         var post = read(board, id, readerId, permissions);
@@ -141,7 +150,7 @@ public class ArticleReading {
     /** The post's summary when the reader may open it, without opening it: nothing is charged ({@link OpeningCharge}). */
     @Transactional(readOnly = true)
     public ArticleHead checkHead(Board board, Long id, Long readerId, BoardPermissions permissions) {
-        BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        requireRead(permissions);
         var article = summaries.findOnBoard(board.getId(), id)
                 .orElseThrow(ArticleQueryService::notFound);
         secretReaders.require(board, article, readerId, permissions.moderate());

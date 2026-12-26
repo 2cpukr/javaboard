@@ -3,6 +3,7 @@ package com.javaboard.config;
 import com.zaxxer.hikari.HikariDataSource;
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.core.Ordered;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
@@ -30,7 +31,7 @@ import java.util.WeakHashMap;
  * table (INSTALL 10.1).
  */
 @Component
-public class DatabaseTimeouts implements BeanPostProcessor {
+public class DatabaseTimeouts implements BeanPostProcessor, Ordered {
 
     /** The limits to give connections; {@code null} or not positive means none. */
     public record Limits(Duration statement, Duration lock) {
@@ -77,6 +78,12 @@ public class DatabaseTimeouts implements BeanPostProcessor {
     @Bean
     FlywayMigrationStrategy migrationsWithoutDatabaseTimeouts() {
         return flyway -> withoutLimits(flyway::migrate);
+    }
+
+    /** With the other wrappers of the pool, before {@link LateConnections}. */
+    @Override
+    public int getOrder() {
+        return LateConnections.BEFORE;
     }
 
     @Override

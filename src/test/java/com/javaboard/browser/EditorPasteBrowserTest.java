@@ -1,6 +1,7 @@
 package com.javaboard.browser;
 
 import com.javaboard.support.BrowserTest;
+import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
 import org.junit.jupiter.api.BeforeAll;
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -39,14 +39,7 @@ class EditorPasteBrowserTest extends EditorBrowserTestSupport {
 
     /** Pastes what another program copied; a spreadsheet and a word processor give a picture of it as well. */
     private void paste(String html, String plain, boolean picture) {
-        text().evaluate("""
-                (text, { html, plain, picture }) => {
-                    const copied = new DataTransfer();
-                    if (html) copied.setData('text/html', html);
-                    if (plain) copied.setData('text/plain', plain);
-                    if (picture) copied.items.add(new File([new Uint8Array(8)], 'image.png', { type: 'image/png' }));
-                    text.dispatchEvent(new ClipboardEvent('paste', { clipboardData: copied, bubbles: true, cancelable: true }));
-                }""", Map.of("html", html, "plain", plain, "picture", picture));
+        Clipboard.paste(text(), plain, html, picture ? TestPictures.png(8, 8) : new byte[0]);
     }
 
     /** The table's rows, the words of each cell between bars. */
