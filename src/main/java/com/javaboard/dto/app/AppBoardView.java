@@ -4,6 +4,7 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.board.CategoryField;
 import com.javaboard.dto.board.CategoryView;
+import com.javaboard.dto.board.PostState;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.service.board.skin.SkinField;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,7 +25,8 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
                            @Schema(description = "목록에 \"사진 글만\" 단추를 둠(글 목록의 photos=true)") boolean photoFilter,
                            @Schema(description = "새 글(답글 아님)의 본문에 미리 넣을 글쓰기 양식(일반 텍스트). 없으면 빈 글자. "
                                    + "양식 그대로 올리면 409(칸 content)") String writeTemplate,
-                           @Schema(description = "웹편집기로 쓰는 게시판(GET /api/v1/boards/{code}/editor, 화면 /app/editor)") boolean editor) {
+                           @Schema(description = "웹편집기로 쓰는 게시판(GET /api/v1/boards/{code}/editor, 화면 /app/editor)") boolean editor,
+                           @Schema(description = "목록에 \"<label>만\" 단추를 둠(글 목록의 state=key). 중고장터의 판매중, 없으면 null") PostState openState) {
 
     /** What a new post takes: the category first when the board uses them, then the skin's fields. */
     public static List<Field> fields(Optional<CategoryField> category, List<SkinField> skin) {

@@ -9,7 +9,8 @@
 <!--/* The member's own posts or comments or their scraps (MyBoardActivity), newest first, with tabs per board. kind:
        articles, comments or scraps. The rows look like the home page's newest posts: the lock of a secret post, the title, its comment count, the
        board's name faint, the date. A comment shows its text (escaped) with its post's title and board under it, and links to
-       it on the post; a scrap has a delete button, and scraps can be searched by title (?q=). */-->
+       it on the post; a scrap has a delete button, and scraps can be searched by title (?q=). A 중고장터 post shows its trade's state
+       before the title and, when it may be put up again, 다시 올리기; on that board's tab the posts narrow to one state (?state=). */-->
 <main id="content" class="my-page"
       th:with="base=|/my/${kind}|, filter=${activity.filter()}, heading=${kind == 'articles' ? '내 글' : (kind == 'comments' ? '내 댓글' : '스크랩')}">
     <h1 id="activity-title" class="sr-only"><span th:text="${heading}">내 글</span>
@@ -21,6 +22,11 @@
         <div th:if="${activity.total() > 0 or filter.active()}" class="my-list-head search-bar">
             <th:block th:if="${filter.active()}"><p th:replace="~{fragments/search :: found(${filter}, ${activity.total()}, @{/my/scraps}, false)}"></p></th:block>
             <th:block th:unless="${filter.active()}"><nav th:replace="~{fragments/board :: boardTabs(${base}, ${filter}, ${activity.total()}, ${activity.tabs()}, '게시판별')}"></nav></th:block>
+            <nav th:unless="${activity.states().isEmpty()}" class="my-states" aria-label="거래 상태별">
+                <a th:href="${base + filter.inState(null).link(1)}" th:aria-current="${filter.state() == null} ? 'page'">모두</a>
+                <a th:each="state : ${activity.states()}" th:href="${base + filter.inState(state.key()).link(1)}" class="my-state"
+                   th:aria-current="${filter.state() == state.key()} ? 'page'" th:text="|${state.label()} ${state.count()}|">판매중 0</a>
+            </nav>
             <th:block th:if="${kind == 'scraps'}">
                 <button th:replace="~{fragments/search-fold :: open}"></button>
                 <form th:replace="~{fragments/search-fold :: words(@{/my/scraps}, ${filter}, 'scrap-search')}"></form>
@@ -28,6 +34,7 @@
         </div>
         <ol th:unless="${activity.rows().isEmpty()}" class="my-rows" th:aria-label="|${heading} 목록|">
             <li th:each="row : ${activity.rows()}" class="activity-row">
+                <span th:if="${row.state() != null}" class="activity-state" th:data-tone="${row.state().tone()}" th:text="${row.state().text()}">판매중</span>
                 <a th:href="@{${row.path()}}" class="activity-link min-w-0 flex-1 hover:text-indigo-700">
                     <th:block th:if="${row.text() != null}">
                         <span class="activity-text line-clamp-2 break-words text-slate-800" th:text="${#strings.abbreviate(row.text(), 200)}">댓글</span>
@@ -40,6 +47,8 @@
                         <span class="recent-board ml-1 hidden shrink-0 text-xs text-slate-400 sm:inline" th:text="${row.boardName()}">게시판</span>
                     </span>
                 </a>
+                <a th:if="${row.relist()}" th:href="@{/boards/{code}/{id}/relist(code=${row.boardCode()},id=${row.articleId()})}"
+                   class="activity-relist my-quiet shrink-0" th:aria-label="|${row.title()} 다시 올리기|">다시 올리기</a>
                 <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${row.date()}">2026-01-01</span>
                 <form th:if="${row.scrapId() != null}" th:action="@{/my/scraps/{id}/delete(id=${row.scrapId()},board=${filter.board()},q=${filter.active()} ? ${filter.query()} : null,page=${activity.navigation().current()})}"
                       method="post" class="shrink-0">
@@ -49,7 +58,7 @@
         </ol>
         <p th:if="${activity.rows().isEmpty()}" class="activity-empty my-none"
            th:text="${filter.active()} ? '검색된 스크랩이 없습니다.'
-                : (${kind == 'articles'} ? '쓴 글이 없습니다.' : (${kind == 'comments'} ? '쓴 댓글이 없습니다.' : '스크랩한 글이 없습니다.'))">쓴 글이 없습니다.</p>
+                : (${kind == 'articles'} ? (${filter.state() == null} ? '쓴 글이 없습니다.' : '이 상태의 글이 없습니다.') : (${kind == 'comments'} ? '쓴 댓글이 없습니다.' : '스크랩한 글이 없습니다.'))">쓴 글이 없습니다.</p>
         <div th:if="${activity.navigation().total > 1}" class="px-4 pb-3 pt-1">
             <nav th:replace="~{fragments/board :: pagination(${activity.navigation()}, ${base}, ${filter})}"></nav>
         </div>

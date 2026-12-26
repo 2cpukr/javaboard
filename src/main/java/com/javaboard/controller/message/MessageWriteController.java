@@ -12,6 +12,7 @@ import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
 import com.javaboard.service.message.MessageWriting;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -38,9 +39,11 @@ public class MessageWriteController {
     private final MessageWriting writing;
     private final MessageSettings settings;
     private final MessagePhotos photos;
+    private final MessageAbout about;
 
     public MessageWriteController(MessageService messages, MessageWriting writing, MessageSettings settings,
-                                  MessagePhotos photos) {
+                                  MessagePhotos photos, MessageAbout about) {
+        this.about = about;
         this.photos = photos;
         this.messages = messages;
         this.writing = writing;
@@ -50,9 +53,11 @@ public class MessageWriteController {
     @GetMapping
     public String form(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                        @RequestParam(required = false) String to, @RequestParam(required = false) Long reply,
-                       @ModelAttribute("place") MessagePlace place, Model model) {
+                       @RequestParam(required = false) String board, @RequestParam(required = false) Long post,
+                       @ModelAttribute("place") MessagePlace place, Authentication authentication, Model model) {
         var answer = reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
-        model.addAttribute("form", new MessageForm(to == null ? List.of() : List.of(to), answer.title()));
+        var title = reply == null ? about.title(authentication, principal.getUserId(), board, post) : answer.title();
+        model.addAttribute("form", new MessageForm(to == null ? List.of() : List.of(to), title));
         return show(principal, reply, answer, model);
     }
 

@@ -6,6 +6,7 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryView;
+import com.javaboard.dto.board.PostState;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardCategories;
@@ -28,9 +29,10 @@ import java.util.Objects;
 public class PostLister {
 
     /** The page, the search that ran (none when refused), the refusal to show ({@code null}: none), the marks
-     *  the board's categories (empty: not used) and whether its list offers "사진 글만". */
+     *  the board's categories (empty: not used), whether its list offers "사진 글만" and the state it offers alone
+     *  ("판매중만", {@code null}: none). */
     public record Listed(ArticleListView list, String refusal, Map<Long, RowBadge> badges,
-                         List<CategoryView> categories, boolean photoFilter) {
+                         List<CategoryView> categories, boolean photoFilter, PostState openState) {
     }
 
     private final ArticleQueryService articles;
@@ -53,18 +55,22 @@ public class PostLister {
 
     /**
      * The list at this page for this search ({@link SearchQueries#board}), not recorded, narrowed to a category of the
-     * board ({@code null} or one the board does not have: all) and, where the board offers it, to posts with a picture ({@code photos}).
+     * board ({@code null} or one the board does not have: all) and, where the board offers it, to posts with a picture ({@code photos}),
+     * and to those in a state of the board's skin ({@code state}, {@code null} or one it does not have: all).
      *
      * @throws com.javaboard.exception.SearchBusyException too many searches run at once
      */
     public Listed list(Board board, BoardPermissions permissions, int page, SearchQueries.Checked<ArticleSearch> checked,
-                       Long category, boolean photos, Long viewerId) {
+                       Long category, boolean photos, String state, Long viewerId) {
+        var skin = skins.of(board.getSkin());
         var offered = categories.of(board);
         var within = offered.stream().map(CategoryView::id).filter(id -> Objects.equals(id, category)).findFirst().orElse(null);
-        var search = checked.search().in(within).photosOnly(photos && offersPhotos(board));
+        var search = checked.search().in(within).photosOnly(photos && offersPhotos(board))
+                .inState(skin.state(state).orElse(null));
         var list = search.active() ? articles.searched(board, page, search, viewerId, permissions.manage())
                 : articles.list(board, page, search, viewerId, permissions.manage());
-        return new Listed(list, checked.refusal(), skins.of(board.getSkin()).rowBadges(board, list), offered, offersPhotos(board));
+        return new Listed(list, checked.refusal(), skin.rowBadges(board, list), offered, offersPhotos(board),
+                skin.states().stream().findFirst().orElse(null));
     }
 
     /** The board's list offers "사진 글만": turned on, and its posts are written with the post form. */

@@ -93,6 +93,11 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("select count(c) from ArticleComment c where c.boardId = :boardId and c.parent.id = :parentId and c.deleted = false")
     long countLiveReplies(Long boardId, Long parentId);
 
+    /** The members who commented on the post (not only deleted comments), in the order of their ids. */
+    @Query("select distinct c.author.id from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
+            + "and c.deleted = false and c.note = false and c.author is not null order by c.author.id")
+    List<Long> findCommenters(Long boardId, Long articleId);
+
     /** Whether this member has commented on the post (deleted comments too). */
     @Query("select count(c) > 0 from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
             + "and c.author.id = :authorId")

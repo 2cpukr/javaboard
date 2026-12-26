@@ -3,6 +3,7 @@ package com.javaboard.service.board;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
+import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.common.MatchingIds;
@@ -52,15 +53,22 @@ class BoardListPages {
     }
 
     /**
-     * A page of the posts with a picture (idx_articles_photo), of one category or all ({@code null}), counted. A notice
-     * with one is among them; others' secret posts are left out, as in a search, so the list does not tell what they hold.
+     * A page of the posts with a picture (idx_articles_photo) or in one state of the board's skin (idx_articles_state), or
+     * both, of one category or all, counted. A notice among them stays; of the posts with a picture others' secret ones
+     * are left out, as in a search, so the list does not tell what they hold.
      */
-    Page<ArticleSummary> photos(Board board, Long categoryId, Long viewerId, boolean moderator, Pageable page) {
-        Specification<ArticleSummary> found = (root, query, cb) -> cb.and(cb.equal(root.get("board"), board), cb.isTrue(root.get("photo")));
-        if (categoryId != null) {
-            found = found.and((root, query, cb) -> cb.equal(root.get("categoryId"), categoryId));
+    Page<ArticleSummary> filtered(Board board, ArticleSearch search, Long viewerId, boolean moderator, Pageable page) {
+        Specification<ArticleSummary> found = (root, query, cb) -> cb.equal(root.get("board"), board);
+        if (search.photos()) {
+            found = found.and((root, query, cb) -> cb.isTrue(root.get("photo")));
         }
-        if (!moderator) {
+        if (search.state() != null) {
+            found = found.and(search.state().where());
+        }
+        if (search.category() != null) {
+            found = found.and((root, query, cb) -> cb.equal(root.get("categoryId"), search.category()));
+        }
+        if (search.photos() && !moderator) {
             found = found.and((root, query, cb) -> viewerId == null ? cb.isFalse(root.get("secret"))
                     : cb.or(cb.isFalse(root.get("secret")), cb.equal(root.get("author").get("id"), viewerId)));
         }

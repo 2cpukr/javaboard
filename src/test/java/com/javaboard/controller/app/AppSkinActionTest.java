@@ -103,6 +103,35 @@ class AppSkinActionTest extends BoardWebTest {
     }
 
     @Test
+    void aClosedTradeIsPutUpAgainAndSortedByState() throws Exception {
+        long old = created(appCall("POST", articles("appsk_market"), other, "{\"title\":\"앱 다시 팔 글\",\"content\":\"내용\"}"));
+        var relist = articles("appsk_market") + "/" + old + "/relist";
+        assertThat(appCall("GET", relist, null, null).statusCode()).isEqualTo(401);
+        assertThat(appCall("GET", relist, other, null).statusCode()).as("still on sale").isEqualTo(409);
+        appCall("PUT", articles("appsk_market") + "/" + old + "/market-status", other, "{\"status\":\"SOLD\"}");
+        var closed = appCall("GET", articles("appsk_market") + "/" + old, other, null).body();
+        assertThat((Boolean) JsonPath.read(closed, "$.skin.trade.relist.now")).isTrue();
+        assertThat((Integer) JsonPath.read(closed, "$.skin.trade.completed")).isEqualTo(1);
+        assertThat((String) JsonPath.read(appCall("GET", relist, other, null).body(), "$.note")).startsWith("지난 글의");
+        assertThat(appCall("GET", relist, writer, null).statusCode()).isEqualTo(403);
+
+        long again = created(appCall("POST", relist, other, "{\"title\":\"앱 다시 올린 글\",\"content\":\"내용\"}"));
+        assertThat(appCall("POST", relist, other, "{\"title\":\"또\",\"content\":\"내용\"}").statusCode()).isEqualTo(409);
+
+        assertThat((String) JsonPath.read(appCall("GET", "/api/v1/boards/appsk_market", null, null).body(), "$.openState.key"))
+                .isEqualTo("selling");
+        assertThat((List<Integer>) JsonPath.read(appCall("GET", articles("appsk_market") + "?state=selling", null, null).body(),
+                "$.rows[*].id")).contains((int) again).doesNotContain((int) old);
+
+        var board = boardRepository.findByCode("appsk_market").orElseThrow().getId();
+        var mine = appCall("GET", "/api/v1/me/articles?board=" + board + "&state=closed", other, null).body();
+        assertThat((List<Integer>) JsonPath.read(mine, "$.rows[*].articleId")).containsExactly((int) old);
+        assertThat((String) JsonPath.read(mine, "$.rows[0].state.tone")).isEqualTo("OVER");
+        assertThat((Boolean) JsonPath.read(mine, "$.rows[0].relist")).as("already put up again").isFalse();
+        assertThat((List<String>) JsonPath.read(mine, "$.states[*].label")).containsExactly("판매중", "보류", "끝남");
+    }
+
+    @Test
     void thePosterClosesAJob() throws Exception {
         var info = appCall("GET", "/api/v1/boards/appsk_jobs", null, null);
         assertThat((List<String>) JsonPath.read(info.body(), "$.fields[*].name")).contains("deadline");

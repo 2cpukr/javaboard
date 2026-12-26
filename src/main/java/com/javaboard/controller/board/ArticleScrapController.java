@@ -99,6 +99,6 @@ public class ArticleScrapController {
 
     private static String back(String code, Long id, int page, ArticleSearch.Field field, String q,
                                Long category, boolean photos) {
-        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q, category, photos).link(page) + "#scrap";
+        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q).in(category).photosOnly(photos).link(page) + "#scrap";
     }
 }

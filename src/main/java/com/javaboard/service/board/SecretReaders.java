@@ -38,7 +38,8 @@ public class SecretReaders {
         return refusal(board, article, viewerId, moderator) == null;
     }
 
-    /** Refuses (403) a post the viewer may not open; a closed one with its notice ({@link ClosedPostException}). */
+    /** Refuses (403) a post the viewer may not open; a closed one with its notice ({@link ClosedPostException}), one that
+     * is over with that ({@link EndedPostException}). */
     public void require(Board board, ArticleHead article, Long viewerId, boolean moderator) {
         var refusal = refusal(board, article, viewerId, moderator);
         if (refusal != null) {
@@ -90,8 +91,11 @@ public class SecretReaders {
         if (!article.isSecret() && notice == null || viewerId != null && skin.showsSecretTo(article, viewerId)) {
             return null;
         }
-        return notice == null ? new BusinessException(HttpStatus.FORBIDDEN, SecretAccess.REFUSED)
-                : new ClosedPostException(notice);
+        if (notice != null) {
+            return new ClosedPostException(notice);
+        }
+        var ended = skin.endedNotice(article);
+        return ended == null ? new BusinessException(HttpStatus.FORBIDDEN, SecretAccess.REFUSED) : new EndedPostException(ended);
     }
 
     /**

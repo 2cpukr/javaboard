@@ -282,6 +282,24 @@ class EditorTest extends BoardWebTest {
     }
 
     @Test
+    void myPicturesPastedFromAnotherPostOfMineAreCopiedAndOthersAreNot() throws Exception {
+        var writer = member("ed-writer");
+        long mine = uploadPng(writer, 2, 2);
+        long old = postId(writeRich(writer, "지난 글", doc(image(mine))));
+        long copy = postId(writeRich(writer, "복사해 쓴 글", doc(paragraph("새 글") + "," + image(mine))));
+        long shown = jdbcTemplate.queryForObject("SELECT id FROM editor_images WHERE article_id = ?", Long.class, copy);
+        assertThat(shown).isNotEqualTo(mine);
+        assertThat(page(writer, post(rich, copy))).contains("images/" + shown).doesNotContain("images/" + mine + "\"");
+        assertThat(imageArticle(mine)).isEqualTo(old);
+
+        long taken = postId(writeRich(member("ed-other"), "남의 사진 글", doc(paragraph("글") + "," + image(mine))));
+        assertThat(jdbcTemplate.queryForList("SELECT id FROM editor_images WHERE article_id = ?", taken)).isEmpty();
+
+        submitForm(writer, post(rich, old), post(rich, old) + "/delete", Map.of());
+        assertThat(images(shown)).isEqualTo(1);
+    }
+
+    @Test
     void theTextMadeFromTheDocumentFollowsThePostRules() throws Exception {
         var writer = member("ed-writer");
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", "금지단어",

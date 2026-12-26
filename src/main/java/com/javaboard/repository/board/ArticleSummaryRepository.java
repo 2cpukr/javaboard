@@ -139,6 +139,15 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
             + "group by a.board.id")
     List<Object[]> countByAuthor(Long authorId, Collection<Long> boardIds);
 
+    /** How many of the member's posts on the board hold this in {@code extra_1} (e.g. a trade's status). */
+    @Query("select count(a) from ArticleSummary a where a.board.id = :boardId and a.author.id = :authorId "
+            + "and a.extras.text1 = :status")
+    long countByStatus(Long boardId, Long authorId, String status);
+
+    /** Of these numbers, those of posts there are. */
+    @Query("select a.id from ArticleSummary a where a.id in :ids")
+    List<Long> findExistingIds(Collection<Long> ids);
+
     /** The member's posts on the boards given, newest first. */
     @Query("select a from ArticleSummary a where a.author.id = :authorId and a.board.id in :boardIds "
             + "order by a.createdAt desc, a.id desc")

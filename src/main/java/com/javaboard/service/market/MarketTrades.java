@@ -14,6 +14,7 @@ import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,7 @@ import java.util.Map;
 /**
  * A 중고장터 post's trade status (the 완료, 보류, 미판매 buttons): its author or a board manager switches it. Closing
  * (완료, 미판매) is for good: the post turns secret and its author gets back the board's share of what writing it
- * cost ({@link PointReason#MARKET_REFUND}, once). Audited {@code MARKET_STATUS_CHANGE}. A closed post stays secret
+ * cost ({@link PointReason#MARKET_REFUND}, once); {@link TradeClosedEvent} tells the rest. Audited {@code MARKET_STATUS_CHANGE}. A closed post stays secret
  * when edited, and its author deleting it gives the refund back (deleting already returns the whole cost).
  */
 @Service
@@ -35,9 +36,11 @@ public class MarketTrades {
     private final PointLedger ledger;
     private final AuditRecorder auditRecorder;
     private final EntityManager entityManager;
+    private final ApplicationEventPublisher events;
 
     public MarketTrades(ArticleQueryService articles, MarketBoardSkin skin, PointLedger ledger,
-                        AuditRecorder auditRecorder, EntityManager entityManager) {
+                        AuditRecorder auditRecorder, EntityManager entityManager, ApplicationEventPublisher events) {
+        this.events = events;
         this.articles = articles;
         this.skin = skin;
         this.ledger = ledger;
@@ -72,6 +75,9 @@ public class MarketTrades {
         auditRecorder.recordBoardAction(AuditAction.MARKET_STATUS_CHANGE, entityManager.getReference(User.class, memberId),
                 board.getId(), articleId, "board=" + board.getCode() + ", from=" + current + ", status=" + next
                         + ", refund=" + refund);
+        if (next.closed()) {
+            events.publishEvent(new TradeClosedEvent(board, articleId, article.getAuthorId(), next));
+        }
     }
 
     /** An edit never opens a closed trade again (a board where authors choose secrecy would let them). */

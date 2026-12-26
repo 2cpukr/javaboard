@@ -2,6 +2,7 @@ package com.javaboard.service.editor;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ContentFormat;
+import com.javaboard.domain.editor.EditorImage;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.editor.EditorFormView;
 import com.javaboard.exception.BusinessException;
@@ -18,14 +19,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * The text of posts on boards that use the web editor. When a post is saved ({@link ArticleSavedEvent}, same
  * transaction) the document the browser sent is checked ({@link RichDocuments#check}), its plain text checked like any
  * post text (length, control characters, banned words) and stored as the post's text, and the member's images in it
- * are tied to the post; images the post no longer shows are deleted. On a board that takes plain text the post becomes
+ * are tied to the post, copied when another post already shows them; images the post no longer shows are deleted. On a board that takes plain text the post becomes
  * plain text again. Deleting a post deletes its images.
  */
 @Service
@@ -62,16 +65,39 @@ public class EditorContentService {
             var checked = documents.check(sent == null || sent.isBlank() ? RichDocuments.fromText(event.form().getContent()) : sent);
             requireValidText(checked.text());
             article.edit(article.getTitle(), checked.text());
-            article.useFormat(ContentFormat.RICH, checked.json());
             shown = checked.images();
+            var copies = Map.<Long, Long>of();
             if (!shown.isEmpty()) {
                 images.link(article.getId(), shown, event.memberId(), board.getId());
+                copies = copyFromOtherPosts(shown, board, article.getId(), event.memberId());
             }
+            article.useFormat(ContentFormat.RICH, copies.isEmpty() ? checked.json()
+                    : RichDocuments.renumberImages(checked.json(), copies));
+            shown = new HashSet<>(shown);
+            shown.addAll(copies.values());
         } else {
             article.useFormat(ContentFormat.TEXT, null);
         }
         var keep = shown;
         imageService.delete(images.findByArticleId(article.getId()).stream().filter(image -> !keep.contains(image.getId())).toList());
+    }
+
+    /**
+     * The member's own images that belong to another post (its text pasted here, or put up again) are copied for this
+     * one: each post keeps its own, so deleting the other leaves these. Someone else's stay out. Old number to new.
+     */
+    private Map<Long, Long> copyFromOtherPosts(Set<Long> shown, Board board, Long articleId, Long memberId) {
+        return copies(images.findAllById(shown).stream()
+                .filter(image -> memberId != null && memberId.equals(image.getUploaderId())
+                        && image.getArticleId() != null && !articleId.equals(image.getArticleId())).toList(), board, articleId);
+    }
+
+    private Map<Long, Long> copies(List<EditorImage> originals, Board board, Long articleId) {
+        var renumbered = new HashMap<Long, Long>();
+        for (var image : originals) {
+            imageService.duplicate(image, board, articleId).ifPresent(copy -> renumbered.put(image.getId(), copy.getId()));
+        }
+        return renumbered;
     }
 
     @EventListener
@@ -82,11 +108,7 @@ public class EditorContentService {
     /** A copied post gets copies of its images, and its document shows them. */
     @EventListener
     public void onArticleCopied(ArticleCopiedEvent event) {
-        var renumbered = new HashMap<Long, Long>();
-        for (var image : images.findByArticleId(event.sourceId())) {
-            imageService.duplicate(image, event.target(), event.copyId())
-                    .ifPresent(copy -> renumbered.put(image.getId(), copy.getId()));
-        }
+        var renumbered = copies(images.findByArticleId(event.sourceId()), event.target(), event.copyId());
         var copy = articles.find(event.target(), event.copyId());
         if (copy.getContentFormat() == ContentFormat.RICH && !renumbered.isEmpty()) {
             copy.useFormat(ContentFormat.RICH, RichDocuments.renumberImages(copy.getContentDoc(), renumbered));

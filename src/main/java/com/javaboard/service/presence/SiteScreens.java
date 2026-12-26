@@ -16,7 +16,7 @@ final class SiteScreens {
 
     private static final Map<String, String> PAGES = Map.of("/", "첫 화면", "/boards/{code}", "게시판 목록",
             "/boards/{code}/{id}", "게시글 보기", "/boards/{code}/write", "글쓰기", "/boards/{code}/{id}/reply", "글쓰기",
-            "/boards/{code}/{id}/edit", "글쓰기");
+            "/boards/{code}/{id}/edit", "글쓰기", "/boards/{code}/{id}/relist", "글쓰기");
 
     /** By how the pattern starts; the first match wins. */
     private static final List<Screen> SCREENS = List.of(

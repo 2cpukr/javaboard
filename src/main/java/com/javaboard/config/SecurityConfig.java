@@ -40,6 +40,7 @@ import com.javaboard.controller.app.AppEditorController;
 import com.javaboard.controller.app.AppBioController;
 import com.javaboard.controller.app.AppHomeController;
 import com.javaboard.controller.app.AppInquiryController;
+import com.javaboard.controller.app.AppMarketRelistController;
 import com.javaboard.controller.app.AppMiniGameController;
 import com.javaboard.controller.app.AppGiveawayController;
 import com.javaboard.controller.app.AppPollController;
@@ -188,7 +189,7 @@ public class SecurityConfig {
                                 AppSocialSignupController.LINK, "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppGiveawayController.FORM_PATH,
-                                AppEditorController.PATH, AppInquiryController.PATH).authenticated()
+                                AppEditorController.PATH, AppInquiryController.PATH, AppMarketRelistController.PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
                                 AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH, AppSearchController.PATH,
                                 AppHomeController.PATH, AppHomeController.RECENT_PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,
@@ -354,6 +355,7 @@ public class SecurityConfig {
         // reading is open and decided per board by the member ACL (BoardAccess).
         RequestMatcher boardWriting = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/boards/*/write"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/reply"), paths.matcher(HttpMethod.GET, "/boards/*/*/edit"),
+                paths.matcher(HttpMethod.GET, "/boards/*/*/relist"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/report"), paths.matcher(HttpMethod.GET, "/boards/*/*/comments/*/report"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/poll/**"), paths.matcher(HttpMethod.GET, "/boards/*/*/giveaway/**"),
                 paths.matcher(HttpMethod.GET, "/boards/*/reports"), paths.matcher(HttpMethod.GET, "/boards/*/waiting"),

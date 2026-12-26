@@ -167,6 +167,9 @@ class BoardSearchPages {
         if (search.photos()) {
             scope = scope.and((root, query, cb) -> cb.isTrue(root.get("photo")));
         }
+        if (search.state() != null) {
+            scope = scope.and(search.state().where());
+        }
         return articles.narrowed(new PostSearch(search.field(), search.words(), viewerId, moderator, List.of(board.getId()),
                 scope, key.hidden()));
     }

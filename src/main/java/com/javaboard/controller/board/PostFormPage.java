@@ -1,19 +1,26 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.controller.FormErrors;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.editor.EditorContentService;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 
 import java.util.List;
+import java.util.function.Supplier;
 
-/** The page new posts, replies and edits share ({@code board/write}): what {@link ArticleWriteController} shows on it. */
+/**
+ * The page new posts, replies and edits share ({@code board/write}): what {@link ArticleWriteController} and
+ * {@link MarketRelistController} show on it.
+ */
 @Component
 class PostFormPage {
 
@@ -34,7 +41,9 @@ class PostFormPage {
 
     /** What the form page is for: its title and where it posts. */
     enum Mode {
-        WRITE("글쓰기"), REPLY("답글 쓰기"), EDIT("글 수정");
+        WRITE("글쓰기"), REPLY("답글 쓰기"), EDIT("글 수정"),
+        /** A new post filled in with a closed trade's ({@link MarketRelistController}). */
+        RELIST("다시 올리기");
 
         private final String title;
 
@@ -44,6 +53,11 @@ class PostFormPage {
 
         public String title() {
             return title;
+        }
+
+        /** Whether the form starts with the text and files of the post it is opened from. */
+        private boolean fromPost() {
+            return this == EDIT || this == RELIST;
         }
     }
 
@@ -57,11 +71,28 @@ class PostFormPage {
             model.addAttribute("form", form);
         }
         model.addAttribute("canNotice", permissions.manage() && firstPost);
-        model.addAttribute("attachments", attachments.form(board, mode == Mode.EDIT ? id : null,
-                mode == Mode.EDIT ? BoardPages.postPath(board.getCode(), id) : null));
-        model.addAttribute("editor", editor.form(board, mode == Mode.EDIT ? id : null, form));
+        var source = mode.fromPost() ? id : null;
+        model.addAttribute("attachments", attachments.form(board, source,
+                source == null ? null : BoardPages.postPath(board.getCode(), id)));
+        model.addAttribute("editor", editor.form(board, source, form));
         model.addAttribute("categoryFields", firstPost ? categories.field(board).stream().toList() : List.of());
         model.addAttribute("skinFields", skinFields.of(board, firstPost));
         return VIEW;
+    }
+
+    /** Saves and goes to the post, or shows the form again with what was entered and why it was refused. */
+    String submit(BindingResult result, Model model, Board board, BoardPermissions permissions, Mode mode,
+                          Long id, boolean firstPost, ArticleForm form, Supplier<Long> save) {
+        if (!result.hasErrors()) {
+            try {
+                return "redirect:/boards/" + board.getCode() + "/" + save.get();
+            } catch (BusinessException e) {
+                if (!FormErrors.shownOnForm(e)) {
+                    throw e;
+                }
+                FormErrors.reject(result, e);
+            }
+        }
+        return show(model, board, permissions, mode, id, firstPost, form);
     }
 }

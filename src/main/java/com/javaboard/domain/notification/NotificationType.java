@@ -46,7 +46,9 @@ public enum NotificationType {
     /** The member's post was put in a 사이트 모음 (V129; target: the post, summary: the collection's title, named in the sentence). */
     COLLECTION_PICKED("모음", "내 글", "이 사이트 모음 \"{summary}\"에 실렸습니다. 원하지 않으면 글 화면에서 내리기를 요청할 수 있습니다."),
     /** An author took their post down from the site collection the member manages (V129; target: the post, actor: the author). */
-    COLLECTION_TAKEDOWN("모음", "님이 글 내리기를 요청해 사이트 모음에서 글이 내려갔습니다.");
+    COLLECTION_TAKEDOWN("모음", "님이 글 내리기를 요청해 사이트 모음에서 글이 내려갔습니다."),
+    /** A 중고장터 trade the member commented on ended (V158; target: the post, summary: 완료 or 미판매, actor: the seller). */
+    TRADE_CLOSED("거래", "님이 거래를 마쳤습니다.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
     private static final class Site {

@@ -76,7 +76,7 @@ public class ArticleQueryService {
      * ones) and also stay among the posts where they were written, so that a post made a notice does not vanish from its
      * place (user decision 2026-12-26); a search looks through every post, notices included, but not others' secret
      * posts unless {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs
-     * besides notices; moderators see all. Narrowed to posts with a picture it has no notices above. A search is
+     * besides notices; moderators see all. Narrowed to posts with a picture or in one state it has no notices above. A search is
      * {@link #searched}, best called there.
      */
     @Transactional(readOnly = true)
@@ -87,7 +87,7 @@ public class ArticleQueryService {
         if (viewerId == null && !moderator) {
             // The same for every visitor: kept a few seconds (VisitorCache).
             return visitorCache.get("list", () -> read(board, page, search, null, false, false), board.getId(), page,
-                    String.valueOf(search.category()), search.photos());
+                    String.valueOf(search.category()), search.photos(), String.valueOf(search.stateKey()));
         }
         return read(board, page, search, viewerId, moderator, false);
     }
@@ -127,13 +127,16 @@ public class ArticleQueryService {
         if (search.photos()) {
             where = where.and((root, query, cb) -> cb.isTrue(root.get("photo")));
         }
+        if (search.state() != null) {
+            where = where.and(search.state().where());
+        }
         var requested = Math.max(page, 1);
         Page<ArticleSummary> result = page(board, where, search, viewerId, moderator, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
             result = page(board, where, search, viewerId, moderator, result.getTotalPages() - 1);
         }
         boolean noticesHere = noticesOnEveryPage || result.getNumber() == 0 || result.getTotalPages() == 0;
-        var notices = noticesHere && !search.photos() ? summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board)
+        var notices = noticesHere && !search.filtered() ? summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board)
                 : List.<ArticleSummary>of();
         return view(board, notices, result, viewerId, search);
     }
@@ -197,6 +200,14 @@ public class ArticleQueryService {
         var article = find(board, id);
         secretReaders.require(board, article, viewerId, moderator);
         return article;
+    }
+
+    /** The title of a post the viewer may see (else refused as {@link #findVisible}), without its text. */
+    @Transactional(readOnly = true)
+    public String visibleTitle(Board board, Long id, Long viewerId, boolean moderator) {
+        var article = head(board, id);
+        secretReaders.require(board, article, viewerId, moderator);
+        return article.getTitle();
     }
 
     /**
@@ -274,8 +285,8 @@ public class ArticleQueryService {
         if (board.getListScope().ownOnly(moderator)) {
             return listPages.matching(board, where, pageable);
         }
-        if (search.photos()) {
-            return listPages.photos(board, search.category(), viewerId, moderator, pageable);
+        if (search.filtered()) {
+            return listPages.filtered(board, search, viewerId, moderator, pageable);
         }
         return search.category() != null ? listPages.category(board, search.category(), pageable)
                 : listPages.page(board, pageable);

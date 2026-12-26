@@ -45,10 +45,12 @@ public class MyBoardActivityService {
     private final ArticleCommentRepository comments;
     private final DisplayTime displayTime;
     private final ArticleScrapSearch scraps;
+    private final MyPostStates states;
 
     public MyBoardActivityService(BoardAccess boards, ArticleSummaryRepository articles, ArticleCommentRepository comments,
                                   DisplayTime displayTime,
-                                  ArticleScrapSearch scraps) {
+                                  ArticleScrapSearch scraps, MyPostStates states) {
+        this.states = states;
         this.scraps = scraps;
         this.boards = boards;
         this.articles = articles;
@@ -56,20 +58,25 @@ public class MyBoardActivityService {
         this.displayTime = displayTime;
     }
 
+    /** The member's posts, on a board whose posts have states (중고장터) those in one state ({@code null} or another: all). */
     @Transactional(readOnly = true)
-    public MyBoardActivity articles(Authentication authentication, Long userId, Long board, int page) {
-        return articles(own(authentication), userId, board, page);
+    public MyBoardActivity articles(Authentication authentication, Long userId, Long board, String state, int page) {
+        return articles(own(authentication), userId, board, state, page, true);
     }
 
     /** Another member's posts, as this viewer may see them. */
     @Transactional(readOnly = true)
     public MyBoardActivity articlesOf(Authentication viewer, Long userId, Long board, int page) {
-        return articles(others(viewer), userId, board, page);
+        return articles(others(viewer), userId, board, null, page, false);
     }
 
-    private MyBoardActivity articles(Shown shown, Long userId, Long board, int page) {
-        return list(shown, new MyBoardActivity.Filter(board), page, ids -> articles.countByAuthor(userId, ids),
-                (ids, pageable) -> articles.findByAuthor(userId, ids, pageable), this::articleRows);
+    private MyBoardActivity articles(Shown shown, Long userId, Long board, String state, int page, boolean own) {
+        var tabs = own && shown.boards().containsKey(board) ? states.tabs(userId, board) : List.<MyBoardActivity.StateTab>of();
+        var chosen = tabs.stream().filter(tab -> tab.key().equals(state)).findFirst().orElse(null);
+        var filter = new MyBoardActivity.Filter(board).inState(chosen == null ? null : chosen.key());
+        return list(shown, filter, tabs, page, ids -> articles.countByAuthor(userId, ids), (ids, pageable) -> chosen == null
+                        ? articles.findByAuthor(userId, ids, pageable) : states.find(chosen.key(), userId, board, pageable),
+                (found, readable) -> states.marked(articleRows(found, readable), found, own));
     }
 
     @Transactional(readOnly = true)
@@ -84,7 +91,7 @@ public class MyBoardActivityService {
     }
 
     private MyBoardActivity comments(Shown shown, Long userId, Long board, int page) {
-        return list(shown, new MyBoardActivity.Filter(board), page, ids -> comments.countByAuthor(userId, ids),
+        return list(shown, new MyBoardActivity.Filter(board), List.of(), page, ids -> comments.countByAuthor(userId, ids),
                 (ids, pageable) -> comments.findByAuthor(userId, ids, pageable),
                 (found, readable) -> commentRows(found, readable, shown.secretsOn()));
     }
@@ -97,7 +104,7 @@ public class MyBoardActivityService {
     public MyBoardActivity scraps(Authentication authentication, Long userId, Long board, String q, int page) {
         var filter = new MyBoardActivity.Filter(board, q);
         var words = filter.words();
-        return list(own(authentication), filter, page, ids -> scraps.countByBoard(userId, ids, words),
+        return list(own(authentication), filter, List.of(), page, ids -> scraps.countByBoard(userId, ids, words),
                 (ids, pageable) -> scraps.find(userId, ids, words, pageable), this::scrapRows);
     }
 
@@ -137,13 +144,13 @@ public class MyBoardActivityService {
         return items;
     }
 
-    private <T> MyBoardActivity list(Shown on, MyBoardActivity.Filter filter, int page,
+    private <T> MyBoardActivity list(Shown on, MyBoardActivity.Filter filter, List<MyBoardActivity.StateTab> states, int page,
                                      Function<Collection<Long>, List<Object[]>> count,
                                      BiFunction<Collection<Long>, Pageable, List<T>> find,
                                      BiFunction<List<T>, Map<Long, BoardMenu.Item>, List<MyBoardActivity.Row>> rows) {
         var readable = on.boards();
         if (readable.isEmpty()) {
-            return new MyBoardActivity(filter.onBoard(null), 0, List.of(), List.of(), PageNavigation.of(1, 0));
+            return new MyBoardActivity(filter.onBoard(null), 0, List.of(), List.of(), List.of(), PageNavigation.of(1, 0));
         }
         var counts = IdCounts.of(count.apply(readable.keySet()));
         var tabs = readable.values().stream().filter(item -> counts.containsKey(item.id()))
@@ -151,12 +158,14 @@ public class MyBoardActivityService {
         long total = counts.values().stream().mapToLong(Long::longValue).sum();
         var board = filter.board();
         var shown = board != null && counts.containsKey(board) ? board : null;
-        long matching = shown == null ? total : counts.get(shown);
+        var kept = shown == null ? filter.onBoard(null) : filter;
+        long matching = shown == null ? total : states.stream().filter(tab -> tab.key().equals(filter.state()))
+                .mapToLong(MyBoardActivity.StateTab::count).findFirst().orElse(counts.get(shown));
         int pages = (int) ((matching + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.clamp(page, 1, Math.max(pages, 1));
         var found = matching == 0 ? List.<T>of()
                 : find.apply(shown == null ? readable.keySet() : Set.of(shown), PageRequest.of(current - 1, PAGE_SIZE));
-        return new MyBoardActivity(filter.onBoard(shown), total, tabs, rows.apply(found, readable),
+        return new MyBoardActivity(kept, total, tabs, shown == null ? List.of() : states, rows.apply(found, readable),
                 PageNavigation.of(current, pages));
     }
 
