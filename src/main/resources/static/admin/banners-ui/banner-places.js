@@ -1,11 +1,11 @@
 "use strict";
 
-// The banner form's places (admin/banners.html): the first one pressed on the map (place-map.js) chooses a group that shows
-// there on that device; after that a place of another group is offered, to be added to the chosen group or to change to the
-// other one. A banner shows where its group is put on a device, if it is for that device itself (보일 기기). The
-// banner being made is drawn in every place of its group, and what saving does is told above the button: when and where it
-// will show, what keeps it from being seen, and what else is booked there meanwhile (banner-booking.js). The banner is not
-// saved here; a place no group shows in can be given to the chosen group, or a new one, at once.
+// The banner form's places (admin/banners.html): the first one pressed on the map (place-map.js) chooses the group that shows
+// there on that device; after that a place of another group is offered to change to that one, as a place is one group's
+// alone, and a place no group shows in can be given to the chosen group, or a new one, at once. A banner shows where its
+// group is put on a device, if it is for that device itself (보일 기기). The banner being made is drawn in every place of
+// its group, and what saving does is told above the button: when and where it will show, what keeps it from being seen, and
+// what else is booked there meanwhile (banner-booking.js). The banner is not saved here.
 // bannerPlaces.start(dialog, form) returns { period, take(page), open(id), saved(id) }: take(page) puts the groups and
 // banners of the page as the server has it now in the form, before it is filled; period is the form's days
 // (common-ui/period.js), filled before open(id) is called (id: the banner, null for a new one); saved(id) once it was saved
@@ -33,9 +33,10 @@
         const { SCREENS } = window.placeMap;
         const devices = Object.keys(SCREENS);
         const named = some => some.map(device => SCREENS[device]).join("·");
-        // The devices the group is put in the slot for, and the slots it is put in (on one device, or on any).
-        const devicesOf = (group, slot) => devices.filter(device => group.dataset.places.split(",").includes(`${slot}:${device.toUpperCase()}`));
-        const slotsOf = (group, device) => [...new Set(group.dataset.places.split(",").map(place => place.split(":"))
+        // The devices the group is put in the slot for, and the slots it is put in (on one device, or on any); a group may be in none.
+        const spotsOf = ({ dataset }) => dataset.places ? dataset.places.split(",") : [];
+        const devicesOf = (group, slot) => devices.filter(device => spotsOf(group).includes(`${slot}:${device.toUpperCase()}`));
+        const slotsOf = (group, device) => [...new Set(spotsOf(group).map(spot => spot.split(":"))
             .filter(([, screen]) => !device || screen === device.toUpperCase()).map(([slot]) => slot))];
         const adsense = () => form.elements.type.value !== "IMAGE";
         const isFor = (banner, device) => banner.device === "ALL" || (banner.device === "PC") === (device === "pc");
@@ -58,9 +59,8 @@
         const only = place => place.devices.length === devices.filter(device => device === "pc" || place[device] === "true").length
             ? "" : named(place.devices);
 
-        // Where a banner stands in the site's order: its group's number and age, then its own.
-        const standing = ({ groupId, sortOrder, id }) =>
-            [Number(groupOf(groupId)?.dataset.sortOrder), Number(groupId), Number(sortOrder), Number(id)];
+        // Where a banner stands in the site's order: its group's age, then its own number and age.
+        const standing = ({ groupId, sortOrder, id }) => [Number(groupId), Number(sortOrder), Number(id)];
         const before = (one, other) => {
             const at = one.findIndex((value, index) => value !== other[index]);
             return at >= 0 && one[at] < other[at];
@@ -99,27 +99,27 @@
                 }
                 return here.includes(chosen());
             },
-            // The chosen group is not there: it can be, or the banner goes to the group that is, or to a new one.
+            // The chosen group is not there: the banner goes to the group that is, or that place to the chosen group or a new one.
             offer(place, device) {
                 const { slot } = place.dataset;
                 const [group] = groupsIn(place, device);
                 pressed = { slot, device, group };
-                const { label, turns } = map.place(slot);
+                const { label } = map.place(slot);
                 const mine = chosen().dataset.name;
-                // Between the home page's boxes a place is its group's alone.
-                addPlace.hidden = slot === COLUMN;
+                // A place between the home page's boxes is made in the group's own form.
+                addPlace.hidden = Boolean(group) || slot === COLUMN;
                 addPlace.textContent = `'${mine}' 그룹에 이 자리 더하기`;
                 addGroup.textContent = group ? `'${group.dataset.name}' 그룹으로 바꾸기` : "새 그룹 만들기";
-                if (addPlace.hidden) {
+                if (slot === COLUMN) {
                     return group ? `이 자리는 '${group.dataset.name}' 그룹만 씁니다. 지금 그룹은 '${mine}'입니다.`
                         : "이 자리를 쓰는 배너 그룹이 없습니다.";
                 }
+                if (group) {
+                    return `${SCREENS[device]}의 '${label}' 자리는 '${group.dataset.name}' 그룹이 씁니다. 이 배너를 여기에 내려면 그룹을 바꾸세요.`;
+                }
                 const also = banners.filter(banner => banner.groupId === list.value && banner.id !== editing).length;
-                return [
-                    group ? `${SCREENS[device]}의 '${label}'은(는) '${group.dataset.name}' 그룹의 자리입니다. 더하면 두 그룹의 배너가 ${turns === "true" ? "번갈아 나옵니다" : "함께 있고 맨 앞 하나만 나옵니다"}.`
-                        : `${SCREENS[device]}의 '${label}' 자리에는 배너 그룹이 없습니다. 어떻게 할까요?`,
-                    also && `더하면 '${mine}' 그룹의 다른 배너 ${also}개도 함께 나옵니다.`
-                ].filter(Boolean).join(" ");
+                return `${SCREENS[device]}의 '${label}' 자리에는 배너 그룹이 없습니다. 어떻게 할까요?`
+                    + (also ? ` 더하면 '${mine}' 그룹의 다른 배너 ${also}개도 함께 나옵니다.` : "");
             },
             draws: device => isFor(kind(), device) && !(device === "app" && adsense()),
             // A place shows one banner at a time: the one being made, in its own.
@@ -153,6 +153,9 @@
             const here = places();
             if (chosen().dataset.active !== "true") {
                 return "꺼 둔 배너 그룹이라 저장해도 보이지 않습니다.";
+            }
+            if (!here.length) {
+                return "자리가 없는 배너 그룹이라 저장해도 보이지 않습니다. 배너 그룹 수정 창에서 자리를 고르세요.";
             }
             const why = new Set(here.map(hidden));
             return why.has(null) ? null : why.size === 1 ? NEVER[[...why][0]](labels(here))
@@ -204,7 +207,7 @@
                 return [map.place(slot).label, map.place(slot).size || (width ? `가로 ${width.join("px 또는 ")}px(선명하게는 ${2 * width[0]}px), 높이는 자유` : "그 화면을 누르면 나옵니다")];
             });
             const fixed = slots.some(slot => map.place(slot).size);
-            document.querySelector("#image-size").textContent = sizes.length === 1 ? `권장 크기: ${sizes[0][1]}`
+            document.querySelector("#image-size").textContent = !sizes.length ? "" : sizes.length === 1 ? `권장 크기: ${sizes[0][1]}`
                 : ["권장 크기", ...sizes.map(([place, size]) => `· ${place}: ${size}`),
                     ...fixed ? ["머리글 칸은 그 비율의 그림이 아니면 옆이 빕니다."] : []].join("\n");
         }
@@ -272,7 +275,7 @@
                 list.dispatchEvent(new Event("change", { bubbles: true }));
                 return;
             }
-            fill(() => groupsApi("", { method: "POST", json: { name: map.place(slot).label, slots: [placeOf(pressed)], sortOrder: 0, active: true } }),
+            fill(() => groupsApi("", { method: "POST", json: { name: map.place(slot).label, slots: [placeOf(pressed)], active: true } }),
                 made => `배너 그룹 '${made.name}'을(를) 만들었습니다. ${SCREENS[device]}에만 나옵니다.`);
         });
 

@@ -1,6 +1,7 @@
 "use strict";
 
 const request = window.adminApi.client("../api/admin/banner-groups");
+const dialog = document.querySelector("#group-dialog");
 const form = document.querySelector("#group-form");
 
 const COLUMN = "HOME_COLUMN";
@@ -21,6 +22,18 @@ const ticked = () => boxes.filter(one => one.checked);
 const slots = device => ticked().map(partsOf).filter(one => one.device === device).map(one => one.slot);
 const { SCREENS } = window.placeMap;
 
+// A place on a device is one group's alone, so one that another group has is not for choosing here until it is taken off
+// there; only groups put in it together before that was so share it, and are told. Between the home page's boxes each group
+// has places of its own.
+let others = []; // The other groups: their rows' edit buttons, as the server has them.
+const spotsOf = ({ places }) => places ? places.split(",") : []; // None once a group was taken off its last place.
+const sharing = (slot, device) => slot === COLUMN ? []
+    : others.filter(({ dataset }) => spotsOf(dataset).includes(spot(slot, device)));
+const owners = (slot, device) => saved?.includes(spot(slot, device)) ? [] : sharing(slot, device);
+const quoted = groups => groups.map(({ dataset }) => `'${dataset.name}'`).join(", ");
+const TAKE_OFF_FIRST = "먼저 그 그룹에서 이 자리를 빼야 고를 수 있습니다.";
+const ownerButton = one => one.closest("td").querySelector(".slot-owner");
+
 // Where the group's banners will show: the site's pages with every place named (banners-ui/place-map.js), its own marked,
 // and on the home page also the gaps between its boxes (banners-ui/home-places.js). Pressing a place is ticking it for the
 // device shown in the form's list, which holds the choice for every page and device.
@@ -30,7 +43,8 @@ let saved = null; // The places of the group being changed as the server has the
 let revision = null; // What the group was then (BannerGroupAdminView), sent back so that saving puts nothing older over it.
 let looked = null; // The slot ticked last, and the device of the box ticked or not last.
 let turned = null;
-const map = window.placeMap.start(document.querySelector("#group-dialog"), {
+let leaving = null; // The box of the place this group was opened for to be taken off it.
+const map = window.placeMap.start(dialog, {
     fields: [document.querySelector("#group-slots"), form.elements.code],
     slots,
     code: () => form.elements.code.value.trim(),
@@ -45,6 +59,7 @@ const map = window.placeMap.start(document.querySelector("#group-dialog"), {
         document.querySelectorAll("#group-slots [data-screen]").forEach(cell => cell.classList.toggle("bg-indigo-50", cell.dataset.screen === device));
     },
     has: place => place.dataset.slot === COLUMN ? own(place) && home.has(place) : Boolean(box(place.dataset.slot, shown)?.checked),
+    taken: (place, device) => owners(place.dataset.slot, device).length > 0,
     count: (slot, device) => slot === COLUMN ? home.count(device) : 1,
     nameOf: code => names.get(code),
     pick(place, device) {
@@ -53,11 +68,17 @@ const map = window.placeMap.start(document.querySelector("#group-dialog"), {
             return false;
         }
         const one = box(place.dataset.slot, device);
+        if (owners(place.dataset.slot, device).length) {
+            tellOwner(one, map.anchor(place));
+            return false;
+        }
         one.checked = !one.checked;
         looked = one.checked ? place.dataset.slot : null;
         return true;
     },
-    refuses: place => `'${names.get(place.dataset.group) ?? place.dataset.group}' 그룹의 자리입니다. 이 그룹은 상자 사이의 점선 자리를 누르세요.`,
+    refuses: place => place.dataset.slot === COLUMN
+        ? `'${names.get(place.dataset.group) ?? place.dataset.group}' 그룹의 자리입니다. 이 그룹은 상자 사이의 점선 자리를 누르세요.`
+        : `${quoted(owners(place.dataset.slot, shown))} 그룹이 쓰는 자리입니다. ${TAKE_OFF_FIRST}`,
     arrange: (page, device) => home.arrange(page, device),
     press(target) {
         if (target.closest(`.site-slot[data-slot="${COLUMN}"]`) && !own(target.closest(".site-slot")) || !home.press(target)) {
@@ -68,12 +89,18 @@ const map = window.placeMap.start(document.querySelector("#group-dialog"), {
         return true;
     },
     items(held, here, place, device) {
-        const column = place.dataset.slot === COLUMN;
-        const was = Boolean(saved) && (column ? own(place) && !home.added(place) : saved.includes(spot(place.dataset.slot, device)));
+        const { slot } = place.dataset;
+        const theirs = owners(slot, device);
+        if (theirs.length) {
+            return [map.words(`${quoted(theirs)} 그룹의 자리`)];
+        }
+        const was = Boolean(saved) && (slot === COLUMN ? own(place) && !home.added(place) : saved.includes(spot(slot, device)));
         if (!here && !was) {
             return [];
         }
-        const words = map.words(!here ? "뺀 자리 (저장 전)" : was || !saved ? "✓ 이 그룹의 자리" : "✓ 더한 자리 (저장 전)");
+        const also = quoted(sharing(slot, device));
+        const words = map.words(!here ? "뺀 자리 (저장 전)" : !was && saved ? "✓ 더한 자리 (저장 전)"
+            : `✓ 이 그룹의 자리${also && ` (${also} 그룹과 겹침)`}`);
         words.classList.add(here ? "place-mine" : "place-left");
         return [words];
     },
@@ -85,6 +112,60 @@ const map = window.placeMap.start(document.querySelector("#group-dialog"), {
 let shown = "pc"; // The device on the map.
 const own = place => place.dataset.group === form.elements.code.value.trim();
 
+/** Boxes in words, each place once with its devices: "첫 화면 맨 위(PC 웹·모바일웹)". */
+function inWords(some) {
+    const devices = new Map();
+    some.map(partsOf).forEach(({ slot, device }) => devices.set(slot, [...devices.get(slot) ?? [], SCREENS[device]]));
+    return [...devices].map(([slot, all]) => `${map.place(slot).label}(${all.join("·")})`).join(", ");
+}
+
+/** Whose the pressed place is, beside it, and the way to that group: nothing is taken off a group from another's form. */
+async function tellOwner(one, beside) {
+    const { slot, device } = partsOf(one);
+    const theirs = owners(slot, device);
+    const [first] = theirs;
+    const going = await window.askBox(beside, `${quoted(theirs)} 그룹이 쓰는 자리입니다.`, {
+        note: (first.dataset.active === "true" ? "" : "지금은 꺼 둔 그룹입니다. ") + TAKE_OFF_FIRST,
+        answers: [{ label: "닫기", answer: false },
+            { label: window.adminDialogs.unsaved(dialog) ? "저장 안 하고 그 그룹 열기" : "그 그룹 열기", answer: true }]
+    });
+    if (going) {
+        const row = document.querySelector(`.edit-group[data-id="${CSS.escape(first.dataset.id)}"]`);
+        await openForm(row ?? first, data => ({ ...data, leaves: one.value }), ownerButton(one));
+        one.focus();
+    }
+}
+
+/** The name of the group that has a place in its box's stead, and which of this group's places another one has too. */
+function tellOwners() {
+    const shared = new Map();
+    for (const one of boxes) {
+        const { slot, device } = partsOf(one);
+        const [theirs] = owners(slot, device);
+        const button = ownerButton(one);
+        one.closest(".slot-box").hidden = Boolean(theirs);
+        button.hidden = !theirs;
+        if (theirs) {
+            const name = theirs.dataset.name + (theirs.dataset.active === "true" ? "" : " (꺼짐)");
+            button.firstElementChild.textContent = button.title = name;
+            button.setAttribute("aria-label", `${one.getAttribute("aria-label")}: '${name}' 그룹이 쓰는 자리`);
+        }
+        const also = one.checked ? quoted(sharing(slot, device)) : "";
+        ["ring-2", "ring-amber-500", "ring-offset-2"].forEach(style => one.classList.toggle(style, Boolean(also)));
+        one.removeAttribute("aria-describedby");
+        if (also) {
+            one.setAttribute("aria-describedby", "slots-shared");
+            shared.set(also, [...shared.get(also) ?? [], one]);
+        }
+    }
+    document.querySelector("#slots-taken").hidden = !dialog.querySelector(".slot-owner:not([hidden])");
+    document.querySelector("#slots-shared").textContent = shared.size
+        ? `${[...shared].map(([also, some]) => `${inWords(some)} 자리는 ${also} 그룹도`).join(", ")} 쓰고 있어 겹칩니다. 두 그룹 가운데 하나에서 빼 주세요.` : "";
+}
+
+document.querySelectorAll(".slot-owner").forEach(button =>
+    button.addEventListener("click", () => tellOwner(button.closest("td").querySelector("input"), button)));
+
 // What the choice means, whichever page is beside the form: devices that show none of it, and rooms of different sizes.
 function tellChoice() {
     const chosen = ticked().map(one => map.place(partsOf(one).slot));
@@ -92,11 +173,14 @@ function tellChoice() {
     for (const { slot, device } of boxes.map(partsOf).filter(one => one.slot === COLUMN)) {
         box(slot, device).closest("label").querySelector(".slot-places").textContent = home.count(device) > 1 ? `${home.count(device)}곳` : "";
     }
+    tellOwners();
     const none = Object.keys(SCREENS).filter(device => !slots(device).length).map(device => SCREENS[device]);
     const rooms = new Set(ticked().map(one => one.dataset.room));
     const sizes = rooms.size > 1 ? `고른 위치의 칸 크기가 서로 다릅니다(${[...rooms].join(", ")}). 같은 그림이 칸마다 다른 크기로 나오고${chosen.some(place => place.size) ? ", 머리글 칸은 비율이 안 맞으면 옆이 빕니다" : " 좁은 칸에서는 작아집니다"}. 그림을 따로 쓰려면 그룹을 나누세요.` : "";
+    const leaves = leaving?.checked ? `'${form.elements.name.value}' 그룹입니다. ${inWords([leaving])} 자리를 비우려면 체크를 풀고 저장하세요.` : "";
     document.querySelector("#slots-note").textContent = chosen.length
-        ? [none.length ? `${none.join("·")}에는 고른 위치가 없어 나오지 않습니다.` : "", sizes].filter(Boolean).join("\n") : "";
+        ? [leaves, none.length ? `${none.join("·")}에는 고른 위치가 없어 나오지 않습니다.` : "", sizes].filter(Boolean).join("\n")
+        : saved ? "고른 위치가 없어 이 그룹의 배너는 나오지 않습니다." : "";
 }
 
 // Before the map's own listener paints the choice.
@@ -113,22 +197,26 @@ document.querySelector("#group-slots").addEventListener("change", event => {
 }, true);
 form.elements.active.addEventListener("change", map.paint);
 
-window.adminDialogs.editor({
-    dialog: document.querySelector("#group-dialog"),
+const openForm = window.adminDialogs.editor({
+    dialog,
     title: document.querySelector("#group-title"),
     titles: { create: "그룹 등록", edit: "배너 그룹 수정" },
     createButton: "#open-create",
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", description: "설명", slots: "표시 위치", sortOrder: "정렬 순서", active: "활성", homePlaces: "첫 화면 자리" },
+    labels: { code: "코드", name: "이름", description: "설명", slots: "표시 위치", active: "활성", homePlaces: "첫 화면 자리" },
     readonlyWhenEditing: ["code"],
     fresh: true,
     fill(fields, data, page) {
-        saved = data ? data.places.split(",") : null;
+        saved = data ? spotsOf(data) : null;
         revision = data?.revision ?? null;
-        looked = turned = null;
+        leaving = boxes.find(one => one.value === data?.leaves) ?? null;
+        const place = leaving && partsOf(leaving);
+        looked = place?.slot ?? null;
+        turned = null;
         names = namesOn(page);
+        others = [...page.querySelectorAll(".edit-group")].filter(({ dataset }) => dataset.id !== data?.id);
         layout = layoutOf(page);
         home = places();
         if (data) {
@@ -136,17 +224,16 @@ window.adminDialogs.editor({
             fields.code.value = data.code;
             fields.name.value = data.name;
             fields.description.value = data.description ?? "";
-            fields.sortOrder.value = data.sortOrder;
             fields.active.checked = data.active === "true";
         }
         tellChoice();
-        map.open();
+        map.open(place?.slot, place?.device);
     },
     save: (id, fields) => request(id ? encodeURIComponent(id) : "", {
         method: id ? "PUT" : "POST",
         json: {
             slots: ticked().map(one => one.value), code: fields.code.value, name: fields.name.value,
-            description: fields.description.value, sortOrder: fields.sortOrder.value, active: fields.active.checked,
+            description: fields.description.value, active: fields.active.checked,
             homePlaces: home.value(), revision
         }
     }),
@@ -154,10 +241,10 @@ window.adminDialogs.editor({
     // Saving may have changed the home page's layout: the next places are chosen in the one the site has now.
     async stays(group) {
         const before = saved ?? [];
-        saved = group.places.split(",");
+        saved = spotsOf(group);
         const between = [...before, ...saved].some(one => one.startsWith(COLUMN));
         revision = group.revision;
-        looked = null;
+        looked = leaving = null;
         form.elements.code.value = group.code; // Chosen by the server when it was left empty.
         names.set(group.code, group.name);
         const now = between && layoutOf(await window.adminApi.pageNow()) || layout;

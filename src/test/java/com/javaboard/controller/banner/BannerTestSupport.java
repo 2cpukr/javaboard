@@ -1,5 +1,6 @@
 package com.javaboard.controller.banner;
 
+import com.javaboard.domain.banner.BannerSpot;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
@@ -15,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpResponse;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -69,9 +71,17 @@ abstract class BannerTestSupport extends WebIntegrationTest {
     /** A group in {@code slots} (names, with commas between several). */
     protected long createGroup(String code, String slots) throws Exception {
         var response = call("POST", GROUPS, """
-                {"code":"%s","name":"그룹 %s","slots":["%s"],"sortOrder":0,"active":true}""".formatted(code, code, slots.replace(",", "\",\"")));
+                {"code":"%s","name":"그룹 %s","slots":["%s"],"active":true}""".formatted(code, code, slots.replace(",", "\",\"")));
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return JsonPath.parse(response.body()).read("$.id", Long.class);
+    }
+
+    /** Puts the group where another one is, as could be before a place was one group's alone; its banners are to be made after. */
+    protected void putWithAnother(long group, String place) {
+        for (var spot : BannerSpot.each(List.of(BannerSpot.valueOf(place)))) {
+            jdbcTemplate.update("INSERT INTO banner_group_slots (banner_group_id, slot, screen) VALUES (?, ?, ?)",
+                    group, spot.slot().name(), spot.screen().name());
+        }
     }
 
     /** Uploads a file as the admin dialog does; returns the answer. */
