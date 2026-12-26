@@ -3,7 +3,7 @@
 - 목적별 네 테이블(V11)이고, `AuditAction.kind()`(`AuditLogKind`)로 고릅니다. `AuditRecorder`는 다른 메서드로 넘어온 작업을 거부합니다.
   - `admin_audit_logs`: 관리자 변경(`recordAdminAction`)
   - `member_audit_logs`: 회원 본인 계정 작업(가입·정보 수정·탈퇴·아이디 변경·SNS 연결, `recordMemberAction`)
-  - `board_audit_logs`: 글·댓글(`board_id` 포함, `recordBoardAction`)
+  - `board_audit_logs`: 글·댓글(`board_id` 포함, `recordBoardAction`; AI 앱의 요청이면 그 앱 `mcp_client_id`, V159)
   - `security_audit_logs`: 로그인 성공과 거부된 요청(`path`, `success`)
 - 감사 로그 목록은 행만 읽고 계정은 쪽 전체의 아이디만 한 쿼리로 읽습니다(`AuditLogReader.named`, `MemberRecords.usernames`; 회원 행 전체를 함께 읽지 않음).
 - 관리자 화면 쿼리(`AdminPageQueriesTest`): 사이트 설정 화면은 설정을 한 번에 읽어 그룹별로 나누고(그룹마다 한 번 읽지 않음), 약관·방침 문서는 본문·사용 여부를 한 쿼리로, 포인트·인기글·신고·검색 통계·게시판 감사 로그의 게시판 이름은 메모리의 게시판 목록(`BoardDirectory.all`, `labels`)에서, 인기글·신고 목록은 글 본문을 읽지 않고(`ArticleSummary`, 남아 있는지는 id만 `findExistingIds`·`findLiveIds`), 대시보드의 24시간 로그인 성공·실패 수는 한 쿼리(`countBySuccessSince`)로 읽습니다.

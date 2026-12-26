@@ -9,6 +9,7 @@ import com.javaboard.domain.audit.MemberAuditLog;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.mcp.McpClientRepository;
 import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.repository.audit.BoardAuditLogRepository;
 import com.javaboard.repository.audit.MemberAuditLogRepository;
@@ -87,7 +88,7 @@ public class SiteAuditActionsTest {
         when(currentAdmin.require()).thenReturn(new AdminUser(user, AdminRole.ADMIN));
         var recorder = new AuditRecorder(adminLogs, memberLogs, mock(BoardAuditLogRepository.class),
                 mock(SecurityAuditLogRepository.class), currentAdmin, mock(EntityManager.class), actions,
-                mock(ModuleLogRouter.class));
+                mock(ModuleLogRouter.class), mock(McpClientRepository.class));
 
         recorder.recordAdminAction(SiteAction.SITE_TEST_UPDATE, "7", "field=title");
         var saved = ArgumentCaptor.forClass(AdminAuditLog.class);

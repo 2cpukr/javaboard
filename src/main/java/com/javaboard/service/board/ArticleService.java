@@ -13,6 +13,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleVoteRepository;
+import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingKind;
@@ -62,6 +63,7 @@ public class ArticleService {
         limits.check(PostingKind.ARTICLE, authorId, permissions.manage());
         var article = Article.post(board, author, form.getTitle(), form.getContent(), form.isNotice() && permissions.manage());
         article.markSecret(board.getSecretMode().newPost(article.isNotice(), form.isSecret()));
+        article.writtenWith(AppTokenAuthentication.currentMcpClientId());
         article = articles.saveAndFlush(article);
         article.startThread();
         events.publishEvent(new ArticleSavedEvent(board, article.getId(), authorId, form, true));
@@ -81,6 +83,7 @@ public class ArticleService {
         var author = member(authorId);
         var reply = Article.reply(parent, author, form.getTitle(), form.getContent(), path);
         reply.markSecret(board.getSecretMode().secret(form.isSecret()));
+        reply.writtenWith(AppTokenAuthentication.currentMcpClientId());
         reply = articles.saveAndFlush(reply);
         events.publishEvent(new ArticleSavedEvent(board, reply.getId(), authorId, form, true));
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_REPLY, author, board.getId(), reply.getId(),

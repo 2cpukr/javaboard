@@ -112,6 +112,9 @@ public class ReadPostTool implements McpTool {
         var opened = boards.open(arguments.requiredText("board"), caller.authentication());
         var board = opened.board();
         var permissions = opened.permissions();
+        if (!permissions.read()) {
+            throw new McpToolException("이 게시판의 글을 볼 권한이 없습니다.");
+        }
         long id = arguments.number("id", 1, Long.MAX_VALUE, 0);
         if (id == 0) {
             throw new McpToolException("id가 필요합니다.");

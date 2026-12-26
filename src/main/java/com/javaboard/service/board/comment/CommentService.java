@@ -1,5 +1,6 @@
 package com.javaboard.service.board.comment;
 
+import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.SecretAccess;
@@ -82,6 +83,7 @@ public class CommentService {
         // On a 1:1 문의 board the question is seen only by its author and moderators already, so answers stay readable.
         comment.markSecret(board.getSecretMode().newComment(board.getListScope(), form.isSecret()));
         media.attach(board, authorId, form, comment);
+        comment.writtenWith(AppTokenAuthentication.currentMcpClientId());
         return save(board, article, comment, to);
     }
 

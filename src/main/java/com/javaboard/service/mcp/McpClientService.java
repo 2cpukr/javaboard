@@ -101,7 +101,9 @@ public class McpClientService implements AppliedLimits {
     @Scheduled(fixedDelayString = "${javaboard.app.cleanup-interval:6h}", initialDelayString = "${javaboard.app.cleanup-delay:10m}")
     @Transactional
     public void deleteUnused() {
-        int deleted = clients.deleteUnused(Instant.now().minus(Duration.ofDays(KEEP_DAYS)));
+        var before = Instant.now().minus(Duration.ofDays(KEEP_DAYS));
+        clients.forgetAddresses(before);
+        int deleted = clients.deleteUnused(before);
         if (deleted > 0) {
             log.info("Deleted {} AI app registrations no member allowed", deleted);
         }
