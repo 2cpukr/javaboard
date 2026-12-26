@@ -1,6 +1,5 @@
 package com.javaboard.service.board.home;
 
-import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingCache;
@@ -42,12 +41,12 @@ public class HomeLayout implements SiteSettingDefinitions {
     private static final String REFUSED = "줄마다 " + BOXES + "를 쓰세요.";
     private static final String ROWS_REFUSED = "줄마다 " + BOXES + "를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
 
-    private final SiteBanners banners;
+    private final ColumnBanners banners;
     private final CachedSetting<List<HomeRow>> rows;
     private final CachedSetting<List<HomeLine>> left;
     private final CachedSetting<List<HomeLine>> right;
 
-    public HomeLayout(SettingCache settings, SiteBanners banners) {
+    public HomeLayout(SettingCache settings, ColumnBanners banners) {
         this.banners = banners;
         this.rows = settings.of(ROWS, value -> Optional.of(HomeRow.all(value)), List.of());
         this.left = settings.of(LEFT, value -> Optional.of(HomeLine.all(value)), List.of());

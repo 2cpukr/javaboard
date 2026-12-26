@@ -10,6 +10,7 @@ import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.dto.banner.ShownBanner;
 import com.javaboard.repository.banner.BannerRepository;
+import com.javaboard.service.board.home.ColumnBanners;
 import com.javaboard.service.common.KeptValue;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,7 +39,7 @@ import java.util.stream.Collectors;
  * still is, and robots are not ({@link VisitorAgent}).
  */
 @Service("siteBanners")
-public class SiteBanners {
+public class SiteBanners implements ColumnBanners {
 
     /**
      * Where a click on a banner goes first ({@code /go/<id>}); a neutral word, because ad blockers hide links whose
@@ -87,6 +88,7 @@ public class SiteBanners {
     }
 
     /** Whether the group's place in a home column takes room on this page: it has a banner to draw, or places are marked. */
+    @Override
     @Transactional(readOnly = true)
     public boolean takesRoomInColumn(String code) {
         return marksPlaces() || !showInColumn(code).isEmpty();

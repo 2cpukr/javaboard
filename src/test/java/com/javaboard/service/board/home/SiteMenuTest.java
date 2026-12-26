@@ -1,6 +1,5 @@
 package com.javaboard.service.board.home;
 
-import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.board.BoardMenu;
@@ -27,7 +26,7 @@ class SiteMenuTest {
 
     /** The layout with only the banner group "side" having something to show. */
     private HomeLayout layout() {
-        var banners = mock(SiteBanners.class);
+        var banners = mock(ColumnBanners.class);
         when(banners.takesRoomInColumn("side")).thenReturn(true);
         return new HomeLayout(new SettingCache(settings, Duration.ZERO), banners);
     }
