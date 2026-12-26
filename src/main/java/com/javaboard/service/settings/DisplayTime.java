@@ -55,6 +55,11 @@ public class DisplayTime {
         return time == null ? "" : format(time, INPUT_FORMAT);
     }
 
+    /** Now as {@link #toInput} writes it, for a form that weighs what is typed against the site's clock. */
+    public String nowInput() {
+        return toInput(Instant.now());
+    }
+
     /** A date and time entered in the service time zone (a form's datetime-local field) as a point in time; null stays null. */
     public Instant toInstant(LocalDateTime time) {
         return time == null ? null : time.atZone(timeZone.zone()).toInstant();
@@ -73,6 +78,23 @@ public class DisplayTime {
     /** The day {@link #endOf} was given, e.g. {@code 2026-12-04}, or {@code null} when there is none. */
     public String lastDay(Instant end) {
         return end == null ? null : formatDate(end.minusSeconds(1));
+    }
+
+    /**
+     * When something shown for a period starts, for lists: its day, with the time ({@code yyyy-MM-dd HH:mm}) when it does
+     * not start with the day; {@code null} when there is none.
+     */
+    public String periodStart(Instant start) {
+        return startsDay(start) ? formatDate(start) : formatMinutes(start);
+    }
+
+    /** When it ends, for "until ...": the last day it is shown, or the time it ends within that day; {@code null} when there is none. */
+    public String periodEnd(Instant end) {
+        return startsDay(end) ? lastDay(end) : formatMinutes(end);
+    }
+
+    private boolean startsDay(Instant time) {
+        return time != null && time.equals(startOf(time.atZone(timeZone.zone()).toLocalDate()));
     }
 
     /** Today in the service time zone, e.g. {@code 2026-12-04}. */

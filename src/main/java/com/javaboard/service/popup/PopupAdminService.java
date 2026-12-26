@@ -13,6 +13,7 @@ import com.javaboard.repository.popup.DeletedPopupRepository;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.common.LinkUrls;
+import com.javaboard.service.common.ShowingPeriod;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -133,16 +134,15 @@ public class PopupAdminService {
     }
 
     private PopupBody.Checked apply(Popup popup, PopupRequest request) {
-        var startsAt = displayTime.toInstant(request.startsAt());
-        var endsAt = displayTime.toInstant(request.endsAt());
-        if (startsAt != null && endsAt != null && !endsAt.isAfter(startsAt)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "endsAt", "게시 종료는 게시 시작보다 뒤여야 합니다.");
-        }
+        var period = ShowingPeriod.of(request.startsAt(), request.endsAt(), displayTime);
         if (request.backgroundImage() != null && !store.exists(request.backgroundImage())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "backgroundImage", "배경 이미지를 다시 올려 주세요.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "backgroundImage", "그림을 다시 올려 주세요.");
         }
         var checked = body.check(request);
-        popup.place(request.name(), request.type(), request.placement(), request.audience(), startsAt, endsAt,
+        if (request.backgroundImage() == null && checked.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "backgroundImage", "그림을 올리거나 글을 적어 주세요.");
+        }
+        popup.place(request.name(), request.type(), request.placement(), request.audience(), period.startsAt(), period.endsAt(),
                 request.active());
         popup.frame(request.width(), request.height(), request.positionTop(), request.offsetX(),
                 request.backgroundImage(), request.imageFill());
@@ -155,7 +155,7 @@ public class PopupAdminService {
         return new PopupAdminView(popup.getId(), popup.getName(), popup.getType().name(), popup.getType().label(),
                 popup.getPlacement().label(), popup.getAudience().label(), popup.getWidth(), popup.getHeight(),
                 popup.getPositionTop(), popup.getOffsetX(), popup.getContentFormat().label(), popup.getHideDays(),
-                displayTime.formatMinutes(popup.getStartsAt()), displayTime.formatMinutes(popup.getEndsAt()),
+                displayTime.periodStart(popup.getStartsAt()), displayTime.periodEnd(popup.getEndsAt()),
                 popup.isActive(),
                 ShowingStatus.of(popup.isActive(), popup.getStartsAt(), popup.getEndsAt(), now).name());
     }

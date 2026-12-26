@@ -77,7 +77,7 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
                     .add(message != null ? message : "유효하지 않은 값입니다.");
         }
 
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "요청 필드 검증에 실패했습니다.");
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "입력한 내용을 확인해 주세요.");
         return handleExceptionInternal(exception, invalid(problem, errors), headers, status, request);
     }
 

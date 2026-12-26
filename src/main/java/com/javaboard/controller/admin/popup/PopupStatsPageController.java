@@ -3,10 +3,8 @@ package com.javaboard.controller.admin.popup;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
-import com.javaboard.service.partition.LogRetention;
-import com.javaboard.service.popup.PopupCounter;
+import com.javaboard.service.common.NameSearch;
 import com.javaboard.service.popup.PopupStatsQueryService;
-import com.javaboard.service.popup.PopupStatsRetention;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,23 +21,24 @@ import java.time.LocalDate;
 public class PopupStatsPageController {
 
     private final PopupStatsQueryService stats;
-    private final LogRetention retention;
-    private final PopupCounter counter;
 
-    public PopupStatsPageController(PopupStatsQueryService stats, LogRetention retention, PopupCounter counter) {
+    public PopupStatsPageController(PopupStatsQueryService stats) {
         this.stats = stats;
-        this.retention = retention;
-        this.counter = counter;
     }
 
+    /** One popup's statistics ({@code popup}), or every popup's: when none is given, or others are searched for from there. */
     @GetMapping(value = "/admin/popup-stats", produces = MediaType.TEXT_HTML_VALUE)
     public String popupStats(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                              @RequestParam(required = false) Long popup,
                              @RequestParam(required = false) String q, Model model) {
-        model.addAttribute("stats", stats.stats(from, to, popup, q));
-        model.addAttribute("retentionMonths", retention.months(PopupStatsRetention.KEY));
-        model.addAttribute("flushSeconds", counter.flushSeconds());
+        var item = popup == null || NameSearch.text(q) != null ? null : stats.one(popup, from, to).orElse(null);
+        if (item == null) {
+            model.addAttribute("stats", stats.stats(from, to, q));
+            model.addAttribute("daysChosen", from != null || to != null);
+        } else {
+            model.addAttribute("item", item);
+        }
         return "admin/popup-stats";
     }
 }

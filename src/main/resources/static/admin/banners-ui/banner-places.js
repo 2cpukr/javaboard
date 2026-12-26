@@ -1,19 +1,33 @@
 "use strict";
 
-// The banner form's preview (admin/banners.html): pressing a place on the map (place-map.js) chooses a group that shows
-// there, and the banner being made is drawn in the chosen group's place, with what keeps it from being seen there told below
-// (another banner in front, its period, its devices). Nothing is saved here.
-// bannerPlaces.start(dialog, form) returns { open(id) }, called when the form is filled (id: the banner, null for a new one).
+// The banner form's place (admin/banners.html): pressing one on the map (place-map.js) chooses a group that shows there, the
+// banner being made is drawn in it, and what saving does is told above the button: when and where it will show, what keeps
+// it from being seen, and what else is booked there meanwhile (banner-booking.js). Nothing is saved here.
+// bannerPlaces.start(dialog, form) returns { period, open(id) }: the form's days (common-ui/period.js), filled before
+// open(id) is called (id: the banner, null for a new one).
 (() => {
     function start(dialog, form) {
         const image = document.querySelector("#image-preview");
         const list = form.elements.groupId;
+        const line = form.querySelector("[data-says]");
+        const shareNote = document.querySelector("#share-note");
+        const shareHint = shareNote.textContent;
         const groups = () => [...list.options];
-        const banners = new Map([...document.querySelectorAll(".edit-banner")].map(({ dataset }) => [dataset.id, dataset]));
+        const banners = [...document.querySelectorAll(".edit-banner")].map(({ dataset }) => dataset);
         let editing = null;
 
         const chosen = () => list.selectedOptions[0];
         const adsense = () => form.elements.type.value !== "IMAGE";
+        const period = window.adminPeriod.start(form, () => {
+            tell();
+            map.paint();
+        });
+
+        // Where the chosen group's banners show, each as the server describes it (place-map.js).
+        const places = () => [chosen()].map(({ dataset: { slot, code } }) => ({ slot, code, ...map.place(slot) }));
+
+        const holds = (place, group) => map.holds({ dataset: { slot: place.slot, group: place.code } }, group.slot, group.code);
+
         // Where a banner stands in the site's order: its group's place in the list, its own number, its age.
         const standing = ({ groupId, sortOrder, id }) =>
             [groups().findIndex(group => group.value === groupId), Number(sortOrder), Number(id)];
@@ -57,42 +71,49 @@
             draws: device => forDevice(device) && !(device === "app" && adsense()),
             // A place shows one banner at a time: the one being made, in its own.
             items: (held, here) => here ? [draft()] : held.filter(item => item.dataset.item !== editing),
-            note: device => !form.elements.active.checked ? "활성을 해제해서 저장해도 나오지 않습니다."
-                : form.elements.endsAt.value && form.elements.endsAt.value <= now() ? "게시 기간이 끝나서 저장해도 나오지 않습니다."
-                : !forDevice(device) ? `보일 기기를 ${device === "pc" ? "모바일" : "PC"}로 골라서 이 화면에는 나오지 않습니다.`
-                : device === "app" && adsense() ? "앱에는 애드센스 배너가 나오지 않습니다."
-                : chosen().dataset.active !== "true" ? "비활성 그룹이라 저장해도 사이트에 나오지 않습니다."
-                : inFront(device) ? `앞에 있는 '${inFront(device).name}' 배너가 나오고 이 배너는 가려집니다. 정렬 순서를 더 작게 하거나, 배너 위치 관리에서 '번갈아 하나씩'을 고르세요.`
-                : form.elements.startsAt.value > now() ? `${form.elements.startsAt.value.replace("T", " ")}부터 나옵니다.`
-                : null,
+            note(device) {
+                const ahead = booked().ahead(device === "pc" ? "PC" : "MOBILE");
+                return period.never() ?? never()
+                    ?? (!forDevice(device) ? `보일 기기를 ${device === "pc" ? "모바일" : "PC"}로 골라서 이 화면에는 나오지 않습니다.`
+                    : device === "app" && adsense() ? "앱에는 애드센스 배너가 나오지 않습니다."
+                    : ahead ? `겹치는 동안 앞에 있는 '${ahead.name}' 배너가 나오고 이 배너는 가려집니다. 정렬 순서를 더 작게 하거나, 배너 위치 관리에서 '번갈아 하나씩'을 고르세요.`
+                    : !period.begun() ? `${window.adminPeriod.words.day(period.startsAt(), period.now())}부터 나옵니다.`
+                    : null);
+            },
             measured: tellSize
         });
 
-        // The same clock as the period's fields: the site's, not this computer's.
-        const opened = Date.now();
-        const now = () => {
-            const at = new Date(`${form.dataset.now}Z`);
-            return new Date(at.getTime() + Date.now() - opened).toISOString().slice(0, 16);
-        };
-
-        const turns = () => map.place(chosen().dataset.slot).turns === "true";
-        const showsOn = (banner, device) => banner.device === "ALL" || (banner.device === "PC") === (device === "pc");
-
-        // The other banners shown now in the chosen place, in its order.
-        function others() {
-            const { slot, code } = chosen().dataset;
-            return [...banners.values()].filter(banner => {
-                const group = groups().find(one => one.value === banner.groupId)?.dataset;
-                return banner.id !== editing && banner.status === "LIVE" && group?.slot === slot
-                    && (slot !== "HOME_COLUMN" || group.code === code);
-            }).sort((one, other) => before(standing(one), standing(other)) ? -1 : 1);
+        // Why the place shows it on no screen, or null.
+        function never() {
+            const { active, placed } = chosen().dataset;
+            const here = places();
+            const names = here.map(place => place.label).join(", ");
+            return active !== "true" ? "꺼 둔 배너 그룹이라 저장해도 보이지 않습니다."
+                : here.every(place => place.off === "true") ? `꺼 둔 위치라 저장해도 보이지 않습니다. 배너 위치 관리에서 '${names}' 위치를 켜세요.`
+                : placed !== "true" ? "이 그룹은 아직 첫 화면에 자리가 없어 저장해도 보이지 않습니다. 배너 그룹 수정 창에서 자리를 고르세요."
+                : form.elements.device.value === "MOBILE" && here.every(place => place.phones !== "true")
+                    ? `모바일 화면에는 '${names}' 위치가 없어 저장해도 보이지 않습니다.`
+                : null;
         }
 
-        // The banner that shows on the device instead of this one, where the first one stays.
-        function inFront(device) {
-            const mine = standing({ groupId: list.value, sortOrder: form.elements.sortOrder.value, id: editing ?? Infinity });
-            return turns() ? null : others().find(banner => showsOn(banner, device) && before(standing(banner), mine)
-                && (banner.type === "IMAGE" || adsense()));
+        // The others of the chosen place that show or are to show, in its order, and what they mean for this one's days.
+        function booked() {
+            const { of, FOREVER } = window.bannerBooking;
+            const { elements: { device, type, share, sortOrder } } = form;
+            const here = places();
+            const now = period.now();
+            const mine = { from: period.begun() ? now : period.startsAt(), to: period.endsAt() ?? FOREVER,
+                device: device.value, type: type.value, share: Math.max(0, Number(share.value) || 0) };
+            const mineStands = standing({ groupId: list.value, sortOrder: sortOrder.value, id: editing ?? Infinity });
+            const others = mine.from >= mine.to ? [] : banners.filter(({ id, status, groupId }) => {
+                const group = groups().find(one => one.value === groupId)?.dataset;
+                return id !== editing && ["LIVE", "SCHEDULED"].includes(status) && group && here.some(place => holds(place, group));
+            }).sort((one, other) => before(standing(one), standing(other)) ? -1 : 1).map(banner => ({
+                name: banner.name, from: banner.startsAt || "", to: banner.endsAt || FOREVER,
+                device: banner.device, type: banner.type, share: Number(banner.share),
+                scheduled: banner.status === "SCHEDULED", first: before(standing(banner), mineStands)
+            }));
+            return of(mine, others, { turns: here[0].turns === "true", phones: here[0].phones === "true", now });
         }
 
         // The size an image is shown at: the header's boxes have a fixed one, the other places the width the site gives them.
@@ -108,23 +129,28 @@
             document.querySelector("#image-size").textContent = size ? `권장 크기: ${size}` : "";
         }
 
-        // The field for how this place shows several banners, and how often each shows as it is filled in.
-        function tellPlace() {
-            document.querySelector("#order-field").hidden = turns();
-            document.querySelector("#share-field").hidden = !turns();
-            const mine = Math.max(0, Number(form.elements.share.value) || 0);
-            const rest = others();
-            const all = rest.reduce((sum, banner) => sum + Number(banner.share), mine);
-            const part = share => `${Math.round(100 * share / (all || 1))}%`;
-            document.querySelector("#share-note").textContent = rest.length
-                ? `번갈아 하나씩 나옵니다. 지금 이 배너 ${part(mine)}, ${rest.map(banner => `${banner.name} ${part(banner.share)}`).join(", ")}`
-                : "이 자리에 다른 배너가 없어 늘 이 배너가 나옵니다. 배너가 더 생기면 이 비율로 번갈아 나옵니다.";
+        // What saving does; the field for how this place shows several banners, and how often each shows meanwhile.
+        function tell() {
+            const here = places();
+            const turns = here[0].turns === "true";
+            document.querySelector("#order-field").hidden = turns;
+            document.querySelector("#share-field").hidden = !turns;
+            const known = !Object.keys(period.problems()).length && !period.never();
+            const { line: also, shares } = known ? booked() : { line: null, shares: "" };
+            shareNote.textContent = shares || shareHint;
+            const only = { PC: "(PC에만)", MOBILE: "(모바일에만)" }[form.elements.device.value] ?? "";
+            window.adminPeriod.say(line, period, {
+                where: `${here.map(place => place.label).join(", ")}에 나옵니다${only}.`, never: never(), also
+            });
         }
 
-        list.addEventListener("change", tellPlace);
-        form.elements.share.addEventListener("input", tellPlace);
-        for (const field of [form.elements.sortOrder, form.elements.active, form.elements.startsAt, form.elements.endsAt, ...form.elements.type, ...form.elements.device]) {
-            field.addEventListener("input", map.paint);
+        list.addEventListener("change", tell);
+        form.elements.share.addEventListener("input", tell);
+        for (const field of [form.elements.sortOrder, form.elements.active, ...form.elements.type, ...form.elements.device]) {
+            field.addEventListener("input", () => {
+                tell();
+                map.paint();
+            });
         }
         // Told once the upload is done, without an event.
         new MutationObserver(map.paint).observe(image, { attributes: true, attributeFilter: ["src", "hidden"] });
@@ -144,15 +170,17 @@
             if (!chosen()) {
                 list.selectedIndex = 0;
             }
+            tell();
             map.reload();
         }
 
         document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && dialog.open && readGroups());
 
         return {
+            period,
             open(id) {
                 editing = id;
-                tellPlace();
+                tell();
                 map.open();
             }
         };

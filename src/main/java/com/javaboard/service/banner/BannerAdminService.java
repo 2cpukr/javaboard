@@ -13,6 +13,7 @@ import com.javaboard.repository.banner.DeletedBannerRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.common.LinkUrls;
+import com.javaboard.service.common.ShowingPeriod;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -107,12 +108,8 @@ public class BannerAdminService {
     }
 
     private void apply(Banner banner, BannerRequest request) {
-        var startsAt = displayTime.toInstant(request.startsAt());
-        var endsAt = displayTime.toInstant(request.endsAt());
-        if (startsAt != null && endsAt != null && !endsAt.isAfter(startsAt)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "endsAt", "게시 종료는 게시 시작보다 뒤여야 합니다.");
-        }
-        banner.place(groups.find(request.groupId()), request.name(), request.device(), startsAt, endsAt,
+        var period = ShowingPeriod.of(request.startsAt(), request.endsAt(), displayTime);
+        banner.place(groups.find(request.groupId()), request.name(), request.device(), period.startsAt(), period.endsAt(),
                 request.sortOrder(), request.share(), request.active());
         if (request.type() == BannerType.IMAGE) {
             if (request.imageFile() == null || !images.exists(request.imageFile())) {
@@ -141,8 +138,7 @@ public class BannerAdminService {
                 Objects.toString(banner.getLinkUrl(), ""), banner.isOpenInNewWindow(),
                 Objects.toString(banner.getAdsenseClient(), ""), Objects.toString(banner.getAdsenseSlot(), ""),
                 banner.getDevice().name(), banner.getDevice().label(),
-                banner.getStartsAt() == null ? null : displayTime.format(banner.getStartsAt()),
-                banner.getEndsAt() == null ? null : displayTime.format(banner.getEndsAt()),
+                displayTime.periodStart(banner.getStartsAt()), displayTime.periodEnd(banner.getEndsAt()),
                 displayTime.toInput(banner.getStartsAt()), displayTime.toInput(banner.getEndsAt()), banner.getSortOrder(),
                 banner.getShare(), banner.isActive(), status, standing);
     }

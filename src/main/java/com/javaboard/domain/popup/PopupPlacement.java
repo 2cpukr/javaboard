@@ -2,7 +2,7 @@ package com.javaboard.domain.popup;
 
 /** On which site pages a popup opens: the home page only, or every page of the site frame. */
 public enum PopupPlacement {
-    HOME("메인"),
+    HOME("첫 화면"),
     ALL("모든 페이지");
 
     private final String label;
