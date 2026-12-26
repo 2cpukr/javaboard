@@ -67,6 +67,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         transactionTemplate.executeWithoutResult(status -> {
             var member = userRepository.save(new User("browser-site-member", passwordEncoder.encode(PASSWORD)));
             entityManager.persist(new UserProfile(member, "출석회원"));
+            entityManager.persist(new UserProfile(userRepository.save(
+                    new User("browser-site-picker", passwordEncoder.encode(PASSWORD))), "덕담회원"));
         });
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
@@ -270,6 +272,45 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("attendance-mobile");
         screenshot("attendance-mobile");
         expectTheAttendanceCardsToStartLevel();
+    }
+
+    /** The ready phrases all show again after one is picked, and one's own words still go in. */
+    @Test
+    void theGreetingsToPickAllShowAgainAfterOneIsPicked() {
+        set(Map.of("point.enabled", "true", AttendanceSettings.ENABLED_KEY, "true", AttendanceGames.MODE_KEY, "rps"));
+        for (boolean phone : new boolean[] {false, true}) {
+            open(phone);
+            signIn("/login", "browser-site-picker", ":" + port + "/");
+            page.navigate("/attendance");
+            expectOneTextSizeOnTheAttendancePage();
+            var box = page.locator("#greeting");
+            var phrases = page.locator(".pick-list [role=option]");
+            int all = phrases.count();
+            org.assertj.core.api.Assertions.assertThat(all).isGreaterThan(2);
+            assertThat(phrases.first()).isHidden();
+
+            box.click();
+            assertThat(phrases.last()).isVisible();
+            String second = phrases.nth(1).textContent();
+            phrases.nth(1).click();
+            assertThat(box).hasValue(second);
+            assertThat(phrases.first()).isHidden();
+
+            page.locator(".pick-arrow").click();
+            assertThat(page.locator(".pick-list [role=option]:visible")).hasCount(all);
+            assertThat(page.locator(".pick-list [aria-selected=true]")).hasText(second);
+            expectNoSidewaysScroll("attendance-phrases");
+            page.locator("#attendance-today").click();
+            assertThat(phrases.first()).isHidden();
+
+            box.click();
+            box.press("ArrowDown");
+            box.press("Enter");
+            assertThat(box).hasValue(phrases.nth(2).textContent());
+            box.fill("직접 쓴 덕담");
+            assertThat(phrases.first()).isHidden();
+            assertThat(box).hasValue("직접 쓴 덕담");
+        }
     }
 
     /** Side by side on a PC, the three cards' titles, the lines under them and what follows start at the same height. */
