@@ -4,12 +4,13 @@
 // gets it (common-ui/site-page.js), where the server marks every place, also an empty one (fragments/banner, data-slot; a
 // home column's place with its group's code), or a drawing of the app's page with the places the app has. Pressing a place
 // asks the form to choose it. Nothing is saved here.
-// placeMap.start(dialog, owner) returns { open(), paint(), holds(place, slot, code), words(text) }: open() when the form
-// is filled, paint() when what it draws changed. The owner is the form:
+// placeMap.start(dialog, owner) returns { open(), paint(), reload(), holds(place, slot, code), words(text) }: open() when the
+// form is filled, paint() when what it draws changed, reload() when the site did. The owner is the form:
 //   fields            its fields whose change moves the choice
 //   slot(), code()    the chosen BannerSlot and the group's code (which home column)
 //   nameOf(code)      a group's name for a home column's place, if known
 //   pick(place)       chooses the place; false when nothing can
+//   refuses(place)    optional: why pick() did not, when it is not that no group shows there
 //   draws(device)     whether what it makes shows on "pc", "phone" or "app"
 //   items(held, here) what to draw in a place the site shows held in (here: the chosen one, and it draws there); none: its name
 //   arrange(document, device)  optional: lays the home page out with more places before they are looked for, and again on a change
@@ -100,8 +101,9 @@
                 return;
             }
             if (!owner.pick(slot)) {
-                status.textContent = `'${nameOf(slot)}' 자리에는 배너 그룹이 없습니다.`;
-                newGroup.hidden = false;
+                const why = owner.refuses?.(slot);
+                status.textContent = why ?? `'${nameOf(slot)}' 자리에는 배너 그룹이 없습니다.`;
+                newGroup.hidden = Boolean(why);
                 return;
             }
             changed();
@@ -139,6 +141,13 @@
                     choose(slot);
                 }
             }, true);
+            // A click left the keyboard with the page: Esc is the dialog's all the same.
+            document.addEventListener("keydown", event => {
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+                }
+            });
             paint();
             scroll();
         }
@@ -219,6 +228,11 @@
 
         return {
             holds, paint, words,
+            // The site's pages as they are now, with the choice made so far.
+            reload() {
+                window.sitePage.forget();
+                load();
+            },
             open() {
                 page = "HOME";
                 device = "pc";

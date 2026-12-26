@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -24,7 +25,7 @@ import java.util.Map;
  * Banner groups ({@code banner_groups}), on the admin menu {@value #MENU}: where on the site a set of banners is
  * shown. The code is fixed once created; a group with banners cannot be deleted. Every change is audited in the same
  * transaction and refreshes the banners of the site pages. A place pressed on the home page is written into the home
- * page's layout with it ({@link HomeBannerPlaces}).
+ * page's layout with it ({@link HomeBannerPlaces}), and taken off it when the group moves elsewhere or is deleted.
  */
 @Service
 public class BannerGroupAdminService {
@@ -48,11 +49,12 @@ public class BannerGroupAdminService {
         this.homePlaces = homePlaces;
     }
 
-    /** Every group by slot and sort order, with its number of banners. */
+    /** Every group by slot (as {@link BannerSlot} lists them) and sort order, with its number of banners. */
     @Transactional(readOnly = true)
     public List<BannerGroupAdminView> findAll() {
         var counts = counts();
-        return groups.findAllByOrderBySlotAscSortOrderAscIdAsc().stream()
+        return groups.findAllByOrderBySortOrderAscIdAsc().stream()
+                .sorted(Comparator.comparing(BannerGroup::getSlot))
                 .map(group -> toView(group, counts.getOrDefault(group.getId(), 0L))).toList();
     }
 
@@ -83,7 +85,9 @@ public class BannerGroupAdminService {
     }
 
     private void placeOnHome(BannerGroup group, BannerGroupRequest request) {
-        if (request.homePlace() != null && group.getSlot() == BannerSlot.HOME_COLUMN) {
+        if (group.getSlot() != BannerSlot.HOME_COLUMN) {
+            homePlaces.remove(group.getCode());
+        } else if (request.homePlace() != null) {
             homePlaces.place(group.getCode(), request.homePlace());
         }
     }
@@ -96,6 +100,7 @@ public class BannerGroupAdminService {
                     "배너가 있는 그룹은 삭제할 수 없습니다. 배너를 다른 그룹으로 옮기거나 먼저 삭제하세요.");
         }
         groups.delete(group);
+        homePlaces.remove(group.getCode());
         auditRecorder.recordAdminAction(AuditAction.BANNER_GROUP_DELETE, String.valueOf(id));
         events.publishEvent(new BannersChangedEvent());
     }

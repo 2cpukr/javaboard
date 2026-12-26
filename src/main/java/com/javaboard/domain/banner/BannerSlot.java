@@ -10,7 +10,7 @@ import java.util.Optional;
 public enum BannerSlot {
     HOME_TOP("홈 상단", "첫 화면 맨 위", Page.HOME, true, true),
     /** A place in the home columns the administrator arranges: each group shows where its code is written. */
-    HOME_COLUMN("첫 화면 칸", "첫 화면의 상자들 사이. 옆의 첫 화면에서 누르거나 사이트 설정 home.rows에 banner:그룹코드를 적은 자리", Page.HOME, true, false),
+    HOME_COLUMN("첫 화면 칸", "첫 화면의 상자들 사이. 배너 그룹 수정 창의 첫 화면에서 누르거나 사이트 설정 home.rows에 banner:그룹코드를 적은 자리", Page.HOME, true, false),
     SIDEBAR_BOTTOM("사이드바 하단", "모든 화면 오른쪽 메뉴 아래", Page.EVERY, false, false),
     BOARD_TOP("게시판 상단", "게시판 목록과 글 보기의 맨 위(앱은 목록만)", Page.BOARD, true, true),
     /** On a post's page under its comments, before the last "목록" (out of the reader's way; one place only). */

@@ -7,14 +7,16 @@
 (() => {
     function start(dialog, form) {
         const image = document.querySelector("#image-preview");
-        const groups = [...form.elements.groupId.options];
-        // Where each banner stands in the site's order: its group's place in the list, its own number, its age.
-        const order = new Map([...document.querySelectorAll(".edit-banner")].map(({ dataset }) => [dataset.id,
-            [groups.findIndex(group => group.value === dataset.groupId), Number(dataset.sortOrder), Number(dataset.id)]]));
+        const list = form.elements.groupId;
+        const groups = () => [...list.options];
+        const banners = new Map([...document.querySelectorAll(".edit-banner")].map(({ dataset }) => [dataset.id, dataset]));
         let editing = null;
 
-        const chosen = () => form.elements.groupId.selectedOptions[0];
+        const chosen = () => list.selectedOptions[0];
         const adsense = () => form.elements.type.value !== "IMAGE";
+        // Where a banner stands in the site's order: its group's place in the list, its own number, its age.
+        const standing = ({ groupId, sortOrder, id }) =>
+            [groups().findIndex(group => group.value === groupId), Number(sortOrder), Number(id)];
         const before = (one, other) => {
             const at = one.findIndex((value, index) => value !== other[index]);
             return at >= 0 && one[at] < other[at];
@@ -41,14 +43,14 @@
             || (form.elements.device.value === "PC") === (device === "pc");
 
         const map = window.placeMap.start(dialog, {
-            fields: [form.elements.groupId],
+            fields: [list],
             slot: () => chosen().dataset.slot,
             code: () => chosen().dataset.code,
-            nameOf: code => groups.find(group => group.dataset.code === code)?.dataset.name,
+            nameOf: code => groups().find(group => group.dataset.code === code)?.dataset.name,
             pick(place) {
-                const here = groups.filter(group => map.holds(place, group.dataset.slot, group.dataset.code));
+                const here = groups().filter(group => map.holds(place, group.dataset.slot, group.dataset.code));
                 if (here.length) {
-                    form.elements.groupId.value = (here.find(group => group.dataset.active === "true") ?? here[0]).value;
+                    list.value = (here.find(group => group.dataset.active === "true") ?? here[0]).value;
                 }
                 return here.length > 0;
             },
@@ -57,8 +59,9 @@
             items(held, here) {
                 const items = held.filter(item => item.dataset.item !== editing);
                 if (here) {
-                    const mine = [groups.indexOf(chosen()), Number(form.elements.sortOrder.value) || 0, Number(editing ?? Infinity)];
-                    const next = items.findIndex(item => before(mine, order.get(item.dataset.item) ?? mine));
+                    const mine = standing({ groupId: list.value, sortOrder: form.elements.sortOrder.value, id: editing ?? Infinity });
+                    const next = items.findIndex(item => banners.has(item.dataset.item)
+                        && before(mine, standing(banners.get(item.dataset.item))));
                     items.splice(next < 0 ? items.length : next, 0, draft());
                 }
                 return items;
@@ -74,6 +77,26 @@
         }
         // Told once the upload is done, without an event.
         new MutationObserver(map.paint).observe(image, { attributes: true, attributeFilter: ["src", "hidden"] });
+
+        // Groups made or changed in another tab (배너 그룹 만들기) are in the list once the administrator is back; what
+        // was filled in stays.
+        async function readGroups() {
+            const page = await fetch(window.location.href, { headers: { Accept: "text/html" } })
+                .then(response => response.ok ? response.text() : "").catch(() => "");
+            const fresh = new DOMParser().parseFromString(page, "text/html").querySelector("#banner-form select[name=groupId]");
+            if (!fresh?.options.length || !dialog.open || fresh.innerHTML === list.innerHTML) {
+                return;
+            }
+            const kept = list.value;
+            list.replaceChildren(...fresh.options);
+            list.value = kept;
+            if (!chosen()) {
+                list.selectedIndex = 0;
+            }
+            map.reload();
+        }
+
+        document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && dialog.open && readGroups());
 
         return {
             open(id) {

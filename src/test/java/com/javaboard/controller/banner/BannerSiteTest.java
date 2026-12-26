@@ -136,9 +136,10 @@ class BannerSiteTest extends BannerTestSupport {
         long placed = createBanner(imageBanner(createGroup("site_column", "HOME_COLUMN"), "칸 배너", uploadPng(), null, ""));
         long unplaced = createBanner(imageBanner(createGroup("site_column2", "HOME_COLUMN"), "안 놓은 배너", uploadPng(), null, ""));
         createBanner(imageBanner(createGroup("site_top", "HOME_TOP"), "상단 배너", uploadPng(), null, ""));
+        createGroup("site_empty", "HOME_COLUMN");
         assertThat(page("/").body()).as("not placed").doesNotContain("data-slot=\"HOME_COLUMN\"");
         try {
-            siteSettings().put(HomeLayout.ROWS, "banner:site_column | popular\nrecent | banner:site_top\n| banner:nowhere");
+            siteSettings().put(HomeLayout.ROWS, "banner:site_column | popular\nrecent | banner:site_top\nbanner:site_empty | banner:nowhere");
             var wide = page("/").body();
             assertThat(slot(wide, "HOME_COLUMN")).contains("data-item=\"" + placed + "\"")
                     .doesNotContain("data-item=\"" + unplaced + "\"");
@@ -148,21 +149,22 @@ class BannerSiteTest extends BannerTestSupport {
                     .satisfies(inOrder("id=\"home-columns\"", "data-slot=\"HOME_COLUMN\"", "id=\"recent-posts\"", "id=\"popular-posts\""));
 
             assertThat(wide).as("a group's code is told only behind a preview").doesNotContain("data-group=");
-            assertThat(preview("/", "pc")).contains("data-group=\"site_column\"", "data-group=\"nowhere\"", "md:grid-cols-2");
+            assertThat(preview("/", "pc")).contains("data-group=\"site_column\"", "data-group=\"site_empty\"", "md:grid-cols-2")
+                    .as("no place for a group that is not there").doesNotContain("data-group=\"nowhere\"", "data-group=\"site_top\"");
             assertThat(preview("/", "phone")).doesNotContain("md:grid-cols-2");
 
             assertThat(page("/", PHONE).body()).as("one column, as written").doesNotContain("md:grid-cols-2")
                     .satisfies(inOrder("id=\"home-columns\"", "data-slot=\"HOME_COLUMN\"", "id=\"popular-posts\"", "id=\"recent-posts\""));
 
             // A row of its own as wide as both columns, or half of one; a group with no banner now leaves no row.
-            siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_column\nbanner:nowhere\nbanner:site_column2 | popular");
+            siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_column\nbanner:site_empty\nbanner:site_column2 | popular");
             var rows = page("/").body();
             assertThat(rows.split("home-wide", -1)).as("the newest posts and one banner").hasSize(3);
             assertThat(rows).satisfies(inOrder("id=\"recent-posts\"", "home-wide", "data-item=\"" + placed + "\"",
                     "md:grid-cols-2", "data-item=\"" + unplaced + "\"", "id=\"popular-posts\""));
             assertThat(page("/", PHONE).body()).as("a phone: as written").satisfies(inOrder("id=\"recent-posts\"",
                     "data-item=\"" + placed + "\"", "data-item=\"" + unplaced + "\"", "id=\"popular-posts\""));
-            assertThat(preview("/", "pc")).as("a place to choose, also an empty one").contains("data-group=\"nowhere\"");
+            assertThat(preview("/", "pc")).as("a place to choose, also an empty one").contains("data-group=\"site_empty\"");
         } finally {
             siteSettings().put(HomeLayout.ROWS, "");
         }
