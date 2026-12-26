@@ -213,6 +213,7 @@ class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
                 assertThat(page.locator(".pc-more")).containsText("회원만 볼 수 있는 글이 1개 더 있습니다.");
                 screenshot("collection-" + style.toLowerCase(Locale.ROOT) + "-" + width);
                 expectNoSidewaysScroll(style + " " + width);
+                expectOneTextSize(style + " " + width);
                 page.locator("a[href*='/moum/']", new Page.LocatorOptions().setHasText("24U")).first().click();
                 assertThat(page.locator("#collection-footer")).containsText("집에서 서버를 굴리는 사람");
                 assertThat(page.locator("#collection-footer img")).hasJSProperty("naturalWidth", 80);

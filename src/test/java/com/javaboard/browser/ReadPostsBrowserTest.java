@@ -284,7 +284,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         openDesktop();
         var secondPage = "/recent?page=2";
         page.navigate("/");
-        page.locator("a[href='/recent']").click();
+        page.locator("#recent-posts-title a").click();
         page.locator("a[href='" + secondPage + "']").first().click();
         page.waitForURL("**" + secondPage);
         screenshot("read-posts-recent");

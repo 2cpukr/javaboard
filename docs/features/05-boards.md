@@ -16,7 +16,7 @@
 - 글 본문이 필요 없는 곳은 요약으로 읽습니다: Q&A·중고장터·구인 목록의 배지(`rowBadges`), 본문 이미지 요청의 비밀글 확인(`EditorImageService.send`, `ArticleSummaryRepository.findOnBoard`; `SecretReaders`와 스킨의 `closedNotice`·`showsSecretTo`는 `ArticleHead`를 받음), 관리자 다운로드 기록·신고의 "글이 남아 있는지"(`findExistingIds`). 머리말 포인트는 `findPointsById`, 출석 인사 목록은 계정을 함께 읽지 않습니다.
 - 홈: 읽을 수 있는 게시판의 최근 글 10개와 그룹별 게시판 위젯(기본 첫 화면은 메뉴 앞 12개, 관리자가 `home.rows`로 배치하면 메뉴 순서와 상관없이 적은 게시판만, 글 수는 최신글 스킨에 따라, 배치 줄에 숫자를 쓰면 그 수).
   - 최근 글과 기본 위젯 제목 뒤에 댓글 수(`fragments/board :: commentMark`, 0이면 없음). 모든 목록에서 모양은 `.comment-mark`(흐린 대표 색의 굵지 않은 작은 글자를 "N" 높이로).
-  - 최근 글 상자의 "더보기"는 모든 게시판의 새 글을 이어 보는 `/recent`([최근 게시글과 읽은 글](05-recent-and-read-posts.md)).
+  - 최근 글 상자의 제목과 "더보기"는 모든 게시판의 새 글을 이어 보는 `/recent`([최근 게시글과 읽은 글](05-recent-and-read-posts.md)).
   - 휴대폰과 세운 태블릿에서는 긴 제목을 세 줄까지 잇고, 최근 글·인기글은 휴대폰에서 게시판·글쓴이·날짜를 제목 아래 줄에 둡니다(`.title-line`).
   - 최근 글·인기글 목록(`index :: postList`)은 글쓴이 앞에 회원 레벨을 보이지 않습니다(사용자 결정 2026-12-20).
   - 인기글 위젯(`service/popular/PopularHomeArticles`, `home.rows`에 `popular`를 넣을 때만): 모든 게시판의 인기글(`popular_articles`, 막힌 것 제외) 중 보는 사람이 읽을 수 있는 게시판 것을 인기글이 된 순서(최신 먼저)로 10개(`popular 20`처럼 쓰면 그 수, 30까지), 인기글이 된 뒤 공지·비밀글로 바뀐 글은 뺌(`PopularArticleRepository.shownOnHome`, 목록 칸만).

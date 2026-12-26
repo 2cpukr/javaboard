@@ -56,12 +56,12 @@ class PostCollectionTest extends CollectionWebTest {
         long high = write(writer, fifth, "우수회원 글", "우수회원 본문입니다");
         long not = write(writer, off, "못 넣는 글", "본문");
 
-        assertThat(page(writer, post(everyone, open))).contains("모음에 넣기").doesNotContain("모음에서 빼기");
-        assertThat(page(writer, post(off, not))).doesNotContain("모음에 넣기");
-        assertThat(page(member("pcol-other"), post(everyone, open))).as("only the author").doesNotContain("모음에 넣기");
+        assertThat(page(writer, post(everyone, open))).contains("모음넣기").doesNotContain("모음빼기");
+        assertThat(page(writer, post(off, not))).doesNotContain("모음넣기");
+        assertThat(page(member("pcol-other"), post(everyone, open))).as("only the author").doesNotContain("모음넣기");
 
         assertThat(put(writer, everyone, open)).contains("모음에 넣었습니다. 이 글은 <b>모두 공개</b>",
-                "라서 로그인하지 않은 사람도 봅니다.", "지금은 모음이 닫혀 있어", "모음에서 빼기");
+                "라서 로그인하지 않은 사람도 봅니다.", "지금은 모음이 닫혀 있어", "모음빼기");
         open(writer, true);
         assertThat(put(writer, membersOnly, closed)).contains("이 글은 <b>회원만</b>", "로그인하지 않은 사람에게는 제목도 보이지 않습니다.")
                 .doesNotContain("지금은 모음이 닫혀 있어");
@@ -83,10 +83,10 @@ class PostCollectionTest extends CollectionWebTest {
 
         submitForm(writer, MINE, MINE + "/posts/" + high + "/delete", Map.of());
         assertThat(page(writer, MINE)).contains("모음에 넣은 글 <span>2</span>").doesNotContain("우수회원 글");
-        assertThat(page(writer, post(fifth, high))).as("the post itself stays").contains("우수회원 본문입니다", "모음에 넣기");
+        assertThat(page(writer, post(fifth, high))).as("the post itself stays").contains("우수회원 본문입니다", "모음넣기");
         var removed = submitForm(writer, post(membersOnly, closed), MINE + "/posts/remove",
                 Map.of("board", membersOnly.getCode(), "id", String.valueOf(closed)));
-        assertThat(page(writer, location(removed).replaceFirst("#.*", ""))).contains("모음에서 뺐습니다. 글은 그대로 있습니다.", "모음에 넣기");
+        assertThat(page(writer, location(removed).replaceFirst("#.*", ""))).contains("모음에서 뺐습니다. 글은 그대로 있습니다.", "모음넣기");
     }
 
     /** As on its board: for those who may download there. */

@@ -56,7 +56,7 @@ class PostCollectionSecurityTest extends CollectionWebTest {
         }
         assertThat(page(writer, address)).contains("보안 비밀이 될 글", "나만");
         jdbcTemplate.update("DELETE FROM post_collection_items WHERE article_id = ?", secret);
-        assertThat(page(writer, post(open, secret))).doesNotContain("모음에 넣기");
+        assertThat(page(writer, post(open, secret))).doesNotContain("모음넣기");
         assertThat(location(submitForm(writer, MINE, MINE + "/posts", Map.of("board", open.getCode(), "id", String.valueOf(secret)))))
                 .startsWith(post(open, secret));
         assertThat(inCollection(secret)).as("a secret post cannot be put in").isZero();

@@ -4,7 +4,7 @@ import com.javaboard.service.board.BoardDirectory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The "모음에 넣기" button of a member's own post, for the post page ({@code @collectionButton}). */
+/** The "모음넣기" button of a member's own post, for the post page ({@code @collectionButton}). */
 @Component("collectionButton")
 public class CollectionButton {
 
