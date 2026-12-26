@@ -118,6 +118,10 @@
                                 <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800"
                                       title="이메일을 인증할 때까지 레벨 1이라 비회원처럼 다뤄집니다.">이메일 인증 전</span>
                             </div>
+                            <div th:if="${member.iconBanned}" class="icon-banned mt-1">
+                                <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800"
+                                      title="닉네임 아이콘을 쓸 수 없습니다. 정보 수정에서 풀 수 있습니다.">아이콘 금지</span>
+                            </div>
                             <div class="last-login mt-1 text-xs tabular-nums text-slate-600"
                                  th:title="${member.lastLoginAt} ? '마지막 로그인 ' + ${member.lastLoginAt} : '로그인 기록이 없습니다.'">
                                 <th:block th:if="${member.lastLoginAt}">로그인 <span th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
@@ -276,8 +280,8 @@
                 <a id="info-sign-ins" th:if="${@adminMenuAccess.canRead('security-logs')}" th:attr="data-base=@{/admin/security-logs(member='')}"
                    href="#" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:underline">로그인 기록 보기 (보안 로그)</a>
                 <!--/* The member's profile (member-profile.js fills it on opening): an administrator removes unsuitable
-                       parts of the profile text or signature, or the whole nickname icon. A part the member has none of
-                       stays hidden. */-->
+                       parts of the profile text or signature, or the whole nickname icon, or takes icons away from the member until
+                       it is unticked. A part the member has none of stays hidden. */-->
                 <div id="info-profile" hidden>
                     <div class="space-y-4">
                         <div id="info-bio" hidden>
@@ -302,6 +306,11 @@
                                 <img id="info-icon-image" alt="지금 닉네임 아이콘" class="h-5 w-auto rounded border border-slate-200">
                             </label>
                         </div>
+                        <label class="flex items-start gap-2 text-sm text-slate-700">
+                            <input type="checkbox" name="iconBanned" class="admin-checkbox mt-0.5">
+                            <span><span class="font-medium">닉네임 아이콘 사용 금지</span>
+                                <span class="block text-xs text-slate-500">지금 아이콘은 지워지고, 이 표시를 풀 때까지 새로 올릴 수 없습니다. 글과 댓글에는 닉네임이 보입니다.</span></span>
+                        </label>
                     </div>
                 </div>
             </div>

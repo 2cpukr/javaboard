@@ -3,6 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
+import com.javaboard.service.member.icon.MemberIconService;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -44,11 +45,14 @@ class MemberIconTest extends BoardWebTest {
     @Autowired
     private LevelIconStore files;
 
+    @Autowired
+    private MemberIconService icons;
+
     private Board board;
 
     @BeforeAll
     void seed() {
-        members(Map.of("icon-writer", "아이콘쓴이", "icon-reader", "아이콘독자"));
+        members(Map.of("icon-writer", "아이콘쓴이", "icon-reader", "아이콘독자", "icon-banned", "아이콘금지회원"));
         board = board(openGroup("icon_group", "아이콘 그룹"), "icon_board", "아이콘 게시판", true);
         set(MemberIconSettings.ENABLED_KEY, "true");
     }
@@ -185,6 +189,27 @@ class MemberIconTest extends BoardWebTest {
                 .isEqualTo("/my/profile?edit=icon");
         assertThat(page(writer, "/my/profile?edit=icon")).contains("PNG, JPEG, GIF, WebP 그림만 올릴 수 있습니다.");
         assertThat(page(writer, "/my/profile?edit=icon")).as("shown once").doesNotContain("id=\"icon-error\"");
+    }
+
+    /** A member an administrator took icons away from: the page says so and the server takes no picture. */
+    @Test
+    void aBannedMemberMayNotUploadAnIcon() throws Exception {
+        long banned = Long.parseLong(userId("icon-banned"));
+        var member = confirmedMember("icon-banned");
+        assertThat(location(upload(member, picture(40, 20, "png"), "image/png"))).isEqualTo("/my/profile?saved");
+        icons.ban(banned, true);
+        try {
+            assertThat(page(member, "/my/profile")).contains("관리자가 아이콘 사용을 막았습니다.")
+                    .doesNotContain("id=\"row-icon\"", "profile-icon");
+            assertThat(location(submitMultipart(member, "/my/profile", "/my/icon", Map.of(),
+                    List.of(new Part("file", "icon", "image/png", picture(40, 20, "png")))))).isEqualTo("/my/profile?edit=icon");
+            assertThat(icons.url(banned)).isNull();
+        } finally {
+            icons.ban(banned, false);
+        }
+        assertThat(page(member, "/my/profile")).contains("id=\"row-icon\"").doesNotContain("막았습니다");
+        assertThat(location(upload(member, picture(40, 20, "png"), "image/png"))).isEqualTo("/my/profile?saved");
+        submitForm(member, "/my/profile", "/my/icon/delete", Map.of());
     }
 
     @Test

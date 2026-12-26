@@ -2,6 +2,7 @@ package com.javaboard.controller.app;
 
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.service.member.icon.MemberIconService;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.jayway.jsonpath.JsonPath;
@@ -31,9 +32,12 @@ class AppIconTest extends BoardWebTest {
     @Autowired
     private MemberIconSettings settings;
 
+    @Autowired
+    private MemberIconService icons;
+
     @BeforeAll
     void seed() {
-        members(Map.of("appicon-writer", "앱아이콘쓴이"));
+        members(Map.of("appicon-writer", "앱아이콘쓴이", "appicon-banned", "앱아이콘금지"));
     }
 
     private void switchIcons(boolean on) {
@@ -59,6 +63,18 @@ class AppIconTest extends BoardWebTest {
         assertThat(appMultipart("POST", "/api/v1/me/icon", token, file(png(40, 20), "image/png")).statusCode())
                 .isEqualTo(404);
         assertThat(appCall("DELETE", "/api/v1/me/icon", token, null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void aMemberAnAdministratorTookIconsAwayFromIsToldSo() throws Exception {
+        var token = appToken("appicon-banned", PASSWORD);
+        assertThat((Object) JsonPath.read(appCall("GET", "/api/v1/me/icon", token, null).body(), "$.banned")).isNull();
+        icons.ban(Long.valueOf(userId("appicon-banned")), true);
+        assertThat((String) JsonPath.read(appCall("GET", "/api/v1/me/icon", token, null).body(), "$.banned"))
+                .isEqualTo("관리자가 아이콘 사용을 막았습니다.");
+        var refused = appMultipart("POST", "/api/v1/me/icon", token, file(png(40, 20), "image/png"));
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(403);
+        assertThat(refused.body()).contains("관리자가 아이콘 사용을 막았습니다.");
     }
 
     @Test

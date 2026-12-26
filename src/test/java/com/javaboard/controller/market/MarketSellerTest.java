@@ -47,7 +47,7 @@ class MarketSellerTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
+        members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-iconed", "그림판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
                 "mks-other", "단골구경꾼", "mks-manager", "단골지기"));
         market = boardRepository.save(new Board(openGroup("mks_group", "단골 그룹"), "mks_market", new BoardSettings("단골장터",
                 null, 20, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
@@ -237,6 +237,33 @@ class MarketSellerTest extends BoardWebTest {
     private List<Long> told(long article) {
         return jdbcTemplate.queryForList("SELECT user_id FROM notifications WHERE notification_type = 'TRADE_CLOSED' "
                 + "AND target_id = ?", Long.class, article);
+    }
+
+    /** An icon can be copied, a nickname cannot: a 중고장터 shows both, in its list, on a post and its comments; other boards the icon alone. */
+    @Test
+    void aNicknameStandsBesideItsIconWhereMembersTrade() throws Exception {
+        var seller = member("mks-iconed");
+        var other = member("mks-other");
+        long trade = write(seller, market, "아이콘 있는 판매 글", "본문");
+        comment(seller, trade);
+        var plain = board(openGroup("mks_plain_group", "단골 잡담 그룹"), "mks_plain", "단골 잡담", true);
+        long talk = write(seller, plain, "아이콘 있는 잡담 글", "본문");
+        var icon = "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f.png";
+        jdbcTemplate.update("UPDATE user_profiles SET icon_file = ? WHERE user_id = ?", icon, userId("mks-iconed"));
+        try {
+            var both = java.util.regex.Pattern.compile("srcset=\"/level-icons/" + icon + " 2x\" alt=\"\"[^>]*><span[^>]*>그림판매자</span>");
+            for (var reader : List.of(other, browser())) {
+                assertThat(page(reader, LIST)).containsPattern(both).contains("with-icon-names");
+                assertThat(both.matcher(page(reader, post(trade))).results().count()).as("the post and its comment").isGreaterThanOrEqualTo(2);
+                assertThat(page(reader, "/boards/mks_plain")).contains("/level-icons/" + icon + " 2x\" alt=\"그림판매자\"")
+                        .doesNotContainPattern(both).doesNotContain("with-icon-names");
+                assertThat(page(reader, "/boards/mks_plain/" + talk)).doesNotContain(">그림판매자</span>");
+                // Every board's posts in one narrow list: there the nickname alone stands for the icon.
+                assertThat(page(reader, "/recent")).containsPattern("(?s)" + "/boards/mks_market/" + trade + "\"(?:(?!</li>).)*>그림판매자</span>");
+            }
+        } finally {
+            jdbcTemplate.update("UPDATE user_profiles SET icon_file = NULL WHERE user_id = ?", userId("mks-iconed"));
+        }
     }
 
     @Test

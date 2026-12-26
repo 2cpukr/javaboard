@@ -97,14 +97,16 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 }
 /* A board's list (fragments/board.html :: row, board/skins): the columns of its head and rows on a wide screen, number,
    title, author, date and views, then the votes (a 1:1 문의 board: state and date). The title gets what is left. The
-   list over every board (board/recent.html) has the board's name where the number stands. */
+   list over every board (board/recent.html) has the board's name where the number stands. Where members trade
+   (.with-icon-names) the author's column holds a nickname icon and the nickname. */
 @media (min-width: 768px) {
-    .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
-    .article-columns.with-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
-    .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 6rem; }
-    .article-columns.with-state { grid-template-columns: 3.5rem minmax(0, 1fr) 7rem 6rem 5rem; }
-    .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem; }
-    .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) 7rem 5rem 3.5rem 3rem; }
+    .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem; }
+    .article-columns.with-votes { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 3rem; }
+    .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 6rem; }
+    .article-columns.with-state { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 6rem 5rem; }
+    .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem; }
+    .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 3rem; }
+    .with-icon-names { --author-column: 11.75rem; }
 }
 /* A post the reader has opened is grey in the lists, on the home page too. The browser knows which (:visited, and
    .read-post where it was opened at one of its comments: site-ui/read-posts.js); the site keeps nothing. */

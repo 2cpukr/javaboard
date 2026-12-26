@@ -9,5 +9,7 @@ public record AdminMemberProfileView(
         @Schema(description = "서명(글 아래에 보임), 없으면 빈 글자", example = "좋은 하루 되세요")
         String signature,
         @Schema(description = "닉네임 아이콘 주소, 없으면 null", example = "/level-icons/0123456789abcdef0123456789abcdef.png")
-        String iconUrl) {
+        String iconUrl,
+        @Schema(description = "닉네임 아이콘 사용 금지", example = "false")
+        boolean iconBanned) {
 }
