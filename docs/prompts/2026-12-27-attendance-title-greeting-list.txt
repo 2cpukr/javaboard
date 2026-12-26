@@ -1,0 +1,21 @@
+오늘의 출석이라고 제목이 있고, 밑에 가위 바위 보라는 출석체크 방법이 있는데, 읽기에 안이쁨. 제목줄에 2개를 합치는거는 어떨까?
+(사진: 출석체크 화면의 "오늘 출석" 상자)
+
+그런데, 덕담의 셀렉트 박스를 선택해서 덕담을 입력했는데, 다른 덕담으로 바꾸려고 셀렉트박스를 누르면 지금 선택한 것만 나와. 셀렉트 박스의 룰을 어긴거 아냐?
+
+(시안 세 가지를 보여 드리고 물음: 출석 제목 줄을 어느 모양으로 할까요?) → A. 오른쪽에 흐리게
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- fragments/attendance.html: "오늘 출석" 제목 줄 오른쪽에 출석 방식의 이름을 흐리게(명예의 전당의 날짜와 같은 자리). 글자수 맞히기나 사이트가 더한 방식도 그 이름이 나옴(AttendancePage.Game.label).
+- rps.html: 손 위의 "가위바위보" 글자는 낭독기에만.
+- 덕담 칸은 브라우저의 목록(datalist)이라 칸에 적힌 글과 맞는 보기만 나왔음. 새 site-ui/pick-list.js가 칸이나 화살표를 누를 때마다 보기를 모두 보이고, 지금 고른 것은 굵게. 직접 쓰기, 화살표 키·Enter·Esc도 됨. 스크립트가 없으면 전처럼 브라우저의 목록.
+
+custom/에 복사해 쓰는 사람용: fragments/attendance.html(todayCard), fragments/attendance-games/rps.html.
+
+DB·설정·앱 API 변경: 없음. 앱은 보기가 버튼으로 늘 보여 같은 문제가 없음.
+
+테스트: AttendanceRpsTest에 제목 줄의 이름, SiteFeaturesBrowserTest에 덕담 목록(PC·휴대폰 폭)을 더함.
+
+남은 일: 없음.
