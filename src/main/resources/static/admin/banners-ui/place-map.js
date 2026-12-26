@@ -13,7 +13,7 @@
 //   has(place)        optional: whether a place on the page is chosen, when slots() and code() do not say
 //   nameOf(code)      a group's name for a home column's place, if known
 //   pick(place)       chooses the place (or takes it back); false when nothing can
-//   refuses(place)    why pick() did not; without it empty(place) tells that no group shows there, with the buttons for one
+//   refuses(place)    why pick() did not; without it offer(place) tells what can be done there, with the buttons for it
 //   draws(device)     whether what it makes shows on "pc", "phone" or "app"
 //   items(held, here, place)   what to draw in a place the site shows held in (here: a chosen one, and it draws there); none: its name
 //   arrange(document, device)  optional: lays the home page out with more places before they are looked for, and again on a change
@@ -129,7 +129,7 @@
         function choose(slot) {
             if (!owner.pick(slot)) {
                 const why = owner.refuses?.(slot);
-                status.textContent = why ?? owner.empty(slot);
+                status.textContent = why ?? owner.offer(slot);
                 newGroup.hidden = Boolean(why);
                 return;
             }

@@ -405,6 +405,61 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         }
     }
 
+    /**
+     * What is changed is sent or told of as not saved, however slowly the server answers: nothing is taken while a save is
+     * under way, and the list left behind does not open what was there before it.
+     */
+    @Test
+    void aSlowServerLosesNoPlaceOfAGroup() {
+        page.navigate("/admin/banner-groups");
+        page.locator("#open-create").click();
+        var group = page.locator("#group-dialog");
+        slot(group, "HOME_TOP").check();
+        slot(group, "BOARD_TOP").check();
+        group.locator("input[name=code]").fill("browser_slow");
+        group.locator("input[name=name]").fill("느린 그룹");
+        saveAndClose("#group-submit", "배너 그룹 '느린 그룹'을(를) 등록했습니다.");
+        var edit = page.locator("tr.banner-group-row:has-text('browser_slow') .edit-group");
+        edit.click();
+        page.route("**/api/admin/banner-groups/*", route -> {
+            // Pressed while the save is on its way.
+            page.evaluate("""
+                    () => {
+                        const box = document.querySelector('#group-dialog input[name=slots][value=BOARD_TOP]').getBoundingClientRect();
+                        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                        window.heldFast = !hit?.closest('#group-form');
+                    }""");
+            route.resume();
+        });
+        slot(group, "HOME_TOP").uncheck();
+        page.locator("#group-submit").click();
+        assertThat(group.locator("[data-unsaved]")).hasText("저장했습니다.");
+        org.assertj.core.api.Assertions.assertThat(page.evaluate("window.heldFast")).as("held while saving").isEqualTo(true);
+        assertThat(page.locator("#group-submit")).isFocused();
+        slot(group, "BOARD_TOP").scrollIntoViewIfNeeded();
+
+        // Closed, and 수정 pressed before the list is there again.
+        org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
+                () => {
+                    document.querySelector('#group-dialog [data-close]').click();
+                    return new Promise(done => document.querySelector('#group-dialog').addEventListener('close', () => {
+                        const row = [...document.querySelectorAll('tr.banner-group-row')].find(one => one.textContent.includes('browser_slow'));
+                        const button = row.querySelector('.edit-group');
+                        const at = button.getBoundingClientRect();
+                        document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)?.closest('button')?.click();
+                        done(document.querySelector('#group-dialog').open ? 'open' : 'closed');
+                    }));
+                }""")).isEqualTo("closed");
+        expectNotice("배너 그룹 '느린 그룹'을(를) 수정했습니다.");
+        edit.click();
+        assertThat(slot(group, "HOME_TOP")).not().isChecked();
+        assertThat(slot(group, "BOARD_TOP")).isChecked();
+        page.reload();
+        page.locator("tr.banner-group-row:has-text('browser_slow') .delete-group").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("배너 그룹 '느린 그룹'을(를) 삭제했습니다.");
+    }
+
     private Locator gap(int row, String side) {
         return places().locator(".place-gap[data-row='%d'][data-side=%s]".formatted(row, side));
     }
@@ -436,7 +491,14 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         places().locator(".site-slot[data-slot=HEADER_LARGE]").click();
         assertThat(places().locator(".site-slot[data-slot=HEADER_LARGE] .place-draft")).isVisible();
         anEmptyPlaceJoinsTheGroupOrGetsItsOwn(group);
+        // Once a group is chosen, the place of another one is offered: nothing changes until it is said which.
+        var chosen = group.inputValue();
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
+        assertThat(status).hasText("'사이드바 하단'은(는) '브라우저 옆 그룹' 그룹의 자리입니다. 더하면 두 그룹의 배너가 번갈아 나옵니다.");
+        assertThat(page.locator("#place-add")).hasText("'게시판 상단' 그룹에 이 자리 더하기");
+        assertThat(group).hasValue(chosen);
+        page.locator("#place-group").click();
+        assertThat(page.locator("#place-group")).isHidden();
         assertThat(places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM] .place-draft")).isVisible();
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP]")).hasText("첫 화면 맨 위");
         org.assertj.core.api.Assertions.assertThat(group.inputValue()).isNotEqualTo(before);
@@ -444,6 +506,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#banner-preview [data-screen=phone]").click();
         assertThat(status).hasText("모바일웹 화면에는 '사이드바 하단' 위치가 나오지 않습니다.");
         places().locator(".site-slot[data-slot=HOME_TOP]").click();
+        assertThat(page.locator("#place-group")).hasText("'브라우저 배너 그룹' 그룹으로 바꾸기");
+        page.locator("#place-group").click();
         assertThat(places().locator(".site-slot[data-slot=HOME_TOP] .place-draft")).isVisible();
         assertThat(group).hasValue(before);
         dialog.locator("input[name=device][value=PC]").check();
