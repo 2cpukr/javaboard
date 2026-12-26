@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Member group definitions ({@code user_groups}), managed by any administrator. The code is fixed once created;
@@ -59,13 +60,14 @@ public class MemberGroupAdminService {
     @Transactional
     public MemberGroupAdminView create(MemberGroupCreateRequest request) {
         currentAdmin.require();
-        if (groupRepository.existsByCode(request.code())) {
+        var code = request.code() != null ? request.code() : freeCode();
+        if (groupRepository.existsByCode(code)) {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 사용 중인 그룹 코드입니다.");
         }
         if (groupRepository.existsByName(request.name())) {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 사용 중인 그룹 이름입니다.");
         }
-        var created = new UserGroup(request.code(), request.name(), request.description());
+        var created = new UserGroup(code, request.name(), request.description());
         created.setSortOrder(groupRepository.findAllByOrderBySortOrderAscIdAsc().stream()
                 .mapToInt(UserGroup::getSortOrder).max().orElse(-1) + 1);
         var group = groupRepository.save(created);
@@ -111,6 +113,12 @@ public class MemberGroupAdminService {
         events.publishEvent(new MemberGroupDeletedEvent(group.getCode()));
         groupRepository.delete(group);
         auditRecorder.recordAdminAction(AuditAction.GROUP_DELETE, String.valueOf(groupId));
+    }
+
+    /** The first of GROUP_1, GROUP_2, … that no group has. */
+    private String freeCode() {
+        return IntStream.iterate(1, number -> number + 1).mapToObj(number -> "GROUP_" + number)
+                .filter(code -> !groupRepository.existsByCode(code)).findFirst().orElseThrow();
     }
 
     private UserGroup find(Long groupId) {

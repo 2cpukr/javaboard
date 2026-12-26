@@ -2,14 +2,14 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'member-blocks')}">
 <head>
-    <title th:text="'차단 내역 | ' + ${@generalSiteSettings.title()}">차단 내역 | Javaboard</title>
+    <title th:text="'회원끼리 차단 | ' + ${@generalSiteSettings.title()}">회원끼리 차단 | Javaboard</title>
 </head>
 <body>
 <!--/* One member's blocks (MemberBlockAdminService.entries): when, and the reason the blocker gave, newest first. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <a th:href="@{/admin/member-blocks}" class="text-sm font-medium text-indigo-600 hover:underline">← 차단 내역</a>
+            <a th:href="@{/admin/member-blocks}" class="text-sm font-medium text-indigo-600 hover:underline">← 회원끼리 차단</a>
             <h1 class="mt-1 admin-title"><span id="member-block-name" th:text="${memberName}">회원</span>님을 차단한 내역</h1>
             <p class="mt-1 text-sm text-slate-500">
                 총 <span class="block-total" th:text="${entries.totalElements}">0</span>명이 차단했습니다. 사유는 차단한 회원이 적은 것이고, 적지 않았으면 비어 있습니다.

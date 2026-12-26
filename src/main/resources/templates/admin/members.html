@@ -106,6 +106,18 @@
                                   th:title="|${member.blockedUntil}이 끝나면 저절로 풀립니다.|">12-30까지</span>
                             <div th:if="${member.blockReason}" class="block-reason mt-1 max-w-[13rem] whitespace-normal break-words text-xs text-slate-600"
                                  th:text="|이유: ${member.blockReason}|">이유: 광고 글 반복</div>
+                            <!--/* Why a member with nothing wrong cannot get in: wrong passwords (MemberSignInLocks), or an email not verified. */-->
+                            <div th:if="${member.signInLockedUntil != null and member.status == 'ACTIVE'}" class="sign-in-locked mt-1 flex items-center gap-1.5">
+                                <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium tabular-nums text-amber-800"
+                                      th:text="|로그인 막힘 ~${#strings.startsWith(member.signInLockedUntil, today) ? #strings.substring(member.signInLockedUntil, 11, 16) : #strings.substring(member.signInLockedUntil, 5, 16)}|"
+                                      title="비밀번호를 여러 번 틀려 이때까지 로그인할 수 없습니다.">로그인 막힘 ~14:43</span>
+                                <button data-manage type="button" class="unlock-sign-in inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:text-slate-400"
+                                        th:attr="data-id=${member.id},data-username=${member.username}">풀기</button>
+                            </div>
+                            <div th:if="${member.emailPending and member.status == 'ACTIVE'}" class="email-pending mt-1">
+                                <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800"
+                                      title="이메일을 인증할 때까지 레벨 1이라 비회원처럼 다뤄집니다.">이메일 인증 전</span>
+                            </div>
                             <div class="last-login mt-1 text-xs tabular-nums text-slate-600"
                                  th:title="${member.lastLoginAt} ? '마지막 로그인 ' + ${member.lastLoginAt} : '로그인 기록이 없습니다.'">
                                 <th:block th:if="${member.lastLoginAt}">로그인 <span th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
@@ -167,7 +179,8 @@
     <dialog id="block-dialog" aria-labelledby="block-title" class="w-full max-w-md admin-dialog">
         <form id="block-form" method="dialog" novalidate class="p-6" th:attr="data-today=${today}">
             <h2 id="block-title" class="text-lg font-semibold text-slate-900">회원 차단</h2>
-            <p class="mt-1 text-sm text-slate-500"><strong id="block-username" class="font-semibold text-slate-900"></strong> 회원은 로그인할 수 없게 됩니다.</p>
+            <p class="mt-1 break-keep text-sm text-slate-500">이 회원은 로그인할 수 없게 됩니다. 로그인 화면에는 "아이디 또는 비밀번호가 올바르지 않습니다"로 보입니다.</p>
+            <div th:replace="~{admin/member-info :: who('block-who')}"></div>
             <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -244,6 +257,7 @@
                     <span class="text-sm font-medium text-slate-700">새 비밀번호</span>
                     <input name="password" type="password" autocomplete="new-password" maxlength="72" placeholder="바꿀 때만 입력"
                            class="admin-input">
+                    <span class="mt-1 block break-keep text-xs text-slate-500">8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상. 저장하면 로그인 막힘도 함께 풀립니다.</span>
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">레벨</span>
@@ -318,6 +332,7 @@
             class="w-full max-w-md admin-dialog">
         <form id="bulk-level-form" method="dialog" novalidate class="p-6">
             <h2 id="bulk-level-title" class="text-lg font-semibold text-slate-900">레벨 일괄 변경</h2>
+            <p class="mt-1 break-keep text-sm text-slate-500">고른 레벨 이상인 회원이 모두 바뀝니다. 한 명만 바꾸려면 목록에서 그 회원의 "정보 수정"을 누르세요.</p>
             <div th:replace="~{admin/dialogs :: errors('bulk-level-errors')}"></div>
             <div class="mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-700">
                 <select name="from" aria-label="이 레벨 이상"
@@ -345,7 +360,8 @@
             class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">회원 삭제</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="delete-username" class="font-semibold text-slate-900"></strong> 회원을 삭제할까요?</p>
+            <p class="mt-2 text-sm text-slate-600">이 회원을 삭제할까요?</p>
+            <div th:replace="~{admin/member-info :: who('delete-who')}"></div>
             <ul class="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-500">
                 <li>탈퇴 처리되어 로그인할 수 없고 회원 목록에서 빠집니다.</li>
                 <li>같은 아이디·이메일·닉네임으로는 다시 가입할 수 없습니다.</li>

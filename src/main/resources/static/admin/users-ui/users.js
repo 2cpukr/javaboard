@@ -20,6 +20,12 @@ function reloadWith(message) {
     window.adminNotice.reloadWith(message);
 }
 
+/** After adding or appointing someone: the list again with their menu permissions open, as they have none yet. */
+function reloadToPermissions(id, message) {
+    history.replaceState(null, "", `#permissions-${id}`);
+    reloadWith(message);
+}
+
 document.querySelector("#open-create").addEventListener("click", () => {
     createForm.reset();
     createErrors.hidden = true;
@@ -116,11 +122,11 @@ appointForm.addEventListener("submit", async event => {
     const fields = appointForm.elements;
     appointSubmit.disabled = true;
     try {
-        await request("appoint", {
+        const appointed = await request("appoint", {
             method: "POST",
             json: { nickname: fields.nickname.value, otpExempt: fields.otpExempt.checked }
         });
-        reloadWith(`회원 '${fields.nickname.value.trim()}'을(를) 관리자로 지정했습니다. "메뉴 권한"에서 맡길 메뉴를 주세요.`);
+        reloadToPermissions(appointed.id, `회원 '${fields.nickname.value.trim()}'을(를) 관리자로 지정했습니다. 맡길 메뉴를 골라 저장하세요.`);
     } catch (error) {
         showErrors(appointErrors, error);
     } finally {
@@ -211,6 +217,8 @@ if (permissionDialog) {
             }
         });
     }
+
+    window.adminDialogs.fromAddress("permissions-", id => permissionButtons.find(button => button.dataset.id === id)?.click());
 
     copyFrom.addEventListener("change", async () => {
         const id = copyFrom.value;

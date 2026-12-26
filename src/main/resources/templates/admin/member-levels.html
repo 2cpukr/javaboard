@@ -12,7 +12,10 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <h1 class="admin-title">회원 레벨</h1>
+            <div>
+                <h1 class="admin-title">회원 레벨</h1>
+                <p class="mt-1 break-keep text-sm text-slate-500">레벨의 이름과 아이콘, 가장 높은 레벨을 정합니다. 회원 한 명의 레벨은 회원 관리의 "정보 수정"에서 바꿉니다.</p>
+            </div>
             <form id="highest-form" novalidate class="admin-filter">
                 <label for="highest-level" class="admin-filter-text text-sm font-medium text-slate-700">최고 레벨</label>
                 <input id="highest-level" name="highest" type="number" min="2" max="100" th:value="${levels.size()}"

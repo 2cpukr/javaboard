@@ -10,10 +10,9 @@ import java.util.Locale;
 
 @Schema(description = "회원그룹 등록 요청. 코드는 등록 후 바꿀 수 없습니다.")
 public record MemberGroupCreateRequest(
-        @NotBlank
         @Pattern(regexp = "^[A-Z][A-Z0-9_]{1,49}$",
                 message = "그룹 코드는 영문 대문자로 시작하고, 영문 대문자·숫자·밑줄로 2~50자여야 합니다.")
-        @Schema(description = "그룹 코드. 앞뒤 공백을 제거하고 대문자로 변환합니다.", example = "COMPANY")
+        @Schema(description = "그룹 코드. 앞뒤 공백을 제거하고 대문자로 변환합니다. 비우면 GROUP_<번호>로 정합니다.", nullable = true, example = "COMPANY")
         String code,
         @PlainText(message = "그룹 이름에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @NotBlank @Size(max = 100, message = "그룹 이름은 100자 이하여야 합니다.")
@@ -26,7 +25,7 @@ public record MemberGroupCreateRequest(
 ) {
     public MemberGroupCreateRequest {
         if (code != null) {
-            code = code.strip().toUpperCase(Locale.ROOT);
+            code = code.isBlank() ? null : code.strip().toUpperCase(Locale.ROOT);
         }
         if (name != null) {
             name = name.strip();

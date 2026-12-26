@@ -96,7 +96,8 @@
             takeOut();
             say(`${nickname}: ${refused}`, true);
             // Back to correct it, unless the next box is being written already.
-            if (!document.activeElement?.value) {
+            const now = document.activeElement;
+            if (!now?.value || now.matches("[type=radio], [type=checkbox]")) {
                 input.focus();
             }
         }
