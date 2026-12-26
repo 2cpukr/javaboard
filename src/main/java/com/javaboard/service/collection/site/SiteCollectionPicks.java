@@ -4,8 +4,8 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.collection.PostCollectionItem;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.domain.notification.NotificationType;
+import com.javaboard.dto.collection.CollectionMove;
 import com.javaboard.dto.collection.SiteCollectionRow;
-import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.collection.PostCollectionItemRepository;
@@ -13,8 +13,8 @@ import com.javaboard.repository.collection.SiteCollectionTakedownRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.collection.CollectionItems;
+import com.javaboard.service.collection.CollectionOrder;
 import com.javaboard.service.collection.CollectionPosts;
-import com.javaboard.service.collection.CollectionPosts.Chosen;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.notification.NotificationService;
 import com.javaboard.service.settings.DisplayTime;
@@ -38,6 +38,7 @@ public class SiteCollectionPicks {
     private final SiteCollectionTakedownRepository takedowns;
     private final SiteCollectionDesk desk;
     private final CollectionPosts posts;
+    private final CollectionOrder order;
     private final ArticleQueryService articles;
     private final BoardAccess access;
     private final NotificationService notifications;
@@ -45,12 +46,13 @@ public class SiteCollectionPicks {
     private final DisplayTime displayTime;
 
     public SiteCollectionPicks(PostCollectionItemRepository items, SiteCollectionTakedownRepository takedowns,
-                               SiteCollectionDesk desk, CollectionPosts posts, ArticleQueryService articles, BoardAccess access,
+                               SiteCollectionDesk desk, CollectionPosts posts, CollectionOrder order, ArticleQueryService articles, BoardAccess access,
                                NotificationService notifications, MemberDisplayNames names, DisplayTime displayTime) {
         this.items = items;
         this.takedowns = takedowns;
         this.desk = desk;
         this.posts = posts;
+        this.order = order;
         this.articles = articles;
         this.access = access;
         this.notifications = notifications;
@@ -114,23 +116,10 @@ public class SiteCollectionPicks {
                 items.findByCollectionIdAndArticleId(site.getCollection().getId(), articleId).ifPresent(items::delete));
     }
 
-    /** One place up or down among those the list shows. */
+    /** Moves the post among those the list shows. */
     @Transactional
-    public void move(Long id, Long articleId, MoveDirection direction) {
-        desk.change(id, "order", site -> {
-            var ordered = posts.of(site.getCollection()).stream().map(Chosen::item).toList();
-            ordered.stream().filter(item -> item.getArticleId().equals(articleId)).findFirst()
-                    .ifPresent(item -> direction.move(ordered, item, PostCollectionItem::changeSortOrder));
-        });
-    }
-
-    @Transactional
-    public void moveToTop(Long id, Long articleId) {
-        desk.change(id, "order", site -> {
-            var collectionId = site.getCollection().getId();
-            items.findByCollectionIdAndArticleId(collectionId, articleId).ifPresent(item ->
-                    items.findFirstPlace(collectionId).ifPresent(first -> item.changeSortOrder(first - 1)));
-        });
+    public void move(Long id, Long articleId, CollectionMove move) {
+        desk.change(id, "order", site -> order.move(site.getCollection(), articleId, move));
     }
 
     private static BusinessException refused(String message) {

@@ -5,6 +5,7 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.poll.PollResultVisibility;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.poll.PollEditing;
 import com.javaboard.dto.poll.PollForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -99,10 +100,10 @@ public class PollController {
                        BindingResult result, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                        Authentication authentication, Model model, RedirectAttributes flash) {
         var board = readable(code, authentication);
-        boolean locked = checkEdited(board, id, principal, form, result);
-        return save(result, model, board, id, true, locked, form, flash,
-                locked ? "투표 마감 일시를 바꿨습니다." : "투표를 수정했습니다.",
-                () -> polls.edit(board, id, principal.getUserId(), form));
+        var editing = checkEdited(board, id, principal, form, result);
+        return save(result, model, board, id, true, editing.locked(), form, flash,
+                editing.locked() ? "투표 마감 일시를 바꿨습니다." : "투표를 수정했습니다.",
+                () -> change(editing, board, id, principal, form));
     }
 
     @PostMapping(value = "/boards/{code}/{id}/poll/edit", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -112,22 +113,27 @@ public class PollController {
                                                   @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                                   Authentication authentication, HttpServletRequest request) {
         var board = readable(code, authentication);
-        checkEdited(board, id, principal, form, result);
-        return answer(result, board, id, request, () -> polls.edit(board, id, principal.getUserId(), form));
+        var editing = checkEdited(board, id, principal, form, result);
+        return answer(result, board, id, request, () -> change(editing, board, id, principal, form));
     }
 
     /**
-     * Checks the changed form; true when members voted, so that only the end may change and the rest of the form is what
-     * is stored.
+     * Checks the changed form against the poll of now, which it returns: once members voted (locked) only the end may
+     * change and the rest of the form is what is stored.
      */
-    private boolean checkEdited(Board board, Long id, DatabaseUserPrincipal principal, PollForm form, BindingResult result) {
+    private PollEditing checkEdited(Board board, Long id, DatabaseUserPrincipal principal, PollForm form, BindingResult result) {
         var editing = query.editing(board, id, principal.getUserId());
         if (editing.locked()) {
             form.keepAllButEnd(editing.form());
         } else {
             validator.validate(form, result);
         }
-        return editing.locked();
+        return editing;
+    }
+
+    private void change(PollEditing editing, Board board, Long id, DatabaseUserPrincipal principal, PollForm form) {
+        editing.requireShownBy(form);
+        polls.edit(board, id, principal.getUserId(), form);
     }
 
     private static ResponseEntity<SentAnswer> answer(BindingResult result, Board board, Long id,

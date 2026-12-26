@@ -147,7 +147,7 @@ class PostCollectionDataTest extends CollectionWebTest {
         var leaver = member("pcd-leaver");
         long post = write(leaver, first, "파기될 회원의 글", "본문");
         put(leaver, first, post);
-        submitMultipart(leaver, MINE, MINE + "/pictures/logo", Map.of(), List.of(new Part("file", "logo.png", "image/png", png(50, 50))));
+        submitMultipart(leaver, LOOK, MINE + "/pictures/logo", Map.of(), List.of(new Part("file", "logo.png", "image/png", png(50, 50))));
         var stored = jdbcTemplate.queryForObject("SELECT stored_name FROM post_collection_images i JOIN post_collections c "
                 + "ON c.id = i.collection_id WHERE c.member_id = ?", String.class, Long.valueOf(userId("pcd-leaver")));
         assertThat(Arrays.stream(store.paths(stored, null)).anyMatch(Files::exists)).isTrue();

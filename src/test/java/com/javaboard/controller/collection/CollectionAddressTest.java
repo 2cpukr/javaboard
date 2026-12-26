@@ -40,7 +40,7 @@ class CollectionAddressTest extends CollectionWebTest {
     @Test
     void anAddressWithoutPostsIsFreeAgainOnceLeft() throws Exception {
         var first = member("pca-first");
-        assertThat(page(first, MINE)).contains("몇 번이든 바꿀 수 있습니다");
+        assertThat(page(first, MINE)).contains("몇 번이든 바꿀 수 있고");
         assertThat(choose(first, " Home-Lab ", false)).contains("모음 주소를 저장했습니다.", "value=\"home-lab\"");
         open(first, true);
         assertThat(page(browser(), "/moum/home-lab")).contains("주소먼저의 글 모음");

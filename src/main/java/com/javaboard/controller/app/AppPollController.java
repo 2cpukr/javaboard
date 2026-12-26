@@ -101,7 +101,8 @@ public class AppPollController {
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "투표 수정", description = "만들기와 같은 값. 누가 투표했으면 마감 일시(endsAt)만 바뀝니다")
+    @Operation(summary = "투표 수정", description = "만들기와 같은 값. 누가 투표했으면 마감 일시(endsAt)만 바뀝니다. 수정 값 조회에서 받은 "
+            + "shown을 함께 보내면 그사이 바뀐 투표는 저장하지 않습니다(409)")
     public AppDone<PollView> edit(@PathVariable String code, @PathVariable Long id, @RequestBody PollForm form,
                                   @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                   Authentication authentication) {
@@ -112,6 +113,7 @@ public class AppPollController {
         } else {
             forms.checked(form);
         }
+        editing.requireShownBy(form);
         polls.edit(board, id, principal.getUserId(), form);
         return done(board, id, principal, authentication, editing.locked() ? "투표 마감 일시를 바꿨습니다." : "투표를 수정했습니다.");
     }

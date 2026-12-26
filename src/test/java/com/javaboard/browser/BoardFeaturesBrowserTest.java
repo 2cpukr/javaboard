@@ -365,6 +365,33 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         window.locator("#title").fill("어디가 좋을까요?");
         window.locator("button[type=submit]").click();
         assertThat(page.locator("#poll-title")).hasText("어디가 좋을까요?");
+        thePollWindowPutsNothingOlderBack(post);
+    }
+
+    /** Refused once the poll was changed in another tab, the window opens again with what is stored now. */
+    private void thePollWindowPutsNothingOlderBack(String post) {
+        var window = page.locator("dialog.form-window");
+        page.locator(".poll-edit").click();
+        window.locator("#title").fill("옛 창의 제목");
+
+        var tab = context.newPage();
+        tab.navigate(post + "/poll/edit");
+        tab.locator("#title").fill("다른 탭의 제목");
+        tab.locator("main form[method=post] button[type=submit]").click();
+        assertThat(tab.locator("#poll-title")).hasText("다른 탭의 제목");
+        tab.close();
+
+        expectStatus(409);
+        window.locator("button[type=submit]").click();
+        assertThat(window.locator(".form-window-problem"))
+                .hasText("그사이 다른 곳에서 이 투표가 바뀌어 저장하지 않았습니다. 글로 돌아가 다시 열면 지금 값이 보입니다.");
+        assertThat(window.locator("#title")).hasValue("옛 창의 제목");
+        window.locator(".form-window-close").click();
+        page.locator(".poll-edit").click();
+        assertThat(window.locator("#title")).hasValue("다른 탭의 제목");
+        window.locator("#title").fill("마지막 제목");
+        window.locator("button[type=submit]").click();
+        assertThat(page.locator("#poll-title")).hasText("마지막 제목");
     }
 
     @Test

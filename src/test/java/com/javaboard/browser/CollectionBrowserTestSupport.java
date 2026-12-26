@@ -15,6 +15,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.support.BrowserTestSupport;
+import com.microsoft.playwright.Locator;
 import org.assertj.core.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -84,6 +85,19 @@ abstract class CollectionBrowserTestSupport extends BrowserTestSupport {
         }
         page.locator("#content form[enctype] button[type=submit]").last().click();
         assertThat(page.locator("#article-title")).containsText(title);
+    }
+
+    /** Picks a style or a theme in 꾸미기: the choice is drawn, its radio button only for the keyboard and screen readers. */
+    void pick(String name, String value) {
+        page.locator("label:has(input[name=" + name + "][value='" + value + "'])").click();
+    }
+
+    /** The footer's editor, folded until it is asked for. */
+    Locator openFooter() {
+        page.locator("#footer > summary").click();
+        var editor = page.locator("#footer .rich-input");
+        assertThat(editor).isVisible();
+        return editor;
     }
 
     /** The collection's name and its posts' titles are as large as the text under them. */

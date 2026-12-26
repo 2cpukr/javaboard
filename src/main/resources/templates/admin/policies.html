@@ -83,7 +83,7 @@
                     </fieldset>
                 </div>
                 <!--/* "저장" overwrites the draft only administrators see; "게시" publishes it (policies.js). */-->
-                <form class="policy-form space-y-3 px-5 py-4" th:attr="data-policy-id=${policy.id()},data-title=${policy.title()},data-published=${policy.written()}">
+                <form th:id="|policy-${policy.id()}-draft|" class="policy-form space-y-3 px-5 py-4" th:attr="data-policy-id=${policy.id()},data-title=${policy.title()},data-published=${policy.written()}">
                     <p class="text-xs font-medium text-slate-500">작업 중인 초안</p>
                     <textarea th:id="|policy-${policy.id()}-content|" name="content" rows="16" th:maxlength="${maxLength}"
                               th:attr="aria-labelledby=|policy-${policy.id()}-title|, aria-describedby=|policy-${policy.id()}-help|" th:text="${state.draft()}"

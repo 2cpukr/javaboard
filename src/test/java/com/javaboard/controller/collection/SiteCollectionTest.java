@@ -12,9 +12,11 @@ import org.junit.jupiter.api.TestInstance;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TestHtml.hidden;
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -183,7 +185,16 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         var look = desk(dresser, id) + "/look";
         assertThat(page(browser(), address)).contains("pc-tiles").doesNotContain("data-palette");
 
+        var opened = hidden(page(dresser, look), "shown");
+        var openedByAdmin = hidden(page(admin, desk(admin, id) + "/look"), "shown");
         dress(dresser, id, Map.of("title", "꾸민 모음", "intro", "한 줄 소개입니다", "style", "MAGAZINE", "theme", "nord"));
+        var older = Map.of("title", "옛 탭 제목", "intro", "", "style", "TILES", "theme", "", "shown", opened);
+        assertThat(page(dresser, path(submitForm(dresser, look, desk(dresser, id) + "/name", older))))
+                .contains("그사이 다른 창에서 제목이나 소개가 바뀌어 저장하지 않았습니다.", "value=\"꾸민 모음\"");
+        var olderByAdmin = new HashMap<>(older);
+        olderByAdmin.put("shown", openedByAdmin);
+        assertThat(page(admin, path(submitForm(admin, desk(admin, id) + "/look", desk(admin, id) + "/dress", olderByAdmin))))
+                .contains("그사이 다른 창에서 제목이나 스타일이 바뀌어 저장하지 않았습니다.", "value=\"꾸민 모음\"");
         assertThat(page(browser(), address)).contains("<h1>꾸민 모음</h1>", "한 줄 소개입니다", "pc-magazine", "data-theme=\"nord\"", "id=\"site-columns\"");
         assertThat(page(dresser, desk(dresser, id))).contains("크게 보임");
         assertThat(submitForm(dresser, look, desk(dresser, id) + "/dress", Map.of("title", " ", "intro", "", "style", "LIST", "theme", "")).body())
@@ -211,6 +222,17 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         submitForm(dresser, look, desk(dresser, id) + "/footer", Map.of("content", "매주 월요일에 더합니다"));
         assertThat(page(browser(), address)).contains("sc-footer", "매주 월요일에 더합니다");
         assertThat(submitForm(dresser, look, desk(dresser, id) + "/footer", Map.of("content", "가".repeat(1001))).body()).contains("footer-problem", "가가가");
+
+        // One at a time, as the member's page sends them.
+        submitForm(dresser, look, desk(dresser, id) + "/name", Map.of("title", "이름만 바꾼 모음", "intro", "소개만",
+                "shown", hidden(page(dresser, look), "shown")));
+        submitForm(dresser, look, desk(dresser, id) + "/style", Map.of("style", "MAGAZINE"));
+        submitForm(dresser, look, desk(dresser, id) + "/theme", Map.of("theme", "imported"));
+        assertThat(page(browser(), address)).contains("<h1>이름만 바꾼 모음</h1>", "소개만", "pc-magazine", "data-palette=\"" + colors + "\"");
+        submitForm(dresser, look, desk(dresser, id) + "/theme", Map.of("theme", "nord"));
+        assertThat(page(browser(), address)).contains("data-theme=\"nord\"").doesNotContain("data-palette");
+        assertThat(page(dresser, look)).contains("pc-preview-window", "꾸민 사이트 글");
+        assertThat(submitForm(dresser, look, desk(dresser, id) + "/name", Map.of("title", " ", "intro", "")).body()).contains("제목을 입력하세요.");
         openSite(dresser, id, false);
         assertThat(get(browser(), banner).statusCode()).as("closed with its pictures").isEqualTo(404);
         assertThat(get(dresser, banner).statusCode()).isEqualTo(200);

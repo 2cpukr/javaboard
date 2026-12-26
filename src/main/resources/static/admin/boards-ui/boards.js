@@ -104,8 +104,9 @@ function settingValues(fields) {
 const skinChange = window.boardSkinChange(document.querySelector("#board-form"), labels);
 
 // 다른 게시판 설정 복사: the button above the tags opens a dialog to pick a board and the groups to take (the names of
-// the tags); 적용 fills those settings of the board form from that board's edit button and names what changed (nothing
-// is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정) are copied by the server with the board.
+// the tags); 적용 fills those settings of the board form from that board's edit button, as the server had it when the form
+// was opened, and names what changed (nothing is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정)
+// are copied by the server with the board.
 const copy = (() => {
     const dialog = document.querySelector("#copy-dialog");
     const form = document.querySelector("#copy-form");
@@ -117,14 +118,14 @@ const copy = (() => {
     let before = null;
     let fieldsInUse = null;
     let ownId = null;
+    let boards = []; // The edit buttons' data-*.
     // What 적용 leaves to be copied on saving: { from: the board's id, and true for each extra }.
     let chosen = null;
 
-    const sourceOf = id => id ? document.querySelector(`.edit-board[data-id="${CSS.escape(id)}"]`)?.dataset : null;
-
-    function reset(fields, id) {
+    function reset(fields, id, page) {
         fieldsInUse = fields;
         ownId = id;
+        boards = [...page.querySelectorAll(".edit-board")].map(({ dataset }) => dataset);
         before = null;
         chosen = null;
         summary.hidden = true;
@@ -134,9 +135,9 @@ const copy = (() => {
         form.reset();
         errors.hidden = true;
         from.replaceChildren(new Option("게시판을 고르세요", ""));
-        for (const button of document.querySelectorAll(".edit-board")) {
-            if (button.dataset.id !== String(ownId ?? "")) {
-                from.append(new Option(`${button.dataset.name} (${button.dataset.code})`, button.dataset.id));
+        for (const { id, name, code } of boards) {
+            if (id !== ownId) {
+                from.append(new Option(`${name} (${code})`, id));
             }
         }
         dialog.showModal();
@@ -144,7 +145,7 @@ const copy = (() => {
 
     form.addEventListener("submit", event => {
         event.preventDefault();
-        const data = sourceOf(from.value);
+        const data = boards.find(({ id }) => id === from.value);
         if (!data) {
             window.adminApi.showErrors(errors, { status: 400, message: "가져올 게시판을 고르세요." });
             return;
@@ -172,7 +173,7 @@ const copy = (() => {
     return { reset, chosen: () => chosen };
 })();
 
-window.adminDialogs.editor({
+const openBoard = window.adminDialogs.editor({
     dialog: document.querySelector("#board-dialog"),
     title: document.querySelector("#board-title"),
     titles: { create: "게시판 만들기", edit: "게시판 수정" },
@@ -182,7 +183,8 @@ window.adminDialogs.editor({
     submit: document.querySelector("#board-submit"),
     labels,
     readonlyWhenEditing: ["code"],
-    fill(fields, data) {
+    fresh: true,
+    fill(fields, data, page) {
         if (data) {
             fields.groupId.value = data.groupId;
             fields.code.value = data.code;
@@ -195,7 +197,7 @@ window.adminDialogs.editor({
             window.boardCategories.show();
         }
         skinChange.reset();
-        copy.reset(fields, data?.id ?? null);
+        copy.reset(fields, data?.id ?? null, page);
         settingGroups.open(data?.id ?? null);
     },
     save(id, fields) {
@@ -240,11 +242,13 @@ window.adminDialogs.confirmDelete({
 window.adminAcl.attach(".edit-acl");
 
 // A link from another screen (신고 관리) opens a board's settings: #board-<id>, or #board-<id>:<setting group>.
-window.adminDialogs.fromAddress("board-", rest => {
+window.adminDialogs.fromAddress("board-", async rest => {
     const [id, group] = rest.split(":");
     const button = document.querySelector(`.edit-board[data-id="${CSS.escape(id)}"]`);
-    button?.click();
-    if (button && group) {
-        settingGroups.show(group);
+    if (button) {
+        await openBoard(button);
+        if (group) {
+            settingGroups.show(group);
+        }
     }
 });

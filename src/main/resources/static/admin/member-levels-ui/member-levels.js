@@ -29,6 +29,7 @@ highestForm.addEventListener("submit", async event => {
     const highest = Number(highestForm.elements.highest.value);
     highestSubmit.disabled = true;
     try {
+        await window.adminApi.requireDrawn(highestForm);
         // Lowering: whatever uses a level that goes away asks for its new level first.
         const uses = highest < levelNames.size && highest >= 2 ? await request(`highest/${encodeURIComponent(highest)}/uses`, {}) : [];
         if (uses.length) {
@@ -81,6 +82,7 @@ lowerForm.addEventListener("submit", async event => {
     event.preventDefault();
     lowerSubmit.disabled = true;
     try {
+        await window.adminApi.requireDrawn(highestForm, { dialog: lowerDialog });
         await saveHighest(lowerTo, Object.fromEntries([...lowerForm.querySelectorAll("select")]
             .map(select => [select.name, Number(select.value)])));
     } catch (error) {
@@ -128,7 +130,7 @@ remove.addEventListener("click", () => {
 window.adminDialogs.editor({
     dialog: document.querySelector("#level-dialog"),
     title: document.querySelector("#level-title"),
-    titles: { create: "레벨 수정", edit: "레벨 수정" },
+    titles: { edit: "레벨 수정" },
     editButtons: ".edit-level",
     errors: levelErrors,
     submit: document.querySelector("#level-submit"),

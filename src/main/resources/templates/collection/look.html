@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* "꾸미기" of a member's collection and of the site's for its manager (CollectionLookBox): the choices of collection/dressing.html in a
+       smaller shape on the left, how the collection looks with them on the right. A pick is saved at once and only the parts
+       marked data-part are taken anew (site-ui/swap-parts.js), so the footer being written stays. */-->
+<th:block th:fragment="assets">
+    <link rel="stylesheet" th:if="${look != null and look.palette() != null}" th:href="@{/moum/theme(c=${look.palette()})}">
+    <th:block th:if="${imported != null}"><th:block th:each="choice : ${imported.choices()}">
+        <link rel="stylesheet" th:href="@{/moum/theme(c=${choice.readable().code()})}">
+        <link rel="stylesheet" th:if="${choice.changed()}" th:href="@{/moum/theme(c=${choice.found().code()})}">
+    </th:block></th:block>
+    <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
+    <script defer th:src="@{/site-ui/send-when-picked.js}"></script>
+</th:block>
+
+<!--/* base: the address its changes are sent under. page: the collection's own, null for none yet. withLogo: a member's has one.
+       footerPlace: where the footer shows. */-->
+<section th:fragment="box(base, page, withLogo, footerPlace)" class="pc-card pc-look" aria-label="꾸미기">
+    <div class="pc-look-choices">
+        <div id="style" data-part class="pc-set">
+            <h2 class="pc-title">스타일</h2>
+            <form th:action="@{${base + '/style'}}" method="post" data-send-when-picked data-in-parts>
+                <div th:replace="~{collection/dressing :: styles(${styles}, ${look == null ? styles[0] : look.style()})}"></div>
+                <noscript><button type="submit" class="pc-button">저장</button></noscript>
+            </form>
+        </div>
+        <div id="theme" data-part class="pc-set">
+            <h2 class="pc-title">색 <span class="pc-chosen" th:text="${themeName}">사이트 테마 따라가기</span></h2>
+            <form th:action="@{${base + '/theme'}}" method="post" data-send-when-picked data-in-parts>
+                <div th:replace="~{collection/dressing :: themes(${themes}, ${chosenTheme}, ${look == null ? null : look.palette()})}"></div>
+                <noscript><button type="submit" class="pc-button">저장</button></noscript>
+            </form>
+            <details id="theme-more" class="pc-more-themes" th:open="${imported != null or themeProblem != null or codeOpen == true}">
+                <summary class="pc-word">다른 테마 가져오기</summary>
+                <div th:replace="~{collection/dressing :: themeImport(${base}, ${page})}"></div>
+            </details>
+        </div>
+        <div th:if="${withLogo}" id="logo" data-part class="pc-set">
+            <h2 class="pc-title">로고 <span class="pc-chosen">정사각형</span></h2>
+            <p th:if="${logoProblem}" role="alert" class="picture-problem pc-note pc-note-bad" th:text="${logoProblem}">이미지 파일이 아닙니다.</p>
+            <div class="pc-picture"><th:block th:replace="~{collection/dressing :: picture(${base}, 'logo', null, '로고', ${look == null ? null : look.logo()})}"></th:block></div>
+        </div>
+        <div id="banner" data-part class="pc-set">
+            <h2 class="pc-title">배너 <span class="pc-chosen">가로 1200 × 세로 300 권장</span></h2>
+            <p th:if="${bannerProblem}" role="alert" class="picture-problem pc-note pc-note-bad" th:text="${bannerProblem}">이미지 파일이 아닙니다.</p>
+            <div class="pc-picture"><th:block th:replace="~{collection/dressing :: picture(${base}, 'banner', null, '배너', ${look == null ? null : look.banner()})}"></th:block></div>
+        </div>
+        <details id="footer" class="pc-set" th:open="${footerProblem != null}">
+            <summary><h2 class="pc-title">꼬리말</h2>
+                <span class="pc-footer-now" th:text="${footerSaved == null} ? |없음 · ${footerPlace}| : (${#strings.isEmpty(footerSaved)} ? '그림' : ${#strings.abbreviate(footerSaved, 60)})">없음 · 모음에서 연 글 밑에 나옵니다</span>
+                <span class="pc-quiet" th:text="${footerSaved == null} ? '쓰기' : '고치기'">쓰기</span></summary>
+            <p th:if="${footerProblem}" role="alert" class="footer-problem pc-note pc-note-bad" th:text="${footerProblem}">꼬리말이 너무 깁니다.</p>
+            <p class="pc-help" th:text="|${footerPlace}. 비워 두면 아무것도 나오지 않습니다.|">모음에서 연 글 밑에 나옵니다. 비워 두면 아무것도 나오지 않습니다.</p>
+            <form th:replace="~{collection/dressing :: footer(${base})}"></form>
+        </details>
+    </div>
+
+    <!--/* The first posts as others see them, small; nothing in it can be pressed. A page may not stand in a frame here (CSP). */-->
+    <figure id="preview" data-part class="pc-preview">
+        <figcaption><span>미리보기</span><span class="pc-scripted">고르면 바로 바뀝니다</span></figcaption>
+        <div th:if="${look == null}" class="pc-preview-window"><p class="pc-none pc-help">글을 넣으면 여기에 보입니다.</p></div>
+        <div th:if="${look != null}" class="pc-preview-window" inert th:data-theme="${look.theme()}" th:data-palette="${look.palette()}">
+            <div class="pc-preview-page">
+                <th:block th:if="${withLogo}">
+                    <th:block th:replace="~{collection/parts :: banner}"></th:block>
+                    <div class="pc-head"><th:block th:replace="~{collection/parts :: logo}"></th:block>
+                        <div><p class="pc-name" th:text="${look.title()}">서버하는곰의 글 모음</p><p class="pc-count" th:text="|글 ${previewCount}개|">글 7개</p></div></div>
+                </th:block>
+                <th:block th:unless="${withLogo}">
+                    <img th:if="${look.banner() != null}" class="sc-banner" th:src="@{${look.banner().url()}}" alt="">
+                    <div class="sc-head"><p class="pc-name" th:text="${look.title()}">회원들이 남긴 좋은 글</p>
+                        <p th:unless="${#strings.isEmpty(site.intro)}" th:text="${site.intro}">서버를 만들고 굴리며 적어 둔 기록</p></div>
+                </th:block>
+                <p th:if="${previewTiles.isEmpty()}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
+                <th:block th:replace="~{collection/parts :: lists(${look}, ${previewTiles}, ${previewBylines})}"></th:block>
+            </div>
+        </div>
+    </figure>
+</section>
+</body>
+</html>
