@@ -74,7 +74,9 @@ class AdminNoticeTest extends BoardWebTest {
                 assertThat(page(reader, list)).satisfies(inOrder("모든 게시판의 공지", "이 게시판의 공지", "쪽을 채우는 글 7", "쪽을 채우는 글 3"))
                         .contains(above, "<span class=\"sr-only\">전체 글</span> 8</span>").doesNotContain(place);
                 assertThat(page(reader, list + "?page=2")).satisfies(inOrder("쪽을 채우는 글 2", "쪽을 채우는 글 1", place, "이 게시판의 공지"))
-                        .doesNotContain("모든 게시판의 공지", above);
+                        .doesNotContain("모든 게시판의 공지", above).as("like any post there").doesNotContain("notice-mark");
+                assertThat(page(reader, list + "?q=" + java.net.URLEncoder.encode("게시판의", java.nio.charset.StandardCharsets.UTF_8)))
+                        .as("found by a search").satisfies(inOrder(place, "notice-mark", "이 게시판의 공지"));
             }
             assertThat(page(top, "/admin/boards/" + paged.getId() + "/notices?page=2")).contains("이 게시판의 공지", "쪽을 채우는 글 1");
             var app = JsonPath.parse(appCall("GET", "/api/v1" + list + "/articles?page=2", null, null).body());
