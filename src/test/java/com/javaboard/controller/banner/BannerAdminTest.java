@@ -273,6 +273,50 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(call("DELETE", BANNERS + "/" + id, "").statusCode()).isEqualTo(404);
     }
 
+    /** The list's switch turns a banner on and off by itself, and the list says how many banners stand where. */
+    @Test
+    void aBannerIsSwitchedOnAndOffInTheList() throws Exception {
+        long group = createGroup("switch_list", "HOME_TOP");
+        long banner = createBanner(imageBanner(group, "켜고 끄는 배너", uploadPng(), "https://www.example.com/sale?from=home", ""));
+        createBanner(imageBanner(group, "끝난 배너", uploadPng(), null, ",\"active\":false,\"endsAt\":\"2026-01-01T00:00\""));
+        assertThat(list()).contains("켜고 끄는 배너 사이트에 보이기", ">www.example.com/sale?from=home<", "title=\"https://www.example.com/sale?from=home\"")
+                .as("past its end whether it is on or not, so it has no switch").doesNotContain("끝난 배너 사이트에 보이기");
+        assertThat(counted()).containsExactly("LIVE 1", "SCHEDULED 0", "ENDED 1", "OFF 0");
+
+        int before = switchesAudited();
+        for (int again = 0; again < 2; again++) {
+            assertThat(turn(banner, "false")).isEqualTo(204);
+        }
+        assertThat(switchesAudited() - before).as("once: it was off already").isEqualTo(1);
+        assertThat(lastAudit("BANNER_UPDATE")).containsEntry("target_id", String.valueOf(banner))
+                .containsEntry("detail", "username=banner-admin, active=false");
+        assertThat(send(htmlRequest("/")).body()).doesNotContain("켜고 끄는 배너");
+        assertThat(counted()).containsExactly("LIVE 0", "SCHEDULED 0", "ENDED 1", "OFF 1");
+
+        assertThat(turn(banner, "true")).isEqualTo(204);
+        assertThat(send(htmlRequest("/")).body()).contains("켜고 끄는 배너 안내");
+        assertThat(turn(banner, "null")).isEqualTo(400);
+        assertThat(turn(999_999, "true")).isEqualTo(404);
+    }
+
+    private int turn(long id, String on) throws Exception {
+        return call("PUT", BANNERS + "/" + id + "/on", "{\"on\":" + on + "}").statusCode();
+    }
+
+    private int switchesAudited() {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'BANNER_UPDATE' AND detail LIKE '%active=%'", Integer.class);
+    }
+
+    private String list() throws Exception {
+        return send(request("/admin/banners", admin(), PASSWORD).header("Accept", "text/html")).body();
+    }
+
+    /** The buttons over the list: each state with how many banners stand so. */
+    private List<String> counted() throws Exception {
+        return java.util.regex.Pattern.compile("data-show=\"([A-Z]+)\".*?tabular-nums\">(\\d+)<", java.util.regex.Pattern.DOTALL)
+                .matcher(list()).results().map(found -> found.group(1) + " " + found.group(2)).toList();
+    }
+
     @Test
     void imagesUploadedButNeverSavedAreRemovedAfterADay() throws Exception {
         long group = createGroup("admin_cleanup", "HOME_TOP");

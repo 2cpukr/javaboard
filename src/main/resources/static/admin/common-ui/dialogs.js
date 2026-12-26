@@ -1,16 +1,24 @@
 "use strict";
 
 // Dialog behavior shared by admin pages. Buttons marked data-close close their dialog. A form dialog (editor, loaded)
-// with changes that are not saved asks before it closes, by those buttons or by Esc, or before the page is left, and says so in its [data-unsaved]; adminDialogs.close(dialog, button)
-// closes one the same way from a script (asking by that button) and resolves to whether it did.
+// with changes that are not saved asks before it closes, by those buttons or by Esc, or before the page is left, and says
+// so in its [data-unsaved]; adminDialogs.close(dialog, button) closes one the same way from a script (asking by that
+// button) and resolves to whether it did.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
 // confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. With typed (an input),
 // confirm stays off until what is typed there matches the row button's data-confirm-text (for steps that cannot be
 // undone).
 // adminDialogs.editor({...}) runs one form dialog for adding (createButton) and changing (editButtons, whose data-*
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
-// adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields named in readonlyWhenEditing are
-// read-only while changing (e.g. a code fixed once created).
+// adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields
+// named in readonlyWhenEditing are read-only while changing (e.g. a code fixed once created). It returns open(data),
+// which opens it for data as one of those buttons would, and for adding one like it when data has no id.
+// With stays(saved), saving leaves the dialog open: from then on it changes what was saved, and 닫기 (or Esc) reloads the
+// page with the notice, at the row saved. stays does what the page itself has to do about it; save resolves to its id.
+// adminDialogs.page(box, state) and adminDialogs.stay(box, {...}) are the same for a form that is a page of its own
+// (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
+// is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, and
+// adminDialogs.tell(box) looks at it again after a change that no event told of.
 // adminDialogs.confirmDelete({ buttons, action, doneMessage }) is confirmEach with the screen's standard delete
 // dialog (#delete-dialog with #delete-name, #delete-errors and #delete-confirm; the row button's data-name).
 // adminDialogs.loaded({...}) runs a form dialog for one row's settings read from the server: a row button (data-id,
@@ -20,52 +28,57 @@
 // dialog at once. The mark is taken off the address first, so the reload after saving does not open it again; an
 // administrator who may only look gets no dialog.
 (() => {
-    /** What the form dialogs held when they opened, by dialog (only while open). */
-    const opened = new WeakMap();
+    /**
+     * The forms being filled in, by the box with their buttons (a dialog while it is open): state() is what one holds
+     * now, kept what is stored of it, and done what the list is told once it was saved here and is left ({ message, row }).
+     */
+    const watched = new Map();
 
     /** Every field as it stands, in one text to compare. */
     const stateOf = form => JSON.stringify([...form.elements].filter(field => field.type !== "file" || field.value)
         .map(field => ["checkbox", "radio"].includes(field.type) ? field.checked : field.value));
 
+    function watch(box, state) {
+        watched.set(box, { state, kept: state(), done: null });
+        tell(box);
+    }
+
     function openForm(dialog, form) {
-        opened.set(dialog, { form, state: stateOf(form) });
-        tell(dialog);
+        watch(dialog, () => stateOf(form));
         dialog.showModal();
     }
 
-    function unsaved(dialog) {
-        const start = opened.get(dialog);
-        return Boolean(start) && stateOf(start.form) !== start.state;
-    }
+    const unsaved = box => watched.has(box) && watched.get(box).state() !== watched.get(box).kept;
+    const saved = box => Boolean(watched.get(box)?.done) && !unsaved(box);
 
-    /** "아직 저장 안 됨" beside the buttons of a form dialog whose fields are not as they were. */
-    function tell(dialog) {
-        const note = dialog.querySelector("[data-unsaved]");
-        const text = unsaved(dialog) ? "아직 저장 안 됨" : "";
+    /** "아직 저장 안 됨" beside the buttons of a form that is not as it is stored; that it was saved when no line there ([data-says]) does. */
+    function tell(box) {
+        const note = box.querySelector("[data-unsaved]");
+        const changed = unsaved(box);
+        const text = changed ? "아직 저장 안 됨" : saved(box) && !box.querySelector("[data-says]") ? "저장했습니다." : "";
         if (note && note.textContent !== text) {
             note.textContent = text;
+            note.classList.toggle("text-amber-800", changed);
+            note.classList.toggle("text-slate-900", !changed);
         }
     }
 
     for (const type of ["input", "change"]) {
-        document.addEventListener(type, event => {
-            const dialog = event.target.closest?.("dialog");
-            if (opened.has(dialog)) {
-                tell(dialog);
-            }
-        });
+        document.addEventListener(type, () => watched.forEach((form, box) => tell(box)));
     }
 
     // Reloading or leaving the page asks as closing the dialog does (in the browser's own words).
     window.addEventListener("beforeunload", event => {
-        if ([...document.querySelectorAll("dialog[open]")].some(unsaved)) {
+        if ([...watched.keys()].some(unsaved)) {
             event.preventDefault();
         }
     });
 
+    const mayGo = async (box, button) => !unsaved(box)
+        || await window.askBox(button, "저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?");
+
     async function close(dialog, button = dialog.querySelector("[data-close]") ?? dialog) {
-        const closes = !unsaved(dialog)
-            || await window.askBox(button, "저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?");
+        const closes = await mayGo(dialog, button);
         if (closes) {
             dialog.close();
         }
@@ -84,7 +97,7 @@
         }
         const shown = document.querySelectorAll("dialog[open]");
         const dialog = event.target.closest("dialog") ?? (shown.length === 1 ? shown[0] : null);
-        if (opened.has(dialog)) {
+        if (watched.has(dialog)) {
             event.preventDefault();
             close(dialog);
         }
@@ -100,9 +113,56 @@
         });
         dialog.addEventListener("close", event => {
             if (event.target === dialog) {
-                opened.delete(dialog);
+                const done = watched.get(dialog)?.done;
+                watched.delete(dialog);
+                if (done) {
+                    window.adminNotice.reloadWith(done.message, done.row); // The list still shows it as it was.
+                }
             }
         });
+    }
+
+    function page(box, state) {
+        watch(box, state);
+        const link = box.querySelector("[data-close]");
+        link.addEventListener("click", async event => {
+            const { done } = watched.get(box);
+            if (!done && !unsaved(box)) {
+                return; // A link like any other.
+            }
+            event.preventDefault();
+            if (await mayGo(box, link)) {
+                watched.delete(box);
+                if (done) {
+                    window.adminNotice.goWith(link.href, done.message, done.row);
+                } else {
+                    window.location.assign(link.href);
+                }
+            }
+        });
+    }
+
+    /**
+     * Saves with save() and goes on with the form: after(saved) makes it the one of what was saved, and message(saved) is
+     * what the list tells once the form is left.
+     */
+    async function stay(box, { save, after, message }) {
+        const form = watched.get(box);
+        const sent = form.state();
+        const stored = await save();
+        const done = { message: message(stored), row: stored.id };
+        if (watched.get(box) !== form) {
+            window.adminNotice.reloadWith(done.message, done.row); // Closed while it was on its way.
+            return;
+        }
+        const untouched = form.state() === sent; // Not written in meanwhile.
+        Object.assign(form, { kept: sent, done });
+        box.querySelector("[data-close]").textContent = "닫기";
+        await after(stored);
+        if (untouched) {
+            form.kept = form.state(); // after() may have set fields.
+        }
+        tell(box);
     }
 
     function confirmEach({ buttons, dialog, name, nameKey, errors, confirm, action, doneMessage, typed = null }) {
@@ -147,18 +207,24 @@
     }
 
     function editor({ dialog, title, titles, createButton, editButtons, errors, submit, labels = {}, readonlyWhenEditing = [],
-                      fill, save, doneMessage }) {
+                      fill, save, doneMessage, stays = null }) {
         const form = dialog.querySelector("form");
         let targetId = null;
+        let adding = true;
         guard(dialog);
 
-        function open(data) {
-            targetId = data ? data.id : null;
-            form.reset();
-            title.textContent = data ? titles.edit : titles.create;
+        function isFor(id) {
+            targetId = id;
+            title.textContent = id ? titles.edit : titles.create;
             for (const name of readonlyWhenEditing) {
-                form.elements[name].readOnly = Boolean(data);
+                form.elements[name].readOnly = Boolean(id);
             }
+        }
+
+        function open(data) {
+            form.reset();
+            isFor(data?.id ?? null);
+            adding = !targetId;
             fill(form.elements, data);
             errors.hidden = true;
             openForm(dialog, form);
@@ -171,16 +237,35 @@
         form.addEventListener("submit", async event => {
             event.preventDefault();
             submit.disabled = true;
+            const send = () => save(targetId, form.elements);
+            const message = saved => doneMessage(form.elements, adding, saved);
             try {
-                const saved = await save(targetId, form.elements);
-                opened.delete(dialog);
-                window.adminNotice.reloadWith(doneMessage(form.elements, targetId === null, saved));
+                await window.adminApi.uploaded(form);
+                if (stays) {
+                    await stay(dialog, {
+                        save: send,
+                        message,
+                        after(saved) {
+                            errors.hidden = true;
+                            isFor(String(saved.id));
+                            return stays(saved);
+                        }
+                    });
+                } else {
+                    const saved = await send();
+                    watched.delete(dialog);
+                    window.adminNotice.reloadWith(message(saved));
+                }
             } catch (error) {
                 window.adminApi.showErrors(errors, error, labels);
             } finally {
                 submit.disabled = false;
+                if (dialog.open && !dialog.contains(document.activeElement)) {
+                    submit.focus(); // The button lost it while it was off.
+                }
             }
         });
+        return open;
     }
 
     function loaded({ buttons, dialog, errors, submit, labels = {}, load, fill, save, doneMessage }) {
@@ -240,5 +325,5 @@
         }
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close, fromAddress };
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close, page, stay, saved, tell, fromAddress };
 })();

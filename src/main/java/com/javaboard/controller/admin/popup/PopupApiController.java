@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.popup;
 
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.common.MoveRequest;
+import com.javaboard.dto.common.SwitchRequest;
 import com.javaboard.dto.popup.PopupAdminView;
 import com.javaboard.dto.popup.PopupImageView;
 import com.javaboard.dto.popup.PopupRequest;
@@ -67,9 +68,16 @@ public class PopupApiController {
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "팝업 수정", description = "배경 이미지를 바꾸면 이전 파일은 지우고, 본문에서 뺀 편집기 이미지도 지웁니다. CSRF 토큰이 필요하고 POPUP_UPDATE로 감사 기록됩니다.")
+    @Operation(summary = "팝업 수정", description = "배경 이미지를 바꾸면 이전 파일은 지우고, 본문에서 뺀 편집기 이미지는 다음 정리 때 지웁니다. CSRF 토큰이 필요하고 POPUP_UPDATE로 감사 기록됩니다.")
     public PopupAdminView update(@PathVariable Long id, @Valid @RequestBody PopupRequest request) {
         return service.update(id, request);
+    }
+
+    @PutMapping(value = "/{id}/on", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "팝업 켜고 끄기", description = "끄면 사이트와 앱에 뜨지 않습니다. 팝업과 통계는 그대로입니다. CSRF 토큰이 필요하고, 바뀌었으면 POPUP_UPDATE로 감사 기록됩니다.")
+    public void turn(@PathVariable Long id, @Valid @RequestBody SwitchRequest request) {
+        service.turn(id, request.on());
     }
 
     @PatchMapping(value = "/{id}/place", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -81,7 +89,7 @@ public class PopupApiController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "팝업 삭제", description = "통계와 이미지도 함께 지웁니다. CSRF 토큰이 필요하고 POPUP_DELETE로 감사 기록됩니다.")
+    @Operation(summary = "팝업 삭제", description = "이미지도 함께 지우고 통계는 남깁니다. CSRF 토큰이 필요하고 POPUP_DELETE로 감사 기록됩니다.")
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

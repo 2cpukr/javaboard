@@ -32,27 +32,29 @@
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="list-title" class="text-base font-semibold text-slate-900">배너 목록</h2>
-                <p class="mt-0.5 text-sm text-slate-500">총 <span class="banner-count" th:text="${#lists.size(banners)}">0</span>개.
-                    게시 기간은 서비스 시간대(<span th:text="${timeZone}">Asia/Seoul</span>) 기준입니다.</p>
+            <!--/* The list, or only the banners that stand so (banners-ui/banners.js). */-->
+            <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-4">
+                <h2 id="list-title" class="mr-2 text-base font-semibold text-slate-900">배너 목록</h2>
+                <button type="button" class="admin-pill" data-show="" aria-pressed="true">전체 <span class="banner-count tabular-nums" th:text="${#lists.size(banners)}">0</span></button>
+                <button th:each="status : ${statuses}" th:with="count=${counts[status.name()] ?: 0}" type="button" class="admin-pill" aria-pressed="false"
+                        th:attr="data-show=${status}" th:disabled="${count == 0}"><th:block th:replace="~{admin/badges :: showingWord(${status.name()})}"></th:block> <span class="tabular-nums" th:text="${count}">0</span></button>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="배너 목록 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
-                        <th scope="col" class="px-4 py-3">배너</th>
-                        <th scope="col" class="px-4 py-3">그룹 (위치)</th>
-                        <th scope="col" class="px-4 py-3">기기</th>
-                        <th scope="col" class="px-4 py-3">게시 기간</th>
-                        <th scope="col" class="px-4 py-3 text-right">순서·비율</th>
-                        <th scope="col" class="px-4 py-3">상태</th>
-                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="py-3 pl-5 pr-2">배너</th>
+                        <th scope="col" class="px-2 py-3">그룹 (위치)</th>
+                        <th scope="col" class="px-2 py-3">기기</th>
+                        <th scope="col" class="px-2 py-3">기간</th>
+                        <th scope="col" class="px-2 py-3 text-right whitespace-nowrap">순서·비율</th>
+                        <th scope="col" class="px-2 py-3">상태</th>
+                        <th scope="col" class="py-3 pl-2 pr-4 text-right">관리</th>
                     </tr>
                     </thead>
                     <tbody id="banners" class="divide-y divide-slate-100">
-                    <tr th:each="banner : ${banners}" class="banner-row" th:attr="data-id=${banner.id}">
-                        <td class="px-4 py-3">
+                    <tr th:each="banner : ${banners}" class="banner-row" th:attr="data-id=${banner.id},data-status=${banner.status}">
+                        <td class="py-3 pl-5 pr-2">
                             <div class="flex items-center gap-3">
                                 <img th:if="${banner.imageUrl}" th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
                                      class="h-10 w-20 shrink-0 rounded border border-slate-200 bg-slate-50 object-contain">
@@ -60,45 +62,43 @@
                                       class="flex h-10 w-20 shrink-0 items-center justify-center rounded border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-800">AdSense</span>
                                 <div class="min-w-0">
                                     <p class="font-medium text-slate-900" th:text="${banner.name}">겨울 이벤트</p>
-                                    <p class="text-xs text-slate-500">
-                                        <span th:text="${banner.typeLabel}">이미지</span>
-                                        <span th:if="${banner.type == 'IMAGE' and !#strings.isEmpty(banner.linkUrl)}" class="break-all"
-                                              th:text="'· ' + ${banner.linkUrl}">· https://example.com</span>
-                                        <span th:if="${banner.type == 'ADSENSE'}" class="font-mono" th:text="'· ' + ${banner.adsenseSlot}">· 123</span>
-                                    </p>
+                                    <p th:if="${banner.type == 'IMAGE'}" class="max-w-40 truncate text-xs text-slate-500" th:title="${banner.linkUrl}" th:text="${banner.linkText()}">www.example.com/event</p>
+                                    <p th:if="${banner.type == 'ADSENSE'}" class="text-xs text-slate-500"><span th:text="${banner.typeLabel}">구글 애드센스</span> · <span class="font-mono" th:text="${banner.adsenseSlot}">123</span></p>
                                 </div>
                             </div>
                         </td>
-                        <td class="px-4 py-3 text-slate-700"><span th:text="${banner.groupName}">메인</span>
+                        <td class="break-keep px-2 py-3 text-slate-700"><span th:text="${banner.groupName}">메인</span>
                             <span th:each="place : ${banner.standing.places}" class="banner-place block text-xs text-slate-500"><span th:text="${place.slot.label()}">첫 화면 맨 위</span>
                                 <th:block th:if="${banner.standing.differs()}"><span th:if="${place.percent}" class="tabular-nums" th:text="${place.percent}">80%</span>
                                     <span th:if="${place.hidden}" class="font-medium text-amber-800" th:text="${place.hidden}">앞 배너에 가려짐</span></th:block></span></td>
-                        <td class="px-4 py-3 whitespace-nowrap text-slate-700" th:text="${banner.deviceLabel}">모두</td>
-                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
+                        <td class="px-2 py-3 whitespace-nowrap text-slate-700" th:text="${banner.deviceLabel}">모두</td>
+                        <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">
                             <th:block th:replace="~{admin/period :: shown(${banner.startsAt}, ${banner.endsAt})}"></th:block>
                         </td>
-                        <td class="px-4 py-3 text-right tabular-nums text-slate-600">
+                        <td class="px-2 py-3 text-right tabular-nums text-slate-600">
                             <span class="banner-percent" th:if="${banner.standing.percent()}" th:text="${banner.standing.percent()}">80%</span>
                             <span th:unless="${banner.standing.percent()}" th:with="fixed=${banner.standing.fixedIn(fixedSlots)}" th:text="${fixed} ? '순서 ' + ${banner.sortOrder} : (${banner.standing.differs()} ? '자리마다' : '-')">0</span></td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span th:unless="${banner.standing.hidden()}"><span th:replace="~{admin/badges :: showing(${banner.status})}"></span></span>
-                            <span th:if="${banner.standing.hidden()}" th:text="${banner.standing.hidden()}"
-                                  class="showing-status inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">앞 배너에 가려짐</span>
+                        <td class="px-2 py-3 whitespace-nowrap">
+                            <div th:replace="~{admin/badges :: state(${banner.name}, ${banner.active}, ${banner.status}, ${banner.standing.hidden()})}"></div>
                         </td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
-                            <a th:href="@{/admin/banner-stats(banner=${banner.id})}"
-                               class="mr-1 inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">통계</a>
-                            <button data-manage type="button"
-                                    class="edit-banner mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${banner.id},data-group-id=${banner.groupId},data-name=${banner.name},data-type=${banner.type},
-                                             data-image-file=${banner.imageFile},data-image-url=${banner.imageUrl},data-image-alt=${banner.imageAlt},
-                                             data-link-url=${banner.linkUrl},data-new-window=${banner.openInNewWindow},
-                                             data-adsense-client=${banner.adsenseClient},data-adsense-slot=${banner.adsenseSlot},
-                                             data-device=${banner.device},data-starts-at=${banner.startsAtInput},data-ends-at=${banner.endsAtInput},
-                                             data-sort-order=${banner.sortOrder},data-share=${banner.share},data-status=${banner.status},data-active=${banner.active}">수정</button>
-                            <button data-manage type="button"
-                                    class="delete-banner inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${banner.id},data-name=${banner.name}">삭제</button>
+                        <td class="py-3 pl-2 pr-4 whitespace-nowrap">
+                            <div class="flex justify-end gap-1">
+                                <a th:href="@{/admin/banner-stats(banner=${banner.id})}"
+                                   class="inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">통계</a>
+                                <button data-manage type="button"
+                                        class="edit-banner inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        th:attr="data-id=${banner.id},data-group-id=${banner.groupId},data-name=${banner.name},data-type=${banner.type},
+                                                 data-image-file=${banner.imageFile},data-image-url=${banner.imageUrl},data-image-alt=${banner.imageAlt},
+                                                 data-link-url=${banner.linkUrl},data-new-window=${banner.openInNewWindow},
+                                                 data-adsense-client=${banner.adsenseClient},data-adsense-slot=${banner.adsenseSlot},
+                                                 data-device=${banner.device},data-starts-at=${banner.startsAtInput},data-ends-at=${banner.endsAtInput},
+                                                 data-sort-order=${banner.sortOrder},data-share=${banner.share},data-status=${banner.status},data-active=${banner.active}">수정</button>
+                                <button data-manage type="button" title="자리·링크·기기가 같은 새 배너를 만듭니다. 이름과 그림, 날짜는 새로 정합니다."
+                                        class="copy-banner inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">복사</button>
+                                <button data-manage type="button"
+                                        class="delete-banner inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        th:attr="data-id=${banner.id},data-name=${banner.name}">삭제</button>
+                            </div>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(banners)}">
@@ -247,7 +247,7 @@
             class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">배너 삭제</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 배너와 이미지를 삭제할까요? 되돌릴 수 없습니다. 통계는 남습니다.</p>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 배너와 이미지를 삭제할까요? 되돌릴 수 없습니다. 통계는 남습니다. 잠깐 내리려면 삭제하지 말고 목록에서 스위치를 끄세요.</p>
             <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
         </div>

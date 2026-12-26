@@ -50,6 +50,16 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
         page.waitForURL("**/admin/dashboard");
     }
 
+    /** Saves a form that stays open afterwards, and leaves it: the list tells what was saved, at its row. */
+    protected void saveAndClose(String submit, String message) {
+        page.locator(submit).click();
+        var close = page.locator(submit).locator("xpath=ancestor::*[.//*[@data-close]][1]").locator("[data-close]");
+        assertThat(close).hasText("닫기"); // It said 취소 until it was saved.
+        close.click();
+        expectNotice(message);
+        assertThat(page.locator("tr.is-arrived")).isInViewport();
+    }
+
     /** What the shared notice at the top says after a change. */
     protected void expectNotice(String message) {
         assertThat(page.locator("#admin-notice")).isVisible();

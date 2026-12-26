@@ -44,15 +44,8 @@ for (const select of document.querySelectorAll(".slot-turns")) {
     });
 }
 
-for (const box of document.querySelectorAll(".slot-on")) {
-    box.addEventListener("change", async () => {
-        try {
-            await save(box, "on", { on: box.checked });
-            // The numbers of banners showing now change with it.
-            window.adminNotice.reloadWith(`${box.dataset.name} 위치를 ${box.checked ? "켰습니다" : "껐습니다"}.`);
-        } catch (error) {
-            box.checked = !box.checked;
-            window.adminNotice.show("위치를 켜거나 끄지 못했습니다. 다시 눌러 보세요.");
-        }
-    });
-}
+// The numbers of banners showing now change with it.
+window.adminApi.switches(".slot-on", {
+    save: box => save(box, "on", { on: box.checked }),
+    what: box => `${box.dataset.name} 위치를`
+});
