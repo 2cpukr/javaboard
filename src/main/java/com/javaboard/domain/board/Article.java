@@ -83,6 +83,10 @@ public class Article implements ArticleHead {
     @Column(name = "has_photo", nullable = false)
     private Boolean photo = false;
 
+    /** The AI app ({@code mcp_clients}) it was written with (V159), or null. For the system's records only: never shown to members. */
+    @Column(name = "mcp_client_id", updatable = false)
+    private Long mcpClientId;
+
     @Column(name = "view_count", nullable = false)
     private Integer viewCount = 0;
 
@@ -141,6 +145,7 @@ public class Article implements ArticleHead {
         article.disrecommendCount = source.disrecommendCount;
         article.secret = source.secret;
         article.photo = source.photo;
+        article.mcpClientId = source.mcpClientId;
         article.extras = source.board.getSkin().equals(board.getSkin()) ? source.getExtras() : ArticleExtras.empty();
         article.createdAt = source.createdAt;
         article.updatedAt = source.updatedAt;
@@ -210,6 +215,13 @@ public class Article implements ArticleHead {
     public void markPhoto(boolean photo) {
         this.photo = photo;
     }
+
+    /** Keeps the AI app a new post is written with ({@code null}: none). */
+    public void writtenWith(Long mcpClientId) {
+        this.mcpClientId = mcpClientId;
+    }
+
+    public Long getMcpClientId() { return mcpClientId; }
 
     public void markNotice(boolean notice) {
         this.notice = notice && isFirstPost();

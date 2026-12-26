@@ -13,7 +13,9 @@ import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.repository.audit.BoardAuditLogRepository;
 import com.javaboard.repository.audit.MemberAuditLogRepository;
 import com.javaboard.repository.audit.SecurityAuditLogRepository;
+import com.javaboard.repository.mcp.McpClientRepository;
 import com.javaboard.security.CurrentAdmin;
+import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.modulelog.ModuleLogRecord;
 import com.javaboard.service.modulelog.ModuleLogRouter;
 import jakarta.persistence.EntityManager;
@@ -43,11 +45,13 @@ public class AuditRecorder {
     private final EntityManager entityManager;
     private final AuditActions actions;
     private final ModuleLogRouter modules;
+    private final McpClientRepository aiApps;
 
     public AuditRecorder(AdminAuditLogRepository adminLogs, MemberAuditLogRepository memberLogs,
                          BoardAuditLogRepository boardLogs, SecurityAuditLogRepository securityLogs,
                          CurrentAdmin currentAdmin, EntityManager entityManager, AuditActions actions,
-                         ModuleLogRouter modules) {
+                         ModuleLogRouter modules, McpClientRepository aiApps) {
+        this.aiApps = aiApps;
         this.modules = modules;
         this.adminLogs = adminLogs;
         this.memberLogs = memberLogs;
@@ -105,12 +109,18 @@ public class AuditRecorder {
 
     /**
      * Records what a member did on a board (a post, a comment, or moderating someone else's) in the caller's
-     * transaction: the member is the actor, {@code targetId} the post or comment.
+     * transaction: the member is the actor, {@code targetId} the post or comment. A request of an AI app (MCP connector)
+     * is recorded with that app.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordBoardAction(AuditActionType action, User member, Long boardId, Long targetId, String detail) {
         require(action, AuditLogKind.BOARD);
-        boardLogs.save(new BoardAuditLog(member, action, boardId, targetId, currentOrigin(), actorDetail(member, detail)));
+        var aiApp = AppTokenAuthentication.currentMcpClientId();
+        boardLogs.save(new BoardAuditLog(member, action, boardId, targetId, currentOrigin(), actorDetail(member, detail))
+                .doneWith(aiApp));
+        if (aiApp != null) {
+            aiApps.markWritten(aiApp); // its name stays for this row
+        }
     }
 
     /**

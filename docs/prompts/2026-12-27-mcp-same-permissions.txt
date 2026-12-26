@@ -1,0 +1,18 @@
+어느 ai 앱으로 썼는지를 회원들은 알 필요가 없지만 시스템에는 기록이 남게 미리 시스템 준비를 해줘. data가 들어가면 db 확장이 어려워. mcp 쓰기에 대비한 db 확장을 해줘
+(ai로 쓴들이 모두 스팸은 아니라서 그것을 차단하거나 할수는 없지만 기록은 남겨야지)
+비회원 mcp의 읽기도 게시판의 회원권한에 따르게 해줘. 비회원 mcp는 비회원 읽기 권한으로
+(왜 더 엄격해? 같은 기준으로 해야 하는거 아냐? / ㅇㅇ 같은 기준으로 해줘)
+
+사용자 결정:
+- 어느 AI 앱으로 썼는지는 시스템에만 남기고 회원에게는 보이지 않음. 그것만으로 막지 않음.
+- MCP의 목록·읽기·검색 권한은 웹과 같은 기준.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+변경 내용
+- V159: articles, article_comments, board_audit_logs에 mcp_client_id, mcp_clients에 has_written. 큰 파티션 표라 외래 키와 인덱스는 두지 않음.
+- AI 앱의 토큰으로 들어온 요청이 글·답글·댓글을 쓰면 앱을 남김(게시판 감사 로그는 수정·삭제도). 고쳐도 처음 쓴 앱은 그대로, 복사·이동하면 따라감. 쓴 적 있는 앱은 안 쓰는 앱 정리에서 남기고 등록 IP만 7일 뒤 비움.
+- MCP: 전에는 READ가 있어야 목록도 보였음. 이제 목록은 LIST, 본문은 READ. LIST만 있으면 검색은 제목과 글쓴이만.
+- 쓰기 도구는 아직 없음(다음 PR). 화면은 바뀌지 않음.
+새로 분리한 공통 코드: McpPostRows(글 줄), AppTokenAuthentication.currentMcpClientId()
+테스트: controller.mcp 전체, PostgreSQL 16의 Postgres 테스트, 감사 로그·목록 칸·쿼리 수·마이페이지 테스트 125 PASS. ArticleCopyTest, SiteAuditActionsTest, FlywayMigrationTest, ModuleBoundaryTest PASS. 전체는 PR의 CI.
+남은 일: MCP로 글·댓글 쓰기(처음에는 끔), 읽기와 쓰기를 나눠 켜고 끄기(시안 승인 뒤)
