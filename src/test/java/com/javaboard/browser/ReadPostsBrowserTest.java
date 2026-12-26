@@ -13,6 +13,9 @@ import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.WaitUntilState;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -21,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.http.HttpClient;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -121,6 +125,28 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
     /** The post's line in the list the page shows. */
     private Locator row(String post) {
         return page.locator(".article-row:has(a[href='" + post + "'])");
+    }
+
+    /** A page shown before its marks are made shows the read titles dark, with their "N", for a moment at every move. */
+    @Test
+    void aPageIsFirstShownWithItsReadPostsMarked() throws Exception {
+        var post = write(writer, "처음부터 흐린 제목");
+        openDesktop();
+        signInAs(READER, PASSWORD);
+        page.navigate(post);
+        var late = new ArrayList<Route>();
+        page.route("**/site-ui/read-posts*", late::add);
+        for (var path : List.of("/", "/recent", LIST, post)) {
+            page.navigate(path, new Page.NavigateOptions().setWaitUntil(WaitUntilState.COMMIT));
+            page.waitForTimeout(300);
+            late.forEach(Route::resume);
+            late.clear();
+            page.waitForFunction("() => performance.getEntriesByName('first-contentful-paint').length > 0");
+            assertThat((Boolean) page.evaluate("""
+                    () => performance.getEntriesByName("first-contentful-paint")[0].startTime
+                        > performance.getEntriesByType("resource").find(file => file.name.includes("/read-posts")).responseEnd"""))
+                    .as(path + " waits for the script that marks").isTrue();
+        }
     }
 
     @Test
