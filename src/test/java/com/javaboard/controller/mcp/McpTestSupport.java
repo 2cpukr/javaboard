@@ -55,6 +55,7 @@ abstract class McpTestSupport extends BoardWebTest {
         setting("mcp.comment_max", "30");
         setting("mcp.allowed_app_hosts", "");
         setting("mcp.blocked_app_hosts", "");
+        setting("mcp.member_write_app_hosts", "claude.ai\nclaude.com\nchatgpt.com");
     }
 
     protected void setting(String key, String value) {
@@ -119,9 +120,13 @@ abstract class McpTestSupport extends BoardWebTest {
     // OAuth, as an AI app does it
 
     protected String register(String name) throws Exception {
+        return register(name, REDIRECT);
+    }
+
+    protected String register(String name, String... redirects) throws Exception {
         var response = send(request("/oauth/register").header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .POST(HttpRequest.BodyPublishers.ofString("{\"client_name\":\"" + name + "\",\"redirect_uris\":[\""
-                        + REDIRECT + "\"],\"token_endpoint_auth_method\":\"none\"}")));
+                        + String.join("\",\"", redirects) + "\"],\"token_endpoint_auth_method\":\"none\"}")));
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return JsonPath.read(response.body(), "$.client_id");
     }

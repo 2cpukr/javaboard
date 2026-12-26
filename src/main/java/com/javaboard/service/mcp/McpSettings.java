@@ -31,6 +31,9 @@ public class McpSettings implements SiteSettingDefinitions {
     public static final String COMMENTS_KEY = "mcp.comment_max";
     public static final String APPS_KEY = "mcp.allowed_app_hosts";
     public static final String BLOCKED_APPS_KEY = "mcp.blocked_app_hosts";
+    public static final String WRITE_APPS_KEY = "mcp.member_write_app_hosts";
+    /** Claude and ChatGPT: the apps members may let write until an administrator lists others (user decision 2026-12-27). */
+    static final List<String> STARTING_WRITE_APPS = List.of("claude.ai", "claude.com", "chatgpt.com");
     private static final NumberSetting COMMENTS = new NumberSetting(COMMENTS_KEY, 30, 0, 100);
     private static final NumberSetting CONTENT = new NumberSetting(CONTENT_KEY, 4000, 200, 20000);
     private static final SiteSettingDefinition GUEST = SiteSettingDefinition.bool(GUEST_KEY, false,
@@ -47,6 +50,7 @@ public class McpSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> comments;
     private final CachedSetting<List<String>> apps;
     private final CachedSetting<List<String>> blockedApps;
+    private final CachedSetting<List<String>> writeApps;
 
     public McpSettings(SettingCache repository) {
         this.guest = repository.flag(GUEST);
@@ -56,6 +60,7 @@ public class McpSettings implements SiteSettingDefinitions {
         this.comments = repository.number(COMMENTS);
         this.apps = repository.of(APPS_KEY, HostList::parse, List.of());
         this.blockedApps = repository.of(BLOCKED_APPS_KEY, HostList::parse, List.of());
+        this.writeApps = repository.of(WRITE_APPS_KEY, HostList::parse, STARTING_WRITE_APPS);
     }
 
     @Override
@@ -66,7 +71,8 @@ public class McpSettings implements SiteSettingDefinitions {
     /** The switches first, then the limits, then the app lists (user decision 2026-12-22). */
     @Override
     public List<String> startingOrder() {
-        return List.of(GUEST_KEY, MEMBER_KEY, MEMBER_WRITE_KEY, COMMENTS_KEY, CONTENT_KEY, APPS_KEY, BLOCKED_APPS_KEY);
+        return List.of(GUEST_KEY, MEMBER_KEY, MEMBER_WRITE_KEY, COMMENTS_KEY, CONTENT_KEY, APPS_KEY, BLOCKED_APPS_KEY,
+                WRITE_APPS_KEY);
     }
 
     @Override
@@ -86,6 +92,10 @@ public class McpSettings implements SiteSettingDefinitions {
                         "AI 앱은 한 줄에 하나씩 claude.ai처럼 주소(호스트)만 " + HostList.MAX_HOSTS + "개까지 입력하세요."),
                 new SiteSettingDefinition(BLOCKED_APPS_KEY, "STRING", "",
                         "회원이 연결할 수 없게 막을 AI 앱 (한 줄에 하나, 하위 도메인 포함, 허용 목록보다 먼저 봄). 이미 연결된 앱도 다음 요청부터 막힘. 비우면 막는 앱 없음. 비회원 MCP는 앱을 알 수 없어 막지 못함(끄거나 IP 차단)",
+                        value -> HostList.parse(value).map(SettingLines::join),
+                        "AI 앱은 한 줄에 하나씩 claude.ai처럼 주소(호스트)만 " + HostList.MAX_HOSTS + "개까지 입력하세요."),
+                new SiteSettingDefinition(WRITE_APPS_KEY, "STRING", SettingLines.join(STARTING_WRITE_APPS),
+                        "회원이 쓰기를 허락할 수 있는 AI 앱 (한 줄에 하나, 하위 도메인 포함, 처음 값은 Claude와 ChatGPT). 여기 없는 앱은 읽기만 할 수 있고, 빼면 이미 허락한 앱도 다음 요청부터 못 씀. 비우면 모든 앱",
                         value -> HostList.parse(value).map(SettingLines::join),
                         "AI 앱은 한 줄에 하나씩 claude.ai처럼 주소(호스트)만 " + HostList.MAX_HOSTS + "개까지 입력하세요."));
     }
@@ -123,6 +133,11 @@ public class McpSettings implements SiteSettingDefinitions {
     public boolean blocksApp(Collection<String> hosts) {
         var blocked = blockedApps.get();
         return !blocked.isEmpty() && hosts.stream().anyMatch(host -> HostList.covers(blocked, host));
+    }
+
+    /** The sites whose AI apps members may let write; empty: any app's. */
+    List<String> writeApps() {
+        return writeApps.get();
     }
 
     public boolean blocksAnyApp() {

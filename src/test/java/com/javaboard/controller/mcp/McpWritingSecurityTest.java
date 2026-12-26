@@ -44,6 +44,7 @@ class McpWritingSecurityTest extends McpTestSupport {
     void on() {
         open();
         setting("mcp.member_write_enabled", "true");
+        setting("mcp.member_write_app_hosts", "ai.example.com");
     }
 
     private void writable(boolean on) {
@@ -112,8 +113,25 @@ class McpWritingSecurityTest extends McpTestSupport {
         refused(reader, post("mcpx_free", "허락 없는 글", ""));
         assertThat(tools(GUEST, null)).doesNotContain("write_post", "write_comment");
         assertThat(posts("허락 없는 글")).isZero();
+        assertThat(page(member("mcpx-off"), authorizePath(register("묻는 앱"), challenge(verifier()), "s")))
+                .contains("id=\"mcp-write\"", "id=\"mcp-write-warning\"").doesNotContain("id=\"mcp-write\" checked");
         assertThat(page(member("mcpx-writer"), "/my/profile?edit=ai")).contains("읽기와 쓰기 허락");
         assertThat(page(member("mcpx-reader"), "/my/profile?edit=ai")).contains("읽기만 허락");
+    }
+
+    @Test
+    void onlyAppsOfTheListedSitesMayBeLetWriteAndOneTakenOffStopsAtOnce() throws Exception {
+        setting("mcp.member_write_app_hosts", "claude.ai");
+        refused(writer, post("mcpx_free", "목록에 없는 앱의 글", ""));
+        assertThat(tools(MEMBER, writer)).contains("read_post").doesNotContain("write_post");
+        // A well-known address beside its own does not make the app one of that site.
+        var disguised = register("Claude", REDIRECT, "https://claude.ai/api/mcp/auth_callback");
+        assertThat(page(member("mcpx-off"), authorizePath(disguised, challenge(verifier()), "s"))).contains("id=\"mcp-allow\"")
+                .doesNotContain("id=\"mcp-write\"");
+        assertThat((String) JsonPath.read(connect("mcpx-off", "목록에 없는 앱", true).body(), "$.scope")).isEqualTo("read");
+        setting("mcp.member_write_app_hosts", "");
+        assertThat(tools(MEMBER, writer)).contains("write_post");
+        assertThat(posts("목록에 없는 앱의 글")).isZero();
     }
 
     @Test

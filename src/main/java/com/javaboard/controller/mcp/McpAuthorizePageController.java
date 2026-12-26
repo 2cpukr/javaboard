@@ -9,6 +9,7 @@ import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpAuthorizationService;
 import com.javaboard.service.mcp.McpClientService;
 import com.javaboard.service.mcp.McpSettings;
+import com.javaboard.service.mcp.McpWritingApps;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,13 +38,16 @@ public class McpAuthorizePageController {
     private final McpClientService clients;
     private final McpAuthorizationService authorization;
     private final McpAddresses addresses;
+    private final McpWritingApps writingApps;
 
     public McpAuthorizePageController(McpSettings settings, McpClientService clients,
-                                      McpAuthorizationService authorization, McpAddresses addresses) {
+                                      McpAuthorizationService authorization, McpAddresses addresses,
+                                      McpWritingApps writingApps) {
         this.settings = settings;
         this.clients = clients;
         this.authorization = authorization;
         this.addresses = addresses;
+        this.writingApps = writingApps;
     }
 
     @GetMapping(McpAddresses.AUTHORIZE)
@@ -75,7 +79,7 @@ public class McpAuthorizePageController {
         model.addAttribute("challenge", checked.challenge());
         model.addAttribute("state", checked.state());
         model.addAttribute("resource", resource);
-        model.addAttribute("offersWriting", settings.memberWriteEnabled());
+        model.addAttribute("offersWriting", writingApps.mayWrite(checked.client()));
         return "oauth/authorize";
     }
 
@@ -96,7 +100,7 @@ public class McpAuthorizePageController {
         var back = UriComponentsBuilder.fromUriString(checked.redirectUri());
         if ("allow".equals(decision)) {
             back.queryParam("code", authorization.allow(principal.getUserId(), checked.client(), checked.redirectUri(),
-                    checked.challenge(), write && settings.memberWriteEnabled()));
+                    checked.challenge(), write && writingApps.mayWrite(checked.client())));
         } else {
             back.queryParam("error", "access_denied");
         }

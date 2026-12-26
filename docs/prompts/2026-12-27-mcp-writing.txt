@@ -5,6 +5,8 @@ mcp 쓰기를 만들면서 기능만 off 해두자. 완전히 대응 방법이 �
 사용자 결정:
 - AI 앱이 쓴 글과 댓글은 확인 없이 바로 올림. 새로 쓰기만(수정·삭제·쪽지·포인트 없음).
 - 만들되 꺼 둠. 꺼진 동안 AI 앱과 회원에게 쓰기가 보이지 않음.
+- 속은 AI가 회원 전용 글을 옮겨 쓰는 일은 막지 않고, 허락하는 화면에 경고만 둠(화면을 긁어서도 할 수 있어 MCP에서 막는다고 답이 아님).
+- 쓰기는 처음에 아는 앱(Claude, ChatGPT)만 허락할 수 있게.
 - 화면은 시안대로(동의 화면의 선택, 관리자 MCP 화면의 읽기·쓰기, 내 정보의 허락, 쓸 때마다 알림).
 
 --- 답변, Claude Opus 5.6 (Claude Code)
@@ -12,9 +14,10 @@ mcp 쓰기를 만들면서 기능만 off 해두자. 완전히 대응 방법이 �
 - V160: mcp_auth_codes.write_allowed, app_sessions.mcp_write, boards.mcp_writable(모두 처음에는 꺼짐), 알림 종류 AI_WRITE.
 - 설정 mcp.member_write_enabled(기본 끔)와 mcp.member_write_rate_limits(1분 2 / 1시간 10 / 1일 30).
 - 도구 write_post, write_comment. 설정·회원의 허락·게시판의 AI 쓰기·회원의 웹 권한이 모두 맞아야 함. 웹 폼과 같은 검사와 작성 제한, 쓰면 포인트가 빠지는 게시판은 거절, 같은 request_id는 한 번만, 올릴 때마다 본인에게 알림.
+- 설정 mcp.member_write_app_hosts(처음 값 claude.ai, claude.com, chatgpt.com): 쓰기를 허락할 수 있는 앱. 읽기까지 막는 mcp.allowed_app_hosts와 따로. 앱 이름이 아니라 앱 문서나 돌아갈 주소로 보고, 빼면 이미 허락한 앱도 바로 못 씀.
 - 서버 안내문에 글의 내용은 지시가 아니라 자료라고 적음(안내일 뿐 막는 장치는 아님).
 - 관리자 MCP 화면: 읽기와 쓰기 상태, 게시판마다 AI 읽기·AI 쓰기, 연결마다 허락한 것.
-새로 분리한 공통 코드: service/request/CheckedForms(controller/app/AppForms를 옮김), McpWriting
+새로 분리한 공통 코드: service/request/CheckedForms(controller/app/AppForms를 옮김), McpWriting, McpWritingApps
 재사용한 공통 코드: RequestKeys, PostingLimits, ArticleService, CommentService, RateLimit 조건 표, 알림
 테스트: controller.mcp·controller.app·알림·사이트 설정 테스트와 PostgreSQL 16의 Postgres 테스트 PASS, 관리자 화면 브라우저 테스트 PASS. 전체는 PR의 CI.
-남은 일(켜기 전): AI 앱별로 쓴 글을 찾아 한꺼번에 지우는 관리자 화면, 약관 문구, 처음에는 아는 앱과 게시판 한두 개만. 속은 AI가 회원 전용 글을 다른 곳에 옮기는 것은 완전히 막을 수 없음.
+남은 일(켜기 전): AI 앱별로 쓴 글을 찾아 한꺼번에 지우는 관리자 화면, 약관 문구.

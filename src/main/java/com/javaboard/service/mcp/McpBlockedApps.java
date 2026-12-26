@@ -40,7 +40,7 @@ public class McpBlockedApps {
                 .orElse(false);
     }
 
-    private static List<String> hosts(String clientId, String redirectUris, Instant documentExpiresAt) {
+    static List<String> hosts(String clientId, String redirectUris, Instant documentExpiresAt) {
         var hosts = new ArrayList<String>();
         for (var uri : redirectUris.split("\n")) {
             hosts.add(host(uri));
@@ -51,7 +51,7 @@ public class McpBlockedApps {
         return hosts;
     }
 
-    private static String host(String uri) {
+    static String host(String uri) {
         try {
             return UriComponentsBuilder.fromUriString(uri).build().getHost();
         } catch (IllegalArgumentException e) {

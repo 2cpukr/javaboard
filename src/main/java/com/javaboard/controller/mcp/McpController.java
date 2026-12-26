@@ -10,6 +10,7 @@ import com.javaboard.service.mcp.McpCaller;
 import com.javaboard.service.mcp.McpOAuthChallenge;
 import com.javaboard.service.mcp.McpServer;
 import com.javaboard.service.mcp.McpSettings;
+import com.javaboard.service.mcp.McpWritingApps;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -44,15 +45,17 @@ public class McpController {
     private final McpRateLimit rateLimit;
     private final McpAddresses addresses;
     private final McpBlockedApps blockedApps;
+    private final McpWritingApps writingApps;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public McpController(McpServer server, McpSettings settings, McpRateLimit rateLimit, McpAddresses addresses,
-                         McpBlockedApps blockedApps) {
+                         McpBlockedApps blockedApps, McpWritingApps writingApps) {
         this.server = server;
         this.settings = settings;
         this.rateLimit = rateLimit;
         this.addresses = addresses;
         this.blockedApps = blockedApps;
+        this.writingApps = writingApps;
     }
 
     @PostMapping(value = McpAddresses.GUEST_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -108,9 +111,9 @@ public class McpController {
             return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON)
                     .body("{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}");
         }
-        var caller = new McpCaller(authentication, userId,
-                AppTokenAuthentication.mcpClientId(request).orElse(null),
-                AppTokenAuthentication.mcpWrite(request) && settings.memberWriteEnabled(), request.getRemoteAddr(),
+        var app = AppTokenAuthentication.mcpClientId(request).orElse(null);
+        var caller = new McpCaller(authentication, userId, app,
+                AppTokenAuthentication.mcpWrite(request) && writingApps.mayWrite(app), request.getRemoteAddr(),
                 request.getHeader(HttpHeaders.USER_AGENT), addresses.site(request));
         var reply = server.handle(message, new McpServer.Headers(request.getHeader("MCP-Protocol-Version"),
                 request.getHeader("Mcp-Method"), request.getHeader("Mcp-Name")), caller);

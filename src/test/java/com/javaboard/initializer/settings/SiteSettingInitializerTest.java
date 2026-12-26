@@ -62,7 +62,8 @@ class SiteSettingInitializerTest {
 
     /** The settings screen's MCP order (user decision 2026-12-22). */
     private static final List<String> MCP = List.of("mcp.guest_enabled", "mcp.member_enabled", "mcp.member_write_enabled", "mcp.comment_max",
-            "mcp.content_max_chars", "mcp.allowed_app_hosts", "mcp.blocked_app_hosts");
+            "mcp.content_max_chars", "mcp.allowed_app_hosts", "mcp.blocked_app_hosts",
+            "mcp.member_write_app_hosts");
 
     @BeforeEach
     void clearSettings() {

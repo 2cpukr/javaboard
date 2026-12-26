@@ -32,6 +32,11 @@
                 <span><span class="font-semibold text-slate-900">새 글과 댓글도 쓰게 하기</span>
                     <span class="mt-1 block text-xs text-slate-500">AI 앱이 쓰면 확인 없이 내 이름으로 바로 올라가고, 그때마다 알림을 받습니다. 관리자가 AI 쓰기를 연 게시판에만 씁니다. 고르지 않으면 읽기만 합니다.</span></span>
             </label>
+            <!--/* Only a warning: a member may give an AI anything they can read in other ways, too (user decision 2026-12-27). */-->
+            <div th:if="${offersWriting}" id="mcp-write-warning" class="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                <p>글에 숨겨 둔 안 보이는 지시어 때문에, AI가 회원이 볼 수 있는 회원 전용 글이나 비밀글을 다른 곳에 옮겨 쓸 수 있습니다. 믿을 수 있는 앱만 허락하고 주기적으로 확인하세요.</p>
+                <p>AI 계정이 유출되면 이 연결도 함께 쓰일 수 있으니, AI 계정의 비밀번호와 2단계 인증도 챙겨 주세요.</p>
+            </div>
             <div class="flex gap-3">
             <input type="hidden" name="client_id" th:value="${clientId}">
             <input type="hidden" name="redirect_uri" th:value="${redirectUri}">
