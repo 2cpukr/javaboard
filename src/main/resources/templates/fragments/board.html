@@ -182,7 +182,7 @@
                   th:classappend="${error != null} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"
                   class="block w-full rounded-lg border px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 sm:flex-1"></textarea>
         <button type="submit" th:text="${submit}"
-                class="min-h-11 shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">등록</button>
+                class="min-h-11 shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">댓글</button>
     </div>
     <p th:if="${error != null}" th:id="${formId + '-content-error'}" role="alert" class="comment-error mt-1 text-sm text-rose-700"
        th:text="${error}">오류</p>

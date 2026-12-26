@@ -95,7 +95,7 @@
             </div>
             <!--/* After the other button, so that Enter saves; no picture need be chosen to take the old one away. */-->
             <div th:replace="~{fragments/my :: rowEnd('icon', ~{::removeIcon})}"><button th:fragment="removeIcon" th:if="${profile.iconUrl != null}" id="remove-icon" type="submit"
-                    th:formaction="@{/my/icon/delete}" formnovalidate class="my-row-quiet">지금 아이콘 지우기</button></div>
+                    th:formaction="@{/my/icon/delete}" formnovalidate class="my-row-quiet">지우기</button></div>
         </form>
     </th:block></th:block>
 

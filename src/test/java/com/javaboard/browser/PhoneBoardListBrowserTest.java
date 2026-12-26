@@ -365,9 +365,16 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         openPhone(360);
         signInAs(READER, PASSWORD);
         page.navigate(TALK + "/" + posts.getFirst());
-        // The second "목록" (user decision 2026-12-26) goes on to the next line beside 신고 on the narrowest phones.
-        expectOneLine("post buttons", page.locator(".post-actions > :first-child > a, .post-actions > :last-child > :not(.list-button)"));
-        assertThat(page.locator(".post-actions .list-button").last()).isVisible();
+        // Icons alone, without a border; "목록" is at both ends (user decisions 2026-12-26).
+        var buttons = page.locator(".post-actions :is(a, button)");
+        expectOneLine("post buttons", buttons);
+        assertThat(buttons.first()).hasAccessibleName("목록");
+        assertThat(buttons.last()).hasAccessibleName("목록");
+        for (var button : buttons.all()) {
+            assertThat(button.locator("svg")).isVisible();
+            assertThat(button).hasCSS("border-top-width", "0px");
+            assertThat(button.boundingBox().width).isEqualTo(32);
+        }
         assertThat(page.locator(".scrap-button")).hasAccessibleName("스크랩");
         assertThat(page.locator(".post-actions .report-link")).isVisible();
         assertThat(page.locator(".post-actions .reply-link")).isVisible();

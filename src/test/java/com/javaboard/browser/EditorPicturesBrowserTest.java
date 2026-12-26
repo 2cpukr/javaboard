@@ -68,7 +68,7 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
         onTheirWay.get(0).resume();
         // Nobody pressed again.
         expectLines(post(BOARD), "상자부터 봅니다.", "사진 40", "사진 50", "사진 60", "사진 70", "사진 아래에 이어 쓴 글");
-        org.assertj.core.api.Assertions.assertThat(label.strip()).isEqualTo("등록하기");
+        org.assertj.core.api.Assertions.assertThat(label.strip()).isEqualTo("글쓰기");
     }
 
     private void arrives(Route picture) {
@@ -296,7 +296,7 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
         context.clearCookies();
         expectStatus(403);
         choose(pictures(40, 50));
-        assertThat(notice()).hasText("로그인이 풀려 사진을 올리지 못했습니다. 등록하기를 누르면 로그인한 뒤 쓰던 글로 돌아옵니다.");
+        assertThat(notice()).hasText("로그인이 풀려 사진을 올리지 못했습니다. 글쓰기를 누르면 로그인한 뒤 쓰던 글로 돌아옵니다.");
         assertThat(notice()).isInViewport();
         org.assertj.core.api.Assertions.assertThat(boxes).isEmpty();
         expectLines(text(), "한 시간째 쓰는 글", "");

@@ -58,12 +58,12 @@
                         ${commentEditing == comment.id} ? ${commentError} : null)}"></form></th:block>
                 <!--/* The reply form is made when "답글" is pressed (template#reply-form below, site-ui/board.js); one refused is here open. */-->
                 <th:block th:if="${comment.canReply and commentParent == comment.id and canWriteComment}"><form th:replace="~{fragments/board :: commentForm('reply-form-' + ${comment.id},
-                        ${postUrl + '/comments'}, ${comment.id}, ${commentDraft}, '답글 등록', false, ${commentError})}"></form></th:block>
+                        ${postUrl + '/comments'}, ${comment.id}, ${commentDraft}, '답글', false, ${commentError})}"></form></th:block>
             </th:block>
         </li>
     </ol>
     <template th:if="${canWriteComment and !#lists.isEmpty(comments.items)}" id="reply-form"
-        ><form th:replace="~{fragments/board :: commentForm('reply-form-new', ${postUrl + '/comments'}, 0, '', '답글 등록', false, null)}"></form></template>
+        ><form th:replace="~{fragments/board :: commentForm('reply-form-new', ${postUrl + '/comments'}, 0, '', '답글', false, null)}"></form></template>
     <div th:if="${comments.membersOnly}" class="comments-members-only px-4 py-8 text-center">
         <p class="font-semibold text-slate-900" th:text="|로그인하면 댓글 ${comments.count}개를 볼 수 있습니다|">로그인하면 댓글 1개를 볼 수 있습니다</p>
         <p class="mt-1 text-sm text-slate-500">회원이면 댓글을 읽고 쓸 수 있습니다.</p>
@@ -80,7 +80,7 @@
     <div th:unless="${comments.membersOnly}" id="comment-write" class="px-4 py-4 sm:px-5">
         <!--/* With the Turnstile check on writing and no pass yet, the check comes first. */-->
         <th:block th:if="${canWriteComment}"><form th:replace="~{fragments/board :: commentForm('comment-form', ${postUrl + '/comments'}, null,
-                ${commentParent == null and commentEditing == null} ? ${commentDraft} : '', '댓글 등록', false,
+                ${commentParent == null and commentEditing == null} ? ${commentDraft} : '', '댓글', false,
                 ${errorAtForm and commentParent == null and commentEditing == null} ? ${commentError} : null)}"></form></th:block>
         <p th:if="${permissions.comment and @humanCheck.required('WRITE')}" class="comment-check text-center text-sm">
             <a th:href="@{/challenge(next=${postUrl + '#comment-write'})}" class="font-medium text-indigo-600 hover:underline">댓글 쓰기</a></p>

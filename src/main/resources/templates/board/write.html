@@ -31,7 +31,7 @@
     <a th:href="${base}" class="board-name-link box-title ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
        th:text="${board.name}">게시판</a>
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
-        <!--/* The form shows what it is (a reply's title starts with "Re: ", an edit's button says 수정하기); the heading is for screen readers. */-->
+        <!--/* The form shows what it is (a reply's title starts with "Re: ", an edit's button says 수정); the heading is for screen readers. */-->
         <h1 id="form-title" class="sr-only" th:text="${mode.title()}">글쓰기</h1>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post
               th:data-signed-in-url="@{/signed-in}" class="space-y-5 px-4 py-5 sm:px-5">
@@ -60,7 +60,7 @@
                 <div class="ml-auto flex gap-2">
                     <a th:href="${cancel}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
                     <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500"
-                            th:text="${mode.name() == 'EDIT'} ? '수정하기' : '등록하기'">등록하기</button>
+                            th:text="${mode.name() == 'EDIT'} ? '수정' : '글쓰기'">글쓰기</button>
                 </div>
             </div>
         </form>

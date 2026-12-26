@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
-/** 신고 내역: the posts and comments the member reported and how they were handled (only while reporting is on). */
+/** 신고: the posts and comments the member reported and how they were handled (only while reporting is on). */
 @SitePage
 public class MyReportsController {
 
@@ -54,7 +54,7 @@ public class MyReportsController {
         public Optional<MyInfoLine.Line> of(Long userId) {
             long made = reports.count(userId);
             return made == 0 ? Optional.empty()
-                    : Optional.of(new MyInfoLine.Line("my-reports-link", "내 신고", String.format("%,d건", made), "/my/reports"));
+                    : Optional.of(new MyInfoLine.Line("my-reports-link", "신고", String.format("%,d건", made), "/my/reports"));
         }
     }
 }
