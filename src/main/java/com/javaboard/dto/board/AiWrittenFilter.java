@@ -33,6 +33,11 @@ public record AiWrittenFilter(boolean comments, Long app, Long board, String mem
         return comments ? COMMENTS : ARTICLES;
     }
 
+    /** Whether it asks for less than everything: without that, all of it is not deleted at once. */
+    public boolean narrowed() {
+        return app != null || board != null || !member.isEmpty() || from != null || to != null;
+    }
+
     /** What is listed, as the screen calls it. */
     public String label() {
         return comments ? "댓글" : "글";

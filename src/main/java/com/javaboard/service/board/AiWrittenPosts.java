@@ -48,6 +48,10 @@ public class AiWrittenPosts {
     public record Deleted(int deleted, int kept, List<String> reasons) {
     }
 
+    /** One step of deleting everything found: what became of it, and the id to go on {@code below}, null when done. */
+    public record Step(Deleted result, Long below) {
+    }
+
     private final AiWrittenSearch search;
     private final BoardAccess boards;
     private final ArticleService articles;
@@ -75,12 +79,7 @@ public class AiWrittenPosts {
     /** One page (1-based), newest first; {@code apps}: the ids of the app chosen, or null for every app. */
     public Page<Row> page(Authentication admin, AiWrittenFilter filter, Collection<Long> apps, int page) {
         var managed = managed(admin);
-        var wanted = new Wanted(filter.board() == null ? managed.keySet()
-                : managed.containsKey(filter.board()) ? List.of(filter.board()) : List.of(), apps,
-                filter.member().isEmpty() ? null : members.idsNamed(filter.member()),
-                filter.from() == null ? null : displayTime.startOf(filter.from()),
-                filter.to() == null ? null : displayTime.startOf(filter.to().plusDays(1)), null);
-        var found = find(filter.comments(), wanted, PageRequest.of(PageNavigation.index(page), PAGE_SIZE));
+        var found = find(filter.comments(), wanted(managed, filter, apps, null), PageRequest.of(PageNavigation.index(page), PAGE_SIZE));
         var people = names.of(found.stream().map(Found::authorId).filter(Objects::nonNull).toList());
         return found.map(one -> {
             var board = managed.get(one.boardId());
@@ -93,6 +92,12 @@ public class AiWrittenPosts {
         });
     }
 
+    /** The id of the newest one the filter finds, or null: everything found now is what is not above it. */
+    public Long newest(Authentication admin, AiWrittenFilter filter, Collection<Long> apps) {
+        return find(filter.comments(), wanted(managed(admin), filter, apps, null), PageRequest.of(0, 1))
+                .stream().findFirst().map(Found::id).orElse(null);
+    }
+
     /** Whose post or comment {@code id} is, whole; empty when no AI app wrote it on a board the administrator manages. */
     public Optional<LogPersonal> personal(Authentication admin, boolean comment, long id) {
         return byIds(admin, comment, List.of(id)).stream().findFirst().filter(one -> one.authorId() != null)
@@ -101,10 +106,30 @@ public class AiWrittenPosts {
 
     /** Deletes those of {@code ids} that an AI app wrote on the boards the administrator manages. */
     public Deleted delete(Authentication admin, Long adminMemberId, boolean comment, Collection<Long> ids) {
+        return delete(admin, managed(admin), adminMemberId, comment, byIds(admin, comment, ids));
+    }
+
+    /**
+     * Deletes everything the filter finds with an id under {@code below}, {@link #PAGE_SIZE} at a time, newest first: the
+     * screen asks again with the id it got back until there is none. What came after the screen was shown stays, and so
+     * does what cannot go, without being tried twice. A filter that narrows nothing is refused.
+     */
+    public Step deleteFound(Authentication admin, Long adminMemberId, AiWrittenFilter filter, Collection<Long> apps, long below) {
+        if (!filter.narrowed()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "AI 앱, 게시판, 회원, 쓴 날 중 하나는 골라야 찾은 것을 모두 지울 수 있습니다.");
+        }
         var managed = managed(admin);
+        var found = find(filter.comments(), wanted(managed, filter, apps, below), PageRequest.of(0, PAGE_SIZE));
+        var rows = found.getContent();
+        return new Step(delete(admin, managed, adminMemberId, filter.comments(), rows),
+                found.hasNext() ? rows.getLast().id() : null);
+    }
+
+    private Deleted delete(Authentication admin, Map<Long, BoardMenu.Item> managed, Long adminMemberId, boolean comment,
+                           List<Found> rows) {
         var reasons = new LinkedHashMap<String, Integer>();
         int deleted = 0;
-        for (var one : byIds(admin, comment, ids)) {
+        for (var one : rows) {
             try {
                 var board = boards.open(managed.get(one.boardId()).code());
                 var permissions = boards.permissions(admin, board);
@@ -123,8 +148,16 @@ public class AiWrittenPosts {
         return new Deleted(deleted, reasons.values().stream().mapToInt(Integer::intValue).sum(), List.copyOf(reasons.keySet()));
     }
 
+    private Wanted wanted(Map<Long, BoardMenu.Item> managed, AiWrittenFilter filter, Collection<Long> apps, Long below) {
+        return new Wanted(filter.board() == null ? managed.keySet()
+                : managed.containsKey(filter.board()) ? List.of(filter.board()) : List.of(), apps,
+                filter.member().isEmpty() ? null : members.idsNamed(filter.member()),
+                filter.from() == null ? null : displayTime.startOf(filter.from()),
+                filter.to() == null ? null : displayTime.startOf(filter.to().plusDays(1)), null, below);
+    }
+
     private List<Found> byIds(Authentication admin, boolean comment, Collection<Long> ids) {
-        return find(comment, new Wanted(managed(admin).keySet(), null, null, null, null, ids),
+        return find(comment, new Wanted(managed(admin).keySet(), null, null, null, null, ids, null),
                 PageRequest.of(0, PAGE_SIZE)).getContent();
     }
 

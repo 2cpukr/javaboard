@@ -42,6 +42,10 @@ public class McpWrittenController {
                                 @NotEmpty @Size(max = AiWrittenPosts.PAGE_SIZE) List<@NotNull Long> ids) {
     }
 
+    /** The screen's conditions, and the id under which to go on ({@link AiWrittenPosts#deleteFound}). */
+    public record DeleteFoundRequest(@NotNull @Valid AiWrittenFilter filter, @NotNull Long below) {
+    }
+
     private final AiWrittenPosts written;
     private final McpWrittenApps apps;
     private final LogPersonalViewService personal;
@@ -63,6 +67,8 @@ public class McpWrittenController {
         var filter = new AiWrittenFilter(AiWrittenFilter.COMMENTS.equals(type), chosen == null ? null : app, board, member, from, to);
         AdminListPage.show(model, "written", page,
                 number -> written.page(authentication, filter, chosen == null ? null : chosen.ids(), number));
+        model.addAttribute("newest", filter.narrowed()
+                ? written.newest(authentication, filter, chosen == null ? null : chosen.ids()) : null);
         var byId = new HashMap<Long, McpWrittenApps.App>();
         all.forEach(one -> one.ids().forEach(id -> byId.put(id, one)));
         model.addAttribute("apps", all);
@@ -79,6 +85,18 @@ public class McpWrittenController {
     public AiWrittenPosts.Deleted delete(@Valid @RequestBody DeleteRequest request, Authentication authentication,
                                          @AuthenticationPrincipal DatabaseUserPrincipal admin) {
         return written.delete(authentication, admin.getUserId(), request.comments(), request.ids());
+    }
+
+    @PostMapping(value = "/api/admin/mcp/written/delete-found", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public AiWrittenPosts.Step deleteFound(@Valid @RequestBody DeleteFoundRequest request, Authentication authentication,
+                                           @AuthenticationPrincipal DatabaseUserPrincipal admin) {
+        var app = request.filter().app();
+        // An app that is not there any more finds nothing, rather than every app's.
+        var ids = app == null ? null : apps.all().stream().filter(one -> one.id().equals(app)).findFirst()
+                .map(McpWrittenApps.App::ids).orElse(List.of());
+        return written.deleteFound(authentication, admin.getUserId(), request.filter(), ids, request.below());
     }
 
     /** "개인정보 보기" on a row: its member's nickname whole, audited and limited. */

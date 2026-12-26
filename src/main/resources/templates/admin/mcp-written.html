@@ -63,11 +63,14 @@
                     <span id="written-total" class="text-sm font-normal text-slate-500" th:text="${written.totalElements}">0</span></h2>
                 <div data-manage th:unless="${written.isEmpty()}" class="flex items-center gap-3">
                     <span id="written-picked" role="status" class="text-sm text-slate-600"></span>
+                    <button th:if="${filter.narrowed()}" type="button" id="written-found" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            th:attr="data-count=${written.totalElements},data-app=${filter.app()},data-board=${filter.board()},data-member=${filter.member()},data-from=${filter.from()},data-to=${filter.to()}"
+                            th:text="|찾은 ${kind} 모두 지우기|">찾은 글 모두 지우기</button>
                     <button type="button" id="written-delete" disabled class="admin-button" th:text="|고른 ${kind} 지우기|">고른 글 지우기</button>
                 </div>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="AI로 쓴 글·댓글 표">
-                <table id="written" class="admin-table" th:attr="data-comments=${filter.comments()},data-kind=${kind}">
+                <table id="written" class="admin-table" th:attr="data-comments=${filter.comments()},data-kind=${kind},data-newest=${newest}">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="w-0 px-4 py-3"><input type="checkbox" id="written-all" aria-label="이 쪽의 모두 고르기" class="admin-checkbox"></th>
@@ -115,6 +118,18 @@
             <p id="written-says" class="mt-2 text-sm text-slate-600"></p>
             <div th:replace="~{admin/dialogs :: errors('written-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('written-confirm', '지우기')}"></div>
+        </div>
+    </dialog>
+
+    <dialog id="found-dialog" aria-labelledby="found-title" class="w-full max-w-md admin-dialog">
+        <div class="p-6">
+            <h2 id="found-title" class="text-lg font-semibold text-slate-900">찾은 것을 모두 지울까요?</h2>
+            <p id="found-says" class="mt-2 text-sm text-slate-600"></p>
+            <label for="found-typed" id="found-label" class="mt-4 block text-sm font-medium text-slate-700">확인을 위해 지울 수를 입력하세요</label>
+            <input id="found-typed" type="text" inputmode="numeric" autocomplete="off" class="admin-input">
+            <p id="found-progress" role="status" class="mt-2 text-sm text-slate-600"></p>
+            <div th:replace="~{admin/dialogs :: errors('found-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('found-confirm', '모두 지우기')}"></div>
         </div>
     </dialog>
 </main>

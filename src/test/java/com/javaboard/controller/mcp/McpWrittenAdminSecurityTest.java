@@ -151,4 +151,46 @@ class McpWrittenAdminSecurityTest extends McpTestSupport {
                 PASSWORD, "{}");
         assertThat(whole.body()).contains("엠씨찾는하나");
     }
+
+    private HttpResponse<String> deleteFound(String username, String filter, long below) throws Exception {
+        return sendJson("POST", "/api/admin/mcp/written/delete-found", username, PASSWORD,
+                "{\"filter\":" + filter + ",\"below\":" + below + "}");
+    }
+
+    @Test
+    void everythingFoundGoesAndNothingElse() throws Exception {
+        var app = jdbcTemplate.queryForObject("SELECT MIN(id) FROM mcp_clients WHERE client_name = '찾는 앱'", Long.class);
+        var emptied = board(openGroup("mcpw_all_group", "엠씨피 모두 그룹"), "mcpw_all", "엠씨피 모두", true);
+        transactionTemplate.executeWithoutResult(status ->
+                entityManager.find(Board.class, emptied.getId()).changeMcpWritable(true));
+        directory.forget();
+        long first = written(emptied, "모두 지울 글 1");
+        long answered = written(emptied, "모두 지울 글 2");
+        reply(member("mcpw-other"), emptied, answered, "남길 답글");
+        long later = written(emptied, "화면을 연 뒤의 글");
+        long elsewhere = written(board, "다른 게시판 글");
+        long mine = write(member("mcpw-hana"), emptied, "손으로 쓴 다른 글", "본문");
+        var filter = "{\"comments\":false,\"app\":" + app + ",\"board\":" + emptied.getId() + "}";
+
+        assertThat(list("mcpw-super", "?board=" + emptied.getId())).contains("id=\"written-found\"", "data-newest=\"" + later + "\"");
+        assertThat(list("mcpw-super", "")).doesNotContain("id=\"written-found\"");
+        assertThat(deleteFound("mcpw-super", "{\"comments\":false}", Long.MAX_VALUE).statusCode()).as("no condition").isEqualTo(400);
+        assertThat(deleteFound("mcpw-viewer", filter, later).statusCode()).as("may only look").isEqualTo(403);
+        assertThat(deleteFound("mcpw-limited", filter, later).body()).as("not a board of theirs").contains("\"deleted\":0");
+        assertThat(deleteFound("mcpw-super", "{\"comments\":false,\"app\":999999999}", Long.MAX_VALUE).body())
+                .as("an app that is gone").contains("\"deleted\":0");
+        assertThat(deleteFound("mcpw-super", "{\"comments\":false,\"member\":\"mcpw-nobody\"}", Long.MAX_VALUE).body())
+                .contains("\"deleted\":0");
+        assertThat(stands(first)).isTrue();
+
+        var answer = deleteFound("mcpw-super", filter, later);
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(answer.body(), "$.result.deleted")).isEqualTo(1);
+        assertThat((Integer) JsonPath.read(answer.body(), "$.result.kept")).isEqualTo(1);
+        assertThat((Object) JsonPath.read(answer.body(), "$.below")).isNull();
+        assertThat(stands(first)).isFalse();
+        for (long left : new long[]{answered, later, elsewhere, mine}) {
+            assertThat(stands(left)).isTrue();
+        }
+    }
 }

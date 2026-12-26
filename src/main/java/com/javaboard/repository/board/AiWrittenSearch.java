@@ -21,9 +21,9 @@ import java.util.Map;
 @Repository
 public class AiWrittenSearch {
 
-    /** Only what is asked for; {@code null} leaves that open. {@code until} is not included. */
+    /** Only what is asked for; {@code null} leaves that open. {@code until} and {@code below} (an id) are not included. */
     public record Wanted(Collection<Long> boards, Collection<Long> apps, Collection<Long> authors, Instant since,
-                         Instant until, Collection<Long> ids) {
+                         Instant until, Collection<Long> ids, Long below) {
     }
 
     /** A post ({@code text} null), or a comment with its text and the post it is on. */
@@ -64,7 +64,8 @@ public class AiWrittenSearch {
                 + and(" and w.author.id in :authors", "authors", wanted.authors(), values)
                 + and(" and w.createdAt >= :since", "since", wanted.since(), values)
                 + and(" and w.createdAt < :until", "until", wanted.until(), values)
-                + and(" and w.id in :ids", "ids", wanted.ids(), values);
+                + and(" and w.id in :ids", "ids", wanted.ids(), values)
+                + and(" and w.id < :below", "below", wanted.below(), values);
         long total = bind(entityManager.createQuery("select count(w.id)" + where, Long.class), values).getSingleResult();
         if (total == 0) {
             return Page.empty(pageable);
