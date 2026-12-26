@@ -132,10 +132,38 @@ body { font-size: var(--jb-text-size); }
         @apply sticky bottom-0 z-10 flex items-center justify-between gap-2 rounded-t-xl border border-slate-200 bg-white px-5 py-3 shadow-lg sm:px-6;
     }
 
-    /* A menu on 메뉴 관리 that is not the one looked for, or that the chosen administrator does not see; the padlock of a menu
-       only super administrators have stays clear. */
-    .menu-faded > :not(.super-only) {
+    /* 메뉴 관리 (admin/menus.html): what shows only while the arrangement is unlocked, while it is not, and while an
+       administrator's permissions are set. */
+    [data-mode]:not([data-mode="arrange"]) .arrange-only,
+    [data-mode="arrange"] .unless-arrange,
+    [data-mode]:not([data-mode="permissions"]) .permission-only {
+        @apply hidden;
+    }
+
+    [data-mode]:not([data-mode="arrange"]) :is(.menu-row, .menu-card-head) {
+        @apply min-h-9 cursor-auto pl-4 pr-2;
+    }
+
+    .menu-columns {
+        @apply md:columns-3;
+    }
+
+    [data-mode="permissions"] .menu-columns {
+        @apply md:columns-2 xl:columns-3;
+    }
+
+    /* A menu that is not the one looked for. */
+    .menu-faded > * {
         @apply opacity-30;
+    }
+
+    /* A menu the chosen administrator does not have, and one whose level is not saved yet. */
+    [data-mode="permissions"] .menu-none > :not(.super-only, .menu-levels) {
+        @apply opacity-50;
+    }
+
+    [data-mode="permissions"] .menu-changed {
+        @apply bg-indigo-50;
     }
 
     /* One of a few choices side by side, filled in while chosen (aria-pressed): a preview's screens and pages. */

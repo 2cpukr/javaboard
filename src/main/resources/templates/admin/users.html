@@ -106,9 +106,9 @@
                             <button data-manage th:if="${canManage and user.kind != 'APPOINTED' and user.id != currentAdminId}" type="button"
                                     class="edit-standing mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${user.id},data-username=${user.username},data-role=${user.role},data-active=${user.active}">역할·활성</button>
-                            <button data-manage th:if="${canManage and user.role == 'ADMIN'}" type="button"
+                            <a data-manage th:if="${canManage and user.role != 'SUPER_ADMIN'}"
                                     class="menu-permissions mr-1 inline-flex items-center rounded-md border border-indigo-300 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${user.id},data-username=${user.username}">메뉴 권한</button>
+                                    th:attr="data-username=${user.username}" th:href="@{/admin/menus} + '#admin-' + ${user.id}">메뉴 권한</a>
                             <button data-manage th:if="${canManage and (user.otpEnabled or user.githubLinked)}" type="button"
                                     class="reset-otp mr-1 inline-flex items-center rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                                     th:attr="data-id=${user.id},data-username=${user.username}">2단계 인증 초기화</button>
@@ -185,51 +185,12 @@
         </form>
     </dialog>
 
-    <!--/* An administrator's level on each menu granted per administrator, in the sidebar's groups (super administrators
-           only; users.js reads and saves /api/admin/users/{id}/menu-permissions). */-->
-    <dialog th:if="${canManage}" id="permission-dialog" aria-labelledby="permission-title"
-            class="w-full max-w-lg admin-dialog">
-        <form id="permission-form" method="dialog" novalidate class="p-6">
-            <h2 id="permission-title" class="text-lg font-semibold text-slate-900">메뉴 권한 <span id="permission-username" class="font-mono text-sm font-normal text-slate-500"></span></h2>
-            <p id="permission-hidden" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"></p>
-            <div th:replace="~{admin/dialogs :: errors('permission-errors')}"></div>
-            <div class="mt-4 space-y-3 rounded-lg bg-slate-50 p-3">
-                <div class="flex items-center justify-between gap-3">
-                    <span class="text-sm font-semibold text-slate-900">모든 메뉴</span>
-                    <div th:replace="~{admin/level-buttons :: all('모든 메뉴')}"></div>
-                </div>
-                <div id="permission-copy-row" hidden>
-                    <div class="flex items-center justify-between gap-3">
-                        <label for="permission-copy" class="shrink-0 text-sm font-semibold text-slate-900">다른 관리자와 같게</label>
-                        <select id="permission-copy" class="min-w-0 max-w-[14rem] rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                            <option value="">관리자 고르기</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="relative mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-                <fieldset th:each="section : ${menuSections}" th:with="name=${section.name() ?: '미분류'}" class="permission-group rounded-lg border border-slate-200 pb-1">
-                    <legend class="sr-only" th:text="${name}">사이트</legend>
-                    <div class="mb-1 flex items-center justify-between gap-3 rounded-t-lg bg-slate-50 px-3 py-2">
-                        <span class="text-sm font-semibold text-slate-900" aria-hidden="true" th:text="${name}">사이트</span>
-                        <div th:replace="~{admin/level-buttons :: all(${name + ' 전체'})}"></div>
-                    </div>
-                    <div th:each="menu : ${section.menus()}" class="flex items-center justify-between gap-3 px-3 py-1.5">
-                        <span class="text-sm text-slate-700" aria-hidden="true" th:text="${menu.label()}">사이트 설정</span>
-                        <div th:replace="~{admin/level-buttons :: choice(${menu.key()}, ${menu.label()})}"></div>
-                    </div>
-                </fieldset>
-            </div>
-            <div th:replace="~{admin/dialogs :: formActions('permission-submit', '저장')}"></div>
-        </form>
-    </dialog>
-
     <dialog id="appoint-dialog" aria-labelledby="appoint-title"
             class="w-full max-w-md admin-dialog">
         <form id="appoint-form" method="dialog" novalidate class="p-6">
             <h2 id="appoint-title" class="text-lg font-semibold text-slate-900">회원을 관리자로 지정</h2>
             <p class="mt-1 text-sm text-slate-500">지정한 회원은 일반 관리자가 되고, 회원으로도 그대로 활동합니다. 관리자 화면은 같은 아이디·비밀번호로 관리자 로그인에서 들어옵니다.
-                지정하면 "메뉴 권한" 창이 바로 열리니 맡길 메뉴(예: 신고)만 주세요.</p>
+                지정하면 메뉴 관리가 그 사람을 고른 채 열리니 맡길 메뉴(예: 신고)만 주세요.</p>
             <div th:replace="~{admin/dialogs :: errors('appoint-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <div>

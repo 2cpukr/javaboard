@@ -96,12 +96,6 @@ public class AdminSidebar {
                 .filter(section -> !section.menus().isEmpty()).toList();
     }
 
-    /** The sections with the menus granted per administrator (for permission settings); empty groups are left out. */
-    public List<AdminMenuSection> grantable() {
-        return sections().stream().map(section -> section.only(menu -> registry.isGrantable(menu.key())))
-                .filter(section -> !section.menus().isEmpty()).toList();
-    }
-
     /** After the change commits (or at once when published outside a transaction). */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onChange(AdminMenuLayoutChangedEvent event) {

@@ -1,14 +1,16 @@
 "use strict";
 
-// The admin menu screen (admin/menus.html): menus and groups are dragged to their place or moved with ⋯, and each change is
-// saved at once. The page never reloads: the board and the sidebar are taken anew from the server after a change.
+// The admin menu screen (admin/menus.html). Its arrangement is locked until 배치 잠금 풀기, and again when the page is left:
+// then menus and groups are dragged to their place or moved with ⋯, and each change is saved at once. The page never reloads: the board and the sidebar are taken anew from the server after a change.
 (() => {
     const request = window.adminApi.client("../api/admin/menus");
     const page = window.adminApi.client(window.location.pathname);
     const board = document.querySelector("#menu-board");
     const sidebar = document.querySelector("#admin-menu nav");
     const search = document.querySelector("#menu-search");
-    const viewer = document.querySelector("#menu-viewer");
+    const screen = document.querySelector("#menu-screen");
+    const lock = document.querySelector("#layout-lock");
+    const chooser = document.querySelector("#menu-admin");
     const actions = document.querySelector("#menu-actions");
     const openName = window.adminGroups.nameDialog(request, async message => {
         document.querySelector("#group-dialog").close();
@@ -16,8 +18,6 @@
         window.adminNotice.show(message);
     });
     let busy = false;
-    // The menus the chosen administrator sees; null = all (a super administrator).
-    let readable = null;
 
     // ---- Saving ----
 
@@ -88,14 +88,41 @@
     const rowsIn = card => [...card.querySelectorAll(".menu-row")];
     const nextRow = row => rowsIn(row.closest(".menu-card")).at(rowsIn(row.closest(".menu-card")).indexOf(row) + 1) ?? null;
 
-    // ---- Finding a menu, and what another administrator sees ----
+    // ---- The lock ----
+
+    const unlocked = () => screen.dataset.mode === "arrange";
+
+    // Arranging is for everyone's menu and permissions are one person's, so never both at once.
+    async function unlock(button) {
+        if (await window.menuPermissions.leave(button)) {
+            screen.dataset.mode = "arrange";
+            chooser.disabled = true;
+        }
+    }
+
+    lock.addEventListener("click", () => {
+        if (unlocked()) {
+            screen.dataset.mode = "locked";
+            chooser.disabled = false;
+        } else {
+            unlock(lock);
+        }
+    });
+
+    board.addEventListener("click", async event => {
+        const button = event.target.closest(".unlock-layout");
+        if (button) {
+            await unlock(button);
+            board.querySelector(".menu-ungrouped .menu-more")?.focus({ preventScroll: true });
+        }
+    });
+
+    // ---- Finding a menu ----
 
     function mark() {
         const word = search.value.trim().toLowerCase();
         for (const row of board.querySelectorAll(".menu-row")) {
-            const found = row.dataset.label.toLowerCase().includes(word);
-            const seen = readable === null || readable.has(row.dataset.key) && !row.closest("[data-hidden-menus]");
-            row.classList.toggle("menu-faded", !found || !seen);
+            row.classList.toggle("menu-faded", !row.dataset.label.toLowerCase().includes(word));
         }
     }
 
@@ -104,17 +131,6 @@
         if (search.value.trim()) {
             board.querySelector(".menu-row:not(.menu-faded)")?.scrollIntoView({ block: "nearest" });
         }
-    });
-
-    viewer.addEventListener("change", async () => {
-        try {
-            readable = viewer.value ? new Set(await request(`readable-by/${viewer.value}`)) : null;
-        } catch (error) {
-            viewer.value = "";
-            readable = null;
-            window.adminGroups.alertError(error);
-        }
-        mark();
     });
 
     // ---- ⋯ ----
@@ -213,7 +229,7 @@
     board.addEventListener("pointerdown", event => {
         const source = event.target.closest(".menu-row") ?? event.target.closest(".menu-card-head")?.closest(".menu-card");
         const byHandle = event.pointerType === "mouse" || event.target.closest(".drag-grip");
-        if (busy || event.button !== 0 || !source || !byHandle || event.target.closest("button")) {
+        if (!unlocked() || busy || event.button !== 0 || !source || !byHandle || event.target.closest("button")) {
             return;
         }
         drag(source, event);
@@ -233,6 +249,7 @@
             const shown = menu ? source : source.querySelector(".menu-card-head");
             const box = shown.getBoundingClientRect();
             ghost = shown.cloneNode(true);
+            ghost.querySelectorAll(".permission-only").forEach(part => part.remove());
             ghost.classList.add("pointer-events-none", "fixed", "z-50", "rounded-lg", "border", "border-indigo-500", "shadow-xl");
             ghost.setAttribute("aria-hidden", "true");
             ghost.style.width = `${box.width}px`;
