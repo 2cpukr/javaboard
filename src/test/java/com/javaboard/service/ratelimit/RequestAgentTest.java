@@ -24,6 +24,7 @@ class RequestAgentTest {
         assertThat(text("curl/8.5.0")).isEqualTo("프로그램 (curl)");
         assertThat(text(null)).isEqualTo("프로그램 (이름 없음)");
         assertThat(text(GOOGLEBOT)).startsWith("검색 로봇 (").contains("구글");
+        assertThat(text("Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)")).as("brings no visitors").isEqualTo("로봇 (챗GPT봇)");
         assertThat(RequestAgent.of(CHROME).kind()).isEqualTo(AgentKind.BROWSER);
         assertThat(text(CHROME)).contains("Chrome", "Windows");
     }

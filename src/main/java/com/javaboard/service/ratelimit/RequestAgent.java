@@ -57,7 +57,7 @@ public record RequestAgent(AgentKind kind, String name) {
         }
         return switch (kind) {
             case PROGRAM -> "프로그램 (" + (name.isEmpty() ? "이름 없음" : name) + ")";
-            case ROBOT -> "검색 로봇 (" + name + ")";
+            case ROBOT -> (SearchBot.isSearchEngine(name) ? "검색 로봇 (" : "로봇 (") + name + ")";
             case BROWSER -> name;
             case BROWSERS -> "브라우저 여러 가지";
         };
