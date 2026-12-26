@@ -1,0 +1,7 @@
+/* The place in a ranking (.place-mark on the number, data-rank on its row): gold, silver and bronze behind the first three
+   with dark letters, and their names (.place-name) bold; the same colours in every theme. */
+.place-mark { flex: none; width: 1.75rem; border-radius: 2px; text-align: center; line-height: 1.375rem; font-variant-numeric: tabular-nums; color: var(--jb-slate-500); }
+:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) > :is(.place-mark, .place-name) { font-weight: 700; }
+[data-rank="1"] > .place-mark { background-color: #f0d58c; color: #5a4206; }
+[data-rank="2"] > .place-mark { background-color: #cfd7e3; color: #33405a; }
+[data-rank="3"] > .place-mark { background-color: #e6c1a3; color: #5e3212; }

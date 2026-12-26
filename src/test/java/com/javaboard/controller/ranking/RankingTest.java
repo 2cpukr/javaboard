@@ -139,7 +139,7 @@ class RankingTest extends BoardWebTest {
         assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\""))
                 // The first with a picture's place (the first letter, no icon here), the next ones as rows with a tie.
                 .satisfies(inOrder("my-face-letter", ">순<", "포인트 1위", "순위다", "8,000,000점",
-                        "data-rank=\"2\"", "ranking-rank", "2,000,000점", "data-rank=\"2\"", "2,000,000점"));
+                        "data-rank=\"2\"", "place-mark", "2,000,000점", "data-rank=\"2\"", "2,000,000점"));
         assertThat(between(page, "id=\"ranking-comments\"", null)).contains("순위나", "2개");
 
         // Other test classes share the database, so the places are checked for this class's members only.

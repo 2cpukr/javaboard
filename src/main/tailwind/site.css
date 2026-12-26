@@ -22,6 +22,8 @@
 @import "./when-pick.css";
 /* A box with ready phrases to pick. */
 @import "./pick-list.css";
+/* Gold, silver and bronze for the first three places. */
+@import "./place-mark.css";
 /* A post's form in a window over it. */
 @import "./form-window.css";
 /* 마이페이지: the member's own pages. */
