@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * The member's nickname icon in the app, with the web's rules ({@link MemberIconService}: PNG, GIF or WebP up to the
- * set size, redrawn as a PNG at twice the shown size). While administrators have icons off
+ * The member's nickname icon in the app, with the web's rules ({@link MemberIconService}: PNG, JPEG, GIF or WebP, a
+ * large one too, redrawn as a PNG at twice the shown size). While administrators have icons off
  * ({@code member.icon_enabled}) every one of them is 404, as on the web.
  */
 @RestController
@@ -44,7 +44,7 @@ public class AppIconController {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "닉네임 아이콘 올리기", description = "multipart 칸 file(PNG·GIF·WebP, maxKb 이하). 서버가 높이의 2배 PNG로 "
+    @Operation(summary = "닉네임 아이콘 올리기", description = "multipart 칸 file(PNG·JPEG·GIF·WebP, maxKb 이하). 서버가 높이의 2배 PNG로 "
             + "다시 그려 바꿈. 그림이 아니거나 크면 400(detail 문구를 그대로 보여 줌)")
     public AppIconView upload(@RequestParam(value = "file", required = false) MultipartFile file,
                               @AuthenticationPrincipal DatabaseUserPrincipal principal) {
@@ -66,6 +66,6 @@ public class AppIconController {
     }
 
     private AppIconView view(Long userId) {
-        return new AppIconView(icons.url(userId), settings.height(), settings.maxWidth(), settings.maxKb());
+        return new AppIconView(icons.url(userId), settings.height(), settings.maxWidth(), (int) (settings.maxBytes() / 1024));
     }
 }

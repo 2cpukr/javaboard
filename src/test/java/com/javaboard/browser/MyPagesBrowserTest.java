@@ -189,7 +189,6 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.locator("#nickname-password").fill("쓰던 비밀번호");
         page.locator("#row-bio > summary").click();
         page.locator("#bio-content").fill("처음 쓴 소개");
-        page.locator("#bio-password").fill(PASSWORD);
         page.locator("#save-bio").click();
         assertThat(page.locator("#row-bio .my-fact-now")).containsText("처음 쓴 소개");
         page.locator("#row-nickname > summary").click();
