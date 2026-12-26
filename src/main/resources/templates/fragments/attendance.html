@@ -44,7 +44,7 @@
             <!--/* The game's name on the title's line, as the week is beside 명예의 전당 (user request). */-->
             <header class="flex items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
                 <h2 id="attendance-today" class="box-title">오늘 출석</h2>
-                <span class="attendance-game text-sm text-slate-500" th:text="${attendance.game().label()}">가위바위보</span>
+                <span class="attendance-game text-mark text-slate-500" th:text="${attendance.game().label()}">가위바위보</span>
             </header>
 
             <div class="flex flex-col gap-4 px-4 pb-4 pt-2.5 sm:px-5 sm:pb-5">
@@ -72,6 +72,17 @@
             </div>
         </section>
 </th:block>
+<!--/* The greeting of a game's form, two lines tall so that all of it shows (user request) though it is one line of text
+       (pick-list.js: Enter sends the form); phrases, if any, are the ready ones to pick from. */-->
+<div th:fragment="greetingBox(minLength, maxLength, phrases)" class="space-y-1.5">
+    <label for="greeting" class="block text-mark text-slate-500" th:text="|덕담 (${minLength}~${maxLength}자)|">덕담</label>
+    <textarea id="greeting" th:field="*{greeting}" rows="2" autocomplete="off" required data-pick-list="greeting-phrases"
+              th:attr="maxlength=${maxLength * 2},aria-invalid=${#fields.hasErrors('greeting')},placeholder=${phrases.isEmpty() ? null : '보기에서 고르거나 직접 입력'}"
+              class="block w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-base lg:text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+    <datalist id="greeting-phrases"><option th:each="phrase : ${phrases}" th:value="${phrase}"></option></datalist>
+    <script defer th:src="@{/site-ui/pick-list.js}"></script>
+    <p th:if="${#fields.hasErrors('greeting')}" th:errors="*{greeting}" class="text-sm text-rose-700" role="alert">오류</p>
+</div>
 <th:block th:fragment="rankingCard">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-ranking">
         <header class="flex items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
