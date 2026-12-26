@@ -129,11 +129,12 @@ window.adminDialogs.editor({
     doneMessage: (fields, adding) => `배너 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`,
     // Saving may have changed the home page's layout: the next places are chosen in the one the site has now.
     async stays(group) {
+        const between = saved?.includes(COLUMN) || group.slots.includes(COLUMN);
         saved = group.slots;
         looked = null;
         form.elements.code.value = group.code; // Chosen by the server when it was left empty.
         names.set(group.code, group.name);
-        const now = layoutOf(await window.adminApi.pageNow()) ?? layout;
+        const now = between && layoutOf(await window.adminApi.pageNow()) || layout;
         if (now === layout) {
             home.clear();
         } else {

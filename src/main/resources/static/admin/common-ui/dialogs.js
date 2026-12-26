@@ -16,6 +16,7 @@
 // which opens it for data as one of those buttons would, and for adding one like it when data has no id.
 // With stays(saved), saving leaves the dialog open: from then on it changes what was saved, and 닫기 (or Esc) reloads the
 // page with the notice, at the row saved. stays does what the page itself has to do about it; save resolves to its id.
+// Until both are done the dialog takes no changes: one made then would be neither sent nor told of as not saved.
 // adminDialogs.page(box, state) and adminDialogs.stay(box, {...}) are the same for a form that is a page of its own
 // (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
 // is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, and
@@ -166,6 +167,19 @@
         tell(box);
     }
 
+    /** Holds the dialog as it is; what it returns lets go of it, the focus back where it was. */
+    function hold(dialog) {
+        const focused = document.activeElement;
+        const parts = [...dialog.children].filter(part => !part.inert);
+        parts.forEach(part => { part.inert = true; });
+        return () => {
+            parts.forEach(part => { part.inert = false; });
+            if (dialog.open && dialog.contains(focused) && !dialog.contains(document.activeElement)) {
+                focused.focus();
+            }
+        };
+    }
+
     function confirmEach({ buttons, dialog, name = null, opening = null, nameKey, errors, confirm, action, doneMessage, typed = null }) {
         let targetId = null;
         let targetName = null;
@@ -245,9 +259,11 @@
             submit.disabled = true;
             const send = () => save(targetId, form.elements);
             const message = saved => doneMessage(form.elements, adding, saved);
+            let release = null;
             try {
                 await window.adminApi.uploaded(form);
                 if (stays) {
+                    release = hold(dialog);
                     await stay(dialog, {
                         save: send,
                         message,
@@ -266,6 +282,7 @@
                 window.adminApi.showErrors(errors, error, labels);
             } finally {
                 submit.disabled = false;
+                release?.();
                 if (dialog.open && !dialog.contains(document.activeElement)) {
                     submit.focus(); // The button lost it while it was off.
                 }

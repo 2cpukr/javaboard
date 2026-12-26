@@ -8,6 +8,7 @@
     const storageKey = "admin-notice";
     const rowKey = "admin-notice-row";
     const hideAfterMs = 8000;
+    const stuckAfterMs = 10000;
     const box = document.querySelector("#admin-notice");
     const text = document.querySelector("#admin-notice-text");
     const close = document.querySelector("#admin-notice-close");
@@ -42,6 +43,10 @@
     function reloadWith(message, row) {
         leave(message, row);
         window.location.reload();
+        // Until the new page is here, the rows' buttons would open what was there before. It may never come: the
+        // administrator may choose to stay, or the network may be gone.
+        document.body.inert = true;
+        setTimeout(() => { document.body.inert = false; }, stuckAfterMs);
     }
 
     function goWith(url, message, row) {
