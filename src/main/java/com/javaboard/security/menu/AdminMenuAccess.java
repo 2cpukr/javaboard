@@ -5,6 +5,8 @@ import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.repository.security.AclPolicyRepository;
+import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.RequestMemo;
 import com.javaboard.security.acl.AclDecision;
@@ -21,7 +23,8 @@ import java.util.stream.Collectors;
 
 /**
  * What an administrator may do on an admin menu: super administrators everything, every administrator the menus
- * open to all (the dashboard), nobody else the menus only for super administrators, and otherwise what the
+ * open to all (the dashboard), nobody else the menus only for super administrators (but administrators who give menu
+ * permissions may look at {@link AdminMenu#openToGranters()}), and otherwise what the
  * {@code ADMIN_MENU} rules about them allow (resource key = menu
  * key, subject {@code ADMIN} + {@code admin_users.id}). Each request checks only its own permission: the MANAGE
  * level is stored as READ and MANAGE rules, so a DENY rule on either one is honored. Members may do nothing here.
@@ -37,10 +40,12 @@ public class AdminMenuAccess {
 
     private final AclPolicyRepository rules;
     private final AdminMenuRegistry menus;
+    private final AdminUserRepository admins;
 
-    public AdminMenuAccess(AclPolicyRepository rules, AdminMenuRegistry menus) {
+    public AdminMenuAccess(AclPolicyRepository rules, AdminMenuRegistry menus, AdminUserRepository admins) {
         this.rules = rules;
         this.menus = menus;
+        this.admins = admins;
     }
 
     /** Fails for a menu key no controller declares, so a typo shows up instead of quietly denying. */
@@ -55,9 +60,15 @@ public class AdminMenuAccess {
             return true;
         }
         if (menus.superAdminOnly(menu)) {
-            return false;
+            return permission == AclPermission.READ && menus.openToGranters(menu) && grantsMenus(principal);
         }
         return rulesAllow(principal.getAdminUserId(), menu, permission);
+    }
+
+    /** As this request's session check read it; asked for only without one. */
+    private boolean grantsMenus(DatabaseUserPrincipal principal) {
+        return CheckedAccount.of(principal.getUserId()).map(CheckedAccount::menuGranter)
+                .orElseGet(() -> admins.existsByIdAndMenuGranterTrueAndIsActiveTrue(principal.getAdminUserId()));
     }
 
     private boolean rulesAllow(Long adminUserId, String menu, AclPermission permission) {
@@ -74,6 +85,12 @@ public class AdminMenuAccess {
     /** For templates: whether the signed-in administrator may change things on the menu (shows its change buttons). */
     public boolean canManage(String menu) {
         return can(SecurityContextHolder.getContext().getAuthentication(), menu, AclPermission.MANAGE);
+    }
+
+    /** What the signed-in administrator has on the menu, as requests are checked (DENY rules included). */
+    public AdminMenuLevel ownLevel(String menu) {
+        return AdminMenuLevel.of(AdminMenuLevel.MANAGE.permissions().stream()
+                .filter(permission -> can(SecurityContextHolder.getContext().getAuthentication(), menu, permission)).toList());
     }
 
     /** Refuses (403) unless the signed-in administrator has the permission on the menu. */

@@ -7,6 +7,10 @@
     border-width: 1px 0 0 1px; background-color: var(--jb-page, #fff); }
 .ask-box { position: fixed; inset: auto; top: var(--ask-top, 0); left: var(--ask-left, 0); margin: 0; width: max-content;
     max-width: min(20rem, calc(100vw - 1rem)); overflow: visible; }
+.ask-box.has-note { max-width: min(26rem, calc(100vw - 1rem)); }
+.ask-box.has-note #ask-box-text { font-weight: 600; }
+.ask-box.has-note .ask-box-buttons { flex-wrap: wrap; }
+.ask-box.has-note .ask-box-button { padding: 0 0.75rem; white-space: nowrap; }
 .ask-box::backdrop { background: transparent; }
 .ask-box.is-above::before { top: auto; bottom: -0.375rem; border-width: 0 1px 1px 0; }
 .ask-box-text { font-size: var(--jb-text-size, 0.875rem); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; color: var(--jb-slate-900, #0f172a); }

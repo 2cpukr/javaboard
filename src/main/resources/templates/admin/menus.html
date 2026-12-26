@@ -13,10 +13,11 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <!--/* data-mode: locked (as it opens; the arrangement stays as it is), arrange (unlocked), permissions (of the chosen
            administrator). admin.css shows the parts of each: arrange-only, unless-arrange, permission-only. */-->
-    <div class="admin-page" id="menu-screen" data-mode="locked">
+    <div class="admin-page" id="menu-screen" data-mode="locked" th:attr="data-deputy=${deputy ? 'true' : null}">
         <header class="mb-4">
             <h1 class="admin-title">메뉴 관리</h1>
-            <p class="mt-1 text-sm text-slate-500">관리자를 고르면 메뉴마다 권한을 줄 수 있습니다.
+            <p th:if="${deputy}" class="mt-1 text-sm text-slate-500">내가 가진 권한까지만 다른 관리자에게 줄 수 있습니다.</p>
+            <p th:unless="${deputy}" class="mt-1 text-sm text-slate-500">관리자를 고르면 메뉴마다 권한을 줄 수 있습니다.
                 <span class="ml-1 whitespace-nowrap"><span th:replace="~{:: superOnly}"></span> 최고 관리자만 쓰는 메뉴</span></p>
         </header>
 
@@ -26,13 +27,13 @@
             <label for="menu-admin" class="text-slate-700 sm:ml-auto">권한을 바꿀 관리자</label>
             <select id="menu-admin" autocomplete="off" class="min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50">
                 <option value="">관리자 고르기</option>
-                <option th:each="admin : ${admins}" th:value="${admin.id()}" th:text="${(admin.nickname() ?: admin.username()) + (admin.active() ? '' : ' (비활성)')}">광고담당</option>
+                <option th:each="admin : ${admins}" th:value="${admin.id()}" th:text="${(admin.nickname() ?: (deputy ? '관리자 #' + admin.id() : admin.username())) + (admin.active() ? '' : ' (비활성)')}">광고담당</option>
             </select>
             <button data-manage type="button" id="reset-menus"
                     class="arrange-only rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">처음 배치로</button>
             <button data-manage type="button" id="new-group"
                     class="arrange-only rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">그룹 추가</button>
-            <button type="button" id="layout-lock" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"><span class="unless-arrange">배치 잠금 풀기</span><span class="arrange-only">다시 잠그기</span></button>
+            <button data-manage type="button" id="layout-lock" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"><span class="unless-arrange">배치 잠금 풀기</span><span class="arrange-only">다시 잠그기</span></button>
         </div>
         <p class="arrange-only mb-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800" role="status"><strong class="font-semibold">배치 잠금을 풀었습니다.</strong> 끌어서 옮기면 바로 저장되고, 모든 관리자의 왼쪽 메뉴가 바뀝니다. 다른 화면으로 가면 다시 잠깁니다.</p>
 
@@ -45,6 +46,11 @@
                         <option value="">관리자 고르기</option>
                     </select></label>
             </div>
+            <label th:unless="${deputy}" class="mt-3 flex cursor-pointer items-start gap-2.5 border-t border-slate-200 pt-3">
+                <input type="checkbox" id="menu-granter" autocomplete="off" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                <span><span class="block font-semibold">다른 관리자에게 메뉴 권한 주기를 맡김</span>
+                    <span class="block text-xs text-slate-500">자기가 가진 권한까지만 줄 수 있습니다.</span></span>
+            </label>
             <p id="permission-hidden" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"></p>
         </section>
 
@@ -52,11 +58,11 @@
                sidebar anew from the server after each change. */-->
         <div id="menu-board">
             <section th:unless="${ungrouped.isEmpty()}" class="menu-ungrouped mb-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3" aria-labelledby="ungrouped-title">
-                <p class="text-sm text-slate-900"><strong id="ungrouped-title" class="mr-2 font-semibold" th:text="|미분류 ${ungrouped.size()}|">미분류 1</strong>새로 생겼거나 그룹이 없는 메뉴예요. <span class="arrange-only">그룹으로 끌어다 놓으세요.</span>
-                    <button type="button" class="unlock-layout unless-arrange ml-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그룹에 넣기</button></p>
+                <p class="text-sm text-slate-900"><strong id="ungrouped-title" class="mr-2 font-semibold" >미분류 <span class="menu-count" th:text="${ungrouped.size()}">1</span></strong>새로 생겼거나 그룹이 없는 메뉴예요. <span class="arrange-only">그룹으로 끌어다 놓으세요.</span>
+                    <button data-manage type="button" class="unlock-layout unless-arrange ml-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그룹에 넣기</button></p>
                 <ul class="mt-2 flex flex-wrap gap-2">
                     <li th:each="menu : ${ungrouped}" class="menu-row flex cursor-grab select-none items-center gap-2 rounded-lg border border-amber-300 bg-white py-1 pl-1 pr-1 text-sm text-slate-900"
-                        th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
+                        th:classappend="${limits[menu.key()]?.name() == 'NONE'} ? 'menu-away'" th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
                 </ul>
             </section>
 
@@ -72,7 +78,7 @@
                     </div>
                     <ul class="menu-list divide-y divide-slate-100">
                         <li th:each="menu : ${group.menus()}" class="menu-row flex cursor-grab select-none items-center gap-2 bg-white py-1 pl-2 pr-1 text-sm text-slate-900"
-                            th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
+                            th:classappend="${limits[menu.key()]?.name() == 'NONE'} ? 'menu-away'" th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
                         <li th:if="${group.menus().isEmpty()}" class="arrange-only px-4 py-3 text-sm text-slate-500">메뉴를 여기로 끌어다 놓으세요.</li>
                     </ul>
                 </section>
@@ -80,11 +86,11 @@
                 <section class="menu-card mb-3 break-inside-avoid overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white" th:classappend="${hiddenMenus.isEmpty()} ? 'arrange-only'" data-hidden-menus aria-labelledby="hidden-title">
                     <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
                         <h2 id="hidden-title" class="text-sm font-semibold text-slate-900">숨긴 메뉴</h2>
-                        <span class="text-xs tabular-nums text-slate-500" th:text="|${hiddenMenus.size()} · 왼쪽 메뉴에 안 나옴|">2 · 왼쪽 메뉴에 안 나옴</span>
+                        <span class="text-xs tabular-nums text-slate-500" ><span class="menu-count" th:text="${hiddenMenus.size()}">2</span> · 왼쪽 메뉴에 안 나옴</span>
                     </div>
                     <ul class="menu-list divide-y divide-slate-100">
                         <li th:each="menu : ${hiddenMenus}" class="menu-row flex cursor-grab select-none items-center gap-2 bg-white py-1 pl-2 pr-1 text-sm text-slate-900"
-                            th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
+                            th:classappend="${limits[menu.key()]?.name() == 'NONE'} ? 'menu-away'" th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
                         <li th:if="${hiddenMenus.isEmpty()}" class="px-4 py-3 text-sm text-slate-500">안 쓰는 메뉴를 여기로 끌어다 놓으세요.</li>
                     </ul>
                 </section>
@@ -94,7 +100,8 @@
         <!--/* Shown while the levels differ from what is stored. */-->
         <div id="permission-bar" hidden class="sticky bottom-0 mt-3 z-10 rounded-t-xl border border-slate-200 bg-white px-5 py-3 text-sm text-slate-900 shadow-lg">
             <div class="flex items-center gap-2">
-                <span class="mr-auto" role="status">바꾼 메뉴 <strong id="permission-count" class="tabular-nums">1</strong></span>
+                <span class="mr-auto" role="status"><span id="permission-menus">바꾼 메뉴 <strong id="permission-count" class="tabular-nums">1</strong></span>
+                    <span id="permission-granter" hidden>메뉴 권한 주기 맡김을 바꿈</span></span>
                 <button type="button" id="permission-undo" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
                 <button type="button" id="permission-save" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
             </div>
@@ -114,7 +121,9 @@
         <svg class="h-5 w-5 shrink-0 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path th:each="d : ${#strings.arraySplit(menu.icon(), '|')}" stroke-linecap="round" stroke-linejoin="round" th:attr="d=${d}"/></svg>
         <span class="min-w-0 break-words" th:text="${menu.label()}">사이트 설정</span>
         <span th:if="${@adminMenuRegistry.superAdminOnly(menu.key())}" class="super-only" title="최고 관리자만"><span th:replace="~{:: superOnly}"></span><span class="sr-only">최고 관리자만</span></span>
-        <th:block th:if="${@adminMenuRegistry.isGrantable(menu.key())}"><div class="menu-levels permission-only ml-auto"><div th:replace="~{admin/level-buttons :: choice(${menu.key()}, ${menu.label()})}"></div></div></th:block>
+        <th:block th:if="${@adminMenuRegistry.isGrantable(menu.key())}"><div class="menu-levels permission-only ml-auto" th:with="limit=${limits[menu.key()]}" th:attr="data-limit=${limit}">
+            <div th:if="${limit.name() != 'NONE'}"><div th:replace="~{admin/level-buttons :: choice(${menu.key()}, ${menu.label()}, ${limit})}"></div></div>
+            <span th:if="${limit.name() != 'MANAGE'}" class="menu-fixed px-2.5 text-xs text-slate-500"></span></div></th:block>
         <button data-manage th:replace="~{:: more(${menu.label()})}"></button>
     </th:block>
     <!--/* A padlock: a menu that cannot be granted (AdminMenu.superAdminOnly). */-->

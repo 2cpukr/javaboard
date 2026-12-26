@@ -21,6 +21,10 @@
 // (popup-edit.html): box holds its buttons, a [data-close] link to the list and [data-unsaved], and state() is all that
 // is filled in, as one text. adminDialogs.saved(box) says whether it was saved here and not changed since, and
 // adminDialogs.tell(box) looks at it again after a change that no event told of.
+// adminDialogs.leaving({ unsaved, question, save }) asks over what a page holds unsaved, by the pressed link, before one
+// leads away: save it and go, go without, or stay. save resolves to what the next page says, or to "" when it was not
+// saved (and then the page stays). It returns mayLeave(button), the same question before the page itself puts it away.
+// Only closing or reloading the tab is left to the browser's own warning. adminDialogs.page(box, state, save) does so too.
 // adminDialogs.confirmDelete({ buttons, action, doneMessage }) is confirmEach with the screen's standard delete
 // dialog (#delete-dialog with #delete-name, #delete-errors and #delete-confirm; the row button's data-name).
 // adminDialogs.loaded({...}) runs a form dialog for one row's settings read from the server: a row button (data-id,
@@ -69,12 +73,75 @@
         document.addEventListener(type, () => watched.forEach((form, box) => tell(box)));
     }
 
-    // Reloading or leaving the page asks as closing the dialog does (in the browser's own words).
+    // What asks before a link leads away: a page's own form or choices, and whatever dialog is open over it.
+    const holders = [{ unsaved: () => [...watched.keys()].some(box => box.matches("dialog") && unsaved(box)),
+        question: () => "저장하지 않고 이동할까요?", save: null }];
+    let going = false; // Asked and answered: the browser need not ask again.
+    let asking = false;
+
+    // Reloading or closing the tab: only the browser can ask then, in its own words.
     window.addEventListener("beforeunload", event => {
-        if ([...watched.keys()].some(unsaved)) {
+        if (!going && holders.some(holder => holder.unsaved())) {
             event.preventDefault();
         }
     });
+    window.addEventListener("pageshow", () => { going = false; });
+
+    /** Asks about what one holds; resolves to null to stay, else to what the next page says ("" for nothing). */
+    async function askToLeave({ unsaved: holds, question, save }, button) {
+        if (!holds()) {
+            return "";
+        }
+        const answer = await window.askBox(button, question(), {
+            note: "아직 저장하지 않았습니다.",
+            answers: [{ label: "계속 고치기", answer: "stay" }, { label: "저장 안 함", answer: "drop" },
+                ...(save ? [{ label: "저장하고 이동", answer: "save" }] : [])]
+        });
+        return answer === "save" ? await save() || null : answer === "drop" ? "" : null;
+    }
+
+    async function leaveBy(event, button, go) {
+        const holder = holders.find(one => one.unsaved());
+        if (event.defaultPrevented || going || !holder) {
+            return;
+        }
+        event.preventDefault();
+        if (asking) {
+            return;
+        }
+        asking = true;
+        try {
+            const message = await askToLeave(holder, button);
+            if (message !== null) {
+                going = true;
+                go(message);
+            }
+        } finally {
+            asking = false;
+        }
+    }
+
+    document.addEventListener("click", event => {
+        const link = event.target.closest?.("a[href]");
+        const elsewhere = link && !link.hasAttribute("download") && ["", "_self"].includes(link.target)
+            && link.protocol.startsWith("http")
+            && !(link.href.includes("#") && link.href.split("#")[0] === window.location.href.split("#")[0]);
+        if (elsewhere && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+            leaveBy(event, link, message => window.adminNotice.goWith(link.href, message));
+        }
+    });
+
+    // The forms with an address (logging out, a filter) lead away too; the others are sent by their scripts.
+    document.addEventListener("submit", event => {
+        if (event.target.hasAttribute("action") && ["", "_self"].includes(event.target.target)) {
+            leaveBy(event, event.submitter ?? event.target, () => event.target.requestSubmit(event.submitter));
+        }
+    });
+
+    function leaving(holder) {
+        holders.push(holder);
+        return async button => await askToLeave(holder, button) !== null;
+    }
 
     const mayGo = async (box, button) => !unsaved(box)
         || await window.askBox(button, "저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?");
@@ -124,8 +191,9 @@
         });
     }
 
-    function page(box, state) {
+    function page(box, state, save) {
         watch(box, state);
+        leaving({ unsaved: () => unsaved(box), question: () => "바꾼 내용을 저장할까요?", save });
         const link = box.querySelector("[data-close]");
         link.addEventListener("click", async event => {
             const { done } = watched.get(box);
@@ -146,7 +214,7 @@
 
     /**
      * Saves with save() and goes on with the form: after(saved) makes it the one of what was saved, and message(saved) is
-     * what the list tells once the form is left.
+     * what the list tells once the form is left. Resolves to that.
      */
     async function stay(box, { save, after, message }) {
         const form = watched.get(box);
@@ -155,7 +223,7 @@
         const done = { message: message(stored), row: stored.id };
         if (watched.get(box) !== form) {
             window.adminNotice.reloadWith(done.message, done.row); // Closed while it was on its way.
-            return;
+            return done.message;
         }
         const untouched = form.state() === sent; // Not written in meanwhile.
         Object.assign(form, { kept: sent, done });
@@ -165,6 +233,7 @@
             form.kept = form.state(); // after() may have set fields.
         }
         tell(box);
+        return done.message;
     }
 
     /** Holds the dialog as it is; what it returns lets go of it, the focus back where it was. */
@@ -348,5 +417,5 @@
         }
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close, page, stay, saved, tell, fromAddress };
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close, page, leaving, stay, saved, tell, fromAddress };
 })();
