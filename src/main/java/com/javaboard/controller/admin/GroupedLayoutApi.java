@@ -31,7 +31,7 @@ public abstract class GroupedLayoutApi {
 
     @PatchMapping(value = "/{key}/place", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "위치 변경", description = "direction이 있으면 그룹 안에서 한 칸 이동, 없으면 groupId 그룹의 끝으로(null이면 그룹 없음).")
+    @Operation(summary = "위치 변경", description = "direction이 있으면 그룹 안에서 한 칸 이동, 없으면 groupId 그룹(null이면 그룹 없음)의 before 앞으로, before가 없으면 끝으로.")
     public void place(@PathVariable String key, @RequestBody PlaceRequest request) {
         layout.place(key, request);
     }
@@ -45,7 +45,7 @@ public abstract class GroupedLayoutApi {
 
     @PatchMapping(value = "/groups/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "그룹 이름 변경 또는 이동", description = "direction이 있으면 한 칸 이동, 없으면 name으로 이름을 바꿉니다.")
+    @Operation(summary = "그룹 이름 변경 또는 이동", description = "direction이 있으면 한 칸, position이 있으면 그 자리로 이동, 없으면 name으로 이름을 바꿉니다.")
     public void updateGroup(@PathVariable Long id, @Valid @RequestBody GroupRequest request) {
         layout.updateGroup(id, request);
     }
