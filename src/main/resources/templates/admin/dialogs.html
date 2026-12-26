@@ -8,13 +8,14 @@
 <div th:fragment="errors(id)" th:id="${id}" role="alert"
      class="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800" hidden></div>
 
-<!--/* Footer of a form dialog: cancel, and the submit button. */-->
-<div th:fragment="formActions(submitId, label)" class="mt-6 flex justify-end gap-2">
+<!--/* Footer of a form dialog: cancel, and the submit button. It stays in sight at the bottom while a long form scrolls
+       (admin-dialog-actions; the form's padding is p-6). */-->
+<div th:fragment="formActions(submitId, label)" class="admin-dialog-actions flex justify-end gap-2">
     <th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block>
 </div>
 
 <!--/* formActions for a form with required fields: the note on the red * sits on the left of the buttons. */-->
-<div th:fragment="requiredActions(submitId, label)" class="mt-6 flex flex-wrap items-center justify-between gap-2">
+<div th:fragment="requiredActions(submitId, label)" class="admin-dialog-actions flex flex-wrap items-center justify-between gap-2">
     <p th:replace="~{fragments/form :: requiredNote}"></p>
     <div class="ml-auto flex gap-2" th:insert="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></div>
 </div>

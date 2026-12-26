@@ -96,12 +96,13 @@
            menus a line under their group's name. */-->
     <aside class="sidebar fixed inset-x-0 bottom-0 top-14 z-20 hidden overflow-y-auto overscroll-contain border-slate-200 bg-white [scrollbar-width:thin] md:sticky md:block md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:border-r" id="admin-menu">
         <nav aria-label="관리자 메뉴" class="p-2 md:p-3">
-            <!--/* The sidebar as super administrators arranged it (메뉴 관리): menus above the groups, then each group
-                   with a heading; only the menus this administrator may open (AdminSidebar.visible). */-->
+            <!--/* The sidebar as super administrators arranged it (메뉴 관리): new menus in no group yet (미분류), menus above the
+                   groups after a line, then each group with a heading; only the menus this administrator may open (AdminSidebar.visible). */-->
             <ul class="grid grid-cols-2 gap-1 md:flex md:flex-col">
-                <th:block th:each="section : ${@adminSidebar.visible()}">
+                <th:block th:each="section, sectionStat : ${@adminSidebar.visible()}">
+                    <li th:if="${section.name() == null and !sectionStat.first}" role="presentation" class="col-span-2 mx-3 my-2 border-t border-slate-200"></li>
                     <li th:if="${section.name() != null}" role="presentation"
-                        class="nav-group col-span-2 px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500" th:text="${section.name()}">사이트</li>
+                        class="nav-group col-span-2 px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500" th:classappend="${sectionStat.first} ? '!pt-1'" th:text="${section.name()}">사이트</li>
                     <th:block th:each="menu : ${section.menus()}">
                         <li th:replace="~{admin/nav :: item(${menu}, ${active})}"></li>
                     </th:block>

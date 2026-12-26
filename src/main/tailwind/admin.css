@@ -99,6 +99,25 @@ body { font-size: var(--jb-text-size); }
         @apply rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50;
     }
 
+    /* The buttons of a form dialog (admin/dialogs): across the bottom, in sight while the form (padding p-6) scrolls. A form
+       that scrolls inside its dialog (admin-dialog-scroll) sticks them past its own padding. !important: over space-y-*. */
+    .admin-dialog-actions {
+        @apply sticky bottom-0 z-10 -mx-6 !-mb-6 !mt-6 border-t border-slate-200 bg-white px-6 py-3;
+    }
+
+    .admin-dialog-scroll {
+        @apply lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto;
+    }
+
+    .admin-dialog-scroll > .admin-dialog-actions {
+        @apply lg:-bottom-6;
+    }
+
+    /* The same for a form that is a page of its own: a bar at the bottom of the window. */
+    .admin-page-actions {
+        @apply sticky bottom-0 z-10 flex items-center justify-between gap-2 rounded-t-xl border border-slate-200 bg-white px-5 py-3 shadow-lg sm:px-6;
+    }
+
     /* One of a few choices side by side, filled in while chosen (aria-pressed): a preview's screens and pages. */
     .admin-pill {
         @apply rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white;

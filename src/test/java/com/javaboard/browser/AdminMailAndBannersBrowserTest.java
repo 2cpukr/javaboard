@@ -265,6 +265,28 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(places().locator(".place-draft")).isVisible();
     }
 
+    /** 취소 and 이대로 저장 are in sight without scrolling, also in 크게 보기; 취소 asks once something was written. */
+    @Test
+    void thePopupFormIsLeftWithoutScrolling() {
+        page.setViewportSize(1280, 700);
+        page.navigate("/admin/popups/new");
+        assertThat(page.locator("#popup-submit")).isInViewport();
+        page.locator("#popup-enlarge").click();
+        assertThat(page.locator("#popup-large #popup-submit")).isInViewport();
+        page.locator("#popup-enlarge").click();
+        assertThat(page.locator("#popup-large #popup-submit")).hasCount(0);
+
+        page.locator("#popup-form input[name=name]").fill("그만둘 팝업");
+        page.locator("#popup-cancel").click();
+        assertThat(page.locator(".ask-box")).containsText("저장하지 않고 나갈까요?");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#popup-form input[name=name]")).hasValue("그만둘 팝업");
+
+        page.reload();
+        page.locator("#popup-cancel").click();
+        page.waitForURL("**/admin/popups");
+    }
+
     /** ▲▼ in the popup list: the first popup there is the one on top on the site. */
     @Test
     void thePopupOnTopIsChosenInTheList() {

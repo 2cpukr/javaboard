@@ -77,6 +77,47 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-menu-short-window");
     }
 
+    /** 취소 and 저장 of every form dialog are at its bottom edge however far a long form is scrolled. */
+    @Test
+    void theButtonsOfAFormDialogStayInSightWhileItScrolls() {
+        var scrolled = 0;
+        for (var width : new int[]{1280, 390}) {
+            page.setViewportSize(width, 480);
+            for (var screen : new String[]{"boards", "board-groups", "banners", "banner-groups", "members", "member-groups",
+                    "member-levels", "users", "points", "settings", "policies", "site-collections", "ip-blocks",
+                    "email-domain-blocks", "emergency-alerts", "menus"}) {
+                page.navigate("/admin/" + screen);
+                var problems = page.evaluate("""
+                        () => {
+                            const wrong = [];
+                            let scrolled = 0;
+                            for (const dialog of document.querySelectorAll("dialog:has(.admin-dialog-actions)")) {
+                                dialog.showModal();
+                                const bar = dialog.querySelector(".admin-dialog-actions");
+                                const inside = dialog.querySelector(".admin-dialog-scroll");
+                                const box = inside && getComputedStyle(inside).overflowY === "auto" ? inside : dialog;
+                                // On a phone the banner preview comes under the form: the bar goes to the form's end.
+                                const end = box === inside || !inside ? 100000 : inside.offsetTop + inside.offsetHeight - box.clientHeight;
+                                for (const at of [0, end]) {
+                                    box.scrollTop = at;
+                                    const edge = dialog.getBoundingClientRect(), it = bar.getBoundingClientRect();
+                                    if (Math.abs(edge.bottom - it.bottom) > 1.5 || it.height > 130) {
+                                        wrong.push(`${dialog.id} at ${at}: ${it.top}-${it.bottom} in ${edge.top}-${edge.bottom}`);
+                                    }
+                                }
+                                scrolled += box.scrollTop > 0 ? 1 : 0;
+                                dialog.close();
+                            }
+                            return { wrong: wrong.join("; "), scrolled };
+                        }""");
+                var found = (java.util.Map<?, ?>) problems;
+                assertThat(found.get("wrong")).as(screen + " at " + width).isEqualTo("");
+                scrolled += ((Number) found.get("scrolled")).intValue();
+            }
+        }
+        assertThat(scrolled).as("dialogs long enough to scroll").isGreaterThan(5);
+    }
+
     @Test
     void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
         page.setViewportSize(390, 800);

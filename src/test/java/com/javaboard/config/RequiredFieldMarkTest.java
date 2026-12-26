@@ -27,6 +27,7 @@ class RequiredFieldMarkTest {
             Pattern.compile("<(?:input|select|textarea)\\b[^>]*\\brequired\\b[^>]*>", Pattern.DOTALL);
     private static final String MARK = "fragments/form :: requiredMark";
     private static final String NOTE = "fragments/form :: requiredNote";
+    private static final String PAGE_ACTIONS = "class=\"admin-page-actions\"";
     private static final String NOTED_ACTIONS = "admin/dialogs :: requiredActions";
     private static final String OPTIONAL_LABEL = "(선택)";
 
@@ -57,7 +58,10 @@ class RequiredFieldMarkTest {
                         }
                         labelEnd = controls.end();
                     }
-                    if (hasRequired && !form.contains(NOTE) && !form.contains(NOTED_ACTIONS)) {
+                    // The buttons of a form that is a page of its own are a bar below it, with the note.
+                    int bar = html.indexOf(PAGE_ACTIONS, forms.end());
+                    boolean noted = form.contains(NOTE) || form.contains(NOTED_ACTIONS) || bar >= 0 && html.indexOf(NOTE, bar) >= 0;
+                    if (hasRequired && !noted) {
                         problems.add(file + ": a form with required fields has no requiredNote");
                     }
                 }

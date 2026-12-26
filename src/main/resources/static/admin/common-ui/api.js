@@ -83,6 +83,9 @@
             }
         }
         box.hidden = false;
+        if (box.closest("dialog")) {
+            box.scrollIntoView({ block: "nearest" }); // The buttons stay in sight, so the form may be scrolled far below.
+        }
     }
 
     // The sign-in ran out (ExpiredAdminSessionHandler): sign in again in a new tab, so what was typed stays here and

@@ -207,7 +207,7 @@
                     </div>
                 </div>
             </div>
-            <div class="mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+            <div class="relative mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
                 <fieldset th:each="section : ${menuSections}" th:with="name=${section.name() ?: '미분류'}" class="permission-group rounded-lg border border-slate-200 pb-1">
                     <legend class="sr-only" th:text="${name}">사이트</legend>
                     <div class="mb-1 flex items-center justify-between gap-3 rounded-t-lg bg-slate-50 px-3 py-2">
