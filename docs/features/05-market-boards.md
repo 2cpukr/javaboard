@@ -10,7 +10,7 @@
   - 포인트는 스킨 설정 재등록 포인트(새 글의 %) `relistPercent`(0~1000, 기본 100)로 새 글 포인트의 그만큼(`MarketRelistPoints`, `WritePointRule`), 재등록 간격(일) `relistDays`(0~365, 기본 0)는 글을 쓴 때부터. 화면 위에 "올리면 N점을 씁니다."
   - 사진과 첨부는 새 글의 사본입니다(`AttachmentService`, `EditorContentService`). 옛 글을 지워도 새 글에 남습니다.
 - 판매중만: 목록 위 게시판 이름 줄의 단추(`BoardSkin.states`의 첫 상태, `?state=selling`; 사진 글만과 함께 쓸 수 있고 공지 줄은 빠짐). 색인 `idx_articles_state`(V158).
-- 끝난 글을 못 보는 사람이 열면 "거래가 끝난 글입니다. (완료)"와 그 게시판 목록으로 가는 단추(`BoardSkin.endedNotice`, `EndedPostException`; 응답은 다른 비밀글과 같은 403).
+- 끝난 글을 못 보는 사람이 목록에서 누르면 그 자리의 토스트로, 주소로 열면 화면으로 "거래가 끝난 글입니다. (완료)"를 보이고, 화면에는 그 게시판 목록으로 가는 단추가 있습니다(`BoardSkin.endedNotice`, `EndedPostException`; 응답은 다른 비밀글과 같은 403).
 - 거래가 끝나면 그 글에 댓글을 단 회원에게 한 번씩 알림(`TradeClosedEvent` → `TradeClosedNotifications`, `TRADE_CLOSED`, 요약은 완료·미판매).
 - 글 화면의 "이 판매자가 완료한 거래 N건"은 이 게시판에서 그 회원이 완료로 바꾼 글 수입니다(지운 글은 빠짐). 판매자가 스스로 누르는 값이라 거래를 증명하지는 않습니다.
 - 글에서 이름을 눌러 쓰는 쪽지는 글 제목으로 시작합니다(`BoardSkin.messagesNamePost`).

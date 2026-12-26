@@ -1,9 +1,10 @@
 "use strict";
 
 // A toast: a short note that goes away by itself (user request 2026-12-19: copied, saved and the like are shown this
-// way, not left as text on the page). window.javaboardToast(message, near) shows one; a newer one replaces it. Given the
+// way, not left as text on the page). window.javaboardToast(message, near, row) shows one; a newer one replaces it. Given the
 // element that was pressed (near), it shows right below that element (above it when there is no room below), otherwise
-// at the bottom of the screen. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
+// at the bottom of the screen; given what that element stands in as well (row), it starts no further left than that, where
+// it fits. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
 // loads and is hidden; without scripts it simply stays on the page. window.javaboardToastNext(message) keeps one for the
 // page that is loaded next (a button sent in place, then the page again). Errors stay on the page; only why a pressed
 // button did nothing is said this way, beside it (board.js, data-act).
@@ -17,7 +18,7 @@
 
     // Below the element, centred on it; above it when it would run off the bottom. Always inside the screen, also when the
     // element is not (a photo on its way that was scrolled away).
-    function place(near) {
+    function place(near, row) {
         if (!near || !near.getBoundingClientRect) {
             delete box.dataset.anchored;
             box.style.left = "";
@@ -32,11 +33,12 @@
         const inside = (at, size, screen) => Math.max(Math.min(at, screen - size - GAP), GAP);
         const below = rect.bottom + GAP;
         const top = below + height + GAP > window.innerHeight ? rect.top - height - GAP : below;
-        box.style.left = `${inside(rect.left + rect.width / 2 - width / 2, width, window.innerWidth)}px`;
+        const left = Math.max(rect.left + rect.width / 2 - width / 2, row ? row.getBoundingClientRect().left : 0);
+        box.style.left = `${inside(left, width, window.innerWidth)}px`;
         box.style.top = `${inside(top, height, window.innerHeight)}px`;
     }
 
-    function open(message, near) {
+    function open(message, near, row) {
         if (!box) {
             box = document.createElement("div");
             box.className = "site-toast";
@@ -48,14 +50,14 @@
         box.textContent = message;
         box.hidden = false;
         delete box.dataset.leaving;
-        place(near);
+        place(near, row);
     }
 
-    function toast(message, near) {
+    function toast(message, near, row) {
         if (!message) {
             return;
         }
-        open(message, near);
+        open(message, near, row);
         timer = setTimeout(() => {
             box.dataset.leaving = "true";
             timer = setTimeout(() => {

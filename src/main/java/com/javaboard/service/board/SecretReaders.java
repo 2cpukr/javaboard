@@ -95,7 +95,7 @@ public class SecretReaders {
             return new ClosedPostException(notice);
         }
         var ended = skin.endedNotice(article);
-        return ended == null ? new BusinessException(HttpStatus.FORBIDDEN, SecretAccess.REFUSED) : new EndedPostException(ended);
+        return ended == null ? new SecretPostException() : new EndedPostException(ended);
     }
 
     /**
