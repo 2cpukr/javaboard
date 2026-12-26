@@ -30,7 +30,7 @@
         <h1 class="box-title">사이트 모음</h1>
         <div class="pc-row">
             <div><h2 class="pc-name" th:text="${site.title}">회원들이 남긴 좋은 글</h2>
-                <p id="collection-state" class="pc-help"><th:block th:text="${!look.open() ? '지금 닫혀 있어 나와 최고 관리자에게만 보입니다.'
+                <p id="collection-state" class="pc-help"><th:block th:text="${!look.open() ? '지금 닫혀 있어 나와 관리자에게만 보입니다.'
                             : firstPage ? '지금 열려 있고 ' + (firstPageForEveryone ? '사이트' : '비회원') + '의 첫 화면으로 쓰고 있습니다.' : '지금 열려 있습니다.'}">지금 열려 있습니다.</th:block><th:block
                         th:if="${siteOff}"> 사이트 모음 기능이 꺼져 있어 아직 아무에게도 보이지 않습니다.</th:block></p></div>
             <div class="pc-line sc-actions">

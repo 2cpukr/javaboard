@@ -5,59 +5,79 @@
     <title th:text="'메뉴 관리 | ' + ${@generalSiteSettings.title()}">메뉴 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/groups.js}"></script>
+        <script defer th:src="@{/admin/menus-ui/permissions.js}"></script>
         <script defer th:src="@{/admin/menus-ui/menus.js}"></script>
     </th:block>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-    <div class="admin-page">
+    <!--/* data-mode: locked (as it opens; the arrangement stays as it is), arrange (unlocked), permissions (of the chosen
+           administrator). admin.css shows the parts of each: arrange-only, unless-arrange, permission-only. */-->
+    <div class="admin-page" id="menu-screen" data-mode="locked">
         <header class="mb-4">
             <h1 class="admin-title">메뉴 관리</h1>
-            <p class="mt-1 text-sm text-slate-500">끌어서 옮기면 바로 저장됩니다. 맨 위에는 늘 대시보드와 메뉴 관리가 있습니다.</p>
+            <p class="mt-1 text-sm text-slate-500">관리자를 고르면 메뉴마다 권한을 줄 수 있습니다.
+                <span class="ml-1 whitespace-nowrap"><span th:replace="~{:: superOnly}"></span> 최고 관리자만 쓰는 메뉴</span></p>
         </header>
 
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <input type="search" id="menu-search" placeholder="메뉴 찾기" aria-label="메뉴 찾기" autocomplete="off"
                    class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 sm:w-56">
-            <label for="menu-viewer" class="text-slate-700 sm:ml-auto">보는 사람</label>
-            <select id="menu-viewer" class="min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                <option value="">최고 관리자 (모두 보임)</option>
-                <option th:each="admin : ${viewers}" th:value="${admin.id()}" th:text="${admin.nickname() ?: admin.username()}">광고담당</option>
+            <label for="menu-admin" class="text-slate-700 sm:ml-auto">권한을 바꿀 관리자</label>
+            <select id="menu-admin" autocomplete="off" class="min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50">
+                <option value="">관리자 고르기</option>
+                <option th:each="admin : ${admins}" th:value="${admin.id()}" th:text="${(admin.nickname() ?: admin.username()) + (admin.active() ? '' : ' (비활성)')}">광고담당</option>
             </select>
             <button data-manage type="button" id="reset-menus"
-                    class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">처음 배치로</button>
+                    class="arrange-only rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">처음 배치로</button>
             <button data-manage type="button" id="new-group"
-                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">그룹 추가</button>
+                    class="arrange-only rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">그룹 추가</button>
+            <button type="button" id="layout-lock" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"><span class="unless-arrange">배치 잠금 풀기</span><span class="arrange-only">다시 잠그기</span></button>
         </div>
+        <p class="arrange-only mb-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800" role="status"><strong class="font-semibold">배치 잠금을 풀었습니다.</strong> 끌어서 옮기면 바로 저장되고, 모든 관리자의 왼쪽 메뉴가 바뀝니다. 다른 화면으로 가면 다시 잠깁니다.</p>
+
+        <section class="permission-only mb-3 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm text-slate-900" aria-labelledby="permission-title">
+            <div id="permission-all" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h2 id="permission-title" class="font-semibold sm:mr-auto"></h2>
+                <span class="inline-flex items-center gap-2">모든 메뉴 <span th:replace="~{admin/level-buttons :: all('모든 메뉴')}"></span></span>
+                <label class="inline-flex items-center gap-2"><span class="shrink-0">다른 관리자와 같게</span>
+                    <select id="permission-copy" class="min-w-0 max-w-[14rem] rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        <option value="">관리자 고르기</option>
+                    </select></label>
+            </div>
+            <p id="permission-hidden" hidden class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"></p>
+        </section>
 
         <!--/* The sidebar's groups side by side, filled from top to bottom. menus.js moves the menus and takes this part and the
                sidebar anew from the server after each change. */-->
         <div id="menu-board">
             <section th:unless="${ungrouped.isEmpty()}" class="menu-ungrouped mb-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3" aria-labelledby="ungrouped-title">
-                <p class="text-sm text-slate-900"><strong id="ungrouped-title" class="mr-2 font-semibold" th:text="|미분류 ${ungrouped.size()}|">미분류 1</strong>새로 생겼거나 그룹이 없는 메뉴예요. 그룹으로 끌어다 놓으세요.</p>
+                <p class="text-sm text-slate-900"><strong id="ungrouped-title" class="mr-2 font-semibold" th:text="|미분류 ${ungrouped.size()}|">미분류 1</strong>새로 생겼거나 그룹이 없는 메뉴예요. <span class="arrange-only">그룹으로 끌어다 놓으세요.</span>
+                    <button type="button" class="unlock-layout unless-arrange ml-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그룹에 넣기</button></p>
                 <ul class="mt-2 flex flex-wrap gap-2">
                     <li th:each="menu : ${ungrouped}" class="menu-row flex cursor-grab select-none items-center gap-2 rounded-lg border border-amber-300 bg-white py-1 pl-1 pr-1 text-sm text-slate-900"
                         th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
                 </ul>
             </section>
 
-            <div class="gap-3 md:columns-3">
+            <div class="menu-columns gap-3">
                 <section th:each="group : ${groups}" class="menu-card mb-3 break-inside-avoid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
                          th:attr="data-group-id=${group.groupId()},data-group-name=${group.name()}" th:aria-labelledby="|group-${group.groupId()}|">
                     <div class="menu-card-head flex cursor-grab select-none items-center gap-2 border-b border-slate-200 bg-slate-50 py-1.5 pl-2 pr-1">
                         <span th:replace="~{:: grip}"></span>
                         <h2 th:id="|group-${group.groupId()}|" class="min-w-0 break-words text-sm font-semibold text-slate-900" th:text="${group.name()}">사이트</h2>
                         <span class="menu-count text-xs tabular-nums text-slate-500" th:text="${group.menus().size()}">4</span>
+                        <th:block th:if="${group.menus().?[@adminMenuRegistry.isGrantable(key())].size() > 0}"><div class="permission-only ml-auto"><div th:replace="~{admin/level-buttons :: all(${group.name() + ' 전체'})}"></div></div></th:block>
                         <button data-manage th:replace="~{:: more(|${group.name()} 그룹|)}"></button>
                     </div>
                     <ul class="menu-list divide-y divide-slate-100">
                         <li th:each="menu : ${group.menus()}" class="menu-row flex cursor-grab select-none items-center gap-2 bg-white py-1 pl-2 pr-1 text-sm text-slate-900"
                             th:attr="data-key=${menu.key()},data-label=${menu.label()}"><th:block th:replace="~{:: menuRow(${menu})}"></th:block></li>
-                        <li th:if="${group.menus().isEmpty()}" class="px-4 py-3 text-sm text-slate-500">메뉴를 여기로 끌어다 놓으세요.</li>
+                        <li th:if="${group.menus().isEmpty()}" class="arrange-only px-4 py-3 text-sm text-slate-500">메뉴를 여기로 끌어다 놓으세요.</li>
                     </ul>
                 </section>
 
-                <section class="menu-card mb-3 break-inside-avoid overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white" data-hidden-menus aria-labelledby="hidden-title">
+                <section class="menu-card mb-3 break-inside-avoid overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white" th:classappend="${hiddenMenus.isEmpty()} ? 'arrange-only'" data-hidden-menus aria-labelledby="hidden-title">
                     <div class="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
                         <h2 id="hidden-title" class="text-sm font-semibold text-slate-900">숨긴 메뉴</h2>
                         <span class="text-xs tabular-nums text-slate-500" th:text="|${hiddenMenus.size()} · 왼쪽 메뉴에 안 나옴|">2 · 왼쪽 메뉴에 안 나옴</span>
@@ -68,6 +88,15 @@
                         <li th:if="${hiddenMenus.isEmpty()}" class="px-4 py-3 text-sm text-slate-500">안 쓰는 메뉴를 여기로 끌어다 놓으세요.</li>
                     </ul>
                 </section>
+            </div>
+        </div>
+
+        <!--/* Shown while the levels differ from what is stored. */-->
+        <div id="permission-bar" hidden class="sticky bottom-0 mt-3 z-10 rounded-t-xl border border-slate-200 bg-white px-5 py-3 text-sm text-slate-900 shadow-lg">
+            <div class="flex items-center gap-2">
+                <span class="mr-auto" role="status">바꾼 메뉴 <strong id="permission-count" class="tabular-nums">1</strong></span>
+                <button type="button" id="permission-undo" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
+                <button type="button" id="permission-save" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
             </div>
         </div>
         <noscript><p class="mt-6 text-sm text-red-700">메뉴 관리 화면을 사용하려면 JavaScript를 활성화하세요.</p></noscript>
@@ -84,12 +113,16 @@
         <span th:replace="~{:: grip}"></span>
         <svg class="h-5 w-5 shrink-0 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path th:each="d : ${#strings.arraySplit(menu.icon(), '|')}" stroke-linecap="round" stroke-linejoin="round" th:attr="d=${d}"/></svg>
         <span class="min-w-0 break-words" th:text="${menu.label()}">사이트 설정</span>
+        <span th:if="${@adminMenuRegistry.superAdminOnly(menu.key())}" class="super-only" title="최고 관리자만"><span th:replace="~{:: superOnly}"></span><span class="sr-only">최고 관리자만</span></span>
+        <th:block th:if="${@adminMenuRegistry.isGrantable(menu.key())}"><div class="menu-levels permission-only ml-auto"><div th:replace="~{admin/level-buttons :: choice(${menu.key()}, ${menu.label()})}"></div></div></th:block>
         <button data-manage th:replace="~{:: more(${menu.label()})}"></button>
     </th:block>
+    <!--/* A padlock: a menu that cannot be granted (AdminMenu.superAdminOnly). */-->
+    <span th:fragment="superOnly" class="text-amber-600" aria-hidden="true"><svg class="inline h-4 w-4 align-[-0.15em]" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"/></svg></span>
     <!--/* Fingers drag by this handle only, so the page still scrolls elsewhere. */-->
-    <span th:fragment="grip" class="drag-grip shrink-0 touch-none px-1 py-1 text-slate-400" aria-hidden="true"><svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="3" r="1.3"/><circle cx="10.5" cy="3" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="13" r="1.3"/><circle cx="10.5" cy="13" r="1.3"/></svg></span>
+    <span th:fragment="grip" class="drag-grip arrange-only shrink-0 touch-none px-1 py-1 text-slate-400" aria-hidden="true"><svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="3" r="1.3"/><circle cx="10.5" cy="3" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="13" r="1.3"/><circle cx="10.5" cy="13" r="1.3"/></svg></span>
     <button th:fragment="more(name)" data-manage type="button" aria-haspopup="true" th:aria-label="|${name} 옮기기|"
-            class="menu-more ml-auto shrink-0 cursor-pointer rounded-md px-2 py-1 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">⋯</button>
+            class="menu-more arrange-only ml-auto shrink-0 cursor-pointer rounded-md px-2 py-1 font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">⋯</button>
 </th:block>
 </body>
 </html>

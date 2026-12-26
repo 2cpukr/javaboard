@@ -8,17 +8,17 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V148 gives posts a place of their own and leaves the site as it was: what was set for the list is set for posts too. */
-class V148BannerTopOfPostsTest {
+/** V150 gives posts a place of their own and leaves the site as it was: what was set for the list is set for posts too. */
+class V150BannerTopOfPostsTest {
 
     @Test
     void postsKeepWhatWasAboveThem() {
         var dataSource = new SingleConnectionDataSource(
-                "jdbc:h2:mem:v148-posts;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE", "sa", "", true);
+                "jdbc:h2:mem:v150-posts;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE", "sa", "", true);
         var jdbc = new JdbcTemplate(dataSource);
         var flyway = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
                 .javaMigrations(new V5__Seed_admin_menu_permissions(new StorageTimeZone("Asia/Seoul")));
-        flyway.target("147").load().migrate();
+        flyway.target("149").load().migrate();
         String at = "TIMESTAMP '2026-01-01 00:00:00'";
         jdbc.update("INSERT INTO banner_groups (id, code, name, created_at, updated_at) VALUES "
                 + "(7, 'both', '둘', " + at + ", " + at + "), (8, 'side', '옆', " + at + ", " + at + ")");
@@ -27,7 +27,7 @@ class V148BannerTopOfPostsTest {
         set(jdbc, "banner.slots_fixed", "SIDEBAR_BOTTOM");
         set(jdbc, "banner.hover_effects", "BOARD_TOP=zoom,HOME_TOP=lift");
 
-        flyway.target("148").load().migrate();
+        flyway.target("150").load().migrate();
 
         assertThat(jdbc.queryForList("SELECT banner_group_id || ' ' || slot FROM banner_group_slots ORDER BY banner_group_id, slot", String.class))
                 .containsExactly("7 ARTICLE_TOP", "7 BOARD_TOP", "7 HOME_TOP", "8 SIDEBAR_BOTTOM");

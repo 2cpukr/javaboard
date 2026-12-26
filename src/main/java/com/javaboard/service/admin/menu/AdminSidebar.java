@@ -84,16 +84,15 @@ public class AdminSidebar {
         return List.copyOf(shown);
     }
 
+    /** For templates: whether the signed-in administrator may open this menu at the door this page was reached by. */
+    public boolean shows(String menu) {
+        return entrances.shows(entrances.current(), menu) && access.canRead(menu);
+    }
+
     /** The arranged sections at a door: its own menus at a module door, the menus no door owns at {@code /admin} (hidden ones too). */
     public List<AdminMenuSection> visibleAt(Optional<AdminEntrance> door) {
         return sections().stream()
                 .map(section -> section.only(menu -> entrances.shows(door, menu.key()) && access.canRead(menu.key())))
-                .filter(section -> !section.menus().isEmpty()).toList();
-    }
-
-    /** The sections with the menus granted per administrator (for permission settings); empty groups are left out. */
-    public List<AdminMenuSection> grantable() {
-        return sections().stream().map(section -> section.only(menu -> registry.isGrantable(menu.key())))
                 .filter(section -> !section.menus().isEmpty()).toList();
     }
 

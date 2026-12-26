@@ -6,7 +6,6 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.admin.AdminUserService;
-import com.javaboard.service.admin.menu.AdminSidebar;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -20,11 +19,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class AdminUserPageController {
 
     private final AdminUserService service;
-    private final AdminSidebar sidebar;
 
-    public AdminUserPageController(AdminUserService service, AdminSidebar sidebar) {
+    public AdminUserPageController(AdminUserService service) {
         this.service = service;
-        this.sidebar = sidebar;
     }
 
     @GetMapping(value = "/admin/users", produces = MediaType.TEXT_HTML_VALUE)
@@ -33,8 +30,6 @@ public class AdminUserPageController {
         // Only used to show or hide controls; the API and service check the role again.
         boolean superAdmin = hasAuthority(authentication, AdminRole.SUPER_ADMIN.authority());
         model.addAttribute("canManage", superAdmin);
-        // The menu permission dialog: menus granted per administrator, in the sidebar's groups.
-        model.addAttribute("menuSections", superAdmin ? sidebar.grantable() : java.util.List.of());
         // Shown in the notice so it is clear which account and role the session is using.
         model.addAttribute("currentRole", superAdmin ? AdminRole.SUPER_ADMIN.name()
                 : hasAuthority(authentication, AdminRole.ADMIN.authority()) ? AdminRole.ADMIN.name() : "USER");
