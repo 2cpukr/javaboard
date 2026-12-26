@@ -1,19 +1,15 @@
 package com.javaboard.controller.mcp;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -31,9 +27,6 @@ class McpWrittenAdminSecurityTest extends McpTestSupport {
 
     private static final String PAGE = "/admin/mcp/written";
 
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-
     private Board board;
     private Board other;
     private long byHand;
@@ -42,19 +35,16 @@ class McpWrittenAdminSecurityTest extends McpTestSupport {
     @BeforeAll
     void seed() throws Exception {
         members(Map.of("mcpw-hana", "엠씨찾는하나", "mcpw-other", "엠씨남이"));
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("mcpw-super", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN)));
-        var limited = userRepository.save(new User("mcpw-limited", passwordEncoder.encode(PASSWORD)));
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(limited, AdminRole.ADMIN)));
-        var viewer = adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("mcpw-viewer", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
+        grantAllAdminMenus(members().admin("mcpw-super", PASSWORD, AdminRole.SUPER_ADMIN));
+        grantAllAdminMenus(members().admin("mcpw-limited", PASSWORD, AdminRole.ADMIN));
+        var viewer = members().admin("mcpw-viewer", PASSWORD, AdminRole.ADMIN);
         aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "mcp", AclPermission.READ,
                 AclSubjectType.ADMIN, String.valueOf(viewer.getId())));
         var group = openGroup("mcpw_group", "엠씨피 찾기 그룹");
         board = board(group, "mcpw_free", "엠씨피 찾기", true);
         other = board(group, "mcpw_other", "엠씨피 남의 게시판", true);
         grantDefaults("BOARD", other.getId());
-        allow("BOARD", other.getId(), AclPermission.MANAGE, AclSubjectType.USER, String.valueOf(limited.getId()));
+        allow("BOARD", other.getId(), AclPermission.MANAGE, AclSubjectType.USER, String.valueOf(members().id("mcpw-limited")));
         transactionTemplate.executeWithoutResult(status -> {
             entityManager.find(Board.class, board.getId()).changeMcpWritable(true);
             entityManager.find(Board.class, other.getId()).changeMcpWritable(true);
