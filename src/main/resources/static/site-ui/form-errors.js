@@ -28,6 +28,10 @@
     /** The error's id as the server's forms give it: the field's name, or for one of a page's comment forms the box's id. */
     const errorId = input => `${input.form.classList.contains("comment-form") ? input.id : input.name}-error`;
 
+    /** Where the box's error stands, under its whole field: the box may be inside another (a post's text with its count, a
+        message's receivers, the eye button of password-reveal.js). */
+    const field = input => input.closest(".form-field") ?? input.parentElement;
+
     function clear(input) {
         const id = errorId(input);
         document.getElementById(id)?.remove();
@@ -52,8 +56,7 @@
             error.classList.add("comment-error", "mt-1");
             input.parentElement.after(error);
         } else {
-            // The eye button's wrapper (password-reveal.js) may stand between the box and its field.
-            (input.closest(".form-field") ?? input.parentElement).append(error);
+            field(input).append(error);
         }
         input.setAttribute("aria-describedby", `${input.getAttribute("aria-describedby") ?? ""} ${error.id}`.trim());
         look(input, true);
@@ -119,8 +122,7 @@
             const input = sent && document.getElementById(sent.id);
             if (input) {
                 error.setAttribute("role", "alert");
-                // A box inside another (a message's receivers, its photos) has its error under the whole field.
-                (input.closest(".message-write .form-field") ?? input.parentElement).append(error);
+                field(input).append(error);
                 first ??= [error, input];
             }
         }

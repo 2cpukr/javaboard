@@ -4,6 +4,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
+import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.ContentFormat;
@@ -11,6 +12,8 @@ import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.board.ImagePosition;
 import com.javaboard.domain.board.NewMark;
 import com.javaboard.domain.board.PostNoticePosition;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -25,8 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * What the app gets to look like the web's board pages: a gallery's pictures, the board's write template and post
- * notice, and the web editor's tools with the document of a post being edited (its author's only). Usernames start
- * with "appx-".
+ * notice (with a post and, for the form it is written in, with the board), and the web editor's tools with the document
+ * of a post being edited (its author's only). Usernames start with "appx-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AppBoardExtrasTest extends BoardWebTest {
@@ -122,6 +125,26 @@ class AppBoardExtrasTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(view, "$.postNotice.top")).isTrue();
         assertThat((Boolean) JsonPath.read(view, "$.postNotice.bottom")).isFalse();
         assertThat((String) JsonPath.read(view, "$.postNotice.parts[1].href")).isEqualTo("https://example.com/guide");
+        // The form a post is written in shows the same, so it comes with the board.
+        assertThat((Object) JsonPath.read(get("", writer).body(), "$.postNotice")).isEqualTo(JsonPath.read(view, "$.postNotice"));
+    }
+
+    /** What a board is called is no secret in the app, but its notice stands beside posts and forms only. */
+    @Test
+    void theBoardsNoticeGoesToThoseWhoReadOrWriteThere() throws Exception {
+        var group = groupRepository.save(new BoardGroup("appx_members", "앱 회원 그룹", 0, true));
+        var board = board(group, "appx_members", "앱 회원 게시판", true);
+        board.useWriteTexts(null, false, "회원끼리 보는 안내", PostNoticePosition.BOTTOM);
+        boardRepository.save(board);
+        for (var permission : List.of(AclPermission.LIST, AclPermission.READ)) {
+            allow("BOARD", board.getId(), permission, AclSubjectType.LEVEL, "2");
+        }
+
+        var visitor = appCall("GET", "/api/v1/boards/appx_members", null, null);
+        assertThat(visitor.statusCode()).as(visitor.body()).isEqualTo(200);
+        assertThat(visitor.body()).contains("\"postNotice\":null").doesNotContain("회원끼리");
+        var member = appCall("GET", "/api/v1/boards/appx_members", token("appx-reader"), null).body();
+        assertThat((String) JsonPath.read(member, "$.postNotice.parts[0].text")).isEqualTo("회원끼리 보는 안내");
     }
 
     @Test

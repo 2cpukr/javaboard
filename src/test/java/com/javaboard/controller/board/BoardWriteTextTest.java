@@ -11,15 +11,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * A board's write template and post notice (V45): administrators set them (`/api/admin/boards/{id}/write-texts`,
  * audited without the texts); a new post's text box starts with the template and a template sent untouched is
- * refused (replies too are left alone); the notice is shown above or under posts, with links, never stored in them.
+ * refused (replies too are left alone); the notice is shown above or under posts and over the form they are written in,
+ * with links, never stored in them.
  * Usernames start with "bwt-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -84,7 +88,7 @@ class BoardWriteTextTest extends BoardWebTest {
                 "/admin/boards-ui/board-write-texts");
     }
 
-    private java.net.http.HttpClient adminClient() throws Exception {
+    private HttpClient adminClient() throws Exception {
         var client = browser();
         login(client, ADMIN, PASSWORD);
         return client;
@@ -122,14 +126,33 @@ class BoardWriteTextTest extends BoardWebTest {
                 "href=\"https://example.com/guide\"", "rel=\"nofollow ugc noopener noreferrer\"").doesNotContain("post-notice-bottom");
         assertThat(post.indexOf("post-notice-top")).isLessThan(post.indexOf("본문입니다", post.indexOf("article-content")));
         assertThat(jdbcTemplate.queryForObject("SELECT content FROM articles WHERE id = ?", String.class, id)).isEqualTo("본문입니다");
+        assertTheFormsShowTheNotice(writer, id);
 
         save(false, "BOTTOM");
         post = page(writer, "/boards/bwt_market/" + id);
         assertThat(post).contains("post-notice-bottom").doesNotContain("post-notice-top");
         assertThat(post.indexOf("post-notice-bottom")).isGreaterThan(post.indexOf("본문입니다", post.indexOf("article-content")));
+        assertTheFormsShowTheNotice(writer, id);
 
         save(false, "NONE");
         assertThat(page(writer, "/boards/bwt_market/" + id)).doesNotContain("post-notice");
+        for (var form : forms(id)) {
+            assertThat(page(writer, form)).as(form).doesNotContain("post-notice");
+        }
+    }
+
+    /** Wherever the notice stands beside posts, a new post, a reply and an edit have it once, over the title. */
+    private void assertTheFormsShowTheNotice(HttpClient writer, long id) throws Exception {
+        for (var form : forms(id)) {
+            assertThat(page(writer, form)).as(form).containsOnlyOnce("post-notice-form")
+                    .doesNotContain("post-notice-top", "post-notice-bottom")
+                    .satisfies(inOrder("post-notice-form", "거래 전 판매자 정보를 확인하세요.", "href=\"https://example.com/guide\"",
+                            "id=\"title\"", "id=\"article-body\""));
+        }
+    }
+
+    private static List<String> forms(long id) {
+        return List.of("/boards/bwt_market/write", "/boards/bwt_market/" + id + "/reply", "/boards/bwt_market/" + id + "/edit");
     }
 
     @Test
@@ -137,8 +160,10 @@ class BoardWriteTextTest extends BoardWebTest {
         var saved = texts("PUT", "{\"template\":\"\",\"templateEnabled\":false,\"notice\":\"<script>x</script> javascript:alert(1) http://a.example/<b>\",\"noticePosition\":\"TOP\"}");
         assertThat(saved.statusCode()).isEqualTo(200);
         long id = write(member("bwt-writer"), market, "표시", "내용");
-        assertThat(page(browser(), "/boards/bwt_market/" + id)).contains("&lt;script&gt;x&lt;/script&gt;", "href=\"http://a.example/\"")
-                .doesNotContain("<script>x", "href=\"javascript");
+        for (var page : List.of(page(browser(), "/boards/bwt_market/" + id), page(member("bwt-writer"), "/boards/bwt_market/write"))) {
+            assertThat(page).contains("&lt;script&gt;x&lt;/script&gt;", "href=\"http://a.example/\"")
+                    .doesNotContain("<script>x", "href=\"javascript");
+        }
         save(false, "NONE");
     }
 }

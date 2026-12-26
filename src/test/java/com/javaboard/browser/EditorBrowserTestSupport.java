@@ -9,6 +9,7 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.ContentFormat;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.board.ImagePosition;
+import com.javaboard.domain.board.PostNoticePosition;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
@@ -48,11 +49,20 @@ abstract class EditorBrowserTestSupport extends BrowserTestSupport {
      * @param originalView whether a post's pictures open their originals; they are shown in small there
      */
     void board(String code, Integer imageKb, boolean originalView) {
+        board(code, imageKb, new BoardAttachments(false, 1, 1000, "", false, ImagePosition.TOP, originalView ? 100 : 800, originalView),
+                null);
+    }
+
+    /** @param notice what the board says beside its posts and over the form they are written in, or {@code null} */
+    void board(String code, Integer imageKb, BoardAttachments attachments, String notice) {
         var group = groupRepository.save(new BoardGroup(code + "_group", code, 0, true));
-        var board = boardRepository.save(new Board(group, code, new BoardSettings("글쓰기 " + code, null, 15,
-                DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
-                new BoardAttachments(false, 1, 1000, "", false, ImagePosition.TOP, originalView ? 100 : 800, originalView),
-                imageKb == null ? BoardEditor.TEXT : new BoardEditor(ContentFormat.RICH, imageKb))));
+        var made = new Board(group, code, new BoardSettings("글쓰기 " + code, null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
+                BoardVoting.OFF, false, false, attachments,
+                imageKb == null ? BoardEditor.TEXT : new BoardEditor(ContentFormat.RICH, imageKb)));
+        if (notice != null) {
+            made.useWriteTexts(null, false, notice, PostNoticePosition.TOP);
+        }
+        var board = boardRepository.save(made);
         for (var permission : List.of(AclPermission.LIST, AclPermission.READ, AclPermission.DOWNLOAD, AclPermission.WRITE)) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission, AclSubjectType.LEVEL, "2"));
         }

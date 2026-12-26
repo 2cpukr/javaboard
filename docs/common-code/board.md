@@ -28,7 +28,7 @@
   - 글 화면 없이 목록에서 쓰고 고치는 스킨은 `BoardSkin.postPages()`를 false로(글쓰기·답글·수정 화면 404, 글 주소는 목록의 `#line-<id>`로, 목록 행의 `ArticleRow.mine`으로 본인 글 버튼). 사이트가 스스로 다는 댓글(댓글 봇)을 받지 않는 스킨은 `siteComments()`를 false로(기본은 `postPages()`와 같음).
   - 자기 글쓰기 화면을 쓰는 스킨은 `BoardSkin.writeForm()`(목록 글쓰기 링크 `writePath`, 기본 글쓰기·답글·수정 화면 404 `usesPostForm`), 저장할 게시판 설정 제한은 `requireSettings`, 비회원 글쓴이 이름은 `guestName`.
   - 글 화면 머리 아래 스킨 조각은 `BoardSkin.postFragment()`, 비밀글을 더 보여 줄 사람은 `showsSecretTo`, 비밀글이 아니어도 내용을 닫을 때는 `closedNotice`(다른 사람에게는 `board/closed.html`에 안내만; 같은 조건을 쿼리로 `openPosts`에도 써야 검색에서 본문이 새지 않음), 새 글 폼의 스킨 칸 시작값은 `startingExtras`(글 열람 검사는 `SecretReaders`로: `ArticleQueryService.findVisible`·편집기 그림·사이트 검색 요약).
-  - 글 본문 입력 칸은 `fragments/board :: contentBox(editor)`(편집기 없으면 null)
+  - 글 본문 입력 칸은 `fragments/board :: contentBox(editor, compact)`(편집기 없으면 null; compact면 글자 수가 칸 구석에 있고 도움말은 낭독기에만, 아니면 둘 다 칸 아래 줄로 — 글쓰기 화면은 true, 상담 문의는 false)
 - 게시판 카테고리: 고를 목록·이름은 `BoardCategories`(`of`, `nameOf`), 목록 화면은 모델 `categories`·`categoryNames`와 `fragments/board :: categories`·`category(row)`.
 - 글에 사진이 있는지: `ArticleSummary.hasPhoto`(글을 저장할 때 `ArticlePhotos`가 적음, 첨부를 다시 읽지 않음). 저장한 첨부·그림을 읽는 리스너는 `ArticleSavedEvent.AFTER_FILES`.
 - 스킨이 글마다 저장하는 값: `BoardSkin.fields()`에 `SkinField.text`·`number`·`date`(칸 `ExtraColumn`)를 선언하면 글쓰기 폼(`fragments/skin :: fields`)·검사·저장(`SkinFields`, `ArticleSavedEvent`)·글 화면(`fragments/skin :: values`)이 따라옴.
@@ -42,7 +42,7 @@
   - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)
 - 한줄 게시판의 한 줄 확인: `service/board/skin/OneLinePosts`(`lineBoard`로 한줄 스킨 게시판인지, `form(text)`로 줄 규칙을 확인한 글 폼; 웹 `OneLineController`와 앱 `AppSkinActionController`가 함께 씀).
 - 최신글 스킨: 새 스킨은 `LatestSkin` 구현 빈(id·이름·위젯 조각 이름, 글 수 `posts`, 화면 데이터 `widgetExtras`) + `templates/board/latest/<id>.html`의 `widget` 조각만 추가(`LatestSkins`). 스킨 종류가 늘면 `Skin` + `SkinRegistry<T>`(선택 순서·없는 값은 기본·저장 검사 400)를 상속해 레지스트리를 만듦
-- 글자 수 한도: 회원이 쓰는 글 종류마다 `service/settings/TextLengthLimit` 하위 빈(설정 하나, `count` 줄바꿈 1자, `tooLong` 문구) + 폼 칸의 `@WithinContentLimit(limit = ...)`, 화면은 입력창 아래 `fragments/form :: charCount(입력창 id, 한도)`(`site-ui/char-count.js`).
+- 글자 수 한도: 회원이 쓰는 글 종류마다 `service/settings/TextLengthLimit` 하위 빈(설정 하나, `count` 줄바꿈 1자, `tooLong` 문구) + 폼 칸의 `@WithinContentLimit(limit = ...)`, 화면은 입력창 아래(글쓰기 화면은 입력창 구석)에 `fragments/form :: charCount(입력창 id, 한도)`(`site-ui/char-count.js`).
   - 지금: 글 `ArticleContentLimit`, 댓글 `CommentContentLimit`, 쪽지 `MessageContentLimit`, 닉네임 `NicknameLengthLimit`(글자 수 2~N, 폼 칸 대신 `MemberAccountRules`가 확인).
 - 첨부 파일: 게시판별 규칙 `domain/board/BoardAttachments`, 글 저장 때 파일 검사·저장은 `ArticleSavedEvent`를 받는 `service/attachment/AttachmentService`(글 모듈은 이벤트만 발행), 보관 `AttachmentStore`(웹 밖 무작위 이름·작은 사본), 보내기·기록 `AttachmentFileService`, 글 사진을 방금 확인한 대로 다시 보내기 `ShownPictures.image`(파일·글 열림을 잠깐 기억), 화면 `AttachmentQueryService` + `fragments/attachment :: images|list|form` + `site-ui/attachments.js`.
   - 내용으로 이미지 형식 판단은 `domain/common/ImageType`(배너와 공용), 업로드 파일 쓰기(임시 파일 → 이동, 바이트는 `write(bytes, 대상)`)·무작위 이름·커밋 후/롤백 때 삭제는 `service/storage/LocalFiles`, 업로드 이름 정리·크기 표시는 `AttachmentNames`, 저장할 User-Agent 정리는 `VisitorAgent.forStorage`,
