@@ -36,7 +36,7 @@ public class CollectionPostController {
         try {
             flash.addFlashAttribute("collectionScope", items.add(principal.getUserId(), opened, id));
             collections.own(principal.getUserId()).ifPresent(collection -> {
-                flash.addFlashAttribute("collectionPath", "/collections/" + collection.getPublicKey());
+                flash.addFlashAttribute("collectionPath", "/moum/" + collection.getPublicKey());
                 flash.addFlashAttribute("collectionOpen", collection.isOpen());
             });
         } catch (BusinessException e) {

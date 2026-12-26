@@ -3,7 +3,7 @@
 <body>
 <!--/* What the pages of a collection share. */-->
 <th:block th:fragment="assets">
-    <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
+    <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/moum/theme(c=${look.palette()})}">
     <script defer th:src="@{/site-ui/copy-text.js}"></script>
 </th:block>
 

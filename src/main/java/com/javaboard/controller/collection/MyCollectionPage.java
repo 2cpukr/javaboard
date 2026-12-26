@@ -53,7 +53,7 @@ class MyCollectionPage {
             model.addAttribute("collectionUrl", address.current() + look.path());
             model.addAttribute("chosenTheme", collection.getTheme() == null ? "" : collection.getTheme());
         }
-        var base = address.current() + "/collections/";
+        var base = address.current() + "/moum/";
         model.addAttribute("address", collection == null
                 ? new CollectionAddressBox(base, "", PostCollection.AddressChange.FREE, List.of())
                 : new CollectionAddressBox(base, collection.isAddressChosen() ? collection.getPublicKey() : "",

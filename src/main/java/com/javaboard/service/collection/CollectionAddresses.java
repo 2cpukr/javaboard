@@ -34,7 +34,7 @@ public class CollectionAddresses {
 
     /** Words the site's own addresses have or might, besides the banned words of nicknames ("admin", ...). */
     private static final Set<String> RESERVED = Set.of("theme", "images", "image", "api", "www", "root", "system", "staff",
-            "manager", "official", "support", "help", "login", "logout", "signup", "notice", "collection", "collections", "mypage");
+            "manager", "official", "support", "help", "login", "logout", "signup", "notice", "collection", "collections", "moum", "mypage");
 
     private final PostCollectionRepository collections;
     private final PostCollectionOldAddressRepository oldAddresses;
