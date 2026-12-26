@@ -14,7 +14,8 @@ public enum BannerSlot {
     HOME_COLUMN("첫 화면 상자 사이", "배너 그룹 수정 창의 첫 화면에서 고른 자리",
             "", Page.HOME, true, false),
     SIDEBAR_BOTTOM("사이드바 하단", "모든 화면 오른쪽 메뉴 아래", "", Page.EVERY, false, false),
-    BOARD_TOP("게시판 상단", "게시판 목록과 글 보기의 맨 위(앱은 목록만)", "", Page.BOARD, true, true),
+    BOARD_TOP("게시판 목록 맨 위", "글 목록과 최근 게시글의 맨 위", "", Page.BOARD, true, true),
+    ARTICLE_TOP("글 보기 맨 위", "글 보기의 제목 위", "", Page.POST, true, false),
     /** On a post's page under its comments, before the last "목록" (out of the reader's way; one place only). */
     COMMENTS_BOTTOM("글 보기 댓글 아래", "글 보기의 댓글 다음, 맨 아래 목록 버튼 위", "", Page.POST, true, true),
     /** In the header of every page, on wider screens (fragments/header; a site's own header places them as it likes). */
@@ -81,8 +82,7 @@ public enum BannerSlot {
 
     /** The site's pages that show the slot; the app has it on {@link #page()} only. */
     public List<Page> pages() {
-        return page == Page.EVERY ? List.of(Page.HOME, Page.BOARD, Page.POST)
-                : this == BOARD_TOP ? List.of(Page.BOARD, Page.POST) : List.of(page);
+        return page == Page.EVERY ? List.of(Page.HOME, Page.BOARD, Page.POST) : List.of(page);
     }
 
     /** The slot named {@code name}. */

@@ -469,7 +469,7 @@ class BannerAdminTest extends BannerTestSupport {
         var one = statistics.one(banner, from, from.plusDays(1), "NOWHERE").orElseThrow();
         assertThat(one.total().impressions()).isEqualTo(1500);
         assertThat(one.places()).extracting(ItemPlaceStats::label, place -> place.total().impressions(), place -> place.total().clicks())
-                .containsExactly(tuple("첫 화면 맨 위", 1000L, 20L), tuple("게시판 상단", 500L, 10L));
+                .containsExactly(tuple("첫 화면 맨 위", 1000L, 20L), tuple("게시판 목록 맨 위", 500L, 10L));
         assertThat(one.days()).extracting(ItemDayStats::impressions).containsExactly(100L, 1400L);
         assertThat(one.days().getFirst().places()).extracting(ItemDayStats::impressions).containsExactly(0L, 100L);
 
@@ -481,7 +481,7 @@ class BannerAdminTest extends BannerTestSupport {
             assertThat(all).contains("첫 화면 맨 위 외 1곳", "id=\"places\"", ">1,000 / 20<", ">500 / 10<", ">1,500 / 30<", ">0 / 0<", "2.00%")
                     .contains("place=BOARD_TOP&amp;from=2026-11-01&amp;to=2026-11-02").doesNotContain("모든 위치 보기");
             var board = get(client, address + "&place=BOARD_TOP" + days).body();
-            assertThat(board).contains("날짜별 · 게시판 상단", "모든 위치 보기", ">1,500<", ">400<", ">100<", "1.50%")
+            assertThat(board).contains("날짜별 · 게시판 목록 맨 위", "모든 위치 보기", ">1,500<", ">400<", ">100<", "1.50%")
                     .doesNotContain("1,000 / 20", ">1,400<");
 
             // In one place only, and counted nowhere else: nothing to tell apart. Counts whose place is not known are told so.

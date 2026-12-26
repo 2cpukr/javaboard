@@ -33,7 +33,7 @@ class BannerSlotsTest extends BannerTestSupport {
         var page = send(request("/admin/banner-slots", admin(), PASSWORD).header("Accept", "text/html"));
         assertThat(page.statusCode()).isEqualTo(200);
         var body = page.body();
-        assertThat(body.split("class=\"banner-slot-row\"", -1)).hasSize(8);
+        assertThat(body.split("class=\"banner-slot-row\"", -1)).hasSize(9);
         assertThat(body).contains("data-slot=\"HOME_TOP\"", "그룹 slot_top", "게시 중 1 / 2", "그룹 slot_side",
                 "게시 중 0 / 0", "empty-slot", "머리글 큰 배너");
         assertThat(body.indexOf("data-slot=\"HOME_TOP\"")).isLessThan(body.indexOf("data-slot=\"HEADER_LARGE\""));

@@ -230,7 +230,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         expectNotice("배너 그룹 '브라우저 머리글 그룹'을(를) 삭제했습니다.");
         page.locator("tr.banner-group-row:has-text('board_top') .delete-group").click();
         page.locator("#delete-confirm").click();
-        expectNotice("배너 그룹 '게시판 상단'을(를) 삭제했습니다.");
+        expectNotice("배너 그룹 '게시판 목록 맨 위'을(를) 삭제했습니다.");
         page.locator("tr.banner-group-row:has-text('browser_side') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("배너 그룹 '브라우저 옆 그룹'을(를) 삭제했습니다.");
@@ -311,6 +311,16 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         slot(group, "SIDEBAR_BOTTOM").check();
         assertThat(status).hasText("앱 화면에는 '사이드바 하단' 위치가 나오지 않습니다.");
         screenshot("admin-banner-group-app");
+        // The top of a board's list is not the top of its posts: each is chosen by itself.
+        page.locator("#banner-preview [data-screen=phone]").click();
+        assertThat(count("page=BOARD")).hasText("1");
+        assertThat(count("page=POST")).isHidden();
+        slot(group, "ARTICLE_TOP").check();
+        assertThat(count("page=POST")).hasText("1");
+        slot(group, "BOARD_TOP").uncheck();
+        assertThat(count("page=BOARD")).isHidden();
+        slot(group, "ARTICLE_TOP").uncheck();
+        slot(group, "BOARD_TOP").check();
         page.locator("#banner-preview [data-screen=pc]").click();
         // A home column shows only the group its code is written for.
         slot(group, "HOME_COLUMN").check();
@@ -500,7 +510,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         var chosen = group.inputValue();
         places().locator(".site-slot[data-slot=SIDEBAR_BOTTOM]").click();
         assertThat(status).hasText("'사이드바 하단'은(는) '브라우저 옆 그룹' 그룹의 자리입니다. 더하면 두 그룹의 배너가 번갈아 나옵니다.");
-        assertThat(page.locator("#place-add")).hasText("'게시판 상단' 그룹에 이 자리 더하기");
+        assertThat(page.locator("#place-add")).hasText("'게시판 목록 맨 위' 그룹에 이 자리 더하기");
         assertThat(group).hasValue(chosen);
         // Drawn anew for another field, the page still says it.
         dialog.locator("input[name=sortOrder]").dispatchEvent("input");
@@ -543,8 +553,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.locator("#banner-preview button[data-page=BOARD]").click();
         places().locator(".site-slot[data-slot=BOARD_TOP]").click();
         page.locator("#place-group").click();
-        assertThat(page.locator("#admin-notice")).containsText("배너 그룹 '게시판 상단'을(를) 만들었습니다.");
-        assertThat(group.locator("option:checked")).hasText("게시판 상단 (게시판 상단)");
+        assertThat(page.locator("#admin-notice")).containsText("배너 그룹 '게시판 목록 맨 위'을(를) 만들었습니다.");
+        assertThat(group.locator("option:checked")).hasText("게시판 목록 맨 위 (게시판 목록 맨 위)");
         assertThat(places().locator(".site-slot[data-slot=BOARD_TOP] .place-draft")).isVisible();
         assertThat(page.locator("#banner-form input[name=name]")).hasValue("브라우저 배너");
         page.locator("#banner-preview button[data-page=HOME]").click();
