@@ -18,8 +18,7 @@ import java.util.stream.Collectors;
 
 /**
  * The place on the home page an administrator presses for a banner group (admin/banner-groups): written into the site
- * setting {@link HomeLayout#ROWS}. A home page laid out another way (the two columns, or the default one) is written
- * there first as it shows now.
+ * setting {@link HomeLayout#ROWS}. The default home page is written there first as it shows now.
  */
 @Service
 public class HomeBannerPlaces {

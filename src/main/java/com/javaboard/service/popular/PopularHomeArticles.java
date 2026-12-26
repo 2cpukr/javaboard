@@ -15,7 +15,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * The home page's 인기글 widget (placed with {@code popular} in home.left/right): the popular posts of every board
+ * The home page's 인기글 widget (placed with {@code popular} in home.rows): the popular posts of every board
  * the viewer may see, newest registration first. Blocked ones and posts made a notice or secret after they became
  * popular are left out. The rows are the same for everyone (made without a viewer) and kept in memory for
  * {@code javaboard.popular.home-cache} (default 5 minutes), so a block or a change shows that late.
