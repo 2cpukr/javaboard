@@ -103,6 +103,13 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
             if (width == 1280) {
                 assertThat(row("#recent-posts").boundingBox().height).as("a row's height")
                         .isCloseTo(row(".board-widget").boundingBox().height, within(1.0));
+                // User decision 2026-12-26: the board's name is one more mark after the title, as small and as high as the "N".
+                var fresh = page.locator("#recent-posts li", new Page.LocatorOptions().setHas(page.locator(".fresh-mark"))).first();
+                var name = fresh.locator(".board-mark");
+                var mark = fresh.locator(".fresh-mark");
+                assertThat(name).hasCSS("font-size", (String) mark.evaluate("mark => getComputedStyle(mark).fontSize"));
+                assertThat(name.boundingBox().y + name.boundingBox().height / 2).as("as high as the N")
+                        .isCloseTo(mark.boundingBox().y + mark.boundingBox().height / 2, within(1.0));
             }
         }
     }
