@@ -70,7 +70,7 @@
             },
             draws: device => forDevice(device) && !(device === "app" && adsense()),
             // A place shows one banner at a time: the one being made, in its own.
-            items: (held, here) => here ? [draft()] : held.filter(item => item.dataset.item !== editing),
+            items: (held, here) => here ? [draft()] : held.filter(item => item.dataset.item.split("-")[0] !== editing),
             note: device => !form.elements.active.checked ? "활성을 해제해서 저장해도 나오지 않습니다."
                 : form.elements.endsAt.value && form.elements.endsAt.value <= now() ? "게시 기간이 끝나서 저장해도 나오지 않습니다."
                 : !forDevice(device) ? `보일 기기를 ${device === "pc" ? "모바일" : "PC"}로 골라서 이 화면에는 나오지 않습니다.`

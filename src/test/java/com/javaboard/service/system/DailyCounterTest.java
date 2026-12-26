@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DailyCounterTest {
 
     private final List<String> written = new ArrayList<>();
-    private final DailyCounter counts = new DailyCounter("test", 2, (id, day, counted) -> {
+    private final DailyCounter<Long> counts = new DailyCounter<>("test", 2, (id, day, counted) -> {
         written.add(id + ":" + counted[0] + "," + counted[1]);
         return true;
     }, new StorageTimeZone("Asia/Seoul"), () -> 60, false);

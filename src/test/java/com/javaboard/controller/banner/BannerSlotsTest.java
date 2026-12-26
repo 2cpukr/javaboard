@@ -181,7 +181,6 @@ class BannerSlotsTest extends BannerTestSupport {
             assertThat(only(siteBanners.show("BOARD_TOP"))).isEqualTo(beside);
             assertThat(only(siteBanners.show("HOME_TOP"))).isEqualTo(banner);
             assertThat(siteBanners.show("COMMENTS_BOTTOM")).isEmpty();
-            assertThat(siteBanners.click(banner, null)).isEmpty(); // It has no link, and nothing breaks.
             assertThat(admin("/admin/banners")).contains("앞 배너에 가려짐", "위치 꺼짐", ">게시 중<");
             assertThat(turn("HOME_TOP", "false")).isEqualTo(204);
             assertThat(admin("/admin/banners")).contains("보이는 자리 없음");

@@ -20,17 +20,17 @@ import java.util.function.IntSupplier;
  * (one transaction for every item instead of one each): a failure then undoes and keeps the whole batch. {@link #countOnce}
  * counts a visitor once a day per item and kind (remembered by this server as a 64-bit hash until the day ends, at most
  * {@value #MAX_REMEMBERED}, some 60 MB; past that every one counts). Days
- * are dates of the storage time zone. The owner bean calls {@link #tick()} every second and {@link #flush()} on stop.
+ * are dates of the storage time zone. An item is known by its id {@code I} (its text tells items apart). The owner bean calls {@link #tick()} every second and {@link #flush()} on stop.
  */
-public class DailyCounter {
+public class DailyCounter<I extends Comparable<? super I>> {
 
     public static final int MAX_REMEMBERED = 1_000_000;
     private static final Logger log = LoggerFactory.getLogger(DailyCounter.class);
 
     /** Writes one item's counts of a day; false when the item no longer exists (the counts are dropped). */
     @FunctionalInterface
-    public interface Writer {
-        boolean add(Long id, LocalDate day, long[] counts);
+    public interface Writer<I> {
+        boolean add(I id, LocalDate day, long[] counts);
     }
 
     /** Runs the writes of one batch as one piece of work (e.g. in one transaction); throws when it was undone. */
@@ -39,7 +39,7 @@ public class DailyCounter {
         void run(Runnable writes);
     }
 
-    private record Key(Long id, LocalDate day) {
+    private record Key<I>(I id, LocalDate day) {
     }
 
     /** The visitors counted on a day; the next day starts a new one. */
@@ -51,23 +51,23 @@ public class DailyCounter {
 
     private final String name;
     private final int kinds;
-    private final Writer writer;
+    private final Writer<I> writer;
     private final StorageTimeZone storageTimeZone;
     private final IntSupplier flushSeconds;
     private final boolean scheduled;
     /** {@code null}: each item is written on its own. */
     private final Together together;
-    private final PendingCounts<Key, long[]> pending;
+    private final PendingCounts<Key<I>, long[]> pending;
     private volatile Counted counted = new Counted(null);
     private final QueueActivity activity = new QueueActivity();
 
-    public DailyCounter(String name, int kinds, Writer writer, StorageTimeZone storageTimeZone, IntSupplier flushSeconds,
+    public DailyCounter(String name, int kinds, Writer<I> writer, StorageTimeZone storageTimeZone, IntSupplier flushSeconds,
                         boolean scheduled) {
         this(name, kinds, writer, storageTimeZone, flushSeconds, scheduled, null);
     }
 
     /** @param together what runs a batch's writes as one piece of work; a failure of it keeps the whole batch */
-    public DailyCounter(String name, int kinds, Writer writer, StorageTimeZone storageTimeZone, IntSupplier flushSeconds,
+    public DailyCounter(String name, int kinds, Writer<I> writer, StorageTimeZone storageTimeZone, IntSupplier flushSeconds,
                         boolean scheduled, Together together) {
         this.together = together;
         this.name = name;
@@ -81,19 +81,19 @@ public class DailyCounter {
     }
 
     /** Counts unless {@code visitor} was already counted for this item and kind today; true when counted. */
-    public boolean countOnce(Long id, int kind, String visitor) {
+    public boolean countOnce(I id, int kind, String visitor) {
         var day = today();
         var today = counted(day).visitors();
         if (today.mappingCount() < MAX_REMEMBERED
                 && today.putIfAbsent(Sha256.first64(id + "|" + kind + "|" + visitor), true) != null) {
             return false;
         }
-        add(new Key(id, day), kind);
+        add(new Key<>(id, day), kind);
         return true;
     }
 
     /** The item's count of {@code kind} kept in memory, not written yet. */
-    public long pending(Long id, int kind) {
+    public long pending(I id, int kind) {
         long total = 0;
         for (var entry : pending.waiting().entrySet()) {
             if (entry.getKey().id().equals(id)) {
@@ -116,10 +116,10 @@ public class DailyCounter {
     }
 
     /** One item's counts, or with {@link Together} everyone's as one piece of work. */
-    private long write(Map<Key, long[]> batch) {
+    private long write(Map<Key<I>, long[]> batch) {
         // In the order of the items, so two servers writing the same rows never wait on each other in a circle.
-        var keys = batch.keySet().stream().sorted(Comparator.comparing(Key::id).thenComparing(Key::day)).toList();
-        var gone = new ArrayList<Long>();
+        var keys = batch.keySet().stream().sorted(Comparator.comparing((Key<I> key) -> key.id()).thenComparing(Key::day)).toList();
+        var gone = new ArrayList<I>();
         Runnable writes = () -> {
             gone.clear();
             for (var key : keys) {
@@ -158,7 +158,7 @@ public class DailyCounter {
         }
     }
 
-    private void add(Key key, int kind) {
+    private void add(Key<I> key, int kind) {
         var one = new long[kinds];
         one[kind] = 1;
         pending.add(key, one);

@@ -446,7 +446,7 @@ class PostgresFlywayMigrationTest {
                 "visit_logs:r", "search_logs:r", "attachment_downloads:r", "point_histories:r",
                 "error_logs:r", "not_found_logs:r", "mcp_usage:r", "rate_limit_logs:r", "attendance_checks:r", "slow_query_logs:r",
                 "mail_request_logs:r", "banner_daily_stats:r", "popup_daily_stats:r");
-        assertThat(constraint("pk_banner_daily_stats")).isEqualTo("PRIMARY KEY (banner_id, stat_date)");
+        assertThat(constraint("pk_banner_daily_stats")).isEqualTo("PRIMARY KEY (banner_id, stat_date, slot)");
         assertThat(constraint("pk_popup_daily_stats")).isEqualTo("PRIMARY KEY (popup_id, stat_date)");
         assertThat(constraint("mcp_usage_pkey")).isEqualTo("PRIMARY KEY (id, usage_month)");
         assertThat(constraint("articles_pkey")).isEqualTo("PRIMARY KEY (id, board_id)");

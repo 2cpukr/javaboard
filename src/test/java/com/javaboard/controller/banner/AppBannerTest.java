@@ -32,7 +32,7 @@ class AppBannerTest extends BannerTestSupport {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         var json = JsonPath.parse(response.body());
         assertThat(json.<List<Integer>>read("$.banners[*].id")).as("one, and no AdSense").containsExactly((int) linked);
-        assertThat(json.<String>read("$.banners[0].clickUrl")).isEqualTo("/go/" + linked);
+        assertThat(json.<String>read("$.banners[0].clickUrl")).isEqualTo("/go/" + linked + "-HOME_TOP");
         assertThat(json.<String>read("$.banners[0].imageUrl")).startsWith("/site-images/");
         assertThat(json.<String>read("$.banners[0].alt")).isNotBlank();
         var phone = JsonPath.parse(appCall("GET", "/api/v1/banners?slot=COMMENTS_BOTTOM", null, null).body());
@@ -44,11 +44,11 @@ class AppBannerTest extends BannerTestSupport {
         assertThat(appCall("GET", "/api/v1/banners?slot=NOWHERE", null, null).statusCode()).isEqualTo(400);
 
         // The app keeps the day's mark it is given in a header (no cookies) and reports once more with it.
-        var given = send(seen(linked + "," + phoneOnly));
+        var given = send(seen(linked + "-HOME_TOP," + phoneOnly + "-COMMENTS_BOTTOM"));
         assertThat(given.statusCode()).isEqualTo(202);
         var mark = given.headers().firstValue("X-Daily-Mark").orElseThrow();
         for (int again = 0; again < 3; again++) {
-            assertThat(send(seen(linked + "," + phoneOnly).header("X-Daily-Mark", mark)).statusCode()).isEqualTo(204);
+            assertThat(send(seen(linked + "-HOME_TOP," + phoneOnly + "-COMMENTS_BOTTOM").header("X-Daily-Mark", mark)).statusCode()).isEqualTo(204);
         }
         counter.flush();
         assertThat(jdbcTemplate.queryForObject("SELECT COALESCE(SUM(impressions), 0) FROM banner_daily_stats "

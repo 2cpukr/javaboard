@@ -5,6 +5,7 @@ import com.javaboard.service.visitor.PreviewRequest;
 import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerHover;
+import com.javaboard.domain.banner.BannerPlace;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.dto.banner.ShownBanner;
@@ -28,7 +29,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -43,7 +43,7 @@ import java.util.stream.Stream;
 public class SiteBanners implements ColumnBanners {
 
     /**
-     * Where a click on a banner goes first ({@code /go/<id>}); a neutral word, because ad blockers hide links whose
+     * Where a click on a banner goes first ({@code /go/<id>-<place>}, {@link BannerPlace}); a neutral word, because ad blockers hide links whose
      * address says "banner" or "ad". The older {@code /banners/<id>/click} still answers.
      */
     public static final String CLICK_PREFIX = "/go/";
@@ -113,7 +113,7 @@ public class SiteBanners implements ColumnBanners {
             return List.of();
         }
         boolean first = banners.size() == 1 || marksPlaces() || switches.fixed().contains(slot);
-        return List.of(toShown(first ? banners.getFirst() : drawn(banners)));
+        return List.of(toShown(first ? banners.getFirst() : drawn(banners), slot));
     }
 
     private static Banner drawn(List<Banner> banners) {
@@ -166,14 +166,12 @@ public class SiteBanners implements ColumnBanners {
 
     /**
      * The browser with this day's {@code mark} (service/visitor/DailyMark) showed these banners (site-ui/slots.js: each
-     * took up room on the screen): an impression for each one inside its period, once a day.
+     * took up room on the screen): an impression for each one inside its period, once a day in each place.
      */
     @Transactional(readOnly = true)
-    public void seen(Collection<Long> ids, String mark) {
-        var reported = ids.stream().filter(Objects::nonNull).distinct().limit(MAX_REPORTED).collect(Collectors.toSet());
-        var now = Instant.now();
-        live().stream().filter(banner -> reported.contains(banner.getId()) && banner.isShowingAt(now))
-                .forEach(banner -> counter.impression(banner.getId(), mark));
+    public void seen(Collection<BannerPlace> places, String mark) {
+        places.stream().filter(Objects::nonNull).distinct().limit(MAX_REPORTED).map(this::shownIn).flatMap(Optional::stream)
+                .forEach(place -> counter.impression(place, mark));
     }
 
     /** Whether any page may show an AdSense unit now, so pages let Google's ad scripts run. */
@@ -184,18 +182,34 @@ public class SiteBanners implements ColumnBanners {
     }
 
     /**
-     * Where a click on banner {@code id} goes: its link while it is shown (counted once a day for {@code mark}, not at
-     * all when that is {@code null}), or still its link when a page shown earlier is clicked after it ended; empty when it
+     * Where a click on the banner goes: its link while it is shown (counted once a day in each place for {@code mark}, not
+     * at all when that is {@code null}), or still its link when a page shown earlier is clicked after it ended; empty when it
      * has no link.
      */
     @Transactional(readOnly = true)
-    public Optional<String> click(Long id, String mark) {
-        var now = Instant.now();
-        var live = live().stream().filter(banner -> banner.getId().equals(id)).findFirst();
-        if (mark != null && live.isPresent() && live.get().isShowingAt(now) && live.get().getLinkUrl() != null) {
-            counter.click(id, mark);
+    public Optional<String> click(BannerPlace clicked, String mark) {
+        var link = kept(clicked.bannerId()).or(() -> banners.findById(clicked.bannerId())).map(Banner::getLinkUrl);
+        if (mark != null && link.isPresent()) {
+            shownIn(clicked).ifPresent(place -> counter.click(place, mark));
         }
-        return live.or(() -> banners.findById(id)).map(Banner::getLinkUrl);
+        return link;
+    }
+
+    /**
+     * Where what is told about a banner counts: the place it names, if the banner shows there now; without a name, the
+     * only place its group has.
+     */
+    private Optional<BannerPlace> shownIn(BannerPlace told) {
+        return kept(told.bannerId()).filter(banner -> banner.isShowingAt(Instant.now())).flatMap(banner -> {
+            var slots = banner.getGroup().getSlots();
+            var slot = told.slot() == null && slots.size() == 1 ? slots.getFirst() : told.slot();
+            return slots.contains(slot) && !switches.off().contains(slot)
+                    ? Optional.of(new BannerPlace(told.bannerId(), slot)) : Optional.empty();
+        });
+    }
+
+    private Optional<Banner> kept(Long id) {
+        return kept.get(banners::findLive).stream().filter(banner -> banner.getId().equals(id)).findFirst();
     }
 
     @TransactionalEventListener
@@ -216,11 +230,12 @@ public class SiteBanners implements ColumnBanners {
                 : kept.get(banners::findLive).stream().filter(banner -> banner.getGroup().showsIn(slot));
     }
 
-    private static ShownBanner toShown(Banner banner) {
+    private static ShownBanner toShown(Banner banner, BannerSlot slot) {
         boolean image = banner.getType() == BannerType.IMAGE;
-        return new ShownBanner(banner.getId(), image, BannerImageStore.url(banner.getImageFile()),
+        var place = new BannerPlace(banner.getId(), slot);
+        return new ShownBanner(banner.getId(), place.toString(), image, BannerImageStore.url(banner.getImageFile()),
                 banner.getImageAlt() == null ? "" : banner.getImageAlt(),
-                image && banner.getLinkUrl() != null ? CLICK_PREFIX + banner.getId() : null,
+                image && banner.getLinkUrl() != null ? CLICK_PREFIX + place : null,
                 banner.isOpenInNewWindow(), banner.getAdsenseClient(), banner.getAdsenseSlot());
     }
 

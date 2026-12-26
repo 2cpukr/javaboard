@@ -23,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -69,7 +68,8 @@ public class BannerStatsQueryService {
         Map<Long, Map<String, long[]>> totals = new HashMap<>(); // By banner, then the group it was in.
         for (var row : stats.totals(start, end)) {
             totals.computeIfAbsent((Long) row[0], id -> new LinkedHashMap<>())
-                    .put((String) row[1], new long[]{((Number) row[2]).longValue(), ((Number) row[3]).longValue()});
+                    .merge((String) row[1], new long[]{((Number) row[3]).longValue(), ((Number) row[4]).longValue()},
+                            (one, other) -> new long[]{one[0] + other[0], one[1] + other[1]});
         }
         var all = new ArrayList<BannerStatsRow>();
         var others = new HashSet<>(totals.keySet());
@@ -121,12 +121,12 @@ public class BannerStatsQueryService {
     /** Every day of the period, newest first, days without counts (or of those not {@code asked} for) as zeros. */
     private List<BannerStatsRow> daily(Long bannerId, LocalDate start, LocalDate end, Predicate<BannerDailyStat> asked) {
         var byDay = stats.daily(bannerId, start, end).stream().filter(asked)
-                .collect(Collectors.toMap(BannerDailyStat::getStatDate, Function.identity()));
+                .collect(Collectors.toMap(BannerDailyStat::getStatDate, stat -> new long[]{stat.getImpressions(), stat.getClicks()},
+                        (one, other) -> new long[]{one[0] + other[0], one[1] + other[1]}));
         var days = new ArrayList<BannerStatsRow>();
         for (var day = end; !day.isBefore(start); day = day.minusDays(1)) {
-            var stat = byDay.get(day);
-            days.add(row(bannerId, day.toString(), null, false, null, null, stat == null ? 0 : stat.getImpressions(),
-                    stat == null ? 0 : stat.getClicks()));
+            var counts = byDay.getOrDefault(day, new long[2]);
+            days.add(row(bannerId, day.toString(), null, false, null, null, counts[0], counts[1]));
         }
         return days;
     }

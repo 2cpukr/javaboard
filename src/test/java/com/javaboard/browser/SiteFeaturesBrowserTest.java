@@ -401,7 +401,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             page.waitForRequest("**/go/seen**", () -> page.evaluate("document.querySelectorAll('.site-slot').forEach(slot => {"
                     + " slot.dataset.testShown = ''; slot.style.display = ''; }); window.dispatchEvent(new Event('resize'));"));
             org.assertj.core.api.Assertions.assertThat(reports).hasSize(1);
-            org.assertj.core.api.Assertions.assertThat(reports.get(0)).endsWith("/go/seen?i=" + unitId);
+            org.assertj.core.api.Assertions.assertThat(reports.get(0)).endsWith("/go/seen?i=" + unitId + "-HOME_TOP");
             org.assertj.core.api.Assertions.assertThat(page.evaluate("window.adsbygoogle.length")).isEqualTo(1);
 
             // Once per page: a later change of width reports and fills nothing again.

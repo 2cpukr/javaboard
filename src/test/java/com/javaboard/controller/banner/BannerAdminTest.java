@@ -262,7 +262,7 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(image("/site-images/" + second).statusCode()).isEqualTo(404);
         assertThat(image("/site-images/" + third).statusCode()).isEqualTo(200);
 
-        jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks) VALUES (?, DATE '2026-12-01', 5, 1)", id);
+        jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, slot, impressions, clicks) VALUES (?, DATE '2026-12-01', 'HOME_TOP', 5, 1)", id);
         assertThat(call("DELETE", BANNERS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("BANNER_DELETE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM banner_daily_stats WHERE banner_id = ?", Integer.class, id))
@@ -360,8 +360,8 @@ class BannerAdminTest extends BannerTestSupport {
         jdbcTemplate.update("UPDATE banner_daily_stats SET stat_date = ?, impressions = 70", java.sql.Date.valueOf(today.minusDays(1)));
 
         assertThat(call("PUT", BANNERS + "/" + banner, imageBanner(after, "옮긴 배너", file, "https://example.com/", "")).statusCode()).isEqualTo(200);
-        jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks, banner_group_id, group_name) "
-                + "VALUES (?, ?, 8, 2, ?, '그룹 moved_to')", banner, java.sql.Date.valueOf(today), after);
+        jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, slot, impressions, clicks, banner_group_id, group_name) "
+                + "VALUES (?, ?, 'BOARD_TOP', 8, 2, ?, '그룹 moved_to')", banner, java.sql.Date.valueOf(today), after);
         // The old group goes by its new name, and stays in the statistics once deleted.
         assertThat(call("PUT", GROUPS + "/" + before, """
                 {"name":"옛 그룹","slots":["HOME_TOP"],"sortOrder":0,"active":true}""").statusCode()).isEqualTo(200);
@@ -384,7 +384,7 @@ class BannerAdminTest extends BannerTestSupport {
         long group = createGroup("stats_main", "HOME_TOP");
         long image = createBanner(imageBanner(group, "통계 배너", uploadPng(), "https://example.com/", ""));
         long ads = createBanner(adSenseBanner(group, "통계 광고"));
-        String insert = "INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks) VALUES (?, ?, ?, ?)";
+        String insert = "INSERT INTO banner_daily_stats (banner_id, stat_date, slot, impressions, clicks) VALUES (?, ?, 'HOME_TOP', ?, ?)";
         jdbcTemplate.update(insert, image, java.sql.Date.valueOf("2026-11-01"), 1000, 25);
         jdbcTemplate.update(insert, image, java.sql.Date.valueOf("2026-11-03"), 200, 3);
         jdbcTemplate.update(insert, ads, java.sql.Date.valueOf("2026-11-02"), 300, 0);
