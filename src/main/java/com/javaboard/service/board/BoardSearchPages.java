@@ -15,6 +15,7 @@ import com.javaboard.service.board.comment.CommentTextChangedEvent;
 import com.javaboard.service.board.comment.CommentWrittenEvent;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.searchlimit.BigramSearch;
 import com.javaboard.service.searchlimit.SearchCountLimit;
 import com.javaboard.service.searchlimit.SearchRuns;
 import com.javaboard.service.wordfilter.WordFilter;
@@ -75,6 +76,7 @@ class BoardSearchPages {
     private final WordFilter wordFilter;
     private final SearchCountLimit countLimit;
     private final SearchRuns runs;
+    private final BigramSearch bigram;
     private final RecentCache<Key, Long> totals;
     private final RecentCache<PageKey, List<Long>> pages;
     /** Goes up with every change, so a page read before one is not kept after it. */
@@ -82,7 +84,7 @@ class BoardSearchPages {
 
     BoardSearchPages(ArticleSummaryRepository summaries, ArticleSearchRepository articles, MemberDisplayNames names,
                      SecretReaders secretReaders, WordFilter wordFilter, SearchCountLimit countLimit, SearchRuns runs,
-                     @Value("${javaboard.search.count-cache:2m}") Duration timeToLive) {
+                     BigramSearch bigram, @Value("${javaboard.search.count-cache:2m}") Duration timeToLive) {
         this.summaries = summaries;
         this.articles = articles;
         this.names = names;
@@ -90,6 +92,7 @@ class BoardSearchPages {
         this.wordFilter = wordFilter;
         this.countLimit = countLimit;
         this.runs = runs;
+        this.bigram = bigram;
         this.totals = new RecentCache<>(MAX_KEPT, timeToLive);
         this.pages = new RecentCache<>(MAX_KEPT, timeToLive);
     }
@@ -170,8 +173,8 @@ class BoardSearchPages {
         if (search.state() != null) {
             scope = scope.and(search.state().where());
         }
-        return articles.narrowed(new PostSearch(search.field(), search.words(), viewerId, moderator, List.of(board.getId()),
-                scope, key.hidden()));
+        return articles.narrowed(new PostSearch(search.field(), search.words(), bigram.minWordLength(), viewerId, moderator,
+                List.of(board.getId()), scope, key.hidden()));
     }
 
     /** Posts of this member; none when there is no such member. */

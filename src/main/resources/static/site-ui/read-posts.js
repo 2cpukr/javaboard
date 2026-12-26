@@ -3,12 +3,14 @@
 // What the reader has read, kept in this browser only (the site keeps nothing of it): each opened post with how many
 // comments it had and the last of them. A list then shows what came since, "+3" after a read post's comment count, and
 // leaves out its "N"; the post itself puts "N" on just those comments and says how many at its head ("새 댓글 3"), a link
-// to the first of them. A post opened for the first time keeps the site's own marks (the comments of the last hours).
+// to the first of them, from where a button leads on to the others ("새 댓글 1/3"). A post opened for the first time keeps
+// the site's own marks (the comments of the last hours).
 // What stands after a list's title stays in sight on a phone when the title is too long for its lines.
 (() => {
     const READ = "javaboard-read-";     // localStorage (partOf): [post, comments, last comment], of every post ever read
     const VISITS = "javaboard-visits";  // sessionStorage: [post, last comment seen before this visit, comments since]
     const MOST_VISITS = 50;
+    const WALK = "javaboard-walk";      // sessionStorage: [post, number of the new comment the page being opened comes to]
     const {notifications} = document.currentScript.dataset;
     const page = document.querySelector("#comments[data-post]");
 
@@ -155,6 +157,59 @@
             || from.pathname.startsWith(`${post}/`) || from.pathname === post.replace(/\/boards\/.*/, "/login"));
     }
 
+    /**
+     * Leads from one new comment to the next, in the order they stand: the link at the post's head to the first, then a
+     * button that keeps its place on the screen (fragments/comments), until the last. One on another comment page is found
+     * by the server ("?after=…&from=…"), and that page goes on from there. "뒤로" still goes to the page before the post.
+     *
+     * @param marked the new comments on this page
+     * @param last   the last comment seen before them
+     * @param since  how many there are, on all pages
+     */
+    function leadThrough(post, link, marked, last, since) {
+        const button = page.querySelector("[data-next-new]");
+
+        /** Where this link goes: to the new comment of this number, on this page or (none given) to the next after that one. */
+        const lead = (to, number, comment, after) => {
+            to.href = comment ? `#${comment.id}`
+                : `${location.pathname}?after=${last}${after ? `&from=${after.id.slice("comment-".length)}` : ""}`;
+            to.onclick = event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey) {
+                    return;
+                }
+                if (comment) {
+                    event.preventDefault();
+                    window.javaboardComeToComment(comment);
+                    goOn(number, comment);
+                } else {
+                    keep("sessionStorage", WALK, [post, number], 1);
+                }
+            };
+        };
+        /** The reader is at this one now. */
+        const goOn = (number, comment) => {
+            const left = marked.slice(marked.indexOf(comment) + 1);
+            const all = Math.max(since, number + left.length);
+            if (button) {
+                lead(button, number + 1, left[0], comment);
+                button.querySelector("span").textContent = `새 댓글 ${number}/${all}`;
+                button.parentElement.hidden = number === all;
+            }
+        };
+
+        // Of several comment pages, only the first has the first of them all.
+        lead(link, 1, page.querySelector(".comment-pages a[rel=prev]") ? undefined : marked[0]);
+        const walk = entries("sessionStorage", WALK).find(([walked]) => walked === post);
+        if (walk) {
+            sessionStorage.removeItem(WALK);
+            const here = `comment-${new URLSearchParams(location.search).get("c")}`;
+            const comment = marked.find(each => each.id === here);
+            if (comment) {
+                goOn(walk[1], comment);
+            }
+        }
+    }
+
     /** The post is read now; what came since the reader's last visit is marked, for as long as this visit lasts. */
     function openPost() {
         const post = Number(page.dataset.post);
@@ -171,7 +226,7 @@
             if (note && since > 0) {
                 const link = note.querySelector("a");
                 link.textContent = `새 댓글 ${since}`;
-                link.href = marked.length > 0 ? `#${marked[0].id}` : `${location.pathname}?after=${last}`;
+                leadThrough(post, link, marked, last, since);
                 note.hidden = false;
             }
         }

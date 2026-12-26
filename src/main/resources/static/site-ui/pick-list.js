@@ -1,12 +1,26 @@
 "use strict";
 
-// A one-line box to pick a ready phrase for or to write one's own in (an input with its <datalist>). The browser's own
-// list only shows the phrases that match what is in the box, so once one is picked the others are gone. Here the box,
-// and the arrow at its end, open the whole list every time; the one in the box is marked. Typing closes the list, and
-// the arrow keys, Enter and Esc work as in a select. Without scripts the browser's own list stays.
+// A box for one line of text, two lines tall so that all of it shows, to pick a ready phrase for or to write one's own in:
+// a textarea with data-pick-list, the id of a <datalist> with the phrases (without any it is only the box). The box, and
+// the arrow at its end, open the whole list every time; the one in the box is marked. Typing closes the list, and the
+// arrow keys, Enter and Esc work as in a select. The text stays one line: Enter sends the form, pasted breaks are spaces.
 (() => {
+    function keepOneLine(box) {
+        box.addEventListener("keydown", event => {
+            if (event.key === "Enter" && !event.isComposing && !event.defaultPrevented) {
+                event.preventDefault();
+                box.form.requestSubmit();
+            }
+        });
+        box.addEventListener("input", event => {
+            if (!event.isComposing && /[\r\n]/.test(box.value)) {
+                box.value = box.value.replace(/[\r\n]+/g, " ");
+            }
+        });
+    }
+
     function begin(box) {
-        const phrases = [...box.list.options].map(option => option.value);
+        const phrases = [...document.getElementById(box.dataset.pickList).options].map(option => option.value);
         if (phrases.length === 0) {
             return;
         }
@@ -22,7 +36,6 @@
         const arrow = Object.assign(document.createElement("button"), { type: "button", className: "pick-arrow", tabIndex: -1 });
         arrow.setAttribute("aria-label", "보기 펼치기");
         const frame = Object.assign(document.createElement("div"), { className: "pick-box" });
-        box.removeAttribute("list");
         box.before(frame);
         frame.append(box, arrow, list);
         box.setAttribute("role", "combobox");
@@ -100,5 +113,8 @@
         show(false);
     }
 
-    document.querySelectorAll("input[list]").forEach(begin);
+    document.querySelectorAll("textarea[data-pick-list]").forEach(box => {
+        begin(box); // Its Enter, which picks, comes first.
+        keepOneLine(box);
+    });
 })();

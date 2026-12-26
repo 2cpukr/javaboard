@@ -51,8 +51,9 @@ import static org.assertj.core.api.Assertions.within;
 
 /**
  * Reading one post in headless Chromium: words stay whole at the ends of the lines (title, text, comments and the narrow
- * columns of a phone's table), the letters of a code block are as large as those of code within a line, a heading stands
- * nearer to the text it opens, and on a wide screen all of a standing picture is seen at once.
+ * columns of a phone's table), the letters of a code block are as large as those of code within a line, the columns of a
+ * program's output stand in line, a heading stands nearer to the text it opens, and on a wide screen all of a standing
+ * picture is seen at once.
  */
 @BrowserTest
 class PostReadingBrowserTest extends BrowserTestSupport {
@@ -60,6 +61,10 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     private static final String BOARD = "/boards/brp_board";
     /** Longer than a line: this one is cut, so that it does not widen the page. */
     private static final String ENDLESS = "가나다라마바사".repeat(12);
+    private static final String OUTPUT = """
+            ID# ATTRIBUTE_NAME          FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+              1 Raw_Read_Error_Rate     0x000f   083   064   044    Pre-fail  Always       -       193582341
+            197 Current_Pending_Sector  0x0012   100   100   000    Old_age   Always       -       000000008""";
 
     /** A picture's width and height in pixels. */
     private record Size(double width, double height) {
@@ -78,6 +83,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     /** The pictures by their addresses. */
     private final Map<String, Size> pictures = new HashMap<>();
     private long textPost;
+    private long outputPost;
     private long tablePost;
     private long picturePost;
 
@@ -103,6 +109,10 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             entityManager.persist(ArticleComment.on(text, writer, "창고에 있는 것도 켜 보세요. 의외로 멀쩡하게 돌아갈 때가 많습니다. ".repeat(3)));
             entityManager.persist(ArticleComment.on(text, writer, ENDLESS));
 
+            var output = Article.post(board, writer, "디스크 로그 좀 봐 주세요", "이렇게 나옵니다.\n\n" + OUTPUT + "\n\n바꿔야 할까요?", false);
+            outputPost = save(output);
+            entityManager.persist(ArticleComment.on(output, writer, "제 것도 이렇습니다.\n" + OUTPUT));
+
             var table = Article.post(board, writer, "저장소를 바꾸고 재 본 결과", "본문", false);
             write(table, node("paragraph", "", "{\"type\":\"text\",\"text\":\"zpool\",\"marks\":[{\"type\":\"code\"}]}"),
                     node("codeBlock", "", text("zpool status")), node("heading", "\"level\":2", text("구성")),
@@ -126,6 +136,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
             pictures.put(BOARD + "/" + picturePost + "/files/" + attached.getId() + "/image", STANDING);
         });
         jdbcTemplate.update("UPDATE articles SET comment_count = 2 WHERE id = ?", textPost);
+        jdbcTemplate.update("UPDATE articles SET comment_count = 1 WHERE id = ?", outputPost);
     }
 
     private long save(Article article) {
@@ -198,7 +209,8 @@ class PostReadingBrowserTest extends BrowserTestSupport {
     @ValueSource(ints = {360, 1280})
     void everyTextIsOneSize(int width) {
         open(width, 800);
-        for (var path : List.of("/", BOARD, BOARD + "/" + textPost, BOARD + "/" + tablePost, "/login", "/register")) {
+        for (var path : List.of("/", BOARD, BOARD + "/" + textPost, BOARD + "/" + outputPost, BOARD + "/" + tablePost, "/login",
+                "/register")) {
             page.navigate(path);
             assertThat((List<?>) page.evaluate("""
                     () => {
@@ -227,6 +239,33 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         page.evaluate("document.documentElement.style.setProperty('--jb-button-size', '17px')");
         assertThat(page.locator("#sign-in button[type=submit]").evaluate("button => getComputedStyle(button).fontSize"))
                 .as("one place sets the buttons' size").isEqualTo("17px");
+    }
+
+    /** The rows are equally long, so their last letters stand one under the other. On a phone the box scrolls, not the page. */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void aProgramsOutputKeepsItsColumns(int width) {
+        open(width, 800);
+        page.navigate(BOARD + "/" + outputPost);
+        screenshot("post-reading-output-" + width);
+        for (var box : List.of(page.locator(".article-content pre"), page.locator(".comment-content pre"))) {
+            assertThat((Double) box.evaluate("""
+                    box => {
+                        const text = box.firstChild, ends = [];
+                        for (let end = text.data.indexOf("\\n"); ends.length < 3; end = text.data.indexOf("\\n", end + 1)) {
+                            const last = end < 0 ? text.data.length : end;
+                            const range = document.createRange();
+                            range.setStart(text, last - 1);
+                            range.setEnd(text, last);
+                            ends.push(range.getBoundingClientRect().right);
+                        }
+                        return Math.max(...ends) - Math.min(...ends) + 0.0001;
+                    }""")).isLessThan(1);
+            if (width == 360) {
+                assertThat((Boolean) box.evaluate("box => box.scrollWidth > box.clientWidth")).as("the box scrolls").isTrue();
+            }
+        }
+        expectNoSidewaysScroll("a program's output, " + width);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.javaboard.dto.board;
 
 import com.javaboard.dto.common.SearchField;
+import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.common.TextSearch;
 
 import java.util.List;
@@ -76,6 +77,11 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
         field = field == null ? Field.ALL : field;
         field = titlesOnly && field != Field.AUTHOR ? Field.TITLE : field;
         query = TextSearch.normalize(query);
+    }
+
+    @Override
+    public SearchWords words() {
+        return SearchWords.ofPosts(query);
     }
 
     @Override

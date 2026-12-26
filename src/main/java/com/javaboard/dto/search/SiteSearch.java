@@ -37,7 +37,7 @@ public record SiteSearch(String query, Long board, Sort sort) {
     }
 
     public SearchWords words() {
-        return SearchWords.of(query);
+        return SearchWords.ofPosts(query);
     }
 
     public Sort[] sorts() {

@@ -10,6 +10,7 @@ import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.traffic.BusyTimes;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -23,8 +24,8 @@ import java.util.function.Supplier;
  * Runs the board and site searches on the database. A search of a common word is the heaviest page, and every running
  * one holds a database connection the other pages need, so at most {@value #KEY} of them (a site setting, 0: no limit)
  * run at once on this server. The next waits its turn for {@code javaboard.search.turn-wait} (3 s), holding no
- * connection, and is then refused ({@link SearchBusyException}). The same search asked by several people at once runs
- * once for all of them.
+ * connection, and is then refused ({@link SearchBusyException}), as is one the database stopped for taking too long. The
+ * same search asked by several people at once runs once for all of them.
  * <p>
  * While the site is busy ({@link BusyTimes}) fewer run, and a member's search goes before those of visitors and robots,
  * who are also refused sooner ({@link #VISITOR_BUSY_WAIT}): there may be many of them, and each waiting one holds a
@@ -71,7 +72,7 @@ public class SearchRuns implements SiteSettingDefinitions {
      * What {@code kept} has of this search, or {@code search}'s answer, run in turn.
      *
      * @param member whether a signed-in member searches
-     * @throws SearchBusyException no turn came in time
+     * @throws SearchBusyException no turn came in time, or the search took too long
      */
     public <T> T run(Object key, boolean member, Supplier<Optional<T>> kept, Supplier<T> search) {
         return same.get(key, kept, () -> inTurn(member, search));
@@ -81,6 +82,8 @@ public class SearchRuns implements SiteSettingDefinitions {
         takeTurn(member);
         try {
             return search.get();
+        } catch (QueryTimeoutException stopped) {
+            throw SearchBusyException.tooLong();
         } finally {
             lock.lock();
             try {

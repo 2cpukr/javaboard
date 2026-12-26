@@ -1,6 +1,6 @@
 package com.javaboard.dto.board;
 
-import com.javaboard.dto.common.LinkedText;
+import com.javaboard.dto.common.TextBlocks;
 
 import java.time.Instant;
 import java.util.List;
@@ -55,9 +55,11 @@ public record CommentView(Long id, boolean reply, boolean deleted, String author
         return mention == null || content == null ? content : content.substring(mention.length());
     }
 
-    /** {@link #afterMention()} cut at its web addresses, which the page shows as links; {@code null} when it has none. */
-    public List<LinkedText.Part> linkedText() {
-        var text = afterMention();
-        return LinkedText.hasAddress(text) ? LinkedText.of(text) : null;
+    /** {@link #afterMention()} as the page shows it: a program's output in a box, web addresses as links. */
+    public List<TextBlocks.Block> blocks() {
+        var blocks = TextBlocks.of(afterMention());
+        // Output right after "@닉네임 ": its first line stays in line with the others without that space.
+        return mention != null && !blocks.isEmpty() && blocks.getFirst().columns()
+                ? TextBlocks.of(afterMention().substring(1)) : blocks;
     }
 }

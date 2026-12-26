@@ -17,7 +17,7 @@
                     <span th:if="${searchRefusal == null}" class="search-total" th:text="${result.totalLabel()}">0</span></th:block>
                 <th:block th:unless="${search.active()}">검색</th:block>
             </h1>
-            <form th:replace="~{fragments/site-search :: form('page-search-query', ${search.query()}, 'flex gap-2')}"></form>
+            <form th:replace="~{fragments/site-search :: form('page-search-query', ${search.query() ?: searchTyped}, 'flex gap-2')}"></form>
             <!--/* Popular keywords (PopularSearches: last 7 days, searched by 3 or more people, admin hidden words left out). */-->
             <nav th:if="${!#lists.isEmpty(popularSearches)}" id="popular-searches" aria-labelledby="popular-searches-title"
                  class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

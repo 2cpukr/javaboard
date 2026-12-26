@@ -10,9 +10,11 @@ import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,6 +46,8 @@ public class ArticleSearchRepository {
     private static final int READ_PER_POST = 10;
     /** A word on at least this many posts is common; a rarer one has its posts looked up once and for all. */
     private static final int COMMON = 1_000;
+    /** So many matches among the posts read first make a search with short words a common one too. */
+    private static final int FREQUENT = 50;
     private static final SearchWords NOT_SCORED = new SearchWords(List.of());
 
     /** The orders a page can be read in from an index: the site search's newest first and a board's list order. */
@@ -71,16 +75,21 @@ public class ArticleSearchRepository {
     }
 
     private final EntityManager entityManager;
+    /** How long every post with a search's longer words may be read for its short ones. */
+    private final Duration readTime;
     private final int readFirst;
+    private final int common;
 
     @Autowired
-    public ArticleSearchRepository(EntityManager entityManager) {
-        this(entityManager, READ_FIRST);
+    public ArticleSearchRepository(EntityManager entityManager, @Value("${javaboard.search.read-time:5s}") Duration readTime) {
+        this(entityManager, readTime, READ_FIRST, COMMON);
     }
 
-    ArticleSearchRepository(EntityManager entityManager, int readFirst) {
+    ArticleSearchRepository(EntityManager entityManager, Duration readTime, int readFirst, int common) {
         this.entityManager = entityManager;
+        this.readTime = readTime;
         this.readFirst = readFirst;
+        this.common = common;
     }
 
     /**
@@ -125,42 +134,76 @@ public class ArticleSearchRepository {
     }
 
     /**
-     * The search with its posts looked up once and for all ({@link PostSearch#found}) when one of its words is rare: the
-     * posts with the rarest word, then those of them that have the others too. As it is when every word is common.
+     * The search with its posts looked up once and for all ({@link PostSearch#found}) when it finds few: the posts with its
+     * rarest word when that is a rare one, then those of them that have the others too. A word too short for the indexes is
+     * read for in every post that has the others, so such a search is looked up when all its words are common too: once,
+     * not again for each count and page. As it is when it finds many.
+     *
+     * @throws org.springframework.dao.QueryTimeoutException reading for the short words took too long
+     *         ({@code javaboard.search.read-time}, 5 s)
      */
     public PostSearch narrowed(PostSearch search) {
         if (search.byAuthor()) {
             return search;
         }
+        var rarest = rarest(search);
+        if (rarest != null) {
+            var posts = firstPosts(search.only(rarest));
+            // Else rare in the posts but not in their comments.
+            if (posts.size() < common) {
+                return search.withFound(search.words().words().size() == 1 ? Map.copyOf(posts) : withEveryWord(search, posts));
+            }
+        }
+        if (!search.shortWords().isEmpty() && !frequent(search)) {
+            var posts = firstPosts(search);
+            if (posts.size() < common) {
+                return search.withFound(Map.copyOf(posts));
+            }
+        }
+        return search;
+    }
+
+    /** Whether so many of the newest posts match that a count and a page stop long before the last one. */
+    private boolean frequent(PostSearch search) {
+        // Without the comments, which take longer to read than the posts.
+        var where = search.field() == ArticleSearch.Field.ALL ? ArticleSearch.Field.TITLE_CONTENT : search.field();
+        return amongFirst(search, PageOrder.NEWEST, search.reading(where), 0, FREQUENT)
+                .filter(found -> found.size() == FREQUENT).isPresent();
+    }
+
+    /** The word on the fewest posts, of those the indexes find; {@code null} when all of them are common. */
+    private SearchWords rarest(PostSearch search) {
         SearchWords rarest = null;
-        long fewest = COMMON;
-        for (var word : search.words().words()) {
+        long fewest = common;
+        for (var word : search.indexedWords().words()) {
             var alone = new SearchWords(List.of(word));
             // Without the comments, which are not counted before all of them are read.
             var where = search.field() == ArticleSearch.Field.COMMENT ? ArticleSearch.Field.COMMENT : ArticleSearch.Field.TITLE_CONTENT;
             long posts = countUpTo(search.onBoards().and(ArticleTextMatch.of(where, alone, null, true, search.boardIds(), List.of())),
-                    COMMON - 1);
+                    common - 1);
             if (posts < fewest) {
                 fewest = posts;
                 rarest = alone;
             }
         }
-        if (rarest == null) {
-            return search;
-        }
+        return rarest;
+    }
+
+    /** The posts the search finds (id → board), no more than would make it a common one. */
+    private Map<Long, Long> firstPosts(PostSearch search) {
         var cb = entityManager.getCriteriaBuilder();
         var query = cb.createTupleQuery();
         var root = query.from(Article.class);
         var id = root.<Long>get("id");
         var board = root.get("board").<Long>get("id");
-        query.select(cb.tuple(id, board)).where(search.only(rarest).indexed(search.field()).toPredicate(root, query, cb));
-        var posts = new HashMap<Long, Long>();
-        entityManager.createQuery(query).setMaxResults(COMMON).getResultList().forEach(row -> posts.put(row.get(id), row.get(board)));
-        // Rare in the posts but not in their comments.
-        if (posts.size() == COMMON) {
-            return search;
+        query.select(cb.tuple(id, board)).where(search.indexed(search.field()).toPredicate(root, query, cb));
+        var found = entityManager.createQuery(query).setMaxResults(common);
+        if (!search.shortWords().isEmpty()) {
+            found.setHint("jakarta.persistence.query.timeout", (int) readTime.toMillis());
         }
-        return search.withFound(search.words().words().size() == 1 ? Map.copyOf(posts) : withEveryWord(search, posts));
+        var posts = new HashMap<Long, Long>();
+        found.getResultList().forEach(row -> posts.put(row.get(id), row.get(board)));
+        return posts;
     }
 
     /**
@@ -234,7 +277,8 @@ public class ArticleSearchRepository {
      */
     public List<Long> relevant(PostSearch search, long matching, int offset, int limit) {
         int words = search.words().words().size();
-        if (words > 2 || matching <= MANY || search.found() != null) {
+        boolean shortWords = !search.shortWords().isEmpty();
+        if (words > 2 && !shortWords || matching <= MANY || search.found() != null) {
             return ids(search.indexed(ArticleSearch.Field.ALL), search.words(), PageOrder.NEWEST, offset, limit);
         }
         var inTitle = search.indexed(ArticleSearch.Field.TITLE);
@@ -242,11 +286,16 @@ public class ArticleSearchRepository {
         if (done(found, matching, offset, limit)) {
             return found;
         }
-        if (words == 2) {
+        if (words == 2 && !shortWords) {
             return ids(search.indexed(ArticleSearch.Field.ALL), search.words(), PageOrder.NEWEST, offset, limit);
         }
         long titles = found.isEmpty() && offset > 0 ? count(inTitle) : offset + found.size();
         var notInTitle = notInTitle(search.words());
+        if (shortWords) {
+            found.addAll(page(search, PageOrder.NEWEST, matching, search.indexed(ArticleSearch.Field.ALL).and(notInTitle),
+                    search.reading(ArticleSearch.Field.ALL).and(notInTitle), (int) Math.max(0, offset - titles), limit - found.size()));
+            return found;
+        }
         found.addAll(page(search, PageOrder.NEWEST, matching, search.indexed(ArticleSearch.Field.CONTENT).and(notInTitle),
                 search.reading(ArticleSearch.Field.CONTENT).and(notInTitle), (int) Math.max(0, offset - titles), limit - found.size()));
         if (done(found, matching, offset, limit)) {
@@ -262,8 +311,9 @@ public class ArticleSearchRepository {
         return found.size() == limit || offset + found.size() >= matching;
     }
 
+    /** Not every one of the words. */
     private static Specification<Article> notInTitle(SearchWords words) {
-        return (root, query, cb) -> cb.and(words.words().stream()
+        return (root, query, cb) -> cb.or(words.words().stream()
                 .map(word -> cb.notLike(cb.lower(root.get("title")), SearchWords.likePattern(word), '\\')).toArray(Predicate[]::new));
     }
 

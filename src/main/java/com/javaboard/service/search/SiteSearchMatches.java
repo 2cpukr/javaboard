@@ -8,6 +8,7 @@ import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.repository.board.PostSearch;
 import com.javaboard.service.board.SecretReaders;
 import com.javaboard.service.common.RecentCache;
+import com.javaboard.service.searchlimit.BigramSearch;
 import com.javaboard.service.searchlimit.SearchCountLimit;
 import com.javaboard.service.searchlimit.SearchRuns;
 import com.javaboard.service.wordfilter.WordFilter;
@@ -70,17 +71,19 @@ class SiteSearchMatches {
     private final SearchCountLimit countLimit;
     private final SearchRuns runs;
     private final WordFilter wordFilter;
+    private final BigramSearch bigram;
     private final RecentCache<CountKey, Map<Long, Long>> countCache;
     private final RecentCache<PageKey, List<Long>> pageCache;
 
     SiteSearchMatches(ArticleSearchRepository articles, SecretReaders secretReaders, SearchCountLimit countLimit,
-                      SearchRuns runs, WordFilter wordFilter,
+                      SearchRuns runs, WordFilter wordFilter, BigramSearch bigram,
                       @Value("${javaboard.search.count-cache:2m}") Duration timeToLive) {
         this.articles = articles;
         this.secretReaders = secretReaders;
         this.countLimit = countLimit;
         this.runs = runs;
         this.wordFilter = wordFilter;
+        this.bigram = bigram;
         this.countCache = new RecentCache<>(MAX_KEPT, timeToLive);
         this.pageCache = new RecentCache<>(MAX_KEPT, timeToLive);
     }
@@ -100,8 +103,8 @@ class SiteSearchMatches {
 
     private PostSearch search(CountKey key) {
         var reader = key.reader();
-        return articles.narrowed(new PostSearch(ArticleSearch.Field.ALL, key.words(), reader.viewerId(), reader.staff(),
-                reader.boards(), ArticleTextMatch.visibleTo(reader.viewerId(), reader.staff(), reader.shared())
+        return articles.narrowed(new PostSearch(ArticleSearch.Field.ALL, key.words(), bigram.minWordLength(), reader.viewerId(),
+                reader.staff(), reader.boards(), ArticleTextMatch.visibleTo(reader.viewerId(), reader.staff(), reader.shared())
                 .and(secretReaders.searchable(key.words(), reader.viewerId(), reader.staff())), key.hidden()));
     }
 
