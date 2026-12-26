@@ -137,8 +137,7 @@ class BannerSiteTest extends BannerTestSupport {
         createBanner(imageBanner(createGroup("site_top", "HOME_TOP"), "상단 배너", uploadPng(), null, ""));
         assertThat(page("/").body()).as("not placed").doesNotContain("data-slot=\"HOME_COLUMN\"");
         try {
-            siteSettings().put(HomeLayout.LEFT, "banner:site_column\nrecent");
-            siteSettings().put(HomeLayout.RIGHT, "popular\nbanner:site_top\nbanner:nowhere");
+            siteSettings().put(HomeLayout.ROWS, "banner:site_column | popular\nrecent | banner:site_top\n| banner:nowhere");
             var wide = page("/").body();
             assertThat(slot(wide, "HOME_COLUMN")).contains("data-item=\"" + placed + "\"")
                     .doesNotContain("data-item=\"" + unplaced + "\"");
@@ -151,8 +150,8 @@ class BannerSiteTest extends BannerTestSupport {
             assertThat(preview("/", "pc")).contains("data-group=\"site_column\"", "data-group=\"nowhere\"", "md:grid-cols-2");
             assertThat(preview("/", "phone")).doesNotContain("md:grid-cols-2");
 
-            assertThat(page("/", PHONE).body()).as("one column, the lists before the banners").doesNotContain("md:grid-cols-2")
-                    .satisfies(inOrder("id=\"home-columns\"", "id=\"recent-posts\"", "id=\"popular-posts\"", "data-slot=\"HOME_COLUMN\""));
+            assertThat(page("/", PHONE).body()).as("one column, as written").doesNotContain("md:grid-cols-2")
+                    .satisfies(inOrder("id=\"home-columns\"", "data-slot=\"HOME_COLUMN\"", "id=\"popular-posts\"", "id=\"recent-posts\""));
 
             // A row of its own as wide as both columns, or half of one; a group with no banner now leaves no row.
             siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_column\nbanner:nowhere\nbanner:site_column2 | popular");
@@ -165,8 +164,6 @@ class BannerSiteTest extends BannerTestSupport {
             assertThat(preview("/", "pc")).as("a place to choose, also an empty one").contains("data-group=\"nowhere\"");
         } finally {
             siteSettings().put(HomeLayout.ROWS, "");
-            siteSettings().put(HomeLayout.LEFT, "");
-            siteSettings().put(HomeLayout.RIGHT, "");
         }
     }
 

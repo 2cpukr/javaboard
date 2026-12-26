@@ -11,11 +11,11 @@
 <body>
 <!--/* The home page's content only; the frame comes from layouts/default.html. The newest posts of every board the
        visitor may read, then each board group with a widget per board drawn by its latest-post skin (BoardHomeService,
-       board/latest/*.html), or the two columns the administrator placed (HomeLayout). */-->
+       board/latest/*.html), or the rows the administrator placed (HomeLayout). */-->
 <main id="content" class="space-y-4" th:with="placed=${@homeLayout.sections(home, @phoneRequest.phone())}">
     <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
-    <!--/* What the administrator placed (site settings home.rows, or home.left and home.right; HomeLayout): wide boxes and
+    <!--/* What the administrator placed (site setting home.rows; HomeLayout): wide boxes and
            two columns of half boxes, one column on a phone; otherwise the default home page below. */-->
     <div th:if="${placed != null}" id="home-columns" class="space-y-4">
         <div th:each="section : ${placed}" class="grid grid-cols-1 gap-4"

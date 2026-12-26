@@ -155,6 +155,7 @@
 - V131: 레벨 변경 되돌리기(테이블 3개 추가). `member_level_changes`(`kind` BULK·HIGHEST, `from_level`, `to_level`, `members`, `changed_by`, `created_at`; 많아야 한 행), `member_level_change_items`(없앤 레벨, 권한 규칙, 발송, 설정: `item_key`, `menu`, `label`, `from_level`, `to_level`, `state` TEXT), `member_levels_before`(`user_id` PK·FK `users`, `old_level`, `new_level`, `signup_pending`, `email_change_pending`).
 - V132: 사진 글만 보기. `boards.photo_filter` BOOLEAN NOT NULL DEFAULT FALSE, `articles.has_photo` BOOLEAN NOT NULL DEFAULT FALSE(이미지 첨부나 웹편집기 이미지가 있는 글, 이미 있던 글도 채움), 인덱스 `idx_articles_photo`(`board_id`, `has_photo`, `thread_no`, `reply_path`).
 - V133(Java): 저장된 웹편집기 허용 기능(`site_settings`의 `editor.features`)에 `tiktok`을 한 번 더함. 표는 바뀌지 않음
+- V144(Java): 첫 화면 배치를 `home.rows` 하나로. 비어 있으면 `home.left`·`home.right`의 줄을 "왼쪽 | 오른쪽"으로 옮기고 그 두 설정 행을 삭제. 표는 바뀌지 않음
 - V134: 관리자 메뉴 "내 모음"(`my-collection`)을 없앰. 그 메뉴만 있던 지정 관리자는 `admin_users.is_active` FALSE(일반 회원), `acl_policies`·`admin_menu_positions`의 그 메뉴 행 삭제. 표는 바뀌지 않음
 - V135: 지운 배너·팝업의 통계 남기기. 외래 키 `fk_banner_daily_stats_banner`·`fk_popup_daily_stats_popup`을 없애고, 통계 화면에 보일 것을 `deleted_banners`(`banner_id` PK(지운 배너의 id, IDENTITY 아님), `name`, `group_name`, `banner_type`, `deleted_at`)와 `deleted_popups`(`popup_id` PK, `name`, `popup_type`, `deleted_at`)에 남김.
 - V136(`db/vendor/postgresql`, PostgreSQL만): `banner_daily_stats`·`popup_daily_stats`를 월별 파티션(RANGE `stat_date`, 가장 오래된 행의 달이나 지난 달부터 12개월 뒤까지)으로 다시 만듦. 있던 행은 옮김.

@@ -11,7 +11,7 @@
 <th:block th:fragment="slot(name)" th:with="banners=${@siteBanners.show(name)}">
     <th:block th:replace="~{fragments/banner :: items(${name}, null, ${banners})}"></th:block>
 </th:block>
-<!--/* The banners of one group placed in a home column (home.left, home.right: banner:<group code>, slot HOME_COLUMN). */-->
+<!--/* The banners of one group placed among the home page's boxes (home.rows: banner:<group code>, slot HOME_COLUMN). */-->
 <th:block th:fragment="group(code)" th:with="banners=${@siteBanners.showInColumn(code)}">
     <th:block th:replace="~{fragments/banner :: items('HOME_COLUMN', ${code}, ${banners})}"></th:block>
 </th:block>

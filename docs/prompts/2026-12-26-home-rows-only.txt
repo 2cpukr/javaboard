@@ -1,0 +1,15 @@
+home.rows에서 화면의 정의하면, home.left나 home.right는 필요 없는거 아냐?
+
+(두 설정을 없애고 home.rows 하나만 남길지 물음) → ㅇㅇ. 없애줘.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 사이트 설정 home.left·home.right를 없앰. 첫 화면 배치는 home.rows 하나, 비우면 기본 첫 화면 그대로.
+- V144: home.rows가 비어 있고 home.left·home.right에 적은 것이 있으면 "왼쪽 | 오른쪽" 줄로 옮긴 뒤 두 설정을 지움. home.rows를 이미 쓰면 그대로.
+- 휴대폰의 따로 정한 순서(최근 글, 인기글, 배너, 게시판)도 없어지고 적은 순서대로 보임(왼쪽 먼저).
+- 매뉴얼(site.md, banners.md, boards.md), docs/features(02-site-pages, 04-banners, 05-boards).
+
+재사용: HomeRow, HomeLine. DB 변경: 설정 두 줄을 옮기고 지움(표·칸은 그대로). API 변경: 없음. 앱: 그대로.
+
+분류마다 개선사항: 기능 없음 / 성능 없음 / 화면 없음 / 보안 없음 / 데이터 V144HomeRowsOnlyTest.

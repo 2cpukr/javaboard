@@ -53,12 +53,11 @@ class HomeQueriesTest extends BoardWebTest {
 
     @AfterEach
     void defaultHome() {
-        set(HomeLayout.LEFT, "");
-        set(HomeLayout.RIGHT, "");
+        set("");
     }
 
-    private void set(String key, String value) {
-        siteSettings().put(key, value);
+    private void set(String rows) {
+        siteSettings().put(HomeLayout.ROWS, rows);
     }
 
     /** The statements that read a board's newest posts (ArticleSummaryRepository.findRecent). */
@@ -94,7 +93,7 @@ class HomeQueriesTest extends BoardWebTest {
 
     @Test
     void aPlacedWidgetIsBuiltAloneWhereverItsBoardIsInTheMenu() throws Exception {
-        set(HomeLayout.LEFT, "homeq_n");
+        set("homeq_n");
         boards.forEach(board -> homeCache.evict(board.getId()));
         var visitor = browser();
 
@@ -118,15 +117,14 @@ class HomeQueriesTest extends BoardWebTest {
         var visitor = browser();
         assertThat(rows(content(page(visitor, "/")), "id=\"recent-posts\"", "</section>")).as("no number").isEqualTo(10);
 
-        set(HomeLayout.LEFT, "recent 20");
-        set(HomeLayout.RIGHT, "homeq_c 12");
+        set("recent 20 | homeq_c 12");
         var home = content(page(visitor, "/"));
         assertThat(rows(home, "id=\"recent-posts\"", "</section>")).isEqualTo(20);
         assertThat(rows(home, "class=\"board-widget", "</article>")).isEqualTo(12);
         var statements = SqlLog.during(() -> page(visitor, "/"));
         assertThat(newestReads(statements)).as(String.join("\n", statements)).isZero();
 
-        set(HomeLayout.RIGHT, "homeq_c");
+        set("recent 20 | homeq_c");
         assertThat(rows(content(page(visitor, "/")), "class=\"board-widget", "</article>")).as("the skin's number").isEqualTo(5);
     }
 

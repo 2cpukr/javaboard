@@ -67,13 +67,6 @@ class HomeBannerPlacesTest {
     }
 
     @Test
-    void theTwoColumnsBecomeRows() {
-        set(HomeLayout.LEFT, "recent\nfree 3");
-        set(HomeLayout.RIGHT, "popular 5\nbanner:side\nqna");
-        assertThat(saved(0, Side.LEFT)).isEqualTo("banner:ad |\nrecent | popular 5\nfree 3 | banner:side\n| qna");
-    }
-
-    @Test
     void theDefaultPageBecomesRowsWithTheBoardsAGuestSeesFirst() {
         when(access.menu(null)).thenReturn(List.of(group(1, "free", "own_help", "market", "gallery"), group(2, "qna")));
         when(access.open()).thenReturn(List.of(group(1, "free", "staff", "own_help", "market", "gallery"), group(2, "qna")));

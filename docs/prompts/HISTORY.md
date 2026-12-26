@@ -823,3 +823,4 @@
 - [x] 머리글 작은 배너를 큰 배너 바로 왼쪽으로 (2026-12-26-header-small-banner.txt)
 - [x] 첫 화면에 두 칸 너비의 긴 상자를 원하는 줄에 놓기 (2026-12-26-home-wide-box.txt)
 - [x] 배너 그룹 창에서 첫 화면 상자 사이를 눌러 배너 자리 고르기 (2026-12-26-banner-home-place.txt)
+- [x] 첫 화면 배치 설정을 home.rows 하나로 (2026-12-26-home-rows-only.txt)

@@ -16,7 +16,7 @@ import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The home page's 인기글 widget ({@code popular} in home.left/right): only when placed, the popular posts of every
+ * The home page's 인기글 widget ({@code popular} in home.rows): only when placed, the popular posts of every
  * board the viewer may see, newest registration first, without blocked ones or posts made a notice or secret after
  * they became popular. Usernames start with "phw-".
  */
@@ -42,12 +42,12 @@ class PopularHomeWidgetTest extends BoardWebTest {
 
     @AfterEach
     void defaultHome() {
-        set(HomeLayout.LEFT, "");
+        set("");
         popular.clear();
     }
 
-    private void set(String key, String value) {
-        siteSettings().put(key, value);
+    private void set(String rows) {
+        siteSettings().put(HomeLayout.ROWS, rows);
     }
 
     private void makePopular(Board board, long article, int minutesAgo, boolean blocked) {
@@ -90,7 +90,7 @@ class PopularHomeWidgetTest extends BoardWebTest {
 
         assertThat(content(page(writer, "/"))).as("not placed").doesNotContain("id=\"popular-posts\"");
 
-        set(HomeLayout.LEFT, "popular\nrecent");
+        set("popular\nrecent");
         popular.clear();
         var home = content(page(writer, "/"));
         assertThat(home).contains("id=\"popular-posts\"", ">인기글</h2>", "id=\"recent-posts\"")
@@ -98,7 +98,7 @@ class PopularHomeWidgetTest extends BoardWebTest {
         var widget = home.substring(home.indexOf("id=\"popular-posts\""), home.indexOf("id=\"recent-posts\""));
         assertThat(widget).doesNotContain("막힌인기글", "비밀로바뀐인기글", "공지로바뀐인기글", "그냥글입니다", "닫힌인기글");
 
-        set(HomeLayout.LEFT, "popular 1");
+        set("popular 1");
         assertThat(content(page(writer, "/"))).as("as many as its number").contains("새인기글").doesNotContain("오래된인기글");
     }
 }
