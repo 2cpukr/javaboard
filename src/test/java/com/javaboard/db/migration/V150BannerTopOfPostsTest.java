@@ -18,7 +18,7 @@ class V150BannerTopOfPostsTest {
         var jdbc = new JdbcTemplate(dataSource);
         var flyway = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
                 .javaMigrations(new V5__Seed_admin_menu_permissions(new StorageTimeZone("Asia/Seoul")));
-        flyway.target("149").load().migrate();
+        flyway.target("147").load().migrate();
         String at = "TIMESTAMP '2026-01-01 00:00:00'";
         jdbc.update("INSERT INTO banner_groups (id, code, name, created_at, updated_at) VALUES "
                 + "(7, 'both', '둘', " + at + ", " + at + "), (8, 'side', '옆', " + at + ", " + at + ")");
