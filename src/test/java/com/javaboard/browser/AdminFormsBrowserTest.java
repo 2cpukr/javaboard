@@ -56,7 +56,7 @@ class AdminFormsBrowserTest extends AdminBrowserTestSupport {
             new Dialog("acl", "acl-dialog", "boards", press(".edit-acl"), ".acl-level"),
             new Dialog("acl", "acl-dialog", "board-groups", press(".edit-acl"), ".acl-level"),
             new Dialog("acl", "acl-dialog", "acl", press(".edit-acl"), ".acl-level"),
-            new Dialog("board-notices", "site-notice-dialog", "boards/{board}/notices", press(".site-notice-edit"), "[name=endsAt]"),
+            new Dialog("board-notices", "site-notice-dialog", "boards/{board}/notices", press(".site-notice-edit"), ".when-choice:has-text('나중에') input"),
             dialog("board-groups", "group-dialog", ".edit-group", "[name=name]"),
             dialog("banners", "banner-dialog", ".edit-banner", "[name=name]"),
             dialog("banner-groups", "group-dialog", ".edit-group", "[name=description]"),

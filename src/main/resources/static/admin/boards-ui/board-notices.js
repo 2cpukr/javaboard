@@ -48,6 +48,7 @@
             form.reset();
             form.elements.startsAt.value = button.dataset.starts || "";
             form.elements.endsAt.value = button.dataset.ends || "";
+            window.javaboardWhen.show(dialog.querySelector("[data-when]"));
             dialog.querySelector("#site-notice-article").textContent = button.dataset.title;
             off.hidden = button.dataset.site !== "true";
             errors.hidden = true;

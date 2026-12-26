@@ -62,7 +62,8 @@
     <p th:if="${pollError}" role="alert" class="poll-error mt-3 text-sm text-rose-700" th:text="${pollError}">오류</p>
 
     <div th:if="${poll.canEdit or poll.canClose or poll.canDelete}" class="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
-        <a th:if="${poll.canEdit}" th:href="${postUrl + '/poll/edit'}"
+        <a th:if="${poll.canEdit}" th:href="${postUrl + '/poll/edit'}" data-form-window
+           th:attr="data-done=${poll.editLocked} ? '투표 마감 일시를 바꿨습니다.' : '투표를 수정했습니다.'"
            class="poll-edit rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
            th:text="${poll.editLocked} ? '마감 일시 변경' : '투표 수정'">투표 수정</a>
         <form th:if="${poll.canClose}" th:action="${postUrl + '/poll/close'}" method="post"
