@@ -269,6 +269,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".attendance-result")).isVisible();
         assertThat(page.locator("section[aria-labelledby=attendance-greetings]")).containsText("좋은 아침");
         assertThat(page.locator("[aria-labelledby=attendance-ranking]")).containsText("출석회원");
+        assertThat(page.locator(".hall-row[data-rank='1'] > .place-mark")).hasCSS("background-color", "rgb(240, 213, 140)");
         expectOneTextSizeOnTheAttendancePage();
         expectNoSidewaysScroll("attendance-mobile");
         screenshot("attendance-mobile");
