@@ -60,7 +60,7 @@ public class MemberAccountRules {
      * stays allowed even when its domain was blocked later.
      */
     public Set<String> changeOwn(User user, UserProfile profile, String nickname, String email, String newPassword) {
-        if (!email.equals(profile.getEmail())) {
+        if (email != null && !email.isBlank() && !email.equals(profile.getEmail())) {
             requireOwnEmail(email);
         }
         return change(user, profile, nickname, email, newPassword);
@@ -151,6 +151,13 @@ public class MemberAccountRules {
             changed.add("password");
         }
         return changed;
+    }
+
+    /** The profile of an account that has none yet (an administrator made on the server, now a member), by the same rules. */
+    public UserProfile createProfile(User user, String nickname, String email) {
+        requireAllowedNickname(nickname);
+        requireUnlikeUsername(nickname, user.getUsername());
+        return accountService.createProfile(user, nickname, email);
     }
 
     /** The member's profile (nickname, email); 404 when the account has none. */

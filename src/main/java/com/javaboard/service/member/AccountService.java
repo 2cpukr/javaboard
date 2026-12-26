@@ -136,6 +136,10 @@ public class AccountService {
     /** Gives an account without a profile (e.g. the seeded admin) one; the nickname must be free. */
     public UserProfile createProfile(User user, String nickname, String email) {
         requireNicknameFree(nickname);
+        if (email == null || email.isBlank()) {
+            return addProfile(user, nickname, null);
+        }
+        requireEmailFree(email);
         return addProfile(user, nickname, email);
     }
 
@@ -149,9 +153,16 @@ public class AccountService {
      * Sets a new email when it differs (it must be free), which makes it unverified again; true when it changed. The
      * address it had, when verified, is told by mail ({@link AccountChangeNotices}). When
      * the member last verified an email ({@code email_verified_at}) is kept: it tells a member who once verified from a
-     * sign-up never finished ({@link UnverifiedMemberCleanup}).
+     * sign-up never finished ({@link UnverifiedMemberCleanup}). An account without an email (an administrator made on the
+     * server) stays without one when none is given; one that has an email cannot lose it.
      */
     public boolean changeEmail(UserProfile profile, String email) {
+        if (email == null || email.isBlank()) {
+            if (profile.getEmail() == null) {
+                return false;
+            }
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "email", "이메일을 입력하세요.");
+        }
         if (email.equals(profile.getEmail())) {
             return false;
         }

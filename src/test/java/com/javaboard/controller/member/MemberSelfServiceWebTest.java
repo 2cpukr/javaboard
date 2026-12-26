@@ -389,6 +389,21 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     @Autowired
     private LoginAttemptLimiter loginLimiter;
 
+    /** An administrator made on the server has no email, and is a member once dismissed. */
+    @Test
+    void aMemberWithoutAnEmailChangesTheNicknameOnTheWebAndInTheApp() throws Exception {
+        var id = members().member("self-no-email", PASSWORD, "메일없는나").getId();
+        var client = browser();
+        loginMember(client, "self-no-email", PASSWORD);
+        assertThat(location(submitForm(client, "/my/profile", "/my/nickname",
+                Map.of("nickname", "메일없는나2", "currentPassword", PASSWORD)))).isEqualTo(SAVED);
+        assertThat(jdbcTemplate.queryForObject("SELECT email FROM user_profiles WHERE user_id = ?", String.class, id)).isNull();
+
+        var inApp = appCall("PUT", "/api/v1/me/profile", appToken("self-no-email", PASSWORD),
+                "{\"nickname\":\"메일없는나2\",\"email\":\"\",\"currentPassword\":\"" + PASSWORD + "\"}");
+        assertThat(inApp.statusCode()).as(inApp.body()).isEqualTo(200);
+    }
+
     @Test
     void wrongCurrentPasswordsAreLimitedLikeSignIns() throws Exception {
         registered("self-guess");

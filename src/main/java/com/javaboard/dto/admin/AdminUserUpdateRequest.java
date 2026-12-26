@@ -1,7 +1,7 @@
 package com.javaboard.dto.admin;
 
 import com.javaboard.dto.common.AccountRules;
-import com.javaboard.dto.common.EmailField;
+import com.javaboard.dto.common.ChangedEmailField;
 import com.javaboard.dto.common.NewPasswordField;
 import com.javaboard.dto.common.NicknameField;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,8 +12,8 @@ public record AdminUserUpdateRequest(
         @NicknameField
         @Schema(description = "사이트에서 글과 댓글에 보이는 이름. 아이디와 달라야 합니다.", example = "운영팀장")
         String nickname,
-        @EmailField
-        @Schema(description = "이메일. 앞뒤 공백을 제거하고 소문자로 변환합니다.", example = "manager01@example.com")
+        @ChangedEmailField
+        @Schema(description = "이메일. 앞뒤 공백을 제거하고 소문자로 변환합니다. 이메일이 없는 계정만 비울 수 있습니다.", example = "manager01@example.com")
         String email,
         @NewPasswordField
         @Schema(description = "새 비밀번호. 비우거나 생략하면 기존 비밀번호를 유지합니다.", example = "N3w!password",

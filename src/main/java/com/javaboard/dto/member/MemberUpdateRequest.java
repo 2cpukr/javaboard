@@ -1,7 +1,7 @@
 package com.javaboard.dto.member;
 
 import com.javaboard.dto.common.AccountRules;
-import com.javaboard.dto.common.EmailField;
+import com.javaboard.dto.common.ChangedEmailField;
 import com.javaboard.dto.common.NewPasswordField;
 import com.javaboard.dto.common.NicknameField;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -11,8 +11,8 @@ public record MemberUpdateRequest(
         @NicknameField
         @Schema(description = "닉네임. 앞뒤 공백을 제거합니다.", example = "회원01")
         String nickname,
-        @EmailField
-        @Schema(description = "이메일. 앞뒤 공백을 제거하고 소문자로 변환합니다. 바꾸면 미인증 상태가 됩니다.", example = "member01@example.com")
+        @ChangedEmailField
+        @Schema(description = "이메일. 앞뒤 공백을 제거하고 소문자로 변환합니다. 이메일이 없는 계정만 비울 수 있습니다. 바꾸면 미인증 상태가 됩니다.", example = "member01@example.com")
         String email,
         @NewPasswordField
         @Schema(description = "새 비밀번호. 비우면 그대로 둡니다. 바꾸면 회원의 다른 로그인은 끝납니다.", example = "N3w!pass",
