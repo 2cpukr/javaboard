@@ -840,6 +840,7 @@
 - [x] 메뉴 관리를 머리글로, 최고 관리자만 쓰는 메뉴에 자물쇠, 사이트 모음을 다른 관리자에게도 맡길 수 있게 (2026-12-26-menu-link-and-collection-deputy.txt)
 - [x] 게시판 관리를 초보자도 쓰기 쉽게: 스킨 되돌리기 버그, 맡은 사람을 닉네임으로 넣는 권한 창, 닫은 게시판 안내, 쉬운 말 (2026-12-26-board-admin-for-beginners.txt)
 - [x] 회원 관리 메뉴를 초보자도 쓰기 쉽게: 로그인 막힘 풀기, 포인트 주기·빼기·되돌리기, 회원끼리 차단, 말 통일 (2026-12-26-member-admin-for-beginners.txt)
+- [x] 배너 위치 "게시판 상단"을 게시판 목록 맨 위와 글 보기 맨 위로 나눔 (2026-12-26-banner-list-and-post-top.txt)
 - [x] 메뉴 권한 주기를 메뉴 관리에 합치고, 메뉴 배치에 잠금 (2026-12-26-menu-permissions-on-the-board.txt)
 - [x] 메뉴 권한 주기를 다른 관리자에게 맡기기, 자기 권한까지만 (2026-12-26-menu-permission-deputy.txt)
 - [x] 저장하지 않고 다른 화면으로 갈 때 브라우저 경고 대신 누른 단추 아래 작은 창으로 묻기 (2026-12-26-ask-before-leaving.txt)

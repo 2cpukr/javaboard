@@ -197,6 +197,11 @@ class BannerSiteTest extends BannerTestSupport {
         var view = page("/boards/banner_free/" + post);
         assertThat(view.statusCode()).isEqualTo(200);
         assertThat(view.body()).as("an empty slot draws nothing").doesNotContain("data-slot=\"COMMENTS_BOTTOM\"");
+        assertThat(view.body()).as("the list's place is not the post's").doesNotContain("data-item=\"" + banner + "-");
+        long above = createBanner(imageBanner(createGroup("site_posts", "ARTICLE_TOP"), "글 위 배너", uploadPng(), null, ""));
+        assertThat(page("/boards/banner_free/" + post).body())
+                .satisfies(inOrder("data-slot=\"ARTICLE_TOP\"", "data-item=\"" + above + "-", "배너 아래 글"));
+        assertThat(page("/boards/banner_free").body()).doesNotContain("data-item=\"" + above + "-");
         // Looked at behind the banner form's preview: its place is marked, and nobody has read the post.
         int views = views(post);
         assertThat(preview("/boards/banner_free/" + post, "pc")).contains("data-slot=\"COMMENTS_BOTTOM\"");

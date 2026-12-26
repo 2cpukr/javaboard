@@ -265,13 +265,13 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         var form = page.locator("#banner-form");
         var says = form.locator("[data-says]");
         form.locator("select[name=groupId]").selectOption(String.valueOf(both));
-        assertThat(says).containsText("지금부터 끌 때까지 계속 첫 화면 맨 위, 사이드바 하단, 게시판 상단에 나옵니다.");
+        assertThat(says).containsText("지금부터 끌 때까지 계속 첫 화면 맨 위, 사이드바 하단, 게시판 목록 맨 위에 나옵니다.");
         field(form, "startsDay").fill("2099-02-01");
         field(form, "endsDay").fill("2099-02-10");
         assertThat(says).containsText("첫 화면 맨 위: 이 기간에 누리호스팅도");
         assertThat(form.locator("#share-note")).containsText("첫 화면 맨 위: ");
-        assertThat(form.locator("#share-note")).containsText("사이드바 하단, 게시판 상단: 이 기간에 이 자리에는 이 배너만 나옵니다.");
-        assertThat(form.locator("#image-size")).containsText("· 게시판 상단: ");
+        assertThat(form.locator("#share-note")).containsText("사이드바 하단, 게시판 목록 맨 위: 이 기간에 이 자리에는 이 배너만 나옵니다.");
+        assertThat(form.locator("#image-size")).containsText("· 게시판 목록 맨 위: ");
         screenshot("admin-banner-several-places");
         // The side column is not on a phone: only what is left out is told, the rest still shows.
         form.locator("input[name=device][value=MOBILE], select[name=device]").first().evaluate("""
@@ -280,7 +280,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
                     one.dispatchEvent(new Event("input", { bubbles: true }));
                     one.dispatchEvent(new Event("change", { bubbles: true }));
                 }""");
-        assertThat(says).containsText("첫 화면 맨 위, 게시판 상단에 나옵니다(모바일에만).");
+        assertThat(says).containsText("첫 화면 맨 위, 게시판 목록 맨 위에 나옵니다(모바일에만).");
     }
 
     /** Leaving a day's box draws the places anew; the press that left it counts all the same. */
