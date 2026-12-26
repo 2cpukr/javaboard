@@ -255,7 +255,8 @@
 
     /**
      * Saves with save() and goes on with the form: after(saved) makes it the one of what was saved, and message(saved) is
-     * what the list tells once the form is left. Resolves to that.
+     * what the list tells once the form is left. Resolves to that. What the form holds once after() is done counts as saved:
+     * while it waits for something, nobody may write in the form (hold).
      */
     async function stay(box, { save, after, message }) {
         const form = watched.get(box);

@@ -8,11 +8,13 @@ import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.FilePayload;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayList;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -740,11 +742,23 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(pictures).hasCount(0);
         assertThat(unsaved).hasText("아직 저장 안 됨");
         assertThat(says).hasText("저장하면 지금부터 끌 때까지 계속 첫 화면에 뜹니다.");
+        var reads = new ArrayList<Route>();
+        var form = Pattern.compile("/admin/popups/\\d+/edit$");
+        page.route(form, route -> {
+            reads.add(route);
+            if (reads.size() == 1) {
+                route.resume(); // Whether it was changed elsewhere, before it is saved.
+            }
+        });
         page.locator("#popup-submit").click();
         assertThat(says).containsText("저장했습니다.");
         page.locator("#rich-fields .ProseMirror").press("ControlOrMeta+z");
         assertThat(pictures).hasCount(1);
         assertThat(unsaved).hasText("아직 저장 안 됨");
+        reads.getLast().resume(); // Only now does the page know what was stored, which that is not.
+        assertThat(page.locator("#popup-submit")).isEnabled();
+        assertThat(unsaved).hasText("아직 저장 안 됨");
+        page.unroute(form);
         page.locator("#popup-submit").click();
         assertThat(says).containsText("저장했습니다.");
         page.reload(); // The same popup, with its picture.

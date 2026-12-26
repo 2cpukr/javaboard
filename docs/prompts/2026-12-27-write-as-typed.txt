@@ -1,0 +1,36 @@
+글쓰는 화면 ux와 편의성을 리뷰해줘. 5.6 max로 꼼꼼하게. 사용자 대상은 위와 같아
+
+(사용자 대상: 40대 50대 남자들, 컴퓨터 하드웨어 덕후들. "그 사람들 감성에 맞게 맞춰주고")
+(리뷰 결과 고칠 것 다섯 가지를 지금과 고친 뒤의 사진으로 보여 줌) 다 고쳐줘
+
+사용자 결정:
+- 다섯 가지 모두, 보여 준 사진대로. 앱도 같게 맞춤.
+- 줄 간격은 "촘촘하게"(글 화면에서 34px가 23px로).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+1. 친 글자 그대로: 웹편집기에 치거나 붙여 넣은 "64GB * 8장", "~~", "-----", "2025. 3. 12"가 기울임·취소선·가로줄·번호 목록으로 바뀌지 않음. 서식은 도구로만 넣고 웹 주소만 링크가 됨. 앱의 편집기도 같은 묶음이라 함께 바뀜.
+2. 로그: 여러 줄을 고르고 코드 블록을 누르면 상자 하나(전에는 줄마다 하나). 글 화면에서 띄어 쓴 칸 여러 개가 그대로 보임(전에는 한 칸으로 줄어듦). 저장한 글은 바꾸지 않으므로 전에 쓴 글도 함께 바로 보임.
+3. 거절 까닭: 서버가 거절해 새로 열린 글쓰기 화면이 까닭이 보이는 곳으로 가고 커서가 그 칸에 놓임(전에는 맨 위로 돌아가 까닭이 1,600px 아래).
+4. 첨부: 파일을 화면 어디에나 끌어다 놓거나(본문 칸에 점선), 텍스트 본문에 캡처를 Ctrl+V. 한도보다 큰 사진은 거절하지 않고 브라우저가 줄여서 첨부. 줄이는 동안 글쓰기를 누르면 기다렸다가 보냄. 텍스트 게시판의 본문 칸이 쓰는 만큼 늘어남(휴대폰도).
+5. 줄 간격: Enter로 나눈 줄이 텍스트 글처럼 바로 아래에 붙음. 문단 사이는 빈 줄로.
+6. (PR 검사가 찾은 전부터 있던 버그) 관리자 팝업 수정에서 저장한 직후 화면이 저장된 값을 다시 읽는 짧은 사이에 바꾼 것이 저장된 것으로 처리되던 것: "아직 저장 안 됨"이 사라지고, 나갈 때도 묻지 않았음. 다시 읽기를 기다리기 전에 저장된 값을 정하게 함(popup-edit.js).
+
+재사용한 공통 코드: javaboardShrinkPhoto(photo-turn.js), form-errors.js의 reveal, toast.js, upload-progress.js.
+새로 분리한 공통 코드: code-lines.js(편집기 소스), 테스트 TestPictures.noise(네 곳에 따로 있던 것), browser/Clipboard(두 곳), browser/DraggedFiles.
+DB 변경: 없음. API 변경: 없음. 서버 코드 변경: 없음(첨부 검사는 전처럼 서버가 다시 함).
+사이트 저장소: 옮길 것 없음(템플릿은 그대로). 글쓰기 화면을 복사해 쓰는 사이트도 fragments/attachment의 클래스만 남아 있으면 됨.
+문서: 첨부 파일 문서가 커져 고르고 올리는 화면을 05-attachment-form.md로 나눔.
+
+다섯 분류
+- 기능: 새 EditorTypedTextBrowserTest(친 그대로·붙여넣기·로그 한 상자·띄어 쓴 칸), PostFormFilesBrowserTest(끌어다 놓기·붙여넣기·큰 사진·보내기 기다림·폴더). 개선점 없음.
+- 성능: 새 요청·쿼리 없음. 큰 사진을 브라우저가 줄여 올리는 양이 줄어듦. 개선점 없음.
+- 화면: PostFormBrowserTest에 늘어나는 본문 칸과 거절 까닭(PC·휴대폰, 웹편집기·텍스트)을 더함. 가끔 실패할 수 있던 팝업 테스트(AdminMailAndBannersBrowserTest)는 다시 읽기를 붙잡아 두고 바꿔, 버그가 있으면 늘 실패하게 함. 개선점 없음.
+- 보안: 첨부 검사는 전처럼 서버가 다시 함. 끌어다 놓은 파일도 같은 파일 칸으로만 감. 개선점 없음.
+- 데이터: 저장하는 문서와 글자는 그대로(보이는 모양만 바뀜). 개선점 없음.
+돌린 테스트: EditorTypedTextBrowserTest 5, PostFormFilesBrowserTest 6, PostFormBrowserTest 15, EditorPasteBrowserTest 8, EditorBrowserTest 16, EditorPictureLinesBrowserTest 7, EditorPicturesBrowserTest 10, CommentWritingBrowserTest 21, BoardFeaturesBrowserTest 17, AdminAdsBrowserTest 8, PictureCopiesTest 1 PASS. board·quick 묶음 458개 통과. 고친 곳을 열두 가지로 일부러 고장 내면 새 테스트가 모두 실패하는 것을 확인.
+
+남은 것
+- 앱의 글 보기는 따로 그리므로 줄 간격과 띄어 쓴 칸은 javaboard-flutter PR 71에서 같게 맞춤.
+- 확인하지 못한 것: 실제 윈도우 크롬·엣지에서 탐색기 파일 끌어다 놓기와 캡처 붙여넣기, 파이어폭스·사파리, 실제 휴대폰에서 늘어나는 본문 칸(헤드리스 크롬으로만 확인).

@@ -99,6 +99,10 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 
 .rich-content > * + * { margin-top: 0.75rem; }
+/* Enter begins the next line, as close as in plain text; a blank line sets paragraphs apart. */
+.rich-content p + p, .rich-content .rich-details > div > p + p { margin-top: 0; }
+/* Several spaces stay several, as they were in the editor: a log's or a table's columns. */
+.rich-content :is(p, h2, h3, summary) { white-space: pre-wrap; }
 /* A heading stands nearer to the text it opens than to the text before it. */
 .rich-content > * + h2 { margin-top: 2rem; }
 .rich-content > * + h3 { margin-top: 1.5rem; }

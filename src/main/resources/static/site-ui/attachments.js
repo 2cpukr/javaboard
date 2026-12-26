@@ -6,6 +6,10 @@
 //   is sent or stored for it), another file a chip with its name and size. [×] takes it out again. Choosing more adds to
 //   the earlier choice.
 // - A new photo has [↻] to turn it by a quarter (site-ui/photo-turn.js), always from the chosen file.
+// - A photo over the board's size goes in as a smaller copy, made in the browser too. Its place in the list is there at
+//   once, and the form waits for it (javaboardReady, which site-ui/upload-progress.js asks).
+// - Files dropped anywhere on the page are taken as well, and a copied picture (a screen capture) pasted into the plain
+//   text. A picture dropped on the web editor's text goes into the text.
 // - A kept file's [×] ticks its delete box; it stays, faint, with [↶] to keep it after all.
 // - Files the board would refuse (too many, too big, another type, not an image) are left out at once with a notice
 //   saying why, so they are never sent. The server checks everything again; images are recognized there by content.
@@ -13,6 +17,8 @@
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 /** Three dots for each of the square's 60px, as a phone's screen has. */
 const THUMB = 180;
+/** As wide as the web editor leaves a large photo (src/main/editor/sending.js). */
+const LARGE_WIDTH = 3000;
 /** The same text as the server's ByteSizes (site-ui/byte-size.js). */
 const byteSize = (bytes) => window.javaboardByteSize(bytes);
 
@@ -31,6 +37,64 @@ function showName(place, name) {
     place.replaceChildren(start, ending);
 }
 
+/** The name of a photo's smaller copy, which is a JPEG. */
+const smallerName = (file) => file.type === "image/jpeg" ? file.name : `${file.name.replace(/\.[^.]*$/, "")}.jpg`;
+
+/** Gives {@code take(files, refused)} what is dropped on the page or pasted into the form's plain text. */
+function takeDropped(form, take) {
+    // What is dragged from the page itself (its text, a small picture of the list) is no file of the writer's.
+    let ofPage = false;
+    document.addEventListener("dragstart", () => {
+        ofPage = true;
+    });
+    document.addEventListener("dragend", () => {
+        ofPage = false;
+    });
+    const isPicture = ({ type }) => IMAGE_TYPES.includes(type);
+    const forEditor = ({ target, dataTransfer }) => target.parentElement?.closest(".rich-surface")
+        && [...dataTransfer.items].every(isPicture);
+    const isOurs = (event) => !ofPage && event.dataTransfer.types.includes("Files") && !forEditor(event);
+    const mark = (over) => form.classList.toggle("is-dropping", over);
+
+    document.addEventListener("dragover", (event) => {
+        const ours = isOurs(event);
+        mark(ours);
+        if (ours) {
+            event.preventDefault();
+        }
+    });
+    document.addEventListener("dragleave", (event) => {
+        // Out of the window.
+        if (!event.relatedTarget) {
+            mark(false);
+        }
+    });
+    // Before the web editor, which would refuse a file that is no picture.
+    document.addEventListener("drop", (event) => {
+        const ours = isOurs(event);
+        mark(false);
+        // What was moved in the web editor is no longer there to say that its drag ended.
+        ofPage = false;
+        if (!ours) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const folders = [...event.dataTransfer.items].map((item) => item.webkitGetAsEntry?.())
+            .filter((entry) => entry?.isDirectory).map(({ name }) => name);
+        take([...event.dataTransfer.files].filter(({ name }) => !folders.includes(name)),
+            folders.map((name) => `${name}: 폴더는 첨부할 수 없습니다.`));
+    }, true);
+    form.elements.content?.addEventListener("paste", (event) => {
+        // Text copied with a picture of it, say from a spreadsheet, stays text.
+        const files = [...event.clipboardData.files];
+        if (files.length > 0 && !event.clipboardData.getData("text/plain")) {
+            event.preventDefault();
+            take(files);
+        }
+    });
+}
+
 for (const box of document.querySelectorAll("fieldset.attachment-form")) {
     // Where the board takes no new files, only the kept ones are here: no input, button, notice or template.
     const input = box.querySelector("input[type=file]");
@@ -46,6 +110,8 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
     const extensions = rules.extensions ? rules.extensions.split(",") : [];
     const removals = [...box.querySelectorAll("input[name=removeFiles]")];
     let chosen = [];
+    /** The large photos made smaller, one after the other: a phone would not hold several at once. */
+    let shrinking = Promise.resolve();
 
     function kept() {
         return removals.filter((removal) => !removal.checked).length;
@@ -68,17 +134,18 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         }
     }
 
+    const takesName = (name) => imagesOnly || extensions.length === 0 || extensions.includes(extensionOf(name));
+    const tooLarge = (file) => `${file.name}: 파일은 ${rules.maxSize}까지 첨부할 수 있습니다.`;
+
     function refusal(file) {
         if (imagesOnly && !IMAGE_TYPES.includes(file.type)) {
             return `${file.name}: 이미지 파일(PNG, JPEG, GIF, WebP)만 첨부할 수 있습니다.`;
         }
-        if (!imagesOnly && extensions.length > 0 && !extensions.includes(extensionOf(file.name))) {
+        if (!takesName(file.name)) {
             return `${file.name}: 첨부할 수 있는 파일 형식은 ${extensions.join(", ")}입니다.`;
         }
-        if (file.size > maxBytes) {
-            return `${file.name}: 파일은 ${rules.maxSize}까지 첨부할 수 있습니다.`;
-        }
-        return null;
+        const canShrink = window.javaboardCanTurnPhoto?.(file.type) && takesName(smallerName(file));
+        return file.size > maxBytes && !canShrink ? tooLarge(file) : null;
     }
 
     function showCount() {
@@ -100,12 +167,12 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         const photo = IMAGE_TYPES.includes(file.type);
         item.classList.add(photo ? "attachment-photo" : "attachment-paper");
         item.querySelector(photo ? ".attachment-sheet" : ".attachment-thumb").remove();
-        showName(item.querySelector(".attachment-name"), file.name);
-        const showSize = (bytes) => {
-            item.querySelector("small").textContent = byteSize(bytes);
-            item.title = `${file.name} (${byteSize(bytes)})`;
+        const describe = ({ name, size }) => {
+            showName(item.querySelector(".attachment-name"), name);
+            item.querySelector("small").textContent = byteSize(size);
+            item.title = `${name} (${byteSize(size)})`;
         };
-        showSize(file.size);
+        describe(file);
         let picture = item.querySelector(".attachment-thumb");
         const draw = (shown) => thumbnail(shown).then((url) => {
             if (url) {
@@ -120,19 +187,52 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         if (photo) {
             // The ending stands there while the picture is drawn, or when the browser cannot read it.
             picture.textContent = extensionOf(file.name).slice(0, 4);
-            draw(file);
         }
         let current = file;
-        const remove = item.querySelector(".attachment-remove");
-        remove.setAttribute("aria-label", `${file.name} 빼기`);
-        remove.addEventListener("click", () => {
+        const isChosen = () => chosen.includes(current);
+        /** Another version of the photo is sent in its place. */
+        const change = (version) => {
+            chosen[chosen.indexOf(current)] = version;
+            current = version;
+            describe(version);
+            sync();
+            return draw(version);
+        };
+        const takeOut = () => {
             chosen = chosen.filter((other) => other !== current);
             item.remove();
             sync();
             showCount();
+        };
+        const remove = item.querySelector(".attachment-remove");
+        remove.setAttribute("aria-label", `${file.name} 빼기`);
+        remove.addEventListener("click", () => {
+            takeOut();
             add.focus();
         });
         const turn = item.querySelector(".attachment-turn");
+        /** The photo it is turned from: as it was chosen, or its smaller copy. */
+        let upright = file;
+        const makeSmaller = async () => {
+            const small = isChosen() ? await window.javaboardShrinkPhoto(file, maxBytes, LARGE_WIDTH) : null;
+            if (!isChosen()) {
+                return;
+            }
+            if (!small) {
+                takeOut();
+                tell([tooLarge(file)]);
+                return;
+            }
+            upright = new File([small], smallerName(file), { type: small.type });
+            turn.disabled = false;
+            change(upright);
+        };
+        if (file.size > maxBytes) {
+            turn.disabled = true;
+            shrinking = shrinking.then(makeSmaller);
+        } else if (photo) {
+            draw(file);
+        }
         if (!window.javaboardCanTurnPhoto?.(file.type)) {
             turn.remove();
             return item;
@@ -142,10 +242,9 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         turn.addEventListener("click", async () => {
             turn.disabled = true;
             const next = (quarters + 1) % 4;
-            const turned = next === 0 ? file : await window.javaboardTurnPhoto(file, next, maxBytes);
+            const turned = next === 0 ? upright : await window.javaboardTurnPhoto(upright, next, maxBytes);
             turn.disabled = false;
-            const at = chosen.indexOf(current);
-            if (at < 0) {
+            if (!isChosen()) {
                 return;
             }
             notice.hidden = turned !== null;
@@ -154,20 +253,16 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
                 return;
             }
             quarters = next;
-            current = turned;
-            chosen[at] = turned;
-            showSize(turned.size);
-            sync();
-            await draw(turned);
+            await change(turned);
             turn.focus();
         });
         return item;
     }
 
-    /** Adds what the input holds to the earlier choice. */
-    function take() {
-        const messages = [];
-        for (const file of input.files) {
+    /** Adds the files to the earlier choice; {@code refused} says of others why they are not among them. */
+    function take(files, refused = []) {
+        const messages = [...refused];
+        for (const file of files) {
             const reason = refusal(file);
             if (reason) {
                 messages.push(reason);
@@ -207,7 +302,21 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
     }
     if (input) {
         add.addEventListener("click", () => input.click());
-        input.addEventListener("change", take);
-        take();
+        input.addEventListener("change", () => take([...input.files]));
+        // False when a photo turned out not to fit, or the choice was changed meanwhile: the writer looks again first.
+        input.javaboardReady = async () => {
+            const count = chosen.length;
+            await shrinking;
+            return chosen.length === count;
+        };
+        takeDropped(input.form, (files, refused) => {
+            const before = used();
+            take(files, refused);
+            // Under a long text the list is out of sight.
+            if (used() > before && add.getBoundingClientRect().top > window.innerHeight) {
+                window.javaboardToast?.(`${add.querySelector("span").textContent}을 첨부했습니다(${used()}/${maxCount}).`);
+            }
+        });
+        take([...input.files]);
     }
 }

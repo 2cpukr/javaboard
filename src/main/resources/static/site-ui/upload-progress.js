@@ -86,6 +86,11 @@
             form.dispatchEvent(new CustomEvent("javaboard:unsent"));
         };
         const near = form.querySelector(":is(.attachment-add, .message-photo-add):not([hidden])") || files;
+        // A large photo may still be on its way to being smaller (site-ui/attachments.js).
+        if (await files.javaboardReady?.() === false) {
+            unlock();
+            return;
+        }
         try {
             const answer = await upload(form.action, new FormData(form), near, {}, what);
             if (answer.url && new URL(answer.url).pathname !== new URL(form.action).pathname) {
