@@ -22,8 +22,8 @@ import java.util.Set;
  */
 public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, Long>, JpaSpecificationExecutor<ArticleSummary> {
 
-    /** How many of the board's list posts (not notices) come up to this place in the list order, itself included. */
-    @Query("select count(a) from ArticleSummary a where a.board.id = :boardId and a.notice = false and "
+    /** How many of the board's posts come up to this place in the list order, itself included. */
+    @Query("select count(a) from ArticleSummary a where a.board.id = :boardId and "
             + "(a.threadNo < :threadNo or (a.threadNo = :threadNo and a.replyPath <= :replyPath))")
     long countListedUpTo(@Param("boardId") Long boardId, @Param("threadNo") Long threadNo,
                          @Param("replyPath") String replyPath);
@@ -47,17 +47,17 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     @Query("select a from ArticleSummary a join fetch a.board where a.noticeScope is not null order by a.id desc")
     List<ArticleSummary> findWideNotices();
 
-    /** A page of the board's plain list (notices left out), without counting the whole list. */
-    List<ArticleSummary> findByBoardAndNoticeFalse(Board board, Pageable page);
+    /** A page of the board's plain list (notices in their place too), without counting the whole list. */
+    List<ArticleSummary> findByBoard(Board board, Pageable page);
 
-    /** A page of the posts of one category (notices left out), counted (idx_articles_category). */
-    Page<ArticleSummary> findByBoardAndNoticeFalseAndCategoryId(Board board, Long categoryId, Pageable page);
+    /** A page of the posts of one category, counted (idx_articles_category). */
+    Page<ArticleSummary> findByBoardAndCategoryId(Board board, Long categoryId, Pageable page);
 
     /**
      * The ids of a page of the board's plain list, in list order: read from the index alone
-     * ({@code idx_articles_plain_list}), so a deep page does not read the posts it skips (BoardListPages).
+     * ({@code idx_articles_order}), so a deep page does not read the posts it skips (BoardListPages).
      */
-    @Query("select a.id from ArticleSummary a where a.board = :board and a.notice = false order by a.threadNo, a.replyPath")
+    @Query("select a.id from ArticleSummary a where a.board = :board order by a.threadNo, a.replyPath")
     List<Long> findPlainListIds(Board board, Pageable page);
 
     /** The posts with these ids, in no particular order. */

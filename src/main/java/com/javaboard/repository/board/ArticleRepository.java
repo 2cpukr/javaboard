@@ -155,7 +155,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "a.disrecommendCount = a.disrecommendCount + :down where a.board.id = :boardId and a.id = :id")
     void addVotes(Long boardId, Long id, int up, int down);
 
-    long countByBoardAndNoticeFalse(Board board);
+    long countByBoard(Board board);
 
     /**
      * [reply id, title, board id and author id of the post it answers] for each of these replies: the parent is the post in the same thread

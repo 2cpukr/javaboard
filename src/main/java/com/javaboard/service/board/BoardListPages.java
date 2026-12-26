@@ -18,9 +18,9 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * The pages of a board's list. A plain list: a page of a board's plain list (notices left out, list order), with the kept post count ({@link BoardPostCounts})
+ * The pages of a board's list. A plain list: a page of a board's plain list (list order, a notice in its place like any post), with the kept post count ({@link BoardPostCounts})
  * instead of counting the board each time. Near the front it is one query. Deeper in (from
- * {@link #DEEP_OFFSET} posts skipped) the page's ids come first from the index alone ({@code idx_articles_plain_list})
+ * {@link #DEEP_OFFSET} posts skipped) the page's ids come first from the index alone ({@code idx_articles_order})
  * and then its posts by id, so skipping thousands of posts reads index entries only, not the posts themselves
  * (a "deferred join"; plain SQL, no dialect).
  */
@@ -48,7 +48,7 @@ class BoardListPages {
 
     /** A page of the posts of one category, counted. */
     Page<ArticleSummary> category(Board board, Long categoryId, Pageable page) {
-        return summaries.findByBoardAndNoticeFalseAndCategoryId(board, categoryId, page);
+        return summaries.findByBoardAndCategoryId(board, categoryId, page);
     }
 
     /**
@@ -72,13 +72,13 @@ class BoardListPages {
         if (found.isEmpty() && page.getPageNumber() > 0) {
             counts.forget(board.getId()); // past the end: the kept count may be too high
         }
-        long total = counts.of(board.getId(), () -> articles.countByBoardAndNoticeFalse(board));
+        long total = counts.of(board.getId(), () -> articles.countByBoard(board));
         return new PageImpl<>(found, page, total);
     }
 
     private List<ArticleSummary> posts(Board board, Pageable page) {
         if (page.getOffset() < DEEP_OFFSET) {
-            return summaries.findByBoardAndNoticeFalse(board, page);
+            return summaries.findByBoard(board, page);
         }
         var ids = summaries.findPlainListIds(board, PageRequest.of(page.getPageNumber(), page.getPageSize()));
         return ids.isEmpty() ? List.of() : inOrder(ids, summaries.findByIds(ids));

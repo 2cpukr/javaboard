@@ -16,6 +16,7 @@ import com.javaboard.service.search.SearchQueries;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -85,8 +86,9 @@ public class ListPostsTool implements McpTool {
                 opened.permissions().manage());
         var blocked = blockedMembers.keysOf(caller.userId());
         boolean titleIsPost = !skins.of(board.getSkin()).postPages();
+        var seen = new HashSet<Long>(); // a notice above the posts is also among them: told once
         var rows = Stream.concat(list.notices().stream(), list.rows().stream())
-                .filter(row -> !hidden.hiddenKey(row.authorKey()))
+                .filter(row -> seen.add(row.id()) && !hidden.hiddenKey(row.authorKey()))
                 .map(row -> {
                     boolean covered = BlockedMembers.hides(blocked, row.authorKey());
                     var item = new LinkedHashMap<String, Object>();

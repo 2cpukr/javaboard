@@ -33,11 +33,11 @@
 </th:block>
 
 <!--/* One line: its text, then author and date, and the buttons of its author (수정, 삭제) or a board manager (공지로 or
-       공지 해제, 삭제; a notice stands at the top of the first page); the
+       공지 해제, 삭제; a notice stands at the top of the first page and, with ids of its own, in its place); the
        edit form under it stays closed unless it came back refused. page keeps the list page after a change. */-->
-<li th:fragment="line(row, page)" th:id="'line-' + ${row.id}" class="line-row px-4 py-3 sm:px-5"
-    th:classappend="${row.notice} ? 'notice-row bg-indigo-50/60'"
-    th:with="editing=${lineError != null and lineEditing == row.id},postUrl=@{/boards/{code}/{id}(code=${board.code},id=${row.id})}">
+<li th:fragment="line(row, page)" th:id="${at + '-' + row.id}" class="line-row px-4 py-3 sm:px-5"
+    th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'"
+    th:with="at=${row.number == null ? 'notice' : 'line'},editing=${lineError != null and lineEditing == row.id},postUrl=@{/boards/{code}/{id}(code=${board.code},id=${row.id})}">
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p class="line-text w-full min-w-0 break-words sm:w-auto sm:flex-1 text-base leading-7 text-slate-900">
             <th:block th:if="${row.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-5 w-5 align-text-bottom text-indigo-600', '공지')}"></svg></th:block>
@@ -49,7 +49,7 @@
             <span><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block></span>
             <span aria-hidden="true">·</span>
             <span th:text="${row.date}">날짜</span>
-            <button th:if="${row.mine}" type="button" th:attr="data-toggle='line-edit-' + ${row.id}"
+            <button th:if="${row.mine}" type="button" th:attr="data-toggle=${at + '-edit-' + row.id}"
                     class="line-edit-button rounded px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-100">수정</button>
             <form th:if="${permissions.manage}" th:action="${postUrl + '/notice'}" method="post">
                 <input type="hidden" name="notice" th:value="${!row.notice}">
@@ -63,19 +63,19 @@
             </form>
         </span>
     </div>
-    <form th:if="${row.mine}" th:id="'line-edit-' + ${row.id}" th:hidden="${!editing}"
+    <form th:if="${row.mine}" th:id="${at + '-edit-' + row.id}" th:hidden="${!editing}"
           th:action="@{/boards/{code}/lines/{id}(code=${board.code},id=${row.id})}" method="post" class="line-edit mt-2 space-y-2">
         <input type="hidden" name="page" th:value="${page}">
         <div class="flex gap-2">
             <input type="text" name="text" th:maxlength="${lineMax}" required autocomplete="off" aria-label="수정할 내용"
                    th:value="${editing ? lineText : row.title}"
-                   th:attr="aria-invalid=${editing} ? 'true' : null,aria-describedby=${editing} ? 'line-error-' + ${row.id} : null"
+                   th:attr="aria-invalid=${editing} ? 'true' : null,aria-describedby=${editing} ? ${at + '-error-' + row.id} : null"
                    class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
             <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">저장</button>
-            <button type="button" th:attr="data-toggle='line-edit-' + ${row.id}"
+            <button type="button" th:attr="data-toggle=${at + '-edit-' + row.id}"
                     class="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
         </div>
-        <p th:if="${editing}" th:id="'line-error-' + ${row.id}" role="alert" class="line-error text-sm text-rose-700"
+        <p th:if="${editing}" th:id="${at + '-error-' + row.id}" role="alert" class="line-error text-sm text-rose-700"
            th:text="${lineError}">오류</p>
     </form>
 </li>
