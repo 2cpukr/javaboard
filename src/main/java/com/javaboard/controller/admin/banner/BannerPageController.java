@@ -8,6 +8,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerAdminService;
 import com.javaboard.service.banner.BannerGroupAdminService;
 import com.javaboard.service.banner.BannerSettings;
+import com.javaboard.service.banner.BannerSlotSettings;
 import com.javaboard.service.board.VisitorSamples;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.http.MediaType;
@@ -24,14 +25,16 @@ public class BannerPageController {
     private final BannerAdminService banners;
     private final BannerGroupAdminService groups;
     private final BannerSettings settings;
+    private final BannerSlotSettings switches;
     private final VisitorSamples samples;
     private final ServiceTimeZone serviceTimeZone;
 
     public BannerPageController(BannerAdminService banners, BannerGroupAdminService groups, BannerSettings settings,
-                                VisitorSamples samples, ServiceTimeZone serviceTimeZone) {
+                                BannerSlotSettings switches, VisitorSamples samples, ServiceTimeZone serviceTimeZone) {
         this.banners = banners;
         this.groups = groups;
         this.settings = settings;
+        this.switches = switches;
         this.samples = samples;
         this.serviceTimeZone = serviceTimeZone;
     }
@@ -41,6 +44,7 @@ public class BannerPageController {
         model.addAttribute("banners", banners.findAll());
         model.addAttribute("groups", groups.findAll());
         model.addAttribute("slots", BannerSlot.values());
+        model.addAttribute("offSlots", switches.off().stream().map(BannerSlot::name).toList());
         model.addAttribute("samples", samples.find());
         model.addAttribute("devices", BannerDevice.values());
         model.addAttribute("flushSeconds", settings.flushSeconds());

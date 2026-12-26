@@ -10,8 +10,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/** 배너 위치: every place banners can show, with its groups, live banners and mouse effect ({@link BannerSlotApiController}). */
-@AdminMenu(value = BannerSlotPageController.MENU, label = "배너 위치", group = "배너", order = 62,
+/**
+ * 배너 위치 관리: every place banners can show, on which devices, switched on or off, with its groups, live banners and
+ * mouse effect ({@link BannerSlotApiController}).
+ */
+@AdminMenu(value = BannerSlotPageController.MENU, label = "배너 위치 관리", group = "배너", order = 62,
         icon = "M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z")
 @AdminPage
 @PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)

@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 배너 위치 (/admin/banner-slots): every slot, empty ones too, with its groups and how many banners show now. */
+/** 배너 위치 관리 (/admin/banner-slots): every slot, empty ones too, with its groups, how many banners show now, on or off. */
 class BannerSlotsTest extends BannerTestSupport {
 
     @Override
@@ -52,6 +52,50 @@ class BannerSlotsTest extends BannerTestSupport {
             assertThat(hover("HOME_TOP", "none")).isEqualTo(204);
             assertThat(hover("BOARD_TOP", "none")).isEqualTo(204);
         }
+    }
+
+    @Test
+    void aSlotSwitchedOffShowsNothingOnTheSiteOrInTheAppAndComesBackAsItWas() throws Exception {
+        long top = createGroup("switch_top", "HOME_TOP");
+        long side = createGroup("switch_side", "SIDEBAR_BOTTOM");
+        createBanner(imageBanner(top, "위 배너", uploadPng(), null, ""));
+        createBanner(imageBanner(side, "옆 배너", uploadPng(), null, ""));
+        try {
+            assertThat(home()).contains("data-slot=\"HOME_TOP\"", "data-slot=\"SIDEBAR_BOTTOM\"");
+            assertThat(turn("HOME_TOP", "false")).isEqualTo(204);
+            assertThat(turn("BOARD_TOP", "false")).isEqualTo(204);
+            assertThat(off()).as("one slot's switch keeps the others'").isEqualTo("HOME_TOP,BOARD_TOP");
+            assertThat(home()).doesNotContain("data-slot=\"HOME_TOP\"").contains("data-slot=\"SIDEBAR_BOTTOM\"");
+            assertThat(send(request("/api/v1/banners?slot=HOME_TOP")).body()).contains("\"banners\":[]");
+            assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'SITE_SETTING_UPDATE' "
+                    + "AND target_id = 'banner.slots_off'", Integer.class)).isEqualTo(2);
+
+            // The administrator's screens say so.
+            assertThat(admin("/admin/banner-slots")).contains("class=\"place-off ").contains("게시 중 1 / 1");
+            assertThat(admin("/admin/banner-groups")).contains("class=\"place-off ", "data-slot=\"HOME_TOP\" data-label=\"홈 상단\" data-page=\"HOME\" data-off=\"true\"");
+            assertThat(admin("/admin/banners").split("class=\"place-off ", -1)).as("the banner in the slot only").hasSize(2);
+
+            assertThat(turn("NOWHERE", "false")).isEqualTo(404);
+            assertThat(turn("HOME_TOP", "null")).isEqualTo(400);
+            assertThat(turn("HOME_TOP", "true")).isEqualTo(204);
+            assertThat(home()).contains("data-slot=\"HOME_TOP\"");
+        } finally {
+            assertThat(turn("HOME_TOP", "true")).isEqualTo(204);
+            assertThat(turn("BOARD_TOP", "true")).isEqualTo(204);
+            assertThat(off()).isEmpty();
+        }
+    }
+
+    private int turn(String slot, String on) throws Exception {
+        return call("PUT", "/api/admin/banner-slots/" + slot + "/on", "{\"on\":" + on + "}").statusCode();
+    }
+
+    private String off() {
+        return jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = 'banner.slots_off'", String.class);
+    }
+
+    private String admin(String path) throws Exception {
+        return send(request(path, admin(), PASSWORD).header("Accept", "text/html")).body();
     }
 
     private int hover(String slot, String effect) throws Exception {

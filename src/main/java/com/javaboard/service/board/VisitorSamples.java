@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 
 /**
  * A board's list and a post any visitor may open, for an administrator's screen that shows the site's pages as they
- * look (the banner form, {@code /admin/banners}): the newest such post and its board.
+ * look (the banner and banner group forms): the newest such post and its board.
  */
 @Service
 public class VisitorSamples {
