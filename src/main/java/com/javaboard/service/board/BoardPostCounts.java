@@ -18,11 +18,11 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
- * The number of posts in a board's plain list (no search, every member's posts, notices left out), kept in memory
+ * The number of posts in a board's plain list (no search, every member's posts, notices too), kept in memory
  * and counted again every site setting {@value #KEY} minutes (60; 0: counted on every list). In between a new post adds one and
- * a deleted post takes one away, so a busy board is not counted on every post; a move, a copy or a notice change
- * counts the board again. The number need not be exact (it numbers the list and its pages): whatever drifts, such as
- * an edit that makes a post a notice or a change made directly in the database, is right again at the next count.
+ * a deleted post takes one away, so a busy board is not counted on every post; a move or a copy counts
+ * the board again. The number need not be exact (it numbers the list and its pages): whatever drifts, such as
+ * a change made directly in the database, is right again at the next count.
  * Counting a board of 100,000 posts on every list page took 85% of the database's time in the load test.
  */
 @Component
@@ -67,12 +67,7 @@ public class BoardPostCounts implements SiteSettingDefinitions {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onArticleSaved(ArticleSavedEvent event) {
-        if (!event.created()) {
-            return;
-        }
-        if (event.form() != null && event.form().isNotice()) {
-            forget(event.board().getId()); // a notice is not counted, if it really became one
-        } else {
+        if (event.created()) {
             add(event.board().getId(), 1);
         }
     }
@@ -86,11 +81,6 @@ public class BoardPostCounts implements SiteSettingDefinitions {
     public void onArticleCopied(ArticleCopiedEvent event) {
         forget(event.target().getId());
         forget(event.sourceBoardId());
-    }
-
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void onArticleFlagsChanged(ArticleFlagsChangedEvent event) {
-        forget(event.boardId());
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

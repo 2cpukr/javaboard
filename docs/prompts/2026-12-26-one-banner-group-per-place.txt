@@ -34,4 +34,4 @@
 
 공개 API: 관리자 화면의 배너 그룹 API만 바뀜(`sortOrder` 없음, 다른 그룹이 쓰는 자리는 409, 수정의 `slots`는 비워도 됨). 앱이 쓰는 `/api/v1/banners`는 그대로라 앱은 고칠 것이 없음.
 
-테스트: BannerAdminTest(다른 그룹의 자리 거절, 전에 겹쳐 둔 그룹은 뺄 때까지 그대로), BannerSlotsTest(자리를 모두 뺀 그룹), BannerSiteTest, FlywayMigrationTest, PostgresFlywayMigrationTest(PostgreSQL), AdminBannerValuesBrowserTest(막힌 자리에서 그 그룹으로 가서 빼고 돌아와 고르기, 겹친 그룹의 알림과 저장, 자리를 모두 빼기), AdminMailAndBannersBrowserTest, AdminAdsBrowserTest, SiteFeaturesBrowserTest와 관리자 화면 테스트 PASS. PostgreSQL을 쓰는 시험 사이트에서 PC·태블릿·휴대폰 폭으로 확인. 전체 테스트는 PR의 CI.
+테스트: BannerAdminTest(다른 그룹의 자리 거절, 전에 겹쳐 둔 그룹은 뺄 때까지 그대로), BannerSlotsTest(자리를 모두 뺀 그룹), BannerSiteTest, FlywayMigrationTest, PostgresFlywayMigrationTest(PostgreSQL), AdminBannerValuesBrowserTest(막힌 자리에서 그 그룹으로 가서 빼고 돌아와 고르기, 겹친 그룹의 알림과 저장, 자리를 모두 빼기), AdminMailAndBannersBrowserTest, AdminAdsBrowserTest, SiteFeaturesBrowserTest, RequiredFieldMarkTest(새 버튼 줄 `warningActions`도 필수 표시 안내가 있는 것으로)와 관리자 화면 테스트 PASS. PostgreSQL을 쓰는 시험 사이트에서 PC·태블릿·휴대폰 폭으로 확인. 전체 테스트는 PR의 CI.

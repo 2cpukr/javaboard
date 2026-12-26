@@ -48,7 +48,10 @@ class AdminNoticeTest extends BoardWebTest {
         return "/api/admin/boards/" + board.getId() + "/articles/" + article + "/notice";
     }
 
-    /** The board's own and the site-wide ones; the administrators' screen shows the board's own on every page. */
+    /**
+     * The board's own and the site-wide ones; the administrators' screen shows the board's own on every page. The post
+     * made a notice also stays, numbered, where it was written (user decision 2026-12-26).
+     */
     @Test
     void noticesStandAboveTheFirstPageOnly() throws Exception {
         var writer = member("ntc-writer");
@@ -65,14 +68,20 @@ class AdminNoticeTest extends BoardWebTest {
         var wideView = "/boards/ntc_board/" + wide;
         submitForm(top, wideView, wideView + "/global-notice", Map.of("scope", "SITE", "startsAt", "", "endsAt", ""));
         try {
+            var place = "id=\"post-" + own + "\"";
+            var above = "id=\"notice-" + own + "\"";
             for (var reader : new java.net.http.HttpClient[]{browser(), writer}) {
-                assertThat(page(reader, list)).satisfies(inOrder("모든 게시판의 공지", "이 게시판의 공지", "쪽을 채우는 글 7", "쪽을 채우는 글 3"));
-                assertThat(page(reader, list + "?page=2")).contains("쪽을 채우는 글 2", "쪽을 채우는 글 1")
-                        .doesNotContain("모든 게시판의 공지", "이 게시판의 공지");
+                assertThat(page(reader, list)).satisfies(inOrder("모든 게시판의 공지", "이 게시판의 공지", "쪽을 채우는 글 7", "쪽을 채우는 글 3"))
+                        .contains(above, "<span class=\"sr-only\">전체 글</span> 8</span>").doesNotContain(place);
+                assertThat(page(reader, list + "?page=2")).satisfies(inOrder("쪽을 채우는 글 2", "쪽을 채우는 글 1", place, "이 게시판의 공지"))
+                        .doesNotContain("모든 게시판의 공지", above).as("like any post there").doesNotContain("notice-mark");
+                assertThat(page(reader, list + "?q=" + java.net.URLEncoder.encode("게시판의", java.nio.charset.StandardCharsets.UTF_8)))
+                        .as("found by a search").satisfies(inOrder(place, "notice-mark", "이 게시판의 공지"));
             }
             assertThat(page(top, "/admin/boards/" + paged.getId() + "/notices?page=2")).contains("이 게시판의 공지", "쪽을 채우는 글 1");
             var app = JsonPath.parse(appCall("GET", "/api/v1" + list + "/articles?page=2", null, null).body());
             assertThat(app.<java.util.List<?>>read("$.notices")).as("as its description says").isEmpty();
+            assertThat(app.<java.util.List<Integer>>read("$.rows[*].id")).as("in its place").hasSize(3).endsWith((int) own);
         } finally {
             submitForm(top, wideView, wideView + "/global-notice", Map.of("scope", "", "startsAt", "", "endsAt", ""));
         }

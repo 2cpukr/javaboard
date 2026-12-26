@@ -27,7 +27,7 @@ class BoardListPagesTest {
     void nearTheFrontAPageIsOneQuery() {
         var page = PageRequest.of(0, 20);
         var posts = List.of(post(1L));
-        when(summaries.findByBoardAndNoticeFalse(board, page)).thenReturn(posts);
+        when(summaries.findByBoard(board, page)).thenReturn(posts);
         when(counts.of(any(), any())).thenReturn(1L);
         assertThat(pages.page(board, page).getContent()).extracting(ArticleSummary::getId).containsExactly(1L);
         verify(summaries, never()).findPlainListIds(any(), any());
@@ -43,7 +43,7 @@ class BoardListPagesTest {
         var found = pages.page(board, page);
         assertThat(found.getContent()).extracting(ArticleSummary::getId).containsExactly(9L, 3L, 5L);
         assertThat(found.getTotalElements()).isEqualTo(1000L);
-        verify(summaries, never()).findByBoardAndNoticeFalse(any(), any());
+        verify(summaries, never()).findByBoard(any(), any());
     }
 
     private static ArticleSummary post(Long id) {
