@@ -21,9 +21,11 @@ import com.javaboard.domain.security.AdminRole;
  *                           since) is caught; {@code null} when there is none or it was not read
  * @param counters           what every site page shows of the member's row (points, unread counts), so the page need
  *                           not read the row again; {@code null} when it was not read (app tokens)
+ * @param menuGranter        whether that admin row may give others menu permissions, so the admin header need not ask
  */
 public record SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
-                             String nickname, boolean otpEnabled, boolean githubLinked, AdminRole adminRole, Counters counters) {
+                             String nickname, boolean otpEnabled, boolean githubLinked, AdminRole adminRole, Counters counters,
+                             boolean menuGranter) {
 
     /**
      * @param unreadSyncedAt when the unread counts were last counted for real; {@code null}: never, so they are not
@@ -35,23 +37,23 @@ public record SessionAccount(String passwordHash, Long activeAdminUserId, int me
     /** As the session check's query reads it. */
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
                           String nickname, boolean otpEnabled, boolean githubLinked, AdminRole adminRole, Long points,
-                          int unreadNotifications, int unreadMessages, Instant unreadSyncedAt) {
+                          int unreadNotifications, int unreadMessages, Instant unreadSyncedAt, boolean menuGranter) {
         this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked, adminRole,
-                new Counters(points, unreadNotifications, unreadMessages, unreadSyncedAt));
+                new Counters(points, unreadNotifications, unreadMessages, unreadSyncedAt), menuGranter);
     }
 
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
                           String nickname, boolean otpEnabled, boolean githubLinked, AdminRole adminRole) {
-        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked, adminRole, null);
+        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked, adminRole, null, false);
     }
 
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
                           String nickname, boolean otpEnabled, boolean githubLinked) {
-        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked, null, null);
+        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked, null, null, false);
     }
 
     /** For tests that only care about the session and administrator checks. */
     public SessionAccount(String passwordHash, Long activeAdminUserId) {
-        this(passwordHash, activeAdminUserId, 2, "", null, false, false, null, null);
+        this(passwordHash, activeAdminUserId, 2, "", null, false, false, null, null, false);
     }
 }

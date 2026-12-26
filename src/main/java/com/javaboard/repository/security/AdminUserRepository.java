@@ -23,6 +23,9 @@ public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
     @Query("select a.id from AdminUser a where a.id = :id")
     Optional<Long> lockRow(@Param("id") Long id);
 
+    /** Whether the administrator is trusted to give menu permissions ({@link AdminUser#isMenuGranter()}). */
+    boolean existsByIdAndMenuGranterTrueAndIsActiveTrue(Long id);
+
     boolean existsByAdminRole(AdminRole adminRole);
 
     /** Admin accounts whose user is not in the given status (e.g. not WITHDRAWN), with the user loaded. */

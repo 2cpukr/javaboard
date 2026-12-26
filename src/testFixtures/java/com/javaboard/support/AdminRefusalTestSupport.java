@@ -40,8 +40,11 @@ public abstract class AdminRefusalTestSupport extends WebIntegrationTest {
             "GET /admin/dashboard", "GET /admin/otp", "POST /admin/otp", "POST /admin/otp/disable", "POST /admin/otp/github",
             "POST /admin/otp/github/confirm");
 
-    /** Which menu it takes depends on the resource, so the service refuses it ({@code BoardAdminTest}). */
-    private static final String CHECKED_BY_SERVICE = "/api/admin/acl/";
+    /**
+     * Whether it is allowed depends on what is asked about, so the service refuses it ({@code BoardAdminTest},
+     * {@code AdminMenuGranterTest}).
+     */
+    private static final List<String> CHECKED_BY_SERVICE = List.of("/api/admin/acl/", "/api/admin/users/{id}/menu-permissions");
 
     @Autowired
     private ApplicationContext context;
@@ -71,7 +74,7 @@ public abstract class AdminRefusalTestSupport extends WebIntegrationTest {
     @Test
     void administratorsWithoutAMenuAreRefusedItsScreensAndApis() throws Exception {
         var allowed = Stream.concat(SIGN_IN.stream(), EVERY_ADMINISTRATOR.stream()).toList();
-        assertThat(openTo("refused-no-menu", allowed).stream().filter(address -> !address.contains(CHECKED_BY_SERVICE)))
+        assertThat(openTo("refused-no-menu", allowed).stream().filter(address -> CHECKED_BY_SERVICE.stream().noneMatch(address::contains)))
                 .as("open to an administrator without its menu").isEmpty();
     }
 

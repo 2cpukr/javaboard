@@ -36,6 +36,12 @@ public @interface AdminMenu {
     /** Whether only super administrators may use it (never granted per administrator, hidden from the others). */
     boolean superAdminOnly() default false;
 
+    /**
+     * Whether administrators trusted to give menu permissions ({@code admin_users.menu_granter}) may look at a menu
+     * that is otherwise only for super administrators; changing it stays refused.
+     */
+    boolean openToGranters() default false;
+
     /** The sidebar icon: Heroicons (MIT) outline path data, several paths separated by {@code |}; given with the label. */
     String icon() default "";
 
