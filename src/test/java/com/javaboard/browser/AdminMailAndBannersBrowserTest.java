@@ -312,6 +312,14 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         page.keyboard().type("브라우저 팝업 본문");
         page.locator("#rich-fields .rich-editor input[type=file]").setInputFiles(new FilePayload("notice.png", "image/png", ONE_PIXEL_PNG));
         assertThat(page.locator("#rich-fields .ProseMirror img.rich-image")).hasCount(1);
+        // A strip on top of the site has neither a size nor a place.
+        var type = form.locator("input[name=type]:checked").inputValue();
+        form.locator("input[name=type][value=TOP_BAR]").check();
+        assertThat(page.locator("#popup-size")).isHidden();
+        assertThat(page.locator("#popup-position")).isHidden();
+        assertThat(page.locator("#popup-strip-note")).isVisible();
+        form.locator("input[name=type][value=" + type + "]").check();
+        assertThat(page.locator("#popup-size")).isVisible();
         form.locator("input[name=positionTop]").fill("30");
         form.locator("input[name=offsetX]").fill("-400");
         form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("bg.png", "image/png", ONE_PIXEL_PNG));

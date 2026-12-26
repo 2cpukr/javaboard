@@ -9,7 +9,7 @@ const errors = document.querySelector("#popup-errors");
 const submit = document.querySelector("#popup-submit");
 const labels = {
     name: "이름", type: "여는 방식", placement: "보일 곳", audience: "보일 사람", startsAt: "게시 시작", endsAt: "게시 종료",
-    width: "너비", height: "높이", positionTop: "위쪽", offsetX: "가로", backgroundImage: "배경 이미지", file: "배경 이미지",
+    width: "너비", height: "높이", positionTop: "위에서", offsetX: "가운데에서 옆으로", backgroundImage: "배경 이미지", file: "배경 이미지",
     contentFormat: "본문", content: "본문", contentDoc: "본문", linkUrl: "링크 주소", openInNewWindow: "링크를 새 창으로 열기",
     hideDays: "다시 보지 않기", active: "활성"
 };
@@ -24,6 +24,17 @@ for (const radio of form.elements.contentFormat) {
     radio.addEventListener("change", showFormat);
 }
 showFormat();
+
+function showFrame() {
+    const strip = form.elements.type.value === "TOP_BAR";
+    document.querySelector("#popup-frame").hidden = strip;
+    document.querySelector("#popup-strip-note").hidden = !strip;
+}
+
+for (const radio of form.elements.type) {
+    radio.addEventListener("change", showFrame);
+}
+showFrame();
 
 const showBackground = window.adminApi.imageUpload({
     input: form.elements.backgroundUpload,

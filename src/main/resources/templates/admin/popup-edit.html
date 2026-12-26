@@ -76,39 +76,45 @@
                 </label>
             </div>
 
-            <fieldset class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-4">
-                <legend class="px-1 text-sm font-semibold text-slate-900">크기·위치(px)</legend>
-                <p class="text-xs text-slate-500 sm:col-span-4">"사이트 맨 위 띠"는 크기·위치를 쓰지 않습니다(화면 맨 위에 가로 가득, 높이는 내용만큼 들어와 본문을 아래로 밀어냄).</p>
-                <label class="block">
-                    <span th:class="${label}">너비<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="width" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.width}" th:class="${number}">
-                </label>
-                <label class="block">
-                    <span th:class="${label}">높이<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="height" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.height}" th:class="${number}">
-                </label>
-                <label class="block">
-                    <span th:class="${label}">위쪽</span>
-                    <input name="positionTop" type="number" min="0" th:max="${maxPosition}" th:value="${popup.positionTop}"
-                           placeholder="가운데" th:class="${number}">
-                </label>
-                <label class="block">
-                    <span th:class="${label}">가로(가운데에서)</span>
-                    <input name="offsetX" type="number" th:min="${-maxPosition}" th:max="${maxPosition}" th:value="${popup.offsetX}"
-                           placeholder="가운데" th:class="${number}">
-                </label>
-                <p class="text-xs text-slate-500 sm:col-span-4">가로는 화면 가운데에서 떨어진 거리입니다(왼쪽은 -, 오른쪽은 +). 휴대폰에서는 늘 화면 한가운데에 뜹니다.</p>
-                <!--/* Shown while the popup has a picture (popups-ui/popup-fit.js). */-->
-                <div id="popup-fit" hidden class="sm:col-span-4">
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
-                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
-                        <button type="button" id="popup-ratio"
-                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
+            <!--/* A strip on top of the site uses neither (popups-ui/popup-edit.js). */-->
+            <p id="popup-strip-note" hidden class="text-xs text-slate-500">"사이트 맨 위 띠"는 가로를 가득 채우고 높이는 내용만큼입니다.</p>
+            <div id="popup-frame" class="space-y-4">
+                <fieldset id="popup-size" class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
+                    <legend class="px-1 text-sm font-semibold text-slate-900">크기(px)</legend>
+                    <label class="block">
+                        <span th:class="${label}">너비<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="width" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.width}" th:class="${number}">
+                    </label>
+                    <label class="block">
+                        <span th:class="${label}">높이<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="height" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.height}" th:class="${number}">
+                    </label>
+                    <!--/* Shown while the popup has a picture (popups-ui/popup-fit.js). */-->
+                    <div id="popup-fit" hidden class="sm:col-span-2">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
+                                    class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
+                            <button type="button" id="popup-ratio"
+                                    class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
+                        </div>
+                        <p id="popup-fit-note" role="status" class="mt-1 text-xs text-slate-500"></p>
                     </div>
-                    <p id="popup-fit-note" role="status" class="mt-1 text-xs text-slate-500"></p>
-                </div>
-            </fieldset>
+                </fieldset>
+                <fieldset id="popup-position" class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
+                    <legend class="px-1 text-sm font-semibold text-slate-900">위치(px)</legend>
+                    <label class="block">
+                        <span th:class="${label}">위에서</span>
+                        <input name="positionTop" type="number" min="0" th:max="${maxPosition}" th:value="${popup.positionTop}"
+                               placeholder="가운데" th:class="${number}">
+                    </label>
+                    <label class="block">
+                        <span th:class="${label}">가운데에서 옆으로</span>
+                        <input name="offsetX" type="number" th:min="${-maxPosition}" th:max="${maxPosition}" th:value="${popup.offsetX}"
+                               placeholder="가운데" th:class="${number}">
+                    </label>
+                    <p class="text-xs text-slate-500 sm:col-span-2">왼쪽은 -, 오른쪽은 +. 휴대폰에서는 늘 한가운데에 뜹니다.</p>
+                </fieldset>
+            </div>
 
             <div>
                 <label class="block">
