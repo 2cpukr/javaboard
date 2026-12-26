@@ -111,18 +111,30 @@ class SiteSearchTest extends BoardWebTest {
     }
 
     @Test
-    void wordsShorterThanThreeLettersAreRefusedWithoutPgBigm() throws Exception {
-        // H2 has no pg_bigm: even with the setting on, every word needs three letters, on the site and on a board.
+    void aSearchNeedsOneWordOfThreeLettersWithoutPgBigm() throws Exception {
+        // H2 has no pg_bigm: even with the setting on, one of the words needs three letters, on the site and on a board.
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'search.bigram_enabled'");
         try {
-            assertThat(search(browser(), "스프링 이야")).contains("검색어는 낱말마다 3글자 이상 입력하세요.")
-                    .doesNotContain("search-results");
-            assertThat(page(browser(), "/boards/srch_open?q=" + q("이야"))).contains("검색어는 낱말마다 3글자 이상 입력하세요.")
-                    .doesNotContain("검색 결과");
-            assertThat(search(browser(), "스프링")).doesNotContain("검색어는 낱말마다");
+            for (var refused : List.of(search(browser(), "없이 이야"), page(browser(), "/boards/srch_open?field=TITLE&q=" + q("없이 이야")))) {
+                assertThat(refused).contains("3글자 이상인 낱말을 하나는 넣어 주세요.").doesNotContain("search-results", "검색 결과");
+                assertThat(refused).as("what was typed is still in the box").contains("value=\"없이 이야\"");
+            }
+            assertThat(search(browser(), "스프링")).doesNotContain("글자 이상인 낱말");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = 'search.bigram_enabled'");
         }
+    }
+
+    @Test
+    void shortWordsAreLookedForInThePostsWithTheLongOnes() throws Exception {
+        for (var shown : List.of(search(browser(), "스프링 이야"), page(browser(), "/boards/srch_open?q=" + q("스프링 이야")))) {
+            assertThat(shown).contains("/boards/srch_open/" + split + "\"")
+                    .doesNotContain("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + single + "\"");
+        }
+        assertThat(search(browser(), "고양이 기타")).as("one in a comment, the other in the title")
+                .contains("class=\"search-total\">1<", "/boards/srch_open/" + inComment + "\"");
+        assertThat(search(browser(), "스프링 / 자바빈")).as("a sign alone is no word").contains("class=\"search-total\">2<");
+        assertThat(search(browser(), "스프링 v4")).contains("검색된 글이 없습니다.");
     }
 
     @Test

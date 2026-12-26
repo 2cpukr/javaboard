@@ -20,7 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * What a post's page gives the browser to tell its reader's new comments by (site-ui/read-posts.js), and "새 댓글 3" on to
- * the first of them ({@code ?after=}) on whichever comment page it is. Usernames start with "nwc-".
+ * the first of them ({@code ?after=}) and from one to the next ({@code &from=}) on whichever comment page it is. Usernames
+ * start with "nwc-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NewCommentsTest extends BoardWebTest {
@@ -74,9 +75,17 @@ class NewCommentsTest extends BoardWebTest {
         long reply = comment(writer, post, "첫 댓글에 달린 답글", first);
         assertThat(location(get(reader, post + "?after=" + second))).as("the reply stands above the third comment")
                 .isEqualTo(post + "?c=" + reply);
+        assertThat(location(get(reader, post + "?after=" + second + "&from=" + reply))).as("on from there")
+                .isEqualTo(post + "?c=" + third);
+        assertThat(location(get(reader, post + "?after=" + second + "&from=" + third))).as("none after the last")
+                .isEqualTo(post + "#comments");
+        assertThat(location(get(reader, post + "?after=" + second + "&from=999999999"))).as("from one that is gone")
+                .isEqualTo(post + "?c=" + reply);
         siteSettings().set(CommentOrder.KEY, "newest");
         assertThat(location(get(reader, post + "?after=" + second))).as("the newest comments first")
                 .isEqualTo(post + "?c=" + third);
+        assertThat(location(get(reader, post + "?after=" + second + "&from=" + third))).isEqualTo(post + "?c=" + reply);
+        assertThat(location(get(reader, post + "?after=" + second + "&from=" + reply))).isEqualTo(post + "#comments");
         submitForm(writer, post, post + "/comments/" + third + "/delete", Map.of());
         assertThat(location(get(reader, post + "?after=" + second))).as("a deleted one is not new").isEqualTo(post + "?c=" + reply);
     }
@@ -110,5 +119,9 @@ class NewCommentsTest extends BoardWebTest {
         assertThat(get(browser(), post + "?after=0").statusCode()).isEqualTo(403);
         assertThat(get(browser(), "/boards/nwc_board/999999999?after=0").statusCode()).isEqualTo(404);
         assertThat(get(browser(), "/boards/nwc_board/999999999?after=x").statusCode()).isEqualTo(404);
+        // Another post's comment is no place on this one.
+        var other = "/boards/nwc_board/" + write(writer, board, "다른 게시판 글", "본문");
+        long there = comment(writer, other, "다른 게시판의 댓글", null);
+        assertThat(location(get(browser(), other + "?after=0&from=" + comment))).isEqualTo(other + "?c=" + there);
     }
 }

@@ -18,7 +18,7 @@ final class SearchHighlighter {
 
     /** The text in pieces, the searched words marked (longer words first where they overlap). */
     static List<Highlight> parts(String text, SearchWords words) {
-        var sorted = words.words().stream().sorted(Comparator.comparingInt(String::length).reversed()).toList();
+        var sorted = longestFirst(words);
         var parts = new ArrayList<Highlight>();
         var plain = new StringBuilder();
         int i = 0;
@@ -43,29 +43,36 @@ final class SearchHighlighter {
 
     /** Whether any word is in the text. */
     static boolean contains(String text, SearchWords words) {
-        return firstMatch(text, words) >= 0;
+        return placeOf(text, words) >= 0;
     }
 
     /**
-     * About {@value #SNIPPET_LENGTH} characters of the text on one line, starting a little before the first searched
-     * word (from the start when none is in it), with "…" where it was cut; words marked.
+     * About {@value #SNIPPET_LENGTH} characters of the text on one line, starting a little before the longest searched word
+     * in it (from the start when none is), with "…" where it was cut; words marked.
      */
     static List<Highlight> snippet(String text, SearchWords words) {
         var line = text.replaceAll("\\s+", " ").strip();
-        int first = firstMatch(line, words);
+        int first = placeOf(line, words);
         int start = first <= BEFORE ? 0 : first - BEFORE;
         int end = Math.min(line.length(), start + SNIPPET_LENGTH);
         var cut = (start > 0 ? "…" : "") + line.substring(start, end) + (end < line.length() ? "…" : "");
         return parts(cut, words);
     }
 
-    private static int firstMatch(String text, SearchWords words) {
-        for (int i = 0; i < text.length(); i++) {
-            if (wordAt(text, i, words.words()) != null) {
-                return i;
+    /** Where the longest of the words that are in the text is ("8" of "ESXi 8" is in many a date); -1 when none is. */
+    private static int placeOf(String text, SearchWords words) {
+        for (var word : longestFirst(words)) {
+            for (int i = 0; i <= text.length() - word.length(); i++) {
+                if (text.regionMatches(true, i, word, 0, word.length())) {
+                    return i;
+                }
             }
         }
         return -1;
+    }
+
+    private static List<String> longestFirst(SearchWords words) {
+        return words.words().stream().sorted(Comparator.comparingInt(String::length).reversed()).toList();
     }
 
     private static String wordAt(String text, int index, List<String> words) {
