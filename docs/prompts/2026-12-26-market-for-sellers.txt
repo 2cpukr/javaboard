@@ -23,7 +23,7 @@
 - 고친 버그: 자기의 다른 글에서 복사해 붙인 사진이 올리면 말없이 빠지던 것. 이제 새 글의 사본으로 저장(모든 웹편집기 게시판). 남의 글 사진은 지금처럼 빠짐.
 - 내 글: 제목 앞에 판매중·보류·완료·미판매, 장터 탭에서 상태마다 개수가 있는 링크.
 - 장터 글의 이름 메뉴에서 쓰는 쪽지는 글 제목으로 시작.
-- 끝난 글을 못 보는 사람에게 "거래가 끝난 글입니다. (완료)"와 게시판 목록으로 가는 단추.
+- 끝난 글을 못 보는 사람에게 "거래가 끝난 글입니다. (완료)"(목록에서 누르면 그 자리의 토스트, 주소로 열면 게시판 목록으로 가는 단추와 함께).
 - 목록 위 "판매중만" 단추, 글 화면의 "이 판매자가 완료한 거래 N건", 거래가 끝나면 댓글 단 회원에게 알림.
 - 앱 API: 게시판 정보의 openState, 글 목록과 내 글의 state, 다시 올리기 GET·POST .../relist. 앱 화면은 javaboard-flutter에서 따로.
 - 새로 분리한 공통 코드: BoardSkin.states(PostState)·stateBadge·relistable·endedNotice·messagesNamePost, WritePointRule(게시판 포인트와 다르게 셀 글), ArticleForm.startFrom(지난 글로 채운 새 글), PostFormPage(글쓰기 화면 채우기).
@@ -35,4 +35,4 @@ DB: V158(색인 idx_articles_state, 알림 종류 TRADE_CLOSED). 재등록한 �
 
 분류마다 개선사항: 기능 재등록·상태 거르기·알림·쪽지 제목 테스트를 더함 / 성능 색인을 더했고 상태가 없는 게시판은 쿼리가 늘지 않음 / 화면 PC·휴대폰 폭에서 시안과 견줌 / 보안 남의 글 재등록과 남의 사진 복사가 거부되는지 확인 / 데이터 옛 글을 지워도 새 글의 사진·첨부가 남는지 확인.
 
-테스트: @@TESTS@@
+테스트: MarketSellerTest 6, MarketBoardTest 4, EditorTest 10, AppSkinActionTest 5, SecretArticleTest 8, BoardPhotoFilterTest 6, FlywayMigrationTest 9, TemplateContentSecurityPolicyTest 3, 브라우저 테스트(BoardScreens 27, BoardFeatures 17, MyPages 12, MessageScreens 9, PostForm 4, AllScreens 6, EditorPictures 10, EditorPaste 8) 모두 PASS. 전체 테스트는 PR의 CI.

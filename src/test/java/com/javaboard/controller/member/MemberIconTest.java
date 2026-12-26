@@ -4,6 +4,7 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.member.icon.MemberIconSettings;
+import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,6 +40,9 @@ class MemberIconTest extends BoardWebTest {
 
     @Autowired
     private MemberIconSettings settings;
+
+    @Autowired
+    private LevelIconStore files;
 
     private Board board;
 
@@ -101,6 +105,13 @@ class MemberIconTest extends BoardWebTest {
         assertThat(kept.getHeight()).isEqualTo(40);
         assertThat(kept.getWidth()).isEqualTo(160);
 
+        // The large one stands in the writer's own profile card instead of the first letter, on every page; nobody else's.
+        var large = largeIcon(page(writer, path));
+        assertThat(large).isNotEqualTo(url);
+        assertThat(served(large).getWidth()).isEqualTo(240);
+        assertThat(page(writer, "/my/profile").split(Pattern.quote(large), -1)).as("the card and 내 정보").hasSize(3);
+        assertThat(page(reader, path)).doesNotContain(large, "profile-icon");
+
         // A tall picture is as high as the band and narrower.
         upload(picture(100, 200, "gif"), "image/gif");
         var newer = ICON.matcher(page(reader, path));
@@ -110,12 +121,37 @@ class MemberIconTest extends BoardWebTest {
         var tall = served(newer.group(1));
         assertThat(tall.getHeight()).isEqualTo(40);
         assertThat(tall.getWidth()).isEqualTo(20);
+        assertThat(get(reader, large).statusCode()).as("the old large file is gone").isEqualTo(404);
+        var tallLarge = largeIcon(page(writer, path));
+        assertThat(served(tallLarge).getHeight()).isEqualTo(120);
 
         var removed = submitForm(writer, "/my/profile", "/my/icon/delete", Map.of());
         assertThat(location(removed)).isEqualTo("/my/profile?saved");
         assertThat(page(reader, path)).doesNotContain("member-icon").contains("아이콘쓴이");
         assertThat(get(reader, newer.group(1)).statusCode()).isEqualTo(404);
-        assertThat(page(writer, "/my/profile")).doesNotContain("id=\"remove-icon\"");
+        assertThat(get(reader, tallLarge).statusCode()).isEqualTo(404);
+        assertThat(page(writer, "/my/profile")).doesNotContain("id=\"remove-icon\"", "profile-icon");
+    }
+
+    /** An icon from before large pictures were kept shows as it is until another is uploaded. */
+    @Test
+    void anIconWithoutALargePictureShowsTheSmallOne() throws Exception {
+        var writer = confirmedMember("icon-writer");
+        upload(picture(300, 50, "png"), "image/png");
+        try {
+            var small = Pattern.compile("srcset=\"(/level-icons/[0-9a-f]{32}\\.png) 2x").matcher(page(writer, "/my/profile"));
+            assertThat(small.find()).isTrue();
+            files.delete(largeIcon(page(writer, "/my/profile")).substring(LevelIconStore.URL_PREFIX.length()));
+            assertThat(largeIcon(page(writer, "/my/profile"))).isEqualTo(small.group(1));
+        } finally {
+            submitForm(writer, "/my/profile", "/my/icon/delete", Map.of());
+        }
+    }
+
+    private static String largeIcon(String page) {
+        var icon = Pattern.compile("<img src=\"([^\"]+)\" alt=\"\" class=\"profile-icon").matcher(page);
+        assertThat(icon.find()).isTrue();
+        return icon.group(1);
     }
 
     /** A phone's photo is taken as it is and made small; nobody is asked for the password over a picture. */
@@ -126,9 +162,11 @@ class MemberIconTest extends BoardWebTest {
         assertThat(page(client, "/my/profile?edit=icon")).contains("id=\"save-icon\"").doesNotContain("id=\"icon-password\"");
         try {
             assertThat(location(upload(client, picture(4032, 3024, "jpg"), "image/jpeg"))).isEqualTo("/my/profile?saved");
-            var shown = Pattern.compile("/level-icons/[0-9a-f]{32}\\.png").matcher(page(client, "/my/profile"));
+            var page = page(client, "/my/profile");
+            var shown = Pattern.compile("srcset=\"(/level-icons/[0-9a-f]{32}\\.png) 2x").matcher(page);
             assertThat(shown.find()).isTrue();
-            var kept = served(shown.group());
+            assertThat(served(largeIcon(page)).getWidth()).isEqualTo(160);
+            var kept = served(shown.group(1));
             assertThat(kept.getHeight()).isEqualTo(40);
             assertThat(kept.getWidth()).isEqualTo(53);
         } finally {
@@ -160,7 +198,8 @@ class MemberIconTest extends BoardWebTest {
         set(MemberIconSettings.ENABLED_KEY, "false");
         try {
             assertThat(page(confirmedMember("icon-reader"), "/boards/icon_board/" + post)).doesNotContain("member-icon");
-            assertThat(page(confirmedMember("icon-writer"), "/my/profile")).doesNotContain("id=\"row-icon\"");
+            assertThat(page(confirmedMember("icon-writer"), "/my/profile")).doesNotContain("id=\"row-icon\"", "profile-icon", "/site-ui/my-icon")
+                    .contains("아이디 icon-writer<");
             assertThat(upload(picture(40, 20, "png"), "image/png").statusCode()).isEqualTo(404);
         } finally {
             set(MemberIconSettings.ENABLED_KEY, "true");

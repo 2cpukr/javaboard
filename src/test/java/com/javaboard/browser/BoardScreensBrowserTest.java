@@ -38,6 +38,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -531,11 +532,22 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             page.locator("#save-icon").click();
             org.assertj.core.api.Assertions.assertThat(page.locator("#icon-file").evaluate("box => box.validationMessage"))
                     .isEqualTo("그림 파일은 20MB까지 올릴 수 있습니다.");
+            page.navigate("/my/profile");
+            page.locator("#row-icon > summary").click();
+            page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
+                    TestPictures.png(120, 30)));
+            // It shows before it is saved: large in its place, small as beside posts.
+            assertThat(page.locator("#row-icon .my-face img")).hasAttribute("src", Pattern.compile("^data:image/png"));
+            assertThat(page.locator("#icon-small img")).hasCSS("height", "20px");
+            page.locator("#row-icon .my-row-close").click();
+            assertThat(page.locator("#row-icon .my-face-letter")).isVisible();
+            page.locator("#row-icon > summary").click();
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
                     TestPictures.png(120, 30)));
             page.locator("#save-icon").click();
             page.waitForURL("**/my/profile?saved");
-            assertThat(page.locator("#row-icon .my-fact-now img")).isVisible();
+            assertThat(page.locator("#row-icon .my-face img")).isVisible();
+            assertThat(page.locator("#profile-card .profile-icon")).isVisible();
             page.navigate("/boards/brw_keep/write");
             page.locator("#title").fill("아이콘 있는 글");
             page.locator("#article-body").fill("본문");
@@ -553,6 +565,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             screenshot("desktop-member-icon");
             icon.click();
             assertThat(page.locator(".member-menu")).isVisible();
+            assertThat(page.locator(".member-menu-who")).hasText(Pattern.compile("^추천인desktop\\s*Lv 2$"));
+            screenshot("desktop-member-icon-menu");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
             settingCache.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));

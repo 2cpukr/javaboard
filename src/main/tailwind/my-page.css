@@ -14,7 +14,13 @@
 
 /* 내 정보 (my/info.html): a row for each thing, its name, how it is and what a press does; the word stands near what it
    changes. On 마이페이지 the same rows are in a box as wide as the others and as low as their lists. */
-.my-info { overflow: hidden; padding-top: 0.5rem; }
+.my-info { overflow: hidden; padding-bottom: 0.5rem; }
+.my-info > .box-title { margin: 0 1.25rem 0.5rem; padding: 1rem 0 0.625rem; }
+#my-profile { padding-bottom: 0; }
+#my-profile > .my-row:not(#row-icon) { border-top: 1px solid var(--jb-slate-100); }
+/* Two boxes beside each other, each as high as what it holds; its rows are as on a phone. */
+.my-info-boxes { display: grid; gap: 1rem; align-items: start; }
+.my-info-boxes > * { min-width: 0; }
 .my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; cursor: pointer; list-style: none; }
 .my-fact::-webkit-details-marker { display: none; }
 .my-fact-name { color: var(--jb-slate-500); white-space: nowrap; }
@@ -29,7 +35,34 @@
    rows; every box here is required or plainly not, so the red marks stay for screen readers only. */
 .my-row[open] > summary { display: none; }
 .my-row-form { --my-box: 2.4rem; --my-name: 7.5rem; --my-gap: 1rem; display: grid; row-gap: 0.5rem; margin: 0.25rem 0; border: solid var(--jb-slate-100); border-width: 1px 0; padding: 0.875rem 1.25rem; background: var(--jb-slate-50); font-size: var(--jb-text-size, 0.875rem); }
-.my-row:first-child > .my-row-form { margin-top: -0.5rem; border-top: 0; }
+
+/* The member's picture, name and how long they are here. A picture keeps its shape: a wide logo is as wide as fits. */
+.my-who { display: flex; align-items: center; gap: 1rem; padding: 1.125rem 1.25rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.5rem; list-style: none; color: var(--jb-slate-500); }
+summary.my-who { cursor: pointer; }
+.my-who::-webkit-details-marker { display: none; }
+.my-who:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; border-radius: 0.25rem; }
+.my-who:hover > .my-fact-word { text-decoration: underline; text-underline-offset: 4px; }
+.my-face { flex: none; }
+.my-face > * { display: flex; height: 60px; border-radius: 0.5rem; }
+.my-face > img { width: auto; max-width: 120px; object-fit: contain; }
+.my-face-letter { width: 60px; align-items: center; justify-content: center; font-size: 22px; }
+.my-who-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.my-who-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-who-name { font-weight: 600; color: var(--jb-slate-900); }
+.my-who > .my-fact-word { flex: none; }
+.my-row[open] > summary.my-who { display: flex; }
+.my-row[open] > .my-who > .my-fact-word { display: none; }
+.my-icon-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; border-bottom: 0; }
+.my-icon-choose { position: relative; }
+/* The label is its button; the box itself stays there for the keyboard, screen readers and the browser's own messages. */
+.my-icon-choose > input { position: absolute; inset: 0; width: 100%; height: 100% !important; opacity: 0; cursor: pointer; font-size: 0; }
+.my-icon-choose > label { pointer-events: none; }
+.my-icon-choose > input:hover + label { background: var(--jb-slate-50); }
+.my-icon-choose > input:focus-visible + label { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.my-icon-form > .my-row-end { flex: 1; padding-left: 0; }
+.my-icon-form > p { flex-basis: 100%; }
+.my-icon-hint { color: var(--jb-slate-500); }
+.my-icon-hint img { object-fit: contain; }
 .my-row-form .form-field { display: grid; grid-template-columns: var(--my-name) minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: 0.25rem var(--my-gap); }
 .my-row-form .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
 .my-row-form .form-field > label, .my-row-name { font-weight: 400; color: var(--jb-slate-500); word-break: keep-all; }
@@ -49,7 +82,7 @@
 .my-row-end > a:first-child { margin-left: -0.5rem; }
 .my-row-end > .my-row-quiet { margin-left: auto; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
-.my-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-top: 0.5rem; border-top: 1px solid var(--jb-slate-100); padding: 0.375rem 1.25rem; font-size: var(--jb-text-size, 0.8125rem); line-height: 2rem; color: var(--jb-slate-500); }
+.my-foot { display: flex; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.8125rem); line-height: 2rem; color: var(--jb-slate-500); }
 .my-foot > a { margin-left: auto; }
 .my-foot > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
 
@@ -102,10 +135,26 @@
     .my-section .form-rows:has(> .form-field) { margin-top: -0.5rem; }
     .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: var(--jb-text-size, 0.875rem); }
 }
+@media (min-width: 640px) {
+    #my-profile > .my-row > .my-fact { grid-template-columns: 7.5rem minmax(0, 1fr) auto; }
+}
+@media (min-width: 768px) {
+    .my-info-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* The rows of the two boxes: the name, the value and the word at the end of the line; a hint comes under its box. */
+.my-info-boxes .my-fact { grid-template-columns: 5.75rem minmax(0, 1fr) auto; column-gap: 0.75rem; }
+.my-info-boxes .my-row-form { --my-name: 5.75rem; --my-gap: 0.75rem; }
+.my-info-boxes .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
+.my-info-boxes .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
 @media (max-width: 1023px) {
     .my-button { min-height: 2.75rem; }
     .my-line:has(.my-button) { min-height: 2.75rem; }
     .my-row-form { --my-box: 2.75rem; }
+}
+/* The narrowest phones: the picture's word goes under the name, or the joined date would be cut. */
+@media (max-width: 359px) {
+    .my-who { flex-wrap: wrap; row-gap: 0; }
+    .my-who > .my-fact-word { flex-basis: 100%; text-align: right; }
 }
 /* Phones: the words fit one line on the narrowest, a box shows three rows, a hint comes under its box and a section's name
    above its content. */
@@ -117,7 +166,10 @@
     .my-row-form { --my-name: 5.75rem; --my-gap: 0.75rem; padding: 0.875rem 1rem; }
     .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
     .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
-    .my-foot { gap: 0 0.875rem; padding: 0 1rem; line-height: 2.75rem; }
+    .my-who { padding: 1rem; }
+    .my-face > img { max-width: 24vw; }
+    .my-info > .box-title { margin: 0 1rem 0.25rem; }
+    .my-foot { padding: 0 1rem; line-height: 2.75rem; }
     .my-section { grid-template-columns: minmax(0, 1fr); padding: 0.875rem 1rem; }
     .my-head { padding: 1rem 1rem 0.25rem; }
     .my-rows { padding-left: 1rem; padding-right: 1rem; }
