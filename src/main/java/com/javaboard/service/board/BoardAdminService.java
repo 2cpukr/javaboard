@@ -68,14 +68,19 @@ public class BoardAdminService {
         return all.stream().map(board -> toView(board, own, byBoard)).toList();
     }
 
+    /** The boards that cannot be deleted because they have posts. */
+    @Transactional(readOnly = true)
+    public Set<Long> withPosts() {
+        return boards.findIdsWithPosts();
+    }
 
     @Transactional
     public BoardAdminView create(BoardRequest request) {
         if (request.code() == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "code", "게시판 코드를 입력하세요.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "code", "영문 주소를 입력하세요.");
         }
         if (boards.existsByCode(request.code())) {
-            throw new BusinessException(HttpStatus.CONFLICT, "code", "이미 사용 중인 게시판 코드입니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "code", "다른 게시판이 쓰는 영문 주소입니다.");
         }
         skins.require(request.settings());
         var group = group(request);
@@ -122,7 +127,7 @@ public class BoardAdminService {
         var board = find(id);
         if (articles.existsByBoard_Id(id)) {
             throw new BusinessException(HttpStatus.CONFLICT,
-                    "글이 있는 게시판은 삭제할 수 없습니다. 게시판을 비활성으로 바꾸면 화면에서 숨길 수 있습니다.");
+                    "글이 있는 게시판은 삭제할 수 없습니다. 게시판을 닫으면 화면에서 숨길 수 있습니다.");
         }
         aclRules.forget(BoardAcl.board(id));
         events.publishEvent(new BoardDeletingEvent(id));

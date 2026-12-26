@@ -4,9 +4,10 @@
 <head>
     <title th:text="'게시판 관리 | ' + ${@generalSiteSettings.title()}">게시판 관리 | Javaboard</title>
     <th:block th:fragment="assets">
-        <script defer th:src="@{/admin/common-ui/acl.js}"></script>
+        <th:block th:replace="~{admin/acl :: scripts}"></th:block>
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-categories.js}"></script>
+        <script defer th:src="@{/admin/boards-ui/board-skin-change.js}"></script>
         <script defer th:src="@{/admin/boards-ui/boards.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-points.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-skin-options.js}"></script>
@@ -19,7 +20,7 @@
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="admin-title">게시판 관리</h1>
-                <p class="mt-1 text-sm text-slate-500">게시판을 만들고 설정과 권한을 관리합니다. 새 게시판은 그룹의 권한을 따릅니다.</p>
+                <p class="mt-1 text-sm text-slate-500">게시판을 만들고 설정과 권한을 관리합니다. 새 게시판의 권한은 그룹과 같습니다.</p>
             </div>
             <button data-manage type="button" id="open-create" th:disabled="${#lists.isEmpty(groups)}"
                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
@@ -34,14 +35,14 @@
         <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">게시판 목록</h2>
-                <p class="mt-0.5 text-sm text-slate-500">총 <span class="board-count" th:text="${#lists.size(boards)}">0</span>개. 게시판 그룹 화면에서 ▲▼로 정한 순서대로 보입니다.</p>
+                <p class="mt-0.5 text-sm text-slate-500">총 <span class="board-count" th:text="${#lists.size(boards)}">0</span>개. 게시판 그룹 화면에서 ▲▼로 정한 순서대로 보입니다. 글이 있는 게시판은 삭제할 수 없으니 "수정"에서 닫으세요.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판 목록 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-3 py-3">그룹</th>
-                        <th scope="col" class="px-3 py-3">코드 · 이름</th>
+                        <th scope="col" class="px-3 py-3">이름 · 영문 주소</th>
                         <th scope="col" class="whitespace-nowrap px-3 py-3 text-right">목록 글 수</th>
                         <th scope="col" class="whitespace-nowrap px-3 py-3">삭제된 댓글</th>
                         <th scope="col" class="px-3 py-3">쓰는 기능</th>
@@ -51,10 +52,14 @@
                     </tr>
                     </thead>
                     <tbody id="boards" class="divide-y divide-slate-100">
-                    <tr th:each="board : ${boards}" class="board-row" th:attr="data-id=${board.id}">
+                    <tr th:each="board : ${boards}" class="board-row" th:attr="data-id=${board.id}"
+                        th:with="groupOpen=${openGroups.contains(board.groupId)}, open=${board.active and groupOpen}">
                         <td class="px-3 py-3 whitespace-nowrap text-slate-700" th:text="${board.groupName}">커뮤니티</td>
                         <td class="px-3 py-3 min-w-[8rem]">
-                            <span class="block font-medium text-slate-900" th:text="${board.name}">자유게시판</span>
+                            <!--/* The board as visitors see it, in a new tab; a closed one has nothing to open. */-->
+                            <a th:if="${open}" th:href="@{/boards/{code}(code=${board.code})}" target="_blank" rel="noopener"
+                               class="view-board block font-medium text-slate-900 hover:text-indigo-700 hover:underline"><th:block th:text="${board.name}">자유게시판</th:block><span class="sr-only">(새 탭)</span></a>
+                            <span th:unless="${open}" class="block font-medium text-slate-900" th:text="${board.name}">자유게시판</span>
                             <span class="block font-mono text-xs text-slate-500" th:text="${board.code}">free</span>
                         </td>
                         <td class="px-3 py-3 text-right tabular-nums text-slate-700" th:text="${board.pageRows}">20</td>
@@ -62,7 +67,7 @@
                             th:text="${board.deletedCommentDisplay.name() == 'HIDE'} ? '숨김' : '문구 표시'">문구 표시</td>
                         <!--/* Only the features the board uses; one it does not use is not listed. */-->
                         <td class="vote-settings px-3 py-3 text-xs">
-                            <div class="flex min-w-[10rem] flex-wrap gap-x-2.5 gap-y-1 font-medium">
+                            <div class="flex min-w-[8rem] flex-wrap gap-x-2.5 gap-y-1 font-medium">
                                 <span th:if="${board.useRecommend or board.useDisrecommend}" class="text-slate-700"
                                       th:text="${board.useRecommend and board.useDisrecommend ? '추천·비추천' : (board.useRecommend ? '추천' : '비추천')} + ${board.showVotesInList ? '(목록에 표시)' : ''}">추천</span>
                                 <span th:if="${board.categoryMode.name() != 'OFF'}" class="category-setting text-slate-800"
@@ -84,10 +89,13 @@
                             </div>
                         </td>
                         <td class="acl-state px-3 py-3 whitespace-nowrap">
-                            <span th:if="${board.ownRules}" class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">게시판 권한</span>
-                            <span th:unless="${board.ownRules}" class="inline-flex rounded-full bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">그룹 따름</span>
+                            <span th:if="${board.ownRules}" class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">따로 정함</span>
+                            <span th:unless="${board.ownRules}" class="inline-flex rounded-full bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">그룹과 같음</span>
                         </td>
-                        <td class="px-3 py-3"><th:block th:replace="~{admin/badges :: active(${board.active})}"></th:block></td>
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            <th:block th:replace="~{admin/badges :: opened(${open})}"></th:block>
+                            <span th:if="${board.active and not groupOpen}" class="group-closed mt-0.5 block text-xs text-slate-500">그룹이 닫힘</span>
+                        </td>
                         <td class="admin-table-actions">
                             <div class="flex justify-end gap-1">
                             <button type="button"
@@ -111,8 +119,10 @@
                                     class="edit-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
                             <button data-manage type="button"
-                                    class="delete-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${board.id},data-name=${board.name}">삭제</button>
+                                    class="delete-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                    th:attr="data-id=${board.id},data-name=${board.name}"
+                                    th:disabled="${boardsWithPosts.contains(board.id)}"
+                                    th:title="${boardsWithPosts.contains(board.id)} ? '글이 있어 삭제할 수 없습니다. 수정에서 닫을 수 있습니다.' : null">삭제</button>
                             </div>
                         </td>
                     </tr>
@@ -162,14 +172,14 @@
                         <select name="groupId" required
                                 class="admin-input">
                             <option th:each="group : ${groups}" th:value="${group.id}"
-                                    th:text="${group.active} ? ${group.name} : ${group.name} + ' (비활성)'">커뮤니티</option>
+                                    th:text="${group.active} ? ${group.name} : ${group.name} + ' (닫힘)'">커뮤니티</option>
                         </select>
                     </label>
                     <label class="block">
-                        <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <span class="text-sm font-medium text-slate-700">영문 주소<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                         <input name="code" required autocomplete="off" maxlength="30"
                                class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <span class="mt-1 block text-xs text-slate-500">게시판 주소(/boards/코드)가 되며 만든 뒤 바꿀 수 없습니다. 영문 소문자로 시작, 2~30자. 예: free</span>
+                        <span class="mt-1 block text-xs text-slate-500">주소 끝에 붙습니다(/boards/free의 free). 만든 뒤 바꿀 수 없습니다. 영문 소문자로 시작, 소문자·숫자·_로 2~30자.</span>
                     </label>
                     <label class="block">
                         <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -197,10 +207,16 @@
                             <option th:each="skin : ${latestSkins}" th:value="${skin.id()}" th:text="${skin.label()}">기본</option>
                         </select>
                     </label>
+                    <!--/* What the skin just chosen changes in the other tags (boards-ui/board-skin-change.js). */-->
+                    <div id="skin-changes" hidden role="status" class="scroll-mb-24 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 sm:col-span-2">
+                        <p class="font-semibold"></p>
+                        <ul class="mt-0.5 space-y-0.5"></ul>
+                        <p class="mt-0.5"></p>
+                    </div>
                     <label class="flex items-start gap-2 text-sm sm:col-span-2">
                         <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                        <span><span class="font-medium text-slate-700">활성</span>
-                            <span class="block text-xs text-slate-500">해제하면 게시판이 화면에 보이지 않습니다(글은 그대로).</span></span>
+                        <span><span class="font-medium text-slate-700">게시판 열기</span>
+                            <span class="block text-xs text-slate-500">체크를 풀면 게시판을 닫아 메뉴와 화면에 보이지 않습니다. 글은 그대로 남고 다시 열면 돌아옵니다.</span></span>
                     </label>
                 </div>
             </section>
@@ -350,7 +366,7 @@
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <fieldset class="sm:col-span-2">
                         <legend class="text-sm font-medium text-slate-700">첨부 파일</legend>
-                        <p class="mt-0.5 text-xs text-slate-500">파일은 웹 경로 밖에 저장되고 권한을 확인한 뒤에만 내려줍니다. 받으려면 게시판 권한의 "다운로드"가 필요하고, 받을 때마다 다운로드 기록에 남습니다.
+                        <p class="mt-0.5 text-xs text-slate-500">파일은 웹 경로 밖에 저장되고 권한을 확인한 뒤에만 내려줍니다. 받으려면 게시판 권한의 "파일 내려받기"가 필요하고, 받을 때마다 다운로드 기록에 남습니다.
                             끄면 새 첨부만 막고 이미 올린 파일은 그대로입니다.</p>
                         <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
                             <label class="flex items-start gap-2 sm:col-span-2">
@@ -505,7 +521,7 @@
             </label>
             <fieldset class="mt-4">
                 <legend class="text-sm font-medium text-slate-700">가져올 묶음</legend>
-                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음은 스킨만 가져옵니다(그룹·코드·이름·설명·활성은 그대로).</span>
+                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음은 스킨만 가져옵니다(그룹·영문 주소·이름·설명·열림은 그대로).</span>
                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="basic" checked class="admin-checkbox"><span>기본</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
@@ -546,6 +562,7 @@
             class="w-full max-w-md admin-dialog">
         <form id="points-form" method="dialog" novalidate class="p-6">
             <h2 id="points-title" class="text-lg font-semibold text-slate-900">게시판 포인트</h2>
+            <p class="mt-1 text-sm text-slate-500">회원에게 줄 점수를 적습니다. 0보다 작게(예: -10) 적으면 회원에게서 그만큼 뺍니다.</p>
             <div th:replace="~{admin/dialogs :: errors('points-errors')}"></div>
             <label class="mt-4 flex items-center gap-2 text-sm">
                 <input type="checkbox" name="enabled" class="admin-checkbox">

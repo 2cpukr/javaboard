@@ -161,6 +161,7 @@ class MemberAclTest extends WebIntegrationTest {
         retired.setIsActive(false);
         retired = groupRepository.save(retired);
         var member = userRepository.save(new User("acl-member", hash));
+        members().nickname("acl-member", "권한회원");
         membershipRepository.save(new UserGroupMember(member, writers));
         membershipRepository.save(new UserGroupMember(member, retired));
         userRepository.save(new User("acl-other", hash));
@@ -364,7 +365,7 @@ class MemberAclTest extends WebIntegrationTest {
         var table = send(request(path, "acl-super", PASSWORD));
         assertThat(table.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<Boolean>read(table.body(), "$.inherited")).isTrue();
-        assertThat(JsonPath.<List<String>>read(table.body(), "$.rows[*].label")).contains("비회원", "레벨 2", "레벨 10", "글쓴이", "지난그룹 (비활성)");
+        assertThat(JsonPath.<List<String>>read(table.body(), "$.rows[*].label")).contains("누구나", "회원만 (레벨 2부터)", "레벨 10부터", "글쓴이", "지난그룹 (비활성)");
 
         var member = String.valueOf(userId("acl-member"));
         var saved = sendJson("PUT", path, "acl-super", PASSWORD, """
@@ -376,7 +377,8 @@ class MemberAclTest extends WebIntegrationTest {
         assertThat(saved.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<Boolean>read(saved.body(), "$.inherited")).isFalse();
         assertThat(JsonPath.<List<String>>read(saved.body(), "$.rows[?(@.subjectKey=='ACL_WRITERS')].granted[*]")).containsExactly("READ");
-        assertThat(JsonPath.<List<String>>read(saved.body(), "$.rows[?(@.subjectType=='USER' && @.subjectKey=='" + member + "')].label")).containsExactly("acl-member");
+        assertThat(JsonPath.<List<String>>read(saved.body(), "$.rows[?(@.subjectType=='USER' && @.subjectKey=='" + member + "')].label"))
+                .as("by nickname, not the username").containsExactly("권한회원");
         assertThat(can("acl-member", "TEST_GROUP", "g9", AclPermission.DELETE)).isTrue();
         var audit = lastAudit("ACL_UPDATE");
         assertThat(audit.get("target_id")).isEqualTo("TEST_GROUP:g9");
