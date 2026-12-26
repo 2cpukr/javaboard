@@ -223,7 +223,7 @@ class WordFilterWebTest extends BoardWebTest {
         var greeter = confirmedMember("wf-greeter");
         var refused = submitForm(greeter, "/attendance", "/attendance", Map.of("greeting", "오늘도 병.신"));
         assertThat(refused.statusCode()).isEqualTo(200);
-        assertThat(refused.body()).contains("금지어가 들어 있어 저장할 수 없습니다: 병신", "value=\"오늘도 병.신\"",
+        assertThat(refused.body()).contains("금지어가 들어 있어 저장할 수 없습니다: 병신", ">오늘도 병.신</textarea>",
                 "attendance-form");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM attendance_checks c JOIN users u ON u.id = c.user_id "
                 + "WHERE u.username = 'wf-greeter'", Integer.class)).isZero();
