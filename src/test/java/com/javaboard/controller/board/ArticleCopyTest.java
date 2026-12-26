@@ -279,4 +279,32 @@ class ArticleCopyTest extends BoardWebTest {
         assertThat(RichDocuments.renumberImages(doc, Map.of(5L, 50L))).contains("\"id\":50", "\"id\":6")
                 .doesNotContain("\"id\":5,");
     }
+
+    /** The post's own page sends the box by its button this way (site-ui/board.js). */
+    @Test
+    void sentInPlaceItSaysWhereThePostIsNowOrWhyItWasRefused() throws Exception {
+        var manager = member("copy-manager");
+        long article = postWithFile("상자로 옮길 글");
+        assertThat(page(manager, post(source, article) + "/copy")).contains("copy-form", "copy-target", "copy-mode");
+
+        var unchosen = copyInPlace(manager, article, "");
+        assertThat(unchosen.statusCode()).isEqualTo(400);
+        assertThat(unchosen.body()).contains("게시판을 고르세요.").doesNotContain("\"address\":\"");
+        var notTheirs = copyInPlace(manager, article, other.getCode());
+        assertThat(notTheirs.statusCode()).isEqualTo(403);
+        assertThat(notTheirs.body()).contains("\"error\":\"");
+        assertThat(copyInPlace(member("copy-author"), article, target.getCode()).statusCode()).isEqualTo(403);
+        assertThat(get(manager, post(source, article)).statusCode()).as("nothing was moved").isEqualTo(200);
+
+        var moved = copyInPlace(manager, article, target.getCode());
+        assertThat(moved.statusCode()).isEqualTo(200);
+        var now = jdbcTemplate.queryForObject("SELECT id FROM articles WHERE title = '상자로 옮길 글'", Long.class);
+        assertThat(moved.body()).contains("\"address\":\"" + post(target, now) + "\"");
+    }
+
+    private HttpResponse<String> copyInPlace(HttpClient manager, long id, String board) throws Exception {
+        var path = post(source, id);
+        return submitMultipart(manager, "/", path + "/copy", Map.of("target", board, "move", "true"), List.of(),
+                htmlRequest(path + "/copy").setHeader("Accept", "application/json"));
+    }
 }

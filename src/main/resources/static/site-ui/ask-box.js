@@ -6,14 +6,16 @@
 // (src/main/tailwind/ask-box.css).
 // askBox(anchor, message, { note, answers }) asks with a plain line under the question and buttons of its own, each
 // { label, answer }: the first is also what Escape and a press elsewhere answer, the last is the main one.
-window.askBox = (anchor, message, { note = "", answers = [{ label: "취소", answer: false }, { label: "확인", answer: true }] } = {}) =>
+// With { fields } (a form) it also asks for those values, between the question and the buttons: a true answer waits until
+// the form is filled in, and its values are read from it afterwards.
+window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label: "취소", answer: false }, { label: "확인", answer: true }] } = {}) =>
     new Promise(resolve => {
     const GAP = 8;
     const EDGE = 8;
     // A modal dialog, so it also shows over an open admin dialog and nothing else can be pressed meanwhile.
     const box = document.createElement("dialog");
     box.className = "ask-box";
-    box.setAttribute("role", "alertdialog");
+    box.setAttribute("role", fields ? "dialog" : "alertdialog");
     box.setAttribute("aria-labelledby", "ask-box-text");
     const text = document.createElement("p");
     text.id = "ask-box-text";
@@ -27,6 +29,13 @@ window.askBox = (anchor, message, { note = "", answers = [{ label: "취소", ans
         box.classList.add("has-note");
         box.setAttribute("aria-describedby", more.id);
     }
+    if (fields) {
+        box.classList.add("has-fields");
+        fields.addEventListener("submit", event => {
+            event.preventDefault();
+            buttons.at(-1).click();
+        });
+    }
     const row = document.createElement("div");
     row.className = "ask-box-buttons";
     const buttons = answers.map(({ label, answer }, index) => {
@@ -36,12 +45,16 @@ window.askBox = (anchor, message, { note = "", answers = [{ label: "취소", ans
         element.classList.toggle("ask-box-no", index === 0);
         element.classList.toggle("ask-box-yes", index === answers.length - 1);
         element.textContent = label;
-        element.addEventListener("click", () => finish(answer));
+        element.addEventListener("click", () => {
+            if (!answer || !fields || fields.reportValidity()) {
+                finish(answer);
+            }
+        });
         row.append(element);
         return element;
     });
     const dismissed = answers[0].answer;
-    box.append(text, ...(note ? [more] : []), row);
+    box.append(text, ...(note ? [more] : []), ...(fields ? [fields] : []), row);
 
     // Under the button, or above it when it would run past the bottom of the window, its point at the button.
     const place = () => {
@@ -64,7 +77,7 @@ window.askBox = (anchor, message, { note = "", answers = [{ label: "취소", ans
         resolve(answer);
     }
     box.addEventListener("keydown", event => {
-        if (event.repeat) {
+        if (event.repeat && !event.key.startsWith("Arrow")) {
             // A key still held down from pressing the button itself is not an answer.
             event.preventDefault();
         } else if (event.key === "Escape") {
@@ -72,8 +85,9 @@ window.askBox = (anchor, message, { note = "", answers = [{ label: "취소", ans
             finish(dismissed);
         } else if (event.key === "Tab") {
             event.preventDefault();
-            const next = buttons.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
-            buttons.at(next % buttons.length).focus();
+            const stops = [...box.querySelectorAll("select, input:checked, button")];
+            const next = stops.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
+            stops.at(next % stops.length).focus();
         }
     });
     // A phone's back button.
@@ -94,8 +108,14 @@ window.askBox = (anchor, message, { note = "", answers = [{ label: "취소", ans
     // The button may be partly out of the window (reached with the keyboard).
     anchor.scrollIntoView({block: "nearest"});
     box.showModal();
+    if (fields) {
+        // A box this tall would cover what it asks about when above the button: the page makes room for it below.
+        const at = anchor.getBoundingClientRect();
+        const missing = at.bottom + GAP + box.offsetHeight + EDGE - window.innerHeight;
+        window.scrollBy({top: Math.max(0, Math.min(missing, at.top - EDGE)), behavior: "instant"});
+    }
     place();
-    buttons.at(-1).focus({preventScroll: true});
+    (fields?.querySelector("select, input") ?? buttons.at(-1)).focus({preventScroll: true});
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
 });
