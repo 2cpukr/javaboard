@@ -74,9 +74,10 @@ a.bg-indigo-600[aria-current], span.bg-indigo-600[aria-current], button.bg-indig
 body { font-size: var(--jb-text-size); }
 small { font-size: var(--jb-mark-size); }
 /* The words of every button, links that look like one too: change --jb-button-size alone to change them all. The buttons of a
-   single sign ("×") and the faint ones among small marks have their own size in their class. */
+   single sign ("×") and the faint ones among small marks have their own size in their class. text-mark is named as an
+   attribute: as a class, @apply text-mark would copy this rule along and make those small buttons large. */
 :root { --jb-button-size: var(--jb-text-size); }
-:is(button:is(.rounded-lg, .rounded-md, .rounded-full), a.rounded-lg, .pc-button, .social-button, .my-quiet, .my-row-quiet):not(.text-mark, [class*="text-["]) {
+:is(button:is(.rounded-lg, .rounded-md, .rounded-full), a.rounded-lg, .pc-button, .social-button, .my-quiet, .my-row-quiet):not([class~="text-mark"], [class*="text-["]) {
     font-size: var(--jb-button-size);
 }
 h1.text-2xl, h1.text-xl, h1.text-lg, #article-title { line-height: 1.5; }
