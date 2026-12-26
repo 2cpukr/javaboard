@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TestHtml.hidden;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -119,7 +120,7 @@ class PollTest extends BoardWebTest {
     void theAuthorMakesAPollAndEachMemberVotesOnce() throws Exception {
         var writer = member("poll-writer");
         long article = write(writer, polls, "점심 메뉴", "골라 주세요");
-        assertThat(page(writer, post(polls, article))).contains("poll-new-link", ">투표</a>");
+        assertThat(page(writer, post(polls, article))).contains("poll-new-link", ">투표</span></a>");
         assertThat(page(member("poll-voter"), post(polls, article))).doesNotContain("poll-new-link");
 
         var made = create(writer, polls, article, poll("오늘 점심", List.of("김밥", "라면", " ", "우동"), 1, "ALWAYS"));
@@ -141,6 +142,37 @@ class PollTest extends BoardWebTest {
         // Anonymous: the counts show, never who chose what.
         assertThat(page(browser(), post(polls, article))).contains("1표 (100%)", "로그인</a>하면 투표할 수 있습니다.")
                 .doesNotContain("투표한이");
+    }
+
+    /** As the window over the post sends it (site-ui/form-window.js). */
+    private HttpResponse<String> inPlace(HttpClient client, long article, String what, Map<String, Object> fields) throws Exception {
+        return submitInPlace(client, "/", post(polls, article) + "/poll/" + what, fields);
+    }
+
+    @Test
+    void sentFromTheWindowOverThePostItSaysWhereThePollIsOrWhyNot() throws Exception {
+        var writer = member("poll-writer");
+        long article = write(writer, polls, "창에서 만들기", "본문");
+        var fields = poll("창 투표", List.of("가", "나"), 1, "ALWAYS");
+
+        var untitled = inPlace(writer, article, "new", poll(" ", List.of("가", "나"), 1, "ALWAYS"));
+        assertThat(untitled.statusCode()).isEqualTo(400);
+        assertThat(untitled.body()).contains("투표 제목을 입력하세요.").doesNotContain("\"address\":\"");
+        assertThat(inPlace(writer, article, "new", poll("하나", List.of("가"), 1, "ALWAYS")).statusCode()).isEqualTo(409);
+        assertThat(inPlace(member("poll-voter"), article, "new", fields).statusCode()).as("not theirs").isEqualTo(403);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM polls WHERE article_id = ?", Integer.class, article)).isZero();
+
+        var made = inPlace(writer, article, "new", fields);
+        assertThat(made.statusCode()).isEqualTo(200);
+        assertThat(made.body()).contains("\"address\":\"" + post(polls, article) + "#poll\"");
+        assertThat(inPlace(writer, article, "new", fields).statusCode()).as("one poll a post").isGreaterThanOrEqualTo(400).isLessThan(500);
+
+        assertThat(inPlace(member("poll-voter"), article, "edit", fields).statusCode()).isEqualTo(403);
+        assertThat(inPlace(writer, article, "edit", poll("고친 투표", List.of("가", "나"), 1, "ALWAYS")).statusCode()).isEqualTo(200);
+        vote(member("poll-voter"), article, List.of(optionIds(article).getFirst()));
+        // Members voted: only the end is taken.
+        assertThat(inPlace(writer, article, "edit", poll("몰래 바꾼 제목", List.of("다", "라"), 1, "ALWAYS")).statusCode()).isEqualTo(200);
+        assertThat(page(writer, post(polls, article))).contains("고친 투표").doesNotContain("몰래 바꾼 제목");
     }
 
     @Test
@@ -288,6 +320,32 @@ class PollTest extends BoardWebTest {
         assertThat(page(writer, location(closed))).contains("투표를 마감했습니다.", "마감").doesNotContain("마감 일시 변경");
         assertThat(get(writer, edit).statusCode()).isEqualTo(409);
         assertThat(get(writer, edit).body()).contains("마감된 투표는 수정할 수 없습니다.");
+    }
+
+    /** Opened before the poll was changed elsewhere, the edit page puts no older value back; opened again it saves. */
+    @Test
+    void anOlderEditPageIsRefused() throws Exception {
+        long article = postWithPoll("두 탭 투표", List.of("하나", "둘"), 1, "ALWAYS");
+        var writer = member("poll-writer");
+        var edit = post(polls, article) + "/poll/edit";
+        var older = poll("두 탭 투표", List.of("하나", "넷"), 1, "ALWAYS");
+        older.put("shown", hidden(page(writer, edit), "shown"));
+        var newer = poll("새 탭 제목", List.of("하나", "둘", "셋"), 1, "ALWAYS");
+        newer.put("shown", older.get("shown"));
+        assertThat(location(submitForm(writer, edit, edit, newer))).endsWith("#poll");
+
+        for (var again : List.of(1, 2)) {
+            assertThat(submitForm(writer, edit, edit, older).body()).as("sent " + again)
+                    .contains("그사이 다른 곳에서 이 투표가 바뀌어 저장하지 않았습니다.", "value=\"넷\"");
+        }
+        var fromTheWindow = inPlace(writer, article, "edit", older);
+        assertThat(fromTheWindow.statusCode()).isEqualTo(409);
+        assertThat(fromTheWindow.body()).contains("그사이 다른 곳에서 이 투표가 바뀌어 저장하지 않았습니다.");
+        assertThat(optionIds(article)).hasSize(3);
+        assertThat(page(writer, edit)).contains("value=\"새 탭 제목\"");
+        older.put("shown", hidden(page(writer, edit), "shown"));
+        assertThat(location(submitForm(writer, edit, edit, older))).endsWith("#poll");
+        assertThat(optionIds(article)).hasSize(2);
     }
 
     @Test

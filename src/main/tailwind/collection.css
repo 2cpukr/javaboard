@@ -1,12 +1,12 @@
 /* 내 글 모음 and 사이트 모음 (templates/collection/*, my/collection.html, my/site-collection.html, admin/site-collection.html, the notes about them on a post's page): members' pages in the
-   colours they chose. Every colour is a theme variable, so a site theme or an imported one (/collections/theme) is
+   colours they chose. Every colour is a theme variable, so a site theme or an imported one (/moum/theme) is
    enough to change them all. */
 .pc { width: 100%; max-width: 64rem; margin: 0 auto; padding: 0 1.5rem 2.5rem; }
 .pc-banner { display: block; width: 100%; height: auto; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 0 0 var(--rounded-box, 1rem) var(--rounded-box, 1rem); }
 .pc-head { display: flex; align-items: center; gap: 1rem; padding: 1.5rem 0 1.25rem; }
 .pc-head > div { flex: 1; min-width: 0; }
-.pc-head h1 { font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
-.pc-name { font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--jb-slate-900); overflow-wrap: anywhere; }
+.pc-head h1 { font-size: var(--jb-text-size, 0.9rem); font-weight: 700; line-height: 1.3; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
+.pc-name { font-size: var(--jb-text-size, 0.9rem); font-weight: 600; line-height: 1.4; color: var(--jb-slate-900); overflow-wrap: anywhere; }
 .pc-logo { width: 4rem; height: 4rem; border-radius: 0.9rem; object-fit: cover; flex: none; }
 .pc-count { color: var(--jb-slate-500); font-size: var(--jb-text-size, 0.9rem); }
 
@@ -18,7 +18,7 @@
 .pc-button-main { background: var(--brand-600); border-color: var(--brand-600); color: var(--pc-on-primary, oklch(var(--pc, 100% 0 0))); font-weight: 600; }
 .pc-button-main:hover { background: var(--brand-600); filter: brightness(1.08); }
 
-.pc-title { font-weight: 600; color: var(--jb-slate-900); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.pc-title { font-size: var(--jb-text-size, 0.9rem); font-weight: 600; color: var(--jb-slate-900); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
 a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-opening { color: var(--jb-slate-600); font-size: var(--jb-text-size, 0.875rem); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -46,7 +46,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-magazine > .pc-no-picture:first-child { grid-template-columns: minmax(0, 1fr); }
 .pc-magazine > li:first-child img { height: 100%; aspect-ratio: 3 / 2; border-radius: 0; }
 .pc-magazine > li:first-child > div { padding: 1.75rem; align-self: center; }
-.pc-magazine > li:first-child .pc-title { font-size: 22px; font-weight: 700; }
 .pc-magazine > li:first-child .pc-opening { margin: 0.7rem 0; -webkit-line-clamp: 5; }
 
 /* 목록형 */
@@ -108,7 +107,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .sc-banner { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--rounded-box, 1rem); margin-bottom: 1.1rem; }
 .sc-head { margin-bottom: 1.25rem; }
 .sc-manage { float: right; margin-left: 1rem; }
-.sc-head h1 { font-size: 26px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
+.sc-head h1 { font-size: var(--jb-text-size, 0.9rem); font-weight: 700; line-height: 1.35; color: var(--jb-slate-900); word-break: keep-all; overflow-wrap: anywhere; }
 .sc-head p { margin-top: 0.2rem; font-size: var(--jb-text-size, 0.95rem); color: var(--jb-slate-600); overflow-wrap: anywhere; }
 .sc-head .sc-picker { font-size: var(--jb-text-size, 0.85rem); color: var(--jb-slate-500); }
 .sc-by { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; margin-top: 0.45rem; font-size: var(--jb-text-size, 0.85rem); color: var(--jb-slate-600); }
@@ -124,7 +123,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .sc-pictures img:first-child, .sc-pictures-2 img { grid-row: 1 / 3; }
 .sc-pictures-1 { grid-template-columns: minmax(0, 1fr); }
 .sc-card { display: block; padding: 0.9rem 1.1rem 1.1rem; }
-.sc-card .pc-title { display: block; font-size: var(--jb-text-size, 1.05rem); }
+.sc-card .pc-title { display: block; }
 /* On an author's own post. */
 .sc-say { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; border-top: 1px solid var(--jb-slate-200); background: var(--brand-50); color: var(--jb-slate-800); padding: 0.8rem 1.5rem; font-size: var(--jb-text-size, 0.9rem); line-height: 1.5; }
 
@@ -144,8 +143,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-help { font-size: var(--jb-text-size, 0.8rem); color: var(--jb-slate-500); margin-top: 0.25rem; line-height: 1.55; }
 .pc-subtitle { font-size: var(--jb-text-size, 0.95rem); margin-top: 1.4rem; }
 .pc-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
-.pc-address, .pc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
-.pc-address { margin-top: 0.9rem; }
+.pc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
 .pc-note { margin-top: 0.7rem; border-radius: 0.5rem; padding: 0.65rem 0.85rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.55; }
 .pc-note-good { background: var(--jb-success-50); color: var(--jb-success-800); }
 .pc-note-bad { background: var(--jb-error-50); color: var(--jb-error-800); }
@@ -176,7 +174,6 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-choice { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem; font-size: var(--jb-text-size, 0.9rem); }
 .pc-code { margin-top: 0.9rem; }
 .pc-code summary { cursor: pointer; font-size: var(--jb-text-size, 0.8rem); color: var(--jb-slate-500); text-decoration: underline; }
-.pc-pictures { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.5rem; margin-top: 0.9rem; }
 .pc-has-logo { width: 5.5rem; height: 5.5rem; border-radius: 0.9rem; object-fit: cover; }
 .pc-has-banner { width: 100%; height: 5.5rem; border-radius: 0.6rem; object-fit: cover; }
 .pc-no-image { background: var(--jb-slate-100); display: grid; place-items: center; font-size: var(--jb-text-size, 0.75rem); color: var(--jb-slate-500); }
@@ -193,8 +190,105 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .sc-actions { flex: none; margin-top: 0; }
 .pc-moves button:disabled { opacity: 0.3; }
 
+/* The box above the tabs of 내 글 모음 (my/collection-frame.html) */
+.pc-desk-head { display: flex; align-items: center; gap: 0.9rem; }
+.pc-desk-head > div:not(.pc-desk-buttons) { flex: 1; min-width: 0; }
+#desk-logo { flex: none; }
+#desk-logo img { display: block; width: 3.2rem; height: 3.2rem; border-radius: 0.65rem; object-fit: cover; }
+.pc-state { margin-left: 0.5rem; font-weight: 400; color: var(--jb-slate-500); white-space: nowrap; }
+.pc-state::before { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.35rem; border-radius: 99px; background: var(--jb-slate-400); vertical-align: 1px; }
+.pc-state-open::before { background: var(--jb-success-600); }
+.pc-where { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin-top: 0.15rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.6; color: var(--jb-slate-600); overflow-wrap: anywhere; }
+.pc-where .copy-url { margin: -0.35rem -0.35rem -0.35rem -0.6rem; }
+.pc-word { cursor: pointer; white-space: nowrap; font-size: var(--jb-text-size, 0.875rem); color: var(--brand-700); }
+.pc-word:hover, .pc-quiet:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pc-word:focus-visible, .pc-quiet:focus-visible, .pc-grip:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; border-radius: 0.25rem; }
+.pc-desk-buttons { display: flex; flex: none; gap: 0.4rem; }
+.pc-desk-more { margin-top: 0.9rem; border-top: 1px solid var(--jb-slate-100); padding-top: 0.2rem; }
+.pc-input { flex: 1; min-width: 0; border: 1px solid var(--jb-slate-300); border-radius: var(--rounded-btn, 0.5rem); background: var(--jb-page); padding: 0.55rem 0.75rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; color: var(--jb-slate-900); }
+.pc-input:focus { outline: 2px solid var(--brand-500); outline-offset: -1px; }
+.pc-visits-note { margin: 0 1.25rem; }
+@media (scripting: none) { .pc-scripted { display: none; } }
+@media (scripting: enabled) and (max-width: 640px) { .pc-picked > li > .pc-order { display: none; } }
+
+/* 넣은 글, 글 넣기: a row for each post, dragged by its dots (site-ui/sort-rows.js). */
+.pc-picked { margin-top: 0.25rem; }
+.pc-picked > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--jb-slate-100); background: var(--jb-page); scroll-margin-top: 5rem; }
+.pc-picked > li:first-child { border-top: 0; }
+.pc-picked > li > div { flex: 1; min-width: 0; }
+.pc-picked > li > div > a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-picked > li > div > p { margin-top: 0; }
+.pc-picked > li > img, .pc-picked > li > .pc-no-image { width: 4rem; height: 3rem; border-radius: 0.4rem; object-fit: cover; flex: none; }
+.pc-few { color: var(--jb-warning-800); }
+.pc-grip { display: grid; place-items: center; flex: none; width: 1.75rem; height: 2.75rem; margin: 0 -0.4rem 0 -0.5rem; cursor: grab; touch-action: none; }
+.pc-grip svg { width: 0.75rem; fill: var(--jb-slate-400); }
+.pc-grip:hover svg { fill: var(--jb-slate-700); }
+.pc-picked > .pc-dragged { position: relative; z-index: 1; border-color: transparent; border-radius: 0.65rem; box-shadow: 0 6px 20px rgb(15 23 42 / 0.16); }
+.pc-dragged .pc-grip { cursor: grabbing; }
+.pc-dragged + li { border-color: transparent; }
+.pc-order { display: flex; }
+.pc-picked > :first-child .pc-to-top { display: none; }
+.pc-quiet, .pc-in { min-height: 2.5rem; padding: 0 0.5rem; white-space: nowrap; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-600); }
+.pc-in { display: inline-flex; align-items: center; color: var(--jb-slate-500); }
+.pc-find { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; }
+.pc-find > .pc-help { margin-top: 0; }
+
+/* 꾸미기 (collection/look.html): the choices small, the preview beside them. */
+.pc-look { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.75rem; }
+.pc-set { padding: 1rem 0; border-top: 1px solid var(--jb-slate-100); scroll-margin-top: 5rem; }
+.pc-set:first-child { border-top: 0; padding-top: 0; }
+.pc-set:last-child { padding-bottom: 0; }
+.pc-set > h2 { display: flex; justify-content: space-between; gap: 1rem; }
+.pc-chosen { font-weight: 400; color: var(--jb-slate-500); }
+.pc-look .pc-picks { gap: 0.55rem; margin-top: 0.55rem; }
+.pc-look .pc-picks label { padding: 0.45rem 0.45rem 0.35rem; font-weight: 400; text-align: center; }
+.pc-look .pc-picks label:has(:checked) { font-weight: 600; }
+/* The box around it says which is picked. */
+.pc-look .pc-picks input { position: absolute; opacity: 0; pointer-events: none; }
+.pc-look .pc-sketch { height: 3.1rem; margin-bottom: 0.35rem; padding: 0.35rem; gap: 0.2rem; }
+.pc-look .pc-picks-small { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.pc-look .pc-picks-small label { padding: 0; border: 0; border-radius: 0.5rem; position: relative; }
+.pc-look .pc-picks-small label:has(:checked) { box-shadow: none; outline: 2px solid var(--brand-600); outline-offset: 2px; }
+.pc-look .pc-picks-small label > span:last-child > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pc-look .pc-picks-small label > span:last-child { display: block; height: 0; }
+.pc-look .pc-swatch { height: 2.2rem; margin-bottom: 0; border-radius: 0.5rem; padding: 0.3rem; }
+.pc-look .pc-swatch > span { justify-content: center; padding: 0 0.35rem; }
+.pc-look .pc-swatch b { display: none; }
+.pc-look .pc-swatch i { width: 100%; height: 0.6rem; }
+.pc-more-themes { margin-top: 0.7rem; }
+.pc-more-themes > summary { width: fit-content; list-style: none; }
+.pc-more-themes .pc-subtitle { display: none; }
+.pc-picture { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
+.pc-picture .pc-has-logo { width: 2.75rem; height: 2.75rem; border-radius: 0.5rem; flex: none; }
+.pc-picture .pc-has-banner { width: 11rem; height: 2.75rem; border-radius: 0.5rem; min-width: 0; }
+.pc-picture .pc-line { margin: 0 0 0 auto; flex-wrap: nowrap; }
+#footer > summary { display: flex; align-items: center; gap: 0.75rem; list-style: none; cursor: pointer; }
+#footer > summary::-webkit-details-marker, .pc-more-themes > summary::-webkit-details-marker { display: none; }
+#footer > summary > .pc-quiet { display: inline-flex; align-items: center; }
+#footer[open] > summary > .pc-quiet { visibility: hidden; }
+.pc-footer-now { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
+.pc-preview { position: sticky; top: 1rem; align-self: start; min-width: 0; }
+.pc-preview > figcaption { display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
+.pc-preview-window { height: 30rem; overflow: hidden; border: 1px solid var(--jb-slate-300); border-radius: 0.65rem; background: var(--jb-slate-100); color: var(--jb-slate-800); }
+/* The page as wide as a small window, drawn at this scale. */
+.pc-preview-page { --pc-scale: 0.44; width: calc(100% / var(--pc-scale)); padding: 0 1.5rem; transform: scale(var(--pc-scale)); transform-origin: 0 0; }
+.pc-preview-page > .sc-banner:first-child, .pc-preview-page > .sc-head:first-child { margin-top: 1.5rem; }
+
 @media (max-width: 640px) {
-    .sc-head h1 { font-size: 20px; }
+    .pc-desk-head { flex-wrap: wrap; }
+    .pc-desk-head > .pc-desk-buttons { flex: 1 0 100%; }
+    .pc-desk-buttons > * { flex: 1; }
+    .pc-desk-buttons .pc-button { width: 100%; }
+    .pc-desk-more label { flex-basis: 100%; }
+    .pc-picked > li { gap: 0.6rem; }
+    .pc-picked > li > div > a { white-space: normal; }
+    .pc-to-top { display: none; }
+    .pc-picked > li > div > p > span { white-space: nowrap; }
+    /* The preview comes first and is low, so that the choices are in sight under it. */
+    .pc-look { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+    .pc-preview { order: -1; position: static; margin-bottom: 0.75rem; }
+    .pc-preview-window { height: 14rem; }
+    .pc-picture .pc-has-banner { width: auto; flex: 0 1 11rem; }
     .sc-all { grid-template-columns: minmax(0, 1fr); }
     .sc-say { padding: 0.8rem 1rem; }
     .sc-row { flex-wrap: wrap; }
@@ -203,14 +297,12 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
     .pc-banner { margin: 0 -1rem; width: calc(100% + 2rem); max-width: none; border-radius: 0; aspect-ratio: 3 / 1; }
     .pc-head { flex-wrap: wrap; gap: 0.75rem; padding: 1rem 0; }
     .pc-logo { width: 3rem; height: 3rem; }
-    .pc-head h1, .pc-name { font-size: 16px; }
     .pc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
     .pc-words { padding: 0.75rem; }
     .pc-words .pc-opening { font-size: var(--jb-text-size, 0.8rem); line-height: 1.6; -webkit-line-clamp: 4; }
     .pc-magazine, .pc-magazine > li:first-child { grid-template-columns: minmax(0, 1fr); }
     .pc-magazine > li { grid-template-columns: 6rem minmax(0, 1fr); }
     .pc-magazine > li:first-child > div { padding: 1.1rem; }
-    .pc-magazine > li:first-child .pc-title { font-size: 18px; }
     .pc-list > li { padding: 0.9rem 1rem; }
     .pc-list img { width: 5.5rem; }
     .pc-more { flex-direction: column; align-items: stretch; text-align: center; }
@@ -219,10 +311,9 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
     .pc-card { padding: 1rem; }
     .pc-picks { gap: 0.5rem; }
     .pc-picks-small, .pc-compare-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .pc-compare-two, .pc-pictures { grid-template-columns: minmax(0, 1fr); }
+    .pc-compare-two { grid-template-columns: minmax(0, 1fr); }
     .pc-row { flex-wrap: wrap; }
     .sc-actions { flex: 1 1 100%; }
-    .pc-address code { flex-basis: 100%; }
     .pc-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pc-two { grid-template-columns: minmax(0, 1fr); }
     .pc-rows > li { flex-wrap: wrap; }

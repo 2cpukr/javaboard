@@ -33,3 +33,10 @@ for (const row of document.querySelectorAll(".my-row")) {
         row.querySelector("summary").focus();
     });
 }
+
+// A picture larger than the server takes is said before it is sent, next to its box.
+for (const box of document.querySelectorAll(".my-row input[type=file][data-max-bytes]")) {
+    const most = Number(box.dataset.maxBytes);
+    box.addEventListener("change", () => box.setCustomValidity(box.files[0]?.size > most
+        ? `그림 파일은 ${Math.floor(most / 1024 / 1024)}MB까지 올릴 수 있습니다.` : ""));
+}

@@ -3,7 +3,6 @@ package com.javaboard.controller.member;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
-import com.javaboard.security.ReauthRequired;
 import com.javaboard.security.ReauthTarget;
 import com.javaboard.service.member.icon.MemberIconService;
 import org.springframework.http.HttpStatus;
@@ -17,10 +16,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * The row "닉네임 아이콘" of 내 정보 ({@link MyInfoPage}, {@link MemberIconService}): upload a picture or take it away; a
- * refused picture comes back to the row as {@code iconError}. Not found while administrators have icons off.
+ * refused picture comes back to the row as {@code iconError}. It asks
+ * for no password: a picture is easily put back. Not found while administrators have icons off.
  */
 @SitePage
-@ReauthRequired
 @RequestMapping("/my/icon")
 public class MyIconController {
 
@@ -39,7 +38,7 @@ public class MyIconController {
             return MyInfoPage.SAVED;
         } catch (BusinessException e) {
             redirect.addFlashAttribute("iconError", e.getMessage());
-            return "redirect:" + ReauthTarget.ICON.path();
+            return "redirect:" + ReauthTarget.PAGE + "?" + ReauthTarget.ROW + "=icon";
         }
     }
 

@@ -3,22 +3,15 @@
       th:replace="~{layouts/default :: layout(~{::head/title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="${'모음 방문 통계 | ' + @generalSiteSettings.title()}">모음 방문 통계 | Javaboard</title>
-    <th:block th:fragment="assets"></th:block>
+    <th:block th:fragment="assets"><th:block th:replace="~{my/collection-frame :: scripts}"></th:block></th:block>
 </head>
 <body>
 <!--/* 모음 방문 통계 (MyCollectionVisitsController): numbers only (CollectionVisitsView), never who came. The bars are placed
        by SVG attributes in percent, since pages may not carry styles; they have titles too, so the page's is named by its place. */-->
 <main id="content" class="my-page">
     <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
-    <section class="pc-card">
-        <div class="pc-row">
-            <div>
-                <h1 class="pc-title">모음 방문 통계</h1>
-                <p class="pc-help">내 모음과 모음에서 연 글을 센 수입니다. 내가 본 것은 세지 않습니다. 누가 보았는지는 나오지 않습니다.</p>
-            </div>
-            <a class="pc-button" th:href="@{/my/collection}">모음 관리로</a>
-        </div>
-    </section>
+    <th:block th:replace="~{my/collection-frame :: top}"></th:block>
+    <p class="pc-help pc-visits-note">내 모음과 모음에서 연 글을 센 수입니다. 내가 본 것은 세지 않고, 누가 보았는지는 나오지 않습니다.</p>
 
     <dl class="pc-numbers">
         <div><dt>오늘 방문</dt><dd id="visits-today" th:text="${#numbers.formatInteger(visits.today(), 1, 'COMMA')}">17</dd></div>

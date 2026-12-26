@@ -114,7 +114,7 @@ document.querySelector("dialog[data-auto-open]")?.showModal();
 // the whole screen), a little inside it.
 const MESSAGE_WINDOW = "javaboard-messages";
 const MESSAGE_WINDOW_INSET = 40;
-// Its size is set once, as it opens, and never changed after: 쪽지 보내기 fits it without scrolling, a longer list scrolls inside.
+// Its size is set once, as it opens, and never changed after: 쪽지 쓰기 fits it without scrolling, a longer list scrolls inside.
 const MESSAGE_WINDOW_WIDTH = 760;
 const MESSAGE_WINDOW_HEIGHT = 600;
 let messageWindow = null;
@@ -153,7 +153,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
     link.addEventListener("click", event => openInMessageWindow(link, event));
 }
 
-// Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 보내기, 포인트 선물하기 and 차단하기 or
+// Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 쓰기, 포인트 선물하기 and 차단하기 or
 // 차단 풀기 (in the message window) and 작성글 보기, from its data-member-* links, which name the member only by public id (a withdrawn member's
 // name, data-member-gone, says only "탈퇴한 회원입니다"). One menu for the
 // page, closed by clicking elsewhere, Escape or scrolling. The name sits in a list row's link, so a click on it never
@@ -252,7 +252,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
             menu.append(note);
         }
         if (name.dataset.memberMessage) {
-            menu.append(item("쪽지 보내기", name.dataset.memberMessage, true));
+            menu.append(item("쪽지 쓰기", name.dataset.memberMessage, true));
         }
         if (name.dataset.memberGift) {
             menu.append(item("포인트 선물하기", name.dataset.memberGift, false));

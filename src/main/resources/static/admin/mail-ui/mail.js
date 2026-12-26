@@ -27,34 +27,39 @@
         }
     }
 
-    function wire(selector, path, method, values, done) {
-        const form = document.querySelector(selector);
-        form.addEventListener("submit", event => {
-            event.preventDefault();
-            run(form, form.querySelector("button[type=submit]"), async () => {
-                await request(path, { method, json: values(form.elements) });
-                done(form);
-            });
+    function settings(form, path, values, done) {
+        window.adminApi.saveForm(form, {
+            errors: form.querySelector("[role=alert]"),
+            labels,
+            send: () => request(path, { method: "PUT", json: values(form.elements) }),
+            done
         });
     }
 
-    wire("#server-form", "server", "PUT", fields => ({
+    settings(document.querySelector("#server-form"), "server", fields => ({
         host: fields.host.value, port: fields.port.value || 0, username: fields.username.value,
         security: fields.security.value, from: fields.from.value, siteUrl: fields.siteUrl.value
-    }), () => window.adminNotice.reloadWith("메일 서버 설정을 저장했습니다."));
+    }), "메일 서버 설정을 저장했습니다.");
 
-    wire("#test-form", "test", "POST", fields => ({ to: fields.to.value }),
-        form => window.adminNotice.show(`테스트 메일을 ${form.elements.to.value.trim()}(으)로 보냈습니다.`));
+    const testForm = document.querySelector("#test-form");
+    testForm.addEventListener("submit", event => {
+        event.preventDefault();
+        run(testForm, testForm.querySelector("button[type=submit]"), async () => {
+            const to = testForm.elements.to.value;
+            await request("test", { method: "POST", json: { to } });
+            window.adminNotice.show(`테스트 메일을 ${to.trim()}(으)로 보냈습니다.`);
+        });
+    });
 
-    wire("#verification-form", "verification", "PUT", fields => ({
+    settings(document.querySelector("#verification-form"), "verification", fields => ({
         enabled: fields.enabled.checked, hours: fields.hours.value,
         subject: fields.subject.value, body: fields.body.value
-    }), () => window.adminNotice.reloadWith("가입 이메일 인증 설정을 저장했습니다."));
+    }), "가입 이메일 인증 설정을 저장했습니다.");
 
     for (const form of document.querySelectorAll(".template-form")) {
-        wire(`#${form.id}`, `templates/${form.dataset.template}`, "PUT", fields => ({
+        settings(form, `templates/${form.dataset.template}`, fields => ({
             subject: fields.subject.value, body: fields.body.value
-        }), () => window.adminNotice.reloadWith("메일 제목과 본문을 저장했습니다."));
+        }), "메일 제목과 본문을 저장했습니다.");
     }
 
     const dialog = document.querySelector("#preview-dialog");

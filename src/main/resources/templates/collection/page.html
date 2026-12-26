@@ -26,7 +26,7 @@
             <h1 th:text="${look.title()}">서버하는곰의 글 모음</h1>
             <p class="pc-count" th:unless="${blocked}" th:text="|글 ${#lists.size(tiles)}개|">글 7개</p>
         </div>
-        <button type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
+        <button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button>
     </header>
     <p th:if="${blocked}" class="pc-empty">차단한 회원의 글 모음입니다.</p>
     <th:block th:unless="${blocked}">

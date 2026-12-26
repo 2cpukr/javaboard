@@ -5,7 +5,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
-import org.junit.jupiter.api.AfterAll;
+import com.javaboard.service.settings.SiteSettingDefinition;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Nickname icons, used only while administrators switch them on (member.icon_enabled, off by default): a member
+ * Nickname icons, used unless administrators switch them off (member.icon_enabled, on by default): a member
  * uploads a PNG, GIF or WebP up to the set size on the member page; the site redraws it at twice the shown height
  * (a wide, short picture on a transparent band, never wider than twice the widest width) and shows it instead of the
  * nickname on posts, comments and lists. Usernames start with "icon-".
@@ -47,11 +47,6 @@ class MemberIconTest extends BoardWebTest {
         members(Map.of("icon-writer", "아이콘쓴이", "icon-reader", "아이콘독자"));
         board = board(openGroup("icon_group", "아이콘 그룹"), "icon_board", "아이콘 게시판", true);
         set(MemberIconSettings.ENABLED_KEY, "true");
-    }
-
-    @AfterAll
-    void switchOff() {
-        set(MemberIconSettings.ENABLED_KEY, "false");
     }
 
     private void set(String key, String value) {
@@ -123,31 +118,38 @@ class MemberIconTest extends BoardWebTest {
         assertThat(page(writer, "/my/profile")).doesNotContain("id=\"remove-icon\"");
     }
 
+    /** A phone's photo is taken as it is and made small; nobody is asked for the password over a picture. */
     @Test
-    void picturesThatAreTooLargeOrNotAcceptedAreRefused() throws Exception {
+    void aPhonePhotoIsMadeSmallWithoutAskingForThePassword() throws Exception {
+        var client = browser();
+        loginMember(client, "icon-reader", PASSWORD);
+        assertThat(page(client, "/my/profile?edit=icon")).contains("id=\"save-icon\"").doesNotContain("id=\"icon-password\"");
+        try {
+            assertThat(location(upload(client, picture(4032, 3024, "jpg"), "image/jpeg"))).isEqualTo("/my/profile?saved");
+            var shown = Pattern.compile("/level-icons/[0-9a-f]{32}\\.png").matcher(page(client, "/my/profile"));
+            assertThat(shown.find()).isTrue();
+            var kept = served(shown.group());
+            assertThat(kept.getHeight()).isEqualTo(40);
+            assertThat(kept.getWidth()).isEqualTo(53);
+        } finally {
+            submitForm(client, "/my/profile", "/my/icon/delete", Map.of());
+        }
+    }
+
+    @Test
+    void whatIsNoPictureIsRefusedInItsRow() throws Exception {
         // The refusal comes back on the member page of the same browser (session).
         var writer = confirmedMember("icon-writer");
-        set(MemberIconSettings.MAX_KB_KEY, "5");
-        try {
-            var big = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
-            var random = new java.util.Random(1);
-            for (int x = 0; x < 400; x++) {
-                for (int y = 0; y < 400; y++) {
-                    big.setRGB(x, y, random.nextInt());
-                }
-            }
-            var out = new ByteArrayOutputStream();
-            ImageIO.write(big, "png", out);
-            assertThat(location(upload(writer, out.toByteArray(), "image/png"))).isEqualTo("/my/profile?edit=icon");
-            assertThat(page(writer, "/my/profile?edit=icon")).contains("아이콘 파일은 5KB 이하여야 합니다.");
-        } finally {
-            set(MemberIconSettings.MAX_KB_KEY, "50");
-        }
-        upload(writer, picture(40, 20, "jpg"), "image/jpeg");
-        assertThat(page(writer, "/my/profile?edit=icon")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
-        upload(writer, "<svg xmlns='http://www.w3.org/2000/svg'/>".getBytes(), "image/png");
-        assertThat(page(writer, "/my/profile?edit=icon")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
+        assertThat(location(upload(writer, "<svg xmlns='http://www.w3.org/2000/svg'/>".getBytes(), "image/png")))
+                .isEqualTo("/my/profile?edit=icon");
+        assertThat(page(writer, "/my/profile?edit=icon")).contains("PNG, JPEG, GIF, WebP 그림만 올릴 수 있습니다.");
         assertThat(page(writer, "/my/profile?edit=icon")).as("shown once").doesNotContain("id=\"icon-error\"");
+    }
+
+    @Test
+    void aNewSiteStartsWithIconsOn() {
+        assertThat(settings.siteSettings()).filteredOn(setting -> setting.key().equals(MemberIconSettings.ENABLED_KEY))
+                .extracting(SiteSettingDefinition::defaultValue).containsExactly("true");
     }
 
     @Test

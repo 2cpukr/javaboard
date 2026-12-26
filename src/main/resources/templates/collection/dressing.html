@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The parts that dress a collection, shared by a member's own (my/collection.html) and the site's (my/site-collection.html, admin/site-collection.html).
-       base: the address its changes are sent under. In the admin stylesheet too (tailwind.config.js). */-->
+       base: the address its changes are sent under. Forms marked data-in-parts change only their part of a page that loads site-ui/swap-parts.js. In the admin stylesheet too (tailwind.config.js). */-->
 <div th:fragment="styles(styles, chosen)" class="pc-picks" role="radiogroup" aria-label="스타일">
     <label th:each="style : ${styles}">
         <span class="pc-sketch" th:classappend="${'pc-sketch-' + #strings.toLowerCase(style.name())}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
@@ -12,15 +12,15 @@
 
 <!--/* palette: the colours of an imported theme in use, null for none. */-->
 <div th:fragment="themes(themes, chosenTheme, palette)" th:with="imports=${palette != null},chosen=${chosenTheme ?: ''}" class="pc-picks pc-picks-small" role="radiogroup" aria-label="색 테마">
-    <label th:if="${imports}">
+    <label th:if="${imports}" title="가져온 테마">
         <span class="pc-swatch" data-theme="javaboard" th:data-palette="${palette}" aria-hidden="true"><span><b>가나</b><i></i></span></span>
-        <span><input type="radio" name="theme" value="imported" checked data-already> 가져온 테마</span>
+        <span><input type="radio" name="theme" value="imported" checked data-already> <span>가져온 테마</span></span>
     </label>
-    <label>
+    <label title="사이트 테마 따라가기">
         <span class="pc-swatch" th:data-theme="${siteThemeId}" aria-hidden="true"><span><b>가나</b><i></i></span></span>
-        <span><input type="radio" name="theme" value="" th:checked="${!imports and chosen == ''}"> 사이트 테마 따라가기</span>
+        <span><input type="radio" name="theme" value="" th:checked="${!imports and chosen == ''}"> <span>사이트 테마 따라가기</span></span>
     </label>
-    <label th:each="theme : ${themes}">
+    <label th:each="theme : ${themes}" th:title="${theme.label()}">
         <span class="pc-swatch" th:data-theme="${theme.value()}" aria-hidden="true"><span><b>가나</b><i></i></span></span>
         <span><input type="radio" name="theme" th:value="${theme.value()}" th:checked="${!imports and chosen == theme.value()}"> <span th:text="${theme.label()}">기본</span></span>
     </label>
@@ -31,14 +31,14 @@
 <div th:fragment="themeImport(base, page)" id="theme-import">
     <h3 class="pc-title pc-subtitle">내 테마 가져오기</h3>
     <p class="pc-help">tweakcn.com에서 만든 Tailwind 테마의 주소를 넣으면 색만 가져옵니다. 가져온 뒤 그 사이트에서 테마를 바꿔도 여기는 그대로입니다.</p>
-    <form th:action="@{${base + '/theme/address'}}" method="post" class="pc-line">
+    <form th:action="@{${base + '/theme/address'}}" method="post" class="pc-line" data-in-parts>
         <input type="url" name="url" required maxlength="300" aria-label="테마 주소" placeholder="https://tweakcn.com/themes/..." th:value="${themeUrl}"
                class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
         <button type="submit" class="pc-button" th:classappend="${imported == null} ? 'pc-button-main'">색 가져오기</button>
     </form>
     <p th:if="${themeProblem}" role="alert" class="theme-problem pc-note pc-note-bad" th:text="${themeProblem}">이 주소에서는 색을 가져올 수 없습니다.</p>
 
-    <form th:if="${imported != null}" id="theme-choices" th:action="@{${base + '/theme/colors'}}" method="post"
+    <form th:if="${imported != null}" id="theme-choices" th:action="@{${base + '/theme/colors'}}" method="post" data-in-parts
           th:with="fixed=${!imported.choices().?[changed()].isEmpty()}">
         <p th:unless="${fixed}" role="status" class="pc-note pc-note-good">색을 가져왔습니다. 미리 보고 저장하세요.</p>
         <p th:if="${fixed}" role="status" class="pc-note pc-note-warn">이 테마는 글자가 배경에 묻혀 잘 보이지 않습니다. 배경은 그대로 두고 글자색만 진하게 고쳤습니다.</p>
@@ -56,7 +56,7 @@
             <input th:unless="${#lists.size(imported.choices()) > 1}" type="hidden" name="colors" th:value="${choice.readable().code()}">
         </th:block>
         <div class="pc-line">
-            <a id="theme-preview" class="pc-button" target="_blank" rel="noopener"
+            <a th:if="${page != null}" id="theme-preview" class="pc-button" target="_blank" rel="noopener"
                th:href="@{${page}(palette=${imported.choices()[0].readable().code()})}">모음 미리보기</a>
             <button type="submit" class="pc-button pc-button-main">저장</button>
         </div>
@@ -65,7 +65,7 @@
     <details class="pc-code" th:open="${codeOpen == true}">
         <summary>다른 사이트의 테마 코드 붙여 넣기</summary>
         <p class="pc-help">daisyUI 테마 만들기나 shadcn/ui 테마 화면에서 "복사"한 코드를 그대로 넣으세요. 색 값만 읽고 나머지는 버립니다.</p>
-        <form th:action="@{${base + '/theme/code'}}" method="post">
+        <form th:action="@{${base + '/theme/code'}}" method="post" data-in-parts>
             <textarea name="code" rows="6" required maxlength="20000" aria-label="테마 코드" spellcheck="false"
                       class="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
             <button type="submit" class="pc-button pc-button-main mt-2">색 가져오기</button>
@@ -77,14 +77,14 @@
 <th:block th:fragment="picture(base, kind, label, name, picture)">
     <img th:if="${picture != null}" th:src="@{${picture.url()}}" th:alt="${name}" th:class="${'pc-has-' + kind}">
     <div th:unless="${picture != null}" th:class="${'pc-has-' + kind} + ' pc-no-image'">없음</div>
-    <p class="pc-help" th:text="${label}">로고 (정사각형)</p>
+    <p th:if="${label != null}" class="pc-help" th:text="${label}">로고 (정사각형)</p>
     <div class="pc-line">
-        <form th:action="@{${base + '/pictures/' + kind}}" method="post" enctype="multipart/form-data" data-send-when-picked>
+        <form th:action="@{${base + '/pictures/' + kind}}" method="post" enctype="multipart/form-data" data-send-when-picked data-in-parts>
             <label class="pc-button"><input type="file" name="file" required accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only"
                 th:aria-label="${name} + (${picture != null} ? ' 바꾸기' : ' 넣기')"><span aria-hidden="true" th:text="${picture != null} ? '바꾸기' : '넣기'">바꾸기</span></label>
             <noscript><button type="submit" class="pc-button">올리기</button></noscript>
         </form>
-        <form th:if="${picture != null}" th:action="@{${base + '/pictures/' + kind + '/delete'}}" method="post">
+        <form th:if="${picture != null}" th:action="@{${base + '/pictures/' + kind + '/delete'}}" method="post" data-in-parts>
             <button type="submit" class="pc-button" th:aria-label="${name} + ' 빼기'">빼기</button></form>
     </div>
 </th:block>

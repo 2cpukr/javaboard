@@ -7,20 +7,15 @@
         <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <script defer th:src="@{/site-ui/copy-text.js}"></script>
         <th:block th:if="${tab == 'LOOK'}">
-            <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
-            <th:block th:if="${imported != null}"><th:block th:each="choice : ${imported.choices()}">
-                <link rel="stylesheet" th:href="@{/collections/theme(c=${choice.readable().code()})}">
-                <link rel="stylesheet" th:if="${choice.changed()}" th:href="@{/collections/theme(c=${choice.found().code()})}">
-            </th:block></th:block>
-            <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
-            <script defer th:src="@{/site-ui/send-when-picked.js}"></script>
+            <th:block th:insert="~{collection/look :: assets}"></th:block>
+            <script defer th:src="@{/site-ui/swap-parts.js}"></script>
             <script defer th:src="@{/site-ui/collection.js}"></script>
         </th:block>
     </th:block>
 </head>
 <body>
 <!--/* 사이트 모음 (MySiteCollectionController): the site collection the member manages, in four tabs. Every button is a form of its own and works without
-       scripts. The dressing boxes are those of 내 글 모음 (collection/dressing.html). */-->
+       scripts. 꾸미기 is that of 내 글 모음 (collection/look.html). */-->
 <main id="content" class="my-page"
       th:with="input='min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'">
     <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
@@ -35,7 +30,7 @@
                             : firstPage ? '지금 열려 있고 ' + (firstPageForEveryone ? '사이트' : '비회원') + '의 첫 화면으로 쓰고 있습니다.' : '지금 열려 있습니다.'}">지금 열려 있습니다.</th:block><th:block
                         th:if="${siteOff}"> 사이트 모음 기능이 꺼져 있어 아직 아무에게도 보이지 않습니다.</th:block></p></div>
             <div class="pc-line sc-actions">
-                <button type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
+                <button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button>
                 <a th:unless="${siteOff}" class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
                 <form th:action="@{${base + '/open'}}" method="post">
                     <input type="hidden" name="open" th:value="${!look.open()}">
@@ -126,32 +121,19 @@
     </section>
 
     <th:block th:if="${tab == 'LOOK'}">
-        <form id="dress-form" th:action="@{${base + '/dress'}}" method="post" class="pc-card">
-            <h2 class="box-title">제목과 스타일</h2>
+        <form id="name-form" th:action="@{${base + '/name'}}" method="post" class="pc-card">
+            <input type="hidden" name="shown" th:value="${nameProblem != null ? nameForm.shown : nameShown}">
+            <h2 class="box-title">제목과 소개</h2>
             <p th:if="${nameProblem}" role="alert" class="name-problem pc-note pc-note-bad" th:text="${nameProblem}">제목을 입력하세요.</p>
             <div class="mt-3 space-y-3 text-sm font-medium text-slate-700">
                 <label class="block">제목<span th:replace="~{fragments/form :: requiredMark}"></span>
                     <input name="title" required th:maxlength="${titleMax}" th:value="${nameForm.title}" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
                 <label class="block">소개 한 줄 (비워도 됨)
                     <input name="intro" th:maxlength="${introMax}" th:value="${nameForm.intro}" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
-                <div>스타일<div th:replace="~{collection/dressing :: styles(${styles}, ${look.style()})}"></div></div>
-                <div>색 테마<div th:replace="~{collection/dressing :: themes(${themes}, ${chosenTheme}, ${look.palette()})}"></div></div>
             </div>
             <div class="mt-4 flex justify-end"><button type="submit" class="pc-button pc-button-main">저장</button></div>
         </form>
-        <section class="pc-card"><div th:replace="~{collection/dressing :: themeImport(${base}, ${look.path()})}"></div></section>
-        <section id="banner" class="pc-card">
-            <h2 class="box-title">배너</h2>
-            <p class="pc-help">안 넣어도 됩니다. 배너에는 링크를 걸 수 없습니다.</p>
-            <p th:if="${pictureProblem}" role="alert" class="picture-problem pc-note pc-note-bad" th:text="${pictureProblem}">이미지 파일이 아닙니다.</p>
-            <div class="mt-3"><th:block th:replace="~{collection/dressing :: picture(${base}, 'banner', '배너 (가로 1200 × 세로 300 권장)', '배너', ${look.banner()})}"></th:block></div>
-        </section>
-        <section id="footer" class="pc-card">
-            <h2 class="box-title">꼬리말</h2>
-            <p class="pc-help">모음 화면 맨 아래에 나옵니다. 비워 두면 아무것도 나오지 않습니다.</p>
-            <p th:if="${footerProblem}" role="alert" class="footer-problem pc-note pc-note-bad" th:text="${footerProblem}">꼬리말이 너무 깁니다.</p>
-            <form th:replace="~{collection/dressing :: footer(${base})}"></form>
-        </section>
+        <section th:replace="~{collection/look :: box(${base}, ${look.path()}, false, '모음 화면 맨 아래에 나옵니다')}"></section>
     </th:block>
 
     <section th:if="${tab == 'REQUESTS'}" class="pc-card" aria-labelledby="requests-title">

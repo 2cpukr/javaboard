@@ -4,151 +4,88 @@
 <head>
     <title th:text="${'내 글 모음 | ' + @generalSiteSettings.title()}">내 글 모음 | Javaboard</title>
     <th:block th:fragment="assets">
-        <link rel="stylesheet" th:if="${look != null and look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
-        <th:block th:if="${imported != null}"><th:block th:each="choice : ${imported.choices()}">
-            <link rel="stylesheet" th:href="@{/collections/theme(c=${choice.readable().code()})}">
-            <link rel="stylesheet" th:if="${choice.changed()}" th:href="@{/collections/theme(c=${choice.found().code()})}">
-        </th:block></th:block>
-        <script defer th:src="@{/site-ui/stored-forms.js}"></script>
-        <script defer th:src="@{/site-ui/copy-text.js}"></script>
-        <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
-        <script defer th:src="@{/site-ui/send-when-picked.js}"></script>
-        <script defer th:src="@{/site-ui/collection.js}"></script>
+        <th:block th:replace="~{my/collection-frame :: scripts}"></th:block>
+        <script defer th:if="${tab == 'POSTS'}" th:src="@{/site-ui/sort-rows.js}"></script>
+        <script defer th:if="${tab == 'ADD'}" th:src="@{/site-ui/search-fold.js}"></script>
+        <th:block th:if="${tab == 'LOOK'}" th:insert="~{collection/look :: assets}"></th:block>
     </th:block>
 </head>
 <body>
-<!--/* 내 글 모음 (MyCollectionController): the member opens or closes the page that shows the posts they chose, and dresses it.
-       Each box is a form of its own; look (CollectionLook) is null until the first change makes the collection. The
-       choices of style and theme are sent when picked (site-ui/collection.js), or by the button without scripts. */-->
-<main id="content" class="my-page" th:with="open=${look != null and look.open()}">
+<!--/* 내 글 모음 (MyCollectionController, MyCollectionLookController): the collection's posts in their order, the member's posts to put
+       in, and how it looks; the visits are a page of their own under the same tabs. Every button is a form of its own and
+       works without scripts; with them only the parts marked data-part are taken anew (site-ui/swap-parts.js). */-->
+<main id="content" class="my-page">
     <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
-    <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
+    <th:block th:replace="~{my/collection-frame :: top}"></th:block>
 
-    <section id="open" class="pc-card">
-        <h1 class="box-title">내 글 모음</h1>
-        <div class="pc-row">
-            <div th:if="${open}"><h2 class="pc-title">지금 열려 있습니다</h2>
-                <p class="pc-help">주소를 아는 사람은 누구나 볼 수 있습니다. 글마다 보이는 사람은 게시판 권한을 따릅니다.</p></div>
-            <div th:unless="${open}"><h2 class="pc-title">지금 닫혀 있습니다</h2>
-                <p class="pc-help">주소로 들어와도 아무것도 보이지 않습니다. 고른 글, 순서, 그림, 스타일은 그대로 있어 다시 열면 같은 모습으로 나옵니다. 닫힌 동안에도 미리 고쳐 둘 수 있습니다.</p></div>
-            <form th:action="@{/my/collection/open}" method="post">
-                <input type="hidden" name="open" th:value="${!open}">
-                <button type="submit" id="collection-open" class="pc-button" th:classappend="${open} ? '' : 'pc-button-main'"
-                        th:text="${open} ? '모음 닫기' : '모음 열기'">모음 열기</button>
-            </form>
-        </div>
-        <div th:if="${look != null}" class="pc-address">
-            <code th:if="${open}" id="collection-address" class="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${collectionUrl}">https://example.com/collections/k3Vx9QmT2a</code>
-            <button th:if="${open}" type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
-            <a class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
-            <a class="pc-button" th:href="@{/my/collection/visits}">방문 통계</a>
-        </div>
-    </section>
-
-    <!--/* The part of the address the member chooses. The last change allowed comes back here to be confirmed. */-->
-    <section id="address" class="pc-card" th:with="change=${address.change().name()}">
-        <h2 class="box-title">모음 주소</h2>
-        <th:block th:unless="${change == 'NONE'}">
-            <p id="address-form" class="pc-help">영어 소문자, 숫자, 하이픈(-)으로 3~20자입니다. 로그인 아이디는 쓸 수 없습니다.</p>
-            <form th:action="@{/my/collection/address}" method="post" class="pc-line">
-                <label for="address-input" class="text-sm text-slate-600" th:text="${address.base()}">https://example.com/collections/</label>
-                <input id="address-input" name="address" required minlength="3" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"
-                       aria-describedby="address-form address-rule" placeholder="my-server" th:value="${addressTyped ?: address.chosen()}"
-                       class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-                <button type="submit" class="pc-button pc-button-main">주소 저장</button>
-            </form>
-            <p th:if="${addressProblem}" role="alert" class="address-problem pc-note pc-note-bad" th:text="${addressProblem}">이미 쓰는 주소입니다. 다른 주소를 써 주세요.</p>
-            <p id="address-rule" class="pc-help" th:switch="${change}">
-                <th:block th:case="FREE">모음에 글을 넣기 전에는 몇 번이든 바꿀 수 있습니다. 글을 한 번이라도 넣은 뒤에는 한 번만 바꿀 수 있습니다.</th:block>
-                <th:block th:case="FIRST">처음 정하는 주소입니다. 정한 뒤에는 한 번만 더 바꿀 수 있습니다.</th:block>
-                <th:block th:case="*">모음에 글을 넣은 뒤라 앞으로 한 번만 더 바꿀 수 있습니다.</th:block>
-            </p>
-        </th:block>
-        <p th:if="${change == 'NONE'}" class="pc-help">주소를 이미 바꿔서 더 바꿀 수 없습니다.</p>
-        <p th:each="old : ${address.old()}" class="old-address pc-help">예전 주소 <b th:text="${address.base() + old}">https://example.com/collections/k3Vx9QmT2a</b>로 들어와도 지금 주소로 옵니다.</p>
-        <dialog th:if="${addressLast != null and change == 'LAST'}" id="address-last" data-auto-open aria-labelledby="address-last-title"
-                class="w-[min(24rem,calc(100%-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/40">
-            <div class="p-6">
-                <h2 id="address-last-title" class="box-title">주소를 바꿀까요?</h2>
-                <p class="mt-2 text-sm text-slate-600"><strong class="text-rose-600">이번이 마지막입니다.</strong> 바꾼 뒤에는 다시 바꿀 수 없습니다.</p>
-                <p class="mt-2 text-sm text-slate-600">새 주소: <span class="break-all"><span th:text="${address.base()}">https://example.com/collections/</span><b th:text="${addressLast}">rack-story</b></span></p>
-                <p class="mt-2 text-sm text-slate-600">예전 주소로 들어온 사람은 새 주소로 보내 줍니다.</p>
-                <div class="mt-5 flex justify-end gap-2">
-                    <form method="dialog"><button type="submit" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button></form>
-                    <form th:action="@{/my/collection/address}" method="post">
-                        <input type="hidden" name="address" th:value="${addressLast}">
-                        <input type="hidden" name="confirmed" value="true">
-                        <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">바꾸기</button>
-                    </form>
-                </div>
-            </div>
-        </dialog>
-    </section>
-
-    <section id="style" class="pc-card">
-        <h2 class="box-title">스타일</h2>
-        <form th:action="@{/my/collection/style}" method="post" data-send-when-picked>
-            <div th:replace="~{collection/dressing :: styles(${styles}, ${look == null ? styles[0] : look.style()})}"></div>
-            <noscript><button type="submit" class="pc-button pc-button-main">저장</button></noscript>
-        </form>
-    </section>
-
-    <section id="theme" class="pc-card">
-        <h2 class="box-title">색 테마</h2>
-        <p class="pc-help">사이트 관리자가 쓰는 테마 목록과 같습니다. 고르지 않으면 사이트 테마를 따라 바뀝니다.</p>
-        <form th:action="@{/my/collection/theme}" method="post" data-send-when-picked>
-            <div th:replace="~{collection/dressing :: themes(${themes}, ${chosenTheme}, ${look == null ? null : look.palette()})}"></div>
-            <noscript><button type="submit" class="pc-button pc-button-main">저장</button></noscript>
-        </form>
-
-        <div th:replace="~{collection/dressing :: themeImport('/my/collection', ${look == null ? null : look.path()})}"></div>
-    </section>
-
-    <section id="pictures" class="pc-card">
-        <h2 class="box-title">로고와 배너</h2>
-        <p class="pc-help">둘 다 안 넣어도 됩니다. 배너에는 링크를 걸 수 없습니다.</p>
-        <p th:if="${pictureProblem}" role="alert" class="picture-problem pc-note pc-note-bad" th:text="${pictureProblem}">이미지 파일이 아닙니다.</p>
-        <div class="pc-pictures">
-            <div th:each="part : ${ {{'logo','로고 (정사각형)','로고'}, {'banner','배너 (가로 1200 × 세로 300 권장)','배너'}} }"
-                 th:with="picture=${look == null ? null : (part[0] == 'logo' ? look.logo() : look.banner())}">
-                <th:block th:replace="~{collection/dressing :: picture('/my/collection', ${part[0]}, ${part[1]}, ${part[2]}, ${picture})}"></th:block>
-            </div>
-        </div>
-    </section>
-
-    <section id="footer" class="pc-card">
-        <h2 class="box-title">꼬리말</h2>
-        <p class="pc-help">모음에서 연 모든 글 밑에 똑같이 나옵니다. 게시판에서 바로 연 글에는 나오지 않습니다. 비워 두면 아무것도 나오지 않습니다.</p>
-        <p th:if="${footerProblem}" role="alert" class="footer-problem pc-note pc-note-bad" th:text="${footerProblem}">꼬리말이 너무 깁니다.</p>
-        <form th:replace="~{collection/dressing :: footer('/my/collection')}"></form>
-    </section>
-
-    <section id="posts" class="pc-card">
-        <h2 class="box-title">모음에 넣은 글 <span th:text="${#lists.size(rows)}">0</span></h2>
-        <p th:if="${anyBoard or !rows.isEmpty()}" class="pc-help">글 화면의 "모음넣기"로 더합니다. 빼도 원래 글은 그대로 있습니다.</p>
-        <div th:if="${rows.isEmpty() and !anyBoard}" class="collection-no-board pc-none"><p class="pc-title">아직 모음에 넣을 수 있는 게시판이 없습니다</p>
-            <p class="pc-help">관리자가 게시판을 정하면 그 게시판에 쓴 내 글에 "모음넣기" 버튼이 생깁니다.</p></div>
+    <section th:if="${tab == 'POSTS'}" id="posts" data-part class="pc-card" aria-label="넣은 글">
+        <div th:if="${rows.isEmpty() and !anyBoard}" class="pc-none"><th:block th:replace="~{my/collection :: noBoard}"></th:block></div>
         <div th:if="${rows.isEmpty() and anyBoard}" class="pc-none"><p class="pc-title">아직 넣은 글이 없습니다</p>
-            <p class="pc-help"><a th:href="@{/my/articles}" class="underline">내 글</a>에서 글을 열어 "모음넣기"를 누르세요.</p></div>
-        <ol th:unless="${rows.isEmpty()}" class="pc-rows">
-            <li th:each="row : ${rows}" th:id="|post-${row.articleId()}|" class="collection-row">
-                <img th:if="${row.imageUrl() != null}" th:src="@{${row.imageUrl()}}" alt="" loading="lazy">
-                <span th:unless="${row.imageUrl() != null}" class="pc-no-image" aria-hidden="true">글</span>
-                <div>
-                    <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
-                    <p class="pc-facts"><span th:text="|${row.board()} · ${row.date()}|">구축기 · 2026-12-20</span>
-                        <span class="pc-scope" th:if="${row.shown()}" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span>
-                        <span class="pc-scope pc-scope-few" th:unless="${row.shown()}">게시판이 꺼 두어 안 보임</span></p>
-                </div>
-                <form class="pc-moves" th:action="@{/my/collection/posts/{id}/move(id=${row.articleId()})}" method="post">
-                    <button type="submit" name="direction" value="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
-                    <button type="submit" name="direction" value="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
+            <p class="pc-help"><a th:href="@{/my/collection/add}" class="underline">글 넣기</a>에서 내 글을 골라 넣으세요.</p></div>
+        <th:block th:unless="${rows.isEmpty()}">
+        <p class="pc-help">위에서부터 이 순서로 보입니다.<span id="order-help" class="pc-scripted"> 왼쪽 점을 잡고 끌어 순서를 바꾸세요.<span class="sr-only"> 위아래 화살표 키로도 옮깁니다.</span></span></p>
+        <ol class="pc-picked" data-sort>
+            <li th:each="row : ${rows}" th:id="|post-${row.articleId()}|" th:data-id="${row.articleId()}" class="collection-row">
+                <button type="button" class="pc-grip pc-scripted" th:aria-label="|${row.title()} 순서 바꾸기|" aria-describedby="order-help"><svg viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg></button>
+                <th:block th:replace="~{my/collection :: post(${row})}"></th:block>
+                <form class="pc-order" th:action="@{/my/collection/posts/{id}/move(id=${row.articleId()})}" method="post">
+                    <noscript><button type="submit" name="to" value="UP" class="pc-quiet" th:aria-label="|${row.title()} 위로|">▲</button>
+                        <button type="submit" name="to" value="DOWN" class="pc-quiet" th:aria-label="|${row.title()} 아래로|">▼</button></noscript>
+                    <button type="submit" name="to" value="TOP" class="pc-quiet pc-to-top" th:aria-label="|${row.title()} 맨 위로|">맨 위로</button>
                 </form>
-                <form th:action="@{/my/collection/posts/{id}/delete(id=${row.articleId()})}" method="post">
-                    <button type="submit" class="pc-button" th:aria-label="|${row.title()} 모음에서 빼기|">빼기</button></form>
+                <form th:action="@{/my/collection/posts/{id}/delete(id=${row.articleId()})}" method="post" data-in-parts>
+                    <button type="submit" class="pc-quiet" th:aria-label="|${row.title()} 모음에서 빼기|">빼기</button></form>
             </li>
         </ol>
+        </th:block>
     </section>
+
+    <section th:if="${tab == 'ADD'}" class="pc-card" aria-label="글 넣기">
+        <div th:if="${!anyBoard}" class="pc-none"><th:block th:replace="~{my/collection :: noBoard}"></th:block></div>
+        <th:block th:if="${anyBoard}">
+        <div class="search-bar pc-find">
+            <p th:unless="${search.active()}" class="pc-help">모음을 허용한 게시판에 쓴 내 글입니다. 넣은 글은 맨 위에 놓입니다.</p>
+            <th:block th:if="${search.active()}"><p th:replace="~{fragments/search :: found(${search}, ${found.totalElements}, @{/my/collection/add}, false)}"></p></th:block>
+            <th:block th:if="${search.active() or !found.isEmpty()}">
+                <button th:replace="~{fragments/search-fold :: open}"></button>
+                <form th:replace="~{fragments/search-fold :: words(@{/my/collection/add}, ${search}, '')}"></form>
+            </th:block>
+        </div>
+        <p th:if="${found.isEmpty()}" class="pc-none pc-help" th:text="${search.active()} ? '찾은 글이 없습니다.' : '모음을 허용한 게시판에 쓴 글이 없습니다. 비밀글은 나오지 않습니다.'">찾은 글이 없습니다.</p>
+        <ul id="found-posts" data-part class="pc-picked">
+            <li th:each="row : ${found.content}" th:id="|post-${row.articleId()}|" class="collection-row">
+                <th:block th:replace="~{my/collection :: post(${row})}"></th:block>
+                <span th:if="${row.in()}" class="pc-in">넣음</span>
+                <form th:unless="${row.in()}" th:action="@{/my/collection/add}" method="post" data-in-parts>
+                    <input type="hidden" name="board" th:value="${row.boardCode()}"><input type="hidden" name="id" th:value="${row.articleId()}">
+                    <input th:if="${search.active()}" type="hidden" name="q" th:value="${search.query()}"><input type="hidden" name="page" th:value="${nav.current}">
+                    <button type="submit" class="pc-button" th:aria-label="|${row.title()} 모음에 넣기|">넣기</button>
+                </form>
+            </li>
+        </ul>
+        <div th:if="${nav.total > 1}" class="border-t border-slate-100 pt-4">
+            <nav th:replace="~{fragments/board :: pagination(${nav}, @{/my/collection/add}, ${search})}"></nav></div>
+        </th:block>
+    </section>
+
+    <th:block th:if="${tab == 'LOOK'}">
+        <section th:replace="~{collection/look :: box('/my/collection', ${look == null ? null : look.path()}, true, '모음에서 연 글 밑에 나옵니다')}"></section>
+    </th:block>
+
+    <th:block th:if="false">
+        <!--/* A post's picture, title, board and date; who reads it only when that is not everyone. */-->
+        <th:block th:fragment="post(row)">
+            <img th:if="${row.imageUrl() != null}" th:src="@{${row.imageUrl()}(size='small')}" alt="" loading="lazy">
+            <span th:unless="${row.imageUrl() != null}" class="pc-no-image" aria-hidden="true">글</span>
+            <div>
+                <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
+                <p class="pc-help"><th:block th:text="${row.board()}">구축기</th:block> · <span th:text="${row.date()}">2026-12-20</span><th:block
+                        th:if="${!row.shown() or row.scope().kind().name() != 'EVERYONE'}"> · <span class="pc-few" th:text="${row.shown()} ? ${row.scope().label()} : '게시판이 꺼 두어 안 보임'">회원만</span></th:block></p>
+            </div>
+        </th:block>
+        <th:block th:fragment="noBoard"><p class="pc-title">아직 모음에 넣을 수 있는 게시판이 없습니다</p>
+            <p class="pc-help">관리자가 게시판을 정하면 그 게시판에 쓴 내 글을 넣을 수 있습니다.</p></th:block>
+    </th:block>
 </main>
 </body>
 </html>

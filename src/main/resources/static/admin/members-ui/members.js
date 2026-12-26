@@ -69,13 +69,13 @@ for (const button of document.querySelectorAll(".edit-info")) {
         if (button.disabled) {
             return;
         }
-        const { id, level } = button.dataset;
+        const { id } = button.dataset;
         button.disabled = true;
         try {
             const read = await window.adminDialogs.readFor(button, () => Promise.all([
                 window.memberInfo.fetch(`${encodeURIComponent(id)}/info`), window.memberProfile.read(id), window.memberAccount.read(id)]));
             if (read) {
-                openInfo(id, level, ...read);
+                openInfo(id, ...read);
             }
         } catch (error) {
             window.alert(error.status ? error.message : window.adminApi.connectionError);
@@ -85,7 +85,7 @@ for (const button of document.querySelectorAll(".edit-info")) {
     });
 }
 
-function openInfo(id, level, info, profile, account) {
+function openInfo(id, info, profile, account) {
     const fields = infoForm.elements;
     infoTargetId = id;
     infoUsername.textContent = info.username;
@@ -93,10 +93,10 @@ function openInfo(id, level, info, profile, account) {
     fields.nickname.value = info.nickname ?? "";
     fields.email.value = info.email ?? "";
     fields.email.required = Boolean(info.email); // One that never had an email is saved without it.
-    fields.level.value = level;
+    fields.level.value = info.level;
     // What the dialog opened with: the server saves only the fields changed here (another administrator's
     // change to the others stays) and refuses a field someone else changed meanwhile.
-    infoBefore = { nickname: fields.nickname.value, email: fields.email.value, level };
+    infoBefore = { nickname: fields.nickname.value, email: fields.email.value, level: fields.level.value };
     infoErrors.hidden = true;
     window.memberProfile.show(id, profile);
     window.memberAccount.show(id, account);
@@ -156,13 +156,20 @@ for (const button of document.querySelectorAll(".unlock-sign-in")) {
 }
 
 for (const button of document.querySelectorAll(".edit-groups")) {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
         if (button.disabled) {
             return;
         }
-        groupsTargetId = button.dataset.id;
-        groupsUsername.textContent = button.dataset.username;
-        const current = (button.dataset.groups ?? "").split(",").filter(Boolean);
+        const { id, username } = button.dataset;
+        const page = await window.adminDialogs.readFor(button, window.adminApi.pageNow);
+        if (page === undefined) {
+            return;
+        }
+        // As they are now; as this list has them when the member is not on this page of it any more.
+        const { groups } = (page?.querySelector(`.edit-groups[data-id="${CSS.escape(id)}"]`) ?? button).dataset;
+        groupsTargetId = id;
+        groupsUsername.textContent = username;
+        const current = (groups ?? "").split(",").filter(Boolean);
         for (const input of groupsForm.querySelectorAll("input[name=groupCodes]")) {
             input.checked = current.includes(input.value);
         }

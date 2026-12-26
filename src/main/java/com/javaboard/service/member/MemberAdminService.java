@@ -84,7 +84,7 @@ public class MemberAdminService {
         var current = membershipRepository.findAllByUser_IdInOrderByGroup_IdAsc(List.of(user.getId()));
         var activeNow = current.stream().map(UserGroupMember::getGroup)
                 .filter(group -> Boolean.TRUE.equals(group.getIsActive())).map(UserGroup::getCode).toList();
-        var groups = resolveGroups(new LinkedHashSet<>(AdminEditMerge.choices(groupCodes, groupCodesBefore, activeNow)));
+        var groups = resolveGroups(new LinkedHashSet<>(MemberEditMerge.choices(groupCodes, groupCodesBefore, activeNow)));
         Set<Long> wanted = new HashSet<>(groups.stream().map(UserGroup::getId).toList());
 
         Set<Long> kept = new HashSet<>();

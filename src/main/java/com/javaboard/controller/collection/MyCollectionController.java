@@ -2,78 +2,80 @@ package com.javaboard.controller.collection;
 
 import com.javaboard.controller.member.MyInfoLine;
 import com.javaboard.controller.site.SitePage;
-import com.javaboard.domain.collection.CollectionStyle;
 import com.javaboard.domain.collection.PostCollection;
-import com.javaboard.domain.collection.PostCollectionImage;
-import com.javaboard.dto.collection.CollectionFooterForm;
-import com.javaboard.dto.common.MoveDirection;
+import com.javaboard.dto.collection.CollectionMove;
+import com.javaboard.dto.collection.CollectionPostSearch;
+import com.javaboard.dto.collection.CollectionScope;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.collection.CollectionAddresses;
 import com.javaboard.service.collection.CollectionDirectory;
 import com.javaboard.service.collection.CollectionEditor;
-import com.javaboard.service.collection.CollectionFooters;
-import com.javaboard.service.collection.CollectionImages;
 import com.javaboard.service.collection.CollectionItems;
 import com.javaboard.service.collection.CollectionSwitch;
-import com.javaboard.service.collection.theme.ImportedTheme;
-import com.javaboard.service.collection.theme.ThemeImport;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Optional;
-import java.util.function.Supplier;
 
 /**
- * 마이페이지 "내 글 모음": the member opens or closes their collection, dresses it and orders its posts. Every change goes
- * back to its box on the page with {@code saved} or {@code problem}. 404 while the site has collections off.
+ * 마이페이지 "내 글 모음": the member opens or closes their collection, gives it an address, picks its posts and orders them; how
+ * it looks is changed by {@link MyCollectionLookController}. Every change goes back to its tab with {@code saved} or
+ * {@code problem}. 404 while the site has collections off.
  */
 @SitePage
-@RequestMapping("/my/collection")
+@RequestMapping(MyCollectionPage.PATH)
 public class MyCollectionController {
 
-    private static final String PAGE = "redirect:/my/collection";
+    private static final String PAGE = "redirect:" + MyCollectionPage.PATH;
 
     private final MyCollectionPage page;
     private final CollectionEditor editor;
     private final CollectionItems items;
-    private final CollectionImages images;
-    private final CollectionFooters footers;
-    private final ThemeImport themes;
     private final CollectionAddresses addresses;
+    private final BoardAccess access;
 
     public MyCollectionController(MyCollectionPage page, CollectionEditor editor, CollectionItems items,
-                                  CollectionImages images, CollectionFooters footers, ThemeImport themes,
-                                  CollectionAddresses addresses) {
+                                  CollectionAddresses addresses, BoardAccess access) {
         this.page = page;
         this.editor = editor;
         this.items = items;
-        this.images = images;
-        this.footers = footers;
-        this.themes = themes;
         this.addresses = addresses;
+        this.access = access;
     }
 
+    /** {@code address}: "edit" opens the box of the address, as its link does without scripts. */
     @GetMapping
-    public String show(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
-        return page.show(principal.getUserId(), new CollectionFooterForm(), false, model);
+    public String show(@RequestParam(defaultValue = "") String address, @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                       Model model) {
+        model.addAttribute("addressOpen", "edit".equals(address));
+        return page.posts(principal.getUserId(), model);
+    }
+
+    /** The member's own posts to put in. */
+    @GetMapping("/add")
+    public String find(@RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page,
+                       @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication, Model model) {
+        return this.page.find(principal.getUserId(), new CollectionPostSearch(q), page, authentication, model);
     }
 
     @PostMapping("/open")
     public String open(@RequestParam boolean open, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                        RedirectAttributes flash) {
         editor.open(principal.getUserId(), open);
-        return saved(flash, open ? "모음을 열었습니다." : "모음을 닫았습니다.", "");
+        return saved(flash, open ? "모음을 열었습니다." : "모음을 닫았습니다.");
     }
 
     /** Gives the collection an address; the last change allowed is asked about first. */
@@ -82,129 +84,58 @@ public class MyCollectionController {
                           @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
         try {
             if (addresses.change(principal.getUserId(), address, confirmed) == CollectionAddresses.Result.SAVED) {
-                return saved(flash, "모음 주소를 저장했습니다.", "address");
+                return saved(flash, "모음 주소를 저장했습니다.");
             }
             flash.addFlashAttribute("addressLast", CollectionAddresses.written(address));
         } catch (BusinessException e) {
             flash.addFlashAttribute("addressProblem", e.getMessage());
         }
         flash.addFlashAttribute("addressTyped", address);
-        return PAGE + "#address";
+        return PAGE;
     }
 
-    @PostMapping("/style")
-    public String style(@RequestParam CollectionStyle style, @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                        RedirectAttributes flash) {
-        editor.changeStyle(principal.getUserId(), style);
-        return saved(flash, "스타일을 바꿨습니다.", "style");
-    }
-
-    @PostMapping("/theme")
-    public String theme(@RequestParam(defaultValue = "") String theme,
-                        @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
-        if ("imported".equals(theme)) {
-            // The colours in use already, sent back by the page's button.
-            return PAGE + "#theme";
-        }
-        editor.changeTheme(principal.getUserId(), theme);
-        return saved(flash, "색 테마를 바꿨습니다.", "theme");
-    }
-
-    /** The colours of a theme's address, shown to choose from; nothing is saved yet. */
-    @PostMapping("/theme/address")
-    public String themeAddress(@RequestParam(defaultValue = "") String url,
-                               @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
-        flash.addFlashAttribute("themeUrl", url);
-        return imported(principal, flash, () -> themes.fromAddress(url));
-    }
-
-    @PostMapping("/theme/code")
-    public String themeCode(@RequestParam(defaultValue = "") String code,
-                            @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
-        flash.addFlashAttribute("codeOpen", true);
-        return imported(principal, flash, () -> themes.fromCode(code));
-    }
-
-    private String imported(DatabaseUserPrincipal principal, RedirectAttributes flash, Supplier<ImportedTheme> theme) {
-        // The preview is the collection's own page, so there must be one.
-        editor.prepare(principal.getUserId());
+    /** Puts a post in ({@code board}: its board's code) and goes back to the same place of the same search. */
+    @PostMapping("/add")
+    public String add(@RequestParam String board, @RequestParam Long id, @RequestParam(required = false) String q,
+                      @RequestParam(defaultValue = "1") int page, @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                      RedirectAttributes flash) {
         try {
-            flash.addFlashAttribute("imported", theme.get());
+            var scope = items.add(principal.getUserId(), access.open(board), id);
+            // Who reads it is on the list already, unless it is not everyone.
+            flash.addFlashAttribute("saved", "모음에 넣었습니다."
+                    + (scope.kind() == CollectionScope.Kind.EVERYONE ? "" : " " + scope.label() + scope.rest()));
         } catch (BusinessException e) {
-            flash.addFlashAttribute("themeProblem", e.getMessage());
-            flash.addFlashAttribute("codeOpen", true);
+            flash.addFlashAttribute("problem", e.getMessage());
         }
-        return PAGE + "#theme-import";
-    }
-
-    @PostMapping("/theme/colors")
-    public String themeColors(@RequestParam(defaultValue = "") String colors,
-                              @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
-        editor.changeColors(principal.getUserId(), colors);
-        return saved(flash, "가져온 테마 색을 저장했습니다.", "theme");
-    }
-
-    @PostMapping("/pictures/{kind}")
-    public String picture(@PathVariable String kind, @RequestParam(required = false) MultipartFile file,
-                          @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
-        var of = kind(kind);
-        try {
-            images.replace(principal.getUserId(), of, file);
-        } catch (BusinessException e) {
-            flash.addFlashAttribute("pictureProblem", e.getMessage());
-            return PAGE + "#pictures";
-        }
-        return saved(flash, "그림을 바꿨습니다.", "pictures");
-    }
-
-    @PostMapping("/pictures/{kind}/delete")
-    public String removePicture(@PathVariable String kind, @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                RedirectAttributes flash) {
-        images.remove(principal.getUserId(), kind(kind));
-        return saved(flash, "그림을 뺐습니다.", "pictures");
-    }
-
-    private static PostCollectionImage.Kind kind(String name) {
-        return switch (name) {
-            case "logo" -> PostCollectionImage.Kind.LOGO;
-            case "banner" -> PostCollectionImage.Kind.BANNER;
-            default -> throw CollectionSwitch.missing();
-        };
-    }
-
-    /** Saves the footer; a refused one stays in the editor with the reason. */
-    @PostMapping("/footer")
-    public String footer(@ModelAttribute CollectionFooterForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                         Model model, RedirectAttributes flash) {
-        try {
-            footers.save(principal.getUserId(), form);
-        } catch (BusinessException e) {
-            if (!"content".equals(e.getField())) {
-                throw e;
-            }
-            model.addAttribute("footerProblem", e.getMessage());
-            return page.show(principal.getUserId(), form, true, model);
-        }
-        return saved(flash, "꼬리말을 저장했습니다.", "footer");
+        return PAGE + "/add" + new CollectionPostSearch(q).link(page) + "#post-" + id;
     }
 
     @PostMapping("/posts/{articleId}/move")
-    public String move(@PathVariable Long articleId, @RequestParam MoveDirection direction,
+    public String move(@PathVariable Long articleId, @RequestParam CollectionMove.To to, @RequestParam(required = false) Long before,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        items.move(principal.getUserId(), articleId, direction);
+        items.move(principal.getUserId(), articleId, new CollectionMove(to, before));
         return PAGE + "#post-" + articleId;
+    }
+
+    /** The same for a row dragged to its place, which is there already (site-ui/sort-rows.js). */
+    @PostMapping(value = "/posts/{articleId}/move", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> moveInPlace(@PathVariable Long articleId, @RequestParam CollectionMove.To to,
+                                            @RequestParam(required = false) Long before,
+                                            @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        items.move(principal.getUserId(), articleId, new CollectionMove(to, before));
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/posts/{articleId}/delete")
     public String remove(@PathVariable Long articleId, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                          RedirectAttributes flash) {
         items.remove(principal.getUserId(), articleId);
-        return saved(flash, "모음에서 뺐습니다. 원래 글은 그대로 있습니다.", "posts");
+        return saved(flash, "모음에서 뺐습니다. 원래 글은 그대로 있습니다.");
     }
 
-    private static String saved(RedirectAttributes flash, String message, String box) {
+    private static String saved(RedirectAttributes flash, String message) {
         flash.addFlashAttribute("saved", message);
-        return PAGE + (box.isEmpty() ? "" : "#" + box);
+        return PAGE;
     }
 
     /** Whether it is open now, on 내 정보, while the site has collections. */
@@ -226,7 +157,7 @@ public class MyCollectionController {
                 return Optional.empty();
             }
             boolean open = collections.own(userId).filter(PostCollection::isOpen).isPresent();
-            return Optional.of(new MyInfoLine.Line("my-collection-link", "내 글 모음", open ? "열림" : "닫힘", "/my/collection"));
+            return Optional.of(new MyInfoLine.Line("my-collection-link", "내 글 모음", open ? "열림" : "닫힘", MyCollectionPage.PATH));
         }
     }
 }

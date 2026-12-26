@@ -37,7 +37,7 @@ public record SiteSearchView(SiteSearch search, long total, boolean capped, int 
     /**
      * @param inComments the words were found only in the post's comments
      * @param authorKey the author's public id, {@code null} when there is no member to point at
-     * @param mine written by the member searching (their own name offers no "쪽지 보내기")
+     * @param mine written by the member searching (their own name offers no "쪽지 쓰기")
      * @param authorGone the author has withdrawn: the member menu says so
      * @param secret a secret post, for the lock on the web (not in the app's answer)
      */

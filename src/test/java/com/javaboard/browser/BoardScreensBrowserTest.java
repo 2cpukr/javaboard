@@ -184,7 +184,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var delete = page.locator(".delete-button").boundingBox();
         var reply = page.locator(".reply-link").boundingBox();
         assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
-        assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제").isBetween(4.0, 12.0);
+        // A phone's icons stand edge to edge, each with its room to press around it.
+        assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제")
+                .isBetween(screen.equals("mobile") ? 0.0 : 4.0, screen.equals("mobile") ? 0.5 : 12.0);
         // Under the comments only "목록" is left, without a box around it, its right edge in line with the buttons above.
         var last = page.locator("#content > :last-child");
         assertThat(last.locator("a")).hasText("목록");
@@ -288,7 +290,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.navigate("/boards/brw_" + screen);
         page.locator(".article-row a").click();
         page.locator("#scrap .scrap-button").click();
-        assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩취소");
+        assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩 취소");
         expectNoSidewaysScroll(screen + "-board-scrap");
         page.navigate("/my/scraps");
         assertThat(page.locator(".activity-row")).hasCount(1);
@@ -481,7 +483,6 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator("#bio-content").fill("브라우저 소개입니다. https://example.com/bio");
         assertThat(page.locator("[data-char-count-for=bio-content] .char-count-value")).hasText("35");
         page.locator("#bio-open").check();
-        page.locator("#bio-password").fill(PASSWORD);
         page.locator("#save-bio").click();
         page.waitForURL("**/my/profile?saved");
         assertThat(page.locator("#row-bio .my-fact-now")).hasText("브라우저 소개입니다. https://example.com/bio");
@@ -525,9 +526,13 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         try {
             signIn("desktop", "browser-voter-desktop");
             page.navigate("/my/profile?edit=icon");
+            page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("large.png", "image/png",
+                    new byte[20 * 1024 * 1024 + 1]));
+            page.locator("#save-icon").click();
+            org.assertj.core.api.Assertions.assertThat(page.locator("#icon-file").evaluate("box => box.validationMessage"))
+                    .isEqualTo("그림 파일은 20MB까지 올릴 수 있습니다.");
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
                     TestPictures.png(120, 30)));
-            page.locator("#icon-password").fill(PASSWORD);
             page.locator("#save-icon").click();
             page.waitForURL("**/my/profile?saved");
             assertThat(page.locator("#row-icon .my-fact-now img")).isVisible();
@@ -549,7 +554,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             icon.click();
             assertThat(page.locator(".member-menu")).isVisible();
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
             settingCache.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
         }
     }

@@ -55,8 +55,8 @@ public class MemberProfileAdminService {
         requireFits(signatureLimit, request.signature(), "signature");
         var now = bios.adminTexts(userId);
         var changed = new ArrayList<>(bios.editByAdmin(userId,
-                AdminEditMerge.field(request.bio(), request.bioBefore(), now.bio()),
-                AdminEditMerge.field(request.signature(), request.signatureBefore(), now.signature())));
+                MemberEditMerge.field(request.bio(), request.bioBefore(), now.bio()),
+                MemberEditMerge.field(request.signature(), request.signatureBefore(), now.signature())));
         if (request.removeIcon() && icons.clear(userId)) {
             changed.add("icon");
         }

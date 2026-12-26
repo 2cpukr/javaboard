@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="'나눔·사다리 만들기 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">나눔·사다리 만들기 | Javaboard</title>
+    <th:block th:fragment="assets"><th:block th:replace="~{fragments/form :: whenScripts}"></th:block></th:block>
 </head>
 <body>
 <!--/* The giveaway form of a post, for its author: how winners are picked, how many, the period (service time zone; an
@@ -15,7 +16,7 @@
         <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <a th:href="${postUrl}" class="text-xs font-medium text-indigo-600 hover:underline">글로 돌아가기</a>
             <h1 id="form-title" class="box-title mt-1">나눔·사다리 만들기</h1>
-            <p class="mt-2 text-sm text-slate-600">회원이 글에서 "나눔 신청"을 누르면, 아래 방법대로 받을 사람을 정합니다. 만든 뒤에는 고칠 수 없고, 당첨자가 정해지기 전까지 취소만 할 수 있습니다.</p>
+            <p class="mt-2 text-sm text-slate-600">회원이 글에서 "신청"을 누르면, 아래 방법대로 받을 사람을 정합니다. 만든 뒤에는 고칠 수 없고, 당첨자가 정해지기 전까지 취소만 할 수 있습니다.</p>
         </header>
         <form th:action="${action}" th:object="${form}" method="post" novalidate class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
@@ -48,8 +49,10 @@
                 <p class="text-xs text-slate-500">한 줄에 하나씩 2~10개(한 줄에 20자까지). 결과 수가 참가 인원입니다.</p>
                 <p th:if="${#fields.hasErrors('ladderResults')}" th:errors="*{ladderResults}" class="text-sm text-rose-700" role="alert">오류</p>
             </div>
-            <div th:replace="~{fragments/form :: field('startsAt', '시작 일시', 'datetime-local', 'off', false, '비우면 지금부터 신청을 받습니다.')}"></div>
-            <div th:replace="~{fragments/form :: field('endsAt', '끝나는 일시', 'datetime-local', 'off', true, '나눔 기간은 최대 1년입니다.')}"></div>
+            <div class="space-y-4" th:with="now=${@displayTime.nowInput()}" th:data-when="${now}" data-when-says="신청을 받습니다">
+                <div th:replace="~{fragments/form :: field('startsAt', '시작', 'datetime-local', 'off', false, '비우면 지금부터 신청을 받습니다.')}"></div>
+                <div th:replace="~{fragments/form :: field('endsAt', '끝', 'datetime-local', 'off', true, '나눔 기간은 최대 1년입니다.')}"></div>
+            </div>
             <div th:if="${pointsOn}" th:replace="~{fragments/form :: field('costPoints', '차감 포인트', 'number', 'off', false, '당첨된 사람에게서 빠지는 포인트(사라짐). 당첨되지 않은 신청자는 이것의 ' + ${feePercent} + '%를 내고, 그 포인트는 글쓴이에게 갑니다. 포인트가 모자라면 신청할 수 없습니다. 최대 ' + ${maxCost} + '점.')}"></div>
 
             <fieldset class="space-y-3">

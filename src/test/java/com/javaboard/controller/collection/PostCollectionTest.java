@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 import java.net.http.HttpClient;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -30,6 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostCollectionTest extends CollectionWebTest {
 
+    private static final String ADD = MINE + "/add";
+
     private Board everyone;
     private Board membersOnly;
     private Board fifth;
@@ -38,7 +42,7 @@ class PostCollectionTest extends CollectionWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("pcol-writer", "모음글쓴이", "pcol-dresser", "모음꾸민이", "pcol-empty", "모음빈이", "pcol-other", "모음다른이",
-                "pcol-footer", "모음꼬리말이", "pcol-photos", "모음사진이", "pcol-asker", "모음질문이"));
+                "pcol-footer", "모음꼬리말이", "pcol-photos", "모음사진이", "pcol-asker", "모음질문이", "pcol-finder", "모음찾는이"));
         var group = openGroup("pcol_group", "모음 그룹");
         everyone = collected(group, "pcol_all", "모음 구축기");
         membersOnly = collectedFrom("2", "pcol_members", "모음 회원 갤러리");
@@ -69,11 +73,11 @@ class PostCollectionTest extends CollectionWebTest {
         assertThat(put(writer, off, not)).contains("이 게시판의 글은 모음에 넣을 수 없습니다.");
         put(writer, everyone, open);
 
-        assertThat(page(writer, MINE)).contains("모음에 넣은 글 <span>3</span>", "지금 열려 있습니다", address("pcol-writer"))
-                .satisfies(inOrder("우수회원 글", "레벨 5 이상 회원만", "회원만 보는 글", "모두 보는 글", "모두 공개"));
+        assertThat(page(writer, MINE)).contains("넣은 글 <span>3</span>", ">열려 있음<", address("pcol-writer"))
+                .doesNotContain("모두 공개").satisfies(inOrder("우수회원 글", "레벨 5 이상 회원만", "회원만 보는 글", "모두 보는 글"));
         assertThat(lastAudit("MEMBER_COLLECTION_UPDATE")).isNotEmpty();
 
-        submitForm(writer, MINE, MINE + "/posts/" + open + "/move", Map.of("direction", "UP"));
+        submitForm(writer, MINE, MINE + "/posts/" + open + "/move", Map.of("to", "UP"));
         assertThat(page(writer, address("pcol-writer"))).as("the member sees the scopes")
                 .contains("내 모음을 보고 있습니다", "글 3개", "레벨 5 이상 회원만")
                 .satisfies(inOrder("우수회원 글", "모두 보는 글", "회원만 보는 글"));
@@ -82,11 +86,52 @@ class PostCollectionTest extends CollectionWebTest {
                 .doesNotContain("회원만 보는 글", "우수회원 글", "모두 공개", "내 모음을 보고 있습니다");
 
         submitForm(writer, MINE, MINE + "/posts/" + high + "/delete", Map.of());
-        assertThat(page(writer, MINE)).contains("모음에 넣은 글 <span>2</span>").doesNotContain("우수회원 글");
+        assertThat(page(writer, MINE)).contains("넣은 글 <span>2</span>").doesNotContain("우수회원 글");
         assertThat(page(writer, post(fifth, high))).as("the post itself stays").contains("우수회원 본문입니다", "모음넣기");
         var removed = submitForm(writer, post(membersOnly, closed), MINE + "/posts/remove",
                 Map.of("board", membersOnly.getCode(), "id", String.valueOf(closed)));
         assertThat(page(writer, location(removed).replaceFirst("#.*", ""))).contains("모음에서 뺐습니다. 글은 그대로 있습니다.", "모음넣기");
+    }
+
+    /** 글 넣기: the member's own posts on boards that allow it, looked for by title and put in where they stand. */
+    @Test
+    void ownPostsArePutInFromTheirListAndPutInOrder() throws Exception {
+        var finder = member("pcol-finder");
+        long first = write(finder, everyone, "찾기 첫 글", "본문");
+        long second = write(finder, membersOnly, "찾기 둘째 글", "본문");
+        long third = write(finder, everyone, "다른 셋째 글", "본문");
+        write(finder, off, "찾기 허용 안 된 글", "본문");
+        write(member("pcol-other"), everyone, "찾기 남의 글", "본문");
+        jdbcTemplate.update("UPDATE articles SET is_secret = true WHERE id = ?", write(finder, everyone, "찾기 비밀 글", "본문"));
+
+        assertThat(page(finder, ADD)).satisfies(inOrder("다른 셋째 글", "찾기 둘째 글", "회원만", "찾기 첫 글"))
+                .doesNotContain("찾기 허용 안 된 글", "찾기 남의 글", "찾기 비밀 글", ">넣음<", "모두 공개");
+        assertThat(page(finder, ADD + "?q=" + encoded("찾기 글"))).contains("찾기 첫 글", "찾기 둘째 글").doesNotContain("다른 셋째 글");
+
+        var sent = submitForm(finder, ADD, ADD, Map.of("board", membersOnly.getCode(), "id", String.valueOf(second), "q", "찾기"));
+        assertThat(location(sent)).isEqualTo(ADD + "?field=TITLE&q=찾기#post-" + second);
+        assertThat(page(finder, ADD + "?field=TITLE&q=" + encoded("찾기"))).contains("모음에 넣었습니다. 회원만 봅니다.", ">넣음<", "넣은 글 <span>1</span>");
+        for (long id : new long[]{first, third}) {
+            submitForm(finder, ADD, ADD, Map.of("board", everyone.getCode(), "id", String.valueOf(id)));
+        }
+        assertThat(page(finder, MINE)).satisfies(inOrder("다른 셋째 글", "찾기 첫 글", "찾기 둘째 글"));
+
+        move(finder, second, Map.of("to", "TOP"));
+        assertThat(page(finder, MINE)).satisfies(inOrder("찾기 둘째 글", "다른 셋째 글", "찾기 첫 글"));
+        move(finder, second, Map.of("to", "BEFORE", "before", String.valueOf(first)));
+        assertThat(page(finder, MINE)).satisfies(inOrder("다른 셋째 글", "찾기 둘째 글", "찾기 첫 글"));
+        assertThat(submitInPlace(finder, MINE, MINE + "/posts/" + third + "/move", Map.of("to", "BEFORE")).statusCode()).isEqualTo(204);
+        assertThat(page(finder, MINE)).as("the end").satisfies(inOrder("찾기 둘째 글", "찾기 첫 글", "다른 셋째 글"));
+        move(finder, second, Map.of("to", "BEFORE", "before", "999999"));
+        assertThat(page(finder, MINE)).as("nothing to go in front of").satisfies(inOrder("찾기 둘째 글", "찾기 첫 글", "다른 셋째 글"));
+    }
+
+    private void move(HttpClient client, long post, Map<String, String> to) throws Exception {
+        assertThat(location(submitForm(client, MINE, MINE + "/posts/" + post + "/move", to))).isEqualTo(MINE + "#post-" + post);
+    }
+
+    private static String encoded(String words) {
+        return URLEncoder.encode(words, StandardCharsets.UTF_8);
     }
 
     /** As on its board: for those who may download there. */
@@ -119,7 +164,7 @@ class PostCollectionTest extends CollectionWebTest {
         try {
             jdbcTemplate.update("UPDATE boards SET use_collection = false");
             assertThat(page(empty, "/my/profile")).contains("id=\"my-collection-link\"");
-            assertThat(page(empty, MINE)).contains("아직 모음에 넣을 수 있는 게시판이 없습니다", "지금 닫혀 있습니다");
+            assertThat(page(empty, MINE)).contains("아직 모음에 넣을 수 있는 게시판이 없습니다", ">닫혀 있음<");
         } finally {
             boards.forEach(board -> allowCollection(board, true));
         }
@@ -142,27 +187,27 @@ class PostCollectionTest extends CollectionWebTest {
         var address = address("pcol-dresser");
 
         assertThat(page(dresser, address)).contains("pc-tiles", "data-theme=\"javaboard\"").doesNotContain("data-palette");
-        submitForm(dresser, MINE, MINE + "/style", Map.of("style", "MAGAZINE"));
-        submitForm(dresser, MINE, MINE + "/theme", Map.of("theme", "nord"));
+        submitForm(dresser, LOOK, MINE + "/style", Map.of("style", "MAGAZINE"));
+        submitForm(dresser, LOOK, MINE + "/theme", Map.of("theme", "nord"));
         assertThat(page(browser(), address)).contains("pc-magazine", "data-theme=\"nord\"");
-        submitForm(dresser, MINE, MINE + "/style", Map.of("style", "LIST"));
+        submitForm(dresser, LOOK, MINE + "/style", Map.of("style", "LIST"));
         assertThat(page(browser(), address)).contains("pc-list");
-        assertThat(submitForm(dresser, MINE, MINE + "/theme", Map.of("theme", "no-such")).statusCode()).isEqualTo(400);
+        assertThat(submitForm(dresser, LOOK, MINE + "/theme", Map.of("theme", "no-such")).statusCode()).isEqualTo(400);
 
         var imported = importCode(dresser, "--color-base-100: #ffffff; --color-base-content: #eeeeee; --color-primary: #336699;");
         assertThat(imported).contains("글자색만 진하게 고쳤습니다", "가져온 색 그대로", "모음 미리보기", "?palette=");
         var colors = imported.replaceFirst("(?s).*name=\"colors\" value=\"([0-9a-f-]+)\".*", "$1");
         assertThat(page(dresser, address + "?palette=" + colors)).contains("아직 저장하지 않았습니다", "data-palette=\"" + colors + "\"");
         assertThat(page(browser(), address + "?palette=" + colors)).as("others do not see a preview").doesNotContain("data-palette");
-        submitForm(dresser, MINE, MINE + "/theme/colors", Map.of("colors", colors));
-        assertThat(page(browser(), address)).contains("data-palette=\"" + colors + "\"", "/collections/theme?c=" + colors);
-        assertThat(get(browser(), "/collections/theme?c=" + colors).body()).contains("--jb-primary:#336699");
-        assertThat(page(dresser, MINE)).contains("가져온 테마</span>");
-        submitForm(dresser, MINE, MINE + "/theme", Map.of("theme", ""));
+        submitForm(dresser, LOOK, MINE + "/theme/colors", Map.of("colors", colors));
+        assertThat(page(browser(), address)).contains("data-palette=\"" + colors + "\"", "/moum/theme?c=" + colors);
+        assertThat(get(browser(), "/moum/theme?c=" + colors).body()).contains("--jb-primary:#336699");
+        assertThat(page(dresser, LOOK)).contains("value=\"imported\"", "pc-preview-window");
+        submitForm(dresser, LOOK, MINE + "/theme", Map.of("theme", ""));
         assertThat(page(browser(), address)).doesNotContain("data-palette");
 
         assertThat(importCode(dresser, "nothing here")).contains("테마 색을 찾지 못했습니다");
-        var refused = submitForm(dresser, MINE, MINE + "/theme/address", Map.of("url", "https://daisyui.com/theme-generator/"));
+        var refused = submitForm(dresser, LOOK, MINE + "/theme/address", Map.of("url", "https://daisyui.com/theme-generator/"));
         assertThat(page(dresser, location(refused).replaceFirst("#.*", ""))).contains("tweakcn.com의 테마 주소만 됩니다");
 
         picture(dresser, "logo", "logo.png", png(80, 80));
@@ -174,7 +219,7 @@ class PostCollectionTest extends CollectionWebTest {
         assertThat(picture(dresser, "logo", "logo.png", "not a picture".getBytes())).contains("picture-problem");
         picture(dresser, "logo", "logo.png", png(60, 60));
         assertThat(get(browser(), logo).statusCode()).as("replaced").isEqualTo(404);
-        submitForm(dresser, MINE, MINE + "/pictures/logo/delete", Map.of());
+        submitForm(dresser, LOOK, MINE + "/pictures/logo/delete", Map.of());
         assertThat(page(browser(), address)).contains("pc-banner").doesNotContain("pc-logo");
 
         open(dresser, false);
@@ -185,12 +230,12 @@ class PostCollectionTest extends CollectionWebTest {
     }
 
     private String importCode(HttpClient client, String code) throws Exception {
-        var sent = submitForm(client, MINE, MINE + "/theme/code", Map.of("code", code));
+        var sent = submitForm(client, LOOK, MINE + "/theme/code", Map.of("code", code));
         return page(client, location(sent).replaceFirst("#.*", ""));
     }
 
     private String picture(HttpClient client, String kind, String name, byte[] content) throws Exception {
-        var sent = submitMultipart(client, MINE, MINE + "/pictures/" + kind, Map.of(),
+        var sent = submitMultipart(client, LOOK, MINE + "/pictures/" + kind, Map.of(),
                 List.of(new Part("file", name, "image/png", content)));
         return page(client, location(sent).replaceFirst("#.*", ""));
     }
@@ -204,8 +249,8 @@ class PostCollectionTest extends CollectionWebTest {
         put(writer, everyone, second);
         open(writer, true);
         var address = address("pcol-footer");
-        assertThat(location(submitForm(writer, MINE, MINE + "/footer", Map.of("content", "집에서 서버를 굴립니다"))))
-                .isEqualTo(MINE + "#footer");
+        assertThat(location(submitForm(writer, LOOK, MINE + "/footer", Map.of("content", "집에서 서버를 굴립니다"))))
+                .isEqualTo(LOOK + "#footer");
 
         var opened = page(browser(), address + "/" + second);
         assertThat(opened).contains("collection-footer", "둘째 글 본문", "모음으로", "게시판에서 보기",
@@ -214,12 +259,12 @@ class PostCollectionTest extends CollectionWebTest {
         assertThat(page(browser(), address + "/" + first)).contains("집에서 서버를 굴립니다").doesNotContain("모음의 다음 글");
         assertThat(page(browser(), post(everyone, second))).doesNotContain("집에서 서버를 굴립니다");
 
-        var tooLong = submitForm(writer, MINE, MINE + "/footer", Map.of("content", "가".repeat(1001)));
+        var tooLong = submitForm(writer, LOOK, MINE + "/footer", Map.of("content", "가".repeat(1001)));
         assertThat(tooLong.statusCode()).isEqualTo(200);
         assertThat(tooLong.body()).contains("꼬리말은 1000자까지 쓸 수 있습니다.", "가가가가");
         assertThat(page(browser(), address + "/" + second)).as("the old one stays").contains("집에서 서버를 굴립니다");
 
-        submitForm(writer, MINE, MINE + "/footer", Map.of("content", " "));
+        submitForm(writer, LOOK, MINE + "/footer", Map.of("content", " "));
         assertThat(page(browser(), address + "/" + second)).doesNotContain("collection-footer");
     }
 

@@ -20,7 +20,6 @@ public class SharePictureService {
     static final int MAX_KB = 5 * 1024;
     static final int WIDTH = 1200;
     static final int HEIGHT = 630;
-    private static final int MAX_SIDE = 6_000;
     private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
 
     private final PictureUploads uploads;
@@ -34,7 +33,7 @@ public class SharePictureService {
     /** Replaces the share picture with the uploaded one (400 on field {@code file} when it is not one we take). */
     @Transactional
     public String upload(MultipartFile file) {
-        var picture = UploadedPicture.read(file, "공유", MAX_KB * 1024L, ACCEPTED, MAX_SIDE);
+        var picture = UploadedPicture.read(file, "공유", MAX_KB * 1024L, ACCEPTED, WIDTH, HEIGHT);
         byte[] jpeg = UploadedPicture.jpeg(UploadedPicture.fit(picture, WIDTH, HEIGHT, WIDTH, HEIGHT));
         return uploads.replace(SharePicture.KEY, sharePicture.uploadedUrl(), jpeg, ImageType.JPEG);
     }

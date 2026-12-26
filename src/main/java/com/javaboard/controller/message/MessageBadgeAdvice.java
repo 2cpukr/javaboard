@@ -23,7 +23,7 @@ public class MessageBadgeAdvice {
     }
 
     /**
-     * Whether a name's member menu offers "쪽지 보내기" ({@code messageMenu}): to everyone who has messages, and to
+     * Whether a name's member menu offers "쪽지 쓰기" ({@code messageMenu}): to everyone who has messages, and to
      * visitors (the message window asks them to sign in first); not to the top administrator.
      */
     @ModelAttribute("messageMenu")

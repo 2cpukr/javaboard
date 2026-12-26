@@ -34,7 +34,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
 
     private static final String PASSWORD = "Br0wser!pages";
     private static final List<String> PATHS = List.of("/my", "/my/articles", "/my/comments", "/my/scraps", "/my/profile",
-            "/my/profile?edit=nickname", "/my/collection", "/my/site-collections", "/my/points", "/my/points/gift",
+            "/my/profile?edit=nickname", "/my/collection", "/my/collection/add", "/my/collection/look", "/my/site-collections", "/my/points", "/my/points/gift",
             "/my/blocks", "/my/reports", "/my/sign-ins", "/my/withdraw");
 
     @Autowired
@@ -61,7 +61,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         for (int post = 1; post <= 4; post++) {
             write("brm_open", "마이페이지 글 " + post, null);
             page.locator("#scrap .scrap-button").click();
-            assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩취소");
+            assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩 취소");
         }
         closePageAndCheckTheConsole();
     }
@@ -189,7 +189,6 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.locator("#nickname-password").fill("쓰던 비밀번호");
         page.locator("#row-bio > summary").click();
         page.locator("#bio-content").fill("처음 쓴 소개");
-        page.locator("#bio-password").fill(PASSWORD);
         page.locator("#save-bio").click();
         assertThat(page.locator("#row-bio .my-fact-now")).containsText("처음 쓴 소개");
         page.locator("#row-nickname > summary").click();

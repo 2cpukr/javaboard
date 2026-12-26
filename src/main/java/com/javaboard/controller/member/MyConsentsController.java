@@ -29,7 +29,10 @@ public class MyConsentsController {
         this.consents = consents;
     }
 
-    /** Keeps the checked agreements and withdraws the unchecked ones; the page always sends the ways, none checked = none. */
+    /**
+     * Keeps the checked agreements and withdraws the unchecked ones, where the member changed them; the page always sends the
+     * ways, none checked = none.
+     */
     @PostMapping("/my/consents")
     public String update(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                          @Valid @ModelAttribute OptionalConsentForm form, BindingResult result,
@@ -38,7 +41,7 @@ public class MyConsentsController {
             model.addAttribute("consentError", result.getAllErrors().getFirst().getDefaultMessage());
         }
         return page.save(result, principal, request, model,
-                () -> consents.updateOptional(principal.getUserId(), form.getAgreed(), form.getChannels()));
+                () -> consents.updateOptional(principal.getUserId(), form));
     }
 
     /** The agreements with the member's answers ({@code consents}). */

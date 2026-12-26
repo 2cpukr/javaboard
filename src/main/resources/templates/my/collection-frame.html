@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* What stands above every tab of 내 글 모음 (my/collection.html, my/collection-visits.html; MyCollectionPage.frame): the last change's outcome, the box
+       that says whether the collection is open and where, and the tabs. look (CollectionLook) is null until the first
+       change makes the collection. */-->
+<th:block th:fragment="top" th:with="open=${look != null and look.open()}">
+    <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
+    <p th:if="${problem}" role="alert" class="collection-problem pc-note pc-note-bad" th:text="${problem}">넣을 수 없습니다.</p>
+
+    <section id="open" class="pc-card" th:with="editing=${addressOpen == true or addressProblem != null or addressLast != null},change=${address.change().name()}">
+        <div class="pc-desk-head">
+            <span id="desk-logo" data-part th:hidden="${look == null or look.logo() == null}"><img th:if="${look != null and look.logo() != null}" th:src="@{${look.logo().url()}}" alt=""></span>
+            <div>
+                <h1 class="pc-title">내 글 모음 <span class="pc-state" th:classappend="${open} ? 'pc-state-open'" th:text="${open} ? '열려 있음' : '닫혀 있음'">열려 있음</span></h1>
+                <p class="pc-where">
+                    <span th:if="${look != null}" id="collection-address" th:text="${#strings.substringAfter(collectionUrl, '://')}">example.com/moum/k3Vx9QmT2a</span>
+                    <th:block th:if="${open}"><button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button></th:block>
+                    <a class="pc-word" id="address-open" th:href="@{/my/collection(address='edit')} + '#address'"
+                       aria-controls="address" th:aria-expanded="${editing}" th:text="${look == null} ? '주소 정하기' : '주소 바꾸기'">주소 바꾸기</a>
+                </p>
+            </div>
+            <div id="desk-buttons" data-part class="pc-desk-buttons">
+                <a th:if="${look != null}" class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
+                <form th:action="@{/my/collection/open}" method="post">
+                    <input type="hidden" name="open" th:value="${!open}">
+                    <button type="submit" id="collection-open" class="pc-button" th:classappend="${open} ? '' : 'pc-button-main'"
+                            th:text="${open} ? '모음 닫기' : '모음 열기'">모음 열기</button>
+                </form>
+            </div>
+        </div>
+        <p th:unless="${open}" class="pc-help">주소로 들어와도 아무것도 보이지 않습니다. 닫힌 동안에도 글을 넣고 꾸밀 수 있습니다.</p>
+
+        <!--/* The part of the address the member chooses, opened by the link above (site-ui/collection.js, or the page itself
+               without scripts). The last change allowed comes back here to be confirmed. */-->
+        <div id="address" class="pc-desk-more" th:hidden="${!editing}">
+            <th:block th:unless="${change == 'NONE'}">
+                <form th:action="@{/my/collection/address}" method="post" class="pc-line">
+                    <label for="address-input" class="text-sm text-slate-600" th:text="${#strings.substringAfter(address.base(), '://')}">example.com/moum/</label>
+                    <input id="address-input" name="address" required minlength="3" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"
+                           aria-describedby="address-rule" placeholder="my-server" th:value="${addressTyped ?: address.chosen()}"
+                           class="pc-input">
+                    <button type="submit" class="pc-button pc-button-main">저장</button>
+                    <a class="pc-button" id="address-close" th:href="@{/my/collection}">취소</a>
+                </form>
+                <p th:if="${addressProblem}" role="alert" class="address-problem pc-note pc-note-bad" th:text="${addressProblem}">이미 쓰는 주소입니다. 다른 주소를 써 주세요.</p>
+                <p id="address-rule" class="pc-help">영어 소문자, 숫자, 하이픈(-)으로 3~20자이고 로그인 아이디는 쓸 수 없습니다. <th:block th:switch="${change}"><th:block
+                        th:case="FREE">글을 넣기 전에는 몇 번이든 바꿀 수 있고, 글을 넣은 뒤에는 한 번만 바꿀 수 있습니다.</th:block><th:block
+                        th:case="FIRST">처음 정하는 주소입니다. 정한 뒤에는 한 번만 더 바꿀 수 있습니다.</th:block><th:block
+                        th:case="*">앞으로 한 번만 더 바꿀 수 있고, 지금 주소로 들어와도 새 주소로 옵니다.</th:block></th:block></p>
+            </th:block>
+            <p th:if="${change == 'NONE'}" class="pc-help">주소를 이미 바꿔서 더 바꿀 수 없습니다.</p>
+            <p th:each="old : ${address.old()}" class="old-address pc-help">예전 주소 <b th:text="${address.base() + old}">https://example.com/moum/k3Vx9QmT2a</b>로 들어와도 지금 주소로 옵니다.</p>
+        </div>
+        <dialog th:if="${addressLast != null and change == 'LAST'}" id="address-last" data-auto-open aria-labelledby="address-last-title"
+                class="w-[min(24rem,calc(100%-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/40">
+            <div class="p-6">
+                <h2 id="address-last-title" class="box-title">주소를 바꿀까요?</h2>
+                <p class="mt-2 text-sm text-slate-600"><strong class="text-rose-600">이번이 마지막입니다.</strong> 바꾼 뒤에는 다시 바꿀 수 없습니다.</p>
+                <p class="mt-2 text-sm text-slate-600">새 주소: <span class="break-all"><span th:text="${address.base()}">https://example.com/moum/</span><b th:text="${addressLast}">rack-story</b></span></p>
+                <p class="mt-2 text-sm text-slate-600">예전 주소로 들어온 사람은 새 주소로 보내 줍니다.</p>
+                <div class="mt-5 flex justify-end gap-2">
+                    <form method="dialog"><button type="submit" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button></form>
+                    <form th:action="@{/my/collection/address}" method="post">
+                        <input type="hidden" name="address" th:value="${addressLast}">
+                        <input type="hidden" name="confirmed" value="true">
+                        <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">바꾸기</button>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    </section>
+
+    <nav id="collection-tabs" data-part class="sc-tabs" aria-label="모음 관리">
+        <a th:href="@{/my/collection}" th:aria-current="${tab == 'POSTS'} ? 'page'">넣은 글 <span th:text="${postCount}">6</span></a>
+        <a th:href="@{/my/collection/add}" th:aria-current="${tab == 'ADD'} ? 'page'">글 넣기</a>
+        <a th:href="@{/my/collection/look}" th:aria-current="${tab == 'LOOK'} ? 'page'">꾸미기</a>
+        <a th:if="${look != null}" th:href="@{/my/collection/visits}" th:aria-current="${tab == 'VISITS'} ? 'page'">방문 통계</a>
+    </nav>
+</th:block>
+
+<th:block th:fragment="scripts">
+    <script defer th:src="@{/site-ui/stored-forms.js}"></script>
+    <script defer th:src="@{/site-ui/copy-text.js}"></script>
+    <script defer th:src="@{/site-ui/swap-parts.js}"></script>
+    <script defer th:src="@{/site-ui/collection.js}"></script>
+</th:block>
+</body>
+</html>

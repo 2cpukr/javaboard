@@ -12,7 +12,7 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
 
     boolean existsByCode(String code);
 
-    /** Whether any open board lets members report posts and comments (마이페이지 "신고 내역"). */
+    /** Whether any open board lets members report posts and comments (마이페이지 "신고"). */
     boolean existsByUseReportTrueAndActiveTrue();
 
     @Query("select b from Board b join fetch b.group where b.code = :code")

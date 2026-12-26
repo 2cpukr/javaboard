@@ -24,40 +24,38 @@
     }
 
     const dialog = document.querySelector("#site-notice-dialog");
-    const form = dialog.querySelector("form");
     const errors = dialog.querySelector("#site-notice-errors");
-    const submit = dialog.querySelector("#site-notice-submit");
     const off = dialog.querySelector("#site-notice-off");
-    const labels = { startsAt: "시작", endsAt: "끝" };
-    let articleId = null;
+    const siteNotice = (id, json) => request(`${id}/siteNotice`, { method: "PUT", json });
 
-    const save = async (body, done, button) => {
-        button.disabled = true;
-        try {
-            await request(`${articleId}/siteNotice`, { method: "PUT", json: body });
-            window.adminDialogs.finish(dialog, done);
-        } catch (error) {
-            window.adminApi.showErrors(errors, error, labels);
-        } finally {
-            button.disabled = false;
-        }
-    };
-    for (const button of section.querySelectorAll(".site-notice-edit")) {
-        button.addEventListener("click", () => {
-            articleId = button.dataset.id;
-            form.reset();
-            form.elements.startsAt.value = button.dataset.starts || "";
-            form.elements.endsAt.value = button.dataset.ends || "";
-            dialog.querySelector("#site-notice-article").textContent = button.dataset.title;
-            off.hidden = button.dataset.site !== "true";
-            errors.hidden = true;
-            window.adminDialogs.open(dialog);
-        });
-    }
-    form.addEventListener("submit", event => {
-        event.preventDefault();
-        save({ siteNotice: true, startsAt: form.elements.startsAt.value, endsAt: form.elements.endsAt.value },
-            "전체 공지를 저장했습니다.", submit);
+    window.adminDialogs.editor({
+        dialog,
+        title: dialog.querySelector("#site-notice-title"),
+        titles: { edit: "전체 공지" },
+        editButtons: ".site-notice-edit",
+        errors,
+        submit: dialog.querySelector("#site-notice-submit"),
+        labels: { startsAt: "시작", endsAt: "끝" },
+        fill(fields, data) {
+            fields.startsAt.value = data.starts ?? "";
+            fields.endsAt.value = data.ends ?? "";
+            window.javaboardWhen.show(dialog.querySelector("[data-when]"));
+            dialog.querySelector("#site-notice-article").textContent = data.title;
+            off.hidden = data.site !== "true";
+            off.dataset.id = data.id;
+        },
+        save: (id, fields) => siteNotice(id, { siteNotice: true, startsAt: fields.startsAt.value, endsAt: fields.endsAt.value }),
+        doneMessage: () => "전체 공지를 저장했습니다."
     });
-    off.addEventListener("click", () => save({ siteNotice: false }, "전체 공지를 해제했습니다.", off));
+    off.addEventListener("click", async () => {
+        off.disabled = true;
+        try {
+            await siteNotice(off.dataset.id, { siteNotice: false });
+            window.adminDialogs.finish(dialog, "전체 공지를 해제했습니다.");
+        } catch (error) {
+            window.adminApi.showErrors(errors, error);
+        } finally {
+            off.disabled = false;
+        }
+    });
 })();

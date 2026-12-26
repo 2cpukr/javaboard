@@ -21,6 +21,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -41,18 +42,15 @@ import java.util.regex.Pattern;
  * where the WebP writer runs, otherwise JPEG, or PNG when transparent. PNG, JPEG
  * and GIF are decoded at about twice the copy's width while reading ({@link ImageReaders#readScaled}), so even a very
  * large photo takes little memory; one that would still take much, such as a very large progressive JPEG, gets no copies.
- * At most {@value #MAX_PIXELS} pixels are gone through, so a tiny file cannot make the server work on an enormous
- * picture; WebP is decoded whole, so at most {@value #MAX_WEBP_PIXELS} pixels. Only
+ * A picture of too many pixels gets none either ({@link ImageReaders#decodable}). Only
  * {@link ThumbnailSlots} copies are made at once, by {@link ThumbnailQueue} once the upload is saved.
  */
 @Component
 public class AttachmentStore {
 
-    static final long MAX_PIXELS = 250_000_000L;
     /** The width of the small copy (picture cards, phones). */
     public static final int SMALL_WIDTH = 400;
     private static final float WEBP_QUALITY = 0.8f;
-    static final long MAX_WEBP_PIXELS = 16_000_000L;
     private static final Pattern STORED_NAME = Pattern.compile("^[0-9a-f]{32}(-[ts])?$");
     private static final Logger log = LoggerFactory.getLogger(AttachmentStore.class);
 
@@ -102,17 +100,11 @@ public class AttachmentStore {
      */
     public boolean wantsCopies(StoredFile file, int maxWidth) {
         if (file.imageType() == null || file.width() == null || file.height() == null
-                || !copiable(file.imageType(), file.width(), file.height())) {
+                || !ImageReaders.decodable(file.imageType(), file.width(), file.height())) {
             return false;
         }
         return file.width() > maxWidth ? file.thumbnailName() == null
                 : file.width() > SMALL_WIDTH && find(small(file.storedName())).isEmpty();
-    }
-
-    /** Whether a picture of this type and size may be decoded for a smaller copy. */
-    static boolean copiable(ImageType type, int width, int height) {
-        long pixels = (long) width * height;
-        return pixels <= (type == ImageType.WEBP ? MAX_WEBP_PIXELS : MAX_PIXELS);
     }
 
     /**
@@ -297,38 +289,45 @@ public class AttachmentStore {
             throws IOException {
         int height = Math.max(1, (int) Math.round((double) size.height * width / size.width));
         var scaled = scale(image, width, height, transparent);
-        var target = path(name);
-        if (!(webp && writeWebp(scaled, target)) && !ImageIO.write(scaled, transparent ? "png" : "jpg", target.toFile())) {
-            LocalFiles.delete(target);
-            throw new IOException("No image writer for the copy");
-        }
+        var encoded = webp ? encodeWebp(scaled) : Optional.<byte[]>empty();
+        // Whole at once under its name: a reader who does not wait for the copies would get a half-written one.
+        LocalFiles.write(encoded.isPresent() ? encoded.get() : encode(scaled, transparent ? "png" : "jpg"), path(name));
         return name;
     }
 
-    /** Writes a lossy WebP copy; false (and JPEG/PNG from then on) when the WebP writer cannot run here. */
-    private boolean writeWebp(BufferedImage image, Path target) throws IOException {
+    private static byte[] encode(BufferedImage image, String format) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        if (!ImageIO.write(image, format, bytes)) {
+            throw new IOException("No image writer for the copy");
+        }
+        return bytes.toByteArray();
+    }
+
+    /** A lossy WebP copy; empty (and JPEG/PNG from then on) when the WebP writer cannot run here. */
+    private Optional<byte[]> encodeWebp(BufferedImage image) throws IOException {
         var writers = ImageIO.getImageWritersByFormatName("webp");
         if (!writers.hasNext()) {
             webp = false;
-            return false;
+            return Optional.empty();
         }
         var writer = writers.next();
-        try (var out = ImageIO.createImageOutputStream(target.toFile())) {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = ImageIO.createImageOutputStream(bytes)) {
             var param = writer.getDefaultWriteParam();
             param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
             param.setCompressionType(lossy(param.getCompressionTypes()));
             param.setCompressionQuality(WEBP_QUALITY);
             writer.setOutput(out);
             writer.write(null, new IIOImage(image, null, null), param);
-            return true;
         } catch (LinkageError e) {
             log.warn("The WebP writer cannot run on this server; copies are JPEG or PNG: {}", e.toString());
             webp = false;
-            LocalFiles.delete(target);
-            return false;
+            return Optional.empty();
         } finally {
             writer.dispose();
         }
+        // After the stream is closed, which writes what it still held.
+        return Optional.of(bytes.toByteArray());
     }
 
     private static String lossy(String[] types) {
