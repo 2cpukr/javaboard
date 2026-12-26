@@ -201,8 +201,9 @@
                 <p data-says data-manage role="status" class="break-keep text-sm text-slate-700"></p>
                 <p th:replace="~{fragments/form :: requiredNote}"></p>
             </div>
-            <div class="ml-auto flex shrink-0 gap-2">
-                <a id="popup-cancel" th:href="@{/admin/popups}"
+            <div class="ml-auto flex shrink-0 items-center gap-2">
+                <span data-unsaved role="status" class="text-xs font-semibold text-amber-800"></span>
+                <a id="popup-cancel" data-close th:href="@{/admin/popups}"
                    class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">취소</a>
                 <button type="submit" form="popup-form" id="popup-submit" data-manage
                         class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">이대로 저장</button>

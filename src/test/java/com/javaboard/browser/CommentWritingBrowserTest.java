@@ -230,7 +230,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         openAsWriter(screen);
         page.navigate(post.path() + "?c=" + reply);
         assertThat(comment(reply)).hasClass(Pattern.compile("\\bis-arrived\\b"));
-        assertThat(comment(reply)).hasCSS("animation-name", "comment-arrived");
+        assertThat(comment(reply)).hasCSS("animation-name", "arrived");
         assertThat(page.locator(".is-arrived")).hasCount(1);
         assertThat(comment(answered)).isInViewport(WHOLE);
         assertThat(comment(reply)).isInViewport(WHOLE);

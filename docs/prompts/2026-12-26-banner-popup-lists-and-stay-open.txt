@@ -1,0 +1,34 @@
+(배너·팝업에서 고칠 곳 여덟 개와 작은 것 일곱 개를 시안과 함께 보여 드림) → 다 고쳐줘.
+
+그리고 저장을 누르면 팝업관리 배너관리 창이 닫아져. 저장하고 더 수정하고 싶은 경우에는 난감하다
+
+(저장한 뒤의 창 시안 두 가지) → A안: 창은 그대로, '닫기'로 나감
+
+사용자 결정:
+- 남은 것(목록의 켜고 끄기, 복사, 상태별 단추, 저장한 줄 표시, "오늘 하루 보지 않기" 안내)도 시안대로.
+- 저장해도 창은 닫히지 않음. 저장 단추 위에 "저장했습니다. …"가 나오고 "닫기"를 누르면 목록으로. 배너 그룹 창과 팝업 등록 화면도 같게.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 저장해도 열려 있음(배너, 배너 그룹, 팝업): 첫 저장부터 그것의 수정 창이 되어 다시 저장해도 하나만 생김. "취소"는 "닫기"로 바뀌고, 더 고치면 다시 "저장하면 …"과 "아직 저장 안 됨". 팝업은 주소도 그 팝업의 수정 주소로 바뀌어 새로고침해도 이어짐. 배너 그룹은 저장으로 첫 화면 배치가 바뀌면 바뀐 배치를 다시 읽음.
+- "닫기"를 누르면 목록이 저장한 줄로 가서 옅은 바탕으로 잠깐 표시(댓글로 갈 때와 같은 모양).
+- 배너·팝업 목록: 상태 앞의 스위치로 바로 켜고 끔(PUT /api/admin/banners/{id}/on, /api/admin/popups/{id}/on). 기간이 끝난 줄에는 스위치가 없고, 꺼 두었어도 "종료"로 보임. 꺼 둔 그룹의 배너는 "그룹 꺼짐".
+- 배너 목록: "전체·게시 중·예정·종료·꺼짐" 단추와 개수, "복사"(그룹·링크·기기가 같은 새 배너, 이름·그림·날짜는 비움).
+- 팝업 목록: 내 화면에 안 보이면 전에 "오늘 하루 보지 않기"를 누른 것일 수 있다는 안내.
+- 삭제를 묻는 창에 "잠깐 내리려면 삭제하지 말고 목록에서 스위치를 끄세요".
+
+함께 고친 것
+- 창이 열려 있으니 같은 이름의 고친 그림을 다시 고르는 일이 생기는데 브라우저가 알리지 않아 옛 그림이 남던 것(adminApi.imageUpload).
+- 올리는 중에 저장을 누르면 그림이 다 올라간 뒤 저장.
+- 팝업 글에서 뺀 이미지를 저장하자마자 지우던 것을 하루 뒤 정리로: 저장한 뒤 되돌리기로 다시 넣으면 깨진 그림이 되던 것.
+- 날짜나 그룹 코드를 적고 바로 자리 화면을 누르면 첫 번째 누름이 먹지 않던 것(place-map.js).
+
+재사용: adminDialogs.editor, adminPeriod.say, askBox, admin-switch·admin-pill, ShowingStatus, AuditRecorder.
+새 공통 코드: adminDialogs의 stays·page·stay·saved·tell, adminNotice의 줄 번호와 arrived.css, adminApi.switches·uploaded·pageNow, admin/badges :: state·showingWord, dto/common/SwitchRequest(BannerSlotSwitchRequest를 대신함), 브라우저 테스트의 saveAndClose.
+
+DB 변경 없음. API 변경: 관리자 배너·팝업에 /{id}/on 더함(감사 BANNER_UPDATE·POPUP_UPDATE, 상세 active=). 나머지는 그대로.
+
+분류마다 개선사항: 기능 BannerAdminTest·BannerSlotsTest·PopupTest에 켜고 끄기, 개수, 그룹 꺼짐, 뺀 이미지 더함 / 성능 목록의 쿼리 수는 그대로(개수는 읽은 목록에서 셈, 고르기는 브라우저에서) / 화면 AdminAdsBrowserTest·AdminMailAndBannersBrowserTest에 이어서 고치기, 목록, 바로 누르기 더함, 390·768·1920px 확인 / 보안 새 주소의 권한은 AdminRefusalTest가 저절로 확인, 보기만 하는 관리자는 스위치가 잠기고 단추가 없음 / 데이터 뺀 이미지가 하루 뒤 지워지는지 PopupTest.
+
+테스트: AdminAdsBrowserTest 7·AdminMailAndBannersBrowserTest 11 PASS, quick·rules·admin·popup·banner·settings·common 묶음 549 PASS. 시험 사이트(PostgreSQL 16)에서 배너·배너 그룹·팝업의 저장, 이어서 고치기, 닫기, 복사, 켜고 끄기, 웹편집기 글을 눌러 봄.

@@ -1,10 +1,12 @@
 "use strict";
 
 // One notice slot in the header for every admin page.
-// adminNotice.show(message) displays it now; adminNotice.reloadWith(message) shows it after a reload, and
-// adminNotice.goWith(url, message) on the page it goes to.
+// adminNotice.show(message) displays it now; adminNotice.reloadWith(message, row) shows it after a reload, and
+// adminNotice.goWith(url, message, row) on the page it goes to. With row (the data-id of a table's row there) the page
+// opens at that row, marked for a moment; adminNotice.row is that id then, else null.
 (() => {
     const storageKey = "admin-notice";
+    const rowKey = "admin-notice-row";
     const hideAfterMs = 8000;
     const box = document.querySelector("#admin-notice");
     const text = document.querySelector("#admin-notice-text");
@@ -24,25 +26,47 @@
         timer = setTimeout(hide, hideAfterMs);
     }
 
-    function reloadWith(message) {
+    function leave(message, row) {
         sessionStorage.setItem(storageKey, message);
+        if (row) {
+            sessionStorage.setItem(rowKey, row);
+        }
+    }
+
+    function take(key) {
+        const left = sessionStorage.getItem(key);
+        sessionStorage.removeItem(key);
+        return left;
+    }
+
+    function reloadWith(message, row) {
+        leave(message, row);
         window.location.reload();
     }
 
-    function goWith(url, message) {
-        sessionStorage.setItem(storageKey, message);
+    function goWith(url, message, row) {
+        leave(message, row);
         window.location.assign(url);
+    }
+
+    function goTo(id) {
+        const found = document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+        found?.classList.add("is-arrived");
+        found?.scrollIntoView({ block: "nearest" });
     }
 
     close.addEventListener("click", hide);
     box.addEventListener("mouseenter", () => clearTimeout(timer));
     box.addEventListener("mouseleave", () => { if (!box.hidden) timer = setTimeout(hide, hideAfterMs); });
 
-    const saved = sessionStorage.getItem(storageKey);
-    if (saved) {
-        sessionStorage.removeItem(storageKey);
-        show(saved);
+    const message = take(storageKey);
+    const row = take(rowKey);
+    if (message) {
+        show(message);
+    }
+    if (row) {
+        window.addEventListener("load", () => goTo(row)); // The browser has scrolled a page loaded again to where it was.
     }
 
-    window.adminNotice = { show, hide, reloadWith, goWith };
+    window.adminNotice = { show, hide, reloadWith, goWith, row };
 })();

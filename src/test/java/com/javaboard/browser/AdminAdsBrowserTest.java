@@ -6,10 +6,13 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.FilePayload;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
 import java.util.regex.Pattern;
@@ -51,8 +54,8 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         var image = uploadFile("/api/admin/banners/images", SUPER_ADMIN, PASSWORD, "ad.png", "image/png", picture(728, 90, false));
         assertThat(image.statusCode()).as(image.body()).isEqualTo(201);
         return post("/api/admin/banners", """
-                {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","openInNewWindow":true,"sortOrder":0,"active":true,
-                 "startsAt":"%s","endsAt":"%s"}""".formatted(group, name, JsonPath.parse(image.body()).read("$.imageFile", String.class), startsAt, endsAt));
+                {"groupId":%d,"name":"%s","type":"IMAGE","imageFile":"%s","linkUrl":"https://www.example.com/event","openInNewWindow":true,
+                 "sortOrder":0,"active":true,"startsAt":"%s","endsAt":"%s"}""".formatted(group, name, JsonPath.parse(image.body()).read("$.imageFile", String.class), startsAt, endsAt));
     }
 
     /** A PNG; one of {@code noise} does not compress, so it is about three bytes a pixel. */
@@ -117,10 +120,9 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         assertThat(errors).isHidden();
 
         field(form, "linkUrl").fill("www.example.com/sale");
-        page.locator("#banner-submit").click();
-        expectNotice("배너 '한빛메모리 1월'을(를) 등록했습니다.");
-        var row = page.locator("tr.banner-row:has-text('한빛메모리 1월')");
-        assertThat(row).containsText("https://www.example.com/sale");
+        saveAndClose("#banner-submit", "배너 '한빛메모리 1월'을(를) 등록했습니다.");
+        var row = row("한빛메모리 1월");
+        assertThat(row).containsText("www.example.com/sale");
         assertThat(row).containsText(Pattern.compile("2099-01-01\\s+~ 2099-02-10까지"));
         assertThat(row.locator(".showing-status")).hasText("예정");
         row.locator(".edit-banner").click();
@@ -128,6 +130,129 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         assertThat(field(form, "endsDay")).hasValue("2099-02-10");
         assertThat(field(form, "endsTime")).isHidden();
         assertThat(form.locator("[data-unsaved]")).isEmpty();
+    }
+
+    private Locator row(String name) {
+        return page.locator("tr.banner-row:has-text('" + name + "')");
+    }
+
+    private void pick(Locator form, Path file) {
+        page.waitForFileChooser(() -> field(form, "imageUpload").click()).setFiles(file);
+    }
+
+    /** Saving leaves the window open, from then on for that banner; the list is told once it is closed. */
+    @Test
+    void aSavedBannerStaysOpenToBeChangedFurther(@TempDir Path folder) throws Exception {
+        group("ads_stay");
+        page.navigate("/admin/banners");
+        page.locator("#open-create").click();
+        var form = page.locator("#banner-form");
+        var says = form.locator("[data-says]");
+        var unsaved = form.locator("[data-unsaved]");
+        var close = form.locator("[data-close]");
+        var file = Files.write(folder.resolve("ad.png"), picture(728, 90, false));
+        field(form, "name").fill("한빛메모리 1월");
+        pick(form, file);
+        field(form, "startsDay").fill("2099-01-01");
+        field(form, "endsDay").fill("2099-01-31");
+        assertThat(unsaved).hasText("아직 저장 안 됨");
+        assertThat(close).hasText("취소");
+        page.locator("#banner-submit").click();
+        assertThat(says).hasText("저장했습니다. 2099년 1월 1일(목)부터 2099년 1월 31일(토)까지 첫 화면 맨 위에 나옵니다.");
+        assertThat(unsaved).isEmpty();
+        assertThat(close).hasText("닫기");
+        assertThat(page.locator("#banner-title")).hasText("배너 수정");
+        assertThat(page.locator("#banner-submit")).isFocused();
+        screenshot("admin-banner-saved");
+
+        // The designer's next try has the same name; what the browser would not tell of is taken all the same.
+        var first = field(form, "imageFile").inputValue();
+        Files.write(file, picture(728, 120, false));
+        pick(form, file);
+        assertThat(field(form, "imageFile")).not().hasValue(first);
+        assertThat(unsaved).hasText("아직 저장 안 됨");
+        field(form, "endsDay").fill("2099-02-10");
+        assertThat(says).hasText("저장하면 2099년 1월 1일(목)부터 2099년 2월 10일(화)까지 첫 화면 맨 위에 나옵니다.");
+        page.locator("#banner-submit").click();
+        assertThat(says).containsText("저장했습니다.");
+        // Closing the browser's box without a file changes nothing.
+        page.waitForFileChooser(() -> field(form, "imageUpload").click());
+        field(form, "imageUpload").evaluate("input => input.dispatchEvent(new Event('cancel', { bubbles: true }))");
+        field(form, "imageAlt").press("End");
+        assertThat(unsaved).isEmpty();
+        assertThat((String) field(form, "imageUpload").evaluate("input => input.files[0].name")).isEqualTo("ad.png");
+
+        // What was not saved is asked about; what was is in the list.
+        field(form, "name").fill("버릴 이름");
+        assertThat(unsaved).hasText("아직 저장 안 됨");
+        page.keyboard().press("Escape");
+        assertThat(page.locator(".ask-box")).containsText("저장하지 않고 닫을까요?");
+        agree();
+        expectNotice("배너 '한빛메모리 1월'을(를) 등록했습니다.");
+        assertThat(page.locator("tr.banner-row")).hasCount(1);
+        assertThat(page.locator("tr.is-arrived")).containsText(Pattern.compile("한빛메모리 1월[\\s\\S]*~ 2099-02-10까지"));
+
+        // Only looked at: it closes as it always did.
+        row("한빛메모리 1월").locator(".edit-banner").click();
+        assertThat(close).hasText("취소");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#banner-dialog")).isHidden();
+    }
+
+    /** In the list a banner is switched off and on and copied for the next ad, and only those that stand so are looked at. */
+    @Test
+    void aBannerIsSwitchedCopiedAndLookedForInTheList() throws Exception {
+        long group = group("ads_list");
+        banner(group, "한빛메모리", "2020-01-01T00:00", "2099-01-01T00:00");
+        banner(group, "누리호스팅", "2020-01-01T00:00", "2099-01-01T00:00");
+        banner(group, "대한서버", "2020-01-01T00:00", "2020-02-01T00:00");
+        page.navigate("/admin/banners");
+        var pills = page.locator("[data-show]");
+        assertThat(pills).hasText(new String[]{"전체 3", "게시 중 2", "예정 0", "종료 1", "꺼짐 0"});
+        assertThat(page.locator("[data-show=SCHEDULED]")).isDisabled();
+        assertThat(row("대한서버").locator(".row-on")).hasCount(0); // Past its end.
+        page.locator("[data-show=LIVE]").click();
+        assertThat(row("대한서버")).isHidden();
+
+        // What was just switched off stays in sight, though only those showing are looked at.
+        var ours = row("한빛메모리");
+        ours.locator(".row-on").click();
+        expectNotice("배너 '한빛메모리'을(를) 껐습니다.");
+        assertThat(pills).hasText(new String[]{"전체 3", "게시 중 1", "예정 0", "종료 1", "꺼짐 1"});
+        assertThat(page.locator("[data-show=LIVE]")).hasAttribute("aria-pressed", "true");
+        assertThat(ours.locator(".showing-status")).hasText("꺼짐");
+        assertThat(ours).isInViewport();
+        assertThat(row("누리호스팅").locator(".showing-status")).hasText("게시 중");
+        screenshot("admin-banner-switched-off");
+        page.reload();
+        assertThat(ours).isHidden();
+        page.locator("[data-show='']").click();
+        ours.locator(".row-on").press("Space");
+        expectNotice("배너 '한빛메모리'을(를) 켰습니다.");
+        assertThat(ours.locator(".showing-status")).hasText("게시 중");
+        expectBrokenRequest();
+        page.route("**/on", route -> route.abort());
+        ours.locator(".row-on").click();
+        expectNotice("서버에 연결하지 못했습니다. 로그인 상태를 확인해 주세요.");
+        assertThat(ours.locator(".row-on")).isChecked();
+        assertThat(ours.locator(".row-on")).isEnabled();
+
+        // The next ad of the same place: its own name, picture and days, so the old one's numbers stay its own.
+        row("대한서버").locator(".copy-banner").click();
+        var form = page.locator("#banner-form");
+        assertThat(page.locator("#banner-title")).hasText("배너 등록");
+        assertThat(form.locator("select[name=groupId]")).hasValue(String.valueOf(group));
+        assertThat(field(form, "linkUrl")).hasValue("https://www.example.com/event");
+        for (var own : List.of("name", "imageFile", "startsDay", "endsDay")) {
+            assertThat(field(form, own)).hasValue("");
+        }
+        assertThat(page.locator("#image-preview")).isHidden();
+        assertThat(field(form, "active")).isChecked();
+        assertThat(form.locator("[data-unsaved]")).isEmpty();
+        field(form, "name").fill("대한서버 봄");
+        field(form, "imageUpload").setInputFiles(new FilePayload("ad.png", "image/png", picture(728, 90, false)));
+        saveAndClose("#banner-submit", "배너 '대한서버 봄'을(를) 등록했습니다.");
+        assertThat(page.locator("tr.banner-row")).hasCount(4);
     }
 
     /** Of a group in several places, what differs is told with the place's name and what is alike once. */
@@ -156,6 +281,24 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
                     one.dispatchEvent(new Event("change", { bubbles: true }));
                 }""");
         assertThat(says).containsText("첫 화면 맨 위, 게시판 상단에 나옵니다(모바일에만).");
+    }
+
+    /** Leaving a day's box draws the places anew; the press that left it counts all the same. */
+    @Test
+    void aPlaceIsPressedStraightFromADaysBox() throws Exception {
+        long top = group("ads_top");
+        long side = group("ads_side", "SIDEBAR_BOTTOM");
+        banner(side, "누리호스팅", "2020-01-01T00:00", "2099-01-01T00:00");
+        page.navigate("/admin/banners");
+        page.locator("#open-create").click();
+        var form = page.locator("#banner-form");
+        var chosen = form.locator("select[name=groupId]");
+        chosen.selectOption(String.valueOf(top));
+        var place = page.frameLocator("#banner-preview-screen iframe:last-child").locator(".site-slot[data-slot=SIDEBAR_BOTTOM]");
+        assertThat(place.locator("img")).isVisible();
+        field(form, "endsDay").fill("2099-01-31");
+        place.click();
+        assertThat(chosen).hasValue(String.valueOf(side));
     }
 
     @Test
@@ -201,8 +344,7 @@ class AdminAdsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#popup-enlarge").click();
         assertThat(page.locator("#popup-large [data-preview-top]")).hasCSS("position", "static");
         page.locator("#popup-enlarge").click();
-        page.locator("#popup-submit").click();
-        expectNotice("팝업 '연말 휴무 안내'을(를) 등록했습니다.");
+        saveAndClose("#popup-submit", "팝업 '연말 휴무 안내'을(를) 등록했습니다.");
         assertThat(page.locator("tr.popup-row:has-text('연말 휴무 안내')")).containsText("끌 때까지 계속");
     }
 

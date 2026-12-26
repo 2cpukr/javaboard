@@ -6,6 +6,8 @@
 @import "./ask-box.css";
 /* The banner slots' mouse effects. */
 @import "./slot-hover.css";
+/* The tint of the row that was saved. */
+@import "./arrived.css";
 @import "./name-box.css";
 /* A site collection is dressed with the same parts as a member's own. */
 @import "./collection.css";
@@ -97,6 +99,13 @@ body { font-size: var(--jb-text-size); }
 
     th.admin-table-actions {
         @apply bg-slate-50;
+    }
+
+    /* The row of what was saved just now (common-ui/notice.js) among others alike: tinted a little longer (arrived.css),
+       and clear of the page's header when the page goes there. */
+    tr.is-arrived {
+        animation-duration: 5s;
+        scroll-margin: 6rem 0;
     }
 
     /* An admin dialog (its width stays on the element: max-w-sm, max-w-lg ...). */

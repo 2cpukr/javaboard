@@ -22,54 +22,57 @@
         </header>
 
         <section class="admin-card" aria-label="팝업 목록">
-            <p class="border-b border-slate-200 px-5 py-3 text-sm text-slate-500">여러 팝업이 함께 뜨면 목록에서 위에 있는 팝업이 화면에서도 맨 위에 보입니다. 새로 만든 팝업은 맨 위에 들어갑니다.</p>
+            <p class="border-b border-slate-200 px-5 py-3 text-sm text-slate-500">여러 팝업이 함께 뜨면 목록에서 위에 있는 팝업이 화면에서도 맨 위에 보입니다. 새로 만든 팝업은 맨 위에 들어갑니다.
+                <span class="block">켜 둔 팝업이 내 화면에 안 보이면 전에 '오늘 하루 보지 않기'를 누른 것일 수 있습니다. 시크릿 창으로 사이트를 열면 보입니다.</span></p>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="팝업 목록 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
-                        <th scope="col" class="px-4 py-3">순서</th>
-                        <th scope="col" class="px-4 py-3">팝업</th>
-                        <th scope="col" class="px-4 py-3">보일 곳</th>
-                        <th scope="col" class="px-4 py-3">크기·위치</th>
-                        <th scope="col" class="px-4 py-3">게시 기간</th>
-                        <th scope="col" class="px-4 py-3">상태</th>
-                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="py-3 pl-5 pr-2">순서</th>
+                        <th scope="col" class="px-2 py-3">팝업</th>
+                        <th scope="col" class="px-2 py-3">보일 곳</th>
+                        <th scope="col" class="px-2 py-3">크기·위치</th>
+                        <th scope="col" class="px-2 py-3">기간</th>
+                        <th scope="col" class="px-2 py-3">상태</th>
+                        <th scope="col" class="py-3 pl-2 pr-4 text-right">관리</th>
                     </tr>
                     </thead>
                     <tbody id="popups" class="divide-y divide-slate-100">
                     <tr th:each="popup : ${popups}" class="popup-row" th:attr="data-id=${popup.id}"
                         th:with="move='mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
-                        <td class="px-4 py-3 whitespace-nowrap">
+                        <td class="py-3 pl-5 pr-2 whitespace-nowrap">
                             <button data-manage type="button" th:class="${move} + ' move-popup'" data-direction="UP" th:disabled="${popupStat.first}" th:aria-label="|${popup.name} 위로|">▲</button>
                             <button data-manage type="button" th:class="${move} + ' move-popup'" data-direction="DOWN" th:disabled="${popupStat.last}" th:aria-label="|${popup.name} 아래로|">▼</button>
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="break-keep px-2 py-3">
                             <p class="font-medium text-slate-900" th:text="${popup.name}">설 연휴 안내</p>
                             <p class="text-xs text-slate-500" th:text="|${popup.typeLabel} · ${popup.formatLabel}${popup.hideDays > 0 ? ' · ' + popup.hideDays + '일 보지 않기' : ''}|">레이어 · 텍스트</p>
                         </td>
-                        <td class="px-4 py-3 text-slate-700"><span th:text="${popup.placementLabel}">메인</span>
+                        <td class="break-keep px-2 py-3 text-slate-700"><span th:text="${popup.placementLabel}">메인</span>
                             <span class="block text-xs text-slate-500" th:text="${popup.audienceLabel}">모두</span></td>
-                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
+                        <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">
                             <span class="block tabular-nums" th:text="|${popup.width} × ${popup.height}|">400 × 400</span>
                             <span class="block tabular-nums" th:text="${popup.positionTop == null and popup.offsetX == null} ? '가운데'
                                   : |위 ${popup.positionTop ?: '가운데'} · ${popup.offsetX == null or popup.offsetX == 0 ? '가운데' : popup.offsetX lt 0 ? '가운데에서 왼쪽 ' + (0 - popup.offsetX) : '가운데에서 오른쪽 ' + popup.offsetX}|">가운데</span>
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
+                        <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">
                             <th:block th:replace="~{admin/period :: shown(${popup.startsAt}, ${popup.endsAt})}"></th:block>
                         </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span th:replace="~{admin/badges :: showing(${popup.status})}"></span>
+                        <td class="px-2 py-3 whitespace-nowrap">
+                            <div th:replace="~{admin/badges :: state(${popup.name}, ${popup.active}, ${popup.status}, null)}"></div>
                         </td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
-                            <a th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
-                               class="preview-popup mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">미리보기</a>
-                            <a th:href="@{/admin/popup-stats(popup=${popup.id})}"
-                               class="mr-1 inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">통계</a>
-                            <a th:href="@{/admin/popups/{id}/edit(id=${popup.id})}"
-                               class="edit-popup mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">수정</a>
-                            <button data-manage type="button"
-                                    class="delete-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${popup.id},data-name=${popup.name}">삭제</button>
+                        <td class="py-3 pl-2 pr-4 whitespace-nowrap">
+                            <div class="flex justify-end gap-1">
+                                <a th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
+                                   class="preview-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">미리보기</a>
+                                <a th:href="@{/admin/popup-stats(popup=${popup.id})}"
+                                   class="inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">통계</a>
+                                <a th:href="@{/admin/popups/{id}/edit(id=${popup.id})}"
+                                   class="edit-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">수정</a>
+                                <button data-manage type="button"
+                                        class="delete-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        th:attr="data-id=${popup.id},data-name=${popup.name}">삭제</button>
+                            </div>
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(popups)}">
@@ -85,7 +88,7 @@
             class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">팝업 삭제</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 팝업과 이미지를 삭제할까요? 되돌릴 수 없습니다. 통계는 남습니다.</p>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 팝업과 이미지를 삭제할까요? 되돌릴 수 없습니다. 통계는 남습니다. 잠깐 내리려면 삭제하지 말고 목록에서 스위치를 끄세요.</p>
             <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
         </div>
