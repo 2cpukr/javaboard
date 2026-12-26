@@ -90,10 +90,10 @@
             <span class="text-sm tabular-nums text-slate-500" th:text="${attendance.ranking().title()}">12/7 ~ 12/13</span>
         </header>
         <ol class="divide-y divide-slate-100">
-            <li th:each="row : ${attendance.ranking().rows()}" class="ranking-row flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
-                <span class="w-6 shrink-0 text-center font-bold tabular-nums text-slate-500" th:text="${row.rank()}">1</span>
-                <span class="min-w-0 flex-1 truncate"><span th:replace="~{fragments/level :: mark(${row.level()})}"></span> <span th:text="${row.nickname()}">닉네임</span></span>
-                <span th:if="${row.run() != null}" class="ranking-run shrink-0 font-semibold tabular-nums text-slate-900" th:text="${row.run()}">9 연무</span>
+            <li th:each="row : ${attendance.ranking().rows()}" class="hall-row flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5" th:data-rank="${row.rank()}">
+                <span class="place-mark" th:text="${row.rank()}">1</span>
+                <span class="place-name min-w-0 flex-1 truncate"><span th:replace="~{fragments/level :: mark(${row.level()})}"></span> <span th:text="${row.nickname()}">닉네임</span></span>
+                <span th:if="${row.run() != null}" class="ranking-run shrink-0 tabular-nums text-slate-500" th:text="${row.run()}">9 연무</span>
                 <th:block th:if="${row.run() == null}">
                     <span class="shrink-0 tabular-nums text-slate-500" th:text="|${row.days()}일|">3일</span>
                     <span class="w-20 shrink-0 text-right font-semibold tabular-nums text-slate-900" th:text="|${#numbers.formatInteger(row.points(), 1, 'COMMA')}점|">30점</span>
