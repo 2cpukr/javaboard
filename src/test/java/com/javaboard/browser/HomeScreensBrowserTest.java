@@ -97,6 +97,9 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
             openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
             page.navigate("/");
             assertThat(titleLook("#recent-posts")).as("titles at " + width).isEqualTo(titleLook(".board-widget"));
+            for (var box : new String[]{"#recent-posts", ".board-widget"}) {
+                assertThat(page.locator(box + " a[aria-label$='더보기']").first()).hasCSS("font-size", "12px");
+            }
             if (width == 1280) {
                 assertThat(row("#recent-posts").boundingBox().height).as("a row's height")
                         .isCloseTo(row(".board-widget").boundingBox().height, within(1.0));

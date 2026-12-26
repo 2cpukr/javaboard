@@ -52,7 +52,8 @@ a.bg-indigo-600[aria-current], span.bg-indigo-600[aria-current], button.bg-indig
 }
 /* Every text of the pages is one size, --jb-text-size: 14px on a PC and on a phone (user decision 2026-12-25). Titles differ by
    weight only. Tailwind's text-xs to text-2xl all read it (tailwind.site.config.js), so a size is changed here alone.
-   Smaller on purpose: the marks after a title and a member's level (text-mark, .fresh-mark and the like). */
+   Smaller on purpose: the marks after a title, a member's level and "더보기" of the home page's boxes (text-mark, .fresh-mark
+   and the like). */
 :root { --jb-text-size: 0.875rem; --jb-mark-size: 0.75rem; --jb-tiny-size: 0.625rem; }
 body { font-size: var(--jb-text-size); }
 small { font-size: var(--jb-mark-size); }
