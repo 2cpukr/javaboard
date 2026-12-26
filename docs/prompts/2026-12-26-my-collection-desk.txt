@@ -2,6 +2,8 @@
 
 (A 탭으로 나누기, B 모음 모습 위에서 바로 고치기 시안을 보여 드림) A안: 탭으로 나누기
 
+여기 게시글 보기처럼 url 복사하는 아이콘으로 해줘 (모음 화면의 "주소 복사" 버튼)
+
 사용자 결정:
 - 관리 화면을 넣은 글·글 넣기·꾸미기·방문 통계로 나누고, 꾸미기는 옆 미리보기를 보며 고른다.
 
@@ -13,6 +15,7 @@
 - 글 넣기(/my/collection/add, 새 화면): 모음을 허용한 게시판에 쓴 내 글을 최신순으로, 제목으로 찾아 넣기.
 - 꾸미기(/my/collection/look, 새 화면): 고르면 바로 저장되고 옆 미리보기가 바뀜. 다른 테마 가져오기와 꼬리말은 접어 둠. 쓰던 꼬리말은 고르는 동안 그대로 남음.
 - 사이트 모음의 꾸미기도 같은 모양(제목·소개, 스타일, 색을 따로 저장). 관리자 화면은 그대로.
+- 모음 화면과 모음 관리·사이트 모음 관리의 "주소 복사"를 글 보기와 같은 흐린 링크 아이콘으로(fragments/share :: copyUrl).
 - 공통 스크립트 swap-parts.js(그 부분만 바꾸기), sort-rows.js(끌어서 순서 바꾸기). 스크립트가 없어도 모든 버튼이 동작함.
 - 순서 바꾸기와 글 찾기의 겹치던 코드를 CollectionOrder·CollectionBoards로 합침.
 
@@ -20,6 +23,6 @@
 
 DB 변경: 없음. 새로 모으는 정보: 없음.
 
-사이트 저장소: custom/에 복사한 my/collection.html, my/collection-visits.html, my/site-collection.html, collection/dressing.html이 있으면 새 화면에 맞춰야 함.
+사이트 저장소: custom/에 복사한 my/collection.html, my/collection-visits.html, my/site-collection.html, collection/page.html, collection/dressing.html이 있으면 새 화면에 맞춰야 함.
 
 테스트: 모음·방문자 주소·템플릿 규칙과 브라우저 테스트(PostCollectionBrowserTest 3, SiteCollectionBrowserTest 1, MyPagesBrowserTest 12, AllScreensBrowserTest 6) 모두 124개 PASS. 전체 테스트는 PR의 CI.

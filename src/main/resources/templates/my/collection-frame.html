@@ -15,7 +15,7 @@
                 <h1 class="pc-title">내 글 모음 <span class="pc-state" th:classappend="${open} ? 'pc-state-open'" th:text="${open} ? '열려 있음' : '닫혀 있음'">열려 있음</span></h1>
                 <p class="pc-where">
                     <span th:if="${look != null}" id="collection-address" th:text="${#strings.substringAfter(collectionUrl, '://')}">example.com/moum/k3Vx9QmT2a</span>
-                    <button th:if="${open}" type="button" class="pc-word" th:attr="data-copy=${collectionUrl}">주소 복사</button>
+                    <th:block th:if="${open}"><button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button></th:block>
                     <a class="pc-word" id="address-open" th:href="@{/my/collection(address='edit')} + '#address'"
                        aria-controls="address" th:aria-expanded="${editing}" th:text="${look == null} ? '주소 정하기' : '주소 바꾸기'">주소 바꾸기</a>
                 </p>

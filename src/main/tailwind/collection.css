@@ -199,6 +199,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 .pc-state::before { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.35rem; border-radius: 99px; background: var(--jb-slate-400); vertical-align: 1px; }
 .pc-state-open::before { background: var(--jb-success-600); }
 .pc-where { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin-top: 0.15rem; font-size: var(--jb-text-size, 0.875rem); line-height: 1.6; color: var(--jb-slate-600); overflow-wrap: anywhere; }
+.pc-where .copy-url { margin: -0.35rem -0.35rem -0.35rem -0.6rem; }
 .pc-word { cursor: pointer; white-space: nowrap; font-size: var(--jb-text-size, 0.875rem); color: var(--brand-700); }
 .pc-word:hover, .pc-quiet:hover { text-decoration: underline; text-underline-offset: 4px; }
 .pc-word:focus-visible, .pc-quiet:focus-visible, .pc-grip:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; border-radius: 0.25rem; }

@@ -30,7 +30,7 @@
                             : firstPage ? '지금 열려 있고 ' + (firstPageForEveryone ? '사이트' : '비회원') + '의 첫 화면으로 쓰고 있습니다.' : '지금 열려 있습니다.'}">지금 열려 있습니다.</th:block><th:block
                         th:if="${siteOff}"> 사이트 모음 기능이 꺼져 있어 아직 아무에게도 보이지 않습니다.</th:block></p></div>
             <div class="pc-line sc-actions">
-                <button type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
+                <button th:replace="~{fragments/share :: copyUrl(${collectionUrl})}"></button>
                 <a th:unless="${siteOff}" class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
                 <form th:action="@{${base + '/open'}}" method="post">
                     <input type="hidden" name="open" th:value="${!look.open()}">
