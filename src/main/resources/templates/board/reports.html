@@ -48,7 +48,7 @@
                    th:text="${report.summary()}">신고된 글</a>
                 <span th:unless="${report.link()}" class="report-summary block break-words text-slate-500" th:text="${report.summary()}">신고된 글</span>
                 <p class="text-xs text-slate-500">글쓴이 <span class="report-author" th:text="${report.author()}">회원</span>
-                    · 신고자 <span class="report-reporters" th:text="${report.reporterNames(5)}">회원</span></p>
+                    <span class="ml-1.5">신고자 <span class="report-reporters" th:text="${report.reporterNames(5)}">회원</span></span></p>
                 <div class="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
                     <div th:each="said : ${report.reasons()}">
                         <span class="report-reason font-medium text-slate-800" th:text="${said.reason()}">스팸·광고</span>
@@ -59,7 +59,7 @@
                 <p th:if="${report.handledAt() != null or filter.status() == null}" class="text-xs text-slate-500">
                     <span class="report-status font-semibold" th:classappend="${report.status().name() == 'OPEN'} ? 'text-rose-700' : 'text-slate-700'"
                           th:text="${report.status().label()}">미처리</span>
-                    <span th:if="${report.handledAt()}" class="report-handled" th:text="|· ${report.handler()} · ${report.handledAt()}|">· 관리자 · 2026-01-01 00:00:00</span></p>
+                    <span th:if="${report.handledAt()}" class="report-handled"><span class="ml-1.5" th:text="${report.handler()}">관리자</span> <span class="ml-1.5" th:text="${report.handledAt()}">2026-01-01 00:00:00</span></span></p>
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <form th:if="${report.link()}" th:action="${reportUrl + '/delete'}" method="post" data-act
                           th:attr="data-confirm=|이 ${report.target() == '댓글' ? '댓글' : '글'}을 삭제할까요? 되돌릴 수 없습니다.|">

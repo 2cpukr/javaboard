@@ -68,13 +68,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         var reader = members().member(READER, PASSWORD, "폰으로읽는이");
         writer = members().member("browser-phone-writer", null, "아빠는서버관리중입니다");
         long shared = transactionTemplate.execute(status -> {
-            var group = new BoardGroup("bpl_group", "폰 목록 그룹", 0, true);
-            entityManager.persist(group);
-            for (var rule : Map.of(AclPermission.LIST, "1", AclPermission.READ, "1", AclPermission.WRITE, "2",
-                    AclPermission.REPLY, "2", AclPermission.COMMENT, "2").entrySet()) {
-                entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), rule.getKey(),
-                        AclSubjectType.LEVEL, rule.getValue()));
-            }
+            var group = group("bpl_group", "폰 목록 그룹");
             talk = board(group, "bpl_talk", "자유롭게 이야기하는 곳입니다. 거래 글은 중고장터에 올려 주세요.", 20);
             for (int i = 1; i <= 12; i++) {
                 posts.add(post(talk, i + "번째 이야기", false));
@@ -94,15 +88,29 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             for (var title : List.of("짧은 사진", "표시 많은 사진: " + LONG, "두 줄에 걸치는 조금 긴 사진 제목")) {
                 post(pictures, title, false);
             }
+            var alone = board(group("bpl_single", "폰 혼자 그룹"), "bpl_alone", "그룹에 하나뿐인 게시판입니다.", 20);
+            post(alone, "혼자 있는 이야기", false);
+            post(alone, "혼자 있는 공지", true);
             return post(news, "그룹 모두에게 알립니다", true);
         });
-        jdbcTemplate.update("UPDATE boards SET photo_filter = true, use_scrap = true, use_report = true WHERE code = 'bpl_talk'");
+        jdbcTemplate.update("UPDATE boards SET photo_filter = true, use_scrap = true, use_report = true WHERE code IN ('bpl_talk', 'bpl_alone')");
         jdbcTemplate.update("UPDATE boards SET skin = 'gallery' WHERE code = 'bpl_pics'");
         jdbcTemplate.update("UPDATE articles SET comment_count = 128, is_secret = true WHERE title LIKE '표시%많은%'");
         jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('DAY', -30, created_at) WHERE title LIKE '표시 없는 글%'");
         jdbcTemplate.update("UPDATE articles SET has_photo = true WHERE title = '짧은 글'");
         jdbcTemplate.update("UPDATE articles SET notice_scope = 'GROUP', notice_by_id = ? WHERE id = ?", reader.getId(), shared);
         events.publishEvent(new ArticleFlagsChangedEvent(talk.getId(), shared));
+    }
+
+    private BoardGroup group(String code, String name) {
+        var group = new BoardGroup(code, name, 0, true);
+        entityManager.persist(group);
+        for (var rule : Map.of(AclPermission.LIST, "1", AclPermission.READ, "1", AclPermission.WRITE, "2",
+                AclPermission.REPLY, "2", AclPermission.COMMENT, "2").entrySet()) {
+            entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), rule.getKey(),
+                    AclSubjectType.LEVEL, rule.getValue()));
+        }
+        return group;
     }
 
     private Board board(BoardGroup group, String code, String description, int pageSize) {
@@ -255,6 +263,52 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         page.waitForURL("**" + TALK + "/write");
     }
 
+    /**
+     * Without tabs over the list the board's name is on that line too (user decision 2026-12-27), the search opens in place of
+     * it all, and the name and the box are where a post's page has them. What was found has a line of its own.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 412, 820})
+    void theBoardsNameStandsOnTheLineOfTheCountAndIcons(int width) {
+        openPhone(width);
+        signInAs(READER, PASSWORD);
+        page.navigate("/boards/bpl_alone");
+        var head = page.locator(".board-list-box > header");
+        var name = head.locator("#board-title > a");
+        expectOneLine("name, count and icons " + width, head.locator("#board-title > a, .board-total, .list-tool"));
+        assertThat(head.locator(".list-tool:visible")).hasCount(5);
+        expectNoSidewaysScroll("list head with a name " + width);
+        screenshot("phone-list-name-" + width);
+        var box = page.locator(".board-list-paper");
+        double nameTop = name.boundingBox().y;
+        double boxTop = box.boundingBox().y;
+
+        head.locator(".search-open").click();
+        assertThat(name).isHidden();
+        assertThat(box.boundingBox().y).as("the list stays").isCloseTo(boxTop, within(0.5));
+        head.locator("#search-query").fill("이야기");
+        page.keyboard().press("Enter");
+        var found = head.locator(".search-result");
+        assertThat(found).containsText("1");
+        assertThat(name).isVisible();
+        assertThat(found.boundingBox().y).isGreaterThan(name.boundingBox().y + name.boundingBox().height);
+
+        page.locator(".article-row a").first().click();
+        page.waitForURL("**/boards/bpl_alone/*");
+        assertThat(page.locator(".board-name-link").boundingBox().y).as("the name").isCloseTo(nameTop, within(1.5));
+        assertThat(page.locator("#content > article").boundingBox().y).as("the box").isCloseTo(boxTop, within(1.5));
+    }
+
+    /** User decision 2026-12-27: the author, the date and the views stand apart without a dot between them. */
+    @Test
+    void noDotStandsBetweenTheFactsOfAPost() {
+        openPhone(360);
+        for (var list : List.of(TALK, "/boards/bpl_pics", "/recent", "/")) {
+            page.navigate(list);
+            assertThat((String) page.evaluate("document.querySelector('#content').innerText")).as(list).isNotBlank().doesNotContain(" · ");
+        }
+    }
+
     @Test
     void hiddenNoticesStayHiddenOnEveryBoardUntilTheyAreAskedForOrANewOneComes() {
         openPhone(360);
@@ -328,7 +382,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         }
         // The count of posts is smaller than the name and stands on its line (user decision 2026-12-27).
         assertThat(page.locator("#board-title")).hasCSS("font-size", "14px");
-        assertThat(head.locator(".board-total > .lg\\:text-mark")).hasCSS("font-size", "12px");
+        assertThat(head.locator(".board-total > .text-mark")).hasCSS("font-size", "12px");
         assertThat(((Number) head.evaluate(BELOW_THE_NAME)).doubleValue()).as("below the name").isCloseTo(0, within(0.1));
         // The names of the columns do not outdo the titles under them (user decision 2026-12-26).
         assertThat(page.locator(".board-list-paper .article-columns.bg-slate-50")).hasCSS("font-weight", "400");

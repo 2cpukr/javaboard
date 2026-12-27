@@ -65,7 +65,7 @@
 <svg th:fragment="coin" aria-hidden="true" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 20 20" stroke-width="1.7" stroke="currentColor"><circle cx="10" cy="10" r="8.6"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 14.2V6h2.7a2.45 2.45 0 0 1 0 4.9H8"/></svg>
 
 <!--/* One line of a board list (ArticleRow) linking to href: a table row on wide screens, its number, date, views and votes small and faint beside the title and author (user decision 2026-12-27), two lines on phones (title,
-       then author · date · views). Notices are highlighted and marked with fragments/notice-mark instead of a number; the same post in its own place among the posts looks like any post (user decision 2026-12-26; its id is post-, above notice-), but found by a search or among the photo posts it has the mark. voting (BoardVoting)
+       then author, date, views). Notices are highlighted and marked with fragments/notice-mark instead of a number; the same post in its own place among the posts looks like any post (user decision 2026-12-26; its id is post-, above notice-), but found by a search or among the photo posts it has the mark. voting (BoardVoting)
        adds the vote counts the board shows in its list; rowBadges (RowBadge by post id, from the skin's rowBadges) a
        mark after the title, on phones at the right end of the author's line, or where the skin has a rewardColumn a small box in that column (user decision 2026-12-27; on phones in the same place). The parts category, title, marks and commentMark are used on their own elsewhere, but they are
        written inside the row they belong to: finding a fragment took about 15% of a list's CPU, once per part and row. */-->
@@ -109,8 +109,8 @@
         </span>
         <span class="truncate text-sm text-slate-500 md:text-center"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
             th:with="messageAbout=${messagesNamePost == true ? row.id : null}"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></th:block>
-            <span class="md:hidden"> · <span th:text="${row.date}">날짜</span> · 조회 <span th:text="${row.views}">0</span><th:block
-                th:if="${voting.listed()}"> · <span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></th:block></span></span>
+            <span class="md:hidden"><span class="ml-1.5" th:text="${row.date}">날짜</span> <span class="ml-1.5">조회 <span th:text="${row.views}">0</span></span><th:block
+                th:if="${voting.listed()}"> <span class="ml-1.5"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span></th:block></span></span>
         <span th:if="${badge != null and rewardColumn == null}" class="row-badge md:hidden" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block" th:text="${row.views}">0</span>

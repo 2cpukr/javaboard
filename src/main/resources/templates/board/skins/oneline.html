@@ -50,7 +50,6 @@
         </p>
         <span class="line-meta flex shrink-0 items-center gap-2 text-sm text-slate-500">
             <span><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></span>
-            <span aria-hidden="true">·</span>
             <span th:text="${row.date}">날짜</span>
             <button th:if="${row.mine}" type="button" th:attr="data-toggle=${at + '-edit-' + row.id}"
                     class="line-edit-button rounded px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-100">수정</button>

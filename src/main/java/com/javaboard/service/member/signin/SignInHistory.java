@@ -94,7 +94,7 @@ public class SignInHistory {
     }
 
     private Entry entry(SignInRecord row) {
-        String result = row.success() ? "성공" : "실패 · " + REASONS.getOrDefault(row.detail(), "로그인 거부");
+        String result = row.success() ? "성공" : "실패, " + REASONS.getOrDefault(row.detail(), "로그인 거부");
         return new Entry(displayTime.format(row.createdAt()), row.success(), method(row), result, row.ipAddress(),
                 UserAgentSummary.of(row.userAgent()));
     }
@@ -104,7 +104,7 @@ public class SignInHistory {
         if (AuditAction.SOCIAL_LOGIN_SUCCESS.name().equals(row.action())) {
             String provider = value(detail, "provider");
             String name = provider == null ? "SNS" : "SNS(" + providers.label(provider) + ")";
-            return detail.contains("client=app") ? name + " · 앱" : name;
+            return detail.contains("client=app") ? name + ", 앱" : name;
         }
         if (row.success()) {
             if (detail.contains("client=app")) {

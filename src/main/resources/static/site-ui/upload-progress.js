@@ -1,7 +1,7 @@
 "use strict";
 
 // Sending files shows how far it is (user request 2026-12-21): a toast with a bar at the files' button,
-// "파일 올리는 중 45% · 5.4MB / 12.0MB", until the server has answered (site-ui/toast.js javaboardProgressToast).
+// "파일 올리는 중 45% (5.4MB / 12.0MB)", until the server has answered (site-ui/toast.js javaboardProgressToast).
 // - window.javaboardUpload(url, body, near, headers, what) sends a FormData and resolves with { status, url, text }
 //   (url: where the answer came from, after redirects; what: "파일" unless the toast should name it otherwise). A
 //   comment sends its photo with it (site-ui/comment-media.js) and the web editor its images, several at once: in place
@@ -33,7 +33,7 @@
                 } else {
                     const percent = Math.floor(event.loaded / event.total * 100);
                     toast.show(event.loaded / event.total,
-                        `${what} 올리는 중 ${percent}% · ${byteSize(event.loaded)} / ${byteSize(event.total)}`);
+                        `${what} 올리는 중 ${percent}% (${byteSize(event.loaded)} / ${byteSize(event.total)})`);
                 }
             });
             request.addEventListener("load", () => {
