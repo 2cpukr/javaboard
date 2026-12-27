@@ -27,7 +27,7 @@
         </form>
     </th:block>
     <th:block th:if="${trade.seller()}" th:with="relist=${trade.relist()}">
-        <a th:if="${relist.now() and permissions.write}" th:href="@{${postUrl + '/relist'}}"
+        <a th:if="${relist.now() and permissions.write}" th:href="@{${postUrl + '/relist'}}" data-write-link
            class="market-relist inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">다시 올리기</a>
         <a th:if="${relist.postId() != null}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${relist.postId()})}"
            class="market-relisted text-sm text-indigo-600 hover:underline">다시 올린 글 보기</a>

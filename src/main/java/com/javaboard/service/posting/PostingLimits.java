@@ -2,6 +2,7 @@ package com.javaboard.service.posting;
 
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.member.level.MemberLevelGuard;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.DurationText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.audit.BoardAuditLogRepository;
@@ -16,12 +17,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
 
 /**
- * Refuses writing past the limits of {@link PostingSettings} and {@link NewMemberSettings} with 429 and how long to
- * wait. Called before a post, reply, comment or message is saved. Counts the board audit log (posts and comments written, deleted ones too), so
+ * Refuses writing past the limits of {@link PostingSettings} and {@link NewMemberSettings} with 429 and from when
+ * they may write ({@link PostingWait}). Called before a post, reply, comment or message is saved, and {@link #waiting}
+ * already before it is written. Counts the board audit log (posts and comments written, deleted ones too), so
  * deleting, signing in again or another server do not reset it. Members: the wait after signing up, the member rules,
  * and while new the new-member rules too; visitors: the rules per IP and for all visitors. Board managers and
  * administrator accounts are not limited.
@@ -29,8 +34,7 @@ import java.util.function.BiFunction;
 @Service
 public class PostingLimits {
 
-    private static final BiFunction<RateRule, String, String> UP_TO =
-            (rule, wait) -> rule.sentence() + "까지 쓸 수 있습니다. " + wait + " 뒤에 다시 쓸 수 있습니다.";
+    private static final String AGAIN = "다시 쓸 수 있습니다.";
 
     private final PostingSettings settings;
     private final NewMemberSettings newMembers;
@@ -39,9 +43,12 @@ public class PostingLimits {
     private final AdminAccounts admins;
     private final MemberLevelGuard levels;
     private final MemberWriteGate gate;
+    private final DisplayTime times;
 
     public PostingLimits(PostingSettings settings, NewMemberSettings newMembers, BoardAuditLogRepository logs,
-                         MemberRecords users, AdminAccounts admins, MemberLevelGuard levels, MemberWriteGate gate) {
+                         MemberRecords users, AdminAccounts admins, MemberLevelGuard levels, MemberWriteGate gate,
+                         DisplayTime times) {
+        this.times = times;
         this.gate = gate;
         this.levels = levels;
         this.settings = settings;
@@ -57,38 +64,47 @@ public class PostingLimits {
      */
     @Transactional
     public void check(PostingKind kind, Long memberId, boolean manager) {
+        if (memberId != null && !manager && admins.of(memberId).isEmpty()) {
+            // The member's requests at the same moment are counted one after another (call it in the saving transaction).
+            gate.hold(memberId);
+        }
+        refuse(waiting(kind, memberId, manager));
+    }
+
+    /**
+     * What {@link #check} would refuse with now, asked before anything is written; empty when they may write. When
+     * several rules are full, the one that lasts longest: after it they really may.
+     */
+    @Transactional(readOnly = true)
+    public Optional<PostingWait> waiting(PostingKind kind, Long memberId, boolean manager) {
         if (manager) {
-            return;
+            return Optional.empty();
         }
         if (memberId == null) {
-            var ip = AuditRecorder.currentOrigin().ipAddress();
-            if (ip != null) {
-                apply(settings.rules(kind, Audience.VISITOR_IP),
-                        (since, page) -> logs.findTimesByVisitorIp(ip, kind.actions(), since, page),
-                        UP_TO);
-            }
-            apply(settings.rules(kind, Audience.VISITORS),
-                    (since, page) -> logs.findTimesByVisitors(kind.actions(), since, page),
-                    (rule, wait) -> "지금은 비회원 " + kind.subject() + " 많아 잠시 쓸 수 없습니다. " + wait
-                            + " 뒤에 다시 시도해 주세요.");
-            return;
+            return visitorWaiting(kind);
         }
-        if (admins.of(memberId).isPresent()) {
-            return;
-        }
-        // The member's requests at the same moment are counted one after another (call it in the saving transaction).
-        gate.hold(memberId);
         var joined = joinedAt(memberId);
-        requireWaited(kind, joined);
-        BiFunction<Instant, PageRequest, List<Instant>> times =
-                (since, page) -> logs.findTimesByUser(memberId, kind.actions(), since, page);
-        apply(settings.rules(kind, Audience.MEMBER), times,
-                UP_TO);
-        if (isNew(joined)) {
-            apply(newMembers.rules(kind), times,
-                    (rule, wait) -> "가입 후 " + newMembers.days() + "일 동안은 " + rule.sentence()
-                            + "까지 쓸 수 있습니다. " + wait + " 뒤에 다시 쓸 수 있습니다.");
-        }
+        var wait = sinceJoining(kind, joined).or(() -> {
+            BiFunction<Instant, PageRequest, List<Instant>> written =
+                    (since, page) -> logs.findTimesByUser(memberId, kind.actions(), since, page);
+            var newcomer = isNew(joined) ? newMembers.rules(kind) : List.<RateRule>of();
+            return full(Stream.concat(settings.rules(kind, Audience.MEMBER).stream(), newcomer.stream()).toList(), written)
+                    .map(full -> wait(full.until(), (newcomer.contains(full.rule())
+                            ? "가입 후 " + newMembers.days() + "일 동안은 " : "") + upTo(full.rule()), AGAIN));
+        });
+        // Asked last: hardly anyone waits, and administrators are few.
+        return wait.filter(found -> admins.of(memberId).isEmpty());
+    }
+
+    private Optional<PostingWait> visitorWaiting(PostingKind kind) {
+        var ip = AuditRecorder.currentOrigin().ipAddress();
+        var own = ip == null ? Optional.<PostingWait>empty()
+                : full(settings.rules(kind, Audience.VISITOR_IP),
+                        (since, page) -> logs.findTimesByVisitorIp(ip, kind.actions(), since, page))
+                        .map(full -> wait(full.until(), upTo(full.rule()), AGAIN));
+        return own.or(() -> full(settings.rules(kind, Audience.VISITORS),
+                (since, page) -> logs.findTimesByVisitors(kind.actions(), since, page))
+                .map(full -> wait(full.until(), "지금은 비회원 " + kind.subject() + " 많아 잠시 쓸 수 없습니다.", AGAIN)));
     }
 
     /**
@@ -99,9 +115,15 @@ public class PostingLimits {
     @Transactional
     public void requireMessageWaited(Long memberId) {
         gate.hold(memberId);
+        requireMessagesOpen(memberId);
+    }
+
+    /** {@link #requireMessageWaited} asked before a message is written: nothing is held. */
+    @Transactional(readOnly = true)
+    public void requireMessagesOpen(Long memberId) {
         if (admins.of(memberId).isEmpty()) {
             levels.requireMember(memberId);
-            requireWaited(PostingKind.MESSAGE, joinedAt(memberId));
+            refuse(sinceJoining(PostingKind.MESSAGE, joinedAt(memberId)));
         }
     }
 
@@ -132,35 +154,48 @@ public class PostingLimits {
         return days > 0 && Instant.now().isBefore(joined.plus(Duration.ofDays(days)));
     }
 
-    private void requireWaited(PostingKind kind, Instant joined) {
-        var allowed = joined.plus(newMembers.waitAfterSignUp(kind));
-        var now = Instant.now();
-        if (now.isBefore(allowed)) {
-            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "가입 후 "
-                    + DurationText.subject(newMembers.waitAfterSignUp(kind)) + " 지나야 " + kind.object() + " 쓸 수 있습니다. "
-                    + DurationText.waitOf(Duration.between(now, allowed)) + " 뒤에 쓸 수 있습니다.");
-        }
+    private Optional<PostingWait> sinceJoining(PostingKind kind, Instant joined) {
+        var needed = newMembers.waitAfterSignUp(kind);
+        var allowed = joined.plus(needed);
+        return Instant.now().isBefore(allowed)
+                ? Optional.of(wait(allowed, "가입 후 " + DurationText.subject(needed) + " 지나야 " + kind.object()
+                        + " 쓸 수 있습니다.", "쓸 수 있습니다."))
+                : Optional.empty();
+    }
+
+    private PostingWait wait(Instant until, String reason, String may) {
+        return new PostingWait(until, reason, times.from(until), may);
+    }
+
+    private static String upTo(RateRule rule) {
+        return rule.sentence() + "까지 쓸 수 있습니다.";
+    }
+
+    private static void refuse(Optional<PostingWait> waiting) {
+        waiting.ifPresent(wait -> {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, wait.message());
+        });
+    }
+
+    /** A rule that is used up, and when it has room again. */
+    private record Full(RateRule rule, Instant until) {
     }
 
     /**
-     * Refuses when a rule is full: the newest {@code max} times within its window. One query reads the newest times
-     * within the longest window, as many as the largest rule allows.
+     * The full rule (the newest {@code max} times within its window) that lasts longest. One query reads the newest
+     * times within the longest window, as many as the largest rule allows.
      */
-    private static void apply(List<RateRule> rules, BiFunction<Instant, PageRequest, List<Instant>> times,
-                              BiFunction<RateRule, String, String> refusal) {
+    private static Optional<Full> full(List<RateRule> rules, BiFunction<Instant, PageRequest, List<Instant>> times) {
         if (rules.isEmpty()) {
-            return;
+            return Optional.empty();
         }
         var now = Instant.now();
         var longest = rules.stream().map(RateRule::window).max(Duration::compareTo).orElseThrow();
         int most = rules.stream().mapToInt(RateRule::max).max().orElseThrow();
         var recent = times.apply(now.minus(longest), PageRequest.of(0, most));
-        for (var rule : rules) {
-            var since = now.minus(rule.window());
-            if (recent.size() >= rule.max() && !recent.get(rule.max() - 1).isBefore(since)) {
-                var wait = DurationText.waitOf(Duration.between(now, recent.get(rule.max() - 1).plus(rule.window())));
-                throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, refusal.apply(rule, wait));
-            }
-        }
+        return rules.stream().filter(rule -> recent.size() >= rule.max())
+                .map(rule -> new Full(rule, recent.get(rule.max() - 1).plus(rule.window())))
+                .filter(full -> full.until().isAfter(now))
+                .max(Comparator.comparing(Full::until));
     }
 }

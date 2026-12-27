@@ -28,8 +28,8 @@ const writing = document.querySelector("form.message-write");
 if (writing) {
     const title = writing.querySelector("#title");
     const body = writing.querySelector("#message-body");
-    // Not on a touch screen: moving the cursor there opens the keyboard over the form.
-    const movesCursor = window.matchMedia("(hover: hover)").matches;
+    // Not on a phone: moving the cursor there opens the keyboard over the form.
+    const movesCursor = window.javaboardMovesCursor();
     const input = receiverBox(writing, () => {
         if (movesCursor && !title.value) {
             title.focus();

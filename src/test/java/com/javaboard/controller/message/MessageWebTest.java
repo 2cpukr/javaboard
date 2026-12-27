@@ -263,7 +263,7 @@ class MessageWebTest extends WebIntegrationTest {
         settingCache.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
         try {
             assertThat(location(send(alice, List.of("앨리스"), "세 번째"))).isEqualTo("/messages/sent?sent=1");
-            var over = send(alice, List.of("앨리스"), "네 번째");
+            var over = submitForm(alice, "/my", WRITE, message(List.of("앨리스"), "네 번째", "열어 둔 창에서"));
             assertThat(over.statusCode()).isEqualTo(200);
             assertThat(over.body()).contains("24시간에 3통");
         } finally {

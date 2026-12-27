@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.controller.board.WriteWaits;
 import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppArticleRequest;
@@ -45,8 +46,11 @@ public class AppMarketRelistController {
     private final MarketRelisting relisting;
     private final CheckedForms forms;
     private final RequestKeys once;
+    private final WriteWaits waits;
 
-    public AppMarketRelistController(BoardAccess access, MarketRelisting relisting, CheckedForms forms, RequestKeys once) {
+    public AppMarketRelistController(BoardAccess access, MarketRelisting relisting, CheckedForms forms, RequestKeys once,
+                                     WriteWaits waits) {
+        this.waits = waits;
         this.access = access;
         this.relisting = relisting;
         this.forms = forms;
@@ -54,11 +58,12 @@ public class AppMarketRelistController {
     }
 
     @GetMapping
-    @Operation(summary = "중고장터: 다시 올리기 안내", description = "글쓴이가 끝난 글을 지금 다시 올릴 수 있으면 안내 문구, 아니면 409와 까닭. "
+    @Operation(summary = "중고장터: 다시 올리기 안내", description = "글쓴이가 끝난 글을 지금 다시 올릴 수 있으면 안내 문구, 아니면 409(작성 제한은 429)와 까닭. "
             + "쓰기 화면은 그 글의 제목·내용·첨부(글 수정과 같은 값)로 채움")
     public RelistNote note(@PathVariable String code, @PathVariable Long id,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = writable(code, authentication);
+        waits.requirePostOpen(access.permissions(authentication, board));
         relisting.form(board, id, principal.getUserId());
         return new RelistNote(relisting.note(board));
     }

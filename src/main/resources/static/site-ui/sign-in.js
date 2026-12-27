@@ -46,8 +46,8 @@
         carry();
     }
 
-    // Not on a touch screen: moving the cursor there opens the keyboard over the form.
-    if (window.matchMedia("(hover: hover)").matches) {
+    // Not on a phone: moving the cursor there opens the keyboard over the form.
+    if (window.javaboardMovesCursor()) {
         (username.value ? password : username).focus();
     }
 })();
