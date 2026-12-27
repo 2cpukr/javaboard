@@ -150,7 +150,7 @@ class WordFilterWebTest extends BoardWebTest {
             var list = page(anyone, "/boards/wf_free?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8));
             assertThat(list).as(query).contains("검색할 수 없는 단어가 들어 있습니다: 토토", "다른 글")
                     .doesNotContain("검색 결과")
-                    .satisfies(inOrder("다른 글", "검색할 수 없는 단어가 들어 있습니다: 토토", "id=\"search-query\""));
+                    .satisfies(inOrder("id=\"search-query\"", "검색할 수 없는 단어가 들어 있습니다: 토토", "다른 글"));
             var site = page(anyone, "/search?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8));
             assertThat(site).as(query).contains("검색할 수 없는 단어가 들어 있습니다: 토토")
                     .doesNotContain("토토 사이트 이야기", "검색된 글이 없습니다.");

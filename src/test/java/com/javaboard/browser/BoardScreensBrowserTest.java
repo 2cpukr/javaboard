@@ -719,20 +719,33 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             var place = page.locator(".article-row").first().boundingBox().y;
             for (var query : new String[]{"메모리를", words}) {
                 page.navigate("/boards/" + board);
+                assertThat(page.locator("#search-fold")).isHidden();
+                page.locator(".search-open").click();
+                assertThat(page.locator("#search-query")).isFocused();
+                var opened = board + " " + width + " opened";
+                assertThat(page.locator(".article-row").first().boundingBox().y).as(opened).isCloseTo(place, within(0.5));
+                expectNoSidewaysScroll(board + "-search-opened-" + width);
                 page.locator("#search-query").fill(query);
-                page.locator(".board-search button").click();
+                page.keyboard().press("Enter");
                 var found = page.locator(".board-list-box > header .search-result");
                 assertThat(found).containsText("검색 결과 1");
                 var name = board + " " + width + " " + query;
                 assertThat(page.locator(".article-row").first().boundingBox().y).as(name).isCloseTo(place, within(0.5));
                 var link = found.locator("a").boundingBox();
                 var count = found.locator("> span").first().boundingBox();
-                var beside = page.locator(".board-list-box > header :is(.photo-filter, .write-link):visible").first().boundingBox();
+                var beside = page.locator(".board-list-box > header :is(.photo-filter, .search-open, .write-link):visible").first().boundingBox();
                 assertThat(page.locator(".board-total:visible")).hasCount(0);
                 assertThat(Math.max(link.x + link.width, count.x + count.width)).as(name).isLessThanOrEqualTo(beside.x);
                 assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();
                 expectNoSidewaysScroll(board + "-search-" + width);
             }
+            page.locator(".search-open").click();
+            assertThat(page.locator("#search-query")).hasValue(words);
+            page.keyboard().press("Escape");
+            assertThat(page.locator("#search-fold")).isHidden();
+            var box = page.locator(".board-list-paper").boundingBox();
+            var last = page.locator(".article-row").last().boundingBox();
+            assertThat(box.y + box.height).as("nothing under a list of one page").isCloseTo(last.y + last.height, within(3.0));
             page.locator(".search-result a").click();
             page.waitForURL(url -> url.endsWith("/boards/" + board));
         }
