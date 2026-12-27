@@ -50,11 +50,13 @@ class NicknameLookalikeTest extends WebIntegrationTest {
     @Test
     void hiddenCharactersAndBlankNicknamesAreRefused() throws Exception {
         int n = 0;
-        for (var hidden : new String[] {"looklike숨김\u200b", "looklike숨김\u00a0x", "\u3164\u3164", "\u2800\u2800\u2800", "\u202elooklike뒤집기"}) {
+        for (var hidden : new String[] {"looklike숨김\u200b", "looklike숨김\u00a0x", "\u3164\u3164", "\u2800\u2800\u2800"}) {
             var refused = signUp("looklike-hidden" + n++, hidden);
             assertThat(refused.statusCode()).as(hidden).isEqualTo(200);
             assertThat(refused.body()).as(hidden).contains(NicknameLook.HIDDEN_MESSAGE);
         }
+        // One that turns the letters around is refused before the nickname's own rule, as in any text.
+        assertThat(signUp("looklike-hidden" + n, "\u202elooklike뒤집기").body()).contains("글자 순서를 뒤집는 보이지 않는 문자는 넣을 수 없습니다.");
         assertThat(userRepository.findByUsername("looklike-hidden0")).isEmpty();
     }
 
