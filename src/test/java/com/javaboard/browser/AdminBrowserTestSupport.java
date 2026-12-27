@@ -116,7 +116,7 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
 
     /** What the shared notice at the top says after a change. */
     protected void expectNotice(String message) {
-        assertThat(page.locator("#admin-notice")).isVisible();
-        assertThat(page.locator("#admin-notice-text")).hasText(message);
+        assertThat(page.locator(".site-toast")).isVisible();
+        assertThat(page.locator(".site-toast")).hasText(message);
     }
 }

@@ -264,7 +264,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
         var answer = tab.waitForResponse(response -> Set.of("PUT", "PATCH", "POST").contains(response.request().method()),
                 () -> submit(tab, form).click());
         assertThat(answer.ok()).as(() -> form + " " + answer.text()).isTrue();
-        assertThat(tab.locator("#admin-notice:visible, [data-close]:visible:text-is('닫기')").first()).isVisible();
+        assertThat(tab.locator(".site-toast:visible, [data-close]:visible:text-is('닫기')").first()).isVisible();
     }
 
     /** What the form holds but for the box that is changed. */

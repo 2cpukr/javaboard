@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -223,11 +222,9 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
 
         page.close();
         page = older;
-        var told = new ArrayList<String>();
-        page.onDialog(dialog -> told.add(dialog.message()));
         page.locator("#permission-save").click();
         assertThat(level("banners", "MANAGE")).isChecked();
-        assertThat(told).singleElement().asString().contains("browser-menu-two-tabs의 권한이 바뀌어 저장하지 않았습니다.");
+        assertThat(page.locator(".site-toast")).containsText("browser-menu-two-tabs의 권한이 바뀌어 저장하지 않았습니다.");
         assertThat(page.locator("#menu-granter")).isChecked();
         assertThat(level("members", "READ")).isChecked();
         assertThat(page.locator("#permission-count")).hasText("1");
@@ -360,7 +357,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#permission-count")).hasText("2");
         screenshot("admin-menus-deputy");
         page.locator("#permission-save").click();
-        assertThat(page.locator("#admin-notice")).isVisible();
+        assertThat(page.locator(".site-toast")).isVisible();
         assertThat(page.locator("#permission-bar")).isHidden();
         assertThat(row("popups").locator(".menu-fixed")).hasText("관리");
         page.setViewportSize(390, 844);

@@ -50,7 +50,7 @@ for (const button of document.querySelectorAll(".reveal-personal")) {
             }
         } catch (error) {
             button.disabled = false;
-            window.alert(error.status ? error.message : window.adminApi.connectionError);
+            window.adminNotice.failed(error);
         }
     });
 }
