@@ -1,0 +1,29 @@
+관리자 사이트 설정에서, 새 회원의 제한에 대한 것은 새회원 그룹으로 분리를 해줘. 기존 회원의 제한과 엉키니 읽기 힘듬
+
+(시안을 보고) 신고·차단의 가입 일수도 함께
+
+(댓글·쪽지를 쓰기까지 기다리는 기간에) 0으로 되어 있는 값을 기본 60분으로 해줘
+
+사용자 결정:
+- "작성 제한·금지어" 바로 뒤에 새 그룹 "새 회원". 순서는 가입 뒤 기다림(글·댓글·쪽지·신고·차단), 새 회원 기간, 그동안의 글·댓글·쪽지 제한.
+- 신고·차단의 가입 일수(report.member_days, block.member_days)도 새 그룹으로.
+- 가입 뒤 댓글·쪽지를 쓰기까지 기다리는 처음 값도 글처럼 60분.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- PostingSettings에서 새 회원에게만 걸리는 것을 NewMemberSettings로 나눔(그룹 "새 회원"). PostingLimits는 둘을 함께 씀. 설정 키와 동작은 그대로.
+- SiteSettingDefinitions.settingGroup(key): 한 소유자의 설정 하나만 다른 그룹에서 시작하게 함(ReportRules, BlockRules의 가입 일수).
+- V165: 이미 쓰는 사이트도 나눔. 저장된 값은 그대로. 관리자가 다른 그룹으로 옮긴 설정과 이름을 바꾼 그룹은 건드리지 않음.
+- 처음 값: posting.comment_wait·posting.message_wait 0 -> 1시간. 새 사이트만 바뀌고 이미 쓰는 사이트의 값은 그대로.
+- 문서: docs/features/04-messages.md, 05-reports.md, 06-writing-limits.md, 10-site-settings-screen.md, docs/common-code/base.md, manual/site.md, blocks.md, members.md, 사이트 설정 사진 4장.
+
+재사용한 공통 코드: SettingGroups, startingOrder, DurationText. 새로 분리한 공통 코드: PostingSettings.rulesSetting, 테스트 SettingGroupMigrationTestSupport(V140 테스트와 함께 씀).
+DB 변경: V165(설정의 그룹·순서만). API 변경: 없음. 사이트 저장소: 바꿀 것 없음.
+
+다섯 분류
+- 기능: 새 그룹의 순서와 처음 값 테스트를 더함.
+- 성능: 없음.
+- 화면: 매뉴얼의 사이트 설정 사진을 다시 찍음.
+- 보안: 없음. 제한의 동작과 볼 수 있는 관리자는 그대로.
+- 데이터: V165 테스트(나누기, 있는 그룹 쓰기, 바꾼 이름 그대로, 새 DB).

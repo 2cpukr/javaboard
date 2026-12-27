@@ -21,6 +21,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.WaitUntilState;
@@ -46,6 +47,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -309,7 +311,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         assertThat(after.get(3)).as("a long capture is read from top to bottom, at its own size").isEqualTo(LONG_CAPTURE);
         assertThat(page.locator(".rich-original").evaluateAll("""
                 links => links.map(link => link.offsetWidth - link.firstElementChild.offsetWidth)
-                """)).as("a click beside a picture opens nothing").isEqualTo(List.of(0, 0, 0));
+                """)).as("a click beside a picture opens nothing").isEqualTo(List.of(0, 0));
     }
 
     @Test
@@ -320,6 +322,38 @@ class PostReadingBrowserTest extends BrowserTestSupport {
         double line = textWidth();
         assertThat(shown()).allSatisfy(picture -> assertThat(picture.width()).isCloseTo(line, within(1.0)));
         expectNoSidewaysScroll("pictures on a phone");
+    }
+
+    /** The long capture is 700 wide: whole on a wide screen, shrunk on a phone. */
+    @Test
+    void onlyAPictureShownSmallerThanItIsOpensInAWindow() {
+        open(1280, 800);
+        page.route(this::isPicture, this::send);
+        page.navigate(BOARD + "/" + picturePost);
+        var window = page.locator("dialog.photo-window");
+        assertThat(pictures().nth(2)).not().hasAttribute("role", "button");
+        pictures().nth(2).click(new Locator.ClickOptions().setPosition(100, 100));
+        assertThat(window).hasCount(0);
+        // The attached one is shrunk to the screen's height; the keyboard opens it too.
+        var attached = page.locator(".attachment-image img");
+        assertThat(attached).hasAttribute("role", "button");
+        attached.press("Enter");
+        assertThat(window).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(window).isHidden();
+        assertThat(attached).isFocused();
+
+        open(360, 740);
+        page.route(this::isPicture, this::send);
+        page.navigate(BOARD + "/" + picturePost);
+        assertThat(pictures().nth(2)).hasAttribute("role", "button");
+        pictures().nth(2).click(new Locator.ClickOptions().setPosition(100, 100));
+        assertThat(page.locator("dialog.photo-window img")).isVisible();
+        expectNoSidewaysScroll("a picture in a window on a phone");
+    }
+
+    private Locator pictures() {
+        return page.locator(".article-content img");
     }
 
     private double textWidth() {

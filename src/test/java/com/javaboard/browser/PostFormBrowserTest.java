@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -267,14 +268,22 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         photo(0).click();
         page.locator("button[aria-label='사진을 오른쪽으로 90도 돌리기']").click();
         expectLines(text(), "점수표", "사진 20", "");
-        org.assertj.core.api.Assertions.assertThat(originalSize(sent("brf_rich"))).isEqualTo("20x240");
+        // Narrower than the board shows pictures, so the text shows the original itself and there is nothing to open.
+        var turned = sent("brf_rich");
+        org.assertj.core.api.Assertions.assertThat(naturalSize(turned.locator("img"))).isEqualTo("20x240");
+        assertThat(turned.locator("a.rich-original")).hasCount(0);
     }
 
-    /** Opens the original with a click on the picture; its size. */
+    /** Opens the original in the window over the post with a click on the picture; its size. */
     private Object originalSize(Locator post) {
-        var original = context.waitForPage(() -> post.locator("img").click());
-        original.waitForLoadState();
-        org.assertj.core.api.Assertions.assertThat(original.url()).endsWith("/original");
-        return original.evaluate("document.images[0].naturalWidth + 'x' + document.images[0].naturalHeight");
+        post.locator("img").click();
+        var original = page.locator("dialog.photo-window img");
+        assertThat(original).isVisible();
+        assertThat(original).hasAttribute("src", Pattern.compile("/original$"));
+        return naturalSize(original);
+    }
+
+    private static Object naturalSize(Locator picture) {
+        return picture.evaluate("async img => { await img.decode(); return img.naturalWidth + 'x' + img.naturalHeight; }");
     }
 }

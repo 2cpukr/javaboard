@@ -1,0 +1,19 @@
+/* A picture of a comment or a post in a window over the page (site-ui/photo-window.js). */
+.photo-window[open] { display: flex; }
+.photo-window { box-sizing: border-box; flex-direction: column; width: fit-content; min-width: min(20rem, calc(100% - 1.5rem));
+    max-width: min(72rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; overflow: hidden;
+    border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.75rem; background-color: var(--jb-page, #fff);
+    color: var(--jb-slate-900, #0f172a); box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.35); }
+.photo-window::backdrop { background: rgb(15 23 42 / 0.45); }
+.photo-window-head { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 0.25rem; padding: 0.25rem 0.25rem 0.25rem 1rem; }
+.photo-window-head > .box-title { flex: 1; }
+.photo-window-size { flex: none; height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-600, #475569); }
+.photo-window-size:hover { background-color: var(--jb-slate-100, #f1f5f9); }
+.photo-window-photo { display: flex; min-height: 0; padding: 0 0.75rem 0.75rem; overflow: auto; }
+.photo-window-photo > img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 6.5rem); margin: auto; border-radius: 0.25rem; }
+.photo-window-problem { padding: 1rem 0.25rem; font-size: var(--jb-text-size, 0.875rem); }
+.photo-window-photo > [hidden] { display: none; }
+.photo-window.is-shrunk img { cursor: zoom-in; }
+.photo-window.is-full img { max-width: none; max-height: none; cursor: zoom-out; }
+.comment-photo[href], .photo-shrunk { cursor: zoom-in; }
+.photo-shrunk:focus-visible { outline: 2px solid var(--brand-500, #6366f1); outline-offset: 2px; }
