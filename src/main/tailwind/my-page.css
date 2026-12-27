@@ -70,8 +70,8 @@ summary.my-who { cursor: pointer; }
 .my-icon-choose > input:focus-visible + label { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 .my-icon-form .my-row-end { display: contents; }
 .my-icon-form .my-row-end > .my-row-quiet { margin-left: 0; }
-.my-icon-hint { color: var(--jb-slate-500); }
-.my-icon-hint img { object-fit: contain; }
+/* Which picture fits, a small note under the buttons (user decision 2026-12-27). */
+.my-icon-hint { margin-top: 0.125rem; font-size: var(--jb-mark-size, 0.75rem); line-height: 1.25rem; color: var(--jb-slate-500); }
 .my-row-form .form-field { display: grid; grid-template-columns: var(--my-name) minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: 0.25rem var(--my-gap); }
 .my-row-form .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
 .my-row-form .form-field > label, .my-row-name { font-weight: 400; color: var(--jb-slate-500); word-break: keep-all; }
