@@ -114,7 +114,7 @@ class PointPolicyPageTest extends BoardWebTest {
         assertThat(page(visitor, "/legal/points")).doesNotContain("달팽이 경주", "댓글 봇");
         set("minigame.snail.enabled", "true");
         set("minigame.comment_bot.enabled", "true");
-        assertThat(page(visitor, "/legal/points")).contains("point-policy-minigame-snail", "1등이면 건 포인트의",
+        assertThat(page(visitor, "/legal/points")).contains("point-policy-minigame-snail", "1등이면 입력한 포인트의",
                 "달팽이 경주 하기", "point-policy-minigame-comment-bot", "봇 댓글이 달린 글은 지울 수 없습니다.");
     }
 
