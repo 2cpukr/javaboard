@@ -580,6 +580,19 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
                             return Math.max(Math.abs(hint.left - button.left), hint.top - button.bottom, hint.height - 20);
                         })()""")).doubleValue()).as(width + " px: the note is one line right under the buttons").isBetween(0.0, 10.0);
             }
+            // Beside a wide picture the names and the joined date are whole on a phone, and the word that changes it stands on
+            // the line of the nickname.
+            for (int width : new int[]{390, 360, 320}) {
+                page.setViewportSize(width, 700);
+                page.navigate("/my/profile");
+                org.assertj.core.api.Assertions.assertThat((String) page.evaluate("""
+                        (() => {
+                            const who = document.querySelector('#row-icon > summary');
+                            const cut = [...who.querySelectorAll('.my-who-text > *')].filter(line => line.scrollWidth > line.clientWidth).length;
+                            const box = part => who.querySelector(part).getBoundingClientRect();
+                            return cut + ' ' + (box('.my-fact-word').top - box('.my-who-name').top);
+                        })()""")).as(width + " px: lines cut, how far the word is under the first line").isEqualTo("0 0");
+            }
             page.setViewportSize(1265, 700);
             // The picture on the card leads there from any page.
             page.navigate("/my/points");
@@ -811,6 +824,12 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.contains("#line-"));
         var row = page.locator(".line-row").first();
         assertThat(row.locator(".line-words")).hasText("브라우저에서 쓴 한 줄");
+        // As in the other lists: the date is small, and on a phone no line stands between the rows.
+        assertThat(row.locator(".line-meta")).hasCSS("font-size", "12px");
+        org.assertj.core.api.Assertions.assertThat(page.locator(".line-list").evaluate("""
+                list => getComputedStyle(list.appendChild(list.firstElementChild.cloneNode(true))).borderTopWidth"""))
+                .isEqualTo(screen.equals("mobile") ? "0px" : "1px");
+        page.reload();
 
         var edit = row.locator("form.line-edit");
         assertThat(edit).isHidden();

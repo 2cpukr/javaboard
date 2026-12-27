@@ -35,6 +35,11 @@
 .ranking-first-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .ranking-first-text > .ranking-name { flex: none; }
 .ranking-first-of { white-space: nowrap; color: var(--jb-slate-500); }
+/* Three lists side by side: the first one's score stands on the line over the name, which so has the width to itself. */
+@media (min-width: 768px) {
+    .ranking-lists .ranking-row:first-child { position: relative; }
+    .ranking-lists .ranking-row:first-child > .ranking-score { position: absolute; top: calc(1rem + (3rem - 2 * 1.25rem) / 2); right: var(--ranking-side); }
+}
 .ranking-none, .ranking-nobody { padding: 2rem var(--ranking-side); text-align: center; word-break: keep-all; color: var(--jb-slate-500); }
 .ranking-nobody { padding-top: 3rem; padding-bottom: 3.125rem; }
 .ranking-nobody > svg { width: 2.25rem; height: 2.25rem; margin: 0 auto 0.625rem; color: var(--jb-slate-300); }
