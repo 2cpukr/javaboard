@@ -100,6 +100,52 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         screenshot("post-form-" + board + "-" + width + "-refused");
     }
 
+    /** The card is the only box (user decision 2026-12-27): its parts reach its edges without one of their own, their names stand
+     *  in them while they are empty, and the line under what is written in shows where the cursor is. */
+    @ParameterizedTest
+    @CsvSource({"brf_rich, mobile", "brf_rich, desktop", "brf_text, mobile", "brf_text, desktop"})
+    void theCardIsTheOnlyBox(String board, String screen) {
+        open(screen, "browser-form-" + screen);
+        page.navigate("/boards/" + board + "/write");
+        var text = board.equals("brf_rich") ? text() : page.locator("#article-body");
+        assertThat(text).isVisible();
+        page.evaluate("document.activeElement.blur()");
+        var card = page.locator("main section").boundingBox();
+        for (var part : List.of(".title-row", ".text-box", ".post-foot")) {
+            var box = page.locator(part).boundingBox();
+            org.assertj.core.api.Assertions.assertThat(box.x - card.x).as("%s from the card's left edge", part).isBetween(0.0, 1.5);
+            org.assertj.core.api.Assertions.assertThat(card.width - box.width).as("%s to its right edge", part).isBetween(0.0, 3.0);
+        }
+        for (var part : List.of("#title", board.equals("brf_rich") ? ".rich-editor" : "#article-body", ".text-box")) {
+            assertThat(page.locator(part)).hasCSS("border-left-width", "0px");
+            assertThat(page.locator(part)).hasCSS("border-top-width", "0px");
+            assertThat(page.locator(part)).hasCSS("box-shadow", "none");
+        }
+
+        assertThat(page.locator("#title")).hasAttribute("placeholder", "제목");
+        assertThat(page.locator("label[for=title] .sr-only")).hasText("(필수)");
+        var empty = board.equals("brf_rich")
+                ? "document.querySelector('.rich-input > p') && getComputedStyle(document.querySelector('.rich-input > p'), '::before').content"
+                : "JSON.stringify(document.getElementById('article-body').placeholder)";
+        org.assertj.core.api.Assertions.assertThat(page.evaluate(empty)).isEqualTo("\"내용\"");
+
+        var titleLine = page.locator(".title-row");
+        var textLine = page.locator(".post-foot");
+        var quiet = (String) titleLine.evaluate("line => getComputedStyle(line).borderBottomColor");
+        page.locator("#title").click();
+        assertThat(titleLine).not().hasCSS("border-bottom-color", quiet);
+        assertThat(textLine).hasCSS("border-top-color", quiet);
+        text.click();
+        assertThat(titleLine).hasCSS("border-bottom-color", quiet);
+        assertThat(textLine).not().hasCSS("border-top-color", quiet);
+        page.keyboard().type("본문");
+        if (board.equals("brf_rich")) {
+            org.assertj.core.api.Assertions.assertThat(page.evaluate(empty)).isEqualTo("none");
+        }
+        expectNoSidewaysScroll(board + " on " + screen);
+        screenshot(screen + "-post-form-one-box-" + board);
+    }
+
     /** Where a part of the form stands on the page. */
     private long[] place(String part) {
         var box = page.locator(part).boundingBox();
