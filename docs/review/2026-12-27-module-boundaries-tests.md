@@ -98,7 +98,7 @@ Claude Code가 main `68da33e22`에서 T01·T02를 직접 재현하고 나머지�
 | 항목 | PR | 결과 |
 |---|---|---|
 | T01 | [#761](https://github.com/2cpukr/javaboard/pull/761) | `--browser`면 전체를 돌리는 변경도 브라우저 테스트를 이어서 돌리고, 바뀐 브라우저 테스트는 그 클래스만 실제로 돈다. 옵션이 없으면 빠졌다고 알린다. `TestChangedScriptTest`가 가짜 `gradlew`로 넘어가는 환경변수까지 본다 |
-| T02 | 진행 전 | |
+| T02 | [#763](https://github.com/2cpukr/javaboard/pull/763) | 한 분류만 고르면 `InParallel` 메서드는 데이터에서만 돈다. `TestGroupsTest`가 JUnit이 찾은 모든 테스트의 분류가 정확히 하나인지 본다(예외는 매뉴얼 사진 클래스 하나). Gradle 실행 계획으로 대조: 1,235 + 156 + 408 + 481 + 173 = 2,453, 겹침 0, 빠진 것은 매뉴얼 2개뿐 |
 | M03 | 진행 전 | |
 | T04 | 진행 전 | |
 | M01 | 진행 전 | |
