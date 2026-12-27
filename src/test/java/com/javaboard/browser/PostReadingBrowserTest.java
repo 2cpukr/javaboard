@@ -207,7 +207,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
 
     /** Titles, text, dates and buttons alike (site.css, --jb-text-size); only the marks beside a name or a title, "더보기" of the
      *  home page's boxes (user decision 2026-12-26), the authors and dates in those boxes and, on a wide screen, the count beside
-     *  a board's name and the numbers, dates and views of its list (2026-12-27) are smaller. */
+     *  a board's name and the numbers, dates and views of its list, and the login page's words around its boxes (2026-12-27) are smaller. */
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
     void everyTextIsOneSize(int width) {
@@ -222,7 +222,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                         while (texts.nextNode()) {
                             const text = texts.currentNode.data.trim(), at = texts.currentNode.parentElement;
                             if (!text || !at.getClientRects().length || at.closest(
-                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .row-date, .row-author, .article-row > a > .text-mark, .quick-icon, #site-header, #content a[aria-label$=더보기]")) continue;
+                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .row-date, .row-author, .sign-in-boxes, .faint-choice, .login-links, .article-row > a > .text-mark, .quick-icon, #site-header, #content a[aria-label$=더보기]")) continue;
                             const size = getComputedStyle(at).fontSize;
                             if (size !== (innerWidth >= 1024 && at.closest(".board-total")
                                     || at.closest("article > header dl > div:not(:first-child), .comment-time, .comment-edited") ? "12px" : "14px")) others.push(size + " " + text);
