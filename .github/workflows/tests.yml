@@ -52,13 +52,13 @@ jobs:
             *) : > files.json ;;
           esac
           jq -r '.filename' files.json > files.txt
-          # Documents only: every file is under docs/ or manual/ or a *.md outside src/, except that build.gradle may
-          # change its version line (every pull request raises it, AGENTS.md "5").
+          # Documents only: every file is under docs/ or manual/ or a *.md outside src/ (not docs/API.md, which
+          # ApiListTest compares with the addresses), except that build.gradle may change its version line (every pull request raises it, AGENTS.md "5").
           version_only=$(jq -r 'select(.filename == "build.gradle") | .patch // ""' files.json \
             | grep -E '^[+-]' | grep -vE '^[+-]version = ' | wc -l)
           code=false
           if [ ! -s files.txt ]; then code=true; fi
-          if grep -vxF build.gradle files.txt | awk '!(/^(docs|manual)\// || (/\.md$/ && !/^src\//)) {code=1} END {exit !code}'; then code=true; fi
+          if grep -vxF build.gradle files.txt | awk '/^docs\/API\.md$/ || !(/^(docs|manual)\// || (/\.md$/ && !/^src\//)) {code=1} END {exit !code}'; then code=true; fi
           if grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; then code=true; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           # The browser tests: a pull request that changes what a screen is made of, the daily run, and a run by hand.

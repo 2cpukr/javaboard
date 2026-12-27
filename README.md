@@ -232,7 +232,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 ### 회원 앱 API (`/api/v1`)
 
-회원용 모바일 앱([javaboard-flutter](https://github.com/2cpukr/javaboard-flutter))이 쓰는 API입니다. 웹과 같은 권한·비밀글·금지어·작성 제한 규칙을 씁니다. 주소와 동작은 `docs/FEATURES.md` "11. 회원 앱 API"에 있습니다.
+회원용 모바일 앱([javaboard-flutter](https://github.com/2cpukr/javaboard-flutter))이 쓰는 API입니다. 웹과 같은 권한·비밀글·금지어·작성 제한 규칙을 씁니다. 주소는 [docs/API.md](docs/API.md), 동작은 `docs/FEATURES.md` "11. 회원 앱 API"에 있습니다.
 
 - 로그인은 `POST /api/v1/auth/login`의 접근 토큰(`Authorization: Bearer`)과 로그인 유지 토큰(`/api/v1/auth/refresh`, 이미 쓴 토큰이 다시 오면 그 로그인을 끊음)으로 하고, 쿠키·세션·CSRF·HTTP Basic은 쓰지 않습니다. 관리자 계정은 앱으로 로그인할 수 없습니다
 - 가입·SNS(PKCE)·찾기·탈퇴, 게시판·글·댓글·첨부, 추천·스크랩·투표·나눔, 쪽지·알림·푸시(Firebase), 내 정보·포인트·프로필을 제공합니다. 다른 회원은 공개 ID로만 가리킵니다
@@ -287,6 +287,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 실패 �
 | [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(게시글 AI 활용 조항 포함, 관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
 | [관리자 매뉴얼](https://2cpukr.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스), 목차와 기능마다 파일 하나 |
+| [docs/API.md](docs/API.md) | 개발자 | API 주소마다 하는 일, 쓰는 곳, 필요한 권한 |
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |

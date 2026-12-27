@@ -17,4 +17,4 @@
   - 추첨 뒤에는 참가자 닉네임과 결과가 글에 보임(나눔과 달리, 사다리라서).
   - 글 화면은 `GiveawayView.ladder`(`LadderPanel`: 결과, 줄 수, 가로대, 칸별 이름·결과)로 그리고 `site-ui/ladder.js`가 SVG로 사다리를 그려 참가자마다 내려가는 길을 차례로 보여 줌(이름을 누르면 다시, 움직임 줄이기면 바로).
   - 결과는 서버가 정한 목록이 기준.
-- 구성: `domain/giveaway`, `repository/giveaway`, `service/giveaway`(`GiveawayService` 만들기·취소, `GiveawayEntryService` 신청, `GiveawayDraw`, `GiveawayQueryService` 화면, `GiveawaySettings`), `controller/board/GiveawayController`, `controller/app/AppGiveawayController`, `fragments/giveaway.html`.
+- 구성: `domain/giveaway`, `repository/giveaway`, `service/giveaway`(`GiveawayService` 만들기·취소, `GiveawayEntryService` 신청, `GiveawayDraw`, `GiveawayQueryService` 화면, `GiveawaySettings`), `controller/board/GiveawayController`, `controller/app/board/AppGiveawayController`, `fragments/giveaway.html`.
