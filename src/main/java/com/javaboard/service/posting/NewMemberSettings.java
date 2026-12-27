@@ -33,11 +33,11 @@ public class NewMemberSettings implements SiteSettingDefinitions, AppliedLimits 
     public static final String MESSAGES_KEY = "posting.new_member_message_daily_limit";
     static final int MAX_DAYS = 365;
     static final int MAX_MESSAGES = 10_000;
-    private static final int SEEDED_DAYS = 3;
+    private static final int SEEDED_DAYS = 7;
     private static final List<PostingKind> COUNTED = List.of(PostingKind.ARTICLE, PostingKind.COMMENT);
     private static final Map<PostingKind, String> SEEDED_RULES = Map.of(
             PostingKind.ARTICLE, "10분 1\n1일 5",
-            PostingKind.COMMENT, "1분 1\n1일 5");
+            PostingKind.COMMENT, "10분 1\n1일 5");
     /** How long after signing up a member waits to write a post, a comment or a message (user decision 2026-12-27). */
     private static final Duration SEEDED_WAIT = Duration.ofMinutes(60);
     private static final NumberSetting MESSAGES = new NumberSetting(MESSAGES_KEY, 5, 1, MAX_MESSAGES);
