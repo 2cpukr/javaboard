@@ -65,7 +65,11 @@
                  class="attendance-result text-center text-sm text-slate-700">
                 <p th:if="${result.deleted()}" class="text-slate-500">오늘 덕담은 지웠습니다.</p>
                 <th:block th:unless="${result.deleted()}">
-                    <p class="text-sm font-bold tabular-nums text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</p>
+                    <!--/* The points and what the game says of them read as one line (user request). */-->
+                    <p class="flex justify-center gap-3 tabular-nums">
+                        <span class="font-bold text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</span>
+                        <span th:if="${result.note() != null}" class="attendance-points-note" th:text="${result.note()}">1 연승</span>
+                    </p>
                     <th:block th:if="${result.view() != null}"><th:block th:replace="~{${result.template()} :: result(${result.view()})}"></th:block></th:block>
                 </th:block>
             </div>
