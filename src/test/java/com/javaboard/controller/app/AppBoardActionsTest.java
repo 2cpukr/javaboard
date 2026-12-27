@@ -100,13 +100,13 @@ class AppBoardActionsTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(view.body(), "$.scrapped")).isFalse();
         assertThat((Object) JsonPath.read(view.body(), "$.poll")).isNull();
 
-        var vote = appCall("POST", post + "/vote", reader, "{\"type\":\"UP\"}");
+        var vote = appCall("PUT", post + "/vote", reader, "{\"type\":\"UP\"}");
         assertThat(vote.statusCode()).as(vote.body()).isEqualTo(200);
         assertThat((String) JsonPath.read(vote.body(), "$.message")).isEqualTo("추천했습니다.");
         assertThat((Integer) JsonPath.read(vote.body(), "$.state.recommends")).isEqualTo(1);
         assertThat((String) JsonPath.read(vote.body(), "$.state.mine")).isEqualTo("UP");
-        assertThat(appCall("POST", post + "/vote", writer, "{\"type\":\"UP\"}").statusCode()).isEqualTo(403);
-        assertThat(appCall("POST", post + "/vote", null, "{\"type\":\"UP\"}").statusCode()).isEqualTo(401);
+        assertThat(appCall("PUT", post + "/vote", writer, "{\"type\":\"UP\"}").statusCode()).isEqualTo(403);
+        assertThat(appCall("PUT", post + "/vote", null, "{\"type\":\"UP\"}").statusCode()).isEqualTo(401);
 
         assertThat(appCall("PUT", post + "/scrap", reader, null).body()).isEqualTo("{\"scrapped\":true}");
         assertThat((Boolean) JsonPath.read(appCall("GET", post, reader, null).body(), "$.scrapped")).isTrue();
@@ -118,7 +118,7 @@ class AppBoardActionsTest extends BoardWebTest {
         assertThat(appCall("DELETE", post + "/scrap", reader, null).body()).isEqualTo("{\"scrapped\":false}");
     }
 
-    /** Sent again after a lost answer, PUT and DELETE leave the vote as asked; POST presses the button again. */
+    /** Sent again after a lost answer, PUT and DELETE leave the vote as asked. */
     @Test
     void aVoteSetTwiceStays() throws Exception {
         var reader = appToken("appact-reader", PASSWORD);
@@ -130,8 +130,6 @@ class AppBoardActionsTest extends BoardWebTest {
         assertVotes(appCall("PUT", vote, reader, "{\"type\":\"DOWN\"}"), "추천을 비추천으로 바꿨습니다.", 0, 1, "DOWN");
         assertVotes(appCall("DELETE", vote, reader, null), "비추천을 취소했습니다.", 0, 0, null);
         assertVotes(appCall("DELETE", vote, reader, null), "누른 추천이 없습니다.", 0, 0, null);
-        assertVotes(appCall("POST", vote, reader, "{\"type\":\"UP\"}"), "추천했습니다.", 1, 0, "UP");
-        assertVotes(appCall("POST", vote, reader, "{\"type\":\"UP\"}"), "추천을 취소했습니다.", 0, 0, null);
 
         assertThat(appCall("PUT", vote, appToken("appact-writer", PASSWORD), "{\"type\":\"UP\"}").statusCode())
                 .as("one's own post").isEqualTo(403);
@@ -165,9 +163,9 @@ class AppBoardActionsTest extends BoardWebTest {
         assertThat((String) JsonPath.read(created.body(), "$.state.title")).isEqualTo("점심 메뉴");
         assertThat((Boolean) JsonPath.read(created.body(), "$.state.canEdit")).isTrue();
 
-        var seen = appCall("GET", poll, reader, null);
-        assertThat((Boolean) JsonPath.read(seen.body(), "$.canVote")).isTrue();
-        long option = ((Number) JsonPath.read(seen.body(), "$.options[1].id")).longValue();
+        var seen = appCall("GET", articles() + "/" + id, reader, null);
+        assertThat((Boolean) JsonPath.read(seen.body(), "$.poll.canVote")).isTrue();
+        long option = ((Number) JsonPath.read(seen.body(), "$.poll.options[1].id")).longValue();
         var voted = appCall("POST", poll + "/vote", reader, "{\"options\":[" + option + "]}");
         assertThat(voted.statusCode()).as(voted.body()).isEqualTo(200);
         assertThat((Boolean) JsonPath.read(voted.body(), "$.state.voted")).isTrue();
@@ -211,13 +209,12 @@ class AppBoardActionsTest extends BoardWebTest {
                 .as("a title is needed").isEqualTo(400);
 
         var poll = articles() + "/" + id + "/poll";
-        assertThat(appCall("GET", poll, reader, null).statusCode()).as("none yet").isEqualTo(404);
         var form = "{\"title\":\"지울 투표\",\"options\":[\"a\",\"b\"],\"endsAt\":\"" + inDays(3) + "\",\"resultVisibility\":\"ALWAYS\"}";
         assertThat(appCall("POST", poll, writer, form).statusCode()).isEqualTo(201);
         assertThat(appCall("POST", poll, writer, form).statusCode()).as("one per post").isEqualTo(409);
         assertThat(appCall("DELETE", poll, reader, null).statusCode()).as("not the author").isEqualTo(403);
         assertThat(appCall("DELETE", poll, writer, null).statusCode()).isEqualTo(204);
-        assertThat(appCall("GET", poll, reader, null).statusCode()).isEqualTo(404);
+        assertThat((Object) JsonPath.read(appCall("GET", articles() + "/" + id, reader, null).body(), "$.poll")).isNull();
     }
 
     @Test

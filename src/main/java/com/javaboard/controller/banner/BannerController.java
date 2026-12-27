@@ -23,8 +23,7 @@ import java.util.List;
  * then sent to the banner's own stored link, never to an address from the request), the browser reports the banners
  * it showed to {@code /go/seen?i=12-HOME_TOP,3-BOARD_TOP} (counted as impressions; no CSRF token), each counted
  * once a day per browser in each place ({@link MarkedVisits}) and images are served from the
- * upload folder ({@code /site-images/}). The older {@code /banners/{id}/click} and {@code /banner-images/} still
- * answer. An image's name never changes, so browsers and proxies may keep it for a year.
+ * upload folder ({@code /site-images/}). An image's name never changes, so browsers and proxies may keep it for a year.
  */
 @Hidden
 @RestController
@@ -40,7 +39,7 @@ public class BannerController {
         this.images = images;
     }
 
-    @GetMapping({SiteBanners.CLICK_PREFIX + "{id}", "/banners/{id}/click"})
+    @GetMapping(SiteBanners.CLICK_PREFIX + "{id}")
     public ResponseEntity<Void> click(@PathVariable("id") BannerPlace place, HttpServletRequest request, HttpServletResponse response) {
         return visits.click(request, response, SiteBanners.CLICK_PREFIX + place, mark -> banners.click(place, mark));
     }
@@ -51,7 +50,7 @@ public class BannerController {
         return visits.report(request, response, mark -> banners.seen(places, mark));
     }
 
-    @GetMapping({BannerImageStore.URL_PREFIX + "{name}", BannerImageStore.OLD_URL_PREFIX + "{name}"})
+    @GetMapping(BannerImageStore.URL_PREFIX + "{name}")
     public ResponseEntity<Resource> image(@PathVariable String name) {
         return PublicImageResponses.of(images, name);
     }
