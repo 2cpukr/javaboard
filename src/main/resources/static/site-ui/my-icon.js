@@ -1,20 +1,17 @@
 "use strict";
 
-// 닉네임 아이콘 in 내 정보 (templates/my/info.html): the chosen picture shows at once, before it is saved, large in its place and as
-// small as beside posts and comments. A picture this browser cannot read shows nothing; the server says what is wrong.
+// 닉네임 아이콘 in 내 정보 (templates/my/info.html): the chosen picture shows at once in its place, before it is saved.
+// A picture this browser cannot read shows nothing; the server says what is wrong.
 (() => {
     const box = document.getElementById("icon-file");
-    const small = document.getElementById("icon-small");
-    // Each place, the largest its picture is shown there, and what it showed when the page came.
-    const places = [
-        // In the row and in its form: one of the two is in sight, by the width of the page (my-page.css).
-        ...[...document.querySelectorAll("#row-icon .my-face")].map(at => ({ at, width: 120, height: 60 })),
-        { at: small, width: Number(small.dataset.width), height: Number(small.dataset.height) },
-    ].map(place => ({ ...place, stored: [...place.at.childNodes] }));
+    // The largest it is shown, and each place with what it showed when the page came: in the row and in its form, one of the two
+    // is in sight, by the width of the page (my-page.css).
+    const width = 120, height = 60;
+    const places = [...document.querySelectorAll("#row-icon .my-face")].map(at => ({ at, stored: [...at.childNodes] }));
     let chosen = 0;
 
-    /** The picture fitted into the place, at twice its size for sharp screens. */
-    const drawn = (picture, { width, height }) => {
+    /** The picture fitted into its place, at twice its size for sharp screens. */
+    const drawn = picture => {
         const scale = Math.min(width / picture.width, height / picture.height);
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(1, Math.round(picture.width * scale * 2));
@@ -43,7 +40,7 @@
         try {
             const picture = await createImageBitmap(file);
             if (turn === chosen) {
-                places.forEach(place => place.at.replaceChildren(drawn(picture, place)));
+                places.forEach(place => place.at.replaceChildren(drawn(picture)));
             }
             picture.close();
         } catch {

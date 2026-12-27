@@ -38,21 +38,20 @@
     <details th:if="${@memberIconSettings.enabled() and !profile.iconBanned}" id="row-icon" class="my-row" name="my-info" th:open="${edit == 'icon'}">
         <summary class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block><span class="my-fact-word">아이콘 변경</span></summary>
         <form th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form my-icon-form"
-              th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, iconHeight=${@memberIconSettings.height()}, iconWidth=${@memberIconSettings.maxWidth()}">
+              th:with="maxBytes=${@attachmentLimits.maxBytes(@memberIconSettings.maxBytes())}, shape=${@memberIconSettings.wideShape()}">
             <span th:replace="~{fragments/my :: face}"></span>
             <div class="my-icon-buttons">
             <div class="my-icon-choose">
                 <input id="icon-file" type="file" name="file" accept="image/png,image/jpeg,image/gif,image/webp" required
                        th:data-max-bytes="${maxBytes}"
-                       th:attr="aria-describedby=${iconError != null} ? 'icon-hint icon-error' : 'icon-hint'">
+                       th:attr="aria-describedby=${iconError != null} ? (${shape != null} ? 'icon-hint icon-error' : 'icon-error') : (${shape != null} ? 'icon-hint' : null)">
                 <label for="icon-file" class="my-button rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">사진</label>
             </div>
             <!--/* After the other button, so that Enter saves; no picture need be chosen to take the old one away. */-->
             <div th:replace="~{fragments/my :: rowEnd('icon', ~{::removeIcon})}"><button th:fragment="removeIcon" th:if="${profile.iconUrl != null}" id="remove-icon" type="submit"
                     th:formaction="@{/my/icon/delete}" formnovalidate class="my-row-quiet">지우기</button></div>
             </div>
-            <p id="icon-hint" class="my-icon-hint">글과 댓글에서 <span id="icon-small" th:data-height="${iconHeight}" th:data-width="${iconWidth}"><img
-                    th:if="${profile.iconUrl != null}" class="member-icon inline-block w-auto align-middle" th:srcset="|${profile.iconUrl} 2x|" alt=""></span> 닉네임 대신 보입니다.<th:block th:with="shape=${@memberIconSettings.wideShape()}"><span th:if="${shape != null}" id="icon-shape" th:text="| 옆으로 긴 그림(${shape})이 잘 어울립니다.|"> 옆으로 긴 그림(4:1)이 잘 어울립니다.</span></th:block></p>
+            <p th:if="${shape != null}" id="icon-hint" class="my-icon-hint" th:text="|옆으로 긴 그림(${shape})이 잘 어울립니다.|">옆으로 긴 그림(4:1)이 잘 어울립니다.</p>
             <p th:if="${iconError != null}" id="icon-error" role="alert" class="text-sm text-rose-700" th:text="${iconError}">오류</p>
         </form>
     </details>
