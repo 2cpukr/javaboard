@@ -222,7 +222,8 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                             if (!text || !at.getClientRects().length || at.closest(
                                     "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .quick-icon, #site-header, #content a[aria-label$=더보기]")) continue;
                             const size = getComputedStyle(at).fontSize;
-                            if (size !== (innerWidth >= 1024 && at.closest(".board-total") ? "12px" : "14px")) others.push(size + " " + text);
+                            if (size !== (innerWidth >= 1024 && at.closest(".board-total")
+                                    || at.closest("article > header dl > div:not(:first-child), .comment-time, .comment-edited") ? "12px" : "14px")) others.push(size + " " + text);
                         }
                         return others;
                     }""")).as(path + ", " + width).isEmpty();
