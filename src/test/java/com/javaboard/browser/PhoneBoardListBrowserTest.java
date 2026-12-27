@@ -398,6 +398,30 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("post buttons");
     }
 
+    /** Not at the top of the list, screens above the box with the words (user decision 2026-12-27). */
+    @ParameterizedTest
+    @ValueSource(strings = {"phone", "desktop"})
+    void aRefusedSearchOpensAtItsBoxWithTheReasonOverIt(String screen) {
+        if (screen.equals("phone")) {
+            openPhone(360);
+        } else {
+            openPage(new Browser.NewContextOptions().setViewportSize(1280, 500));
+        }
+        page.navigate(TALK);
+        page.locator("#search-query").fill("글");
+        page.locator(".board-search button").click();
+        var reason = page.locator(".search-refused");
+        assertThat(reason).hasText("3글자 이상인 낱말을 하나는 넣어 주세요.");
+        assertThat(reason).isInViewport();
+        assertThat(page.locator("#search-query")).isInViewport();
+        assertThat(page.locator("#search-query")).hasValue("글");
+        var over = reason.boundingBox();
+        assertThat(over.y + over.height).as("right over the box").isBetween(
+                page.locator(".board-search").boundingBox().y - 24, page.locator(".board-search").boundingBox().y);
+        expectNoSidewaysScroll("refused search " + screen);
+        screenshot("refused-search-" + screen);
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {320, 820})
     void theSearchFieldHasRoom(int width) {

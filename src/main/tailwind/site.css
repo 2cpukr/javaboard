@@ -306,6 +306,10 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .header-actions, #site-info { display: none; }
 }
 
+/* On an upright tablet a banner under the header's first line would come back with it and cover too much. */
+@media (min-width: 768px) and (max-width: 1023px) {
+    body > #site-header.is-back:has(.header-slots .site-slot) { position: static; }
+}
 /* Phones: the page starts right under the header. The sidebar comes before the page (layouts/default) but is folded:
    the sign-in or profile card, the shortcut icons and 사이트 정보 show only while the menu (#board-menu) is open, and
    the page itself is hidden meanwhile, so the open menu is a screen of its own (site-ui/common.js switches only the
@@ -315,6 +319,9 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
    (fragments/profile-name) fit as well. A board's name above its list or post is left to the row of board buttons
    right above it (kept for screen readers). */
 @media (max-width: 1023px) {
+    /* The header a reader pulled back (site-ui/phone-header.js) stands over the page. Not where a post is written, whose
+       tools keep that place (rich.css). */
+    body:not(:has(.rich-tools)) > #site-header.is-back { position: sticky; top: 0; z-index: 30; }
     #site-columns { row-gap: 0; }
     #site-sidebar > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
     #site-sidebar > * { margin-bottom: 1rem; }

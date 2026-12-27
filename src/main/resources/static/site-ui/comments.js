@@ -116,6 +116,13 @@
         document.querySelector("dialog[open]")?.addEventListener("close", write, { once: true });
     }
 
+    // "댓글 쓰기" beside the title of the comments, on a phone: to the text box, ready to type in.
+    section.querySelector(".to-comment-box")?.addEventListener("click", event => {
+        const box = document.querySelector("#comment-write textarea");
+        event.preventDefault();
+        window.javaboardFormErrors.reveal(box, box);
+    });
+
     // After deleting a comment (board.js, data-act) the reader stays where they were: what is at its place now goes to the
     // height it had.
     const DELETED = "javaboard-comment-deleted";
