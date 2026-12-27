@@ -3,6 +3,7 @@
 리뷰 PR에서 의견을 교환하고 메인테이너가 정한 방향과 근거를 해당 문서에 남깁니다. 구현이 끝나면 개발 PR, [작업 기록](../prompts/README.md), 검증 결과를 연결합니다. 결정이 나면 그 문서와 이 표의 상태를 반드시 고칩니다(처리 순서는 [DOCS_GUIDE](../DOCS_GUIDE.md) "설계 검토").
 
 | 날짜 | 검토 주제 | 상태 |
+| 2026-12-27 | [기능과 테스트의 모듈 경계 재검토](2026-12-27-module-boundaries-tests.md) | 교차 검토 대기 |
 |---|---|---|
 | 2026-12-22 | [운영 모니터링과 장애 진단](2026-12-22-monitoring.md) | 구현 완료([#445](https://github.com/2cpukr/javaboard/pull/445), [#448](https://github.com/2cpukr/javaboard/pull/448)) |
 | 2026-12-21 | [코드 구조·중복·유지보수성 재검토](2026-12-21-code-structure-maintainability.md) | 구현 완료([#362](https://github.com/2cpukr/javaboard/pull/362)) |
