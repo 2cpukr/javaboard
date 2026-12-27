@@ -13,6 +13,8 @@
 /* The tint of the row that was saved. */
 @import "./arrived.css";
 @import "./name-box.css";
+/* Which editor tools a phone shows first. */
+@import "./phone-tools.css";
 /* A site collection is dressed with the same parts as a member's own. */
 @import "./collection.css";
 

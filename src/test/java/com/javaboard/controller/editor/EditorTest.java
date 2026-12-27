@@ -50,6 +50,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EditorTest extends BoardWebTest {
 
     private static final String ADMIN = "ed-admin";
+    private static final String PHONE_TOOLS = "/api/admin/editor/phone-tools";
     private static final String VIDEO = "dQw4w9WgXcQ";
 
     @Autowired
@@ -86,9 +87,11 @@ class EditorTest extends BoardWebTest {
 
     @AfterEach
     void restoreSettings() {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
-                features.siteSettings().getFirst().defaultValue(), EditorFeatures.KEY);
-        settingCache.onSaved(new SiteSettingChangedEvent(EditorFeatures.KEY));
+        for (var setting : features.siteSettings()) {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
+                    setting.defaultValue(), setting.key());
+            settingCache.onSaved(new SiteSettingChangedEvent(setting.key()));
+        }
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 WordFilterList.CONTENT.defaultWords(), WordFilterList.CONTENT.settingKey());
         settingCache.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
@@ -392,5 +395,27 @@ class EditorTest extends BoardWebTest {
         assertThat(JsonPath.<List<Boolean>>read(none.body(), "$.features[*].allowed")).containsOnly(false);
         assertThat(features.allowed()).isEmpty();
         assertThat(page(member("ed-writer"), "/boards/ed_rich/write")).doesNotContain("data-features=");
+    }
+
+    @Test
+    void administratorsChooseWhatAPhoneShowsFirst() throws Exception {
+        var chosen = sendJson("PUT", PHONE_TOOLS, ADMIN, PASSWORD, "{\"tools\":[\"link\",\"youtube\",\"bold\",\"link\"]}");
+        assertThat(chosen.statusCode()).as(chosen.body()).isEqualTo(200);
+        assertThat(JsonPath.<List<String>>read(chosen.body(), "$.phoneTools")).containsExactly("link", "youtube", "bold");
+        assertThat(lastAudit("SITE_SETTING_UPDATE")).containsEntry("TARGET_ID", EditorFeatures.PHONE_KEY);
+        assertThat(page(member("ed-writer"), "/boards/ed_rich/write")).contains("data-phone-tools=\"link,youtube,bold\"");
+
+        // A tool that is not allowed is not shown there either, and comes back to its place with the permission.
+        sendJson("PUT", "/api/admin/editor", ADMIN, PASSWORD, "{\"allowed\":[\"bold\",\"link\"]}");
+        assertThat(features.phoneTools()).containsExactly("link", "bold");
+        sendJson("PUT", "/api/admin/editor", ADMIN, PASSWORD, "{\"allowed\":[\"bold\",\"link\",\"youtube\"]}");
+        assertThat(features.phoneTools()).containsExactly("link", "youtube", "bold");
+
+        assertProblemAt(sendJson("PUT", PHONE_TOOLS, ADMIN, PASSWORD, "{\"tools\":[\"bold\",\"script\"]}"), 400, PHONE_TOOLS);
+        assertProblemAt(sendJson("PUT", PHONE_TOOLS, ADMIN, PASSWORD, "{\"tools\":[null]}"), 400, PHONE_TOOLS);
+        assertProblemAt(sendJson("PUT", PHONE_TOOLS, ADMIN, PASSWORD, "{}"), 400, PHONE_TOOLS);
+        assertThat(features.phoneTools()).containsExactly("link", "youtube", "bold");
+        assertThat(sendJson("PUT", PHONE_TOOLS, ADMIN, PASSWORD, "{\"tools\":[]}").statusCode()).isEqualTo(200);
+        assertThat(features.phoneTools()).isEmpty();
     }
 }

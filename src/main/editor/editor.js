@@ -18,7 +18,9 @@ import { OrderedList, TaskList, TaskItem } from '@tiptap/extension-list';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 import { endOf, isBlank, ROW, writeBelow, WriteBelow } from './below.js';
 import { joinLines } from './code-lines.js';
+import { icon, logo } from './icons.js';
 import { inPage, linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
+import { phoneTools } from './phone-tools.js';
 import { Arriving, putIn, putInPictures, putInPlaceOf } from './pictures.js';
 import { IMAGE_TYPES, pictureSender, refusals } from './sending.js';
 import { pictureView } from './picture-view.js';
@@ -30,40 +32,6 @@ const ALIGNMENTS = ['center', 'right', 'justify'];
 const TOLD_MS = 10_000;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const TIKTOK_ID = /^\d{1,25}$/;
-/** The sites' marks on their buttons (24 by 24, from Simple Icons, CC0). */
-const LOGOS = {
-    youtube: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z',
-    tiktok: 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z',
-};
-
-/** The tools' own marks (24 by 24 lines, from Lucide, ISC). */
-const ICONS = {
-    heading: 'M4 12h8M4 18V6M12 18V6M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1',
-    subheading: 'M4 12h8M4 18V6M12 18V6M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2',
-    bulletList: 'M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13',
-    orderedList: 'M11 5h10M11 12h10M11 19h10M4 4h1v5M4 9h2M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02',
-    taskList: 'M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4',
-    quote: 'M17 5H3M21 12H8M21 19H8M3 12v7',
-    codeBlock: 'M10 9l-3 3 3 3M14 15l3-3-3-3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2z',
-    details: 'M10 5h11M10 12h11M10 19h11M3 10l3-3-3-3M3 20l3-3-3-3',
-    alignLeft: 'M21 5H3M15 12H3M17 19H3',
-    alignCenter: 'M21 5H3M17 12H7M19 19H5',
-    alignRight: 'M21 5H3M21 12H9M21 19H7',
-    highlight: 'M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4',
-    link: 'M11 6l1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13M13 18l-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11M9 15l6-6',
-    table: 'M12 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2zM3 9h18M3 15h18',
-    image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2zM7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21',
-    turnLeft: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5',
-    turnRight: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5',
-    up: 'M5 12l7-7 7 7M12 19V5',
-    down: 'M12 5v14M19 12l-7 7-7-7',
-    left: 'M19 12H5M12 19l-7-7 7-7',
-    right: 'M5 12h14M12 5l7 7-7 7',
-    trash: 'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
-    undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11',
-    redo: 'M15 14l5-5-5-5M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13',
-};
-
 /** Alignment of paragraphs, headings and pictures, written as a class (text-align-center). */
 const ALIGNED = ['paragraph', 'heading', 'image'];
 const TextAlign = Extension.create({
@@ -190,20 +158,6 @@ const Youtube = videoNode('youtube', YOUTUBE_ID, 'https://www.youtube-nocookie.c
     { title: 'YouTube 동영상', width: '560', height: '315' });
 const Tiktok = videoNode('tiktok', TIKTOK_ID, 'https://www.tiktok.com/player/v1/',
     { title: 'TikTok 동영상', width: '320', height: '569' }, '?loop=1');
-
-/** A mark for a button; the button's name says what it does. */
-function mark(shape, className) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('class', className);
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', shape);
-    svg.append(path);
-    return svg;
-}
-const icon = (name) => mark(ICONS[name], 'rich-icon');
-const logo = (name) => mark(LOGOS[name], 'rich-logo rich-logo-' + name);
 
 /** The video id of a YouTube address (watch, youtu.be, shorts, embed, live), or null. */
 export function youtubeId(address) {
@@ -546,6 +500,12 @@ function start(box, host = null) {
         if (isActive) buttons.push([element, isActive]);
         return element;
     }
+    /** A button of the toolbar; the key says which feature it is of ("undo" and "redo" are of none). */
+    function tool(key, label, title, run, isActive) {
+        const element = button(label, title, run, isActive);
+        element.dataset.tool = key;
+        return element;
+    }
     const chain = () => editor.chain().focus();
 
     let asking = null;
@@ -618,7 +578,8 @@ function start(box, host = null) {
         /** Under the button, inside the editor's width, its point at the button. */
         function place() {
             const around = tools.getBoundingClientRect();
-            const at = anchor.getBoundingClientRect();
+            // Of a tool behind a phone's "더보기", which is closed by now, that button stands for it.
+            const at = (anchor.offsetParent ? anchor : toolbar.lastElementChild).getBoundingClientRect();
             const middle = Math.min(Math.max(at.left + at.width / 2 - around.left, 18), around.width - 18);
             const left = Math.min(Math.max(middle - pop.offsetWidth / 2, 6), Math.max(around.width - pop.offsetWidth - 6, 6));
             pop.style.setProperty('--ask-top', at.bottom - around.top + 6 + 'px');
@@ -665,30 +626,30 @@ function start(box, host = null) {
         input.select();
     }
     /** A button that asks for an address: {@code question()} gives what {@link ask} takes. */
-    function askButton(label, title, question, isActive) {
-        const element = button(label, title, () => ask(element, question()), isActive);
+    function askButton(key, label, title, question, isActive) {
+        const element = tool(key, label, title, () => ask(element, question()), isActive);
         element.setAttribute('aria-haspopup', 'dialog');
         element.setAttribute('aria-expanded', 'false');
     }
 
-    if (has('bold')) button('B', '굵게', () => chain().toggleBold().run(), () => editor.isActive('bold'));
-    if (has('italic')) button('I', '기울임', () => chain().toggleItalic().run(), () => editor.isActive('italic'));
-    if (has('underline')) button('U', '밑줄', () => chain().toggleUnderline().run(), () => editor.isActive('underline'));
-    if (has('strike')) button('S', '취소선', () => chain().toggleStrike().run(), () => editor.isActive('strike'));
-    if (has('code')) button('</>', '코드(글자)', () => chain().toggleCode().run(), () => editor.isActive('code'));
+    if (has('bold')) tool('bold', 'B', '굵게', () => chain().toggleBold().run(), () => editor.isActive('bold'));
+    if (has('italic')) tool('italic', 'I', '기울임', () => chain().toggleItalic().run(), () => editor.isActive('italic'));
+    if (has('underline')) tool('underline', 'U', '밑줄', () => chain().toggleUnderline().run(), () => editor.isActive('underline'));
+    if (has('strike')) tool('strike', 'S', '취소선', () => chain().toggleStrike().run(), () => editor.isActive('strike'));
+    if (has('code')) tool('code', '</>', '코드(글자)', () => chain().toggleCode().run(), () => editor.isActive('code'));
     if (has('heading')) {
-        button(icon('heading'), '큰 제목', () => chain().toggleHeading({ level: 2 }).run(), () => editor.isActive('heading', { level: 2 }));
-        button(icon('subheading'), '작은 제목', () => chain().toggleHeading({ level: 3 }).run(), () => editor.isActive('heading', { level: 3 }));
+        tool('heading', icon('heading'), '큰 제목', () => chain().toggleHeading({ level: 2 }).run(), () => editor.isActive('heading', { level: 2 }));
+        tool('heading', icon('subheading'), '작은 제목', () => chain().toggleHeading({ level: 3 }).run(), () => editor.isActive('heading', { level: 3 }));
     }
-    if (has('bulletList')) button(icon('bulletList'), '글머리 목록', () => chain().toggleBulletList().run(), () => editor.isActive('bulletList'));
-    if (has('orderedList')) button(icon('orderedList'), '번호 목록', () => chain().toggleOrderedList().run(), () => editor.isActive('orderedList'));
-    if (has('taskList')) button(icon('taskList'), '체크 목록', () => chain().toggleTaskList().run(), () => editor.isActive('taskList'));
-    if (has('blockquote')) button(icon('quote'), '인용', () => chain().toggleBlockquote().run(), () => editor.isActive('blockquote'));
+    if (has('bulletList')) tool('bulletList', icon('bulletList'), '글머리 목록', () => chain().toggleBulletList().run(), () => editor.isActive('bulletList'));
+    if (has('orderedList')) tool('orderedList', icon('orderedList'), '번호 목록', () => chain().toggleOrderedList().run(), () => editor.isActive('orderedList'));
+    if (has('taskList')) tool('taskList', icon('taskList'), '체크 목록', () => chain().toggleTaskList().run(), () => editor.isActive('taskList'));
+    if (has('blockquote')) tool('blockquote', icon('quote'), '인용', () => chain().toggleBlockquote().run(), () => editor.isActive('blockquote'));
     if (has('codeBlock')) {
-        button(icon('codeBlock'), '코드 블록', () => joinLines(editor.view) || chain().toggleCodeBlock().run(), () => editor.isActive('codeBlock'));
+        tool('codeBlock', icon('codeBlock'), '코드 블록', () => joinLines(editor.view) || chain().toggleCodeBlock().run(), () => editor.isActive('codeBlock'));
     }
     if (has('details')) {
-        button(icon('details'), '접기 칸 (누르면 펼쳐짐)', () => {
+        tool('details', icon('details'), '접기 칸 (누르면 펼쳐짐)', () => {
             if (editor.isActive('details')) chain().unsetDetails().run();
             else if (chain().setDetails().run()) {
                 // Open the new fold so its content can be written at once (folds start closed, as on the page).
@@ -702,18 +663,19 @@ function start(box, host = null) {
             }
         }, () => editor.isActive('details'));
     }
-    if (has('horizontalRule')) button('―', '구분선', () => chain().setHorizontalRule().run());
+    if (has('horizontalRule')) tool('horizontalRule', '―', '구분선', () => chain().setHorizontalRule().run());
     if (has('textAlign')) {
-        button(icon('alignLeft'), '왼쪽 정렬', () => chain().setTextAlign(null).run());
-        button(icon('alignCenter'), '가운데 정렬', () => chain().setTextAlign('center').run(),
+        tool('textAlign', icon('alignLeft'), '왼쪽 정렬', () => chain().setTextAlign(null).run());
+        tool('textAlign', icon('alignCenter'), '가운데 정렬', () => chain().setTextAlign('center').run(),
             () => editor.isActive({ textAlign: 'center' }));
-        button(icon('alignRight'), '오른쪽 정렬', () => chain().setTextAlign('right').run(),
+        tool('textAlign', icon('alignRight'), '오른쪽 정렬', () => chain().setTextAlign('right').run(),
             () => editor.isActive({ textAlign: 'right' }));
     }
-    if (has('highlight')) button(icon('highlight'), '형광펜', () => chain().toggleHighlight().run(), () => editor.isActive('highlight'));
+    if (has('highlight')) tool('highlight', icon('highlight'), '형광펜', () => chain().toggleHighlight().run(), () => editor.isActive('highlight'));
     if (has('textColor')) {
         const select = document.createElement('select');
         select.className = 'rich-color';
+        select.dataset.tool = 'textColor';
         select.setAttribute('aria-label', '글자색');
         select.append(new Option('글자색', ''), new Option('기본색', 'none'),
             ...colors.map(([key, label]) => new Option(label, key)));
@@ -724,7 +686,7 @@ function start(box, host = null) {
         toolbar.appendChild(select);
     }
     if (has('link')) {
-        askButton(icon('link'), '링크', () => {
+        askButton('link', icon('link'), '링크', () => {
             const current = editor.getAttributes('link').href || '';
             const unlink = () => chain().extendMarkRange('link').unsetLink().run();
             return {
@@ -774,7 +736,7 @@ function start(box, host = null) {
             if ((tableSize() || { columns: 0 }).columns >= TABLE_MAX_COLUMNS) tell('표는 ' + TABLE_MAX_COLUMNS + '칸까지 만들 수 있습니다.');
             else chain()[command]().run();
         };
-        button(icon('table'), '표 넣기', () => {
+        tool('table', icon('table'), '표 넣기', () => {
             if (editor.isActive('table')) tell('표 안에는 표를 넣을 수 없습니다.');
             // After a selected picture or video, not in its place (inserting replaces the selection).
             else chain().setTextSelection(endOf(editor.state.selection)).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
@@ -797,7 +759,7 @@ function start(box, host = null) {
     let joinButton = null;
     let showCorners = null;
     if (has('image') && host) {
-        button(icon('image'), '이미지 넣기', () => host.pickImages());
+        tool('image', icon('image'), '이미지 넣기', () => host.pickImages());
     } else if (has('image')) {
         const picker = document.createElement('input');
         picker.type = 'file';
@@ -810,7 +772,7 @@ function start(box, host = null) {
             if (files.length) addFiles(files);
         });
         box.appendChild(picker);
-        button(icon('image'), '이미지 넣기 (PNG, JPEG, GIF, WebP)', () => picker.click());
+        tool('image', icon('image'), '이미지 넣기 (PNG, JPEG, GIF, WebP)', () => picker.click());
     }
     if (has('image')) {
         photoTools = extraTools('사진');
@@ -912,7 +874,7 @@ function start(box, host = null) {
 
     /** Each site has its button; an address of the other one goes in too, when that one is allowed. */
     function videoButton(name, site) {
-        askButton(logo(name), site + ' 동영상 넣기', () => ({
+        askButton(name, logo(name), site + ' 동영상 넣기', () => ({
             label: site + ' 동영상 주소',
             placeholder: '공유 버튼으로 복사한 주소',
             answer: (typed) => {
@@ -932,11 +894,15 @@ function start(box, host = null) {
     }
     if (has('youtube')) videoButton('youtube', '유튜브');
     if (has('tiktok')) videoButton('tiktok', '틱톡');
-    button(icon('undo'), '실행 취소', () => chain().undo().run());
-    button(icon('redo'), '다시 실행', () => chain().redo().run());
+    tool('undo', icon('undo'), '실행 취소', () => chain().undo().run());
+    tool('redo', icon('redo'), '다시 실행', () => chain().redo().run());
+
+    // On a phone the chosen tools stand in one row, the others behind its last button.
+    const markMore = phoneTools(tools, toolbar, (box.dataset.phoneTools || '').split(','));
 
     function refresh() {
         buttons.forEach(([element, isActive]) => element.setAttribute('aria-pressed', String(Boolean(isActive()))));
+        markMore();
         if (tableTools) tableTools.hidden = !editor.isActive('table');
         if (photoTools) photoTools.hidden = !selectedImage();
         const { selection } = editor.state;

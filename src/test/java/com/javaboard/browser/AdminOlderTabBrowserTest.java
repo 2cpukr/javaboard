@@ -61,13 +61,14 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             form("visit-stats", "sidebar-form", "[name=show]", ANOTHER),
             form("word-filter", "word-filter-form", "[name=content]", "다른탭금지어"));
 
-    /** The other forms of a page without an address of their own, and why nothing stored is saved over. */
+    /** The other forms of a page without an address of their own, and why nothing stored is saved over, or where that is tested. */
     private static final Map<String, String> SAVES_OVER_NOTHING = Map.of(
             "mail#test-form", "sends a mail",
             "marketing-edit#marketing-form", "adds a sending",
             "word-filter#word-scan-form", "looks for words",
             "badges#", "one switch",
-            "banner-slots#", "one choice each, saved at once");
+            "banner-slots#", "one choice each, saved at once",
+            "editor#phone-tools-form", "refused as the others are: aPhonesToolsChosenElsewhereStay");
 
     private static Form form(String screen, String id, String box, String stores) {
         return new Form(screen, id, screen, null, null, box, stores);
@@ -105,7 +106,8 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             }
         }
         // Of an id the template puts together, any one of them is listed.
-        var listed = Stream.concat(PAGE_FORMS.stream().map(one -> one.template() + "#" + one.id()), SAVES_OVER_NOTHING.keySet().stream()).toList();
+        var listed = Stream.concat(PAGE_FORMS.stream().map(one -> one.template() + "#" + one.id()), SAVES_OVER_NOTHING.keySet().stream())
+                .toList();
         assertThat(found.stream().distinct()).as("forms in the templates, all of them listed here").allSatisfy(one ->
                 assertThat(listed).as(one).anyMatch(Pattern.compile(one.replaceAll("[|']|\\s\\+\\s", "").replaceAll("\\$\\{[^}]*}", ".+")).asMatchPredicate()));
     }
@@ -160,6 +162,19 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
         save(tab, form);
         tab.close();
         return saved;
+    }
+
+    /** It has buttons that move the tools instead of a box to write in. */
+    @Test
+    void aPhonesToolsChosenElsewhereStay() throws Exception {
+        page.navigate("/admin/editor");
+        page.locator(".phone-rest [data-key=italic] button").click();
+        call("PUT", "editor/phone-tools", "{\"tools\":[\"link\"]}");
+        page.locator("#phone-tools-form button[type=submit]").click();
+        assertThat(page.locator("#phone-tools-errors")).hasText(REFUSED + " 화면을 새로 고치면 지금 값이 보입니다.");
+        leaveAndLoadAgain(page::reload);
+        assertThat(page.locator(".phone-first li")).hasText(new String[]{"⋮⋮링크"});
+        call("PUT", "editor/phone-tools", "{\"tools\":[\"image\",\"bold\",\"link\",\"youtube\",\"bulletList\"]}");
     }
 
     /** Its days are chosen with buttons over the boxes that are saved (site-ui/when-pick.js). */
