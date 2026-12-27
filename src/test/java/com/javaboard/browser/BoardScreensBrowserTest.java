@@ -890,7 +890,16 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator(".qna-answer a[data-to-comment]").click();
         assertThat(page.locator(".comment:focus .qna-chosen")).isVisible();
         page.navigate("/boards/brw_qna");
-        assertThat(page.locator(".article-row .row-badge")).hasText("채택됨");
+        assertThat(page.locator(".article-row .row-badge:visible")).hasText("채택됨");
+        // On a phone the badge is at the right end of the author's line and takes nothing from the title.
+        page.setViewportSize(360, 740);
+        var badge = page.locator(".article-row .row-badge:visible");
+        assertThat(badge).hasText("채택됨");
+        var place = badge.boundingBox();
+        var row = page.locator(".article-row > a").boundingBox();
+        var title = page.locator(".article-row .title-line").boundingBox();
+        assertThat(place.y).isGreaterThanOrEqualTo(title.y + title.height);
+        assertThat(place.x + place.width).isCloseTo(row.x + row.width - 16, within(1.5));
     }
 
     /** A seller holds a 중고장터 trade, puts it back on sale and closes it (confirmed); it turns secret and is marked. */
@@ -914,7 +923,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".market-sold")).hasCount(0);
         assertThat(page.locator(".secret-mark").first()).isVisible();
         page.navigate("/boards/brw_market");
-        assertThat(page.locator(".article-row .row-badge")).hasText("완료");
+        assertThat(page.locator(".article-row .row-badge:visible")).hasText("완료");
         page.navigate(trade);
     }
 
