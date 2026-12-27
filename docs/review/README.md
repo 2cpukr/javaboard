@@ -4,7 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
-| 2026-12-27 | [기능과 테스트의 모듈 경계 재검토](2026-12-27-module-boundaries-tests.md) | 구현 완료([#761](https://github.com/2cpukr/javaboard/pull/761), [#763](https://github.com/2cpukr/javaboard/pull/763), [#766](https://github.com/2cpukr/javaboard/pull/766), [#767](https://github.com/2cpukr/javaboard/pull/767), [#768](https://github.com/2cpukr/javaboard/pull/768), 리뷰 PR #759는 닫음) |
+| 2026-12-27 | [기능과 테스트의 모듈 경계 재검토](2026-12-27-module-boundaries-tests.md) | 구현 완료([#761](https://github.com/2cpukr/javaboard/pull/761), [#763](https://github.com/2cpukr/javaboard/pull/763), [#766](https://github.com/2cpukr/javaboard/pull/766), [#767](https://github.com/2cpukr/javaboard/pull/767), [#769](https://github.com/2cpukr/javaboard/pull/769), 리뷰 PR #759는 닫음) |
 | 2026-12-22 | [운영 모니터링과 장애 진단](2026-12-22-monitoring.md) | 구현 완료([#445](https://github.com/2cpukr/javaboard/pull/445), [#448](https://github.com/2cpukr/javaboard/pull/448)) |
 | 2026-12-21 | [코드 구조·중복·유지보수성 재검토](2026-12-21-code-structure-maintainability.md) | 구현 완료([#362](https://github.com/2cpukr/javaboard/pull/362)) |
 | 2026-12-21 | [검색 노출과 외부 링크 공유](2026-12-21-search-and-link-sharing.md) | 구현 완료([#361](https://github.com/2cpukr/javaboard/pull/361), 2cpu-custom [#51](https://github.com/2cpukr/2cpu-custom/pull/51)) |
