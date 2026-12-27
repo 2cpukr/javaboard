@@ -7,4 +7,4 @@
 - 글·댓글·첨부에서 줄어서 보이는 사진만 눌러 보던 글 위의 창으로 크게 봄(site-ui/photo-window.js). 화면보다 크면 맞추고 "원본 크기" 버튼. 원래 크기로 보이는 사진은 눌리지 않음.
 - 첨부 사진의 "원본 보기"도 새 탭 대신 같은 창.
 - 본문 사진의 원본 링크는 게시판 너비까지 줄어든 사진에만(OriginalLinks).
-테스트: PhotoWindowBrowserTest(새로), EditorOriginalTest에 좁은 사진 검사.
+테스트: CommentWritingBrowserTest·PostReadingBrowserTest·PostFormBrowserTest, EditorOriginalTest에 좁은 사진 검사.
