@@ -50,7 +50,8 @@ class SitePublicPagesWebTest extends WebIntegrationTest {
         assertThat(open.statusCode()).isEqualTo(200);
         assertThat(open.body()).isEqualTo("site page");
 
-        assertThat(location(send(htmlRequest("/site-closed/page")))).startsWith("/login");
+        assertThat(location(send(htmlRequest("/site-closed/page")))).as("and back to it once signed in")
+                .isEqualTo("/login?next=/site-closed/page");
         assertThat(send(htmlRequest("/site-open/page").POST(HttpRequest.BodyPublishers.noBody())).statusCode())
                 .isNotEqualTo(200);
     }

@@ -32,7 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 회원순위: counted once for a period (here the current week, which the builder can count like any other), points
  * earned, posts and comments, ties sharing a place, secret posts and administrators left out; shown to signed-in
- * accounts only, on the web and in the app; off when the shown size is 0. Usernames start with "rank-".
+ * accounts only, on the web and in the app (visitors see the shortcut, which asks them to sign in); off when the shown
+ * size is 0. Usernames start with "rank-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class RankingTest extends BoardWebTest {
@@ -193,11 +194,26 @@ class RankingTest extends BoardWebTest {
         return byName;
     }
 
+    /** Every visitor's page shows the shortcut (user decision), so pressing it is not logged as a refused request. */
     @Test
-    void visitorsDoNotSeeTheRankings() throws Exception {
-        assertThat(location(get(browser(), "/rankings"))).contains("/login");
+    void theShortcutLeadsAVisitorThroughTheSignInToTheRankings() throws Exception {
+        var visitor = browser();
+        assertThat(page(visitor, "/")).contains("id=\"ranking-link\" href=\"/rankings\"");
+        long refused = refusedRequests();
+        var signIn = location(get(visitor, "/rankings"));
+        assertThat(signIn).isEqualTo("/login?next=/rankings");
+        assertThat(refusedRequests()).isEqualTo(refused);
+        get(visitor, "/my");
+        assertThat(refusedRequests()).as("a member's own page is logged").isEqualTo(refused + 1);
+
+        assertThat(location(submitLogin(visitor, signIn, "rank-b", PASSWORD))).isEqualTo("/rankings");
+        assertThat(page(visitor, "/rankings")).contains("id=\"ranking-week\"");
+
         assertThat(appCall("GET", "/api/v1/rankings", null, null).statusCode()).isEqualTo(401);
-        assertThat(page(browser(), "/")).doesNotContain("id=\"ranking-link\"");
+    }
+
+    private long refusedRequests() {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM security_audit_logs WHERE action = 'ACCESS_DENIED'", Long.class);
     }
 
     @Test
@@ -207,6 +223,7 @@ class RankingTest extends BoardWebTest {
             var member = confirmedMember("rank-c");
             assertThat(get(member, "/rankings").statusCode()).isEqualTo(404);
             assertThat(page(member, "/")).doesNotContain("id=\"ranking-link\"");
+            assertThat(page(browser(), "/")).doesNotContain("id=\"ranking-link\"");
             assertThat(appCall("GET", "/api/v1/rankings", appToken("rank-c", PASSWORD), null).statusCode()).isEqualTo(404);
         } finally {
             size(RankingSettings.DEFAULT_SIZE);
