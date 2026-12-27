@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.javaboard.dto.common.VisibleText;
 import com.javaboard.service.board.LongEnough;
 import com.javaboard.service.board.MinimumLengths;
@@ -26,7 +27,12 @@ public class CommentForm {
     /** Asked for by the author; counts only where the board lets authors choose ({@code SecretMode}). */
     private boolean secret;
 
-    /** A photo for a new comment or reply, where the board takes them (게시판 설정 "댓글에 넣기"). */
+    /**
+     * A photo for a new comment or reply, where the board takes them (게시판 설정 "댓글에 넣기"). It is set from a
+     * multipart part only ({@code AppCommentController}, the web form); JSON never binds it, so a JSON body that carries
+     * a {@code photo} field is ignored rather than failing to convert into a file (what would be a 500).
+     */
+    @JsonIgnore
     private MultipartFile photo;
 
     /** A video link for a new comment or reply ({@link VideoLink}), where the board takes them. */
