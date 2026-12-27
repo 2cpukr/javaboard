@@ -468,17 +468,21 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .site-toast[data-anchored] {
         @apply bottom-auto translate-x-0;
     }
-    /* Why, and from when (toast.js): a small box, its lines about as long as each other. */
+    /* Why, and from when (toast.js): a small light box with the clock of .write-wait, its lines about as long as each other. */
     .site-toast[data-lines] {
-        @apply max-w-[16.5rem] px-4 py-3 leading-relaxed;
+        @apply max-w-[18rem] border border-slate-300 bg-white py-3 pl-11 pr-4 leading-relaxed text-slate-600;
         word-break: keep-all;
+    }
+    .site-toast[data-lines]::before {
+        content: ""; position: absolute; left: 0.875rem; top: 0.9375rem; width: 1.25rem; height: 1.25rem; background-color: var(--jb-faint);
+        mask: center no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
     }
     .site-toast[data-lines] > * {
         @apply block;
         text-wrap: balance;
     }
     .site-toast[data-lines] > b {
-        @apply mt-1 font-semibold;
+        @apply mt-1 font-semibold text-slate-900;
     }
     .site-toast[data-leaving] {
         @apply opacity-0;

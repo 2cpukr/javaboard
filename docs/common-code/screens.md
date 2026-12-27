@@ -1,7 +1,7 @@
 # 화면 (템플릿·CSS·스크립트)
 
 ## 사이트 화면 스크립트·표시
-- 짧은 알림(복사함·저장함 등): 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소, 줄)(요소를 주면 그 바로 아래, 줄도 주면 그 왼쪽 끝을 넘지 않게, 요소가 화면 밖이면 그쪽 가장자리, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
+- 짧은 알림(복사함·저장함 등): 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소, 줄)(요소를 주면 그 바로 아래, 줄도 주면 그 왼쪽 끝을 넘지 않게, 요소가 화면 밖이면 그쪽 가장자리, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`; 문구를 `[까닭, 언제부터]` 둘로 주면 시계가 있는 밝은 상자에 줄을 나눠 보임). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
 - 아직 쓸 수 없는 회원에게 쓰기 전에 알리기(작성 제한): 쓰기 화면으로 가는 링크에는 `data-write-link`(누르면 `주소?refusal`로 물음), 화면 안의 칸은 조각 `fragments/form :: writeWait(기다림)`(값은 `@writeWaits.comment·post(permissions)`, `board.js`가 시간이 되면 칸을 엶).
 - 파일 올리기 진행 표시: `site-ui/upload-progress.js`의 `window.javaboardUpload(주소, FormData, 가까이 둘 요소, 헤더, 이름)`(XMLHttpRequest로 보내며 막대가 있는 토스트 `window.javaboardProgressToast(요소)`(`toast.js`, `.site-toast-bar`)에 "파일 올리는 중 45% · 5.4MB / 12.0MB"를 보임, 이름은 "파일" 대신 쓸 말(댓글은 "사진"), `{status, url, text}`를 돌려줌).
 - 브라우저마다 하루 한 번(통계에 알리기, "다시 보지 않기"): `site-ui/today.js`의 `window.javaboardToday`(`first(이름)` 오늘 처음이면 true로 답하고 기억, `keep(이름, 일수)`·`kept(이름)`; localStorage 이름은 `javaboard.popup.`·`javaboard.slot.`으로 시작, 지난 것은 저절로 지움). `popup.js`·`slots.js`가 씀

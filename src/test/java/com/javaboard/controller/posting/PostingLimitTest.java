@@ -72,7 +72,7 @@ class PostingLimitTest extends BoardWebTest {
         members(Map.of("lim-writer", "제한작가", "lim-deleter", "제한삭제", "lim-manager", "제한지기", "lim-commenter", "제한댓글",
                 "lim-new", "제한새회원", "lim-old", "제한옛회원", "lim-waiter", "제한대기", "lim-sender", "제한발신",
                 "lim-receiver", "제한수신", "lim-rush", "제한동시"));
-        members(Map.of("lim-early", "제한미리", "lim-talker", "제한수다"));
+        members(Map.of("lim-early", "제한미리", "lim-talker", "제한수다", "lim-app", "제한앱"));
         admin = userRepository.save(new User("lim-admin", passwordEncoder.encode(PASSWORD)));
         adminUserRepository.save(new AdminUser(admin, AdminRole.ADMIN));
         board = board(openGroup("lim_group", "제한 그룹"), "lim_board", "제한 게시판", true);
@@ -211,6 +211,30 @@ class PostingLimitTest extends BoardWebTest {
         setting("posting.new_member_message_daily_limit", "1");
         messages.send(Long.valueOf(userId("lim-early")), form("제한수신"));
         assertThat(get(early, "/messages/write").body()).contains("보낼 수 있는 쪽지(1통)를 넘습니다.");
+    }
+
+    /** The app is told the same before writing: 글쓰기 asks, the post brings the comment box's wait, 쪽지 쓰기 does not open. */
+    @Test
+    void theAppIsToldBeforeWritingToo() throws Exception {
+        var post = "/api/v1/boards/" + board.getCode() + "/articles/" + write(member("lim-app"), board, "앱에서 읽을 글", "본문");
+        var wait = "/api/v1/boards/" + board.getCode() + "/post-wait";
+        var app = appToken("lim-app", PASSWORD);
+        assertThat(appCall("GET", wait, app, null).statusCode()).as("free to write").isEqualTo(204);
+        assertThat(appCall("GET", post, app, null).body()).contains("\"commentWait\":null");
+
+        setting("posting.article_limits", "1시간 1");
+        setting("posting.comment_wait", "1일");
+        setting("posting.message_wait", "1일");
+        var asked = appCall("GET", wait, app, null);
+        assertThat(asked.statusCode()).isEqualTo(200);
+        assertThat(asked.body()).contains("1시간에 1개까지 쓸 수 있습니다.").containsPattern("\"millis\":\\d+");
+        assertThat(appCall("GET", post, app, null).body()).contains("\"commentWait\":{\"reason\":\"가입 후 1일이 지나야 댓글을 쓸 수 있습니다.\"");
+        var message = appCall("GET", "/api/v1/messages/compose", app, null);
+        assertThat(message.statusCode()).isEqualTo(429);
+        assertThat(message.body()).contains("가입 후 1일이 지나야 쪽지를 쓸 수 있습니다.");
+
+        assertThat(appCall("GET", wait, null, null).statusCode()).as("visitor").isEqualTo(204);
+        assertThat(appCall("GET", post, null, null).body()).as("visitor").contains("\"commentWait\":null");
     }
 
     /** Requests sent at the same moment (many tabs, a script) count one another: a member's writes wait their turn. */

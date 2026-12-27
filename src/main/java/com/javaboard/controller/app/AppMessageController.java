@@ -112,11 +112,13 @@ public class AppMessageController {
 
     @GetMapping("/compose")
     @Operation(summary = "쪽지 쓰기 화면 값", description = "to: 받는 사람 닉네임, toKey: 받는 사람 공개 ID(글·댓글의 authorKey, "
-            + "to 대신; 없는 회원은 404), reply: 답장할 쪽지 번호(제목 \"Re: ...\")")
+            + "to 대신; 없는 회원은 404), reply: 답장할 쪽지 번호(제목 \"Re: ...\"). "
+            + "지금 한 통도 보낼 수 없으면(가입 뒤 기다림, 하루 한도) 429와 까닭")
     public AppMessageCompose compose(@RequestParam(required = false) String to,
                                      @RequestParam(required = false) String toKey,
                                      @RequestParam(required = false) Long reply,
                                      @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        messages.requireOpen(principal.getUserId());
         var recipient = toKey != null ? names.nicknameByPublicId(toKey) : to;
         var answer = reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
         var form = new MessageForm(recipient == null ? List.of() : List.of(recipient), answer.title());

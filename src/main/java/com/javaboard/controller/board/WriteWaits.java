@@ -37,7 +37,7 @@ public class WriteWaits {
     }
 
     /** Refuses to open the form of a new post or an answer (429) while the member may not send it. */
-    void requirePostOpen(BoardPermissions permissions) {
+    public void requirePostOpen(BoardPermissions permissions) {
         var wait = post(permissions);
         if (wait != null) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, wait.message());
