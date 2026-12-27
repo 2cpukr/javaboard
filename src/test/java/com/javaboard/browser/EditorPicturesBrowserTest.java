@@ -184,7 +184,7 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
         expectPlace(0, 1);
 
         // In the middle it grows to both sides, so the corner stays under the pointer.
-        center.click();
+        align("가운데 정렬").click();
         dragCorner("right", "bottom", whole * 0.1);
         expectWidth(0, whole * 0.6);
         expectPlace(0, 0.5);
@@ -203,7 +203,7 @@ class EditorPicturesBrowserTest extends EditorBrowserTestSupport {
     }
 
     private Locator align(String name) {
-        return page.locator(".rich-toolbar button[aria-label='" + name + "']");
+        return tool(page, name);
     }
 
     private void expectPlace(int number, double place) {

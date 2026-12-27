@@ -87,6 +87,15 @@ abstract class EditorBrowserTestSupport extends BrowserTestSupport {
         return page.locator(".rich-editor.rich-ready .ProseMirror");
     }
 
+    /** A tool of the toolbar by its name; on a phone the ones behind "더보기" come out first. */
+    static Locator tool(Page page, String name) {
+        var tool = page.locator(".rich-tools [aria-label='" + name + "']");
+        if (Boolean.TRUE.equals(tool.evaluate("(tool) => Boolean(tool.closest('.rich-more[hidden]'))"))) {
+            page.locator(".rich-tools button[aria-label='더보기']").click();
+        }
+        return tool;
+    }
+
     Locator photo(int number) {
         return text().locator("img.rich-image").nth(number);
     }

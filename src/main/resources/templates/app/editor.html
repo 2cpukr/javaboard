@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org">
 <!--/* The web editor alone, for the member app's post form (AppEditorPageController): the app opens it in a web view and
-       hands over the tools and the document through site-ui/app-editor.js. It holds nothing of a member or a board, so
+       hands over the tools and the document through site-ui/app-editor.js. Which tools a phone shows first is the site's. It holds nothing of a member or a board, so
        it is open to everyone and does nothing in a browser. */-->
 <head>
     <meta charset="UTF-8">
@@ -18,7 +18,7 @@
 <main id="content">
     <h1 class="sr-only">본문 쓰기</h1>
     <form>
-        <div class="rich-editor" data-app-editor>
+        <div class="rich-editor" data-app-editor th:attr="data-phone-tools=${#strings.listJoin(phoneTools, ',')}">
             <input type="hidden" name="contentDoc">
             <div class="rich-tools">
                 <div class="rich-toolbar" role="toolbar" aria-label="서식"></div>

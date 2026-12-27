@@ -1,0 +1,25 @@
+삭제 버튼과 날짜가 어색하게 이어져 있어. 개선안을 만들어줘
+
+("스크랩의 삭제를 어느 모양으로 바꿀까요?" 1안 날짜 앞에 휴지통, 2안, 3안 마우스를 올린 줄에만 삭제) 2안. 오른쪽 끝에 떨어진 휴지통
+
+사용자 결정:
+- 마이페이지 스크랩의 "삭제" 글자는 날짜와 떨어진 오른쪽 끝의 흐린 휴지통으로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- templates/my/activity.html, src/main/tailwind/my-page.css(site.css 다시 만듦). 날짜 길이와 상관없이 휴지통이 위의 돋보기와 한 줄로 섬. 누르는 자리는 PC 32px, 휴대폰 44px.
+- 전에는 누르면 바로 지워져서, 댓글처럼 한 번 묻게 함(data-confirm).
+- 문서: docs/features/02-scraps.md, docs/common-code/screens.md.
+
+재사용한 공통 코드: faint-icon, data-confirm. 새로 분리한 공통 코드: fragments/trash-icon(댓글의 삭제도 이것을 씀).
+DB·API·설정 변경: 없음. 사이트 저장소: 바꿀 것 없음.
+
+다섯 분류
+- 기능: 묻는 상자에서 취소하면 스크랩이 남는지, 확인하면 지워지는지.
+- 성능: 없음.
+- 화면: 휴지통이 날짜와 떨어지고 돋보기와 한 줄인지(1215·390·320px).
+- 보안: 없음(본인 것만 지우는 확인은 그대로).
+- 데이터: 없음.
+
+테스트: MyPagesBrowserTest, BoardScreensBrowserTest, ArticleScrapTest, 템플릿 검사 통과. 전체는 PR의 CI.

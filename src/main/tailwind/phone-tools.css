@@ -1,0 +1,36 @@
+/* Which editor tools a phone shows first (templates/admin/editor.html, src/main/editor/phone-picker.js). */
+.phone-tools-parts { display: grid; gap: 1.75rem; padding: 1.25rem; }
+@media (min-width: 1280px) {
+    .phone-tools-parts { grid-template-columns: 19rem minmax(0, 1fr) 21.5rem; }
+}
+.phone-tools-name { margin-bottom: 0.5rem; font-size: var(--jb-text-size); font-weight: 600; color: var(--jb-slate-900); }
+.phone-tools-name span { margin-left: 0.25rem; font-size: var(--jb-mark-size); font-weight: 400; color: var(--jb-slate-500); }
+.phone-tools .rich-icon, .phone-tools .rich-logo { display: block; width: 1.125rem; height: 1.125rem; fill: currentColor; }
+.phone-tools .rich-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.phone-tools .rich-logo-youtube { fill: #f00; }
+.phone-tool-mark { display: flex; flex: none; justify-content: center; width: 1.625rem; font-weight: 600; }
+
+.phone-first { display: grid; gap: 0.375rem; max-width: 24rem; }
+.phone-first li { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.25rem 0.25rem 0.5rem; cursor: grab; user-select: none;
+    border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; background-color: var(--jb-page); }
+.phone-first li.is-dragged { cursor: grabbing; border-color: var(--brand-500); box-shadow: 0 4px 12px rgb(15 23 42 / 0.15); }
+.phone-tool-grip { touch-action: none; padding: 0.25rem 0; letter-spacing: -2px; color: var(--jb-slate-400); }
+.phone-tool-label { flex: 1; }
+.phone-first button { padding: 0.375rem; border-radius: 0.375rem; color: var(--jb-slate-600); }
+.phone-first button .rich-icon { width: 1rem; height: 1rem; }
+.phone-first button:hover, .phone-tool-add:hover { background-color: var(--jb-slate-100); }
+.phone-first button:disabled { opacity: 0.25; background-color: transparent; }
+.phone-first button:focus-visible, .phone-tool-add:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+
+.phone-rest { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.phone-tool-add { display: flex; align-items: center; gap: 0.25rem; padding: 0.375rem 0.625rem 0.375rem 0.375rem;
+    border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; }
+
+/* As wide as the editor on a phone of 360 pixels. */
+.phone-preview { box-sizing: border-box; width: 296px; max-width: 100%; overflow: hidden; border: 1px solid var(--jb-slate-300);
+    border-radius: 0.375rem; background-color: var(--jb-page); }
+.phone-preview-row { display: flex; gap: 0.25rem; padding: 0.375rem; border-bottom: 1px solid var(--jb-slate-200); }
+.phone-preview-row > span { display: flex; flex: none; align-items: center; justify-content: center; min-width: 2.25rem; height: 2.25rem; font-weight: 600; }
+.phone-preview-row .phone-preview-undo { margin-left: auto; }
+.phone-preview-more .rich-icon { stroke-width: 3; }
+.phone-preview p { min-height: 5rem; padding: 0.75rem; color: var(--jb-slate-400); }

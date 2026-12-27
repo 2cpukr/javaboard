@@ -21,19 +21,27 @@ import java.util.Set;
 /**
  * Which editor features are allowed now (site setting {@value #KEY}: the keys of {@link DocumentSchema#features()},
  * one per line; all of them at first). Everything else the editor or a browser might send is never kept or shown. The
- * administrators' screen is {@code /admin/editor}; saved by {@link EditorPolicyAdminService}.
+ * same class says which of them a phone shows first ({@value #PHONE_KEY}, in their order). The administrators' screen is
+ * {@code /admin/editor}; saved by {@link EditorPolicyAdminService}.
  */
 @Component
 public class EditorFeatures implements SiteSettingDefinitions {
 
     public static final String KEY = "editor.features";
 
+    public static final String PHONE_KEY = "editor.phone_tools";
+
+    /** What fits in one row of a phone 360 pixels wide, beside undo and "더보기". */
+    static final List<String> PHONE_DEFAULT = List.of("image", "bold", "link", "youtube", "bulletList");
+
     private final DocumentSchema schema;
     private final CachedSetting<Set<String>> allowed;
+    private final CachedSetting<List<String>> phoneTools;
 
     public EditorFeatures(DocumentSchema schema, SettingCache cache) {
         this.schema = schema;
         this.allowed = cache.of(KEY, value -> parse(value).map(Set::copyOf), Set.copyOf(keys()));
+        this.phoneTools = cache.of(PHONE_KEY, this::lines, PHONE_DEFAULT);
     }
 
     private List<String> keys() {
@@ -42,11 +50,12 @@ public class EditorFeatures implements SiteSettingDefinitions {
 
     /** The allowed keys of a typed list, in the schema's order; empty when a line is not a known feature. */
     Optional<List<String>> parse(String value) {
-        var lines = SettingLines.parse(value, keys().size(), 50, line -> line).orElse(null);
-        if (lines == null || !keys().containsAll(lines)) {
-            return Optional.empty();
-        }
-        return Optional.of(keys().stream().filter(lines::contains).toList());
+        return lines(value).map(lines -> keys().stream().filter(lines::contains).toList());
+    }
+
+    /** The keys of a typed list in its own order; empty when a line is not a known feature. */
+    private Optional<List<String>> lines(String value) {
+        return SettingLines.parse(value, keys().size(), 50, line -> line).filter(keys()::containsAll);
     }
 
     @Override
@@ -63,13 +72,23 @@ public class EditorFeatures implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", String.join("\n", keys()),
                 "웹편집기에서 허용하는 기능 (한 줄에 하나, 관리자 > 웹편집기 화면에서 수정)",
-                value -> parse(value).map(SettingLines::join), "웹편집기 기능 이름이 아닌 줄이 있습니다."));
+                value -> parse(value).map(SettingLines::join), "웹편집기 기능 이름이 아닌 줄이 있습니다."),
+                new SiteSettingDefinition(PHONE_KEY, "STRING", String.join("\n", PHONE_DEFAULT),
+                        "휴대폰의 편집기(모바일 웹과 앱)에 먼저 보일 단추 (한 줄에 하나, 보이는 순서대로, 관리자 > 웹편집기 화면에서 수정)",
+                        value -> lines(value).map(SettingLines::join), "웹편집기 기능 이름이 아닌 줄이 있습니다."));
     }
 
     /** The feature keys allowed now. */
     @Transactional(readOnly = true)
     public Set<String> allowed() {
         return new LinkedHashSet<>(allowed.get());
+    }
+
+    /** The allowed features a phone shows first, in their order. */
+    @Transactional(readOnly = true)
+    public List<String> phoneTools() {
+        var now = allowed.get();
+        return phoneTools.get().stream().filter(now::contains).toList();
     }
 
     /**
@@ -82,7 +101,7 @@ public class EditorFeatures implements SiteSettingDefinitions {
 
     /** The editor of a form whose images are shown at another address ({@code imageUrl}) than they are uploaded to. */
     public EditorFormView form(String doc, String uploadUrl, String imageUrl, long imageMaxBytes) {
-        return new EditorFormView(true, doc, List.copyOf(allowed()),
+        return new EditorFormView(true, doc, List.copyOf(allowed()), phoneTools(),
                 Arrays.stream(EditorColor.values()).map(color -> color.key() + ":" + color.label()).toList(),
                 uploadUrl, imageUrl, imageMaxBytes, AttachmentNames.size(imageMaxBytes), false);
     }

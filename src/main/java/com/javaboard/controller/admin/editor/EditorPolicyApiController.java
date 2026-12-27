@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin.editor;
 
+import com.javaboard.dto.editor.EditorPhoneToolsRequest;
 import com.javaboard.dto.editor.EditorPolicyRequest;
 import com.javaboard.dto.editor.EditorPolicyView;
 import com.javaboard.security.menu.AdminMenu;
@@ -37,5 +38,12 @@ public class EditorPolicyApiController {
             + "(저장된 문서는 그대로, 다시 허용하면 보임). SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
     public EditorPolicyView update(@Valid @RequestBody EditorPolicyRequest request) {
         return service.update(request);
+    }
+
+    @PutMapping(value = "/phone-tools", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "휴대폰에 먼저 보일 편집기 단추 저장", description = "모바일 웹과 앱의 편집기 도구 줄에 이 순서로 보이고, 나머지는 \"더보기\" 안에 나옵니다. "
+            + "쓸 수 있는 서식은 바뀌지 않습니다. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
+    public EditorPolicyView updatePhoneTools(@Valid @RequestBody EditorPhoneToolsRequest request) {
+        return service.updatePhoneTools(request);
     }
 }
