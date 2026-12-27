@@ -318,21 +318,23 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         signInAs(READER, PASSWORD);
         page.navigate(LIST + "/" + posts.getFirst());
         var box = page.locator("#comment-form-content");
+        // The text and its count (.comment-box).
+        var whole = page.locator("#comment-form .comment-box");
         var button = page.locator("#comment-form button[type=submit]");
         if (!fieldSizing) {
             box.evaluate("box => { box.style.fieldSizing = 'fixed'; }");
         }
-        var threeLines = height(box);
+        var threeLines = height(whole);
         assertThat(height(button)).isEqualTo(threeLines);
 
         box.fill("한 줄\n".repeat(7) + "끝");
-        assertThat(height(box)).isGreaterThan(threeLines + 50);
+        assertThat(height(whole)).isGreaterThan(threeLines + 50);
         assertThat((Boolean) box.evaluate("box => box.scrollHeight <= box.clientHeight")).as("all of it is seen").isTrue();
         assertThat(height(button)).as("the button stays as it is").isEqualTo(threeLines);
         box.fill("줄\n".repeat(80));
-        assertThat(height(box)).as("up to 60% of the window").isCloseTo(480, within(1.0));
+        assertThat(height(whole)).as("up to 60% of the window").isCloseTo(480, within(1.0));
         box.fill("");
-        assertThat(height(box)).isCloseTo(threeLines, within(1.0));
+        assertThat(height(whole)).isCloseTo(threeLines, within(1.0));
     }
 
     @Test

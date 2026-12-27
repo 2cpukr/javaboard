@@ -176,7 +176,7 @@
     <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
         <!--/* The text and its count are one box, the count in its corner (.comment-box in site.css). */-->
         <div class="comment-box field-box rounded-lg sm:flex-1" th:with="commentMax=${@commentContentLimit.maxLength()}">
-        <textarea th:id="${formId + '-content'}" name="content" rows="3" required th:text="${content}"
+        <textarea th:id="${formId + '-content'}" name="content" rows="2" required th:text="${content}"
                   th:placeholder="${commentMin > 0} ? |댓글을 입력하세요 (${commentMin}자 이상)| : '댓글을 입력하세요'"
                   th:attr="aria-invalid=${error != null} ? 'true', aria-describedby=${error != null} ? ${formId + '-content-error'}"
                   class="block w-full px-3 pt-2.5 text-base leading-relaxed text-slate-900 focus:outline-none"></textarea>
