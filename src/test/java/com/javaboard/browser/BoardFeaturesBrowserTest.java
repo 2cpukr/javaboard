@@ -615,7 +615,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("secret-refused");
     }
 
-    /** 비밀글 is on the title's label line, over its right end and not over its box, and Enter goes from the title to the text. It is
+    /** 비밀글 is on the title's line, after it at the card's right end, and Enter goes from the title to the text. It is
      *  small and faint until ticked, as few posts are secret (user request 2026-12-27), and still easy to press. */
     @Test
     void theSecretChoiceSharesTheTitlesLine() {
@@ -625,14 +625,14 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.navigate("/boards/brf_secret/write");
             var choice = page.locator(".secret-choice").boundingBox();
             var box = page.locator(".secret-choice input[type=checkbox]").boundingBox();
-            var label = page.locator("label[for=title]").boundingBox();
             var title = page.locator("#title").boundingBox();
-            org.assertj.core.api.Assertions.assertThat(choice.y + choice.height).as("above the title's box at %d", width)
-                    .isLessThanOrEqualTo(title.y);
-            org.assertj.core.api.Assertions.assertThat(box.y + box.height / 2).as("level with the label at %d", width)
-                    .isCloseTo(label.y + label.height / 2, org.assertj.core.data.Offset.offset(3.0));
+            var card = page.locator("main section").boundingBox();
+            org.assertj.core.api.Assertions.assertThat(choice.x).as("after the title at %d", width)
+                    .isGreaterThanOrEqualTo(title.x + title.width);
+            org.assertj.core.api.Assertions.assertThat(box.y + box.height / 2).as("level with the title at %d", width)
+                    .isCloseTo(title.y + title.height / 2, org.assertj.core.data.Offset.offset(3.0));
             org.assertj.core.api.Assertions.assertThat(choice.x + choice.width).as("at the right end at %d", width)
-                    .isCloseTo(title.x + title.width, org.assertj.core.data.Offset.offset(1.0));
+                    .isCloseTo(card.x + card.width - (width < 640 ? 16 : 20), org.assertj.core.data.Offset.offset(2.0));
             org.assertj.core.api.Assertions.assertThat(choice.height).as("room for a finger at %d", width)
                     .isGreaterThanOrEqualTo(37);
         }

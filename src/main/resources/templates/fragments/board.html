@@ -209,7 +209,7 @@
      th:with="maxBytes=${board.commentPhotos ? @attachmentLimits.maxBytes(board.fileMaxBytes) : null}" th:data-max-bytes="${maxBytes}">
     <div class="flex items-center gap-1.5">
         <button th:if="${board.commentPhotos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="사진 넣기" title="사진"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+                aria-label="사진 넣기" title="사진"><svg th:replace="~{fragments/message :: camera}"></svg></button>
         <button th:if="${board.commentVideos}" type="button" aria-expanded="false" th:attr="aria-controls=${formId + '-video-box'}"
                 class="comment-media-video inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="동영상 링크 넣기" title="동영상 링크"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>
@@ -260,21 +260,19 @@
        read out only; the 상담 문의 form (board/contact) has both as lines under the box. */-->
 <div th:fragment="contentBox(editor, compact)" class="form-field space-y-1.5"
      th:with="hasError=${#fields.hasErrors('content')},rich=${editor != null and editor.enabled()},articleMax=${@articleContentLimit.maxLength()}">
-    <div class="flex items-center justify-between gap-2">
-        <label for="article-body" class="block text-sm font-medium text-slate-700">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-        <!--/* A reply (quote, ReplyQuotes): puts the post answered under the text; off while it is there (site-ui/quote-button.js). */-->
-        <button th:unless="${#strings.isEmpty(quote)}" type="button" id="article-quote" hidden data-quote-for="article-body" th:data-quote="${quote}"
-                class="shrink-0 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">원글 내용 가져오기</button>
-    </div>
+    <label for="article-body" class="block text-sm font-medium text-slate-700" th:classappend="${compact} ? 'sr-only'">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
     <p th:if="${editor != null and editor.losesFormat()}" class="editor-loses-format rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
         이 글은 웹편집기로 쓴 글이지만 이 게시판은 이제 텍스트만 받습니다. 저장하면 서식·이미지·동영상이 사라지고 아래 글자만 남습니다.</p>
     <div th:remove="${compact} ? 'none' : 'tag'" class="text-box" th:classappend="${rich} ? '' : 'field-box rounded-lg'">
         <th:block th:if="${rich}"><div th:replace="~{fragments/editor :: box(${editor})}"></div></th:block>
-        <textarea id="article-body" th:field="*{content}" rows="14"
+        <textarea id="article-body" th:field="*{content}" rows="14" th:placeholder="${compact} ? '내용'"
                   th:attr="aria-required='true', aria-invalid=${hasError}, aria-describedby=${hasError} ? 'content-error' : 'content-hint'"
                   class="block w-full rounded-lg border px-3 py-3 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                   th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"></textarea>
         <th:block th:if="${compact}"><p th:replace="~{fragments/form :: charCount('article-body', ${articleMax})}"></p></th:block>
+        <!--/* A reply (quote, ReplyQuotes): puts the post answered under the text; off while it is there (site-ui/quote-button.js). */-->
+        <button th:unless="${#strings.isEmpty(quote)}" type="button" id="article-quote" hidden data-quote-for="article-body" th:data-quote="${quote}"
+                class="text-quote text-mark text-slate-500 underline underline-offset-2 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">원글 내용 가져오기</button>
     </div>
     <p id="content-hint" th:class="${compact} ? 'sr-only' : 'text-xs text-slate-500'"
        th:with="max=|${#numbers.formatInteger(@articleContentLimit.maxLength(), 1, 'COMMA')}자(약 ${@articleContentLimit.lines()}줄)|,

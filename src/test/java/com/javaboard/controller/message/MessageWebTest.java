@@ -294,12 +294,11 @@ class MessageWebTest extends WebIntegrationTest {
     }
 
     @Test
-    void theFormShowsTheSiteNoticeBesideTheButtonsUntilItIsEmptied() throws Exception {
+    void theFormShowsTheSiteNoticeUnderTheButtonsUntilItIsEmptied() throws Exception {
         var alice = member("msg-alice");
         var form = page(alice, WRITE);
         assertThat(form).contains("id=\"message-notice\"").contains(MessageSettings.DEFAULT_NOTICE);
-        assertThat(form.indexOf("id=\"message-notice\"")).as("in the send button's row, before it").isGreaterThan(form.indexOf("id=\"message-body\""))
-                .isLessThan(form.indexOf("보내기</button>"));
+        assertThat(form).satisfies(inOrder(">사진 첨부</span></button>", ">취소</a>", "보내기</button>", "message-photo-list", "id=\"message-notice\""));
         try {
             notice("");
             assertThat(page(alice, WRITE)).doesNotContain("id=\"message-notice\"");
