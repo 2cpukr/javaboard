@@ -114,7 +114,7 @@ summary.my-who { cursor: pointer; }
 
 /* 포인트: a line for each time, its numbers under each other; the names of the columns are over them. */
 .my-points { padding-bottom: 0.5rem; font-size: var(--jb-text-size, 0.875rem); font-variant-numeric: tabular-nums; }
-.my-points-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.75rem; margin: 0 1.25rem 0.25rem; border-bottom: 1px solid var(--jb-slate-100); padding: 0.5rem 0; color: var(--jb-slate-500); }
+.my-points-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.75rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--jb-slate-100); padding: 0.5rem 1.25rem; color: var(--jb-slate-500); }
 .my-point-balance { margin-left: 0.25rem; }
 .my-point-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 5rem 6rem; align-items: center; column-gap: 1rem; min-height: 2.5rem; padding: 0.375rem 1.25rem; }
 .my-point-row > :nth-child(n+3) { text-align: right; }
@@ -160,7 +160,7 @@ summary.my-who { cursor: pointer; }
 
 /* The row over a list: the counts per board in plain words, the chosen one in the main colour, and the magnifier of its search.
    It keeps its height when the search opens, so the list stays where it is; the boards' names make room for the box. */
-.my-list-head { display: flex; align-items: center; gap: 0.25rem; min-height: 2.875rem; margin: 0 1.25rem; border-bottom: 1px solid var(--jb-slate-100); padding: 0.25rem 0; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
+.my-list-head { display: flex; align-items: center; gap: 0.25rem; min-height: 2.875rem; border-bottom: 1px solid var(--jb-slate-100); padding: 0.25rem 1.25rem; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
 .my-card .search-tabs { min-width: 0; margin-left: -0.5rem; border-bottom: 0; padding: 0; }
 .my-list-head:has(> #search-fold:not([hidden])) .search-tab { display: none; }
 .my-card .search-tabs > a { padding: 0.25rem 0.5rem; background: none; box-shadow: none; font-weight: 500; color: var(--jb-slate-500); }
@@ -177,6 +177,8 @@ summary.my-who { cursor: pointer; }
    and the space between two comments is larger than the one inside a comment. */
 .my-rows:has(> .activity-row) { padding-top: 0.5rem; padding-bottom: 0.625rem; }
 .my-rows > .activity-row:not(:first-child) { border-top: 0; }
+/* A post the member has opened is grey here too, as in the other lists (site.css). A comment's post stays, or it would be fainter than the comment. */
+.activity-row:not(.activity-comment) > a:visited:not(:hover) .activity-title { color: var(--jb-slate-500); }
 
 @media (min-width: 1024px) {
     /* As tall as a row of the home page's newest posts. */
@@ -232,7 +234,7 @@ summary.my-who { cursor: pointer; }
     .my-icon-form { display: block; min-height: 0; padding: 0 1rem 0.875rem; }
     .my-icon-form > .my-face { display: none; }
     .my-icon-form > p { margin-top: 0.5rem; }
-    .my-points-head { margin: 0 1rem 0.25rem; }
+    .my-points-head { padding-left: 1rem; padding-right: 1rem; }
     .my-point-row { grid-template-columns: minmax(0, 1fr) 6rem 3.5rem 3.75rem; column-gap: 0.5rem; min-height: 2.75rem; padding: 0.375rem 1rem; }
     .my-point-time { order: 1; }
     .my-point-row > :nth-child(n+3) { order: 2; }
@@ -248,7 +250,7 @@ summary.my-who { cursor: pointer; }
     .activity-post > .activity-board { flex: none; }
     .activity-comment .activity-text { margin-top: 0.25rem; margin-left: 1.5rem; }
     .activity-comment > :last-child { position: absolute; top: 0.625rem; right: 0; }
-    .my-list-head { min-height: calc(3.25rem + 1px); margin-left: 1rem; margin-right: 1rem; }
+    .my-list-head { min-height: calc(3.25rem + 1px); padding-left: 1rem; padding-right: 1rem; }
     .my-rows > .activity-comment { padding: 0.625rem 0; }
     .my-list-head:has(> .my-states) { flex-wrap: wrap; }
     .my-states { margin-left: 0; padding-left: 0; }
