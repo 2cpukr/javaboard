@@ -39,7 +39,7 @@ public class McpSettings implements SiteSettingDefinitions {
     private static final SiteSettingDefinition GUEST = SiteSettingDefinition.bool(GUEST_KEY, false,
             "비회원 MCP 읽기: AI 앱이 로그인 없이 /mcp/guest 주소로 비회원이 볼 수 있는 글을 읽음 (비회원은 쓰기 없음)");
     private static final SiteSettingDefinition MEMBER = SiteSettingDefinition.bool(MEMBER_KEY, false,
-            "회원 MCP 읽기: 회원이 AI 앱을 허락하면(OAuth 로그인) /mcp/member 주소로 그 회원이 볼 수 있는 글을 읽음. 끄면 연결된 AI 앱도 바로 막힘(쓰기도)");
+            "회원 MCP 읽기: 회원이 AI 앱을 허락하면(OAuth 로그인) /mcp/member 주소로 그 회원이 볼 수 있는 글과 자기 알림·쓴 글을 읽음(관리자 계정은 연결 못 함). 끄면 연결된 AI 앱도 바로 막힘(쓰기도)");
     private static final SiteSettingDefinition MEMBER_WRITE = SiteSettingDefinition.bool(MEMBER_WRITE_KEY, false,
             "회원 MCP 쓰기: 회원이 쓰기도 허락한 AI 앱이 AI 연결 (MCP) 화면에서 쓰기를 연 게시판에 새 글과 댓글을 바로 올림. 회원 MCP 읽기가 켜져 있을 때만 동작하고, 끄면 바로 멈춤");
 
@@ -84,7 +84,7 @@ public class McpSettings implements SiteSettingDefinitions {
                 COMMENTS.definition(
                         "MCP 글 읽기에 한 번에 주는 댓글 수(0~100, AI 앱은 다음 쪽을 다시 불러 읽음)", "0~100 사이의 정수여야 합니다."),
                 CONTENT.definition(
-                        "MCP 글 본문 최대 글자 수(200~20000): 넘는 부분은 잘라서 주고 글 주소를 함께 줌",
+                        "MCP 글 본문을 한 번에 주는 글자 수(200~20000): 더 긴 글은 AI 앱이 다음 부분을 다시 불러 이어 읽음",
                         "200~20000 사이의 정수여야 합니다."),
                 new SiteSettingDefinition(APPS_KEY, "STRING", "",
                         "회원이 연결할 수 있는 AI 앱 (한 줄에 하나, 예: claude.ai — 하위 도메인 포함; 앱이 돌아갈 주소나 CIMD 앱 문서의 주소로 봄). 비우면 모든 앱",

@@ -27,7 +27,7 @@ public class MemberIconSettings implements SiteSettingDefinitions {
     private static final long MAX_BYTES = 20L * 1024 * 1024;
     private static final List<String> KEYS = List.of(ENABLED_KEY, HEIGHT_KEY, MAX_WIDTH_KEY);
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
-            "닉네임 아이콘 사용 (회원이 올린 그림을 닉네임 대신 보여 줌)");
+            "닉네임 아이콘 사용 (회원이 올린 그림을 닉네임 대신 보여 줌, 끄면 모두 닉네임 글자로)");
 
     private static final NumberSetting HEIGHT = new NumberSetting(HEIGHT_KEY, 20, 12, 64);
     private static final NumberSetting MAX_WIDTH = new NumberSetting(MAX_WIDTH_KEY, 80, 20, 320);

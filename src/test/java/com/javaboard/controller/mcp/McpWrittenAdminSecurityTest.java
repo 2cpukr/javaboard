@@ -40,9 +40,9 @@ class McpWrittenAdminSecurityTest extends McpTestSupport {
         var viewer = members().admin("mcpw-viewer", PASSWORD, AdminRole.ADMIN);
         aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "mcp", AclPermission.READ,
                 AclSubjectType.ADMIN, String.valueOf(viewer.getId())));
-        var group = openGroup("mcpw_group", "엠씨피 찾기 그룹");
-        board = board(group, "mcpw_free", "엠씨피 찾기", true);
-        other = board(group, "mcpw_other", "엠씨피 남의 게시판", true);
+        var group = openGroup("mcpf_group", "엠씨피 찾기 그룹");
+        board = board(group, "mcpf_free", "엠씨피 찾기", true);
+        other = board(group, "mcpf_other", "엠씨피 남의 게시판", true);
         grantDefaults("BOARD", other.getId());
         allow("BOARD", other.getId(), AclPermission.MANAGE, AclSubjectType.USER, String.valueOf(members().id("mcpw-limited")));
         transactionTemplate.executeWithoutResult(status -> {
@@ -118,7 +118,7 @@ class McpWrittenAdminSecurityTest extends McpTestSupport {
     void aCommentIsFoundAndDeleted() throws Exception {
         on();
         long comment = ((Number) JsonPath.read(tool(MEMBER, token, "write_comment",
-                "{\"board\":\"mcpw_free\",\"id\":" + byHand + ",\"text\":\"앱이 단 찾을 댓글\"}"), "$.comment")).longValue();
+                "{\"board\":\"mcpf_free\",\"id\":" + byHand + ",\"text\":\"앱이 단 찾을 댓글\"}"), "$.comment")).longValue();
         assertThat(list("mcpw-super", "?type=comments")).contains("앱이 단 찾을 댓글", "손으로 쓴 글", "?c=" + comment);
         assertThat(delete("mcpw-super", true, comment).body()).contains("\"deleted\":1");
         assertThat(list("mcpw-super", "?type=comments")).doesNotContain("앱이 단 찾을 댓글");
@@ -150,7 +150,7 @@ class McpWrittenAdminSecurityTest extends McpTestSupport {
     @Test
     void everythingFoundGoesAndNothingElse() throws Exception {
         var app = jdbcTemplate.queryForObject("SELECT MIN(id) FROM mcp_clients WHERE client_name = '찾는 앱'", Long.class);
-        var emptied = board(openGroup("mcpw_all_group", "엠씨피 모두 그룹"), "mcpw_all", "엠씨피 모두", true);
+        var emptied = board(openGroup("mcpf_all_group", "엠씨피 모두 그룹"), "mcpf_all", "엠씨피 모두", true);
         transactionTemplate.executeWithoutResult(status ->
                 entityManager.find(Board.class, emptied.getId()).changeMcpWritable(true));
         directory.forget();

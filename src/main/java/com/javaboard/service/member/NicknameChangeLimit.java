@@ -43,7 +43,7 @@ public class NicknameChangeLimit implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(DurationText.setting(KEY, "닉네임을 바꾼 뒤 다시 바꿀 수 있기까지의 기간(예: 30일, 12시간, 0이면 제한 없음)", DEFAULT));
+        return List.of(DurationText.setting(KEY, "닉네임을 바꾼 뒤 다시 바꿀 수 있기까지의 기간(예: 30일, 12시간, 0이면 제한 없음). 가입 뒤 첫 변경과 관리자가 고치는 것은 바로 됨", DEFAULT));
     }
 
     /** Refuses (400 on the nickname field) a member's new nickname while the wait since the last change runs. */

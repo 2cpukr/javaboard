@@ -69,10 +69,10 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 COUNT.definition(
-                        "회원 한 명이 하루에 올릴 수 있는 파일 수 (편집기 이미지·첨부 파일 합계, 0이면 제한 없음)",
+                        "회원 한 명이 하루에 올릴 수 있는 파일 수 (첨부 파일, 글·댓글·쪽지 사진, 내 글 모음 그림 합계, 지운 것도 셈, 0이면 제한 없음)",
                         "하루 업로드 수는 0~100000 사이의 정수로 입력하세요."),
                 MEGABYTES.definition(
-                        "회원 한 명이 하루에 올릴 수 있는 용량(MB) (편집기 이미지·첨부 파일 합계, 0이면 제한 없음)",
+                        "회원 한 명이 하루에 올릴 수 있는 용량(MB) (첨부 파일, 글·댓글·쪽지 사진, 내 글 모음 그림 합계, 지운 것도 셈, 0이면 제한 없음)",
                         "하루 업로드 용량은 0~1000000 사이의 정수(MB)로 입력하세요."));
     }
 
@@ -81,7 +81,7 @@ public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
     public List<AppliedLimit> appliedLimits() {
         var conditions = new ArrayList<>(AppliedLimit.most("하루", maxCount.get(), "개"));
         conditions.addAll(AppliedLimit.most("하루", maxMegabytes.get(), "MB"));
-        return List.of(AppliedLimit.feature(160, "첨부", "올리기(편집기 이미지·첨부)", AppliedLimit.PER_MEMBER, conditions,
+        return List.of(AppliedLimit.feature(160, "첨부", "올리기(첨부 파일·사진)", AppliedLimit.PER_MEMBER, conditions,
                 AppliedLimit.UNTIL_TOMORROW, COUNT_KEY));
     }
 

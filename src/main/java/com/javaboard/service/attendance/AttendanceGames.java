@@ -62,7 +62,7 @@ public class AttendanceGames implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.choice(MODE_KEY, starting.key(), "출석체크 방식", games.values().stream()
+        return List.of(SiteSettingDefinition.choice(MODE_KEY, starting.key(), "출석체크 방식 (가위바위보나 글자수 맞히기, 방식마다 쓰는 설정이 다름)", games.values().stream()
                 .map(game -> new SiteSettingDefinition.Choice(game.key(), game.label())).toList()));
     }
 
