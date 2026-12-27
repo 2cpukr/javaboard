@@ -28,7 +28,7 @@
 <!--/* One question or notice; notices have no answer state. */-->
 <li th:fragment="row(row, href)" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
     <a th:href="${href}" class="article-columns with-state grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2">
-        <span class="hidden text-center text-sm tabular-nums text-slate-400 md:block">
+        <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
@@ -46,7 +46,7 @@
                 <span th:unless="${answered.contains(row.id)}" class="answer-state answer-waiting row-badge">답변 대기</span>
             </th:block>
         </span>
-        <span class="hidden whitespace-nowrap text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>
+        <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
     </a>
 </li>
 </body>

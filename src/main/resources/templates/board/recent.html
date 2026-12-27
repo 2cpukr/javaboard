@@ -35,9 +35,9 @@
                             th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
                             th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${post.boardCode}, 'article-author', false, ${icon}, ${row.authorGone}, ${row.authorLevel})}"></th:block>
                         <span class="md:hidden"> · <th:block th:text="${row.date}">날짜</th:block></span></span>
-                    <span class="hidden whitespace-nowrap text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>
-                    <span class="hidden text-center text-sm tabular-nums text-slate-500 md:block" th:text="${row.views}">0</span>
-                    <span th:if="${recent.recommending.contains(post.boardId)}" class="article-votes hidden text-center text-sm tabular-nums md:block"
+                    <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
+                    <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block" th:text="${row.views}">0</span>
+                    <span th:if="${recent.recommending.contains(post.boardId)}" class="article-votes hidden text-center text-mark tabular-nums md:block"
                           th:classappend="${row.recommends > 0} ? 'text-indigo-600' : 'text-slate-400'" th:text="${row.recommends}">0</span>
                 </a>
             </li>
