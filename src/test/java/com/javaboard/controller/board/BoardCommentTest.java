@@ -116,6 +116,9 @@ class BoardCommentTest extends BoardWebTest {
                 .isEqualTo("첫 줄\n둘째 줄");
         assertThat(page(writer, post(shown, article))).as("a comment tells its day, also today")
                 .containsPattern("comment-time[^>]*>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}<");
+        jdbcTemplate.update("UPDATE article_comments SET created_at = DATEADD('DAY', -1, created_at) WHERE id = ?", kept);
+        assertThat(page(writer, post(shown, article))).as("only the day from the next day on, as in the lists")
+                .containsPattern("comment-time[^>]*>\\d{4}-\\d{2}-\\d{2}<");
     }
 
     @Autowired
