@@ -91,6 +91,21 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     @Query("delete from AppSession s where s.id = :id and s.userId = :userId and s.mcpClientId is not null")
     int deleteMcpSignIn(@Param("id") Long id, @Param("userId") Long userId);
 
+    /** One of the member's app or AI app sign-ins; {@code mcpClientId} is {@code null} for the member app. */
+    record Device(Long id, Long mcpClientId, String deviceName, String userAgent, String ipAddress, Instant lastUsed) {
+    }
+
+    /** The member's app and AI app sign-ins that still work, last used first. */
+    @Query("select new com.javaboard.repository.app.AppSessionRepository$Device(s.id, s.mcpClientId, s.deviceName, "
+            + "s.userAgent, s.ipAddress, s.updatedAt) from AppSession s where s.userId = :userId "
+            + "and s.passwordFingerprint = :fingerprint and s.refreshExpiresAt > :now order by s.updatedAt desc, s.id desc")
+    List<Device> findDevices(@Param("userId") Long userId, @Param("fingerprint") String passwordFingerprint,
+                             @Param("now") Instant now);
+
+    @Modifying
+    @Query("delete from AppSession s where s.id = :id and s.userId = :userId")
+    int deleteOwn(@Param("id") Long id, @Param("userId") Long userId);
+
     @Modifying
     @Query("delete from AppSession s where s.userId = :userId")
     int deleteByUserId(@Param("userId") Long userId);
