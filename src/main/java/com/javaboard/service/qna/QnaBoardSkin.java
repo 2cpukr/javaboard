@@ -41,7 +41,7 @@ public class QnaBoardSkin implements BoardSkin {
     /** Days after which an uncommented question's reward goes back to its author (0: never; service/board/qna). */
     public static final String REFUND_DAYS = "refundDays";
 
-    private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD);
+    private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD).counted("P");
 
     private final PointSettings points;
     private final ArticleRepository articles;

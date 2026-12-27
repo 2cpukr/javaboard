@@ -197,6 +197,29 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         assertThat(note).isHidden();
     }
 
+    /** On a phone a skin's field is seen as one to write in: a box with an edge, and what is counted after it. A PC's has none. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aSkinsFieldIsSeenAsABoxOnAPhone(String screen) {
+        open(screen, "browser-form-" + screen);
+        page.navigate("/boards/brf_qna/write");
+        assertThat(page.locator(".rich-editor.rich-ready")).isVisible();
+        boolean phone = screen.equals("mobile");
+        var field = page.locator("#extra-reward");
+        var unit = page.locator(".skin-field-unit");
+        assertThat(field).hasAttribute("placeholder", "채택 포인트");
+        assertThat(field).hasCSS("border-top-width", phone ? "1px" : "0px");
+        if (phone) {
+            assertThat(unit).hasText("P");
+            assertThat(unit).isVisible();
+        } else {
+            assertThat(unit).isHidden();
+        }
+        field.fill("500");
+        expectNoSidewaysScroll("a skin's field on " + screen);
+        screenshot(screen + "-post-form-skin-field");
+    }
+
     /** Where a part of the form stands on the page. */
     private long[] place(String part) {
         var box = page.locator(part).boundingBox();
