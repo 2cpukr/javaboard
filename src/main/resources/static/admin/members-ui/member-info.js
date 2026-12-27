@@ -36,7 +36,7 @@
                 button.remove();
             } catch (error) {
                 button.disabled = false;
-                window.alert(error.status ? error.message : window.adminApi.connectionError);
+                window.adminNotice.failed(error);
             }
         });
     }

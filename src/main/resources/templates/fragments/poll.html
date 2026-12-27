@@ -58,7 +58,7 @@
     <p th:if="${poll.state == 'UPCOMING'}" class="mt-2 text-sm text-amber-700" th:text="|${poll.startsAt}에 시작합니다.|">시작 전</p>
     <p th:if="${visitor and poll.open()}" class="mt-2 text-sm text-slate-600">
         <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하면 투표할 수 있습니다.</p>
-    <p th:if="${pollMessage}" role="status" class="poll-message mt-3 text-sm text-emerald-700" th:text="${pollMessage}">투표했습니다.</p>
+    <p th:if="${pollMessage}" role="status" data-toast class="poll-message mt-3 text-sm text-emerald-700" th:text="${pollMessage}">투표했습니다.</p>
     <p th:if="${pollError}" role="alert" class="poll-error mt-3 text-sm text-rose-700" th:text="${pollError}">오류</p>
 
     <div th:if="${poll.canEdit or poll.canClose or poll.canDelete}" class="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">

@@ -78,7 +78,7 @@ for (const button of document.querySelectorAll(".edit-info")) {
                 openInfo(id, ...read);
             }
         } catch (error) {
-            window.alert(error.status ? error.message : window.adminApi.connectionError);
+            window.adminNotice.failed(error);
         } finally {
             button.disabled = false;
         }
@@ -150,7 +150,7 @@ for (const button of document.querySelectorAll(".unlock-sign-in")) {
             window.adminNotice.reloadWith(`회원 '${button.dataset.username}'의 로그인 막힘을 풀었습니다. 바로 다시 로그인할 수 있습니다.`);
         } catch (error) {
             button.disabled = false;
-            window.alert(error.status ? error.message : window.adminApi.connectionError);
+            window.adminNotice.failed(error);
         }
     });
 }

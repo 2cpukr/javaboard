@@ -61,7 +61,7 @@
        th:text="${giveaway.ladder != null} ? '사다리 타기에 참가했습니다.' : '나눔을 신청했습니다.'">나눔을 신청했습니다.</p>
     <p th:if="${visitor and giveaway.open()}" class="mt-2 text-sm text-slate-600">
         <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하면 신청할 수 있습니다.</p>
-    <p th:if="${giveawayMessage}" role="status" class="giveaway-message mt-3 text-sm text-emerald-700" th:text="${giveawayMessage}">신청했습니다.</p>
+    <p th:if="${giveawayMessage}" role="status" data-toast class="giveaway-message mt-3 text-sm text-emerald-700" th:text="${giveawayMessage}">신청했습니다.</p>
     <p th:if="${giveawayError}" role="alert" class="giveaway-error mt-3 text-sm text-rose-700" th:text="${giveawayError}">오류</p>
 
     <div th:if="${giveaway.canApply or giveaway.canWithdraw or giveaway.canCancel}" class="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">

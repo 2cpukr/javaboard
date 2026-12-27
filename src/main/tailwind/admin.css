@@ -13,6 +13,8 @@
 @import "./slot-hover.css";
 /* The tint of the row that was saved. */
 @import "./arrived.css";
+/* Short notes. */
+@import "./toast.css";
 @import "./name-box.css";
 /* Which editor tools a phone shows first. */
 @import "./phone-tools.css";
@@ -206,11 +208,6 @@ body { font-size: var(--jb-text-size); }
    would widen the page on phones. */
 .overflow-x-auto {
     position: relative;
-}
-
-/* Tailwind's "flex" would override the hidden attribute, so the empty notice must be forced out. */
-#admin-notice[hidden] {
-    display: none !important;
 }
 
 /* An administrator who may only look at a menu (READ without MANAGE) does not see the controls that change things. */

@@ -184,6 +184,7 @@ class PostFormFilesBrowserTest extends EditorBrowserTestSupport {
         // It would stop moving.
         files.setInputFiles(new FilePayload("움짤.gif", "image/gif", new byte[MAX_KB * 1024 + 1]));
         assertThat(notice).hasText("움짤.gif: 파일은 1000KB까지 첨부할 수 있습니다. 이 파일은 첨부하지 않았습니다.");
+        assertThat(page.locator(".site-toast")).hasText("움짤.gif: 파일은 1000KB까지 첨부할 수 있습니다. 이 파일은 첨부하지 않았습니다.");
         assertThat(count()).hasText("0/4");
         // No picture, whatever its name says; only trying shows it.
         files.setInputFiles(new FilePayload("깨진 사진.jpg", "image/jpeg", new byte[MAX_KB * 1024 + 1]));

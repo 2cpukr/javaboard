@@ -9,8 +9,8 @@
        today's count, today's form (the attendance game's, AttendanceGame) or result, the week's hall of fame
        and the listed day's attendance in arrival order. Games draw on the server when the member attends. */-->
 <main id="content" class="space-y-4">
-    <p th:if="${param.attended != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">출석했습니다.</p>
-    <p th:if="${param.deleted != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">덕담을 지웠습니다. 받은 포인트는 회수했습니다.</p>
+    <p th:if="${param.attended != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status" data-toast>출석했습니다.</p>
+    <p th:if="${param.deleted != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status" data-toast>덕담을 지웠습니다. 받은 포인트는 회수했습니다.</p>
 
 
     <!--/* Three boxes side by side (a small calendar, attending today, the week's hall of fame), the day's list below

@@ -17,7 +17,7 @@
                 await request(`${button.dataset.id}/${field}`, { method: "PUT", json: { [field]: button.dataset.value === "true" } });
                 window.adminNotice.reloadWith(button.dataset.done);
             } catch (error) {
-                window.alert(error.status ? error.message : window.adminApi.connectionError);
+                window.adminNotice.failed(error);
                 button.disabled = false;
             }
         });

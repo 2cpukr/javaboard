@@ -40,7 +40,7 @@
             await refresh();
             window.adminNotice.show(message);
         } catch (error) {
-            window.adminGroups.alertError(error);
+            window.adminNotice.failed(error);
             await refresh();
         } finally {
             busy = false;

@@ -48,7 +48,7 @@
                 window.adminNotice.show(result.sent ? `${button.dataset.name}에게 시험 메시지를 보냈습니다.`
                     : `보내지 못했습니다: ${result.problem}`);
             } catch (error) {
-                window.adminNotice.show(error.status ? error.message : window.adminApi.connectionError);
+                window.adminNotice.failed(error);
             } finally {
                 button.disabled = false;
             }

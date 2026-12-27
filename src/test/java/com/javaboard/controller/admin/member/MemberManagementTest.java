@@ -625,22 +625,18 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
-    void noticesShareOneSlotInTheHeader() throws Exception {
+    void noticesAreTheSameBoxAsOnTheSite() throws Exception {
         String html = page();
 
-        // The layout puts the notice slot between the brand and the account area, ahead of the page content.
-        assertThat(html).satisfies(inOrder("<header ", "class=\"brand ", "id=\"admin-notice\"", "id=\"admin-notice-text\"",
-                "class=\"admin-name ", "</header>", "id=\"content\""));
-        assertThat(html).contains("/admin/common-ui/notice.js").doesNotContain("id=\"page-status\"");
-        // Empty until a notice arrives: the slot starts hidden and the hidden attribute beats Tailwind's display class.
-        assertThat(html).containsPattern("<div id=\"admin-notice\" hidden").contains("/admin/common-ui/admin.css");
-        assertThat(html.indexOf("/admin/common-ui/notice.js")).isLessThan(html.indexOf("members-ui/members.js"));
+        // The site's toast first, then what the admin scripts call, then the page's own scripts.
+        assertThat(html).satisfies(inOrder("/admin/common-ui/admin.css", "/site-ui/toast.js", "/admin/common-ui/notice.js",
+                "members-ui/members.js"));
 
         try (var client = browser()) {
             var script = client.send(request("/admin/common-ui/notice.js", "members-admin", PASSWORD).build(),
                     HttpResponse.BodyHandlers.ofString());
             assertThat(script.statusCode()).isEqualTo(200);
-            assertThat(script.body()).contains("window.adminNotice", "sessionStorage", "admin-notice");
+            assertThat(script.body()).contains("window.adminNotice", "sessionStorage", "window.javaboardToast(message)");
         }
     }
 

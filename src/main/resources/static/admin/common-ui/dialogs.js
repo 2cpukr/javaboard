@@ -489,7 +489,7 @@
                     fill(form.elements, data, name);
                     open(dialog);
                 } catch (error) {
-                    window.alert(error.status ? error.message : window.adminApi.connectionError);
+                    window.adminNotice.failed(error);
                 }
             });
         }
