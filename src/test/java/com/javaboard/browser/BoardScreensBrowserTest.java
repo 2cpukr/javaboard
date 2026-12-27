@@ -330,6 +330,18 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".notification-filter-all")).hasText("전체 1");
         page.locator(".notification-total, .notification-filter-unread > span").evaluateAll("all => all.forEach(count => { count.textContent = '128'; })");
         assertThat(page.locator(".notification-head").boundingBox().height).as("still one row").isEqualTo(row.height);
+        // One is deleted with the trash can, all of them with words; both are large enough for a finger and end at the same line.
+        var trash = item.locator(".notification-delete");
+        assertThat(trash.locator("svg")).isVisible();
+        assertThat(trash).hasText("");
+        var one = trash.boundingBox();
+        var all = page.locator(".delete-all-button").boundingBox();
+        assertThat(Math.min(one.width, one.height)).as("the trash can's size").isGreaterThanOrEqualTo(40);
+        assertThat(all.height).as("the words' height").isGreaterThanOrEqualTo(40);
+        var icon = trash.locator("svg").boundingBox();
+        double words = ((Number) page.locator(".delete-all-button").evaluate(
+                "button => { const range = document.createRange(); range.selectNodeContents(button); return range.getBoundingClientRect().right; }")).doubleValue();
+        assertThat(icon.x + icon.width).as("one right edge").isCloseTo(words, org.assertj.core.data.Offset.offset(3.0));
         item.locator(".notification-open").click();
         page.waitForURL(url -> url.contains("?c="));
         assertThat(page.locator(".notification-badge").first()).isHidden();
