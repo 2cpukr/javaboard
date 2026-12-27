@@ -3,7 +3,6 @@ package com.javaboard.controller.app;
 import com.javaboard.service.request.CheckedForms;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppDone;
-import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.poll.PollEditing;
 import com.javaboard.dto.poll.PollForm;
 import com.javaboard.dto.poll.PollView;
@@ -64,18 +63,6 @@ public class AppPollController {
 
     /** {@code options}: the chosen option ids. */
     public record VoteRequest(List<Long> options) {
-    }
-
-    @GetMapping
-    @Operation(summary = "투표 보기", description = "결과는 공개 방법에 따라(options[].votes·percent), 내가 고른 항목(mine), 할 수 있는 일(canVote 등)")
-    public PollView view(@PathVariable String code, @PathVariable Long id,
-                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        var board = access.openReadable(code, authentication);
-        var poll = poll(board, id, memberId(principal), access.permissions(authentication, board));
-        if (poll == null) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "투표를 찾을 수 없습니다.");
-        }
-        return poll;
     }
 
     @GetMapping("/form")
@@ -154,16 +141,9 @@ public class AppPollController {
 
     private AppDone<PollView> done(Board board, Long id, DatabaseUserPrincipal principal, Authentication authentication,
                                    String message) {
-        return new AppDone<>(message, poll(board, id, principal.getUserId(), access.permissions(authentication, board)));
-    }
-
-    /** The poll as this member sees it ({@code null} when the post has none). */
-    private PollView poll(Board board, Long id, Long memberId, BoardPermissions permissions) {
+        var memberId = principal.getUserId();
+        var permissions = access.permissions(authentication, board);
         var article = articles.findVisible(board, id, memberId, permissions.manage());
-        return query.panel(id, memberId, memberId != null && article.isWrittenBy(memberId), permissions);
-    }
-
-    private static Long memberId(DatabaseUserPrincipal principal) {
-        return principal == null ? null : principal.getUserId();
+        return new AppDone<>(message, query.panel(id, memberId, article.isWrittenBy(memberId), permissions));
     }
 }

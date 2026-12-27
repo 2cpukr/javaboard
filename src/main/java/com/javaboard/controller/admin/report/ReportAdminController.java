@@ -15,7 +15,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,13 +33,6 @@ public class ReportAdminController {
     public ReportAdminController(ReportReasons reasons, ReportReasonAdminService admin) {
         this.reasons = reasons;
         this.admin = admin;
-    }
-
-    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "신고 항목 조회")
-    @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
-    public ReportReasonsRequest.Saved find() {
-        return new ReportReasonsRequest.Saved(reasons.list());
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

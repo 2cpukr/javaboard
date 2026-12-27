@@ -1,18 +1,20 @@
 package com.javaboard.controller.admin.member;
 
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
 import com.javaboard.domain.member.MarketingChannel;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclEffect;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.dto.member.level.MemberLevelView;
 import com.javaboard.repository.marketing.MarketingCampaignRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.member.level.MemberLevelAdminService;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -38,6 +40,9 @@ class MemberLevelAdminTest extends WebIntegrationTest {
     private static final String ADMIN = "lvadm-admin";
     private static final String LEVELS = "/api/admin/member-levels";
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+
+    @Autowired
+    private MemberLevelAdminService levels;
 
     @Autowired
     private UserRepository userRepository;
@@ -76,8 +81,7 @@ class MemberLevelAdminTest extends WebIntegrationTest {
 
     @Test
     void levelsStartAtTenAndTakeANameAndAnIcon() throws Exception {
-        var list = call("GET", LEVELS, "");
-        assertThat(JsonPath.<List<String>>read(list.body(), "$[*].name")).hasSize(10).startsWith("비회원", "레벨 2")
+        assertThat(levels.list()).extracting(MemberLevelView::name).hasSize(10).startsWith("비회원", "레벨 2")
                 .endsWith("레벨 10");
 
         assertThat(uploadFile(LEVELS + "/icons", ADMIN, PASSWORD, "x.svg", "image/svg+xml",

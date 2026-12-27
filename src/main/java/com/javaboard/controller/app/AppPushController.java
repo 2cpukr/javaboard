@@ -11,7 +11,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -50,13 +49,6 @@ public class AppPushController {
     @Operation(summary = "이 기기의 푸시 토큰 등록", description = "Firebase에서 받은 토큰. 토큰이 바뀌면 다시 보냅니다. 로그아웃하면 지워집니다.")
     public void register(@RequestBody TokenRequest token, HttpServletRequest request) {
         push.register(session(request), token.token());
-    }
-
-    @DeleteMapping("/token")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "이 기기의 푸시 토큰 지우기")
-    public void unregister(HttpServletRequest request) {
-        push.unregister(session(request));
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

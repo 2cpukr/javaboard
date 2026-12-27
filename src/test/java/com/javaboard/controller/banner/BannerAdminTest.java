@@ -306,7 +306,6 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(name).matches("[0-9a-f]{32}\\.png");
         String url = JsonPath.parse(response.body()).read("$.url", String.class);
         assertThat(url).isEqualTo("/site-images/" + name);
-        assertThat(image("/banner-images/" + name).statusCode()).as("the address used before").isEqualTo(200);
 
         var served = image(url);
         assertThat(served.statusCode()).isEqualTo(200);

@@ -1,0 +1,21 @@
+앱의 보안도 리뷰를 해줘. 누군가 앱을 해킹해서 나쁜 짓을 할수도 있으니
+앱의 입력값에 나쁜 데이터가 들어갈 수 있는지, 그런 데이터는 어떻게 필터링 할지도
+(점검 결과를 보고) 모두 고쳐줘
+
+사용자 결정:
+- 점검에서 찾은 것을 모두 고침. 이 작업은 그중 서버만 고치면 되는 세 가지.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 첨부 파일 이름과 편집기 글에서 글자 순서를 뒤집는 보이지 않는 문자를 뺌. 글자로 쓰는 글·댓글·쪽지·자기소개 등은 까닭을 알리며 거부.
+- 글자 하나에 겹쳐 쓰는 기호는 8개까지. 넘으면 거부(파일 이름과 편집기 글은 넘는 것만 뺌).
+- 목록의 쪽 번호가 아주 커도 오류 대신 마지막 쪽(또는 빈 목록).
+- 강세·태국어·이모지·아랍어·히브리어, 붙여 넣은 명령·로그, 윈도우에서 복사한 경로는 그대로 받음.
+
+새 공통: dto/common/MisleadingText(PlainTextValidator, AttachmentNames, RichDocuments, SkinFields, GiveawayService가 씀). 쪽 번호는 PageNavigation.index.
+
+DB·설정·템플릿: 없음.
+
+테스트: MisleadingTextTest(새), PageNavigationTest, RichDocumentsTest, PlainTextFieldsTest, AppContentTest, GiveawayTest, TestGroupsTest, ModuleBoundaryTest PASS. 전체는 PR의 CI.
+남은 일: 이미 저장된 첨부 이름은 바꾸지 않음(정식 운영 전).

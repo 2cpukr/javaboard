@@ -7,7 +7,7 @@
 - 추첨(`GiveawayDraw`): 선착순은 인원이 찬 신청에서, 아니면 끝난 뒤 매분(`javaboard.giveaway.draw-cron`, 기본 매분 30초, 테스트는 `-`; `@JobLabel` "나눔 추첨") 끝난 OPEN 나눔을 50개씩 각자 트랜잭션에서. 당첨 순서의 회원이 차감 포인트를 못 내면 다음 사람. 신청한 뒤 탈퇴·이용정지된 회원은 뽑지 않고 포인트도 받지 않으며, 선착순·사다리의 찬 자리와 추첨 전 신청 수에서도 뺌(`GiveawayEntryRepository.findActive`). 다시 뽑기 없음. 끝났을 때 글쓴이가 탈퇴·차단됐거나 글이 비밀글이면(`GiveawayRepository.isOffered`) 추첨하지 않고 취소(CANCELED)하며 포인트는 움직이지 않음; 사다리도 같음. 그런 나눔에는 새로 신청할 수도 없음(선착순이 마지막 신청으로 추첨되지 않게). 당첨자에게 알림 `GIVEAWAY`(V77 제약, 글쓴이 이름으로, 글 `#giveaway`).
 - 누가 보나(사용자 결정): 신청한 사람 수는 모두, 누가 신청했는지는 글쓴이도 못 봄. 추첨 뒤 당첨자 닉네임만 글에. 주소 같은 정보는 사이트가 받지 않고 쪽지로. 당첨자가 연락이 없어도 다음 순번으로 넘기지 않음.
 - 취소: 글쓴이가 추첨 전에만(`/giveaway/cancel`). 신청자가 없으면 나눔을 지움(다시 만들 수 있음), 있으면 CANCELED로 두고 신청을 지움. 추첨 뒤 취소 없음. 글을 지우면 나눔과 신청도 지우고 돌려주지 않음. 글을 옮기면 나눔과 신청·당첨이 따라감(`GiveawayMover`), 복사에는 안 따라감(두 번 추첨 방지).
-- 앱 `/api/v1/boards/{code}/articles/{id}/giveaway`(GET 보기, POST 만들기 JSON, `/apply`, `/withdraw`, `/cancel` → `{message, state}`), 글 보기 JSON의 `giveaway`(`GiveawayView`, 게시판이 안 쓰면 null).
+- 앱 `/api/v1/boards/{code}/articles/{id}/giveaway`(POST 만들기 JSON, `/apply`, `/withdraw`, `/cancel` → `{message, state}`), 글 보기 JSON의 `giveaway`(`GiveawayView`, 게시판이 안 쓰면 null).
 - 회원 완전 삭제: 그 회원의 신청을 지움(`GiveawayMemberCleaner`), 그 회원의 나눔은 글과 함께 남음.
 - 사다리 타기(사용자 결정 2026-12-19, "글쓴이가 조건을 만드는 사다리, 나눔처럼"): 나눔의 세 번째 방법 `LADDER`(같은 게시판 설정·만들기 화면·신청 조건·기간·신청/취소·옮기기·삭제·앱 API).
   - 글쓴이가 결과를 한 줄에 하나씩 2~10개(한 줄 20자, 금지어 검사; `ladderResults`, V79 `giveaways.ladder_results`) 쓰면 결과 수가 인원(`winners`)이고 포인트는 쓰지 않음(차감 포인트를 넣으면 거부).

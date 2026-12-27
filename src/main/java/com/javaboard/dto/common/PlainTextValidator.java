@@ -15,7 +15,18 @@ public class PlainTextValidator implements ConstraintValidator<PlainText, CharSe
 
     @Override
     public boolean isValid(CharSequence value, ConstraintValidatorContext context) {
-        return value == null || value.codePoints().noneMatch(this::refused);
+        if (value == null) {
+            return true;
+        }
+        if (value.codePoints().anyMatch(this::refused)) {
+            return false;
+        }
+        var misleading = MisleadingText.refusal(value);
+        if (misleading != null) {
+            context.disableDefaultConstraintViolation();
+            context.buildConstraintViolationWithTemplate(misleading).addConstraintViolation();
+        }
+        return misleading == null;
     }
 
     private boolean refused(int codePoint) {

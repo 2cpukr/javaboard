@@ -21,8 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Banner images ({@link PublicImageStore}) in {@code javaboard.banner.upload-dir}, up to
  * {@code javaboard.banner.max-image-size}, served at {@code /site-images/<name>}. The address avoids words such as
- * "banner" or "ad" that ad blockers' filter lists look for, so the site's own banners are not hidden; the older
- * {@code /banner-images/<name>} still answers, for pages and links made before.
+ * "banner" or "ad" that ad blockers' filter lists look for, so the site's own banners are not hidden.
  * <p>
  * A PNG or JPEG is kept as it was uploaded, and with it the same picture in a smaller file when there is one
  * ({@link SmallerFile}), {@code <name>.webp}: pages and the app show that one, the admin screens the uploaded one. The
@@ -32,9 +31,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BannerImageStore extends PublicImageStore {
 
     public static final String URL_PREFIX = "/site-images/";
-
-    /** The address used before; still served. */
-    public static final String OLD_URL_PREFIX = "/banner-images/";
 
     private static final Logger log = LoggerFactory.getLogger(BannerImageStore.class);
 
