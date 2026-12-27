@@ -5,6 +5,7 @@ import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.app.OtherSignIns;
+import com.javaboard.service.app.SignInDevices;
 import com.javaboard.service.member.signin.SignInHistory;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.annotation.Order;
@@ -15,28 +16,34 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
- * 로그인 기록: every sign-in and failed attempt of the last 90 days, a page at a time, and 다른 기기 모두 로그아웃. 내 정보 shows
- * the latest one and leads here.
+ * 로그인 기록: where the member is signed in now, with 로그아웃 for each and for all the others, over every sign-in and failed
+ * attempt of the last 90 days, a page at a time (the devices on the first). 내 정보 shows the latest one and leads here.
  */
 @SitePage
 public class MySignInsController {
 
     private final SignInHistory signIns;
     private final OtherSignIns others;
+    private final SignInDevices devices;
 
-    public MySignInsController(SignInHistory signIns, OtherSignIns others) {
+    public MySignInsController(SignInHistory signIns, OtherSignIns others, SignInDevices devices) {
+        this.devices = devices;
         this.signIns = signIns;
         this.others = others;
     }
 
     @GetMapping("/my/sign-ins")
     public String signIns(@RequestParam(defaultValue = "1") int page,
-                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
+                          @AuthenticationPrincipal DatabaseUserPrincipal principal, HttpSession session,
+                          Model model) {
         var rows = signIns.page(principal.getUserId(), page);
         model.addAttribute("signIns", rows);
+        model.addAttribute("devices", rows.getNumber() == 0
+                ? devices.list(principal.getUserId(), SignInDevices.web(session.getId())) : List.of());
         model.addAttribute("nav", PageNavigation.of(rows.getNumber() + 1, rows.getTotalPages()));
         model.addAttribute("noSearch", ArticleSearch.NONE);
         return "my/sign-ins";
@@ -46,6 +53,14 @@ public class MySignInsController {
     public String endOthers(@AuthenticationPrincipal DatabaseUserPrincipal principal, HttpSession session) {
         others.end(principal.getUserId(), session.getId());
         return "redirect:/my/sign-ins?othersSignedOut";
+    }
+
+    /** Ends one; ended meanwhile, the page says so. */
+    @PostMapping("/my/sign-ins/end")
+    public String end(@RequestParam String device, @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                      HttpSession session) {
+        boolean ended = devices.end(principal.getUserId(), device, SignInDevices.web(session.getId()));
+        return "redirect:/my/sign-ins?" + (ended ? "signedOut" : "gone");
     }
 
     /** The latest one, in red with the reason when it failed. */

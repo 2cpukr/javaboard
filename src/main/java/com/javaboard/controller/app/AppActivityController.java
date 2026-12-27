@@ -8,6 +8,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.OtherSignIns;
+import com.javaboard.service.app.SignInDevices;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.MyBoardActivityService;
 import com.javaboard.service.member.signin.SignInHistory;
@@ -29,10 +30,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * The member's own activity in the app, as the web's member pages: points (/my/points), posts, comments and scraps
  * (/my/articles, /my/comments, /my/scraps) on the boards the member may read now, the sign-in history (/my/sign-ins)
- * and signing the other devices out.
+ * and the devices signed in, to sign one or all the others out.
  */
 @RestController
 @RequestMapping(value = "/api/v1/me", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -45,9 +48,12 @@ public class AppActivityController {
     private final SignInHistory signIns;
     private final MyReports reports;
     private final OtherSignIns others;
+    private final SignInDevices devices;
 
     public AppActivityController(PointQueryService points, MyBoardActivityService activity, ArticleScrapService scraps,
-                                 SignInHistory signIns, MyReports reports, OtherSignIns others) {
+                                 SignInHistory signIns, MyReports reports, OtherSignIns others,
+                                 SignInDevices devices) {
+        this.devices = devices;
         this.others = others;
         this.reports = reports;
         this.points = points;
@@ -62,6 +68,24 @@ public class AppActivityController {
     public AppSignInPage signIns(@RequestParam(defaultValue = "1") int page,
                                  @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         return AppSignInPage.of(signIns.page(principal.getUserId(), page));
+    }
+
+    @GetMapping("/devices")
+    @Operation(summary = "로그인한 기기", description = "지금 로그인되어 있는 브라우저·앱·AI 앱. 이 앱이 맨 위(current), 나머지는 마지막에 쓴 순서")
+    public List<SignInDevices.Device> devices(@AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                              HttpServletRequest request) {
+        return devices.list(principal.getUserId(), SignInDevices.app(AppTokenAuthentication.requireSessionId(request)));
+    }
+
+    @DeleteMapping("/devices/{key}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "기기 하나 로그아웃", description = "key는 목록의 값. 이미 로그아웃되었거나 이 앱이면 404")
+    public void endDevice(@PathVariable String key, @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                          HttpServletRequest request) {
+        if (!devices.end(principal.getUserId(), key,
+                SignInDevices.app(AppTokenAuthentication.requireSessionId(request)))) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "이미 로그아웃된 기기입니다.");
+        }
     }
 
     @PostMapping("/sign-ins/end-others")

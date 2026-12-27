@@ -94,6 +94,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.SITE_COLLECTION_TAKEDOWN, "bg-blue-50 text-blue-700 ring-blue-200");
         CLASSES.put(AuditAction.MEMBER_COLLECTION_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");
         CLASSES.put(AuditAction.MEMBER_SIGN_OUT_OTHERS, "bg-stone-100 text-stone-700 ring-stone-300");
+        CLASSES.put(AuditAction.MEMBER_SIGN_OUT_DEVICE, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.MEMBER_MCP_CONNECT, "bg-violet-50 text-violet-700 ring-violet-200");
         CLASSES.put(AuditAction.MEMBER_MCP_DISCONNECT, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.MEMBER_MCP_HIDDEN_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");

@@ -157,6 +157,20 @@ summary.my-who { cursor: pointer; }
 .my-section .form-rows:has(> .form-field) { margin-top: -1rem; }
 .my-button { display: inline-flex; min-height: 2.4rem; align-items: center; justify-content: center; flex: none; white-space: nowrap; cursor: pointer; }
 
+/* 로그인한 기기 and 로그인 기록 (my/sign-ins.html): what matters stands together from the left, the rest small and faint. */
+.sign-in-count, .sign-in-more { font-size: 0.75rem; line-height: 1.25rem; color: var(--jb-faint); }
+/* Whole values go to the next line, not their words. */
+.sign-in-more > span { display: inline-block; margin-right: 0.25rem; }
+.devices, .sign-ins { font-size: var(--jb-text-size, 0.875rem); line-height: 1.25rem; }
+.device { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; }
+.device-kind { flex: none; width: 1.25rem; height: 1.25rem; color: var(--jb-faint); }
+.device-text { flex: 0 1 15.5rem; min-width: 0; overflow-wrap: anywhere; }
+.device-name, .sign-in-time { color: var(--jb-slate-900); }
+.device-here { margin-left: 0.25rem; font-size: 0.75rem; color: var(--brand-700); }
+.my-button.device-end { min-height: 1.875rem; padding: 0 0.625rem; font-size: 0.75rem; }
+.sign-in { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.875rem; padding: 0.3125rem 0; }
+.sign-in-time { font-variant-numeric: tabular-nums; }
+
 /* A part opened by its button: the button stays on the line, what it opens comes under it. */
 .my-fold > summary { list-style: none; cursor: pointer; }
 .my-fold > summary::-webkit-details-marker { display: none; }
@@ -210,7 +224,7 @@ summary.my-who { cursor: pointer; }
 .my-info-boxes .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
 .my-info-boxes .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
 @media (max-width: 1023px) {
-    .my-button { min-height: 2.75rem; }
+    .my-button, .my-button.device-end { min-height: 2.75rem; }
     .my-line:has(.my-button) { min-height: 2.75rem; }
     .my-row-form { --my-box: 2.75rem; }
 }
@@ -251,6 +265,11 @@ summary.my-who { cursor: pointer; }
     .my-foot { padding: 0 1rem; }
     .my-section { grid-template-columns: minmax(0, 1fr); padding: 0.875rem 1rem; }
     .my-head { padding: 1rem 1rem 0.25rem; }
+    .my-label:has(> .sign-in-count) { display: flex; align-items: baseline; gap: 0.5rem; }
+    .device-text { flex: 1; }
+    .sign-in { padding: 0.375rem 0; }
+    .sign-in-more { overflow-wrap: anywhere; }
+    .sign-in > .sign-in-more { flex-basis: 100%; }
     .my-rows { padding-left: 1rem; padding-right: 1rem; }
     .activity-comment > .activity-link { display: block; }
     .activity-post { display: flex; align-items: baseline; gap: 0.5rem; padding-right: 6.5rem; }

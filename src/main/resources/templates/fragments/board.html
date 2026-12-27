@@ -209,7 +209,7 @@
      th:with="maxBytes=${board.commentPhotos ? @attachmentLimits.maxBytes(board.fileMaxBytes) : null}" th:data-max-bytes="${maxBytes}">
     <div class="flex items-center gap-1.5">
         <button th:if="${board.commentPhotos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="사진 넣기" title="사진"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+                aria-label="사진 넣기" title="사진"><svg th:replace="~{fragments/message :: camera}"></svg></button>
         <button th:if="${board.commentVideos}" type="button" aria-expanded="false" th:attr="aria-controls=${formId + '-video-box'}"
                 class="comment-media-video inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="동영상 링크 넣기" title="동영상 링크"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>

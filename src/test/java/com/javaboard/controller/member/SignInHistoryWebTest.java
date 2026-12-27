@@ -52,13 +52,13 @@ class SignInHistoryWebTest extends WebIntegrationTest {
 
         // Every one is on the full list with how it was tried, newest first.
         var full = get(client, "/my/sign-ins").body();
-        assertThat(full).contains("아이디·비밀번호", "127.0.0.1", "id=\"sign-in-total\">4<");
+        assertThat(full).contains("아이디 로그인", "127.0.0.1", "id=\"sign-in-total\">4<");
         assertThat(full.split("본인 확인", -1)).hasSize(3);
         assertThat(full.lastIndexOf("본인 확인")).isLessThan(full.indexOf(">성공<"));
 
         var other = browser();
         loginMember(other, "history-other", PASSWORD);
-        assertThat(get(other, "/my/sign-ins").body().split("class=\"sign-in ")).hasSize(3);
+        assertThat(get(other, "/my/sign-ins").body().split("class=\"sign-in\"")).hasSize(3);
         jdbcTemplate.update("DELETE FROM security_audit_logs WHERE action = 'LOGIN_FAILURE'");
     }
 
@@ -86,10 +86,10 @@ class SignInHistoryWebTest extends WebIntegrationTest {
         var first = get(client, "/my/sign-ins").body();
         assertThat(first).contains("로그인 기록", "id=\"sign-in-total\">25<", "10.0.0.0", "10.0.0.19", "href=\"/my/sign-ins?page=2\"")
                 .doesNotContain("10.0.0.20", "10.9.9.9");
-        assertThat(first.split("class=\"sign-in ")).hasSize(21);
+        assertThat(first.split("class=\"sign-in\"")).hasSize(21);
         var second = get(client, "/my/sign-ins?page=2").body();
         assertThat(second).contains("10.0.0.20", "10.0.0.24").doesNotContain("10.0.0.19<", "10.9.9.9");
-        assertThat(second.split("class=\"sign-in ")).hasSize(6);
+        assertThat(second.split("class=\"sign-in\"")).hasSize(6);
 
         String token = appToken("history-many", PASSWORD);
         var app = send(request("/api/v1/me/sign-ins?page=2").header("Authorization", "Bearer " + token));
