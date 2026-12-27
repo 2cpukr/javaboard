@@ -254,14 +254,18 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(location(submitForm(manager, view, view + "/notice", Map.of("notice", "true")))).isEqualTo(view);
         assertThat(jdbcTemplate.queryForObject("SELECT updated_at = created_at FROM articles WHERE id = ?", Boolean.class, ignored))
                 .as("a notice is not an edit").isTrue();
-        assertThat(page(writer, view)).doesNotContain("<dt>수정</dt>");
+        assertThat(page(writer, view)).doesNotContain("<dt>수정");
         jdbcTemplate.update("UPDATE articles SET updated_at = DATEADD('MINUTE', 10, created_at) WHERE id = ?", ignored);
         assertThat(page(writer, view)).as("an edit shows for a while, with its day")
-                .containsPattern("<dt>수정</dt><dd>\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?</dd>")
+                .containsPattern("<div class=\"flex gap-1 text-mark\"><dt>수정<span class=\"sm:hidden\">됨</span></dt><dd class=\"max-sm:hidden\">\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?</dd>")
                 .containsPattern("작성일</dt><dd>\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?</dd>");
+        jdbcTemplate.update("UPDATE articles SET created_at = DATE_TRUNC('MINUTE', created_at), "
+                + "updated_at = DATEADD('SECOND', 40, DATE_TRUNC('MINUTE', created_at)) WHERE id = ?", ignored);
+        assertThat(page(writer, view)).as("within the minute it was written: not on a phone")
+                .contains("<div class=\"flex gap-1 text-mark max-sm:hidden\"><dt>수정");
         jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('DAY', -40, created_at), "
                 + "updated_at = DATEADD('DAY', -40, updated_at) WHERE id = ?", ignored);
-        assertThat(page(writer, view)).as("not after board.edited_mark_days (3)").doesNotContain("<dt>수정</dt>")
+        assertThat(page(writer, view)).as("not after board.edited_mark_days (3)").doesNotContain("<dt>수정")
                 .as("only the day, as in the list").containsPattern("작성일</dt><dd>\\d{4}-\\d{2}-\\d{2}</dd>");
         assertThat(lastAudit("ARTICLE_NOTICE").get("detail").toString()).contains("notice=true");
         assertThat(location(submitForm(manager, view, view + "/notice", Map.of("notice", "false")))).isEqualTo(view);

@@ -478,6 +478,10 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                         .map(room => room < 20).join(" ");
                 }""")).as("room between the parts").doesNotContain("false");
         assertThat(page.locator(".post-share button").first().boundingBox().height).as("still easy to press").isGreaterThanOrEqualTo(32);
+        // Under the title one line in the one faint tone (user decision 2026-12-27); after a name as long as this one it goes on below.
+        expectOneLine("the date and the views", page.locator("#content > article > header dl > div:visible:not(:first-child)"));
+        var faint = page.locator("#comments-title").evaluate("title => getComputedStyle(title).color");
+        assertThat(page.locator(".article-views").evaluate("views => getComputedStyle(views).color")).isEqualTo(faint);
         screenshot("phone-post-close");
     }
 
