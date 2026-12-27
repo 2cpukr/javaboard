@@ -109,14 +109,19 @@ public class SiteBanners implements ColumnBanners {
 
     /**
      * The one of these that shows now: the first where the slot keeps it, or each in turn by its share. Behind an
-     * administrator's preview always the first.
+     * administrator's preview always the first. An AdSense unit comes with the image banner of the same place that shows
+     * when the visitor's ad blocker blocks it (site-ui/slots.js), chosen the same way.
      */
     private List<ShownBanner> one(BannerSlot slot, List<Banner> banners) {
         if (banners.isEmpty()) {
             return List.of();
         }
-        boolean first = banners.size() == 1 || marksPlaces() || switches.fixed().contains(slot);
-        return List.of(toShown(first ? banners.getFirst() : drawn(banners), slot));
+        boolean first = marksPlaces() || switches.fixed().contains(slot);
+        var chosen = first ? banners.getFirst() : drawn(banners);
+        var shown = toShown(chosen, slot);
+        var own = chosen.getType() == BannerType.ADSENSE
+                ? banners.stream().filter(banner -> banner.getType() == BannerType.IMAGE).toList() : List.<Banner>of();
+        return List.of(own.isEmpty() ? shown : shown.orWhenBlocked(toShown(first ? own.getFirst() : drawn(own), slot)));
     }
 
     private static Banner drawn(List<Banner> banners) {
@@ -254,7 +259,7 @@ public class SiteBanners implements ColumnBanners {
                 size.map(found -> found.width).orElse(null), size.map(found -> found.height).orElse(null),
                 banner.getImageAlt() == null ? "" : banner.getImageAlt(),
                 image && banner.getLinkUrl() != null ? CLICK_PREFIX + place : null,
-                banner.isOpenInNewWindow(), banner.getAdsenseClient(), banner.getAdsenseSlot());
+                banner.isOpenInNewWindow(), banner.getAdsenseClient(), banner.getAdsenseSlot(), null);
     }
 
     private static Optional<HttpServletRequest> currentRequest() {

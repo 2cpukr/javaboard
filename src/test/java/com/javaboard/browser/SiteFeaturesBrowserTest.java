@@ -508,4 +508,111 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             jdbcTemplate.update("DELETE FROM banner_groups");
         }
     }
+
+    /**
+     * An ad blocker's ways to block AdSense, each beside what is no blocking: only a blocked unit gives its place to the
+     * slot's own picture, or to one line on the whole page, and only a unit that came is counted.
+     */
+    @Test
+    void aBlockedAdSenseUnitGivesItsPlaceToTheSlotsOwnPictureOrOneLine() throws Exception {
+        long top = blockedGroup("browser_blocked_top", "HOME_TOP");
+        long side = blockedGroup("browser_blocked_side", "SIDEBAR_BOTTOM");
+        try {
+            var imitation = "document.querySelectorAll('ins.adsbygoogle').forEach((unit, at) => { const frame = document.createElement('iframe');"
+                    + " frame.id = 'aswift_' + at; frame.style.cssText = 'width:0!important;height:0!important;border:0'; unit.append(frame);"
+                    + " unit.dataset.adStatus = 'filled'; });";
+            var google = "document.querySelectorAll('ins.adsbygoogle').forEach((unit, at) => { const host = document.createElement('div');"
+                    + " host.id = 'aswift_' + at + '_host'; unit.append(host); unit.dataset.adStatus = '%s'; });";
+            openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
+            assertThat(notesWhen("filled", google.formatted("filled"))).isZero();
+            assertThat(reported).as("both units, once each").hasSize(1);
+            assertThat(reported.getFirst()).contains("-HOME_TOP", "-SIDEBAR_BOTTOM");
+
+            openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
+            assertThat(notesWhen("left empty by Google", google.formatted("unfilled"))).isZero();
+            assertThat(notesWhen("no answer yet", "")).isZero();
+
+            openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER));
+            expectBrokenRequest();
+            assertThat(notesWhen("not fetched", null)).as("one line though two units are blocked").isEqualTo(1);
+            assertThat(notesWhen("imitated", imitation)).isEqualTo(1);
+            context.addInitScript("addEventListener('DOMContentLoaded', () => { const style = new CSSStyleSheet();"
+                    + " style.replaceSync('ins.adsbygoogle { display: none !important }'); document.adoptedStyleSheets = [style]; });");
+            assertThat(notesWhen("hidden", google.formatted("filled"))).isEqualTo(1);
+            assertThat(reported).as("a blocked unit is not counted").isEmpty();
+
+            // The link shows how, this browser's way first, and Escape gives the page back.
+            var how = page.locator(".slot-note button");
+            assertThat(how.textContent()).isEqualTo("해제 방법");
+            how.click();
+            var help = page.locator("dialog.slot-help");
+            help.waitFor();
+            assertThat(help.locator("button[aria-pressed=true]").textContent()).isEqualTo("크롬");
+            help.getByText("사파리").click();
+            assertThat(help.textContent()).contains("콘텐츠 차단기 끄기").doesNotContain("uBlock");
+            page.keyboard().press("Escape");
+            assertThat(help.count()).isZero();
+
+            // With pictures of its own in the slot, its place shows one, and that one counts.
+            var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "own.png",
+                    "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
+            for (long group : new long[] {top, side}) {
+                assertThat(sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
+                        {"groupId":%d,"name":"직접 받은 배너","type":"IMAGE","imageFile":"%s","openInNewWindow":false,"sortOrder":1,"active":true}"""
+                        .formatted(group, image)).statusCode()).isEqualTo(201);
+            }
+            for (var slot : java.util.List.of("HOME_TOP", "SIDEBAR_BOTTOM")) {
+                sendJson("PUT", "/api/admin/banner-slots/" + slot + "/turns", ADMIN, PASSWORD, "{\"turns\":false}");
+            }
+            assertThat(notesWhen("own pictures", null)).isZero();
+            assertThat(page.locator(".site-slot div.slot-item img").count()).isEqualTo(2);
+            assertThat(reported).as("the pictures, not the units").hasSize(1);
+        } finally {
+            for (var slot : java.util.List.of("HOME_TOP", "SIDEBAR_BOTTOM")) {
+                sendJson("PUT", "/api/admin/banner-slots/" + slot + "/turns", ADMIN, PASSWORD, "{\"turns\":true}");
+            }
+            bannerCounter.flush();
+            jdbcTemplate.update("DELETE FROM banner_daily_stats");
+            jdbcTemplate.update("DELETE FROM banners");
+            jdbcTemplate.update("DELETE FROM banner_group_slots");
+            jdbcTemplate.update("DELETE FROM banner_groups");
+        }
+    }
+
+    private final java.util.List<String> reported = new java.util.ArrayList<>();
+
+    /** A group in {@code slot} with one AdSense unit. */
+    private long blockedGroup(String code, String slot) throws Exception {
+        var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
+                "{\"code\":\"%s\",\"name\":\"%s\",\"slots\":[\"%s\"],\"active\":true}".formatted(code, code, slot));
+        assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
+        long id = com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class);
+        assertThat(sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
+                {"groupId":%d,"name":"막힐 광고","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
+                 "adsenseSlot":"9876543210","sortOrder":0,"active":true}""".formatted(id)).statusCode()).isEqualTo(201);
+        return id;
+    }
+
+    /** How many lines ask to allow the site once the home page has settled; Google's script is {@code script}, or blocked. */
+    private int notesWhen(String what, String script) {
+        context.unrouteAll();
+        context.route("https://pagead2.googlesyndication.com/**", route -> {
+            if (script == null) {
+                route.abort();
+            } else {
+                route.fulfill(new com.microsoft.playwright.Route.FulfillOptions().setStatus(200)
+                        .setContentType("text/javascript").setHeaders(java.util.Map.of("Access-Control-Allow-Origin", "*")).setBody(script));
+            }
+        });
+        reported.clear();
+        page.onRequest(request -> {
+            if (request.url().contains("/go/seen") && !reported.contains(request.url())) {
+                reported.add(request.url());
+            }
+        });
+        page.navigate("/");
+        assertThat(page.locator("ins.adsbygoogle").count()).as(what).isEqualTo(2);
+        page.waitForTimeout(1800);
+        return page.locator(".slot-note").count();
+    }
 }

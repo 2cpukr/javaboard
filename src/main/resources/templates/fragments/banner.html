@@ -6,7 +6,8 @@
        banner took up room on the screen (data-seen; one that the page hides for the screen's width is not counted).
        An image links through /go/{id}-{place} (counted, then the banner's link) when it has a link; an AdSense unit is an
        <ins> filled by site-ui/slots.js once it shows. Addresses, classes and data attributes avoid words such as "banner", "ad" or "sponsor" that
-       ad blockers' filter lists hide, so the site's own banners stay visible (AdSense itself is still blocked). Nothing is drawn when the slot has no banners. Place a slot with
+       ad blockers' filter lists hide, so the site's own banners stay visible (AdSense itself is still blocked:
+       the unit then gives its place to an image banner of the slot, or to one line that asks to allow the site). Nothing is drawn when the slot has no banners. Place a slot with
        <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>. */-->
 <th:block th:fragment="slot(name)" th:with="banners=${@siteBanners.show(name)}">
     <th:block th:replace="~{fragments/banner :: items(${name}, null, ${banners})}"></th:block>
@@ -21,18 +22,24 @@
     <div th:if="${marks and #lists.isEmpty(banners)}" class="site-slot" th:attr="data-slot=${name},data-group=${group}"></div>
     <div th:unless="${#lists.isEmpty(banners)}" class="site-slot space-y-3" th:attr="data-slot=${name},data-seen=@{/go/seen},data-hover=${hover},data-group=${marks ? group : null}">
         <th:block th:each="banner : ${banners}">
-            <a th:if="${banner.image and banner.clickUrl != null}" th:href="${banner.clickUrl}"
-               th:target="${banner.newWindow} ? '_blank' : null" rel="nofollow sponsored noopener"
-               class="slot-item block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-               th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block></a>
-            <div th:if="${banner.image and banner.clickUrl == null}"
-                 class="slot-item overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-                 th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block></div>
-            <ins th:unless="${banner.image}" class="slot-item adsbygoogle block overflow-hidden"
-                 th:attr="data-item=${banner.place},data-ad-client=${banner.adsenseClient},data-ad-slot=${banner.adsenseSlot}"
+            <th:block th:if="${banner.image}"><th:block th:replace="~{fragments/banner :: own(${banner}, ${waits})}"></th:block></th:block>
+            <ins th:unless="${banner.image}" th:with="note=${banner.instead == null ? @blockedAdNotice.text() : null}" class="slot-item adsbygoogle block overflow-hidden"
+                 th:attr="data-item=${banner.place},data-ad-client=${banner.adsenseClient},data-ad-slot=${banner.adsenseSlot},data-note=${note},data-help=@{/site-ui/slot-help.js}"
                  data-ad-format="auto" data-full-width-responsive="true"></ins>
+            <!--/* Fetched and shown only when the visitor's ad blocker blocks the unit (site-ui/slots.js). */-->
+            <template th:if="${banner.instead != null}"><th:block th:replace="~{fragments/banner :: own(${banner.instead}, ${waits})}"></th:block></template>
         </th:block>
     </div>
+</th:block>
+<!--/* An image banner: a link when it goes somewhere. */-->
+<th:block th:fragment="own(banner, waits)">
+    <a th:if="${banner.clickUrl != null}" th:href="${banner.clickUrl}"
+       th:target="${banner.newWindow} ? '_blank' : null" rel="nofollow sponsored noopener"
+       class="slot-item block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+       th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block></a>
+    <div th:if="${banner.clickUrl == null}"
+         class="slot-item overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+         th:attr="data-item=${banner.place}"><th:block th:replace="~{fragments/banner :: picture(${banner}, ${waits})}"></th:block></div>
 </th:block>
 <!--/* The picture of an image banner, with its own size: the page keeps room for it, so nothing under it moves when it
        arrives. How wide it is drawn: site.css. One in view as the page opens comes with the page, the others (waits) are

@@ -3,10 +3,12 @@ package com.javaboard.controller.admin.banner;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.banner.BannerHoverRequest;
 import com.javaboard.dto.banner.BannerSlotTurnsRequest;
+import com.javaboard.dto.banner.BlockedAdNoticeRequest;
 import com.javaboard.dto.common.SwitchRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerHoverAdmin;
 import com.javaboard.service.banner.BannerSlotSwitches;
+import com.javaboard.service.banner.BlockedAdNotice;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,10 +29,12 @@ public class BannerSlotApiController {
 
     private final BannerHoverAdmin hovers;
     private final BannerSlotSwitches switches;
+    private final BlockedAdNotice blockedAdNotice;
 
-    public BannerSlotApiController(BannerHoverAdmin hovers, BannerSlotSwitches switches) {
+    public BannerSlotApiController(BannerHoverAdmin hovers, BannerSlotSwitches switches, BlockedAdNotice blockedAdNotice) {
         this.hovers = hovers;
         this.switches = switches;
+        this.blockedAdNotice = blockedAdNotice;
     }
 
     @PutMapping(value = "/api/admin/banner-slots/{slot}/hover", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -55,5 +59,13 @@ public class BannerSlotApiController {
             description = "노출 비율대로 번갈아 하나씩, 또는 맨 앞 하나만. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
     public void changeTurns(@PathVariable String slot, @Valid @RequestBody BannerSlotTurnsRequest request) {
         switches.changeTurns(slot, request.turns());
+    }
+
+    @PutMapping(value = "/api/admin/banner-slots/blocked-notice", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "애드센스가 막힌 자리의 부탁 문구 저장",
+            description = "광고 차단기가 애드센스를 막고 그 자리에 이미지 배너도 없을 때 보이는 한 줄. 비우면 보이지 않습니다. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
+    public void changeBlockedNotice(@Valid @RequestBody BlockedAdNoticeRequest request) {
+        blockedAdNotice.change(request.text());
     }
 }

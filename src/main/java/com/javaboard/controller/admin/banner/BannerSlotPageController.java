@@ -5,6 +5,7 @@ import com.javaboard.domain.banner.BannerHover;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.banner.BannerSlotOverview;
+import com.javaboard.service.banner.BlockedAdNotice;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
@@ -23,15 +24,19 @@ public class BannerSlotPageController {
     public static final String MENU = "banner-slots";
 
     private final BannerSlotOverview overview;
+    private final BlockedAdNotice blockedAdNotice;
 
-    public BannerSlotPageController(BannerSlotOverview overview) {
+    public BannerSlotPageController(BannerSlotOverview overview, BlockedAdNotice blockedAdNotice) {
         this.overview = overview;
+        this.blockedAdNotice = blockedAdNotice;
     }
 
     @GetMapping(value = "/admin/" + MENU, produces = MediaType.TEXT_HTML_VALUE)
     public String slots(Model model) {
         model.addAttribute("slots", overview.slots());
         model.addAttribute("hovers", BannerHover.values());
+        model.addAttribute("blockedNotice", blockedAdNotice.text());
+        model.addAttribute("blockedNoticeMax", BlockedAdNotice.MAX_LENGTH);
         return "admin/banner-slots";
     }
 }
