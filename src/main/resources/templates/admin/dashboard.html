@@ -84,33 +84,12 @@
                         <a th:href="@{/admin/visit-stats}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">방문자 통계 →</a>
                     </p>
                 </div>
-                <div class="flex px-5 pb-3 pt-5" aria-hidden="true">
-                    <svg class="h-56 w-12 shrink-0 overflow-visible">
-                        <text th:each="line : ${visitChart.lines()}" x="40" dy="4" text-anchor="end" class="fill-slate-500 text-xs"
-                              th:attr="y=${line.y() + '%'}" th:text="${#numbers.formatInteger(line.number(), 1, 'COMMA')}">1,000</text>
-                    </svg>
-                    <div class="min-w-0 flex-1">
-                        <svg class="block h-56 w-full">
-                            <line th:each="line : ${visitChart.lines()}" x1="0" x2="100%" class="stroke-slate-200" th:attr="y1=${line.y() + '%'},y2=${line.y() + '%'}"/>
-                            <!--/* The members' part is drawn over the visitors' bar, a white line between them; the bars go on below the drawing, so only their tops are round. */-->
-                            <g th:each="day : ${visitChart.bars()}" class="visit-bar">
-                                <title th:text="|${day.label()} 방문자 ${#numbers.formatInteger(day.visitors(), 1, 'COMMA')}명, 회원 ${#numbers.formatInteger(day.members(), 1, 'COMMA')}명|">12-24 방문자 1,320명, 회원 240명</title>
-                                <rect th:if="${day.visitors() > 0}" class="fill-indigo-200" height="110%" rx="4" th:attr="x=${day.x() + '%'},y=${day.top() + '%'},width=${day.width() + '%'}"/>
-                                <rect th:if="${day.members() > 0}" class="fill-white" height="2" transform="translate(0,-2)" th:attr="x=${day.x() + '%'},y=${day.membersTop() + '%'},width=${day.width() + '%'}"/>
-                                <rect th:if="${day.members() > 0}" class="fill-indigo-600" height="110%" th:attr="x=${day.x() + '%'},y=${day.membersTop() + '%'},width=${day.width() + '%'}"/>
-                            </g>
-                        </svg>
-                        <svg class="block h-6 w-full overflow-visible">
-                            <text th:each="day : ${visitChart.bars()}" th:if="${day.labelled()}" y="18" text-anchor="middle" class="fill-slate-500 text-xs"
-                                  th:attr="x=${day.middle() + '%'}" th:text="${day.label()}">12-24</text>
-                        </svg>
-                    </div>
-                </div>
+                <div th:replace="~{admin/stats :: stackedChart(${visitChart}, 'h-56', 'fill-indigo-200', 'fill-indigo-600')}"></div>
                 <!--/* In a box: a table itself does not shrink to nothing. */-->
                 <div class="sr-only"><table>
                     <caption>날짜별 방문자</caption>
                     <tr><th scope="col">날짜</th><th scope="col">방문자</th><th scope="col">회원</th></tr>
-                    <tr th:each="day : ${visitChart.bars()}" class="visit-day"><td th:text="${day.label()}">12-24</td><td th:text="${day.visitors()}">1320</td><td th:text="${day.members()}">240</td></tr>
+                    <tr th:each="bar : ${visitChart.bars()}" th:with="day=${bar.day()}" class="visit-day"><td th:text="${day.label()}">12-24</td><td th:text="${day.whole()}">1320</td><td th:text="${day.foot()}">240</td></tr>
                 </table></div>
             </section>
 
