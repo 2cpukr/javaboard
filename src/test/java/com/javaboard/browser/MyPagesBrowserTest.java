@@ -370,6 +370,25 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(name.x - title.x - title.width).as("right after the title").isBetween(4.0, 8.0);
     }
 
+    /** One line under the counts per board and none between the rows, which are as low as the home page's on a laptop and tall enough for a finger on a phone. */
+    @ParameterizedTest(name = "{0} {1} px")
+    @CsvSource({"/my/articles, 1215", "/my/scraps, 1215", "/my/comments, 1215", "/my/articles, 390", "/my/scraps, 390", "/my/comments, 390"})
+    void theOnlyLineIsUnderTheCounts(String path, int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs(path.endsWith("comments") ? "brm-commenter" : "brm-member", PASSWORD);
+        page.navigate(path);
+        assertThat(page.locator(".my-list-head")).hasCSS("border-bottom-width", "1px");
+        var rows = page.locator(".activity-row").all();
+        assertThat(rows).hasSizeGreaterThan(1);
+        for (var row : rows) {
+            assertThat(row).hasCSS("border-top-width", "0px");
+            if (!path.endsWith("comments")) {
+                assertThat(row.boundingBox().height).as("height of a row").isCloseTo(width < 640 ? 44 : 30, within(1.0));
+            }
+        }
+        expectNoSidewaysScroll(path + " " + width);
+    }
+
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */
     @ParameterizedTest(name = "{0} px")
     @ValueSource(ints = {1215, 390})

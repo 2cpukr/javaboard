@@ -132,14 +132,14 @@ summary.my-who { cursor: pointer; }
 .my-line { font-size: var(--jb-text-size, 0.875rem); display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
 .my-line > .my-end { margin-left: auto; flex: none; }
 .my-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 1.125rem 1.25rem 0.375rem; }
-/* A list's rows are as tall as the home page's newest posts, with the lines between them as long as the text. */
+/* A list's rows, with the lines between them as long as the text. */
 .my-rows { padding: 0 1.25rem 0.5rem; }
 .my-rows > li { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0; }
 .my-rows > li:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
 .my-rows > li:has(> form) { padding-top: 0; padding-bottom: 0; }
 /* A comment: its post and board, then what was written, always from the same line down the list and beside the title. On a phone the post is over
    the comment, which stands in from it, and the date is at the end of the post's line. */
-.my-rows > .activity-comment { position: relative; align-items: flex-start; padding: 0.625rem 0; font-size: var(--jb-text-size, 0.875rem); line-height: 1.375rem; }
+.my-rows > .activity-comment { position: relative; align-items: flex-start; padding: 0.5rem 0; font-size: var(--jb-text-size, 0.875rem); line-height: 1.375rem; }
 .activity-comment > .activity-link { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: start; column-gap: 1.5rem; }
 .activity-post { min-width: 0; }
 .activity-post > .activity-board { line-height: 1.125rem; }
@@ -160,7 +160,7 @@ summary.my-who { cursor: pointer; }
 
 /* The row over a list: the counts per board in plain words, the chosen one in the main colour, and the magnifier of its search.
    It keeps its height when the search opens, so the list stays where it is; the boards' names make room for the box. */
-.my-list-head { display: flex; align-items: center; gap: 0.25rem; min-height: 3.25rem; padding: 0.25rem 1.25rem 0; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
+.my-list-head { display: flex; align-items: center; gap: 0.25rem; min-height: 2.875rem; margin: 0 1.25rem; border-bottom: 1px solid var(--jb-slate-100); padding: 0.25rem 0; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
 .my-card .search-tabs { min-width: 0; margin-left: -0.5rem; border-bottom: 0; padding: 0; }
 .my-list-head:has(> #search-fold:not([hidden])) .search-tab { display: none; }
 .my-card .search-tabs > a { padding: 0.25rem 0.5rem; background: none; box-shadow: none; font-weight: 500; color: var(--jb-slate-500); }
@@ -173,8 +173,15 @@ summary.my-who { cursor: pointer; }
 .activity-state[data-tone="OPEN"] { background: #ecfdf5; color: #047857; }
 .activity-state[data-tone="PAUSED"] { background: #fffbeb; color: #92400e; }
 .my-rows > li:has(> .activity-relist) { padding-top: 0; padding-bottom: 0; }
+/* The member's posts, comments and scraps have no lines between them, as the home page's newest posts: one line under the counts per board,
+   and the space between two comments is larger than the one inside a comment. */
+.my-rows:has(> .activity-row) { padding-top: 0.5rem; padding-bottom: 0.625rem; }
+.my-rows > .activity-row:not(:first-child) { border-top: 0; }
 
 @media (min-width: 1024px) {
+    /* As tall as a row of the home page's newest posts. */
+    .my-rows > .activity-row:not(.activity-comment) { min-height: 2rem; padding: 0; }
+    .activity-row .my-quiet { min-height: 2rem; }
     .activity-comment > .activity-link { grid-template-columns: 15rem minmax(0, 1fr); }
     .my-section .form-rows { --form-label: 7.5rem; --form-input: minmax(0, 20rem); }
     .my-section .form-rows:has(> .form-field) { margin-top: -0.5rem; }
@@ -241,7 +248,8 @@ summary.my-who { cursor: pointer; }
     .activity-post > .activity-board { flex: none; }
     .activity-comment .activity-text { margin-top: 0.25rem; margin-left: 1.5rem; }
     .activity-comment > :last-child { position: absolute; top: 0.625rem; right: 0; }
-    .my-list-head { padding-left: 1rem; padding-right: 1rem; }
+    .my-list-head { min-height: calc(3.25rem + 1px); margin-left: 1rem; margin-right: 1rem; }
+    .my-rows > .activity-comment { padding: 0.625rem 0; }
     .my-list-head:has(> .my-states) { flex-wrap: wrap; }
     .my-states { margin-left: 0; padding-left: 0; }
     .my-states > a { display: flex; min-height: 2.75rem; align-items: center; }
