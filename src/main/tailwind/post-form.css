@@ -21,11 +21,13 @@
 :is(.title-row, .post-form .skin-field):has([aria-invalid="true"]), .post-form .form-field:has(> .text-box > [aria-invalid="true"]) { background-color: var(--jb-error-50); }
 
 /* What kind of post it is comes first in the page and stands after the title. */
-.title-row { display: flex; align-items: flex-start; }
+.title-row { position: relative; display: flex; align-items: flex-start; }
 .title-row > .form-field { order: -1; flex: 1; min-width: 0; }
 .post-form #title { height: 46px; padding: 0 var(--inset); font-weight: 600; }
 .title-marks { display: flex; flex: none; gap: 14px; padding: 3px var(--inset) 0 0; }
 .title-marks > .faint-choice { height: 2.5rem; }
+.title-marks:not(:has(.faint-choice)) { padding-left: 0; }
+@media (min-width: 640px) { .title-marks:not(:has(.faint-choice)) { display: none; } }
 /* On a phone the title keeps its room when there are two of them. */
 @media (max-width: 639px) {
     .title-row:has(.notice-choice ~ .faint-choice, .secret-always ~ .faint-choice) { flex-direction: column; align-items: stretch; }
@@ -33,14 +35,13 @@
 }
 
 /* A skin's field: its name, then the box. One with a note (a question's 채택 포인트) has its name in the box and the note
-   beside it, line by line (user decision 2026-12-27). */
-.post-form .skin-field { display: flex; flex-wrap: wrap; align-items: center; padding: 0 var(--inset); }
+   beside it, line by line; on a phone the note opens by a question mark, below (user decisions 2026-12-27). */
+.post-form .skin-field { position: relative; display: flex; flex-wrap: wrap; align-items: center; padding: 0 var(--inset); }
 .post-form .skin-field > label:not(.sr-only) { flex: none; width: 6.5rem; font-weight: 400; color: var(--jb-slate-500); }
 .post-form .skin-field > :is(input, select) { flex: 1; min-width: 0; height: 44px; padding: 0; }
 .post-form .skin-field > [id$="-error"] { flex-basis: 100%; padding-inline: 0; }
 .post-form .skin-field.has-note { column-gap: 0.75rem; }
 .post-form .skin-field.has-note > input { flex: 1 0 7.25rem; }
-.skin-field-note { flex: 1 1 20rem; padding-bottom: 0.625rem; font-size: var(--jb-mark-size); line-height: 1.5; white-space: pre-line; word-break: keep-all; }
 
 /* The text and its count: the count lies in the corner of the text's part, and a reply's 원글 내용 가져오기 in the other. */
 .text-box { position: relative; }
@@ -117,6 +118,7 @@
 .attachment-form > input, #files-hint, .attachment-remove-box { display: none; }
 
 @media (max-width: 639px) {
+    .attachment-add { padding: 0 12px; }
     /* Under the line, the photos five or six beside each other. */
     .attachment-rows { order: 1; flex-basis: 100%; }
     .attachment-rows:has(> .attachment-photo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(53px, 1fr)); }
@@ -128,7 +130,7 @@
     .post-notice-form { padding-inline: 1.25rem; }
     .post-form { --inset: 1.25rem; }
     .post-form .skin-field.has-note > input { flex: none; width: 7.25rem; }
-    .skin-field-note { padding-block: 0.625rem; }
+    .skin-field-note { flex: 1 1 20rem; padding-block: 0.625rem; font-size: var(--jb-mark-size); line-height: 1.5; white-space: pre-line; word-break: keep-all; }
     .attachment-add, .post-send > * { height: 36px; }
     .post-send > * { padding: 0 16px; }
     .post-send > button { padding: 0 18px; }

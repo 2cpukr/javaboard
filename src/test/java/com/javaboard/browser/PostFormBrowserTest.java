@@ -2,6 +2,7 @@ package com.javaboard.browser;
 
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.ImagePosition;
+import com.javaboard.service.qna.QnaBoardSkin;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Browser;
@@ -38,6 +39,8 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         var files = new BoardAttachments(true, 5, 1000, "", false, ImagePosition.TOP, 800, false);
         board("brf_files_rich", 300, files, NOTICE);
         board("brf_files_text", null, files, NOTICE);
+        board("brf_qna", 300, files, null);
+        jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brf_qna'", QnaBoardSkin.ID);
     }
 
     /**
@@ -146,6 +149,52 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         }
         expectNoSidewaysScroll(board + " on " + screen);
         screenshot(screen + "-post-form-one-box-" + board);
+    }
+
+    /**
+     * On a phone what a field is about waits behind its question mark (user decision 2026-12-27) and goes by a press
+     * elsewhere or Escape; on a wide screen it stands beside the field. The files' button says "파일" in sight there only.
+     */
+    @ParameterizedTest
+    @CsvSource({"mobile", "desktop"})
+    void aFieldsNoteOpensByItsQuestionMarkOnAPhone(String screen) {
+        open(screen, "browser-form-" + screen);
+        page.navigate("/boards/brf_qna/write");
+        assertThat(page.locator(".rich-editor.rich-ready")).isVisible();
+        var ask = page.locator(".skin-field .press-note-ask");
+        var note = page.locator("#extra-reward-note");
+        var word = page.locator(".attachment-add > span").first().boundingBox();
+        assertThat(page.locator(".attachment-add")).containsText("파일");
+        if (screen.equals("desktop")) {
+            assertThat(ask).isHidden();
+            assertThat(note).isVisible();
+            org.assertj.core.api.Assertions.assertThat(word.width).isGreaterThan(10);
+            return;
+        }
+        org.assertj.core.api.Assertions.assertThat(word.width).isLessThan(2);
+        assertThat(note).isHidden();
+        var title = place("#title");
+        var text = place(".text-box");
+        ask.click();
+        assertThat(note).isVisible();
+        assertThat(ask).hasAttribute("aria-expanded", "true");
+        org.assertj.core.api.Assertions.assertThat(place(".text-box")).as("the form stays as it was").isEqualTo(text);
+        org.assertj.core.api.Assertions.assertThat(place("#title")).isEqualTo(title);
+        org.assertj.core.api.Assertions.assertThat(note.evaluate("""
+                note => { const box = note.getBoundingClientRect();
+                    return [[box.left + 20, box.top + 10], [box.right - 20, box.bottom - 10]].every(([x, y]) => document.elementFromPoint(x, y) === note); }"""))
+                .as("nothing of the form lies over the note").isEqualTo(true);
+        expectNoSidewaysScroll("a field's note on " + screen);
+        screenshot("mobile-post-form-note");
+        page.locator("#title").click();
+        assertThat(note).isHidden();
+        ask.click();
+        assertThat(note).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(note).isHidden();
+        ask.click();
+        ask.click();
+        assertThat(note).isHidden();
     }
 
     /** Where a part of the form stands on the page. */

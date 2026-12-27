@@ -48,6 +48,7 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
 // aria-expanded="false" hidden> and the part with class "hidden lg:block". With data-fold-src="/address" the part is
 // empty in the page and its contents are fetched from that address the first time it is opened (the footer of a
 // phone's page, /site-footer), or at once when the button is not shown (a phone browser on a wide screen).
+// With data-fold-away the part is a small box over the page, closed again by a press elsewhere, moving on or Escape.
 for (const toggle of document.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle, button[aria-controls][aria-expanded][data-fold-toggle]")) {
     const part = document.getElementById(toggle.getAttribute("aria-controls"));
     if (!part) {
@@ -79,6 +80,20 @@ for (const toggle of document.querySelectorAll("button[aria-controls][aria-expan
             load();
         }
     });
+    if (toggle.hasAttribute("data-fold-away")) {
+        const away = event => {
+            if (toggle.getAttribute("aria-expanded") === "true" && !toggle.contains(event.target) && !part.contains(event.target)) {
+                toggle.click();
+            }
+        };
+        document.addEventListener("pointerdown", away);
+        document.addEventListener("focusin", away);
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+                toggle.click();
+            }
+        });
+    }
 }
 
 // Signing out leads home, or leaves the member on a page everyone sees (MemberSignOut), so a toast says it is done, unless
