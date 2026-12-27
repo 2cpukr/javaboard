@@ -1,0 +1,20 @@
+이것은 조금 더 큰 이미지로 변경해줘
+
+너무 작음
+
+("답글 앞의 표시를 얼마나 큰 그림으로 바꿀까요?" A 18px, B 22px, C 26px) B. 22px
+
+그대신 조금 더 흐리게 해줘
+
+사용자 결정:
+- 답글의 이름 앞 "↳"는 글자가 아니라 22px 선 그림, 흐린 톤으로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- fragments/comments.html: "↳" 글자를 SVG 그림(.reply-arrow)으로. 낭독기용 "답글"은 그대로.
+- site.css: 크기 22px, 닉네임과 글이 시작하는 자리는 그대로. 색은 자물쇠·답글 버튼과 같은 흐린 톤 하나(text-faint).
+- 테스트: CommentWritingBrowserTest.aReplysTextStartsWhereItsAuthorsNameDoes에 크기와 색.
+- 문서: docs/features/05-comments.md.
+
+재사용한 공통 코드: text-faint. 새로 분리한 공통 코드: 없음.
