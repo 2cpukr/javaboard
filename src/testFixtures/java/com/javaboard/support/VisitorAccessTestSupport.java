@@ -44,8 +44,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "POST /boards/{code}/contact/mine", "GET /boards/{code}/contact/mine/{id}/edit",
             "POST /boards/{code}/contact/mine/{id}/edit", "POST /boards/{code}/contact/mine/{id}/delete",
             // Pictures, banners and popup notices.
-            "GET /site-images/", "GET /site-icons/", "GET /level-icons/", "GET /banner-images/", "GET /popup-images/",
-            "GET /site-ui/admin-theme.css", "GET /banners/", "GET /go/", "POST /go/seen", "GET /popups/", "POST /popups/",
+            "GET /site-images/", "GET /site-icons/", "GET /level-icons/", "GET /popup-images/",
+            "GET /site-ui/admin-theme.css", "GET /go/", "POST /go/seen", "GET /popups/", "POST /popups/",
             // Signing in and up, and finding an account.
             "GET /login", "GET /admin/login", "GET /login/social/link", "POST /login/social/link", "POST /login/social/cancel",
             "GET /register", "POST /register", "GET /register/social", "POST /register/social", "GET /verify-email",
@@ -69,8 +69,7 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "POST /api/v1/auth/social/signup", "POST /api/v1/auth/social/register", "POST /api/v1/auth/social/link",
             "POST /api/v1/auth/find-password", "GET /api/v1/boards", "GET /api/v1/boards/{code}",
             "GET /api/v1/boards/{code}/articles", "GET /api/v1/boards/{code}/articles/{id}",
-            "GET /api/v1/boards/{code}/articles/{id}/comments", "GET /api/v1/boards/{code}/articles/{id}/giveaway",
-            "GET /api/v1/boards/{code}/articles/{id}/poll", "GET /api/v1/boards/{code}/images/{imageId}",
+            "GET /api/v1/boards/{code}/articles/{id}/comments", "GET /api/v1/boards/{code}/images/{imageId}",
             "GET /api/v1/boards/{code}/{id}/comment-images/{imageId}", "GET /api/v1/boards/{code}/{id}/files/{fileId}",
             "GET /api/v1/boards/{code}/{id}/files/{fileId}/image", "GET /api/v1/boards/{code}/{id}/files/{fileId}/original");
 
@@ -95,7 +94,13 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
 
     private boolean listed(Address address) {
         var name = address.toString();
-        return alsoOpen().contains(name) || OPEN.stream().anyMatch(open -> name.equals(open)
+        return alsoOpen().contains(name) || open(address);
+    }
+
+    /** Whether the core opens the address to a visitor who is not signed in. */
+    public static boolean open(Address address) {
+        var name = address.toString();
+        return OPEN.stream().anyMatch(open -> name.equals(open)
                 || !open.equals("GET /") && open.endsWith("/") && name.startsWith(open));
     }
 

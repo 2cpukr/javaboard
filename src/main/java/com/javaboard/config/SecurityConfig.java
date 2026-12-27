@@ -35,22 +35,22 @@ import com.javaboard.security.password.MigratedPasswordEncoder;
 import com.javaboard.security.password.MigratedPasswordHash;
 import com.javaboard.security.password.MigratedPasswordUpgrade;
 import com.javaboard.controller.board.BoardReadController;
-import com.javaboard.controller.app.AppAttendanceController;
-import com.javaboard.controller.app.AppEditorController;
-import com.javaboard.controller.app.AppBioController;
-import com.javaboard.controller.app.AppHomeController;
-import com.javaboard.controller.app.AppInquiryController;
-import com.javaboard.controller.app.AppMarketRelistController;
-import com.javaboard.controller.app.AppMiniGameController;
-import com.javaboard.controller.app.AppGiveawayController;
-import com.javaboard.controller.app.AppPollController;
-import com.javaboard.controller.app.AppPointPolicyController;
-import com.javaboard.controller.app.AppPostWaitController;
-import com.javaboard.controller.app.AppReportController;
-import com.javaboard.controller.app.AppSignupFormController;
-import com.javaboard.controller.app.AppSearchController;
-import com.javaboard.controller.app.AppSiteNoticeController;
-import com.javaboard.controller.app.AppSocialSignupController;
+import com.javaboard.controller.app.site.AppAttendanceController;
+import com.javaboard.controller.app.board.AppEditorController;
+import com.javaboard.controller.app.member.AppBioController;
+import com.javaboard.controller.app.site.AppHomeController;
+import com.javaboard.controller.app.board.AppInquiryController;
+import com.javaboard.controller.app.board.AppMarketRelistController;
+import com.javaboard.controller.app.site.AppMiniGameController;
+import com.javaboard.controller.app.board.AppGiveawayController;
+import com.javaboard.controller.app.board.AppPollController;
+import com.javaboard.controller.app.point.AppPointPolicyController;
+import com.javaboard.controller.app.board.AppPostWaitController;
+import com.javaboard.controller.app.board.AppReportController;
+import com.javaboard.controller.app.member.AppSignupFormController;
+import com.javaboard.controller.app.site.AppSearchController;
+import com.javaboard.controller.app.site.AppSiteNoticeController;
+import com.javaboard.controller.app.member.AppSocialSignupController;
 import com.javaboard.security.app.AppGate;
 import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpOAuthChallenge;
@@ -342,7 +342,6 @@ public class SecurityConfig {
         RequestMatcher siteAssets = paths.matcher(HttpMethod.GET, "/site-ui/**");
         // Banner, popup, member level and site icon images (named once, cached for a year) and banner clicks are for every visitor.
         RequestMatcher bannerImages = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/site-images/*"),
-                paths.matcher(HttpMethod.GET, "/banner-images/*"),
                 paths.matcher(HttpMethod.GET, "/popup-images/*"), paths.matcher(HttpMethod.GET, "/level-icons/*"),
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
         // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid; with them
@@ -378,7 +377,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/login").permitAll()
                         .requestMatchers(siteAssets).permitAll()
                         .requestMatchers(bannerImages).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/go/*", "/banners/*/click").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/go/*").permitAll()
                         .requestMatchers(popups).permitAll()
                         .requestMatchers("/register").permitAll()
                         .requestMatchers("/find-id", "/find-password", AccountRecoveryService.RESET_PATH).permitAll()

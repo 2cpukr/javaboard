@@ -1,21 +1,23 @@
 package com.javaboard.controller.admin.member;
 
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
 import com.javaboard.domain.member.MarketingChannel;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclEffect;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.dto.member.level.MemberLevelView;
 import com.javaboard.repository.marketing.MarketingCampaignRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.member.level.MemberLevelAdminService;
+import com.javaboard.service.member.level.MemberLevelHistory;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
-import com.javaboard.service.member.level.MemberLevelHistory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,9 @@ class MemberLevelUndoTest extends WebIntegrationTest {
     private static final String LEVELS = "/api/admin/member-levels";
     private static final String BULK = "/api/admin/members/levels";
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+
+    @Autowired
+    private MemberLevelAdminService levels;
 
     @Autowired
     private UserRepository userRepository;
@@ -171,10 +176,9 @@ class MemberLevelUndoTest extends WebIntegrationTest {
 
         var undone = call("POST", LEVELS + "/highest/undo/" + latest(), "");
         assertThat(undone.statusCode()).as(undone.body()).isEqualTo(204);
-        var levels = call("GET", LEVELS, "").body();
-        assertThat(JsonPath.<List<Integer>>read(levels, "$[*].level")).hasSize(10);
-        assertThat(JsonPath.<String>read(levels, "$[8].name")).isEqualTo("우수");
-        assertThat(JsonPath.<String>read(levels, "$[8].iconFile")).isEqualTo(icon);
+        assertThat(levels.list()).hasSize(10);
+        assertThat(levels.list().get(8).name()).isEqualTo("우수");
+        assertThat(levels.list().get(8).iconFile()).isEqualTo(icon);
         assertThat(send(request("/level-icons/" + icon)).statusCode()).isEqualTo(200);
         assertThat(level(one)).isEqualTo(9);
         assertThat(level(two)).isEqualTo(10);
@@ -199,7 +203,7 @@ class MemberLevelUndoTest extends WebIntegrationTest {
         call("PUT", LEVELS + "/9", "{\"name\":\"새 이름\"}");
 
         assertThat(call("POST", LEVELS + "/highest/undo/" + latest(), "").statusCode()).isEqualTo(204);
-        assertThat(JsonPath.<List<String>>read(call("GET", LEVELS, "").body(), "$[8,9].name")).containsExactly("새 이름", "으뜸");
+        assertThat(levels.list().subList(8, 10)).extracting(MemberLevelView::name).containsExactly("새 이름", "으뜸");
         assertThat(send(request("/level-icons/" + icon)).statusCode()).as("its level did not come back").isEqualTo(404);
         call("PUT", LEVELS + "/9", "{\"name\":\"레벨 9\"}");
         call("PUT", LEVELS + "/10", "{\"name\":\"레벨 10\"}");
@@ -218,7 +222,7 @@ class MemberLevelUndoTest extends WebIntegrationTest {
         assertThat(sendJson("POST", LEVELS + "/highest/undo/" + latest(), "lvundo-levels", PASSWORD, "").statusCode()).isEqualTo(403);
         assertThat(sendJson("POST", BULK + "/undo/" + latest(), "lvundo-levels", PASSWORD, "").statusCode()).isEqualTo(403);
         assertThat(level(one)).isEqualTo(3);
-        assertThat(JsonPath.<List<Integer>>read(call("GET", LEVELS, "").body(), "$[*].level")).as("nothing was undone").hasSize(8);
+        assertThat(levels.list()).as("nothing was undone").hasSize(8);
     }
 
     @Test

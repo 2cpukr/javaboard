@@ -1,6 +1,6 @@
 package com.javaboard.controller.site;
 
-import com.javaboard.controller.app.AppEditorPageController;
+import com.javaboard.controller.app.board.AppEditorPageController;
 import com.javaboard.controller.popup.PopupController;
 import com.javaboard.controller.turnstile.ChallengeController;
 import com.javaboard.domain.member.User;

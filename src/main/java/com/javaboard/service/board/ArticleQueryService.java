@@ -130,7 +130,7 @@ public class ArticleQueryService {
         if (search.state() != null) {
             where = where.and(search.state().where());
         }
-        var requested = Math.max(page, 1);
+        var requested = PageNavigation.index(page) + 1;
         Page<ArticleSummary> result = page(board, where, search, viewerId, moderator, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
             result = page(board, where, search, viewerId, moderator, result.getTotalPages() - 1);

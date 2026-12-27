@@ -11,7 +11,8 @@ import java.lang.annotation.Target;
 
 /**
  * Text people type into a page: no control characters (NUL, escape, ...), which PostgreSQL refuses to store (NUL)
- * or which only hide or garble text. {@code multiline} text keeps line breaks and tabs. {@code null} passes.
+ * or which only hide or garble text, and nothing that shows as something else than it is ({@link MisleadingText}, with
+ * its own message). {@code multiline} text keeps line breaks and tabs. {@code null} passes.
  */
 @Constraint(validatedBy = PlainTextValidator.class)
 @Documented

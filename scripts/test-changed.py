@@ -48,6 +48,9 @@ EVERYTHING = [
     "src/main/resources/templates/admin/layout.html", "src/testFixtures/*", "src/test/resources/*",
     "src/test/java/com/javaboard/support/*",
 ]
+# The list of the API, and the test that compares it with the addresses the controllers answer.
+API_LIST = "docs/API.md"
+API_LIST_TEST = "com.javaboard.config.ApiListTest"
 # No test runs for these.
 NOTHING = ["*.md", "docs/*", "manual/*", "deploy/*", "LICENSE*", ".github/*", ".gitignore", "scripts/loadtest/*",
            "scripts/*.sql"]
@@ -84,7 +87,7 @@ def tests_using(feature):
 
 def app_uses(feature):
     """Whether the member app's controllers call the feature, so the tests in controller/app go through it."""
-    return any(feature in services_used(path) for path in (ROOT / MAIN_JAVA / "controller/app").glob("*.java"))
+    return any(feature in services_used(path) for path in (ROOT / MAIN_JAVA / "controller/app").rglob("*.java"))
 
 
 def parts_of_boards():
@@ -121,6 +124,8 @@ def matches(path, patterns):
 
 def plan_for(path, packages):
     """(groups, reason) for one changed file; groups None means every test, an empty set means none."""
+    if path == API_LIST:
+        return {API_LIST_TEST}, "list of the API"
     if matches(path, NOTHING):
         return set(), "document or tooling"
     if matches(path, EVERYTHING):
@@ -162,6 +167,7 @@ def plan_for(path, packages):
             reason += " (entity: schema check)"
         if layer == "controller":
             groups |= services_used(ROOT / path) & packages
+            groups.add(API_LIST_TEST)
             if features[0] == "admin":
                 groups.add(ADMIN_AREA)
         else:

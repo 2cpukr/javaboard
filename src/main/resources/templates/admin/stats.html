@@ -138,5 +138,30 @@
     <select th:replace="~{admin/stats :: boardSelect(${selectId}, ${boards}, ${boardId})}"></select>
     <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">보기</button>
 </form>
+
+<!--/* A StackedChart drawn without a script: height: a class of both drawings; upper, foot: the fill classes of the two
+       parts of a bar. Hidden from screen readers, so the screen has the numbers in a table too. */-->
+<div th:fragment="stackedChart(chart, height, upper, foot)" class="flex px-5 pb-3 pt-5" aria-hidden="true">
+    <svg class="w-12 shrink-0 overflow-visible" th:classappend="${height}">
+        <text th:each="line : ${chart.lines()}" x="40" dy="4" text-anchor="end" class="fill-slate-500 text-xs"
+              th:attr="y=${line.y() + '%'}" th:text="${line.text()}">1,000</text>
+    </svg>
+    <div class="min-w-0 flex-1">
+        <svg class="block w-full" th:classappend="${height}">
+            <line th:each="line : ${chart.lines()}" x1="0" x2="100%" class="stroke-slate-200" th:attr="y1=${line.y() + '%'},y2=${line.y() + '%'}"/>
+            <!--/* The foot is drawn over the whole bar, a white line between them; the bars go on below the drawing, so only their tops are round. */-->
+            <g th:each="bar : ${chart.bars()}" class="chart-bar">
+                <title th:text="${bar.day().title()}">12-24 방문자 1,320명, 회원 240명</title>
+                <rect th:if="${bar.day().whole() > 0}" th:class="${upper}" height="110%" rx="4" th:attr="x=${bar.x() + '%'},y=${bar.top() + '%'},width=${bar.width() + '%'}"/>
+                <rect th:if="${bar.day().foot() > 0}" class="fill-white" height="2" transform="translate(0,-2)" th:attr="x=${bar.x() + '%'},y=${bar.footTop() + '%'},width=${bar.width() + '%'}"/>
+                <rect th:if="${bar.day().foot() > 0}" th:class="${foot}" height="110%" th:attr="x=${bar.x() + '%'},y=${bar.footTop() + '%'},width=${bar.width() + '%'}"/>
+            </g>
+        </svg>
+        <svg class="block h-6 w-full overflow-visible">
+            <text th:each="bar : ${chart.bars()}" th:if="${bar.labelled()}" y="18" text-anchor="middle" class="fill-slate-500 text-xs"
+                  th:attr="x=${bar.middle() + '%'}" th:text="${bar.day().label()}">12-24</text>
+        </svg>
+    </div>
+</div>
 </body>
 </html>

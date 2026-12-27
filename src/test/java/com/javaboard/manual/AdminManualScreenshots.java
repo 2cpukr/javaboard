@@ -84,6 +84,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"ip-activity", "/admin/ip-activity/rate-limits/1"},
             new String[]{"bot-block", "/admin/bot-block"},
             new String[]{"visit-stats", "/admin/visit-stats"},
+            new String[]{"app-traffic", "/admin/app-traffic"},
             new String[]{"search-stats", "/admin/search-stats"},
             new String[]{"agent-stats", "/admin/agent-stats"},
             new String[]{"agent-addresses", "/admin/agent-stats/900001"},

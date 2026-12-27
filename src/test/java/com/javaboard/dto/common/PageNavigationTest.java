@@ -97,5 +97,9 @@ class PageNavigationTest {
         assertThat(empty.hasNext()).isFalse();
 
         assertThat(PageNavigation.of(99, 5).current()).isEqualTo(5);
+
+        assertThat(PageNavigation.index(-3)).isZero();
+        assertThat(PageNavigation.index(7)).isEqualTo(6);
+        assertThat(PageNavigation.index(Integer.MAX_VALUE) * 1_000L).as("the rows before it").isLessThan(Integer.MAX_VALUE);
     }
 }

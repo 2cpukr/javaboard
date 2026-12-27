@@ -50,13 +50,6 @@ public class PolicyAdminController {
         this.history = history;
     }
 
-    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "약관·방침 전체 조회")
-    @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
-    public List<PolicyDocumentView> findAll() {
-        return policies.all();
-    }
-
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "약관·방침 초안 저장",
             description = "문서의 초안(관리자만 봄, 문서마다 하나)을 덮어씁니다. 공개 화면은 바뀌지 않고, 게시해야 공식 문서가 됩니다. "
