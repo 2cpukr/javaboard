@@ -1,6 +1,7 @@
 package com.javaboard.service.analytics;
 
 import com.javaboard.service.common.KeptValue;
+import com.javaboard.service.presence.AppScreens;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
@@ -36,7 +37,8 @@ import java.util.Optional;
 
 /**
  * Daily visitors (gnuboard's 방문자 통계, roughly): each person counts once a day, on their first site page of the day
- * (a member by account, a guest by IP address and browser; robots never). Days are dates of the storage time zone.
+ * or first use of the member app (a member by account, so once for both; a guest by IP address and browser or app;
+ * robots never). Days are dates of the storage time zone.
  * This server remembers who it already counted today, so later page requests write nothing. A new visitor's
  * {@code visit_logs} row is written at once (it keeps other servers from counting them again), but the day's totals
  * are added up in memory and written every {@code javaboard.visit.flush-interval} (default 10s) and when the server
@@ -112,21 +114,35 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
 
     /** Counts the visitor of this site page request once a day. A database error never breaks the page. */
     public void visit(HttpServletRequest request, Authentication authentication) {
-        VisitorIdentity.of(request, authentication).ifPresent(visitor -> {
-            var today = today();
-            if (counted.contains(today, visitor.key())) {
-                return;
+        VisitorIdentity.of(request, authentication).ifPresent(this::count);
+    }
+
+    /**
+     * Counts the person of this request of the member app once a day, together with their site pages. Someone not
+     * signed in counts only by opening a screen: a member's app renews its sign-in without saying who it is, and would
+     * be a guest too.
+     */
+    public void visitApp(HttpServletRequest request, Authentication authentication) {
+        VisitorIdentity.of(request, authentication)
+                .filter(visitor -> visitor.member() || AppScreens.opened(request) != null)
+                .ifPresent(this::count);
+    }
+
+    /** The app asks for several things at once when it starts, so the key is taken before the row is written. */
+    private void count(VisitorIdentity visitor) {
+        var today = today();
+        if (!counted.take(today, visitor.key())) {
+            return;
+        }
+        try {
+            if (recorder.record(today, visitor)) {
+                pending.add(today, new Visitors(1, visitor.member() ? 1 : 0));
             }
-            try {
-                if (recorder.record(today, visitor)) {
-                    pending.add(today, new Visitors(1, visitor.member() ? 1 : 0));
-                }
-                counted.remember(today, visitor.key());
-            } catch (RuntimeException e) {
-                activity.failed(e);
-                log.warn("Could not count a daily visitor: {}", e.toString());
-            }
-        });
+        } catch (RuntimeException e) {
+            counted.forget(today, visitor.key());
+            activity.failed(e);
+            log.warn("Could not count a daily visitor: {}", e.toString());
+        }
     }
 
     public boolean shownInSidebar() {

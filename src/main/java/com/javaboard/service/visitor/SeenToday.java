@@ -32,6 +32,19 @@ public final class SeenToday {
         }
     }
 
+    /**
+     * Takes the key for whoever asks first, so that several requests at once count it once; true past the limit too.
+     * Give it back with {@link #forget} when counting fails.
+     */
+    public boolean take(LocalDate today, String key) {
+        var keys = current(today).keys();
+        return keys.size() < limit ? keys.add(key) : !keys.contains(key);
+    }
+
+    public void forget(LocalDate today, String key) {
+        current(today).keys().remove(key);
+    }
+
     private Day current(LocalDate today) {
         var current = day;
         if (!current.date().equals(today)) {
