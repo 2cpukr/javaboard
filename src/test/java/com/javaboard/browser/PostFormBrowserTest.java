@@ -131,6 +131,30 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         assertThat(page.locator(".attachment-file")).hasCount(0);
     }
 
+    /** Typing starts at once in a new post; a phone's keyboard would cover the form, and an edit has its title already. */
+    @Test
+    void aNewPostStartsWithTheCursorInTheTitle() {
+        open("desktop", "browser-form-desktop");
+        for (var board : List.of("brf_rich", "brf_text")) {
+            page.navigate("/boards/" + board);
+            page.locator("a[href$='/boards/" + board + "/write']").first().click();
+            assertThat(page.locator("#title")).isFocused();
+            assertThat(page.locator("#title")).isInViewport();
+        }
+        page.keyboard().type("누르지 않고 쓴 제목");
+        assertThat(page.locator("#title")).hasValue("누르지 않고 쓴 제목");
+        screenshot("post-form-cursor-in-title");
+        page.locator("#article-body").fill("본문입니다.");
+        submit().click();
+        page.waitForURL(java.util.regex.Pattern.compile("/boards/brf_text/\\d+$"));
+        page.navigate(page.url() + "/edit");
+        assertThat(page.locator("#title")).not().isFocused();
+
+        open("mobile", "browser-form-mobile");
+        page.navigate("/boards/brf_text/write");
+        assertThat(page.locator("#title")).not().isFocused();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void enterInTheTitleGoesOnToTheText(String screen) {
