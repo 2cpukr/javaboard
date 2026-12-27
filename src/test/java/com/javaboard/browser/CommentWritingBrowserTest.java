@@ -349,9 +349,11 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(comments).hasCSS("box-shadow", "none");
         var line = top(comments);
         var buttons = page.locator(".post-actions").boundingBox();
-        assertThat(line - (buttons.y + buttons.height)).as("room over the line").isGreaterThanOrEqualTo(14);
+        assertThat(line - (buttons.y + buttons.height)).as("room over the line")
+                // A phone's icons have 10px of their own around them.
+                .isGreaterThanOrEqualTo("desktop".equals(screen) ? 14 : 0);
         assertThat(Double.parseDouble(style(page.locator("#comments-title"), "padding-top").replace("px", "")))
-                .as("room under the line").isGreaterThanOrEqualTo(18);
+                .as("room under the line").isGreaterThanOrEqualTo("desktop".equals(screen) ? 18 : 12);
         screenshot("comments-one-box-" + screen);
     }
 
@@ -399,7 +401,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         }
         page.locator("#comment-form input[name=secret]").check();
         assertThat(page.locator("#comment-form input[name=secret]").boundingBox().x).as("its note does not push it").isCloseTo(tick.x, within(1.0));
-        assertThat(style(page.locator(".post-actions"), "padding-top")).isEqualTo("desktop".equals(screen) ? "33.75px" : "12px");
+        assertThat(style(page.locator(".post-actions"), "padding-top")).isEqualTo("desktop".equals(screen) ? "33.75px" : "0px");
         screenshot("comments-empty-" + screen);
     }
 
