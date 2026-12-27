@@ -21,7 +21,7 @@
                class="line-error text-sm text-rose-700" th:text="${lineError}">오류</p>
         </form>
         </th:block>
-        <ul class="board-list line-list divide-y divide-slate-100" aria-label="글 목록">
+        <ul class="board-list line-list divide-slate-100 md:divide-y" aria-label="글 목록">
             <th:block th:replace="~{fragments/board :: globalNotices(${board.voting})}"></th:block>
             <th:block th:each="row : ${list.notices}">
                 <li th:replace="~{board/skins/oneline :: line(${row}, ${list.navigation.current})}"></li>
@@ -37,31 +37,32 @@
 
 <!--/* One line: its text, then author and date, and the buttons of its author (수정, 삭제) or a board manager (공지로 or
        공지 해제, 삭제; a notice stands at the top of the first page and, with ids of its own, in its place); the
-       edit form under it stays closed unless it came back refused. page keeps the list page after a change. */-->
-<li th:fragment="line(row, page)" th:id="${at + '-' + row.id}" class="line-row px-4 py-3 sm:px-5"
+       edit form under it stays closed unless it came back refused. As in the other lists (fragments/board :: row) the author and
+       date are small and faint, on a phone under the text and with no line between the rows. page keeps the list page after a change. */-->
+<li th:fragment="line(row, page)" th:id="${at + '-' + row.id}" class="line-row px-4 py-[7px] sm:px-5"
     th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'"
     th:with="at=${row.number == null ? 'notice' : 'line'},editing=${lineError != null and lineEditing == row.id},postUrl=@{/boards/{code}/{id}(code=${board.code},id=${row.id})}">
-    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p class="line-text w-full min-w-0 break-words sm:w-auto sm:flex-1 text-base leading-7 text-slate-900">
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <p class="line-text w-full min-w-0 break-words leading-[1.45] text-slate-900 md:w-auto md:flex-1">
             <th:block th:if="${row.notice and (row.number == null or list.search.active() or list.search.photos())}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-5 w-5 align-text-bottom text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
             <span class="line-words" th:text="${row.authorKey != null and blockedKeys != null and blockedKeys.contains(row.authorKey)} ? '차단한 회원의 글입니다.' : ${row.title}">한 줄</span>
             <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
         </p>
-        <span class="line-meta flex shrink-0 items-center gap-2 text-sm text-slate-500">
-            <span><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></span>
+        <span class="line-meta row-facts flex shrink-0 items-center gap-2 text-mark leading-5 text-slate-400">
+            <span class="md:text-sm md:text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></span>
             <span th:text="${row.date}">날짜</span>
             <button th:if="${row.mine}" type="button" th:attr="data-toggle=${at + '-edit-' + row.id}"
-                    class="line-edit-button rounded px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-100">수정</button>
+                    class="line-edit-button -my-1 rounded px-1.5 py-1 font-medium text-slate-600 hover:bg-slate-100">수정</button>
             <form th:if="${permissions.manage}" th:action="${postUrl + '/notice'}" method="post">
                 <input type="hidden" name="notice" th:value="${!row.notice}">
-                <button type="submit" class="line-notice-button inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
+                <button type="submit" class="line-notice-button inline-flex items-center gap-1 -my-1 rounded px-1.5 py-1 font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
                         th:text="${row.notice} ? '공지 해제' : '공지로'">공지로</span></button>
             </form>
             <form th:if="${row.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act
                   data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
                 <input type="hidden" name="page" th:value="${page}">
-                <button type="submit" class="line-delete-button rounded px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-100">삭제</button>
+                <button type="submit" class="line-delete-button -my-1 rounded px-1.5 py-1 font-medium text-slate-600 hover:bg-slate-100">삭제</button>
             </form>
         </span>
     </div>
