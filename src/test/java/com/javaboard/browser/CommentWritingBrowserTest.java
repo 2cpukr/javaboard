@@ -390,6 +390,15 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(box.y - (title.y + title.height)).as("title to box").isBetween(6.0, 14.0);
         var tick = page.locator("#comment-form input[name=secret]").boundingBox();
         assertThat(tick.y + tick.height / 2).as("비밀글 in the line of the title").isCloseTo(title.y + title.height / 2, within(3.0));
+        // Beside the box the button starts where the tick does; under it (a phone) the tick stays at the right end.
+        var button = page.locator("#comment-form button[type=submit]").boundingBox();
+        if ("desktop".equals(screen)) {
+            assertThat(tick.x).as("비밀글 starts with the button").isCloseTo(button.x, within(1.0));
+        } else {
+            assertThat(tick.x).isGreaterThan(box.x + box.width / 2);
+        }
+        page.locator("#comment-form input[name=secret]").check();
+        assertThat(page.locator("#comment-form input[name=secret]").boundingBox().x).as("its note does not push it").isCloseTo(tick.x, within(1.0));
         assertThat(style(page.locator(".post-actions"), "padding-top")).isEqualTo("desktop".equals(screen) ? "33.75px" : "12px");
         screenshot("comments-empty-" + screen);
     }

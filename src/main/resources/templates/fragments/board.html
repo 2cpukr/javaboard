@@ -178,7 +178,7 @@
       method="post" th:hidden="${folded}" class="comment-form mt-2">
     <input th:if="${parentId != null}" type="hidden" name="parentId" th:value="${parentId}">
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
-    <!--/* 비밀글 as on the write page: over the right end of the box, in the line of "댓글 0" when no comment comes between
+    <!--/* 비밀글 as on the write page: over the start of the button (on a phone over the right end of the box), in the line of "댓글 0" when no comment comes between
            (.comment-marks in site.css; user decision 2026-12-27). Before the text, so Tab goes from the text to the button. */-->
     <div th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}" class="comment-marks">
         <label class="comment-secret-choice faint-choice">
