@@ -140,6 +140,8 @@ public class BoardReadController {
         }
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinComment", skin.commentFragment());
+        model.addAttribute("skinCommentMark", skin.commentMarkFragment());
+        model.addAttribute("skinCommentAction", skin.commentActionFragment());
         model.addAttribute("skinPost", skin.postFragment());
         // Names on the page then write messages about this post (fragments/member :: name).
         model.addAttribute("messageAbout", skin.messagesNamePost() ? id : null);
@@ -159,6 +161,9 @@ public class BoardReadController {
         model.addAttribute("attachments", shown.attachments());
         model.addAttribute("share", shares.of(board, article, shown.attachments()));
         model.addAttribute("comments", shown.comments());
+        model.addAttribute("skinPicked", skin.pickedCommentFragment());
+        model.addAttribute("pickedComment", panels.picked(board, opened.post().head(), skin.pickedComment(opened.post().head()),
+                shown.comments(), viewerId, permissions));
         notifications.add(model, BoardPages.memberId(principal), id, shown.comments());
         var search = new ArticleSearch(field, q).in(category).photosOnly(photos).inState(skin.state(state).orElse(null));
         model.addAttribute("commentLinks", new CommentPageLinks(search, Math.max(page, 1)));

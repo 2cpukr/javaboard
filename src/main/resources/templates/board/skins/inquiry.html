@@ -42,8 +42,8 @@
             <span class="md:hidden"> · <span th:text="${row.date}">날짜</span></span></span>
         <span class="text-sm md:text-center">
             <th:block th:unless="${row.notice}">
-                <span th:if="${answered.contains(row.id)}" class="answer-state answer-done rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">답변 완료</span>
-                <span th:unless="${answered.contains(row.id)}" class="answer-state answer-waiting rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">답변 대기</span>
+                <span th:if="${answered.contains(row.id)}" class="answer-state answer-done row-badge is-done">답변 완료</span>
+                <span th:unless="${answered.contains(row.id)}" class="answer-state answer-waiting row-badge">답변 대기</span>
             </th:block>
         </span>
         <span class="hidden whitespace-nowrap text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>

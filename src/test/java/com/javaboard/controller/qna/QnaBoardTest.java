@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -173,10 +174,7 @@ class QnaBoardTest extends BoardWebTest {
     }
 
     private long answer(HttpClient client, long id, String content) throws Exception {
-        var post = "/boards/qna_board/" + id;
-        var matcher = COMMENT_ID.matcher(location(submitForm(client, post, post + "/comments", Map.of("content", content))));
-        assertThat(matcher.find()).isTrue();
-        return Long.parseLong(matcher.group(1));
+        return comment(client, "/boards/qna_board/" + id, content);
     }
 
     private HttpResponse<String> choose(HttpClient client, long id, long comment) throws Exception {
@@ -224,7 +222,8 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(skinOptions("GET", boardRepository.findByCode("qna_plain").orElseThrow(), "").statusCode()).isEqualTo(409);
 
         var asker = member("qna-asker");
-        assertThat(page(asker, write(options))).contains("id=\"extra-reward\"");
+        assertThat(page(asker, write(options))).contains("id=\"extra-reward\"", "걸 포인트",
+                "채택된 분이 20%를 뺀 만큼 받습니다. 댓글이 달리면 바꾸거나 돌려받을 수 없습니다.");
         var refused = submitForm(asker, write(options), write(options), question("적은 포인트", "50"));
         assertThat(refused.body()).contains("포인트 칸에는 100 이상 5,000 이하의 숫자를 입력하세요.");
     }
@@ -250,7 +249,8 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(changed.body()).contains("답변이 달린 질문은 포인트를 바꿀 수 없습니다.");
         assertThat(balance("qna-asker")).isEqualTo(800);
 
-        assertThat(page(asker, "/boards/qna_board/" + id)).contains("qna-choose-button", "180점이 지급됩니다(수수료 10%)");
+        assertThat(page(asker, "/boards/qna_board/" + id)).contains("qna-choose-button", "180점이 지급됩니다(수수료 10%)")
+                .doesNotContain("qna-answer");
         assertThat(page(helper, "/boards/qna_board/" + id)).doesNotContain("qna-choose-button");
         assertThat(choose(helper, id, helped).statusCode()).isEqualTo(403);
         assertThat(location(choose(asker, id, own))).isEqualTo("/boards/qna_board/" + id + "#comments");
@@ -269,8 +269,9 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(told).containsEntry("SUMMARY", "+180점");
         assertThat(page(helper, "/notifications")).contains("님이 내 답변을 채택했습니다.", "자바 질문");
         var view = page(helper, "/boards/qna_board/" + id);
-        assertThat(view).contains("채택된 답변", " · 180P");
-        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge ", "채택 완료");
+        assertThat(view).satisfies(inOrder("질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
+                "id=\"comments\"", "id=\"comment-" + helped + "\"", " · 180P", "이렇게 하세요"));
+        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge is-done\"", "채택됨");
 
         var thirdMember = member("qna-third");
         long thirdBefore = balance("qna-third");
@@ -306,21 +307,74 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(balance("qna-asker")).isEqualTo(100);
     }
 
+    /** An answer is a comment: a reply post could be neither chosen nor paid, whatever the board's rules allow. */
     @Test
-    void aReplyHasNoRewardFieldAndHoldsNothing() throws Exception {
+    void aQuestionTakesNoReplyPosts() throws Exception {
         var asker = member("qna-asker");
         balance("qna-asker", 500);
-        long question = ask(asker, qna, "답글 받을 질문", "100");
-        assertThat(balance("qna-asker")).isEqualTo(400);
+        var post = "/boards/qna_board/" + ask(asker, qna, "답글 없는 질문", "100");
         var helper = member("qna-helper");
-        balance("qna-helper", 300);
-        var reply = "/boards/qna_board/" + question + "/reply";
-        assertThat(page(helper, reply)).doesNotContain("extra-reward");
-        long answer = postId(submitForm(helper, reply, reply, question("Re: 답글 받을 질문", "200")));
-        assertThat(stored(answer)).containsEntry("EXTRA_NUM_1", null);
-        assertThat(balance("qna-helper")).isEqualTo(300);
-        var edit = "/boards/qna_board/" + answer + "/edit";
-        assertThat(page(helper, edit)).doesNotContain("extra-reward");
+        for (var reader : List.of(helper, member("qna-manager"))) {
+            assertThat(page(reader, post)).contains("id=\"comment-form\"").doesNotContain(post + "/reply");
+            assertThat(get(reader, post + "/reply").statusCode()).isEqualTo(403);
+        }
+        assertThat(submitForm(helper, post, post + "/reply", fields("Re: 답글 없는 질문", "답글로 답하기", false)).statusCode()).isEqualTo(403);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE title = ?", Long.class, "Re: 답글 없는 질문")).isZero();
+    }
+
+    /** Neither choosing nor giving a reward back edits the question: its time stays, and it is not marked 수정. */
+    @Test
+    void choosingAndGivingBackAreNoEdits() throws Exception {
+        var asker = member("qna-asker");
+        balance("qna-asker", 500);
+        long chosen = ask(asker, qna, "고치지 않은 질문", "100");
+        long untouched = ask(asker, qna, "답 없이 지난 질문", "100");
+        var old = java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31)));
+        jdbcTemplate.update("UPDATE articles SET created_at = ?, updated_at = ? WHERE id IN (?, ?)", old, old, chosen, untouched);
+        choose(asker, chosen, answer(member("qna-helper"), chosen, "답변"));
+        assertThat(refunds.refundDue()).isEqualTo(1);
+        assertThat(stored(chosen).get("EXTRA_NUM_2")).isNotNull();
+        assertThat(stored(untouched)).containsEntry("EXTRA_NUM_1", null);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id IN (?, ?) AND updated_at = created_at",
+                Long.class, chosen, untouched)).isEqualTo(2);
+    }
+
+    /** The answer under the question comes from whichever comment page it is on, and shows no more than the comment does. */
+    @Test
+    void theChosenAnswerIsShownUnderTheQuestion() throws Exception {
+        var asker = member("qna-asker");
+        var helper = member("qna-helper");
+        long id = ask(asker, other, "답이 뒤에 있는 질문", "");
+        var post = "/boards/qna_other/" + id;
+        commentsPerPage(5);
+        try {
+            long first = comment(helper, post, "첫 댓글");
+            for (int n = 2; n <= 5; n++) {
+                comment(helper, post, "댓글 " + n);
+            }
+            long answer = comment(helper, post, "zqanswer 둘째 쪽의 답변");
+            submitForm(asker, post + "?cpage=2", post + "/answer", Map.of("commentId", String.valueOf(answer)));
+            for (var reader : List.of(helper, browser())) {
+                assertThat(page(reader, post)).contains("id=\"comment-" + first + "\"", post + "?c=" + answer)
+                        .satisfies(inOrder("class=\"qna-answer ", "zqanswer", "id=\"comments\"")).doesNotContain("id=\"comment-" + answer + "\"");
+            }
+            jdbcTemplate.update("UPDATE article_comments SET is_secret = TRUE WHERE id = ?", answer);
+            assertThat(page(member("qna-third"), post)).contains("class=\"qna-answer ", "비밀 댓글입니다.").doesNotContain("zqanswer");
+            jdbcTemplate.update("UPDATE article_comments SET is_deleted = TRUE WHERE id = ?", answer);
+            assertThat(page(asker, post)).doesNotContain("qna-answer", "zqanswer", "qna-choose-button");
+        } finally {
+            commentsPerPage(50);
+        }
+    }
+
+    private void commentsPerPage(int comments) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'comment.page_size'", String.valueOf(comments));
+    }
+
+    private long comment(HttpClient client, String post, String content) throws Exception {
+        var matcher = COMMENT_ID.matcher(location(submitForm(client, post, post + "/comments", Map.of("content", content))));
+        assertThat(matcher.find()).isTrue();
+        return Long.parseLong(matcher.group(1));
     }
 
     @Test

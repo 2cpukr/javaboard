@@ -871,8 +871,12 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment .qna-chosen")).containsText("채택된 답변");
         assertThat(page.locator(".qna-choose-button")).hasCount(0);
         screenshot("desktop-qna-chosen");
+        // Once more under the question; its link goes to the comment on this page.
+        assertThat(page.locator(".qna-answer .comment-content")).hasText("브라우저 답변");
+        page.locator(".qna-answer a[data-to-comment]").click();
+        assertThat(page.locator(".comment:focus .qna-chosen")).isVisible();
         page.navigate("/boards/brw_qna");
-        assertThat(page.locator(".article-row .row-badge")).hasText("채택 완료");
+        assertThat(page.locator(".article-row .row-badge")).hasText("채택됨");
     }
 
     /** A seller holds a 중고장터 trade, puts it back on sale and closes it (confirmed); it turns secret and is marked. */

@@ -22,6 +22,11 @@ public record BoardPermissions(boolean read, boolean write, boolean reply, boole
                 granted.contains(AclPermission.MANAGE));
     }
 
+    /** The same without 답글, on a board whose skin has no reply posts ({@code BoardSkin.replyPosts}). */
+    public BoardPermissions withoutReplies() {
+        return new BoardPermissions(read, write, false, comment, manage, download, list, moderate);
+    }
+
     /** The same, for a post the viewer handles whatever the board's rules. */
     public BoardPermissions handling() {
         return new BoardPermissions(true, write, reply, comment, manage, download, list, true);

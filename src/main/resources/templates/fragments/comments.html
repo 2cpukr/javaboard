@@ -38,9 +38,12 @@
                         <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newCommentMark}"></span></th:block>
                         <span th:if="${comment.edited}" class="text-xs text-slate-400">수정됨</span>
                         <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block></span>
+                        <th:block th:if="${skinCommentMark != null}"><span th:replace="~{__${skinCommentMark}__}"></span></th:block>
                     </div>
                     <div th:replace="~{fragments/comment-actions :: actions(${comment}, ${reportable}, ${secretToggle}, ${comment.reply and !blockedComment})}"></div>
                 </div>
+                <!--/* What it says, also where the skin shows it apart from the comments (board/skins/qna-answer.html). */-->
+                <th:block th:fragment="said">
                 <p th:if="${comment.hidden}" class="comment-secret mt-1 text-sm text-slate-400">비밀 댓글입니다.</p>
                 <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
                 <!--/* A reply's leading "@닉네임" (CommentView.mention, filled in by the 답글 form on a reply) in the link color. */-->
@@ -48,6 +51,7 @@
                      ><span th:if="${comment.mention != null}" class="comment-mention mr-1 text-slate-400" th:text="${comment.mention}">@닉네임</span><th:block
                         th:replace="~{fragments/linked-text :: blocks(${comment.blocks()})}">내용</th:block></div>
                 <th:block th:unless="${comment.hidden or blockedComment}"><div th:replace="~{fragments/board :: commentMedia(${comment}, ${postUrl})}"></div></th:block>
+                </th:block>
                 <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                 <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
                 <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast

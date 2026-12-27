@@ -6,6 +6,7 @@ import com.javaboard.dto.attachment.PostAttachments;
 import com.javaboard.dto.board.ArticleComments;
 import com.javaboard.dto.board.ArticleVotes;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.CommentView;
 import com.javaboard.dto.giveaway.GiveawayView;
 import com.javaboard.dto.poll.PollView;
 import com.javaboard.service.attachment.AttachmentQueryService;
@@ -71,6 +72,15 @@ public class PostPanels {
                     commentId, commentPage), postUrl, Optional.ofNullable(commentId), commentPage);
         }
         return read(board, post, author, viewerId, administrator, permissions, postUrl, commentId, commentPage);
+    }
+
+    /**
+     * The comment the board's skin shows once more under the post's text ({@code BoardSkin.pickedComment}), {@code null} for
+     * none or once it is deleted; {@code shown}: the page's comments, where it may be already.
+     */
+    public CommentView picked(Board board, ArticleHead post, Long commentId, ArticleComments shown, Long viewerId,
+                              BoardPermissions permissions) {
+        return commentId == null ? null : comments.one(board, post, commentId, shown, viewerId, permissions).orElse(null);
     }
 
     private Panels read(Board board, ArticleHead post, boolean author, Long viewerId, boolean administrator,

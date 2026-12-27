@@ -73,6 +73,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * Whether posts are answered with posts of their own (답글): not where an answer has to be a comment (a Q&A question's,
+     * which its author chooses). Without them nobody has the 답글 permission, on the web and in the app.
+     */
+    default boolean replyPosts() {
+        return true;
+    }
+
+    /**
      * The path segment of this skin's own write page ({@code /boards/<code>/<segment>}, e.g. a 상담 문의 board's form
      * that visitors use too), linked from the list in place of the usual post form; the usual write, reply and edit
      * pages are not there. {@code null} for the usual forms.
@@ -154,7 +162,7 @@ public interface BoardSkin extends Skin {
         return SkinOptionValues.read(options(), board.getSkinOptions());
     }
 
-    /** What {@link #commentFragment()} needs on a post's page (e.g. the chosen answer); added to the page's model. */
+    /** What {@link #commentFragment()} needs on a post's page (e.g. a question's state); added to the page's model. */
     default Map<String, Object> postExtras(Board board, Article article, Long viewerId) {
         return Map.of();
     }
@@ -266,10 +274,39 @@ public interface BoardSkin extends Skin {
     }
 
     /**
-     * A fragment drawn under each comment on a post's page (a Q&A board's 채택 button and mark), with {@code comment}
+     * A fragment drawn under each comment on a post's page (the managers' 답변 완료로), with {@code comment}
      * (CommentView) and {@code postUrl}; {@code null} for none.
      */
     default String commentFragment() {
+        return null;
+    }
+
+    /**
+     * A fragment at the end of each comment's name and time (a Q&A board's 채택된 답변), with the same as
+     * {@link #commentFragment()}; {@code null} for none.
+     */
+    default String commentMarkFragment() {
+        return null;
+    }
+
+    /**
+     * A fragment before the icons (답글, 신고) at the right of each comment's name and time (a Q&A board's 채택), with the
+     * same as {@link #commentFragment()}; {@code null} for none.
+     */
+    default String commentActionFragment() {
+        return null;
+    }
+
+    /**
+     * The comment shown once more under the post's text (a question's chosen answer), by {@link #pickedCommentFragment()};
+     * {@code null} for none. It stays among the comments.
+     */
+    default Long pickedComment(ArticleHead article) {
+        return null;
+    }
+
+    /** Draws {@link #pickedComment}, with {@code pickedComment} (CommentView) and {@code postUrl}. */
+    default String pickedCommentFragment() {
         return null;
     }
 

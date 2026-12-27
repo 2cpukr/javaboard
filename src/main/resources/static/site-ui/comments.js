@@ -94,6 +94,17 @@
     // From one new comment to the next (read-posts.js): shown the same way.
     window.javaboardComeToComment = comeTo;
 
+    // A comment shown apart from the others (a question's chosen answer) leads to its place among them; on another comment page
+    // the link's own address (?c=) does.
+    document.querySelector("a[data-to-comment]")?.addEventListener("click", event => {
+        const comment = document.getElementById(`comment-${event.currentTarget.dataset.toComment}`);
+        if (comment && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault();
+            comment.classList.remove("is-arrived");
+            comeTo(comment);
+        }
+    });
+
     // Signed in from the line under the comments (its link says data-return-to), or passed the check: on to the text box.
     function comeToWrite(place) {
         // Not on a touch screen: moving the cursor there opens the keyboard over the page.
