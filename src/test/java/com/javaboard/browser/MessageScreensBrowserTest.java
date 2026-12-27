@@ -258,6 +258,9 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         assertThat(window.locator(".recipient-chip")).hasCount(1);
         var add = window.locator(".message-photo-add");
         var place = add.boundingBox();
+        // A phone shows the button's sign alone; its name stays for a screen reader.
+        assertThat(add).hasAccessibleName("사진 첨부");
+        org.assertj.core.api.Assertions.assertThat(add.locator("span").boundingBox().width > 1).isEqualTo(screen.equals("desktop"));
         var files = new FilePayload[]{picture("메인보드_앞면.png"), picture("메인보드_뒷면.png"),
                 picture("이름이 아주 길어서 한 줄에 다 들어가지 않는 사진 파일 이름입니다 정말로.png"), picture("넷째.png")};
         window.locator("#message-files").setInputFiles(files);
@@ -274,6 +277,15 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         org.assertj.core.api.Assertions.assertThat(window.evaluate("""
                 () => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]"""))
                 .as("nothing to scroll").isEqualTo(List.of(0, 0));
+        // One line of buttons, the photos under it, the site's notice last.
+        org.assertj.core.api.Assertions.assertThat(window.evaluate("""
+                () => {
+                    const box = name => document.querySelector(name).getBoundingClientRect();
+                    const [add, cancel, send, photos, notice] = [".message-photo-add", ".message-send a", ".message-send button",
+                        ".message-photo-list", "#message-notice"].map(box);
+                    return [add.top === cancel.top && cancel.top === send.top, add.right < cancel.left && cancel.right < send.left,
+                        photos.top >= send.bottom, notice.top >= photos.bottom];
+                }""")).isEqualTo(List.of(true, true, true, true));
         screenshotOf(window, "message-photos-" + screen);
 
         // Refused (no text): said at its box, with the photos still there.
