@@ -45,7 +45,7 @@ public class SiteBanners implements ColumnBanners {
 
     /**
      * Where a click on a banner goes first ({@code /go/<id>-<place>}, {@link BannerPlace}); a neutral word, because ad blockers hide links whose
-     * address says "banner" or "ad". The older {@code /banners/<id>/click} still answers.
+     * address says "banner" or "ad".
      */
     public static final String CLICK_PREFIX = "/go/";
 

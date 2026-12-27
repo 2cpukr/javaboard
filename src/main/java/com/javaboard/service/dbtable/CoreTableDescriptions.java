@@ -91,6 +91,7 @@ class CoreTableDescriptions implements TableDescriptions {
             current_visitors=현재 접속자
             user_agent_daily_stats=User-Agent 통계
             user_agent_ip_stats=User-Agent별 IP
+            app_daily_traffic=앱 트래픽
             search_logs=검색 기록
             daily_search_stats=검색 통계
             admin_users=관리자

@@ -34,7 +34,7 @@ public class UserAgentFilter extends OncePerRequestFilter {
 
     static final String ROBOTS_TXT = "/robots.txt";
     private static final List<String> NOT_COUNTED = List.of("/site-ui/", BannerImageStore.URL_PREFIX,
-            BannerImageStore.OLD_URL_PREFIX, "/level-icons/", "/site-icons/",
+            "/level-icons/", "/site-icons/",
             "/favicon.ico", "/error", HealthController.PATH);
 
     private final UserAgentRules rules;

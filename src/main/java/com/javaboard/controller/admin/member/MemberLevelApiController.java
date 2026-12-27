@@ -45,12 +45,6 @@ public class MemberLevelApiController {
         this.undo = undo;
     }
 
-    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "회원 레벨 목록", description = "1부터 최고 레벨까지, 레벨마다 회원 수와 함께 돌려줍니다.")
-    public List<MemberLevelView> list() {
-        return service.list();
-    }
-
     @GetMapping(value = "/highest/{highest}/uses", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "없어지는 레벨을 쓰는 곳", description = "최고 레벨을 highest로 낮추면 없어지는 레벨을 쓰는 회원, 게시판 권한, 예약된 발송, 설정. "
             + "비어 있으면 바로 낮출 수 있습니다.")

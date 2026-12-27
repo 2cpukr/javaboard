@@ -349,8 +349,8 @@ class GiveawayTest extends BoardWebTest {
         submitForm(a, post(later, article), post(later, article) + "/giveaway/apply", Map.of());
         assertThat(page(a, post(later, article))).contains("나눔을 신청했습니다.", "1명");
         var token = appToken("ga-c", PASSWORD);
-        var api = "/api/v1/boards/" + later.getCode() + "/articles/" + article + "/giveaway";
-        assertThat(appCall("GET", api, token, null).statusCode()).isEqualTo(200);
+        var api = "/api/v1/boards/" + later.getCode() + "/articles/" + article;
+        assertThat((Object) JsonPath.read(appCall("GET", api, token, null).body(), "$.giveaway")).isNotNull();
         assertThat(page(writer, post(later, other))).as("no new ones").doesNotContain("giveaway-new-link", "id=\"giveaway\"");
         assertThat(get(writer, post(later, other) + "/giveaway/new").statusCode()).isEqualTo(400);
     }
@@ -360,9 +360,9 @@ class GiveawayTest extends BoardWebTest {
         long article = postWithGiveaway("FIRST_COME", 1, 0);
         var token = appToken("ga-b", PASSWORD);
         var path = "/api/v1/boards/" + giving.getCode() + "/articles/" + article + "/giveaway";
-        var view = appCall("GET", path, token, null);
+        var view = appCall("GET", "/api/v1/boards/" + giving.getCode() + "/articles/" + article, token, null);
         assertThat(view.statusCode()).as(view.body()).isEqualTo(200);
-        assertThat((Boolean) JsonPath.read(view.body(), "$.canApply")).isTrue();
+        assertThat((Boolean) JsonPath.read(view.body(), "$.giveaway.canApply")).isTrue();
         var applied = appCall("POST", path + "/apply", token, null);
         assertThat(applied.statusCode()).as(applied.body()).isEqualTo(200);
         assertThat((String) JsonPath.read(applied.body(), "$.state.state")).isEqualTo("DRAWN");
@@ -380,7 +380,6 @@ class GiveawayTest extends BoardWebTest {
         var ends = LocalDateTime.ofInstant(Instant.now().plus(Duration.ofDays(1)), SERVICE_ZONE).format(INPUT);
         var form = "{\"method\":\"RANDOM\",\"winners\":1,\"endsAt\":\"" + ends + "\",\"costPoints\":0,\"minJoinDays\":30}";
 
-        assertThat(appCall("GET", path, a, null).statusCode()).as("none yet").isEqualTo(404);
         var limits = appCall("GET", path + "/form", writer, null);
         assertThat(limits.statusCode()).as(limits.body()).isEqualTo(200);
         assertThat((Integer) JsonPath.read(limits.body(), "$.maxWinners")).isEqualTo(100);
@@ -425,7 +424,6 @@ class GiveawayTest extends BoardWebTest {
         var removed = appCall("POST", emptyPath + "/cancel", writer, null);
         assertThat(removed.statusCode()).as(removed.body()).isEqualTo(200);
         assertThat((Object) JsonPath.read(removed.body(), "$.state")).isNull();
-        assertThat(appCall("GET", emptyPath, writer, null).statusCode()).isEqualTo(404);
         assertThat(appCall("POST", emptyPath, writer, form).statusCode()).as("again").isEqualTo(201);
     }
 

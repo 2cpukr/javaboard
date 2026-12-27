@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,12 +23,6 @@ public class BotBlockApiController {
 
     public BotBlockApiController(BotBlockAdminService service) {
         this.service = service;
-    }
-
-    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "봇 차단 설정 조회", description = "차단할 User-Agent, 빈 User-Agent 차단 여부, robots.txt, 규칙별 차단 횟수(이 서버 시작 후)")
-    public BotBlockView find() {
-        return service.view();
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
