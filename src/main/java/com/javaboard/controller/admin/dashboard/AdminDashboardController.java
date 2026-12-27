@@ -3,7 +3,8 @@ package com.javaboard.controller.admin.dashboard;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
-import com.javaboard.dto.analytics.VisitorsChart;
+import com.javaboard.dto.analytics.VisitStatsView;
+import com.javaboard.dto.common.StackedChart;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.admin.dashboard.AdminTodos;
 import com.javaboard.service.admin.dashboard.SiteActivity;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Admin landing page shown after login, open to every administrator: what waits for them ({@link AdminTodos}), the site
@@ -113,7 +115,7 @@ public class AdminDashboardController {
         boolean visits = menuAccess.canRead("visit-stats");
         model.addAttribute("showVisits", visits);
         if (visits) {
-            model.addAttribute("visitChart", VisitorsChart.of(visitStats.lastDays(CHART_DAYS)));
+            model.addAttribute("visitChart", visitChart(visitStats.lastDays(CHART_DAYS)));
         }
         if (audit) {
             model.addAttribute("recentLogs", auditLogs.findRecent(RECENT_LOG_COUNT));
@@ -125,5 +127,12 @@ public class AdminDashboardController {
             model.addAttribute("recentFailureCount", counts.failures());
         }
         return "admin/dashboard";
+    }
+
+    /** Visitors, the members among them at the foot. */
+    private static StackedChart visitChart(List<VisitStatsView.Row> rows) {
+        var days = rows.stream().map(row -> new StackedChart.Day(row.label(), "%s 방문자 %,d명, 회원 %,d명"
+                .formatted(row.label(), row.visitors(), row.members()), row.visitors(), row.members())).toList();
+        return StackedChart.of(days, 1, "%,d"::formatted, 2);
     }
 }
