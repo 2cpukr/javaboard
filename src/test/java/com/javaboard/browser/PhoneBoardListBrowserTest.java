@@ -18,6 +18,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -398,39 +399,42 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("post buttons");
     }
 
-    /** Not at the top of the list, screens above the box with the words (user decision 2026-12-27). */
+    /** The box with the words is open again, at the top of the list, and the reason right under it. */
     @ParameterizedTest
     @ValueSource(strings = {"phone", "desktop"})
-    void aRefusedSearchOpensAtItsBoxWithTheReasonOverIt(String screen) {
+    void aRefusedSearchKeepsItsBoxOpenWithTheReasonUnderIt(String screen) {
         if (screen.equals("phone")) {
             openPhone(360);
         } else {
             openPage(new Browser.NewContextOptions().setViewportSize(1280, 500));
         }
         page.navigate(TALK);
+        page.locator(".search-open").click();
         page.locator("#search-query").fill("글");
-        page.locator(".board-search button").click();
+        page.keyboard().press("Enter");
         var reason = page.locator(".search-refused");
         assertThat(reason).hasText("3글자 이상인 낱말을 하나는 넣어 주세요.");
         assertThat(reason).isInViewport();
         assertThat(page.locator("#search-query")).isInViewport();
         assertThat(page.locator("#search-query")).hasValue("글");
-        var over = reason.boundingBox();
-        assertThat(over.y + over.height).as("right over the box").isBetween(
-                page.locator(".board-search").boundingBox().y - 24, page.locator(".board-search").boundingBox().y);
+        assertThat(page.locator(".search-open")).isHidden();
+        var box = page.locator(".board-search").boundingBox();
+        assertThat(reason.boundingBox().y).as("right under the box").isBetween(box.y + box.height - 1, box.y + box.height + 24);
         expectNoSidewaysScroll("refused search " + screen);
         screenshot("refused-search-" + screen);
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {320, 820})
-    void theSearchFieldHasRoom(int width) {
+    @CsvSource({"320, 90", "390, 160", "820, 400"})
+    void theSearchFieldHasRoom(int width, int room) {
         openPhone(width);
         page.navigate(TALK);
+        page.locator(".search-open").click();
         var words = page.locator("#search-query");
-        assertThat(words.boundingBox().width).isGreaterThanOrEqualTo(170);
+        assertThat(words.boundingBox().width).isGreaterThanOrEqualTo(room);
+        expectNoSidewaysScroll("search opened " + width);
         words.fill("이야기");
-        page.locator(".board-search button").click();
+        page.locator(".board-search button[type=submit]").click();
         assertThat(page.locator(".board-list-box > header .search-result")).containsText("12");
         assertThat(horn()).hasCount(0);
     }

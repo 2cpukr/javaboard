@@ -1,15 +1,20 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* A list search (dto/common/TextSearch) folded behind a magnifier at the end of the list's head row (쪽지함, 스크랩):
+<!--/* A list search (GET field, q; a dto/common/TextSearch) folded behind a magnifier in the list's head row (쪽지함, 스크랩, a
+       board, whose magnifier is one of its buttons, board/list-box):
        open is the faint magnifier, words the form that opens in its place: half of the row (.search-bar), the whole row on a
        phone, no taller than it (site-ui/search-fold.js, site.css). They are the row's last two children. A search with one
        place to look has nothing to choose: its box says where it looks.
-       In a file of its own: "fragments/search :: form" would take every <form> there. */-->
+       A board's list narrowed to a category, posts with a picture or a state stays so. A refused search (searchTyped, its words;
+       null or missing else) opens the page with the box open and the words in it. */-->
 <button th:fragment="open" type="button" class="search-open -my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full faint-icon"
         aria-label="검색" title="검색" aria-expanded="false" aria-controls="search-fold"><svg th:replace="~{fragments/search-fold :: glass}"></svg></button>
-<form th:fragment="words(action, search, classes)" id="search-fold" hidden th:action="${action}" method="get" role="search"
+<form th:fragment="words(action, search, classes)" id="search-fold" th:hidden="${searchTyped == null}" th:action="${action}" method="get" role="search"
       th:class="|flex min-w-0 items-center gap-1 ${classes}|" th:with="choice=${#lists.size(search.fields()) > 1}">
+    <input th:if="${search.category() != null}" type="hidden" name="category" th:value="${search.category()}">
+    <input th:if="${search.photos()}" type="hidden" name="photos" value="true">
+    <input th:if="${search.stateKey() != null}" type="hidden" name="state" th:value="${search.stateKey()}">
     <div class="flex h-[34px] min-w-0 flex-1 items-center rounded-full border border-slate-300 bg-slate-50 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500">
         <th:block th:if="${choice}">
         <label for="search-field" class="sr-only">검색 대상</label>
@@ -20,7 +25,7 @@
         <span aria-hidden="true" class="mx-1 h-4 w-px shrink-0 bg-slate-300"></span>
         </th:block>
         <label for="search-query" class="sr-only">검색어</label>
-        <input id="search-query" name="q" type="search" maxlength="50" th:value="${search.query()}"
+        <input id="search-query" name="q" type="search" maxlength="50" th:value="${search.query() ?: searchTyped}"
                placeholder="검색어" th:placeholder="${choice} ? '검색어' : |${search.field().label()} 검색|"
                class="h-full min-w-0 flex-1 border-0 bg-transparent text-sm focus:outline-none" th:classappend="${choice} ? 'px-2' : 'pl-4 pr-2'">
         <button type="submit" aria-label="검색" title="검색"
