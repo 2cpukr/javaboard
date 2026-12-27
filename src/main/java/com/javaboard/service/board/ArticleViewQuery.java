@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -83,12 +84,17 @@ public class ArticleViewQuery {
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
                 author.name(), author.level(),
                 displayTime.formatOpen(article.getCreatedAt()), edited ? displayTime.formatOpen(article.getUpdatedAt()) : null,
+                edited && sameMinute(article.getCreatedAt(), article.getUpdatedAt()),
                 (int) views.shown(article), article.getDepth(), article.isNotice(),
                 article.isFirstPost(), mine, ArticleQueryService.canReply(board, article, permissions),
                 article.isSecret(), shownFields(board, article, mine), author.key(),
                 author.showsProfile(), authors.signature(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
                 displayTime.toInput(article.getNoticeEndsAt()));
+    }
+
+    private static boolean sameMinute(Instant one, Instant other) {
+        return one.truncatedTo(ChronoUnit.MINUTES).equals(other.truncatedTo(ChronoUnit.MINUTES));
     }
 
     /** The values under the title: the category first, then the skin's (personal ones whole only to the author). */

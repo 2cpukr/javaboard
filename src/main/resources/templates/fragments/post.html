@@ -4,7 +4,9 @@
 <!--/* A post's parts that its board's page (board/view.html) and a collection's page (collection/post.html) both show. They read
        the page's own values: article, attachments, share, board, postNotice, rewardBox, visitor and blockedPost. */-->
 <!--/* The title, the author, the times and the views, and the share buttons. On a phone these lines, the text, the buttons and the
-       comments stand about half as far apart as on a wide screen (user decision 2026-12-27). */-->
+       comments stand about half as far apart as on a wide screen, and the title is followed by one faint line: what the post
+       pays is words without a box, an edit only "수정됨" (not when it was made within the minute it was written), and the new
+       comments are told beside "댓글 3" (user decisions 2026-12-27). */-->
 <header th:fragment="header" class="border-b border-slate-200 px-4 py-2.5 sm:px-5 sm:py-4">
     <div class="flow-root">
     <!--/* What the post pays (BoardSkin.rewardBox), instead of a line of its own under the title (user decision 2026-12-27);
@@ -20,17 +22,17 @@
         <th:block th:if="${article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span th:text="${article.title}">제목</span>
     </h1>
     </div>
-    <div class="mt-1 flex items-center justify-between gap-2 sm:mt-2">
+    <div class="mt-1 flex min-h-6 items-center justify-between gap-2 sm:mt-2">
     <!--/* The times and the views are small, so the title and the text come first (user decision 2026-12-27). */-->
-    <dl class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-slate-500">
+    <dl class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-faint sm:gap-x-4 sm:text-slate-500">
         <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
             th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${messageMenu and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone}, ${article.authorLevel})}"></th:block></dd></div>
         <div class="flex gap-1 text-mark"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00</dd></div>
         <div class="flex gap-1 text-mark"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
-        <div th:if="${article.editedAt}" class="flex gap-1 text-mark"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00</dd></div>
+        <div th:if="${article.editedAt}" class="flex gap-1 text-mark" th:classappend="${article.editedAtOnce} ? 'max-sm:hidden'"><dt>수정<span class="sm:hidden">됨</span></dt><dd class="max-sm:hidden" th:text="${article.editedAt}">2026-01-01 00:00</dd></div>
         <!--/* The comments written since this browser's reader last opened the post, a link to the first of them
-               (site-ui/read-posts.js); nothing for a post they have not read. */-->
-        <div hidden data-new-comments class="flex gap-1 text-mark"><dt class="sr-only">읽은 뒤에 달린 댓글</dt><dd><a href="#comments" data-no-prefetch
+               (site-ui/read-posts.js); nothing for a post they have not read. A phone has it in fragments/comments. */-->
+        <div hidden data-new-comments class="flex gap-1 text-mark max-sm:hidden"><dt class="sr-only">읽은 뒤에 달린 댓글</dt><dd><a href="#comments" data-no-prefetch
             class="font-semibold text-rose-600 hover:underline">새 댓글</a></dd></div>
     </dl>
     <div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
