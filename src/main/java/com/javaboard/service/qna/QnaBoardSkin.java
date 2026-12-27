@@ -179,7 +179,7 @@ public class QnaBoardSkin implements BoardSkin {
         return "secretMode=OFF listScope=ALL usePoll=false";
     }
 
-    private int feePercent(Board board) {
+    int feePercent(Board board) {
         return (int) optionValues(board).number(FEE_PERCENT);
     }
 
