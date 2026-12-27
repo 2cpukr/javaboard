@@ -39,14 +39,15 @@
         <th:block th:if="${postNotice != null}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'form')}"></div></th:block>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post
               th:data-signed-in-url="@{/signed-in}" class="post-form">
-            <p th:if="${formNote}" class="form-note m-4 mb-0 rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-800" th:text="${formNote}">지난 글을 가져왔습니다.</p>
+            <!--/* On a phone it opens by the question mark at the title. */-->
+            <p th:if="${formNote}" class="form-note max-sm:hidden m-4 mb-0 rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-800" th:text="${formNote}">지난 글을 가져왔습니다.</p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
             <!--/* What kind of post it is, 비밀글 at the right end of the title's line, so it takes no line of its own, small and
                    faint as few posts are (faint-choice). It comes before the title here, so Tab and Enter still go from the
                    title to the text (post-form.css puts it after). */-->
             <div class="title-row" th:with="nameInside=true">
-                <div th:if="${canNotice or board.secretMode.name() == 'ALWAYS' or board.secretMode.authorChooses()}" class="title-marks">
+                <div th:if="${canNotice or board.secretMode.name() == 'ALWAYS' or board.secretMode.authorChooses() or formNote != null}" class="title-marks">
                     <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always faint-choice">비밀글로 올라갑니다.</p>
                     <label th:if="${canNotice}" class="notice-choice faint-choice" title="목록 맨 위에 보입니다.">
                         <input type="checkbox" th:field="*{notice}" class="faint-check">
@@ -56,6 +57,7 @@
                         <input type="checkbox" th:field="*{secret}" class="faint-check">
                         비밀글
                     </label>
+                    <th:block th:if="${formNote}"><th:block th:replace="~{fragments/form :: pressNote('form-note', '다시 올리기', ${formNote}, 'sm:hidden')}"></th:block></th:block>
                 </div>
                 <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             </div>
