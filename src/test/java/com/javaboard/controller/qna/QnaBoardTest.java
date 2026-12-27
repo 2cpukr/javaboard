@@ -222,7 +222,7 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(skinOptions("GET", boardRepository.findByCode("qna_plain").orElseThrow(), "").statusCode()).isEqualTo(409);
 
         var asker = member("qna-asker");
-        assertThat(page(asker, write(options))).contains("id=\"extra-reward\"", "placeholder=\"채택 포인트\"",
+        assertThat(page(asker, write(options))).contains("id=\"extra-reward\"", "placeholder=\"채택 포인트\"", "class=\"skin-field-unit\" aria-hidden=\"true\">P</span>",
                 "채택된 회원이 수수료 20%를 제외하고 포인트를 받습니다.\n댓글이 달리면 채택 포인트를 변경하거나 글을 삭제해서 돌려받을 수 없습니다.");
         var refused = submitForm(asker, write(options), write(options), question("적은 포인트", "50"));
         assertThat(refused.body()).contains("채택 포인트 칸에는 100 이상 5,000 이하의 숫자를 입력하세요.");

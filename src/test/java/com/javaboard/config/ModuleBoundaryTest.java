@@ -87,6 +87,14 @@ class ModuleBoundaryTest {
         assertThat(found).isEmpty();
     }
 
+    /** The inquiries know their skins and keep a skin that needs them (InquiryBoardSkin), so the two form no loop. */
+    @Test
+    void skinsDoNotKnowTheInquiries() throws IOException {
+        assertThat(violations(MAIN_JAVA.resolve("service/board/skin"), ".java", List.of(
+                new Rule("a skin that needs the inquiries belongs in service/board/inquiry",
+                        "^import (static )?com\\.javaboard\\.service\\.board\\.inquiry\\.")))).isEmpty();
+    }
+
     /** No loop of any length between service packages (a→b→a, a→b→c→a, ...): each feature can be read on its own. */
     @Test
     void servicePackagesFormNoLoop() throws IOException {
