@@ -12,13 +12,15 @@ public record AppBannerList(List<Item> banners,
                             String seenPath) {
 
     @Schema(description = "배너 하나. imageUrl·clickUrl은 사이트 주소 기준 경로이고, clickUrl(없으면 링크 없음)을 "
-            + "브라우저로 열면 클릭을 세고 배너의 링크로 보냄")
-    public record Item(Long id, String imageUrl, String alt, String clickUrl) {
+            + "브라우저로 열면 클릭을 세고 배너의 링크로 보냄. width·height는 그림의 크기(픽셀)로, 그림이 오기 전에 자리를 "
+            + "비워 두는 데 씀(알 수 없으면 null)")
+    public record Item(Long id, String imageUrl, Integer width, Integer height, String alt, String clickUrl) {
     }
 
     public static AppBannerList of(List<ShownBanner> shown, String seenPath) {
         return new AppBannerList(shown.stream()
-                .map(banner -> new Item(banner.id(), banner.imageUrl(), banner.imageAlt(), banner.clickUrl())).toList(),
+                .map(banner -> new Item(banner.id(), banner.imageUrl(), banner.imageWidth(),
+                        banner.imageHeight(), banner.imageAlt(), banner.clickUrl())).toList(),
                 seenPath);
     }
 }

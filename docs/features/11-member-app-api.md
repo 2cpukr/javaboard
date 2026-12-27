@@ -93,7 +93,7 @@
 - 첫 화면·통합 검색·출석체크(누구나 읽음, `SecurityConfig`의 `/api/v1` 체인에서 GET 허용): 웹 화면과 같은 서비스를 그대로 부르고 템플릿용 값만 뺍니다.
   - 첫 화면 `GET /api/v1/home`(`AppHomeController`, `AppHomeView`): `BoardHomeService.appHome` — `recent`·`popular`(`[{boardId, boardCode, boardName, article}]`, `article`은 목록 행 `ArticleRow`; 인기글은 웹 배치와 상관없이 늘 줌), `newest`(같은 모양, 앱의 게시판 탭: 목록을 볼 수 있는 게시판마다 가장 새 글 하나, 메뉴 순서; 글이 없는 게시판과 내 글만 보이는 게시판은 빠짐). 읽을 수 있는 게시판만, 첫 화면 캐시를 같이 쓰고, 차단한 회원의 이름은 웹처럼 가립니다.
     - `recent` 다음 글은 `GET /api/v1/recent?page`(`AppRecentPage`: `rows`(같은 모양)·`page`·`totalPages`): 웹 `/recent`와 같은 `RecentPosts`(20개씩 50쪽까지, 끝을 넘으면 마지막 쪽). 그 사이 새 글이 올라오면 받은 글이 다음 쪽에 다시 올 수 있어 앱이 글 id로 거릅니다.
-  - 배너·팝업(`AppSiteNoticeController`, 누구나): `GET /api/v1/banners?slot=HOME_TOP`(`AppBannerList`: `banners[{id, imageUrl, alt, clickUrl}]`, `seenPath`) — `SiteBanners.showInApp`이 그 위치의 게시 중 이미지 배너 중 모바일에 보이는 것만 줌(애드센스 없음, 없는 위치는 400).
+  - 배너·팝업(`AppSiteNoticeController`, 누구나): `GET /api/v1/banners?slot=HOME_TOP`(`AppBannerList`: `banners[{id, imageUrl, width, height, alt, clickUrl}]`, 그림이 오기 전에 앱이 자리를 비우게 너비·높이를 함께 줌(알 수 없는 그림은 null), `seenPath`) — `SiteBanners.showInApp`이 그 위치의 게시 중 이미지 배너 중 모바일에 보이는 것만 줌(애드센스 없음, 없는 위치는 400).
     - `GET /api/v1/popups?home=true`(`AppPopupList`: `popups[{id, key, name, html, text, backgroundUrl, clickUrl, hideDays, hideLabel, reportPath}]`) — `SitePopups.show(home)`이 웹과 같은 규칙(기간, 회원·비회원, 첫 화면만/모든 화면)으로 고름.
     - 집계는 웹 주소를 그대로 씀: 보인 배너는 `POST /go/seen?i=1,2`, 팝업은 `POST /popups/{id}/seen`·`/hidden`, 링크는 `clickUrl`(`/go/{id}`, `/popups/{id}/click`)을 브라우저로 엶. 배너와 팝업 모두 기기마다 하루 한 번만 알림. 보고에 202가 오면 받은 머리글 `X-Daily-Mark`를 그대로 붙여 한 번 더 보내야 세고(앱은 켜져 있는 동안 기억해 다음 보고에도 붙임), 클릭은 여는 브라우저의 쿠키로 서버가 하루 한 번 셈("[배너](04-banners.md)" `DailyMark`).
     - 주소는 모두 사이트 주소 기준 경로.

@@ -969,3 +969,4 @@
 - [x] AI 앱은 Q&A에 채택 포인트를 걸 수 없게, 모음에 든 질문의 채택된 답변은 비회원에게 안 보이게 (2026-12-27-ai-reward-and-chosen-answer.txt)
 - [x] 앱 API 컨트롤러를 기능 폴더로 나누고 API 목록 문서와 확인 테스트를 더함 (2026-12-27-api-folders-and-list.txt)
 - [x] 앱의 글쓰기 칸에 단위와 설명도 줌: `fields`의 `unit`·`note` (2026-12-27-app-field-unit-note.txt)
+- [x] 앱의 배너 API가 그림의 너비·높이도 줌 (2026-12-27-app-banner-size.txt)

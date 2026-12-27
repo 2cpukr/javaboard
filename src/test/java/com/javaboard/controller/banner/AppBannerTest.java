@@ -1,5 +1,6 @@
 package com.javaboard.controller.banner;
 
+import com.javaboard.support.TestPictures;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class AppBannerTest extends BannerTestSupport {
         long home = createGroup("app_home", "HOME_TOP");
         long comments = createGroup("app_comments", "COMMENTS_BOTTOM");
         long board = createGroup("app_board", "BOARD_TOP");
-        long linked = createBanner(imageBanner(home, "앱배너", uploadPng(), "https://example.com/app", ""));
+        long linked = createBanner(imageBanner(home, "앱배너", uploadPng(TestPictures.png(3, 2)), "https://example.com/app", ""));
         long phoneOnly = createBanner(imageBanner(comments, "폰전용", uploadPng(), null, ",\"device\":\"MOBILE\""));
         createBanner(imageBanner(home, "PC전용", uploadPng(), null, ",\"device\":\"PC\""));
         createBanner(imageBanner(home, "예정", uploadPng(), null, ",\"startsAt\":\"2099-01-01T00:00\""));
@@ -35,6 +36,9 @@ class AppBannerTest extends BannerTestSupport {
         assertThat(json.<String>read("$.banners[0].clickUrl")).isEqualTo("/go/" + linked + "-HOME_TOP");
         assertThat(json.<String>read("$.banners[0].imageUrl")).startsWith("/site-images/");
         assertThat(json.<String>read("$.banners[0].alt")).isNotBlank();
+        // The picture's own size, so the app keeps its room until it arrives.
+        assertThat(json.<Integer>read("$.banners[0].width")).isEqualTo(3);
+        assertThat(json.<Integer>read("$.banners[0].height")).isEqualTo(2);
         var phone = JsonPath.parse(appCall("GET", "/api/v1/banners?slot=COMMENTS_BOTTOM", null, null).body());
         assertThat(phone.<List<Integer>>read("$.banners[*].id")).containsExactly((int) phoneOnly);
         assertThat(phone.<Object>read("$.banners[0].clickUrl")).isNull();
