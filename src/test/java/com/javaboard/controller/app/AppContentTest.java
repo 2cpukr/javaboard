@@ -87,6 +87,30 @@ class AppContentTest extends BoardWebTest {
     }
 
     @Test
+    void aPageBeyondEveryListIsAnswered() throws Exception {
+        var reader = token("appc-reader");
+        for (var list : List.of("/api/v1/boards/" + photos.getCode() + "/articles", "/api/v1/messages", "/api/v1/notifications",
+                "/api/v1/me/points", "/api/v1/attendance")) {
+            var answer = appCall("GET", list + "?page=" + Integer.MAX_VALUE, reader, null);
+            assertThat(answer.statusCode()).as(list + ": " + answer.body()).isEqualTo(200);
+        }
+        try (var visitor = HttpClient.newHttpClient()) {
+            assertThat(get(visitor, "/boards/" + photos.getCode() + "?page=" + Integer.MAX_VALUE).statusCode()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void aCommentThatWouldCoverThePageIsRefusedWithTheReason() throws Exception {
+        var writer = token("appc-writer");
+        long id = createdId(appCall("POST", "/api/v1/boards/" + photos.getCode() + "/articles", writer,
+                "{\"title\":\"기호 댓글 받을 글\",\"content\":\"내용\"}"));
+        var refused = appCall("POST", "/api/v1/boards/" + photos.getCode() + "/articles/" + id + "/comments", writer,
+                "{\"content\":\"댓글입니다 a" + "\\u0301".repeat(50) + "\"}");
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
+        assertThat(refused.body()).contains("글자 하나에 겹쳐 쓰는 기호는 8개까지 넣을 수 있습니다.");
+    }
+
+    @Test
     void theBoardsAttachmentRulesApplyToTheApp() throws Exception {
         var refused = postWithPhoto(token("appc-writer"), "{\"title\":\"글자 파일\",\"content\":\"내용\"}",
                 "not a picture".getBytes(StandardCharsets.UTF_8));
