@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,11 @@ public class SettingCache {
     /** A whole number in its declared range: a missing or non-numeric value gives its default, others are clamped. */
     public CachedSetting<Integer> number(NumberSetting setting) {
         return number(setting, ttl);
+    }
+
+    /** A number with one decimal place in its declared range, read like {@link #number(NumberSetting)}. */
+    public CachedSetting<BigDecimal> decimal(DecimalSetting setting) {
+        return of(setting.key(), value -> Optional.of(setting.read(value)), setting.defaultValue());
     }
 
     /** A true/false setting ({@link SiteSettingDefinition#bool}); a missing value gives its declared default. */

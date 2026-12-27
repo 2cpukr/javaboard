@@ -74,6 +74,7 @@ class AppMiniGameTest extends BoardWebTest {
         assertThat(rules.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<Integer>read(rules.body(), "$.snails")).isEqualTo(5);
         assertThat(JsonPath.<Integer>read(rules.body(), "$.minBet")).isEqualTo(200);
+        assertThat(rules.body()).contains("\"firstTimes\":2.5", "\"secondTimes\":1.5", "\"thirdTimes\":0.5");
         assertThat(JsonPath.<Boolean>read(rules.body(), "$.pointsOn")).isTrue();
         assertThat(JsonPath.<Object>read(rules.body(), "$.left")).isNull();
         assertThat(appCall("POST", "/api/v1/games/snail", null, "{\"snail\":1,\"bet\":200}").statusCode())
@@ -89,9 +90,9 @@ class AppMiniGameTest extends BoardWebTest {
         assertThat(order).containsExactlyInAnyOrder(1, 2, 3, 4, 5);
         int place = order.indexOf(2) + 1;
         long payout = switch (place) {
-            case 1 -> 900;
-            case 2 -> 300;
-            case 3 -> 50;
+            case 1 -> 750;
+            case 2 -> 450;
+            case 3 -> 150;
             default -> 0;
         };
         assertThat(JsonPath.<Integer>read(played.body(), "$.place")).isEqualTo(place);

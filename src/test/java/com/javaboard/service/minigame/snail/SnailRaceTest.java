@@ -2,6 +2,7 @@ package com.javaboard.service.minigame.snail;
 
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,13 +31,15 @@ class SnailRaceTest {
     }
 
     @Test
-    void firstAndSecondPayTimesTheBetThirdTheConsolation() {
-        when(settings.firstTimes()).thenReturn(3);
-        when(settings.secondTimes()).thenReturn(1);
-        when(settings.thirdPoints()).thenReturn(50);
-        assertThat(race.payout(1, 200)).isEqualTo(600);
-        assertThat(race.payout(2, 200)).isEqualTo(200);
-        assertThat(race.payout(3, 200)).isEqualTo(50);
-        assertThat(race.payout(4, 200)).isZero();
+    void theFirstThreePayTimesTheBetWithoutPartsOfAPoint() {
+        when(settings.firstTimes()).thenReturn(new BigDecimal("2.5"));
+        when(settings.secondTimes()).thenReturn(new BigDecimal("1.1"));
+        when(settings.thirdTimes()).thenReturn(new BigDecimal("0.5"));
+        assertThat(race.payout(1, 100)).isEqualTo(250);
+        assertThat(race.payout(2, 100)).isEqualTo(110);
+        assertThat(race.payout(3, 100)).isEqualTo(50);
+        assertThat(race.payout(4, 100)).isZero();
+        assertThat(race.payout(1, 15)).as("37.5").isEqualTo(37);
+        assertThat(race.payout(3, 1)).as("0.5").isZero();
     }
 }

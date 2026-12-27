@@ -73,7 +73,7 @@ public class SnailGame implements MiniGame {
     public SnailPage page(Long userId) {
         int daily = settings.dailyPlays();
         return new SnailPage(settings.snails(), settings.minBet(), settings.maxBet(), settings.firstTimes(),
-                settings.secondTimes(), settings.thirdPoints(), daily, pointSettings.enabled(),
+                settings.secondTimes(), settings.thirdTimes(), daily, pointSettings.enabled(),
                 userId == null ? null : plays.left(userId, KEY, daily));
     }
 

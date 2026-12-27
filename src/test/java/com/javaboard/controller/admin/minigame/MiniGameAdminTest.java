@@ -110,6 +110,15 @@ class MiniGameAdminTest extends WebIntegrationTest {
         assertThat(tooMany.statusCode()).isEqualTo(400);
         assertThat(settings.findById(SnailSettings.SNAILS_KEY).orElseThrow().getSettingValue()).isEqualTo("7");
 
+        var times = "{\"" + SnailSettings.SECOND_TIMES_KEY + "\":\"%s\"}";
+        assertThat(sendJson("PUT", "/api/admin/minigames/snail", "minigame-admin", PASSWORD, times.formatted("1.25")).body())
+                .contains("소수 첫째 자리까지");
+        assertThat(sendJson("PUT", "/api/admin/minigames/snail", "minigame-admin", PASSWORD, times.formatted("1.8")).statusCode())
+                .isEqualTo(204);
+        assertThat(screen()).contains("value=\"1.8\"", "step=\"0.1\"", "game-payback");
+        assertThat(sendJson("PUT", "/api/admin/minigames/snail", "minigame-admin", PASSWORD, times.formatted("1.5")).statusCode())
+                .isEqualTo(204);
+
         var otherKey = sendJson("PUT", "/api/admin/minigames/snail", "minigame-admin", PASSWORD, "{\"site.title\":\"바꿈\"}");
         assertThat(otherKey.statusCode()).isEqualTo(400);
         var noGame = sendJson("PUT", "/api/admin/minigames/nope", "minigame-admin", PASSWORD, "{}");
