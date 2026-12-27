@@ -139,9 +139,11 @@ public class QnaBoardSkin implements BoardSkin {
     /** What the asker put up, never what is left of it after the fee: that puts answerers off (user decision 2026-12-27). */
     @Override
     public Optional<RewardBox> rewardBox(Board board, ArticleHead article) {
-        return pays(article, feePercent(board), points.enabled())
-                ? Optional.of(new RewardBox(REWARD_FIELD.label(), reward(article), chosen(article) != null))
-                : Optional.empty();
+        if (!pays(article, feePercent(board), points.enabled())) {
+            return Optional.empty();
+        }
+        boolean done = chosen(article) != null;
+        return Optional.of(new RewardBox(REWARD_FIELD.label(), done ? null : "채택 되면", reward(article), done));
     }
 
     @Override

@@ -138,7 +138,8 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 @media (min-width: 1024px) { .title-line .row-badge { margin-left: auto; padding: 0 0.625rem 0 0.75rem; } }
 /* What a post pays, in a small box at the right end of its title (fragments/post, a question's reward; user decision
    2026-12-27), brown and grey as the badges above. */
-.reward-box { @apply float-right ml-3 px-3 py-1.5 font-bold; }
+.reward-box { @apply float-right ml-3 gap-1.5 px-3 py-1.5 text-mark; }
+.reward-box b { @apply text-sm font-bold; }
 /* And the same box, lower, in the list's last column (on a phone after the author's line); its height is not the row's. */
 .row-reward { @apply -my-1 h-[22px] justify-self-end px-2 font-bold leading-none; }
 .reward-box, .row-reward {
@@ -147,6 +148,7 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     border-color: color-mix(in oklab, currentColor 38%, transparent); background: color-mix(in oklab, #d9a441 13%, transparent);
 }
 :is(.reward-box, .row-reward).is-done { @apply bg-transparent font-normal text-slate-500; }
+.reward-box.is-done b { @apply font-normal; }
 /* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
    lists: .title-line below; on a wide screen the gap does it. */
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }

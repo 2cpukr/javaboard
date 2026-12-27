@@ -245,7 +245,7 @@ class QnaBoardTest extends BoardWebTest {
 
         // What the asker put up, at the title, not on a line of its own; what is left after the fee is nowhere to be read.
         assertThat(page(helper, "/boards/qna_board/" + id)).satisfies(inOrder("class=\"reward-box\"",
-                "aria-label=\"채택 포인트 200\"", ">200P</p>", "id=\"article-title\"")).doesNotContain("skin-values", "180P", "180점", "수수료");
+                "aria-label=\"채택 포인트 200\"", ">채택 되면</span>", ">200P</b>", "id=\"article-title\"")).doesNotContain("skin-values", "180P", "180점", "수수료");
 
         long helped = answer(helper, id, "이렇게 하세요");
         long own = answer(asker, id, "고맙습니다");
@@ -278,7 +278,7 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(page(helper, "/notifications")).contains("님이 내 답변을 채택했습니다.", "자바 질문");
         var view = page(helper, "/boards/qna_board/" + id);
         assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "aria-label=\"채택 포인트 200\"", "200P", "질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
-                "id=\"comments\"", "id=\"comment-" + helped + "\"", "class=\"qna-chosen ", "이렇게 하세요")).doesNotContain("180P");
+                "id=\"comments\"", "id=\"comment-" + helped + "\"", "class=\"qna-chosen ", "이렇게 하세요")).doesNotContain("180P", "채택 되면");
         assertThat(page(asker, "/boards/qna_board")).satisfies(inOrder("<span>조회</span>", ">포인트</span>", "class=\"row-badge row-reward is-done\"", "채택됨"));
 
         var thirdMember = member("qna-third");
