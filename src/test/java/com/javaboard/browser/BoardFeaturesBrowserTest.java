@@ -237,7 +237,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("ladder-new");
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL("**" + post + "**");
-        assertThat(page.locator(".giveaway-ladder-results")).containsText("커피 · 꽝 · 꽝");
+        assertThat(page.locator(".giveaway-ladder-results")).containsText("커피, 꽝, 꽝");
 
         open("browser-feat-reader", true);
         page.navigate(post);

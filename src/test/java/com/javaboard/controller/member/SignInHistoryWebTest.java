@@ -48,7 +48,7 @@ class SignInHistoryWebTest extends WebIntegrationTest {
         // A wrong password with a change of 내 정보 or at 회원 탈퇴 counts too, and shows where the latest one does.
         submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "history-new", "currentPassword", "wrong-again"));
         submitForm(client, "/my/withdraw", "/my/withdraw", Map.of("password", "wrong-again"));
-        assertThat(latest(client, "/my")).contains("실패 · 비밀번호가 틀림", "text-rose-700");
+        assertThat(latest(client, "/my")).contains("실패, 비밀번호가 틀림", "text-rose-700");
 
         // Every one is on the full list with how it was tried, newest first.
         var full = get(client, "/my/sign-ins").body();

@@ -215,7 +215,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
         // Throttling records: a program that comes back, a search robot, an office and a lock of sign-ins.
         Object[][] throttled = {{"WEB", "203.0.113.77", 5, "PROGRAM", "python-requests", 48120, 2},
-                {"SIGN_IN", "198.51.100.23", 15, "BROWSER", "Chrome · Windows", 12, 6},
+                {"SIGN_IN", "198.51.100.23", 15, "BROWSER", "Chrome, Windows", 12, 6},
                 {"WEB", "192.0.2.44", 5, "BROWSERS", "", 36, 95}, {"WEB", "66.249.66.12", 5, "ROBOT", "구글봇", 80, 210},
                 {"WEB", "203.0.113.77", 5, "PROGRAM", "python-requests", 39004, 300}, {"WEB_NOT_FOUND", "203.0.113.77", 5, "PROGRAM", "curl", 38, 640}};
         for (var one : throttled) {

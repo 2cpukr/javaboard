@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * What a request says it was sent by, short enough for a list: "프로그램 (python-requests)", "검색 로봇 (구글봇)",
- * "Chrome · Windows". The User-Agent itself is kept apart ({@link RequestSender}).
+ * "Chrome, Windows". The User-Agent itself is kept apart ({@link RequestSender}).
  *
  * @param name the program's, robot's or browser's name; empty when it does not say
  */
@@ -60,7 +60,7 @@ public record RequestAgent(AgentKind kind, String name) {
                 : (caution == null ? "" : caution + ". ") + "스스로 밝힌 이름이라 거짓일 수도 있습니다";
     }
 
-    /** For a screen about this one alone: "브라우저 (Chrome · Windows)", or as the records show it. */
+    /** For a screen about this one alone: "브라우저 (Chrome, Windows)", or as the records show it. */
     public String described() {
         var text = text(kind, name);
         return kind == AgentKind.BROWSER ? "브라우저 (" + text + ")" : text;

@@ -83,7 +83,7 @@ public class BoardReportService {
         todos.changed();
         if (reports.countOpenOf(target.type(), target.id()) == 1) {
             managers.tell(board.getId(), NotificationType.REPORT, List.of(memberId), report.getId(),
-                    "/boards/" + board.getCode() + "/reports", target.type().label() + " 신고 · " + board.getName());
+                    "/boards/" + board.getCode() + "/reports", target.type().label() + " 신고, " + board.getName());
         }
     }
 

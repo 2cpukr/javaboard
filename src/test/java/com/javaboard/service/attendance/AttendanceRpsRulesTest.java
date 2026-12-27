@@ -126,7 +126,7 @@ class AttendanceRpsRulesTest {
         assertThat(afterGreeting.points().streakDays()).as("yesterday was no round").isEqualTo(1);
 
         var check = yesterday(RpsGame.KEY, "ROCK:SCISSORS", 3);
-        assertThat(game.rowNote(check)).isEqualTo("✊ : ✌️ 승 · 3 연승");
+        assertThat(game.rowNote(check)).isEqualTo("✊ : ✌️ 승, 3 연승");
         assertThat(game.resultView(check).result()).isEqualTo(RpsResult.WIN);
         assertThat(game.resultView(check).words()).isEqualTo("회원 바위, 사이트 가위, 승");
         assertThat(game.resultView(check).run()).isEqualTo("3 연승");

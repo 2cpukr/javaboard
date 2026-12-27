@@ -82,7 +82,7 @@ class NoticeMailingTest extends BoardWebTest {
         assertThat((String) row.get("CONTENT")).doesNotContain(MarketingFooter.DEFAULT.strip());
         var pageUrl = (String) row.get("MAILING_URL");
         assertThat(page(member("ntc-two"), "/messages/" + row.get("ID"))).contains("웹에서 보기", pageUrl)
-                .doesNotContain("웹에서 보기 · 수신거부");
+                .doesNotContain("웹에서 보기, 수신거부");
         var opened = get(browser(), pageUrl);
         assertThat(opened.statusCode()).isEqualTo(200);
         assertThat(opened.body()).contains("[공지] 서버 점검", "점검 본문입니다").doesNotContain("수신거부", "mailing-footer");

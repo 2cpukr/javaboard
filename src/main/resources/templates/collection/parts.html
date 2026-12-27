@@ -24,7 +24,7 @@
         th:text="|${site} 회원이 고른 글입니다.|">Javaboard 회원이 고른 글입니다.</span> <a th:href="@{/}" th:text="|${site}로 가기|">Javaboard로 가기</a></p>
 
 <!--/* Where and when a post was written, and to the collection's member who can read it. */-->
-<p th:fragment="facts(tile)" class="pc-facts"><span th:text="|${tile.board()} · ${tile.date()}|">구축기 · 2026-12-20</span>
+<p th:fragment="facts(tile)" class="pc-facts"><span th:text="${tile.board()}">구축기</span> <span th:text="${tile.date()}">2026-12-20</span>
     <span th:if="${tile.scope() != null}" class="pc-scope" th:classappend="${tile.scope().tone()}" th:text="${tile.scope().label()}">모두 공개</span></p>
 
 <!--/* The posts in the style chosen (CollectionStyle): photo tiles, a magazine with the first post large, or a list. bylines

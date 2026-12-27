@@ -137,7 +137,7 @@ public class RpsGame implements AttendanceGame {
     public String rowNote(AttendanceCheck check) {
         var round = Round.of(check.getGameResult());
         return round == null ? check.getStreakDays() + "일 연속"
-                : round.hand().symbol() + " : " + round.server().symbol() + " " + round.result().label() + " · "
+                : round.hand().symbol() + " : " + round.server().symbol() + " " + round.result().label() + ", "
                 + round.result().run(check.getStreakDays());
     }
 

@@ -79,8 +79,8 @@
             <span th:unless="${row.imageUrl() != null}" class="pc-no-image" aria-hidden="true">글</span>
             <div>
                 <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
-                <p class="pc-help"><th:block th:text="${row.board()}">구축기</th:block> · <span th:text="${row.date()}">2026-12-20</span><th:block
-                        th:if="${!row.shown() or row.scope().kind().name() != 'EVERYONE'}"> · <span class="pc-few" th:text="${row.shown()} ? ${row.scope().label()} : '게시판이 꺼 두어 안 보임'">회원만</span></th:block></p>
+                <p class="pc-help"><th:block th:text="${row.board()}">구축기</th:block> <span class="ml-1.5" th:text="${row.date()}">2026-12-20</span><th:block
+                        th:if="${!row.shown() or row.scope().kind().name() != 'EVERYONE'}"> <span class="pc-few ml-1.5" th:text="${row.shown()} ? ${row.scope().label()} : '게시판이 꺼 두어 안 보임'">회원만</span></th:block></p>
             </div>
         </th:block>
         <th:block th:fragment="noBoard"><p class="pc-title">아직 모음에 넣을 수 있는 게시판이 없습니다</p>

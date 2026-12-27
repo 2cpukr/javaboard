@@ -507,7 +507,7 @@ class GiveawayTest extends BoardWebTest {
         assertThat(location(submitForm(writer, path, path, fields))).endsWith(post(giving, article) + "#giveaway");
         long before = points("ga-a");
         var a = member("ga-a");
-        assertThat(page(a, post(giving, article))).contains("사다리 타기 3명", "커피 · 꽝 · 꽝", "사다리 참가")
+        assertThat(page(a, post(giving, article))).contains("사다리 타기 3명", "커피, 꽝, 꽝", "사다리 참가")
                 .doesNotContain("giveaway-ladder\"");
 
         act(a, article, "apply");

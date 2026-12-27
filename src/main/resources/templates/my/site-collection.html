@@ -60,7 +60,7 @@
                 <th:block th:replace="~{my/site-collection :: picture(${row})}"></th:block>
                 <div>
                     <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
-                    <p class="pc-facts"><span th:text="|${row.board()} · ${row.author()} · ${row.date()}|">구축기 · 서버하는곰</span>
+                    <p class="pc-facts"><span th:text="${row.board()}">구축기</span> <span th:text="${row.author()}">서버하는곰</span> <span th:text="${row.date()}">2026-12-20</span>
                         <span th:if="${row.shown()}" class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span>
                         <span th:unless="${row.shown()}" class="pc-scope pc-scope-few">지금은 안 보임</span>
                         <span th:if="${rowStat.first and look.style().name() == 'MAGAZINE'}" class="pc-scope bg-indigo-50 text-indigo-700">크게 보임</span></p>
@@ -105,7 +105,8 @@
                 <th:block th:replace="~{my/site-collection :: picture(${row})}"></th:block>
                 <div>
                     <a class="pc-title" th:href="@{${row.path()}}" target="_blank" rel="noopener" th:text="${row.title()}">제목</a>
-                    <p class="pc-facts"><span th:text="|${row.board()} · ${row.author()} · ${row.date()} · 추천 ${#numbers.formatInteger(row.recommends(), 1, 'COMMA')} · 조회 ${#numbers.formatInteger(row.views(), 1, 'COMMA')}|">구축기</span>
+                    <p class="pc-facts"><span th:text="${row.board()}">구축기</span> <span th:text="${row.author()}">서버하는곰</span> <span th:text="${row.date()}">2026-12-20</span>
+                        <span th:text="|추천 ${#numbers.formatInteger(row.recommends(), 1, 'COMMA')}|">추천 0</span> <span th:text="|조회 ${#numbers.formatInteger(row.views(), 1, 'COMMA')}|">조회 0</span>
                         <span class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span></p>
                 </div>
                 <form th:if="${row.state().name() == 'FREE'}" th:action="@{${base + '/posts?' + #strings.substringAfter(here, '?')}}" method="post">
@@ -146,7 +147,7 @@
                 <div>
                     <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
                     <p class="pc-facts"><span th:if="${row.fresh()}" class="pc-scope bg-rose-50 text-rose-700">새 요청</span>
-                        <span th:text="|${row.board()} · ${row.author()} · ${row.requestedAt()}|">구축기 · 서버하는곰 · 2026-12-23 23:24</span>
+                        <span th:text="${row.board()}">구축기</span> <span th:text="${row.author()}">서버하는곰</span> <span th:text="${row.requestedAt()}">2026-12-23 23:24</span>
                         <span class="pc-scope" th:classappend="${row.allowed() ? 'pc-scope-all' : 'pc-scope-members'}" th:text="${row.allowed()} ? '글쓴이가 다시 허용' : '내려감'">내려감</span></p>
                 </div>
                 <form th:if="${row.addable()}" th:action="@{${base + '/posts'}}" method="post">

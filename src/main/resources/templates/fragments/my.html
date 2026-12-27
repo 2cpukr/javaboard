@@ -40,7 +40,7 @@
 <th:block th:fragment="who">
     <span th:replace="~{fragments/my :: face}"></span>
     <span class="my-who-text"><span class="my-who-name" th:text="${profile.nickname}">닉네임</span>
-        <span th:with="mark=${@memberLevels.mark(siteMember?.level)}"><span th:if="${mark != null}" th:text="|${mark.shortName()} · |">Lv 2 · </span><span th:unless="${profile.usernameChangeable}" id="my-username" th:text="|아이디 ${profile.username}|">아이디 member01</span></span>
+        <span th:with="mark=${@memberLevels.mark(siteMember?.level)}"><span th:if="${mark != null}" class="mr-1.5" th:text="${mark.shortName()}">Lv 2</span> <span th:unless="${profile.usernameChangeable}" id="my-username" th:text="|아이디 ${profile.username}|">아이디 member01</span></span>
         <span id="my-joined" th:text="|가입일 ${#strings.substring(profile.joinedAt, 0, 10)}|">가입일 2026-01-01</span></span>
 </th:block>
 <span th:fragment="face" class="my-face" aria-hidden="true"><img th:if="${siteMember?.iconUrl != null}" th:src="@{${siteMember.iconUrl}}" alt=""><span
@@ -51,7 +51,7 @@
 <a th:fragment="fact(id, name, now, detail, alert, word, path)" th:id="${id}" th:href="@{${path}}" class="my-fact">
     <span class="my-fact-name" th:text="${name}">로그인 기록</span>
     <span class="my-fact-now" th:classappend="${alert} ? 'text-rose-700'"><span th:text="${now}">12-15 17:00</span><span
-            th:if="${detail != null}" class="my-fact-detail" th:text="| ${detail}|"> Chrome · Windows</span></span>
+            th:if="${detail != null}" class="my-fact-detail" th:text="| ${detail}|"> Chrome, Windows</span></span>
     <span class="my-fact-word" th:text="${word}">보기</span>
 </a>
 <!--/* row changes something in place (my/info.html): pressing it puts its form there, one at a time; site-ui/my-info.js moves the
@@ -121,9 +121,9 @@
               th:text="${entry.result()}">성공</span>
     </div>
     <div class="mt-0.5 break-all text-xs text-slate-500">
-        <span th:text="${entry.method()}">아이디·비밀번호</span> ·
-        <span th:text="${entry.ipAddress()}">127.0.0.1</span> ·
-        <span th:text="${entry.browser()}">Chrome · Windows</span>
+        <span th:text="${entry.method()}">아이디·비밀번호</span>
+        <span class="ml-1.5" th:text="${entry.ipAddress()}">127.0.0.1</span>
+        <span class="ml-1.5" th:text="${entry.browser()}">Chrome, Windows</span>
     </div>
 </li>
 </body>

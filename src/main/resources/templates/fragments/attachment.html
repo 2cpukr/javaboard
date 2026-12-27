@@ -27,7 +27,8 @@
             <a th:if="${file.downloadUrl() != null}" th:href="@{${file.downloadUrl()}}" download rel="nofollow"
                class="attachment-download break-all font-medium text-indigo-700 hover:underline" th:text="${file.name()}">파일.pdf</a>
             <span th:unless="${file.downloadUrl() != null}" class="break-all font-medium text-slate-700" th:text="${file.name()}">파일.pdf</span>
-            <span class="text-xs text-slate-500" th:text="|${file.size()} · 다운로드 ${file.downloads()}회|">1KB</span>
+            <span class="text-xs text-slate-500" th:text="${file.size()}">1KB</span>
+            <span class="text-xs text-slate-500" th:text="|다운로드 ${file.downloads()}회|">다운로드 0회</span>
         </li>
     </ul>
     <p th:unless="${attachments.canDownload()}" class="attachment-no-download mt-2 text-xs text-slate-500">
