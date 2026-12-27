@@ -697,6 +697,31 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("board-dates-" + width);
     }
 
+    /** User decision 2026-12-27: on a wide screen the number, date and views are small and in one faint tone, title and author are not. */
+    @Test
+    void theNumberDateAndViewsAreSmallAndFaintInTheList() {
+        signIn("desktop", "browser-voter-desktop");
+        page.navigate("/boards/brw_dates/write");
+        page.locator("#title").fill("작고 흐린 칸을 보는 글");
+        page.locator("#article-body").fill("본문");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/brw_dates/*");
+        page.setViewportSize(1280, 900);
+        for (var list : List.of("/boards/brw_dates", "/recent")) {
+            page.navigate(list);
+            var parts = page.locator(".article-row a", new Page.LocatorOptions().setHasText("작고 흐린 칸을 보는 글")).first().locator("> span");
+            var look = "part => { const css = getComputedStyle(part); return css.fontSize + ' ' + css.color; }";
+            var date = parts.nth(3).evaluate(look);
+            assertThat(parts.nth(3)).hasCSS("font-size", "12px");
+            org.assertj.core.api.Assertions.assertThat(parts.nth(4).evaluate(look)).as("views, " + list).isEqualTo(date);
+            if (!list.equals("/recent")) {
+                org.assertj.core.api.Assertions.assertThat(parts.nth(0).evaluate(look)).as("number").isEqualTo(date);
+            }
+            assertThat(parts.nth(1)).hasCSS("font-size", "14px");
+            assertThat(parts.nth(2)).hasCSS("font-size", "14px");
+        }
+    }
+
     /**
      * What a search found stands where the description and the count do, so the list stays in its place, with a long word (cut
      * short), with a long description and beside "사진 글만" too; the line never runs into the buttons beside it.

@@ -61,7 +61,7 @@
 <span th:fragment="writerMark" class="writer-mark ml-px inline-block h-1 w-1 rounded-full bg-slate-300 align-[8px]" role="img"
       aria-label="글쓴이" title="글쓴이"></span>
 
-<!--/* One line of a board list (ArticleRow) linking to href: a table row on wide screens, two lines on phones (title,
+<!--/* One line of a board list (ArticleRow) linking to href: a table row on wide screens, its number, date, views and votes small and faint beside the title and author (user decision 2026-12-27), two lines on phones (title,
        then author · date · views). Notices are highlighted and marked with fragments/notice-mark instead of a number; the same post in its own place among the posts looks like any post (user decision 2026-12-26; its id is post-, above notice-), but found by a search or among the photo posts it has the mark. voting (BoardVoting)
        adds the vote counts the board shows in its list; rowBadges (RowBadge by post id, from the skin's rowBadges) a
        mark after the title, on phones at the right end of the author's line. The parts category, title, marks and commentMark are used on their own elsewhere, but they are
@@ -77,7 +77,7 @@
     <a th:href="${href}"
        class="article-columns grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
        th:classappend="${(voting.listed() ? (voting.recommend() and voting.disrecommend() ? 'with-both-votes' : 'with-votes') : '') + (iconNames == true ? ' with-icon-names' : '') + (badge != null ? ' with-badge' : '')}">
-        <span class="hidden text-center text-sm tabular-nums text-slate-400 md:block">
+        <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
@@ -109,9 +109,9 @@
             <span class="md:hidden"> · <span th:text="${row.date}">날짜</span> · 조회 <span th:text="${row.views}">0</span><th:block
                 th:if="${voting.listed()}"> · <span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></th:block></span></span>
         <span th:if="${badge != null}" class="row-badge md:hidden" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
-        <span class="hidden whitespace-nowrap text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>
-        <span class="hidden text-center text-sm tabular-nums text-slate-500 md:block" th:text="${row.views}">0</span>
-        <span th:if="${voting.listed()}" class="hidden text-center text-sm md:block"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span>
+        <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
+        <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block" th:text="${row.views}">0</span>
+        <span th:if="${voting.listed()}" class="hidden text-center text-mark md:block"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span>
     </a>
 </li>
 

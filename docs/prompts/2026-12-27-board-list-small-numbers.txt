@@ -1,0 +1,26 @@
+게시판 목록에서 날짜 조횟수를 흐리게 하는 것은 어떰?
+
+("게시판 목록의 날짜와 조회, 어느 모양으로 할까요?" 1안 흐리게만, 2안 흐리게 12px로) 3안. 번호도 함께 12px로
+
+사용자 결정:
+- 컴퓨터 게시판 목록의 번호·날짜·조회는 12px로 흐리게. 제목과 글쓴이는 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- fragments/board.html(row)의 번호·날짜·조회 칸을 text-mark와 번호가 쓰던 흐린 색(slate-400)으로.
+- 최근 게시글(/recent)과 1:1 문의 목록의 같은 칸도 똑같이. 추천 칸은 크기만 12px로 맞춤(색은 그대로).
+- 그대로 둔 것: 맨 윗줄(번호·제목·글쓴이…), 휴대폰 목록, 사진형 목록.
+- 문서: docs/features/05-posts.md.
+
+재사용한 공통 코드: text-mark(--jb-mark-size). 새로 분리한 공통 코드: 없음.
+DB·API·설정 변경: 없음. 사이트 저장소: 바꿀 것 없음.
+
+다섯 분류
+- 기능: 없음.
+- 성능: 없음.
+- 화면: 번호·날짜·조회의 크기와 색(게시판 목록, /recent).
+- 보안: 없음.
+- 데이터: 없음.
+
+테스트: BoardScreensBrowserTest의 날짜 칸 검사, PostReadingBrowserTest.everyTextIsOneSize, PhoneBoardListBrowserTest, 템플릿 검사 통과. 전체는 PR의 CI.

@@ -918,3 +918,4 @@
 - [x] 글 보기의 버튼 위 간격, 댓글의 비밀글 체크와 날짜 자리, 답글 시작 위치 (2026-12-27-comment-line-places.txt)
 - [x] 달팽이 게임의 입력창을 한 줄로 (2026-12-27-snail-simple-bet.txt)
 - [x] 첫 화면 최근 게시글·인기글을 반 칸용과 긴 상자용으로 나누고, 켜진 게임의 아이콘을 출석체크 옆에 (2026-12-27-home-two-forms-game-icons.txt)
+- [x] 게시판 목록의 번호·날짜·조회를 작고 흐리게(12px) (2026-12-27-board-list-small-numbers.txt)
