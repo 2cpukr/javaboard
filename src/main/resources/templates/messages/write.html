@@ -58,49 +58,51 @@
         <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
         <div class="form-field message-text" th:with="hasError=${#fields.hasErrors('content')}">
             <label for="message-body" class="block text-sm font-medium text-slate-700">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-            <textarea id="message-body" th:field="*{content}" rows="10"
-                      th:attr="aria-required='true', aria-invalid=${hasError}, aria-describedby=${hasError} ? 'content-error' : 'content-hint'"
-                      class="block w-full rounded-lg border px-3 py-3 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-                      th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"></textarea>
-            <div class="flex items-center justify-between gap-2" th:with="messageMax=${@messageContentLimit.maxLength()}">
-                <p th:replace="~{fragments/form :: charCount('message-body', ${messageMax})}"></p>
-                <!--/* An answer: puts the message answered under the text; off while it is there (site-ui/quote-button.js). */-->
-                <button th:unless="${#strings.isEmpty(quote)}" type="button" id="message-quote" hidden data-quote-for="message-body" th:data-quote="${quote}"
-                        class="ml-auto rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">이전 내용 가져오기</button>
+            <!--/* The text and its count are one box. An answer has a button there that puts the message answered under the text;
+                   off while it is there (site-ui/quote-button.js). */-->
+            <div class="message-box field-box rounded-lg" th:with="messageMax=${@messageContentLimit.maxLength()}">
+                <textarea id="message-body" th:field="*{content}" rows="10"
+                          th:attr="aria-required='true', aria-invalid=${hasError}, aria-describedby=${hasError} ? 'content-error' : 'content-hint'"
+                          class="block w-full px-3 text-base leading-relaxed text-slate-900 focus:outline-none"></textarea>
+                <div class="message-box-foot">
+                    <button th:unless="${#strings.isEmpty(quote)}" type="button" id="message-quote" hidden data-quote-for="message-body" th:data-quote="${quote}"
+                            class="rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">이전 내용 가져오기</button>
+                    <p th:replace="~{fragments/form :: charCount('message-body', ${messageMax})}"></p>
+                </div>
             </div>
             <p id="content-hint" class="sr-only" th:text="|일반 텍스트, 최대 ${#numbers.formatInteger(@messageContentLimit.maxLength(), 1, 'COMMA')}자. 24시간에 ${dailyLimit}통까지 보낼 수 있습니다(받는 사람마다 1통).|">일반 텍스트</p>
             <ul th:if="${hasError}" id="content-error" class="space-y-0.5 text-sm text-rose-700">
                 <li th:each="message : ${#fields.errors('content')}" th:text="${message}">오류</li>
             </ul>
         </div>
-        <!--/* Photos (site settings message.photo_*): the button keeps its place at the front, the chosen ones follow it
-               (site-ui/message-photos.js). Sent in place, so a refused message keeps them (site-ui/upload-progress.js). */-->
-        <div th:if="${photoMax > 0}" class="form-field message-photos" th:with="hasError=${#fields.hasErrors('files')}"
-             th:attr="data-max=${photoMax},data-max-bytes=${photoMaxBytes},data-max-size=${photoMaxSize}">
-            <label for="message-files" class="block text-sm font-medium text-slate-700">첨부</label>
-            <div class="message-photo-row">
-                <input id="message-files" name="files" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" class="min-w-0 text-sm text-slate-700"
+        <!--/* Under the text: one line of buttons, then the photos chosen, then the site's notice in small faint letters (user
+               decision 2026-12-27); on a phone the photo button is its sign alone. Photos (site settings message.photo_*) are shown by site-ui/message-photos.js and sent in
+               place, so a refused message keeps them (site-ui/upload-progress.js). */-->
+        <div class="message-foot" th:with="hasError=${#fields.hasErrors('files')}" th:classappend="${photoMax > 0} ? 'message-photos'"
+             th:attr="data-max=${photoMax > 0 ? photoMax : null},data-max-bytes=${photoMax > 0 ? photoMaxBytes : null},data-max-size=${photoMax > 0 ? photoMaxSize : null}">
+            <th:block th:if="${photoMax > 0}">
+                <input id="message-files" name="files" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" aria-label="사진 첨부" class="min-w-0 text-sm text-slate-700"
                        th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'files-error' : 'files-hint'">
-                <button type="button" hidden aria-describedby="files-hint"
-                        class="message-photo-add inline-flex items-center gap-1 rounded-md border border-slate-300 pl-2 pr-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"><svg th:replace="~{fragments/message :: clip}"></svg>사진 첨부</button>
-                <ul class="message-photo-list" aria-label="붙인 사진" aria-live="polite"></ul>
-            </div>
-            <template>
-                <li class="message-photo bg-slate-100 text-sm text-slate-800"><img alt="" width="24" height="24" class="bg-slate-200" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><span class="message-photo-name truncate"></span><small class="text-xs text-slate-500"></small><button type="button" class="text-lg text-slate-500 hover:text-slate-800">×</button></li>
-            </template>
-            <p id="files-hint" class="sr-only" th:text="|PNG, JPEG, GIF, WebP 사진 ${photoMax}장까지, 한 장에 ${photoMaxSize}까지|">사진 3장까지</p>
-            <p class="message-photo-notice text-sm text-rose-700" role="status"></p>
-            <ul th:if="${hasError}" id="files-error" class="space-y-0.5 text-sm text-rose-700">
-                <li th:each="message : ${#fields.errors('files')}" th:text="${message}">오류</li>
-            </ul>
-        </div>
-        <div class="message-send">
-            <p th:if="${!#strings.isEmpty(composeNotice)}" id="message-notice" th:text="${composeNotice}" class="text-xs text-slate-500">안내</p>
-            <div class="ml-auto flex shrink-0 gap-2">
+                <button type="button" hidden aria-describedby="files-hint" title="사진 첨부"
+                        class="message-photo-add inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"><svg th:replace="~{fragments/message :: camera}"></svg><span class="sr-only sm:not-sr-only">사진 첨부</span></button>
+            </th:block>
+            <div class="message-send">
                 <!--/* Giving up an answer goes back to the message, as it was opened. */-->
                 <a th:href="${reply == null} ? @{/messages/inbox} : (@{/messages/{id}(id=${reply})} + ${place.messageQuery()})" class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-5 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
                 <button type="submit" class="rounded-lg bg-indigo-600 px-6 text-sm font-bold text-white hover:bg-indigo-500">보내기</button>
             </div>
+            <th:block th:if="${photoMax > 0}">
+                <ul class="message-photo-list" aria-label="붙인 사진" aria-live="polite"></ul>
+                <template>
+                    <li class="message-photo bg-slate-100 text-sm text-slate-800"><img alt="" width="24" height="24" class="bg-slate-200" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><span class="message-photo-name truncate"></span><small class="text-xs text-slate-500"></small><button type="button" class="text-lg text-slate-500 hover:text-slate-800">×</button></li>
+                </template>
+                <p id="files-hint" class="sr-only" th:text="|PNG, JPEG, GIF, WebP 사진 ${photoMax}장까지, 한 장에 ${photoMaxSize}까지|">사진 3장까지</p>
+                <p class="message-photo-notice text-sm text-rose-700" role="status"></p>
+                <ul th:if="${hasError}" id="files-error" class="space-y-0.5 text-sm text-rose-700">
+                    <li th:each="message : ${#fields.errors('files')}" th:text="${message}">오류</li>
+                </ul>
+            </th:block>
+            <p th:if="${!#strings.isEmpty(composeNotice)}" id="message-notice" th:text="${composeNotice}" class="text-mark text-faint">안내</p>
         </div>
     </form>
 </main>
