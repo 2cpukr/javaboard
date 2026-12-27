@@ -378,6 +378,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         signInAs(path.endsWith("comments") ? "brm-commenter" : "brm-member", PASSWORD);
         page.navigate(path);
         assertThat(page.locator(".my-list-head")).hasCSS("border-bottom-width", "1px");
+        expectTheLineFromSideToSide(".my-list-head");
         var rows = page.locator(".activity-row").all();
         assertThat(rows).hasSizeGreaterThan(1);
         for (var row : rows) {
@@ -387,6 +388,60 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             }
         }
         expectNoSidewaysScroll(path + " " + width);
+    }
+
+    /** The line under this row goes from one side of its box to the other, but for the box's own border. */
+    private void expectTheLineFromSideToSide(String row) {
+        var line = page.locator(row).boundingBox();
+        var card = page.locator(".my-card").first().boundingBox();
+        assertThat(line.x).as("where the line starts").isCloseTo(card.x, within(1.5));
+        assertThat(line.x + line.width).as("where the line ends").isCloseTo(card.x + card.width, within(1.5));
+    }
+
+    @ParameterizedTest(name = "{0} px")
+    @ValueSource(ints = {1215, 390})
+    void theLineOverThePointsGoesFromSideToSide(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/points");
+        expectTheLineFromSideToSide(".my-points-head");
+        expectNoSidewaysScroll("points " + width);
+    }
+
+    /** The titles are written as on the home page: as large, as heavy and as dark. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"/my/articles", "/my/comments", "/my/scraps"})
+    void theTitlesLookLikeThoseOfTheHomePage(String path) {
+        openPage(new Browser.NewContextOptions().setViewportSize(1215, 844));
+        signInAs(path.endsWith("comments") ? "brm-commenter" : "brm-member", PASSWORD);
+        var look = "title => { const css = getComputedStyle(title); return [css.color, css.fontSize, css.fontWeight].join(' '); }";
+        page.navigate("/");
+        var home = page.locator("#recent-posts .recent-list a:not(.read-post) .post-title");
+        var expected = home.count() > 0 ? home.first().evaluate(look) : null;
+        assertThat(expected).as("a post not yet read on the home page").isNotNull();
+        page.navigate(path);
+        assertThat(page.locator(".activity-title").first().evaluate(look)).isEqualTo(expected);
+    }
+
+    /** A post opened once is grey among the member's posts and scraps, as on the home page; the others stay as they were. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"/my/articles", "/my/scraps"})
+    void aPostThatWasReadIsGrey(String path) {
+        openPage(new Browser.NewContextOptions().setViewportSize(1215, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate(path);
+        var color = "title => getComputedStyle(title).color";
+        var titles = page.locator(".activity-row .activity-title");
+        var unread = titles.nth(1).evaluate(color);
+        titles.first().click();
+        page.waitForURL("**/boards/**");
+        page.navigate("/");
+        var home = page.locator("#recent-posts .read-post .post-title");
+        assertThat(home).hasCount(1);
+        var read = home.evaluate(color);
+        page.navigate(path);
+        assertThat(titles.first().evaluate(color)).as("read").isEqualTo(read).isNotEqualTo(unread);
+        assertThat(titles.nth(1).evaluate(color)).as("not read").isEqualTo(unread);
     }
 
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */
