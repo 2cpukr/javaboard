@@ -8,6 +8,7 @@
   - 사이트가 붙이지 않은 이름의 파일은 건드리지 않고, 같은 폴더를 쓰는 모듈은 `AttachmentFolderUse` 빈으로 쓰는 이름을 알립니다.
   - 글 복사 때 사본의 작은 사진도 `<새 이름>-t`.
 - 파일은 웹 폴더 밖(`javaboard.attachment.upload-dir`/`JAVABOARD_ATTACHMENT_UPLOAD_DIR`, 무작위 32자리 16진 이름, `AttachmentStore`; 올린 이름은 받을 때 파일명으로만)에 두고 `AttachmentController`만 보냅니다(`/boards/{code}/{id}/files/{fileId}` 받기, `/image`, `/original`; `nosniff`, `sandbox` CSP, `no-store`, 받기는 늘 `attachment`).
+- 글 아래 "첨부 파일" 목록은 이미지가 아닌 파일만(`PostAttachments.files`; 이미지는 `images`, 이미지뿐이면 상자 없음). 이미지는 글 안에 보이기만 하고 받기 주소(`/files/{fileId}`)도 404입니다(사용자 결정 2026-12-27, 앱도 같음). 원본은 게시판이 "원본 보기"를 켰을 때만.
 - 이미지는 글 위나 아래에 게시판 너비까지.
   - 더 넓은 그림은 작은 사본(`<name>-t`)을, 400px보다 넓으면(게시판 너비가 400px보다 넓을 때) 목록·작은 화면용 사본(`<name>-s`, `AttachmentStore.SMALL_WIDTH`)도 한 번 풀어서 함께 만듭니다.
   - 사본은 WebP(손실 압축 품질 0.8, 투명 유지; `com.github.usefulness:webp-imageio`, libwebp가 jar에 들어 있음)이고, 그 서버에서 WebP 쓰기 도구를 못 쓰면 JPEG(투명하면 PNG)입니다.

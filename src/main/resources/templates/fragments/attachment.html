@@ -18,7 +18,7 @@
     </figure>
 </div>
 
-<!--/* The post's files: name, size and downloads; the name downloads the file when the viewer may. */-->
+<!--/* The post's files other than its images: name, size and downloads; the name downloads the file when the viewer may. */-->
 <section th:fragment="list(attachments, visitor)" aria-labelledby="files-title"
          class="attachment-files mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:mx-5">
     <h2 id="files-title" class="box-title">첨부 파일 <span class="tabular-nums text-indigo-600" th:text="${#lists.size(attachments.files())}">1</span></h2>
@@ -28,8 +28,6 @@
                class="attachment-download break-all font-medium text-indigo-700 hover:underline" th:text="${file.name()}">파일.pdf</a>
             <span th:unless="${file.downloadUrl() != null}" class="break-all font-medium text-slate-700" th:text="${file.name()}">파일.pdf</span>
             <span class="text-xs text-slate-500" th:text="|${file.size()} · 다운로드 ${file.downloads()}회|">1KB</span>
-            <a th:if="${file.originalUrl() != null}" th:href="@{${file.originalUrl()}}" target="_blank" rel="nofollow noopener"
-               class="original-link rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-100">원본 보기</a>
         </li>
     </ul>
     <p th:unless="${attachments.canDownload()}" class="attachment-no-download mt-2 text-xs text-slate-500">

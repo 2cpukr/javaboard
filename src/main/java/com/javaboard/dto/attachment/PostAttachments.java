@@ -5,7 +5,8 @@ import com.javaboard.domain.board.ImagePosition;
 import java.util.List;
 
 /**
- * A post's attachments for its page: all of them in the file list, the images also above or below the text.
+ * A post's attachments for its page: the images above or below the text, the other files in the list under it to
+ * download (a picture is only looked at, never offered as a file).
  *
  * @param canDownload whether the viewer may download (otherwise the list says why there are no links)
  */
