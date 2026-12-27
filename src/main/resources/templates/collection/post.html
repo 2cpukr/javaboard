@@ -38,8 +38,8 @@
                 <a class="pc-button" th:href="@{${look.path()}}">모음으로</a>
                 <a class="pc-button" th:href="${postUrl}">게시판에서 보기</a>
             </footer>
+            <section th:replace="~{fragments/comments :: section(${pageUrl})}"></section>
         </article>
-        <section th:replace="~{fragments/comments :: section(${pageUrl})}"></section>
         <a th:if="${place.next() != null}" class="pc-next" th:href="@{${place.next().path()}}"><span>모음의 다음 글</span><b th:text="${place.next().title()}">제목</b></a>
     </div>
     <p th:replace="~{collection/parts :: source}"></p>

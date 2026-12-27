@@ -60,11 +60,11 @@ class TextLengthLimitTest extends BoardWebTest {
         var writer = member("tl-writer");
         long article = write(writer, board, "댓글 길이 글", "본문");
         var post = "/boards/" + board.getCode() + "/" + article;
-        assertThat(page(writer, post)).contains("char-count", "data-char-limit=\"2000\"", "> / <span>2,000</span>자")
+        assertThat(page(writer, post)).contains("char-count", "data-char-limit=\"2000\"", "> / <span>2,000</span></p>")
                 .doesNotContain("maxlength=\"2000\"");
 
         set(CommentContentLimit.KEY, 100);
-        assertThat(page(writer, post)).contains("data-char-limit=\"100\"", "<span>100</span>자");
+        assertThat(page(writer, post)).contains("data-char-limit=\"100\"", "<span>100</span></p>");
         var tooLong = submitForm(writer, post, post + "/comments", Map.of("content", "가".repeat(101)));
         assertThat(page(writer, location(tooLong))).contains("댓글은 100자 이하로 입력하세요. 지금 101자입니다.");
         // 50 lines of one character: 99 characters as the page counts them, 148 with the browser's \r\n.

@@ -55,7 +55,7 @@
         if (input.form.classList.contains("comment-form")) {
             // The box shares its row with the button.
             error.classList.add("comment-error", "mt-1");
-            input.parentElement.after(error);
+            input.closest(".comment-box").parentElement.after(error);
         } else {
             field(input).append(error);
         }

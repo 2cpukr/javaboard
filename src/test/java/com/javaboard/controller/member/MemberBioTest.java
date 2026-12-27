@@ -120,7 +120,7 @@ class MemberBioTest extends BoardWebTest {
         var writer = confirmedMember("bio-writer");
         var tooLong = submitForm(writer, "/my/profile", "/my/bio", Map.of("edit", "bio", "content", "가".repeat(201), "open", "true"));
         assertThat(tooLong.statusCode()).isEqualTo(200);
-        assertThat(tooLong.body()).contains("자기소개는 200자 이하로 입력하세요. 지금 201자입니다.", "/ <span>200</span>자");
+        assertThat(tooLong.body()).contains("자기소개는 200자 이하로 입력하세요. 지금 201자입니다.", "/ <span>200</span></p>");
 
         set(300);
         try {

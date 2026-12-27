@@ -195,12 +195,6 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(choice).hasCSS("font-size", "12px");
         assertThat(secret).hasCSS("border-top-color", style(choice, "color"));
         secret.check();
-        // One line for the choice, its note and the character count, on a phone too.
-        var line = choice.boundingBox();
-        var count = page.locator("#comment-form .char-count").boundingBox();
-        assertThat(count.y + count.height / 2).as("level with the count")
-                .isCloseTo(line.y + line.height / 2, within(3.0));
-        assertThat(count.x).as("the count at the right").isGreaterThan(line.x + line.width);
         assertThat(note).isVisible();
         assertThat(note).hasText("나와 관리자만 봅니다");
         newComment().fill("가".repeat(2_001));
@@ -272,6 +266,57 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.reload();
         assertThat(page.locator(".is-arrived")).hasCount(0);
         assertThat((Boolean) page.evaluate("() => window.scrollY < 50")).isTrue();
+    }
+
+    /** The post and its comments are one box with one line between them, clear on both sides (user decision 2026-12-27). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void theCommentsAreTheLastPartOfThePostsBox(String screen) {
+        openAsWriter(screen);
+        page.navigate(post("한 상자 " + screen, 2).path());
+        assertThat(page.locator("#content > article > #comments")).hasCount(1);
+        var comments = page.locator("#comments");
+        assertThat(comments).hasCSS("border-top-width", "1px");
+        assertThat(comments).hasCSS("box-shadow", "none");
+        var line = top(comments);
+        var buttons = page.locator(".post-actions").boundingBox();
+        assertThat(line - (buttons.y + buttons.height)).as("room over the line").isGreaterThanOrEqualTo(14);
+        assertThat(Double.parseDouble(style(page.locator("#comments-title"), "padding-top").replace("px", "")))
+                .as("room under the line").isGreaterThanOrEqualTo(18);
+        screenshot("comments-one-box-" + screen);
+    }
+
+    /** The count is small and faint in the corner of the box, and long text ends over it (user decision 2026-12-27). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void theCountIsInTheBoxAndNeverOverTheText(String screen) {
+        openAsWriter(screen);
+        page.navigate(post("글자 수 " + screen, 0).path());
+        var count = page.locator("#comment-form .char-count");
+        assertThat(count).hasText("0 / 2,000");
+        assertThat(count).hasCSS("font-size", "12px");
+        for (var text : List.of("짧은 댓글", "긴 댓글의 한 줄입니다.\n".repeat(60))) {
+            newComment().fill(text);
+            var box = page.locator("#comment-form .comment-box").boundingBox();
+            var written = newComment().boundingBox();
+            var place = count.boundingBox();
+            assertThat(place.y).as("under the text").isGreaterThanOrEqualTo(written.y + written.height - 1);
+            assertThat(place.y + place.height).as("in the box").isLessThanOrEqualTo(box.y + box.height);
+            assertThat(box.height).as("no taller than most of the screen")
+                    .isLessThanOrEqualTo(page.viewportSize().height * 0.6 + 1);
+        }
+        // Beside the count is the box too.
+        page.locator("#article-title").click();
+        count.click(new Locator.ClickOptions().setPosition(4, 4));
+        assertThat(newComment()).isFocused();
+        // Why a comment is refused stands under the box, not beside it, and the whole box is tinted.
+        newComment().fill("  ");
+        send().click();
+        var box = page.locator("#comment-form .comment-box");
+        var error = page.locator("#comment-form-content-error");
+        assertThat(error.boundingBox().y).isGreaterThanOrEqualTo(box.boundingBox().y + box.boundingBox().height);
+        assertThat(style(box, "background-color")).isNotEqualTo(style(page.locator("#content > article"), "background-color"));
+        screenshot("comment-count-" + screen);
     }
 
     /** On a phone the box is many screens below a long line of comments (user decision 2026-12-27). */
