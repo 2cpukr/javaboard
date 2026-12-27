@@ -1,0 +1,26 @@
+최신글 게시판 이름, 날짜 같은 것을 마이페이지의 최신글처럼 해줘. 크기 줄이고 흐리게
+
+("첫 화면 최신글의 이름과 날짜, 어느 모양으로 할까요?" 1안, 2안 날짜만 작게) 1안. 이름과 날짜 모두 작게
+
+사용자 결정:
+- 첫 화면 최근 게시글·인기글의 글쓴이와 날짜, 게시판 상자의 날짜는 12px로 흐리게, 윗선을 제목에 맞춤. 휴대폰의 둘째 줄(게시판·글쓴이·날짜)도 12px.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- index.html(postList)의 글쓴이 .row-author, 날짜 .row-date. board/latest/basic.html의 날짜 .row-date.
+- 마이페이지의 .my-date를 .row-date로 이름을 바꿔 src/main/tailwind/row-date.css로 옮김(첫 화면과 함께 씀). site.css 다시 만듦.
+- 그대로 둔 것: 게시판 글 목록의 날짜(14px, 사용자 결정 2026-12-27), 사진형 상자(날짜 없음).
+- 문서: docs/features/05-boards.md, 02-my-posts.md.
+
+재사용한 공통 코드: --jb-mark-size. 새로 분리한 공통 코드: .row-date, .row-author.
+DB·API·설정 변경: 없음. 사이트 저장소: 바꿀 것 없음(2cpu 테마의 자리 맞춤이 그대로 맞음).
+
+다섯 분류
+- 기능: 없음.
+- 성능: 없음.
+- 화면: 첫 화면 상자의 글쓴이와 날짜의 크기·색·높이(PC와 휴대폰).
+- 보안: 없음.
+- 데이터: 없음.
+
+테스트: HomeScreensBrowserTest, PostReadingBrowserTest.everyTextIsOneSize, MyPagesBrowserTest의 날짜 검사, 템플릿 검사 통과. 전체는 PR의 CI.
