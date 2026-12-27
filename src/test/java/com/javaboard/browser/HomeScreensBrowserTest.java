@@ -150,6 +150,48 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /**
+     * User decision 2026-12-27: in a half box the titles need the room, so {@code recent} leaves the authors out and {@code recent2},
+     * for a wide box, shows them. Under the titles of a phone they stand in both.
+     */
+    @Test
+    void theNewestPostsOfAHalfBoxLeaveTheAuthorsOut() {
+        siteSettings().set(HomeLayout.ROWS, "recent2 30\nrecent 30 | hgap_left");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+            page.navigate("/");
+            var wide = row("[data-list=recent2]");
+            var half = row("[data-list=recent]");
+            assertThat(wide.locator(".row-author")).isVisible();
+            assertThat(half.locator(".row-author")).isHidden();
+            for (var row : new Locator[]{wide, half}) {
+                var name = row.locator(".board-mark").boundingBox();
+                var marks = row.locator(".title-line").boundingBox();
+                assertThat(name.x - marks.x - marks.width).as("the board's name right after the title").isBetween(0.0, 12.0);
+                var date = row.locator(".row-date").boundingBox();
+                var line = row.boundingBox();
+                assertThat(line.x + line.width - date.x - date.width).as("the date at the end of the line").isBetween(0.0, 12.0);
+            }
+            screenshot("home-recent-forms-desktop");
+            var left = (Number) half.evaluate("""
+                    row => {
+                        row.querySelector(".post-title").textContent = "아주 긴 제목 ".repeat(30);
+                        return row.querySelector(".row-date").getBoundingClientRect().left - row.querySelector(".board-mark").getBoundingClientRect().right;
+                    }""");
+            assertThat(left.doubleValue()).as("a long title goes on to the date").isBetween(0.0, 16.0);
+
+            openPage(new Browser.NewContextOptions().setViewportSize(390, 800));
+            page.navigate("/");
+            for (var list : new String[]{"recent2", "recent"}) {
+                assertThat(row("[data-list=" + list + "]").locator(".row-author")).containsText("첫화면글쓴이");
+                assertThat(row("[data-list=" + list + "]").locator(".row-author")).isVisible();
+            }
+            expectNoSidewaysScroll("home-recent-forms-mobile");
+        } finally {
+            siteSettings().set(HomeLayout.ROWS, "");
+        }
+    }
+
     private static double middle(Locator part) {
         return part.boundingBox().y + part.boundingBox().height / 2;
     }

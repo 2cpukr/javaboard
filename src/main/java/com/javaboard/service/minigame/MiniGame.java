@@ -1,8 +1,8 @@
 package com.javaboard.service.minigame;
 
 /**
- * One mini game on the games page ({@code /games}). A new game is a bean implementing this, with its own page and
- * settings; the games page and the sidebar's icon pick it up. Games are off until the administrator turns them on.
+ * One mini game on the games page ({@code /games}). A new game is a bean implementing this, with its own page, icon and
+ * settings; the games page and the sidebar's shortcuts pick it up. Games are off until the administrator turns them on.
  */
 public interface MiniGame {
 
@@ -18,10 +18,16 @@ public interface MiniGame {
     /** Its page, e.g. {@code /games/snail}. */
     String path();
 
+    /**
+     * Its icon in the sidebar's shortcuts, which opens its page: a fragment expression such as {@code games/snail :: icon},
+     * an outline like those beside it (fragments/quick-icons).
+     */
+    String icon();
+
     /** Whether the administrator turned it on. */
     boolean enabled();
 
-    /** Its place on the games page (smaller first). */
+    /** Its place on the games page and among the shortcuts (smaller first). */
     default int order() {
         return 0;
     }
