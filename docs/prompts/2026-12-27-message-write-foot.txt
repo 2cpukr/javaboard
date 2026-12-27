@@ -18,3 +18,5 @@ pc는 공간이 크니, 사진첨부 나와도 되
 DB·설정·API: 없음. 앱은 javaboard-flutter에서 따로. custom/에 messages/write.html을 복사해 쓰는 사이트는 새 모양으로 옮겨야 함.
 
 테스트: MessageWebTest(순서), MessageScreensBrowserTest(한 줄과 순서, 휴대폰·PC). 전체는 PR의 CI.
+
+함께 고친 테스트: InquiryPersonalInfoSecurityTest가 화면 전체에서 "2345"를 찾아서, 정적 파일의 내용 해시 주소에 우연히 2345가 들어가면 실패함(이번 site.css). 전화번호 모양("010-2345", "2345-6789")으로 찾게 바꿈.
