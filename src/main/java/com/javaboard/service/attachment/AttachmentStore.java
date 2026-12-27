@@ -7,15 +7,14 @@ import com.javaboard.service.storage.ImageDimensions;
 import com.javaboard.service.storage.ImageReaders;
 import com.javaboard.service.storage.PhotoMetadata;
 import com.javaboard.service.storage.LocalFiles;
+import com.javaboard.service.storage.WebpWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
-import javax.imageio.ImageWriteParam;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -55,14 +54,11 @@ public class AttachmentStore {
     private static final Logger log = LoggerFactory.getLogger(AttachmentStore.class);
 
     private final Path directory;
-    /** Whether copies are written as WebP (false once the WebP writer failed to load on this server). */
-    private volatile boolean webp;
 
     public AttachmentStore(@Value("${javaboard.attachment.upload-dir:./data/attachments}") Path directory) {
         this.directory = directory.toAbsolutePath().normalize();
         // Image readers in the application's own jars (WebP) are found only once Java looks for them there.
         ImageIO.scanForPlugins();
-        this.webp = ImageIO.getImageWritersByFormatName("webp").hasNext();
     }
 
     /** The image type of an upload, by its content; empty for anything else. */
@@ -289,7 +285,7 @@ public class AttachmentStore {
             throws IOException {
         int height = Math.max(1, (int) Math.round((double) size.height * width / size.width));
         var scaled = scale(image, width, height, transparent);
-        var encoded = webp ? encodeWebp(scaled) : Optional.<byte[]>empty();
+        var encoded = WebpWriter.lossy(scaled, WEBP_QUALITY);
         // Whole at once under its name: a reader who does not wait for the copies would get a half-written one.
         LocalFiles.write(encoded.isPresent() ? encoded.get() : encode(scaled, transparent ? "png" : "jpg"), path(name));
         return name;
@@ -301,42 +297,6 @@ public class AttachmentStore {
             throw new IOException("No image writer for the copy");
         }
         return bytes.toByteArray();
-    }
-
-    /** A lossy WebP copy; empty (and JPEG/PNG from then on) when the WebP writer cannot run here. */
-    private Optional<byte[]> encodeWebp(BufferedImage image) throws IOException {
-        var writers = ImageIO.getImageWritersByFormatName("webp");
-        if (!writers.hasNext()) {
-            webp = false;
-            return Optional.empty();
-        }
-        var writer = writers.next();
-        var bytes = new ByteArrayOutputStream();
-        try (var out = ImageIO.createImageOutputStream(bytes)) {
-            var param = writer.getDefaultWriteParam();
-            param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-            param.setCompressionType(lossy(param.getCompressionTypes()));
-            param.setCompressionQuality(WEBP_QUALITY);
-            writer.setOutput(out);
-            writer.write(null, new IIOImage(image, null, null), param);
-        } catch (LinkageError e) {
-            log.warn("The WebP writer cannot run on this server; copies are JPEG or PNG: {}", e.toString());
-            webp = false;
-            return Optional.empty();
-        } finally {
-            writer.dispose();
-        }
-        // After the stream is closed, which writes what it still held.
-        return Optional.of(bytes.toByteArray());
-    }
-
-    private static String lossy(String[] types) {
-        for (var type : types) {
-            if (type.toLowerCase(java.util.Locale.ROOT).contains("lossy")) {
-                return type;
-            }
-        }
-        return types[0];
     }
 
     /** Halves the picture until close to the width, then draws it at the size, for a smooth result. */

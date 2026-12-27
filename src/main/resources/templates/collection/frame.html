@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" th:data-theme="${look.theme()}" th:data-palette="${look.palette()}" xmlns:th="http://www.thymeleaf.org"
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${look.theme()}" th:data-theme="${siteThemeName}" th:data-palette="${look.palette()}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="frame(title, assets, content)">
 <!--/* The frame of a member's collection (CollectionPageController): the member's own colours, banner and logo instead of the
        site's header, sidebar and footer. look (CollectionLook) says how it looks; an imported theme's colours come from

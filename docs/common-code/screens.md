@@ -40,6 +40,7 @@
 ## 정적 파일·사이트 스크립트
 - 사용자 화면 덮어쓰기: `config/custom/CustomFiles`(custom 폴더 위치와 jar 안 `custom/`(`packagedTemplates`·`packagedSiteAssets`), `isProtected`·`isProtectedAsset`, 사이트 관리자 화면 `isNewAdmin`, 사이트 자신의 `/site-ui/` 파일이 쓰이는지 `hasOwn(경로)`, `hasStyle`·`hasScript`), 모든 사이트 화면 머리의 `custom.css`·`custom.js`는 `fragments/custom :: assets`(head를 직접 쓰는 화면도 이것을 넣음)
 - 화면마다 그대로 있는 스크롤 막대(창의 막대, 관리자 메뉴의 막대): `src/main/tailwind/page-scrollbars.css`(사이트·관리자 두 빌드가 함께 씀). 짧은 화면에서도 막대 자리를 비워 두고, 색은 늘 하나(테마가 마우스 아래에서 쓰는 색). 갓 열린 화면은 마우스가 위에 있는지 아직 몰라서, 테마의 색을 그대로 두면 화면을 옮길 때마다 막대가 옅어졌다 돌아옴.
+- 사이트 화면의 CSS 부르기: 전체 페이지의 `<head>`에 `fragments/site-style :: links(테마)`(`site.css`와, 기본이 아닌 내장 테마면 `themes.css`)
 - 테마 색 공유: Tailwind 색·모서리 대응 `tailwind.theme.js`(사이트·관리자 두 빌드가 함께 씀), 변수 `src/main/tailwind/theme-variables.css`, 사이트 테마 변수만 관리자에 전하는 `config/custom/AdminThemeVariables`.
 - 웹편집기 스타일: `static/site-ui/rich.css`(한 곳에만 둠: `site.css`가 가져오고, 관리자 팝업 폼은 직접 불러옴), 스크립트는 `fragments/editor :: scripts`(글쓰기 폼은 첨부 것과 함께 직접 불러옴)
 - 글 화면의 버튼을 새로고침 없이 처리하기(추천, 스크랩, 개인정보 보기): 폼에 `data-in-place`를 붙이고 `site-ui/board.js`의 `sendInPlace(폼, 누른 버튼)`(같은 주소를 `Accept: application/json`으로, 뜻밖의 답이면 `null` → 폼을 그냥 보냄; 다른 방법으로 보낸 답은 `inPlaceAnswer(글자)`로 읽음, 서버의 오류 화면은 JSON이어도 `null`)와 `showPressed(버튼, 눌림)`(`data-on`·`data-off` 모양, `aria-pressed`)를 씀. 서버는 같은 주소에 `produces = application/json`인 처리를 하나 더 둠. 테스트는 `WebIntegrationTest.submitInPlace`

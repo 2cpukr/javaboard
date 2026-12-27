@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TestPictures.noise;
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -424,8 +425,8 @@ class BannerAdminTest extends BannerTestSupport {
     @Test
     void imagesUploadedButNeverSavedAreRemovedAfterADay() throws Exception {
         long group = createGroup("admin_cleanup", "HOME_TOP");
-        String saved = uploadPng();
-        String unsaved = uploadPng();
+        String saved = uploadPng(noise(300, 60));
+        String unsaved = uploadPng(noise(300, 60));
         // A popup editor image in the same folder, not yet linked to a popup: the popups' own cleanup decides.
         String popupImage = uploadPng();
         jdbcTemplate.update("INSERT INTO popup_images (stored_name, image_width, image_height, created_at) VALUES (?, 1, 1, ?)",
@@ -439,8 +440,10 @@ class BannerAdminTest extends BannerTestSupport {
         // Other test classes leave images in the folder too, so no limit here (FileCleanupGuardTest has it).
         new BannerImageCleanup(images, uses, new FileCleanupGuard(100, null))
                 .removeUnusedWrittenBefore(Instant.now().plusSeconds(60));
-        assertThat(image("/site-images/" + unsaved).statusCode()).isEqualTo(404);
-        assertThat(image("/site-images/" + saved).statusCode()).isEqualTo(200);
+        for (var type : new String[] {".png", ".webp"}) {
+            assertThat(image("/site-images/" + unsaved.replace(".png", type)).statusCode()).as(type).isEqualTo(404);
+            assertThat(image("/site-images/" + saved.replace(".png", type)).statusCode()).as(type).isEqualTo(200);
+        }
         assertThat(image("/site-images/" + popupImage).statusCode()).isEqualTo(200);
         jdbcTemplate.update("DELETE FROM popup_images WHERE stored_name = ?", popupImage);
     }

@@ -51,9 +51,10 @@ public class BannerImageCleanup {
         if (candidates.isEmpty()) {
             return 0;
         }
+        // Without the type, so the smaller file of a banner's image counts as used with it.
         var used = new HashSet<String>();
-        uses.forEach(use -> used.addAll(use.namesInUse()));
-        var unused = candidates.stream().filter(name -> !used.contains(name)).toList();
+        uses.forEach(use -> use.namesInUse().forEach(name -> used.add(BannerImageStore.withoutType(name))));
+        var unused = candidates.stream().filter(name -> !used.contains(BannerImageStore.withoutType(name))).toList();
         if (unused.isEmpty() || !guard.allows("배너·팝업 이미지", unused.size(), candidates.size())) {
             return 0;
         }

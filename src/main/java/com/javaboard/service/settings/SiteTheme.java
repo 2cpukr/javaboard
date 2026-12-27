@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /**
  * The look of the public and member pages ({@code site_settings.site.theme}), written into every page as
  * {@code <html data-theme="...">}: the colours, corners and the shape of cards, fields and page links change, the
- * layout does not. The themes are daisyUI themes built into site.css (tailwind.site.config.js, src/main/tailwind):
+ * layout does not. The themes are daisyUI themes built into site.css and themes.css (tailwind.site.config.js, src/main/tailwind):
  * javaboard's own colours (the default), several of daisyUI's, and examples in the look of Flowbite, TailAdmin, HyperUI
  * and Meraki UI. A site
  * repository adds its own with {@code javaboard.site.themes} in its custom/application.yml ("id|name", comma separated)
@@ -28,7 +28,7 @@ public class SiteTheme implements SiteSettingDefinitions {
     public static final String KEY = "site.theme";
     public static final String DEFAULT = "javaboard";
 
-    /** The themes in site.css, in the order the settings screen shows them. */
+    /** The themes in site.css (the default) and themes.css, in the order the settings screen shows them. */
     static final List<SiteSettingDefinition.Choice> BUILT_IN = List.of(
             new SiteSettingDefinition.Choice(DEFAULT, "기본 (javaboard)"),
             new SiteSettingDefinition.Choice("dark", "daisyUI 어두운 (dark)"),
@@ -104,6 +104,14 @@ public class SiteTheme implements SiteSettingDefinitions {
     @Transactional(readOnly = true)
     public String current() {
         return setting.get();
+    }
+
+    /**
+     * Whether a page in this theme needs {@code /site-ui/themes.css} (fragments/site-style.html): the default theme is in
+     * site.css and a site's own in its custom.css.
+     */
+    public boolean inThemesFile(String theme) {
+        return !DEFAULT.equals(theme) && BUILT_IN.stream().anyMatch(choice -> choice.value().equals(theme));
     }
 
     /** The themes offered with their names, built-in first (also to members, for their 내 글 모음). */
