@@ -81,6 +81,10 @@ class SiteMenuTest {
                 .as("a board placed twice is built once, with the most posts")
                 .isEqualTo(new HomeLayout.Placement(Map.of("free", 10), 20, 10));
 
+        set(HomeLayout.ROWS, "recent2 15\nrecent | popular 3\npopular2 7");
+        assertThat(layout().placement()).as("the two forms of a list are one list")
+                .isEqualTo(new HomeLayout.Placement(Map.of(), 15, 7));
+
         for (var none : new String[]{null, ""}) {
             set(HomeLayout.ROWS, none);
             assertThat(layout().placement()).as("default home page").isNull();
@@ -92,6 +96,8 @@ class SiteMenuTest {
     void homeRowsAreAWideBoxOrTwoHalves() {
         assertThat(HomeRow.checked("recent  5\nfree|qna 7\n\n gallery 8\nfree |\n| banner: Side"))
                 .contains("recent 5\nfree | qna 7\ngallery 8\nfree |\n| banner:side");
+        assertThat(HomeRow.checked("recent2  20\npopular2\nrecent 2 | popular")).as("recent 2: two posts, not the wide form")
+                .contains("recent2 20\npopular2\nrecent 2 | popular");
         assertThat(HomeRow.checked("banner:side:PC\nfree | banner: Side : phone")).contains("banner:side:pc\nfree | banner:side:phone");
         assertThat(HomeRow.checked("")).contains("");
         for (var refused : List.of("|", "free | qna | recent", "free | 자유", "free qna", "recent 0", "recent 31", "recent 100",
@@ -110,10 +116,10 @@ class SiteMenuTest {
         var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", widgets)));
         var free = HomeLayout.Cell.board(widgets.get(0));
         var qna = HomeLayout.Cell.board(widgets.get(1));
-        var recent = new HomeLayout.Section(true, List.of(List.of(HomeLayout.Cell.recent(List.of()))));
+        var recent = new HomeLayout.Section(true, List.of(List.of(HomeLayout.Cell.recent(List.of(), false))));
         var last = new HomeLayout.Section(true, List.of(List.of(free)));
         var side = HomeLayout.Cell.banner("side");
-        var popular = HomeLayout.Cell.popular(List.of());
+        var popular = HomeLayout.Cell.popular(List.of(), false);
 
         assertThat(layout.placement()).isEqualTo(new HomeLayout.Placement(Map.of("free", 8, "qna", 0, "none", 0), 5, 3));
         assertThat(layout.sections(home, false)).as("a board the visitor may not see or a group with no banner now leaves no row").containsExactly(recent,
@@ -126,5 +132,16 @@ class SiteMenuTest {
         var alone = new HomeLayout.Section(true, List.of(List.of(side)));
         assertThat(layout.sections(home, false)).containsExactly(alone, new HomeLayout.Section(false, List.of(List.of(free), List.of())));
         assertThat(layout.sections(home, true)).containsExactly(new HomeLayout.Section(false, List.of(List.of(free, side))), alone);
+    }
+
+    /** User decision 2026-12-27: {@code recent} and {@code popular} for a half box, {@code recent2} and {@code popular2} for a wide one. */
+    @Test
+    void onlyTheWideFormsOfTheListsShowTheAuthors() {
+        set(HomeLayout.ROWS, "recent2\nrecent | popular\npopular2");
+        var home = new BoardHomeService.Home(List.of(), List.of());
+        assertThat(layout().sections(home, false)).containsExactly(
+                new HomeLayout.Section(true, List.of(List.of(HomeLayout.Cell.recent(List.of(), true)))),
+                new HomeLayout.Section(false, List.of(List.of(HomeLayout.Cell.recent(List.of(), false)), List.of(HomeLayout.Cell.popular(List.of(), false)))),
+                new HomeLayout.Section(true, List.of(List.of(HomeLayout.Cell.popular(List.of(), true)))));
     }
 }

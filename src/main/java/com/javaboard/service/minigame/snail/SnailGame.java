@@ -64,6 +64,11 @@ public class SnailGame implements MiniGame {
     }
 
     @Override
+    public String icon() {
+        return "games/snail :: icon";
+    }
+
+    @Override
     public boolean enabled() {
         return settings.enabled();
     }

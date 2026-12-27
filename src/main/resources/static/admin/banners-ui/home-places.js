@@ -45,13 +45,9 @@
 
         function boxesOf(document) {
             const boxes = new Map();
-            const found = [["recent", "#recent-posts"], ["popular", "#popular-posts"], [null, ".board-widget[data-board]"],
-                [null, ".site-slot[data-group]"]];
-            for (const [name, selector] of found) {
-                for (const box of document.querySelectorAll(`#content ${selector}`)) {
-                    const key = name ?? box.dataset.board ?? `banner:${box.dataset.group}`;
-                    boxes.set(key, [...boxes.get(key) ?? [], box]);
-                }
+            for (const box of document.querySelectorAll("#content :is([data-list], .board-widget[data-board], .site-slot[data-group])")) {
+                const key = box.dataset.list ?? box.dataset.board ?? `banner:${box.dataset.group}`;
+                boxes.set(key, [...boxes.get(key) ?? [], box]);
             }
             return boxes;
         }
