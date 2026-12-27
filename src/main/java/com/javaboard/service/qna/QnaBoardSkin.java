@@ -123,9 +123,9 @@ public class QnaBoardSkin implements BoardSkin {
     public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         var badges = new HashMap<Long, RowBadge>();
         int fee = feePercent(board);
-        boolean pays = points.enabled();
+        boolean pointsOn = points.enabled();
         for (var article : summaries.findAllById(list.ids())) {
-            badge(article, fee, pays).ifPresent(badge -> badges.put(article.getId(), badge));
+            badge(article, fee, pointsOn).ifPresent(badge -> badges.put(article.getId(), badge));
         }
         return badges;
     }
@@ -136,21 +136,12 @@ public class QnaBoardSkin implements BoardSkin {
         return points.enabled() ? "포인트" : "채택";
     }
 
-    /**
-     * What a chosen answer gets, less the fee; once one is chosen, what the asker put up (the answer says what it got).
-     * Not while points are off (nothing is paid) nor where the fee takes all of it.
-     */
+    /** What the asker put up, never what is left of it after the fee: that puts answerers off (user decision 2026-12-27). */
     @Override
     public Optional<RewardBox> rewardBox(Board board, ArticleHead article) {
-        long reward = reward(article);
-        int fee = feePercent(board);
-        long payout = payout(reward, fee);
-        if (payout <= 0 || !points.enabled()) {
-            return Optional.empty();
-        }
-        return Optional.of(chosen(article) != null ? new RewardBox("채택 포인트", reward, null, true)
-                : new RewardBox("채택되면", payout,
-                        fee > 0 ? String.format("채택 포인트 %,dP에서 수수료 %d%%를 뺀 값", reward, fee) : null, false));
+        return pays(article, feePercent(board), points.enabled())
+                ? Optional.of(new RewardBox(REWARD_FIELD.label(), reward(article), chosen(article) != null))
+                : Optional.empty();
     }
 
     @Override
@@ -203,14 +194,17 @@ public class QnaBoardSkin implements BoardSkin {
         return article.getExtras().get(CHOSEN) instanceof Long chosen ? chosen : null;
     }
 
-    /** "채택됨", or the reward; the web's box has what the answer gets, as {@link #rewardBox} does. */
-    private static Optional<RowBadge> badge(ArticleHead article, int fee, boolean pays) {
+    /** "채택됨", or the reward as {@link #rewardBox} has it. */
+    private static Optional<RowBadge> badge(ArticleHead article, int fee, boolean pointsOn) {
         if (chosen(article) != null) {
             return Optional.of(new RowBadge("채택됨", true));
         }
-        long reward = reward(article);
-        long payout = payout(reward, fee);
-        return reward > 0 ? Optional.of(new RowBadge(String.format("%,dP", reward), false,
-                pays && payout > 0 ? String.format("%,dP", payout) : null)) : Optional.empty();
+        return pays(article, fee, pointsOn) ? Optional.of(new RowBadge(String.format("%,dP", reward(article)), false))
+                : Optional.empty();
+    }
+
+    /** Not while points are off, nor where the fee takes all of the reward. */
+    private static boolean pays(ArticleHead article, int fee, boolean pointsOn) {
+        return pointsOn && payout(reward(article), fee) > 0;
     }
 }

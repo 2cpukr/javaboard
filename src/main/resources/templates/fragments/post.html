@@ -9,9 +9,9 @@
     <div class="flow-root">
     <!--/* What the post pays (BoardSkin.rewardBox), instead of a line of its own under the title (user decision 2026-12-27).
            It floats, so that a long title goes on under it at full width. */-->
-    <p th:if="${rewardBox != null and !blockedPost}" class="reward-box" th:classappend="${rewardBox.done()} ? 'is-done'" th:title="${rewardBox.note()}"
-        ><svg th:replace="~{fragments/board :: coin}"></svg
-        ><span th:class="${rewardBox.done()} ? 'sr-only'" th:text="${rewardBox.words()}">채택되면</span> <b th:text="|${#numbers.formatInteger(rewardBox.points(), 1, 'COMMA')}P|">450P</b></p>
+    <p th:if="${rewardBox != null and !blockedPost}" class="reward-box" th:classappend="${rewardBox.done()} ? 'is-done'"
+        th:with="points=${#numbers.formatInteger(rewardBox.points(), 1, 'COMMA')}"
+        ><span th:text="${rewardBox.words()}">채택 포인트</span> <b role="img" th:aria-label="|${points}포인트|" th:text="|${points}P|">500P</b></p>
     <h1 id="article-title" class="break-words text-xl font-bold text-slate-900">
         <th:block th:if="${article.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-4 w-4 align-[-0.2em] text-indigo-600', '공지')}"></svg></th:block>
         <span th:if="${article.depth > 0}" class="mr-1 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-slate-500">답글</span>

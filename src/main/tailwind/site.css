@@ -140,7 +140,7 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
    2026-12-27), brown and grey as the badges above. */
 .reward-box { @apply float-right ml-3 gap-1.5 px-3 py-1.5; }
 /* And the same box, lower, in the list's last column (on a phone after the author's line); its height is not the row's. */
-.row-reward { @apply -my-1 h-[22px] gap-1 justify-self-end px-2 font-bold leading-none; }
+.row-reward { @apply -my-1 h-[22px] justify-self-end px-2 font-bold leading-none; }
 .reward-box, .row-reward {
     @apply flex items-center whitespace-nowrap rounded border text-mark;
     color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600));
