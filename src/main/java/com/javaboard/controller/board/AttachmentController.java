@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 /**
  * Sends a post's attachments; the files have no web address of their own. The picture in the post
- * ({@code /image}) needs READ; the file ({@code /files/{id}}, always as a download) and the original image
+ * ({@code /image}) needs READ; a file that is not a picture ({@code /files/{id}}, always as a download) and the original image
  * ({@code /original}, where the board offers it) need DOWNLOAD and are recorded. Every response forbids the browser to
  * guess another type or run anything in it (sandbox), so an uploaded HTML or script file cannot act as a page.
  * The member app asks for the same addresses under {@code /api/v1} with its token.

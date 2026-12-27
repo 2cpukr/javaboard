@@ -1,0 +1,9 @@
+글쓰기 버튼을 눌러서 나오는 화면에서 제목 입력창에 focus가 가게 해줘. 지금은 입력창에 마우스를 눌러야 함
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- site-ui/enter-next.js: 새 글을 쓰는 화면을 열면 커서를 제목 칸에. 제목이 이미 있는 답글·수정, 거절되어 커서가 다른 칸에 간 글, 휴대폰(자판이 화면을 가림)은 그대로.
+
+DB·API·설정 변경: 없음. 다섯 분류: 화면은 PostFormBrowserTest에 검사를 더함, 나머지는 없음.
+테스트: PostFormBrowserTest. 전체는 PR의 CI.

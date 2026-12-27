@@ -317,8 +317,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         // The name with the level before it, where the theme shows one.
         double name = line.locator(".level-mark:visible, .comment-author").first().boundingBox().x;
         assertThat(line.locator(".comment-content").boundingBox().x).isCloseTo(name, within(1.0));
+        assertThat(line.locator(".reply-arrow")).hasCSS("width", "22px");
+        assertThat(style(line.locator(".reply-arrow"), "color")).as("the one faint tone")
+                .isEqualTo(style(line.locator(".comment-reply-button"), "color"));
         assertThat(line.locator(".reply-arrow").boundingBox().x).isLessThan(name - 10)
-                .isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x);
+                // Its drawing starts 3.7px inside its box.
+                .isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x - 3);
         line.locator(".comment-reply-button").click();
         assertThat(line.locator(".comment-form .comment-box").boundingBox().x).isCloseTo(name, within(1.0));
         screenshot("comment-reply-line-" + screen);
@@ -451,6 +455,40 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.waitForURL("**?c=*");
         assertThat(page.locator(".comment").last().locator(".comment-photo img")).isVisible();
         assertThat(newComment()).hasValue("");
+    }
+
+    @Test
+    void aShrunkPhotoOpensInAWindowOverThePost() {
+        openAsWriter("desktop");
+        jdbcTemplate.update("UPDATE boards SET attachment_image_width = 2000 WHERE code = ?", BOARD);
+        var path = post("사진 크게 보기", 1).path();
+        for (var picture : List.of(TestPictures.png(1600, 1000), TestPictures.png(60, 40))) {
+            page.navigate(path);
+            newComment().fill("화면을 찍었습니다.");
+            page.locator("#comment-form .comment-media-file").setInputFiles(new FilePayload("화면.png", "image/png", picture));
+            assertThat(page.locator("#comment-form .comment-media-name")).hasText("사진 1장");
+            send().click();
+            page.waitForURL("**?c=*");
+        }
+        var window = page.locator("dialog.photo-window");
+        var photos = page.locator(".comment-photo");
+        // Shown whole: nothing to open.
+        assertThat(photos.last()).not().hasAttribute("href", Pattern.compile(".*"));
+        photos.last().click();
+        assertThat(window).hasCount(0);
+
+        photos.first().click();
+        assertThat(window.locator("h2")).hasText("댓글 사진");
+        var size = window.locator(".photo-window-size");
+        assertThat(size).hasText("원본 크기");
+        screenshot("comment-photo-window");
+        assertThat(window.boundingBox().height).as("the whole photo on the screen").isLessThanOrEqualTo(680);
+        size.click();
+        assertThat(size).hasText("화면에 맞추기");
+        assertThat(window.locator("img").boundingBox().width).isEqualTo(1600);
+        page.mouse().click(5, 340);
+        assertThat(window).isHidden();
+        assertThat(page.context().pages()).as("no new tab").hasSize(1);
     }
 
     @Test

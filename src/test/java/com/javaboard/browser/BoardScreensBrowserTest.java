@@ -916,6 +916,12 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment:focus .qna-chosen")).isVisible();
         page.navigate("/boards/brw_qna");
         assertThat(page.locator(".article-row .row-badge:visible")).hasText("채택됨");
+        // In the last column, on one line with the views before it; the box makes the row no higher.
+        var box = page.locator(".row-reward").boundingBox();
+        var line = page.locator(".article-row > a").boundingBox();
+        assertThat(box.x).isGreaterThan(line.x + line.width - 100);
+        assertThat(box.y).isGreaterThan(line.y);
+        assertThat(box.y + box.height).isLessThan(line.y + line.height);
         // On a phone the badge is at the right end of the author's line and takes nothing from the title.
         page.setViewportSize(360, 740);
         var badge = page.locator(".article-row .row-badge:visible");
