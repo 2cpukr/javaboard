@@ -55,7 +55,7 @@ public class SignInHistory {
 
     /** Where a failed attempt was made, by its recorded path; see also {@link #confirming}. */
     private static final Map<String, String> PLACES = Map.of(
-            "/login", "아이디·비밀번호",
+            "/login", "아이디 로그인",
             "/admin/login", "관리자 로그인",
             AppSignIn.PATH, "앱",
             APP_REFRESH, "앱",
@@ -110,7 +110,7 @@ public class SignInHistory {
             if (detail.contains("client=app")) {
                 return "앱";
             }
-            return AuditAction.ADMIN_LOGIN_SUCCESS.name().equals(row.action()) ? "관리자 로그인" : "아이디·비밀번호";
+            return AuditAction.ADMIN_LOGIN_SUCCESS.name().equals(row.action()) ? "관리자 로그인" : "아이디 로그인";
         }
         String path = row.path() == null ? "" : row.path();
         if (path.endsWith("/otp")) {

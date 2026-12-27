@@ -318,6 +318,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#my-sign-ins-link").click();
         page.waitForURL("**/my/sign-ins");
         assertThat(page.locator("#sign-in-list .sign-in").first()).isVisible();
+        assertThat(page.locator("#devices .device-here")).hasText("지금 이 기기");
         expectFitsTheScreen(screen + "-sign-ins");
 
         // 내 글·내 댓글·스크랩 from the words over each page; a new member has none.
