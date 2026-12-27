@@ -521,4 +521,33 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(page("/").headers().firstValue("Content-Security-Policy"))
                 .hasValue(SecurityConfig.CONTENT_SECURITY_POLICY);
     }
+
+    /** 내 정보 "구글 광고": off until the member ticks it, and then only their own pages tell slots.js to keep one unit. */
+    @Test
+    void aMemberChoosesToSeeOneAdSenseUnit() throws Exception {
+        members().member("banner-one-unit", "Member!pass1", "하나만회원");
+        members().member("banner-all-units", "Member!pass1", "모두회원");
+        try (var one = browser(); var all = browser()) {
+            loginMember(one, "banner-one-unit", "Member!pass1");
+            loginMember(all, "banner-all-units", "Member!pass1");
+            assertThat(get(one, "/my/profile").body()).as("no AdSense on the site").doesNotContain("id=\"one-unit\"");
+
+            long banner = createBanner(adSenseBanner(createGroup("site_one_unit", "HOME_TOP"), "하나만"));
+            assertThat(get(one, "/my/profile").body()).contains("한 화면에 하나만 보기", "/site-ui/send-when-picked").doesNotContainPattern(TICKED_BOX);
+            assertThat(slot(get(one, "/").body(), "HOME_TOP")).contains("data-ad-client").doesNotContain("data-one");
+
+            assertThat(location(submitForm(one, "/my/profile", "/my/one-unit", Map.of("one", "true"))))
+                    .isEqualTo("/my/profile?saved#my-account");
+            assertThat(get(one, "/my/profile").body().replaceAll("\\s+", " ")).containsPattern(TICKED_BOX);
+            assertThat(get(one, "/").body()).contains("data-one=\"true\"");
+            assertThat(get(all, "/").body()).doesNotContain("data-one");
+            assertThat(page("/").body()).as("a visitor").doesNotContain("data-one");
+
+            submitForm(one, "/my/profile", "/my/one-unit", Map.of());
+            assertThat(get(one, "/").body()).doesNotContain("data-one");
+            call("DELETE", BANNERS + "/" + banner, "");
+        }
+    }
+
+    private static final String TICKED_BOX = "id=\"one-unit\"[^>]* checked=\"checked\"";
 }

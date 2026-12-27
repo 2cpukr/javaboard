@@ -43,11 +43,16 @@ public class MemberCardService {
                         Boolean.TRUE.equals(user.getTotpEnabled()), user.githubLinked())));
         return account.map(found -> new MemberCardView(found.username(),
                 found.nickname() == null ? found.username() : found.nickname(), activeGroups.of(userId), admin,
-                admin ? levels.highest() : found.memberLevel(), icons.largeUrl(iconFile(found))));
+                admin ? levels.highest() : found.memberLevel(), icons.largeUrl(iconFile(found)), oneAdsense(found)));
     }
 
     private String iconFile(CheckedAccount account) {
         return account.counters() == null ? profileRepository.findIconFile(account.userId()).orElse(null)
                 : account.counters().iconFile();
+    }
+
+    private boolean oneAdsense(CheckedAccount account) {
+        return account.counters() == null ? profileRepository.findOneAdsense(account.userId()).orElse(false)
+                : account.counters().oneAdsense();
     }
 }

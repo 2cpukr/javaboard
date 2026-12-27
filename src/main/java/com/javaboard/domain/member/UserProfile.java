@@ -66,6 +66,11 @@ public class UserProfile {
     @Column(name = "mcp_hidden", nullable = false)
     private boolean mcpHidden = false;
 
+    /** The member sees only one AdSense unit on a page (V163); only {@code OneAdsense}. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "one_adsense", nullable = false)
+    private boolean oneAdsense = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

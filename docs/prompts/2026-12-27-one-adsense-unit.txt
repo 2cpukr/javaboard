@@ -1,0 +1,27 @@
+그대신 한 화면에 에드센스가 1개 노출되게 마이패이지에서 설정하게 해줘
+기본은 꺼두고 = 모든 adsense 노출
+(시안 두 가지: A 줄에서 바로 체크, B 변경을 눌러 저장)
+
+사용자 결정:
+- 회원마다 고르고 처음에는 꺼짐(모두 보임).
+- 모양은 시안 A: 내 정보 "계정" 상자의 끝 줄에서 바로 체크하면 저장.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 내 정보에 "구글 광고 · 한 화면에 하나만 보기" 줄(OneAdsenseController, POST /my/one-unit). 게시 중인 애드센스가 있는 사이트에만 나옴.
+- 고른 회원의 화면은 site-ui/slots.js가 애드센스 하나만 남김: 본문 맨 위, 없으면 댓글 아래, 첫 화면 상자 사이, 머리글, 사이드바 순서. 나머지 자리는 그 자리의 이미지 배너로 바뀌거나 없어짐. 고르는 일은 브라우저가 함: 휴대폰처럼 머리글·사이드바가 숨는 화면은 서버가 모름.
+- 남길 자리의 순서는 내가 정한 것. 수입이 더 나은 자리가 있으면 slots.js의 KEPT 순서만 바꿈.
+- "해제 방법" 상자 끝에 이 설정이 있다는 한 줄.
+
+구글 정책: 광고를 보는 대가를 줄 수 없으므로, 차단을 풀면 광고를 줄여 준다는 말은 쓰지 않음.
+
+재사용한 공통 코드: MyInfoSection, send-when-picked.js, my-row-tick, SessionAccount(세션 확인 쿼리). 새로 분리한 공통 코드: 없음. DB 변경: V163 user_profiles.one_adsense. API: 없음(회원 화면의 폼 하나).
+사이트 저장소: fragments/banner를 복사해 쓰는 사이트는 .site-slot의 data-one을 옮김.
+
+다섯 분류
+- 기능: BannerSiteTest(처음에는 꺼짐, 고른 회원에게만, 애드센스가 없으면 줄이 없음).
+- 성능: 화면마다 쿼리 수 그대로(PageQueriesTest).
+- 화면: SiteFeaturesBrowserTest(체크하면 바로 저장, 하나만 남음, 빠진 자리의 이미지 배너), MyPagesBrowserTest.
+- 보안: 로그인한 회원 자기 것만 바꿈, CSRF 토큰. ReauthTest의 묻지 않는 목록에 더함.
+- 데이터: 새 칸 하나, 완전 삭제 때 꺼짐으로 되돌림(MemberAccountDataCleaner). 다른 곳에 남기지 않음.
