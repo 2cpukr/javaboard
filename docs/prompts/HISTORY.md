@@ -919,4 +919,5 @@
 - [x] 달팽이 게임의 입력창을 한 줄로 (2026-12-27-snail-simple-bet.txt)
 - [x] 첫 화면 최근 게시글·인기글을 반 칸용과 긴 상자용으로 나누고, 켜진 게임의 아이콘을 출석체크 옆에 (2026-12-27-home-two-forms-game-icons.txt)
 - [x] 게시판 목록의 번호·날짜·조회를 작고 흐리게(12px) (2026-12-27-board-list-small-numbers.txt)
+- [x] 달팽이 게임의 결과 글에서 "건"을 빼고, 게임 방법은 "입력한 포인트"로 (2026-12-27-snail-lost-text.txt)
 - [x] 사이트 설정 설명 300개를 실제 동작과 맞춰 보고 틀리거나 부족한 76개 고치기 (2026-12-27-setting-descriptions-review.txt)
