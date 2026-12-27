@@ -551,7 +551,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             help.getByText("사파리").click();
             assertThat(help.textContent()).contains("콘텐츠 차단기 끄기").doesNotContain("uBlock");
             page.keyboard().press("Escape");
-            assertThat(help.count()).isZero();
+            assertThat(help).hasCount(0);
 
             // With pictures of its own in the slot, its place shows one, and that one counts.
             var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "own.png",
