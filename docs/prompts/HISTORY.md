@@ -962,3 +962,4 @@
 - [x] 1:1 문의 스킨을 문의 폴더로 옮겨 스킨과 문의가 서로 참조하지 않게 (2026-12-27-inquiry-skin-moved.txt)
 - [x] 휴대폰 글쓰기의 채택 포인트·마감일·카테고리 칸에 테두리, 채택 포인트 뒤에 P (2026-12-27-phone-field-box.txt)
 - [x] 휴대폰 포인트 내역은 날짜만, 내용 아래에 작게 (2026-12-27-phone-point-days.txt)
+- [x] 앱의 글쓰기 칸에 단위와 설명도 줌: `fields`의 `unit`·`note` (2026-12-27-app-field-unit-note.txt)

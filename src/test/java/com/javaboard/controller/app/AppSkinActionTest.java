@@ -57,6 +57,16 @@ class AppSkinActionTest extends BoardWebTest {
     }
 
     @Test
+    void aFieldTellsItsUnitAndNote() throws Exception {
+        var reward = JsonPath.parse(appCall("GET", "/api/v1/boards/appsk_qna", writer, null).body());
+        assertThat((List<String>) reward.read("$.fields[?(@.name == 'reward')].unit")).containsExactly("P");
+        assertThat((List<String>) reward.read("$.fields[?(@.name == 'reward')].note")).singleElement().asString()
+                .contains("채택된 회원이").contains("\n");
+        var deadline = JsonPath.parse(appCall("GET", "/api/v1/boards/appsk_jobs", writer, null).body());
+        assertThat((List<String>) deadline.read("$.fields[?(@.name == 'deadline')].unit")).as("none").containsOnlyNulls();
+    }
+
+    @Test
     void theAskerChoosesAnAnswer() throws Exception {
         assertThat((String) JsonPath.read(appCall("GET", "/api/v1/boards/appsk_qna", null, null).body(), "$.skin"))
                 .isEqualTo("qna");
