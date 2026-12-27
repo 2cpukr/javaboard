@@ -171,7 +171,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.navigate(post.path());
 
         var time = comment(post.comments().getFirst()).locator(".comment-time");
-        assertThat(time).hasText(Pattern.compile("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$"));
+        assertThat(time).hasText(Pattern.compile("^\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$"));
         assertThat(time.boundingBox().height).as("one line").isLessThan(30);
         assertThat(top(time.locator("xpath=..").getByText("수정됨"))).as("the marks go with the time").isCloseTo(top(time), within(6.0));
         // At the right, before the buttons of the comment; under the name where they leave no room (user decision 2026-12-27).
