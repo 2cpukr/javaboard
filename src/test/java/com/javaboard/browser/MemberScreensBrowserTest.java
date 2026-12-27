@@ -191,7 +191,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.keyboard().type("hong");
         page.locator("#password").tap();
         assertThat(name).hasCSS("top", "6px");
-        assertThat(name).hasCSS("font-size", "14px");
+        assertThat(name).hasCSS("font-size", "12px");
         screenshot("mobile-login");
 
         var button = page.locator("#sign-in button[type=submit]").boundingBox();

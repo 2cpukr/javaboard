@@ -35,9 +35,9 @@
         <form id="sign-in" th:action="@{/login}" method="post">
             <div class="sign-in-boxes mb-3"><th:block th:replace="~{fragments/form :: credentials}"></th:block></div>
             <button th:replace="~{fragments/form :: submit('로그인')}"></button>
-            <div class="mt-1 flex items-center justify-between text-sm text-slate-500">
-                <label th:if="${@keepSignedIn.enabled()}" id="keep-signed-in" class="flex min-h-11 cursor-pointer items-center gap-2">
-                    <input type="checkbox" name="keep" value="true" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">로그인 유지
+            <div class="mt-1 flex items-center justify-between text-mark text-faint">
+                <label th:if="${@keepSignedIn.enabled()}" id="keep-signed-in" class="faint-choice min-h-11 cursor-pointer">
+                    <input type="checkbox" name="keep" value="true" class="faint-check">로그인 유지
                 </label>
                 <div class="login-links ml-auto flex items-center gap-2.5">
                     <th:block th:if="${@accountRecovery.available()}">
