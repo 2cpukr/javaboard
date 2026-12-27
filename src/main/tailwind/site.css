@@ -37,6 +37,8 @@
 @import "./ranking.css";
 /* The form a post is written in. */
 @import "./post-form.css";
+/* Short notes. */
+@import "./toast.css";
 
 @tailwind base;
 @tailwind components;
@@ -481,43 +483,6 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .truncate .member-nick {
         @apply inline max-w-none;
     }
-    /* site-ui/toast.js: a short note that fades away, at the bottom of the screen or at the pressed element. */
-    .site-toast {
-        @apply fixed bottom-6 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg transition-opacity duration-300;
-    }
-    /* Shown at the element that was pressed (toast.js sets top and left). */
-    .site-toast[data-anchored] {
-        @apply bottom-auto translate-x-0;
-    }
-    /* Why, and from when (toast.js): a small box, its lines about as long as each other. */
-    .site-toast[data-lines] {
-        @apply max-w-[16.5rem] px-4 py-3 leading-relaxed;
-        word-break: keep-all;
-    }
-    .site-toast[data-lines] > * {
-        @apply block;
-        text-wrap: balance;
-    }
-    .site-toast[data-lines] > b {
-        @apply mt-1 font-semibold;
-    }
-    .site-toast[data-leaving] {
-        @apply opacity-0;
-    }
-    /* The bar of a toast that stays while files are sent (toast.js javaboardProgressToast). */
-    .site-toast-bar {
-        @apply mt-2 block h-1 w-full min-w-[14rem] appearance-none overflow-hidden rounded-full border-0 bg-white/25;
-    }
-    .site-toast-bar::-webkit-progress-bar {
-        @apply rounded-full bg-transparent;
-    }
-    .site-toast-bar::-webkit-progress-value {
-        @apply rounded-full bg-white;
-    }
-    .site-toast-bar::-moz-progress-bar {
-        @apply rounded-full bg-white;
-    }
-
     .social-button {
         @apply flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-base font-semibold ring-1 ring-inset ring-transparent focus:outline-none focus:ring-2 focus:ring-indigo-300;
     }

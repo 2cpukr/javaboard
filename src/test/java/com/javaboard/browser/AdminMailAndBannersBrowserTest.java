@@ -565,13 +565,13 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         places().locator(".site-slot[data-slot=HEADER_SMALL]").click();
         assertThat(page.locator("#place-add")).hasText("'브라우저 머리글 그룹' 그룹에 이 자리 더하기");
         page.locator("#place-add").click();
-        assertThat(page.locator("#admin-notice")).containsText("'브라우저 머리글 그룹' 그룹에 PC 웹의 '머리글 작은 배너' 자리를 더했습니다.");
+        assertThat(page.locator(".site-toast")).containsText("'브라우저 머리글 그룹' 그룹에 PC 웹의 '머리글 작은 배너' 자리를 더했습니다.");
         assertThat(places().locator(".header-slots .place-draft")).hasCount(2);
         assertThat(page.locator("#image-size")).containsText("· 머리글 작은 배너: 234×60px");
         page.locator("#banner-preview button[data-page=BOARD]").click();
         places().locator(".site-slot[data-slot=BOARD_TOP]").click();
         page.locator("#place-group").click();
-        assertThat(page.locator("#admin-notice")).containsText("배너 그룹 '게시판 목록 맨 위'을(를) 만들었습니다. PC 웹에만 나옵니다.");
+        assertThat(page.locator(".site-toast")).containsText("배너 그룹 '게시판 목록 맨 위'을(를) 만들었습니다. PC 웹에만 나옵니다.");
         assertThat(group.locator("option:checked")).hasText("게시판 목록 맨 위 (게시판 목록 맨 위)");
         assertThat(places().locator(".site-slot[data-slot=BOARD_TOP] .place-draft")).isVisible();
         assertThat(page.locator("#banner-form input[name=name]")).hasValue("브라우저 배너");

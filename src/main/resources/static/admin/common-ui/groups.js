@@ -7,10 +7,6 @@
 window.adminGroups = (function () {
     const fieldLabels = { name: "그룹 이름" };
 
-    function alertError(error) {
-        window.alert(error.status ? error.message : window.adminApi.connectionError);
-    }
-
     function groupOf(element) {
         const section = element.closest(".setting-group");
         return { id: section.dataset.groupId, name: section.dataset.groupName };
@@ -23,7 +19,7 @@ window.adminGroups = (function () {
                 await send();
                 window.adminNotice.reloadWith();
             } catch (error) {
-                alertError(error);
+                window.adminNotice.failed(error);
             }
         };
     }
@@ -74,7 +70,7 @@ window.adminGroups = (function () {
             await request(`groups/${group.id}`, { method: "DELETE" });
             return `그룹 '${group.name}'을(를) 삭제했습니다.`;
         } catch (error) {
-            alertError(error);
+            window.adminNotice.failed(error);
             return null;
         }
     }
@@ -114,5 +110,5 @@ window.adminGroups = (function () {
         return request(`${encodeURIComponent(key)}/place`, { method: "PATCH", json: body });
     }
 
-    return { attach, nameDialog, remove, place, sendThenReload, alertError };
+    return { attach, nameDialog, remove, place, sendThenReload };
 })();

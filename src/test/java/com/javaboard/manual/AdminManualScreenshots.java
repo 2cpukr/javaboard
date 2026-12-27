@@ -342,7 +342,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.locator("#banner-dialog .admin-dialog-actions").screenshot(new Locator.ScreenshotOptions()
                 .setPath(IMAGES.resolve("banner-saved.png")));
         closeDialog();
-        page.locator("#admin-notice").waitFor(); // The list was loaded again.
+        page.locator(".site-toast").waitFor(); // The list was loaded again.
         go("/admin/boards");
         openDialog("tr:has-text('자유게시판') .edit-board", "board-edit");
         page.locator(".edit-board").first().click();

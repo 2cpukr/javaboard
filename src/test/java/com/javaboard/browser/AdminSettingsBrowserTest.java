@@ -64,12 +64,12 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(box).isChecked();
         box.uncheck();
         page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
+        assertThat(page.locator(".site-toast")).containsText("AI 허용 게시판을 저장했습니다");
         page.reload();
         assertThat(box).not().isChecked();
         box.check();
         page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
+        assertThat(page.locator(".site-toast")).containsText("AI 허용 게시판을 저장했습니다");
         screenshot("admin-mcp");
         page.locator(".mcp-settings-link").first().click();
         page.waitForURL("**/admin/settings#tab-*");

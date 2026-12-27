@@ -217,7 +217,7 @@ for (const button of document.querySelectorAll(".edit-setting")) {
                 window.adminNotice.reloadWith(`설정 '${row.dataset.key}'을(를) 찾을 수 없습니다.`);
             }
         } catch (error) {
-            window.adminGroups.alertError(error);
+            window.adminNotice.failed(error);
         }
     });
 }

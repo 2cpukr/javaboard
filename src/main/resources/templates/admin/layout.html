@@ -13,6 +13,7 @@
            so a site can recolour the admin pages but not restyle them. */-->
     <link th:if="${@adminThemeVariables.present()}" rel="stylesheet" th:href="@{/site-ui/admin-theme.css(v=${@adminThemeVariables.version()})}">
     <!-- Shared by every admin page script, which loads after these (defer keeps document order). -->
+    <script defer th:src="@{/site-ui/toast.js}"></script>
     <script defer th:src="@{/admin/common-ui/notice.js}"></script>
     <script defer th:src="@{/admin/common-ui/api.js}"></script>
     <script defer th:src="@{/site-ui/ask-box.js}"></script>
@@ -39,17 +40,6 @@
             <span><span class="hidden sm:inline">javaboard</span> <span class="text-indigo-600" th:text="${@adminDoors.label() ?: 'Admin'}">Admin</span></span>
         </th:block>
     </a>
-    <div class="flex min-w-0 flex-1 justify-start pl-2 sm:pl-6" role="status" aria-live="polite">
-        <div id="admin-notice" hidden
-             class="flex min-w-0 max-w-2xl items-center gap-2 rounded-full border border-green-200 bg-green-50 py-1 pl-3 pr-1 text-sm text-green-800 shadow-sm">
-            <svg class="h-4 w-4 shrink-0 text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
-            <span id="admin-notice-text" class="truncate"></span>
-            <button type="button" id="admin-notice-close" aria-label="알림 닫기"
-                    class="shrink-0 rounded-full p-1 text-green-700 hover:bg-green-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
-                <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-            </button>
-        </div>
-    </div>
     <div class="relative flex shrink-0 items-center gap-1 sm:gap-3">
         <!--/* The other admin doors where this administrator has menus (AdminDoors.switches): 쇼핑몰 관리, 사이트 관리. */-->
         <a th:each="door : ${@adminDoors.switches()}" th:href="${door.href()}"

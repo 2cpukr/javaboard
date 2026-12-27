@@ -1,7 +1,7 @@
 # 화면 (템플릿·CSS·스크립트)
 
 ## 사이트 화면 스크립트·표시
-- 짧은 알림(복사함·저장함 등): 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소, 줄)(요소를 주면 그 바로 아래, 줄도 주면 그 왼쪽 끝을 넘지 않게, 요소가 화면 밖이면 그쪽 가장자리, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`; 문구를 `[까닭, 언제부터]` 둘로 주면 작은 상자에 줄을 나눠 보임). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
+- 짧은 알림(복사함·저장함 등)은 사이트·관리자·앱 모두 한 모양(사용자 결정 2026-12-27 "모든 알림은 같은 스타일로": 밝은 남색 회색 #465166에 흰 글자, 모든 테마 같음, `src/main/tailwind/toast.css` 한 곳). 색 있는 띠나 `window.alert`를 새로 만들지 않음(`ToastRulesTest`). 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소, 줄)(요소를 주면 그 바로 아래, 줄도 주면 그 왼쪽 끝을 넘지 않게, 요소가 화면 밖이면 그쪽 가장자리, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`; 문구를 `[까닭, 언제부터]` 둘로 주면 작은 상자에 줄을 나눠 보임. 마우스를 올려 두면 사라지지 않음). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
 - 아직 쓸 수 없는 회원에게 쓰기 전에 알리기(작성 제한): 쓰기 화면으로 가는 링크에는 `data-write-link`(누르면 `주소?refusal`로 물음), 화면 안의 칸은 조각 `fragments/form :: writeWait(기다림)`(값은 `@writeWaits.comment·post(permissions)`, `board.js`가 시간이 되면 칸을 엶).
 - 파일 올리기 진행 표시: `site-ui/upload-progress.js`의 `window.javaboardUpload(주소, FormData, 가까이 둘 요소, 헤더, 이름)`(XMLHttpRequest로 보내며 막대가 있는 토스트 `window.javaboardProgressToast(요소)`(`toast.js`, `.site-toast-bar`)에 "파일 올리는 중 45% · 5.4MB / 12.0MB"를 보임, 이름은 "파일" 대신 쓸 말(댓글은 "사진"), `{status, url, text}`를 돌려줌).
 - 브라우저마다 하루 한 번(통계에 알리기, "다시 보지 않기"): `site-ui/today.js`의 `window.javaboardToday`(`first(이름)` 오늘 처음이면 true로 답하고 기억, `keep(이름, 일수)`·`kept(이름)`; localStorage 이름은 `javaboard.popup.`·`javaboard.slot.`으로 시작, 지난 것은 저절로 지움). `popup.js`·`slots.js`가 씀
@@ -86,6 +86,6 @@
   - `read-only.js`(레이아웃이 보기만 있는 메뉴에서만 넣음): 저장하는 폼(`action` 없음)의 칸 잠그기·제출 버튼 숨기기. 변경을 시작하는 버튼·링크에는 `data-manage`(관리자 CSS가 `.admin-read-only` 아래에서 숨김)
   - `acl.js`(권한 창이 필요한 화면만 `admin/acl :: scripts`로 불러옴): `adminAcl.attach(버튼)`. 회원 여러 명을 닉네임으로 받는 칸은 `acl-keepers.js`의 `adminAclKeepers({box, find, changed})`(`name-box` 모양, 저장 전 `settle()`)
   - `tabs.js`(필요한 화면만 불러옴): `adminTabs.attach({nav, sections, idOf, address})`(긴 화면을 탭으로 한 묶음씩, `address`면 `#tab-<id>`에 남김; 사이트 설정, 약관·방침, 게시판 창). 탭 버튼은 `admin/tabs :: tab(id, 이름, 뒤에 붙일 조각)`·`note(글자)`
-  - `notice.js`: `adminNotice.show`/`reloadWith(문구, 줄 번호)`(새로 열릴 때까지 화면을 막음, 다른 폼에 쓰던 것은 남김, 문구가 없으면 새로 열기만; `location.reload()` 대신 씀)/`goWith(주소, 문구, 줄 번호)`(다른 화면으로 가서 알림). 줄 번호(표의 `tr[data-id]`)를 넘기면 그 줄로 가서 옅은 바탕을 잠깐 비춤(`.is-arrived`, `src/main/tailwind/arrived.css`, 사이트의 댓글과 공통), 새 화면에서는 `adminNotice.row`
+  - `notice.js`(사이트와 같은 토스트를 화면 아래 가운데에): `adminNotice.show`/`failed(오류)`(누른 것이 안 된 까닭)/`reloadWith(문구, 줄 번호)`(새로 열릴 때까지 화면을 막음, 다른 폼에 쓰던 것은 남김, 문구가 없으면 새로 열기만; `location.reload()` 대신 씀)/`goWith(주소, 문구, 줄 번호)`(다른 화면으로 가서 알림). 줄 번호(표의 `tr[data-id]`)를 넘기면 그 줄로 가서 옅은 바탕을 잠깐 비춤(`.is-arrived`, `src/main/tailwind/arrived.css`, 사이트의 댓글과 공통), 새 화면에서는 `adminNotice.row`
   - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤
 - 화면 공통 기능은 여기에 두고 각 화면 스크립트는 그것을 씁니다.

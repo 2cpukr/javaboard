@@ -1,31 +1,16 @@
 "use strict";
 
-// One notice slot in the header for every admin page.
-// adminNotice.show(message) displays it now; adminNotice.reloadWith(message, row) shows it after a reload, which keeps what
+// Every admin page's short notes, in the same box as on the site (site-ui/toast.js, loaded before this).
+// adminNotice.show(message) displays one now, adminNotice.failed(error) why a request came to nothing;
+// adminNotice.reloadWith(message, row) shows it after a reload, which keeps what
 // was typed in the page's other forms (site-ui/stored-forms.js; without a message the page only loads again), and
 // adminNotice.goWith(url, message, row) on the page it goes to. With row (the data-id of a table's row there) the page
 // opens at that row, marked for a moment; adminNotice.row is that id then, else null.
 (() => {
     const storageKey = "admin-notice";
     const rowKey = "admin-notice-row";
-    const hideAfterMs = 8000;
-    const box = document.querySelector("#admin-notice");
-    const text = document.querySelector("#admin-notice-text");
-    const close = document.querySelector("#admin-notice-close");
-    let timer = null;
-
-    function hide() {
-        clearTimeout(timer);
-        box.hidden = true;
-    }
-
-    function show(message) {
-        clearTimeout(timer);
-        text.textContent = message;
-        box.title = message;
-        box.hidden = false;
-        timer = setTimeout(hide, hideAfterMs);
-    }
+    const show = message => window.javaboardToast(message);
+    const failed = error => show(error.status ? error.message : window.adminApi.connectionError);
 
     function leave(message, row) {
         if (message) {
@@ -58,10 +43,6 @@
         found?.scrollIntoView({ block: "nearest" });
     }
 
-    close.addEventListener("click", hide);
-    box.addEventListener("mouseenter", () => clearTimeout(timer));
-    box.addEventListener("mouseleave", () => { if (!box.hidden) timer = setTimeout(hide, hideAfterMs); });
-
     const message = take(storageKey);
     const row = take(rowKey);
     if (message) {
@@ -71,5 +52,5 @@
         window.addEventListener("load", () => goTo(row)); // The browser has scrolled a page loaded again to where it was.
     }
 
-    window.adminNotice = { show, hide, reloadWith, goWith, row };
+    window.adminNotice = { show, failed, reloadWith, goWith, row };
 })();
