@@ -123,7 +123,7 @@ class MarketingAdminTest extends BoardWebTest {
         var messageId = jdbcTemplate.queryForObject("SELECT m.id FROM messages m JOIN users u ON u.id = m.receiver_id "
                 + "WHERE u.username = 'mkt-one'", Long.class);
         var mailingUrl = jdbcTemplate.queryForObject("SELECT mailing_url FROM messages WHERE id = ?", String.class, messageId);
-        assertThat(page(member("mkt-one"), "/messages/" + messageId)).contains("웹에서 보기 · 수신거부", mailingUrl,
+        assertThat(page(member("mkt-one"), "/messages/" + messageId)).contains("웹에서 보기, 수신거부", mailingUrl,
                 "message-site", "사이트에서 보낸 쪽지라 답장할 수 없습니다.").doesNotContain("message-answer", "message-block", "message-report");
         assertThat(page(member("mkt-one"), "/messages/inbox")).contains("message-site");
         var visitor = browser();
