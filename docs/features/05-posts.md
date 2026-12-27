@@ -23,7 +23,7 @@
 - 글쓰기 폼의 Enter(사용자 결정 2026-12-25): 제목 같은 한 줄 칸에서 Enter를 치면 등록되지 않고 다음 칸(제목이면 본문)으로 갑니다. 휴대폰 자판에는 "다음"으로 보입니다(`site-ui/enter-next.js`). 등록은 단추로만 합니다.
 - 내용: 제목은 한 줄(줄바꿈·탭 불가), 본문은 일반 텍스트로 사이트 설정 `article.max_content_length`(기본 20,000자 = 한 줄 100자로 약 200줄, 1,000~200,000)까지(HTML은 글자로 보임, 웹편집기 게시판은 아래 "웹편집기").
   - 한도는 `ArticleForm`의 `@WithinContentLimit`(`service/board/ArticleContentLimit`, 검사기는 Spring이 만들어 설정을 주입)로 웹·앱 모두 폼 검사에서 거부("내용은 20,000자(약 200줄) 이하로 입력하세요. 지금 N자입니다."), 쓰기 화면 안내도 그 값(`@articleContentLimit`).
-  - 글·댓글·쪽지 입력창 아래(글쓰기 화면은 구석)에는 "1,842 / 20,000자" 글자 수(`fragments/form :: charCount`, `site-ui/char-count.js`, 모든 사이트 화면에 실림; 90%부터 주황, 넘으면 빨강).
+  - 글·댓글·쪽지 입력창 아래(글쓰기 화면과 댓글은 칸 안의 오른쪽 아래 구석)에는 "1,842 / 20,000" 글자 수(작고 흐리게, "자" 없이, 사용자 결정 2026-12-27; `fragments/form :: charCount`, `site-ui/char-count.js`, 모든 사이트 화면에 실림; 90%부터 주황, 넘으면 빨강).
   - 세는 법은 서버와 같습니다(`TextLengthLimit.count`: 줄바꿈 1자 — 브라우저가 보내는 `\r\n`도 1자, 이모지는 Java·JS 모두 2).
   - 웹편집기는 편집기가 바뀔 때마다 보이는 글자(`getText`, 이미지 "[이미지]")를 숨은 `content` 칸에 넣고 `input`을 알려 그 칸을 셉니다(서식은 세지 않음; 서버는 문서에서 같은 규칙으로 글자를 뽑되 빈 줄 3개 이상과 줄 끝 공백을 줄이므로 화면 숫자가 같거나 조금 큼).
   - 한도 종류는 `service/settings/TextLengthLimit` 하위 빈 하나와 `@WithinContentLimit(limit = ...)`로 더합니다.

@@ -174,25 +174,24 @@
     <input th:if="${parentId != null}" type="hidden" name="parentId" th:value="${parentId}">
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
     <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+        <!--/* The text and its count are one box, the count in its corner (.comment-box in site.css). */-->
+        <div class="comment-box field-box rounded-lg sm:flex-1" th:with="commentMax=${@commentContentLimit.maxLength()}">
         <textarea th:id="${formId + '-content'}" name="content" rows="3" required th:text="${content}"
                   th:placeholder="${commentMin > 0} ? |댓글을 입력하세요 (${commentMin}자 이상)| : '댓글을 입력하세요'"
                   th:attr="aria-invalid=${error != null} ? 'true', aria-describedby=${error != null} ? ${formId + '-content-error'}"
-                  th:classappend="${error != null} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"
-                  class="block w-full rounded-lg border px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 sm:flex-1"></textarea>
+                  class="block w-full px-3 pt-2.5 text-base leading-relaxed text-slate-900 focus:outline-none"></textarea>
+        <p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p>
+        </div>
         <button type="submit" th:text="${submit}"
                 class="min-h-11 shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">댓글</button>
     </div>
     <p th:if="${error != null}" th:id="${formId + '-content-error'}" role="alert" class="comment-error mt-1 text-sm text-rose-700"
        th:text="${error}">오류</p>
-    <!--/* 비밀 댓글 shares the line of the character count (left and right end), so it takes no line of its own. */-->
-    <div th:with="commentMax=${@commentContentLimit.maxLength()},
-                  secretChoice=${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
-         th:class="${secretChoice} ? 'comment-count-row mt-1 flex flex-wrap items-center gap-x-2'">
-        <label th:if="${secretChoice}" class="comment-secret-choice faint-choice min-h-8">
+    <div th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}" class="mt-1 flex">
+        <label class="comment-secret-choice faint-choice min-h-8">
             <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer faint-check">비밀 댓글
             <span class="comment-secret-note hidden text-faint peer-checked:inline">나와 관리자만 봅니다</span>
         </label>
-        <div th:class="${secretChoice} ? 'ml-auto'"><p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p></div>
     </div>
     <th:block th:if="${media}"><div th:replace="~{fragments/board :: commentMediaInput(${formId})}"></div></th:block>
 </form>

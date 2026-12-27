@@ -34,7 +34,6 @@
 }
 /* Files held over the page, which takes them (attachments.js). */
 .post-form.is-dropping :is(.field-box, .rich-editor) { outline: 2px dashed var(--brand-600); outline-offset: 2px; }
-.post-form .char-count.text-slate-500 { color: var(--jb-slate-400); }
 /* Clear of the corner it is pulled by. */
 .text-box.field-box > .char-count { flex: none; padding: 0 18px 6px 12px; }
 .text-box > .rich-ready ~ .char-count { position: absolute; right: 10px; bottom: 7px; pointer-events: none; }
