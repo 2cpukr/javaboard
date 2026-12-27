@@ -51,7 +51,9 @@
 .post-form .rich-input > p:only-child:has(> br.ProseMirror-trailingBreak:only-child)::before { content: "내용"; float: left; height: 0; color: var(--jb-faint); pointer-events: none; }
 .post-form .rich-editor:not(.rich-ready) { display: none; }
 .text-box.field-box { --text-height: 21.5rem; display: flex; flex-direction: column; height: var(--text-height); min-height: 10rem;
-    overflow: hidden; resize: vertical; border: 0; border-radius: 0; box-shadow: none; }
+    overflow: hidden; resize: vertical; }
+/* Longer than a theme's own .field-box:focus-within: the box's look stays off, and a refused text's colour shows through. */
+.post-form .form-field > .text-box.field-box { border: 0; border-radius: 0; background: none; box-shadow: none; }
 .post-form .text-box > textarea { padding: 0.75rem var(--inset) 0.25rem; }
 .post-form .text-box.field-box > textarea { flex: 1; min-height: 0; resize: none; }
 /* It grows with the text, as the web editor does. In a browser that cannot, the text scrolls in it and it can be pulled taller. */
