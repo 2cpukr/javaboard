@@ -32,7 +32,7 @@
         total.textContent = `받는 회원 +${number(points)}점, 내 포인트 −${number(paid)}점`
             + (parts.length ? ` (${parts.join(", ")} 포함)` : "");
         if (paid > balance) {
-            total.textContent += ` · ${number(paid - balance)}점 모자랍니다`;
+            total.textContent += `, ${number(paid - balance)}점 모자랍니다`;
         }
         total.classList.toggle("text-rose-700", paid > balance);
         total.classList.toggle("text-slate-600", paid <= balance);

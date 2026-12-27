@@ -115,8 +115,8 @@ class McpWritingSecurityTest extends McpTestSupport {
         assertThat(posts("허락 없는 글")).isZero();
         assertThat(page(member("mcpx-off"), authorizePath(register("묻는 앱"), challenge(verifier()), "s")))
                 .contains("id=\"mcp-write\"", "id=\"mcp-write-warning\"").doesNotContain("id=\"mcp-write\" checked");
-        assertThat(page(member("mcpx-writer"), "/my/profile")).contains("사용 · 읽기와 쓰기<");
-        assertThat(page(member("mcpx-reader"), "/my/profile")).contains("사용 · 읽기만<");
+        assertThat(page(member("mcpx-writer"), "/my/profile")).contains("사용, 읽기와 쓰기<");
+        assertThat(page(member("mcpx-reader"), "/my/profile")).contains("사용, 읽기만<");
     }
 
     @Test

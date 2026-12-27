@@ -113,7 +113,7 @@ class BoardReportTest extends BoardWebTest {
         assertThat(((Number) told.get("USER_ID")).longValue()).isEqualTo(Long.parseLong(userId("rpt-manager")));
         assertThat(told.get("ACTOR_ID")).isNull();
         assertThat(told).containsEntry("LINK", "/boards/rpt_on/reports");
-        assertThat(page(member("rpt-manager"), "/notifications")).contains("새 신고", "게시글 신고 · rpt_on")
+        assertThat(page(member("rpt-manager"), "/notifications")).contains("새 신고", "게시글 신고, rpt_on")
                 .doesNotContain("신고한이");
 
         assertThat(page(reporter, post(reporting, article) + "/report")).contains("이미 신고한 게시글입니다.")

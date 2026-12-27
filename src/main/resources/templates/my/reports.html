@@ -29,7 +29,7 @@
                 </div>
                 <p class="mt-0.5 text-xs text-slate-500">
                     <span class="row-date is-under" th:text="${row.time()}">2026-12-19 17:00</span>
-                    <th:block th:if="${row.reason() != null}"> · <span th:text="${row.reason()}">스팸</span></th:block>
+                    <th:block th:if="${row.reason() != null}"> <span class="ml-1.5" th:text="${row.reason()}">스팸</span></th:block>
                 </p>
                 </div>
             </li>

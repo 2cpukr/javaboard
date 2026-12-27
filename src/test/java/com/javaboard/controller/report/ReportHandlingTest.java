@@ -155,7 +155,7 @@ class ReportHandlingTest extends BoardWebTest {
         assertThat(row(reportId)).containsEntry("STATUS", "ON_HOLD").containsEntry("HANDLED_BY", Long.valueOf(userId("rph-manager")));
         assertThat(lastAudit("REPORT_HANDLE")).containsEntry("target_id", String.valueOf(reportId))
                 .containsEntry("board_id", mine.getId());
-        assertThat(page(manager, path + "?status=on_hold")).contains("게시판지기 처리 글", "처리게시판지기 · ");
+        assertThat(page(manager, path + "?status=on_hold")).contains("게시판지기 처리 글", "처리게시판지기");
 
         // Another board's report, through this board or its own, is not theirs to handle.
         assertThat(submitForm(manager, path, path + "/" + otherId + "/status", Map.of("status", "DONE")).statusCode())

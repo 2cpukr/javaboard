@@ -42,7 +42,7 @@
         </ul>
         <!--/* A site mailing (marketing): its own page has the formatted body and the 수신거부 button. */-->
         <p th:if="${message.mailingUrl()}" class="message-mailing py-3 text-sm">
-            <a th:href="@{${message.mailingUrl()}}" class="font-medium text-indigo-600 hover:underline" th:text="${message.notice()} ? '웹에서 보기' : '웹에서 보기 · 수신거부'">웹에서 보기 · 수신거부</a>
+            <a th:href="@{${message.mailingUrl()}}" class="font-medium text-indigo-600 hover:underline" th:text="${message.notice()} ? '웹에서 보기' : '웹에서 보기, 수신거부'">웹에서 보기, 수신거부</a>
         </p>
         <p th:if="${message.fromSite()}" class="message-site-note py-3 text-sm text-slate-500">사이트에서 보낸 쪽지라 답장할 수 없습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 py-3">

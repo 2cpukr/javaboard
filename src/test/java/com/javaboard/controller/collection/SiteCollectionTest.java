@@ -79,7 +79,7 @@ class SiteCollectionTest extends SiteCollectionWebTest {
         assertThat(page(picker, address)).contains("닫힌 모음입니다", "모음 관리");
         assertThat(page(admin, address)).as("a super administrator has their own screen").doesNotContain("모음 관리");
         openSite(picker, id, true);
-        assertThat(page(browser(), address)).contains("<h1>좋은 글</h1>", "고른 사람 고른지기 · ", "글 2개", "실릴 첫 글의 본문", "<b>실린쓴이</b>",
+        assertThat(page(browser(), address)).contains("<h1>좋은 글</h1>", "고른 사람 고른지기<", "글 2개", "실릴 첫 글의 본문", "<b>실린쓴이</b>",
                         "회원만 볼 수 있는 글이 <b>1개</b>", post(everyone, first), "모음 모두 보기")
                 .doesNotContain("실릴 회원 글", "글 모음 보기");
         assertThat(page(writer, address)).contains("실릴 회원 글", "<b>다른쓴이</b>").doesNotContain("회원만 볼 수 있는 글이", "모음 관리");

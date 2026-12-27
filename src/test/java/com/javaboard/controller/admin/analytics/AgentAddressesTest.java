@@ -109,7 +109,7 @@ class AgentAddressesTest extends WebIntegrationTest {
     @Test
     void theAdviceFitsWhoSentIt() throws Exception {
         assertThat(html(page(PROGRAM), ADMIN)).contains("요청의 95%가 IP 하나에서 왔습니다", "막으려면 IP 차단이 낫습니다. 이름(agentip-requests)");
-        assertThat(html(page(CHROME), ADMIN)).contains("브라우저 (Chrome · Windows)", "보통 방문자도 막힙니다", "2개, 대역 2곳");
+        assertThat(html(page(CHROME), ADMIN)).contains("브라우저 (Chrome, Windows)", "보통 방문자도 막힙니다", "2개, 대역 2곳");
         assertThat(html(page(WINDOWS_95), ADMIN)).contains("프로그램이 지어낸 이름일 수 있습니다", "오래된 이름(Windows 95)");
         assertThat(html(page(GOOGLE), ADMIN)).contains("막으면 검색에서 빠질 수 있습니다");
         assertThat(html(page(WarmUp.USER_AGENT), ADMIN)).contains("막지 마세요");
