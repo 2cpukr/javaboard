@@ -1,0 +1,26 @@
+글쓰기 화면을 보면 박스에 박스가 또 있어서 불편. ux 개선 시안을 만들어줘
+
+(휴대폰 답글 쓰기 사진, 바깥 상자의 선에 빨간 표시)
+(시안: 1안 바깥 상자만 없앰, 2안 상자 하나에 칸은 선으로 나눔, 3안 상자 없이 선만)
+
+사용자 결정:
+- 2안. 상자 하나, 칸은 선으로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용(새 글, 답글, 수정, 다시 올리기. PC와 휴대폰, 모든 테마)
+- 바깥 상자만 남고 제목·스킨의 칸·도구·본문·맨 아래 줄은 테두리 없이 선으로 나뉨.
+- "제목"과 "내용"은 빈 칸 안의 흐린 글자. 이름표와 "(필수)"는 낭독기에만, 빨간 별표는 없음.
+- "비밀글"·"공지로 올리기"는 제목 뒤 오른쪽 끝. "원글 내용 가져오기"는 본문 칸의 왼쪽 아래 구석.
+- 쓰고 있는 칸은 아래 선이 옅은 대표 색, 거절된 칸은 바탕이 분홍.
+- 텍스트 본문 칸의 크기 손잡이는 쓰는 만큼 저절로 커지지 않는 브라우저에만.
+- 상담 문의 폼은 그대로.
+
+custom/에 복사한 화면이 옮길 것: board/write.html의 폼 구조(title-row 안의 title-marks와 nameInside, space-y-3 감싼 것 없음), fragments/board.html의 contentBox(article-quote가 .text-box 안으로).
+
+재사용: faint-choice, char-count, form-errors.js. 새 공통 코드: fragments/form :: field의 지역 변수 nameInside(이름을 칸 안에).
+
+DB·설정: 없음. 2cpu-custom은 같은 이름의 브랜치에서 입력칸 초점 테스트만 고침.
+
+테스트: PostFormBrowserTest(상자가 하나인지, 칸 안의 이름, 쓰는 칸의 선), BoardFeaturesBrowserTest(비밀글 자리), EditorBrowserTest(원글 내용 가져오기 자리). 전체는 PR의 CI.
+확인하지 못한 것: 실제 휴대폰, 사파리·파이어폭스.
