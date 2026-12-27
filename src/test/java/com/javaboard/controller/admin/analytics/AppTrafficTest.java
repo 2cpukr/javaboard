@@ -2,12 +2,7 @@ package com.javaboard.controller.admin.analytics;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.analytics.AppDailyTraffic;
-import com.javaboard.domain.member.User;
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.analytics.AppDailyTrafficRepository;
-import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.AppTrafficCounter;
 import com.javaboard.service.visitor.AppPlatform;
 import com.javaboard.support.WebIntegrationTest;
@@ -16,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
@@ -36,15 +30,6 @@ class AppTrafficTest extends WebIntegrationTest {
     private static final long MEGABYTE = 1024 * 1024;
 
     @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
     private AppDailyTrafficRepository traffic;
 
     @Autowired
@@ -55,8 +40,7 @@ class AppTrafficTest extends WebIntegrationTest {
 
     @BeforeAll
     void seed() {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("traffic-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        menuAdmin("traffic-admin", PASSWORD);
     }
 
     /** {@code [requests, bytes]} of a platform since the storage day began. */
