@@ -188,5 +188,10 @@
 <!--/* The rules of the box with this id (AccountBoxRules; kind: username, password, nickname, email), which site-ui/box-check.js tells on leaving it. */-->
 <span th:fragment="boxRules(kind, box)" th:each="rule : ${@accountBoxRules.of(kind)}" hidden
       th:attr="data-box-rule-for=${box},data-pattern=${rule.pattern()},data-message=${rule.message()},data-missing=${rule.missing()}"></span>
+<!--/* In place of a box to write in, for a member who may not write yet (PostingWait): the limit and from when they may.
+       The form after it is hidden until then (site-ui/board.js counts data-wait down, in milliseconds). */-->
+<p th:fragment="writeWait(wait)" class="write-wait" th:data-wait="${wait.millisLeft()}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><span
+        th:text="${wait.reason()}">10분에 1개까지 쓸 수 있습니다.</span> <span class="write-wait-until"><b th:text="${wait.when()}">16:45부터</b> <span th:text="${wait.may()}">다시 쓸 수 있습니다.</span></span></span></p>
+
 </body>
 </html>

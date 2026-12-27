@@ -1,7 +1,8 @@
 "use strict";
 
 // A toast: a short note that goes away by itself (user request 2026-12-19: copied, saved and the like are shown this
-// way, not left as text on the page). window.javaboardToast(message, near, row) shows one; a newer one replaces it. Given the
+// way, not left as text on the page). window.javaboardToast(message, near, row) shows one; a newer one replaces it. A message
+// of two parts, [why, from when], is a small box with the second on a line of its own. Given the
 // element that was pressed (near), it shows right below that element (above it when there is no room below), otherwise
 // at the bottom of the screen; given what that element stands in as well (row), it starts no further left than that, where
 // it fits. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
@@ -12,6 +13,9 @@
 // bar, until its close() — show(fraction, message) moves the bar (fraction 0..1, or null while the amount is unknown).
 (() => {
     const SHOWN_MS = 2500;
+    /** Two sentences (why, and from when) take longer to read than "저장했습니다.": more for each letter past the first ones. */
+    const SHORT = 25;
+    const LETTER_MS = 70;
     const FADE_MS = 300;
     let box = null;
     let timer = 0;
@@ -47,7 +51,14 @@
             document.body.append(box);
         }
         clearTimeout(timer);
-        box.textContent = message;
+        // Why, and from when: a small box of a few lines instead of one long one (user request 2026-12-27).
+        box.toggleAttribute("data-lines", Array.isArray(message));
+        box.replaceChildren(...[message].flat().map((line, index) => {
+            const part = document.createElement(index === 0 ? "span" : "b");
+            // "10분에 1개까지" stays in one line.
+            part.textContent = line.replace(/(\d\S*에) (?=\d)/g, "$1\u00a0");
+            return part;
+        }));
         box.hidden = false;
         delete box.dataset.leaving;
         place(near, row);
@@ -58,12 +69,13 @@
             return;
         }
         open(message, near, row);
+        const letters = [message].flat().join(" ").length;
         timer = setTimeout(() => {
             box.dataset.leaving = "true";
             timer = setTimeout(() => {
                 box.hidden = true;
             }, FADE_MS);
-        }, SHOWN_MS);
+        }, SHOWN_MS + Math.max(letters - SHORT, 0) * LETTER_MS);
     }
 
     window.javaboardToast = toast;

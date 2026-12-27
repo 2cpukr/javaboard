@@ -46,10 +46,12 @@ public class ArticleWriteController {
     private final BoardCategories categories;
     private final ReplyQuotes quotes;
     private final PostFormPage page;
+    private final WriteWaits waits;
 
     public ArticleWriteController(BoardAccess access, ArticleQueryService articles, ArticleService service,
                                   SkinFields skinFields, BoardSkins skins, BoardCategories categories,
-                                  ReplyQuotes quotes, PostFormPage page) {
+                                  ReplyQuotes quotes, PostFormPage page, WriteWaits waits) {
+        this.waits = waits;
         this.quotes = quotes;
         this.page = page;
         this.categories = categories;
@@ -63,9 +65,11 @@ public class ArticleWriteController {
     @GetMapping("/boards/{code}/write")
     public String writeForm(@PathVariable String code, Authentication authentication, Model model) {
         var board = writable(code, authentication);
+        var permissions = access.permissions(authentication, board);
+        waits.requirePostOpen(permissions);
         var form = new ArticleForm("", WriteTemplates.startingContent(board), false);
         form.setExtras(skins.of(board.getSkin()).startingExtras(board));
-        return page.show(model, board, access.permissions(authentication, board), Mode.WRITE, null, true, form);
+        return page.show(model, board, permissions, Mode.WRITE, null, true, form);
     }
 
     @PostMapping("/boards/{code}/write")
@@ -84,6 +88,7 @@ public class ArticleWriteController {
         var board = withPostPages(access.open(code));
         var permissions = access.permissions(authentication, board);
         var parent = answerable(board, id, principal, permissions, model);
+        waits.requirePostOpen(permissions);
         return page.show(model, board, permissions, Mode.REPLY, id, false, new ArticleForm(replyTitle(parent.getTitle()), "", false));
     }
 

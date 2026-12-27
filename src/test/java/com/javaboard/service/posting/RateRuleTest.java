@@ -8,7 +8,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Typed time windows and rules: what is accepted, how it is stored, and how a wait is told. */
+/** Typed time windows and rules: what is accepted and how it is stored. */
 class RateRuleTest {
 
     @Test
@@ -27,15 +27,6 @@ class RateRuleTest {
         assertThat(DurationText.format(Duration.ofMinutes(90))).isEqualTo("90분");
         assertThat(DurationText.format(Duration.ofHours(48))).isEqualTo("2일");
         assertThat(DurationText.format(Duration.ofSeconds(45))).isEqualTo("45초");
-    }
-
-    @Test
-    void waitsAreRoundedUpForPeople() {
-        assertThat(DurationText.waitOf(Duration.ofMillis(41_200))).isEqualTo("42초");
-        assertThat(DurationText.waitOf(Duration.ofSeconds(121))).isEqualTo("3분");
-        assertThat(DurationText.waitOf(Duration.ofMinutes(65))).isEqualTo("1시간 5분");
-        assertThat(DurationText.waitOf(Duration.ofHours(51))).isEqualTo("2일 3시간");
-        assertThat(DurationText.waitOf(Duration.ZERO)).isEqualTo("1초");
     }
 
     @Test

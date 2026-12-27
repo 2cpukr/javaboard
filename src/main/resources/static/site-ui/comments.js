@@ -118,7 +118,10 @@
 
     // "댓글 쓰기" beside the title of the comments, on a phone: to the text box, ready to type in.
     section.querySelector(".to-comment-box")?.addEventListener("click", event => {
-        const box = document.querySelector("#comment-write textarea");
+        const box = document.querySelector("#comment-write .comment-form:not([hidden]) textarea");
+        if (!box) {
+            return;  // Closed for now: to the note that says until when.
+        }
         event.preventDefault();
         window.javaboardFormErrors.reveal(box, box);
     });

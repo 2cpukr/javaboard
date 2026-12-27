@@ -6,7 +6,9 @@
        it, a board manager deletes any. Posts have no pages. A refused line comes back with its reason and text
        (OneLineController: lineError, lineText, lineEditing); lineMax is the longest line. Uses list, board, permissions and base from board/list.html. */-->
 <th:block th:fragment="list">
-        <form th:if="${permissions.write}" id="line-form" th:action="@{/boards/{code}/lines(code=${board.code})}" method="post"
+        <th:block th:if="${permissions.write}" th:with="lineWait=${lineError == null or lineEditing != null ? @writeWaits.post(permissions) : null}">
+        <div th:if="${lineWait != null}" class="border-b border-slate-200 px-4 py-3 sm:px-5"><p th:replace="~{fragments/form :: writeWait(${lineWait})}"></p></div>
+        <form id="line-form" th:hidden="${lineWait != null}" th:action="@{/boards/{code}/lines(code=${board.code})}" method="post"
               class="line-form space-y-2 border-b border-slate-200 px-4 py-3 sm:px-5">
             <div class="flex gap-2">
                 <input type="text" name="text" th:maxlength="${lineMax}" required autocomplete="off" aria-label="한줄 쓰기"
@@ -18,6 +20,7 @@
             <p th:if="${lineError != null and lineEditing == null}" id="line-form-error" role="alert"
                class="line-error text-sm text-rose-700" th:text="${lineError}">오류</p>
         </form>
+        </th:block>
         <ul class="board-list line-list divide-y divide-slate-100" aria-label="글 목록">
             <th:block th:replace="~{fragments/board :: globalNotices(${board.voting})}"></th:block>
             <th:block th:each="row : ${list.notices}">
