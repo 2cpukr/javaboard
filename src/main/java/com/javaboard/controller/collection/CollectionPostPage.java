@@ -13,6 +13,7 @@ import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.share.PostShares;
+import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.post.PostReader;
 import com.javaboard.service.visitor.VisitorIdentity;
@@ -22,8 +23,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 
 /**
- * What the page of a post opened from a collection shows: the post, its files, its comments and the member's footer.
- * The author's signature, votes, polls and what the board's skin adds stay on the board's own page.
+ * What the page of a post opened from a collection shows: the post, what it pays (a question's reward), its files, its
+ * comments and the member's footer.
+ * The author's signature, votes, polls and what else the board's skin adds stay on the board's own page.
  */
 @Component
 class CollectionPostPage {
@@ -34,15 +36,17 @@ class CollectionPostPage {
     private final CommentQueryService comments;
     private final PostShares shares;
     private final CollectionFooters footers;
+    private final BoardSkins skins;
 
     CollectionPostPage(PostReader posts, BoardAccess access, AttachmentQueryService attachments, CommentQueryService comments,
-                       PostShares shares, CollectionFooters footers) {
+                       PostShares shares, CollectionFooters footers, BoardSkins skins) {
         this.posts = posts;
         this.access = access;
         this.attachments = attachments;
         this.comments = comments;
         this.shares = shares;
         this.footers = footers;
+        this.skins = skins;
     }
 
     void add(Model model, PostCollection collection, Board board, Long id, int commentPage, DatabaseUserPrincipal principal,
@@ -56,6 +60,7 @@ class CollectionPostPage {
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
         model.addAttribute("article", article);
+        model.addAttribute("rewardBox", skins.of(board.getSkin()).rewardBox(board, opened.post().head()).orElse(null));
         model.addAttribute("attachments", files);
         model.addAttribute("postNotice", PostNotice.of(board));
         model.addAttribute("share", shares.of(board, article, files));

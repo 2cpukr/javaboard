@@ -37,7 +37,7 @@
         <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
         <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-5">차단한 회원의 글입니다.</p>
         <th:block th:unless="${blockedPost}">
-        <dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl>
+        <th:block th:if="${rewardBox == null}"><dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl></th:block>
         <th:block th:if="${skinPost != null}"><th:block th:replace="~{__${skinPost}__}"></th:block></th:block>
 
         <th:block th:replace="~{fragments/post :: text}"></th:block>

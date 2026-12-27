@@ -143,6 +143,7 @@ public class BoardReadController {
         model.addAttribute("skinCommentMark", skin.commentMarkFragment());
         model.addAttribute("skinCommentAction", skin.commentActionFragment());
         model.addAttribute("skinPost", skin.postFragment());
+        model.addAttribute("rewardBox", skin.rewardBox(board, opened.post().head()).orElse(null));
         // Names on the page then write messages about this post (fragments/member :: name).
         model.addAttribute("messageAbout", skin.messagesNamePost() ? id : null);
         model.addAttribute("postForm", skin.usesPostForm());

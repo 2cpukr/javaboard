@@ -8,6 +8,7 @@ import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.dto.board.ArticleListView;
+import com.javaboard.dto.board.RewardBox;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Q&A: questions in the basic list marked with their reward or "채택됨"; the author chooses one answer (a comment by
@@ -39,7 +41,7 @@ public class QnaBoardSkin implements BoardSkin {
     /** Days after which an uncommented question's reward goes back to its author (0: never; service/board/qna). */
     public static final String REFUND_DAYS = "refundDays";
 
-    private static final SkinField REWARD_FIELD = SkinField.number("reward", "포인트", REWARD);
+    private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD);
 
     private final PointSettings points;
     private final ArticleRepository articles;
@@ -97,9 +99,9 @@ public class QnaBoardSkin implements BoardSkin {
         var values = optionValues(board);
         long min = values.number(MIN_REWARD);
         long fee = values.number(FEE_PERCENT);
-        return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).asking("걸 포인트",
-                (fee > 0 ? "채택된 분이 " + fee + "%를 뺀 만큼 받습니다." : "채택된 분이 모두 받습니다.")
-                        + " 댓글이 달리면 바꾸거나 돌려받을 수 없습니다."));
+        return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).explained(
+                (fee > 0 ? "채택된 회원이 수수료 " + fee + "%를 제외하고 포인트를 받습니다." : "채택된 회원이 포인트를 모두 받습니다.")
+                        + "\n댓글이 달리면 채택 포인트를 변경하거나 글을 삭제해서 돌려받을 수 없습니다."));
     }
 
     /** Only a question carries a reward; a reply (an answer post) has no reward field. */
@@ -120,16 +122,41 @@ public class QnaBoardSkin implements BoardSkin {
     @Override
     public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         var badges = new HashMap<Long, RowBadge>();
+        int fee = feePercent(board);
+        boolean pays = points.enabled();
         for (var article : summaries.findAllById(list.ids())) {
-            badge(article).ifPresent(badge -> badges.put(article.getId(), badge));
+            badge(article, fee, pays).ifPresent(badge -> badges.put(article.getId(), badge));
         }
         return badges;
+    }
+
+    /** Where the question's own page has the box (user decision 2026-12-27). */
+    @Override
+    public String rewardColumn(Board board) {
+        return points.enabled() ? "포인트" : "채택";
+    }
+
+    /**
+     * What a chosen answer gets, less the fee; once one is chosen, what the asker put up (the answer says what it got).
+     * Not while points are off (nothing is paid) nor where the fee takes all of it.
+     */
+    @Override
+    public Optional<RewardBox> rewardBox(Board board, ArticleHead article) {
+        long reward = reward(article);
+        int fee = feePercent(board);
+        long payout = payout(reward, fee);
+        if (payout <= 0 || !points.enabled()) {
+            return Optional.empty();
+        }
+        return Optional.of(chosen(article) != null ? new RewardBox("채택 포인트", reward, null, true)
+                : new RewardBox("채택되면", payout,
+                        fee > 0 ? String.format("채택 포인트 %,dP에서 수수료 %d%%를 뺀 값", reward, fee) : null, false));
     }
 
     @Override
     public Map<String, Object> postExtras(Board board, Article article, Long viewerId) {
         long reward = reward(article);
-        int fee = (int) optionValues(board).number(FEE_PERCENT);
+        int fee = feePercent(board);
         return Map.of("question", new Question(reward, chosen(article), article.isWrittenBy(viewerId), fee,
                 payout(reward, fee)));
     }
@@ -159,6 +186,10 @@ public class QnaBoardSkin implements BoardSkin {
         return "secretMode=OFF listScope=ALL usePoll=false";
     }
 
+    private int feePercent(Board board) {
+        return (int) optionValues(board).number(FEE_PERCENT);
+    }
+
     /** What the chosen answer's author gets: the reward less the fee, rounded down. */
     public static long payout(long reward, int feePercent) {
         return reward * (100 - feePercent) / 100;
@@ -172,12 +203,14 @@ public class QnaBoardSkin implements BoardSkin {
         return article.getExtras().get(CHOSEN) instanceof Long chosen ? chosen : null;
     }
 
-    private static java.util.Optional<RowBadge> badge(ArticleHead article) {
+    /** "채택됨", or the reward; the web's box has what the answer gets, as {@link #rewardBox} does. */
+    private static Optional<RowBadge> badge(ArticleHead article, int fee, boolean pays) {
         if (chosen(article) != null) {
-            return java.util.Optional.of(new RowBadge("채택됨", true));
+            return Optional.of(new RowBadge("채택됨", true));
         }
         long reward = reward(article);
-        return reward > 0 ? java.util.Optional.of(new RowBadge(String.format("%,dP", reward), false))
-                : java.util.Optional.empty();
+        long payout = payout(reward, fee);
+        return reward > 0 ? Optional.of(new RowBadge(String.format("%,dP", reward), false,
+                pays && payout > 0 ? String.format("%,dP", payout) : null)) : Optional.empty();
     }
 }

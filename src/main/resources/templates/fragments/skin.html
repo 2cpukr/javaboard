@@ -4,13 +4,13 @@
 <!--/* The values a board skin keeps for each post (service/board/skin/SkinField, stored in the post's spare columns).
        Text fields with choices are a list, numbers take digits (commas allowed), dates a date picker; the server checks
        them again (SkinFields). The board's category (CategoryField) is drawn the
-       same way. Use fields inside the post form (th:object ArticleForm). */-->
+       same way. A field with a note is a narrow box with its label in it and the note beside it. Use fields inside the post form (th:object ArticleForm). */-->
 <th:block th:fragment="fields(fields)">
     <div th:each="field : ${fields}" class="skin-field" th:classappend="${field.note() == null} ? 'space-y-1.5' : 'has-note'"
          th:with="key=${'extras[' + field.name() + ']'}, id=${'extra-' + field.name()}, hasError=${#fields.hasErrors('extras[__${field.name()}__]')},
                   value=${form.extras[field.name()]}">
-        <label th:for="${id}" class="block text-sm font-medium text-slate-700">
-            <span th:text="${field.formLabel()}">항목</span><th:block th:if="${field.required()}"><span th:replace="~{fragments/form :: requiredMark}"></span></th:block>
+        <label th:for="${id}" th:classappend="${field.note() != null} ? 'sr-only'" class="block text-sm font-medium text-slate-700">
+            <span th:text="${field.label()}">항목</span><th:block th:if="${field.required()}"><span th:replace="~{fragments/form :: requiredMark}"></span></th:block>
         </label>
         <select th:if="${!field.choices().isEmpty()}" th:id="${id}" th:name="${key}"
                 th:attr="aria-required=${field.required()} ? 'true', aria-invalid=${hasError}, aria-describedby=${hasError} ? ${id + '-error'}"
@@ -22,7 +22,7 @@
         <input th:if="${field.choices().isEmpty()}" th:id="${id}" th:name="${key}" th:value="${value}" autocomplete="off"
                th:type="${field.kind().name() == 'DATE'} ? 'date' : 'text'"
                th:attr="inputmode=${field.kind().name() == 'NUMBER'} ? 'numeric', maxlength=${field.kind().name() == 'TEXT'} ? ${field.maxLength()},
-                        aria-required=${field.required()} ? 'true', aria-invalid=${hasError}, placeholder=${field.note() != null and !field.required()} ? '없음',
+                        aria-required=${field.required()} ? 'true', aria-invalid=${hasError}, placeholder=${field.note() != null} ? ${field.label()},
                         aria-describedby=${hasError} ? ${id + '-error'} : (${field.note() != null} ? ${id + '-note'})"
                class="block w-full rounded-lg border px-3 py-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
