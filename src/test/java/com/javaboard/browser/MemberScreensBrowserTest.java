@@ -164,6 +164,18 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** No frame around the form: on a phone the boxes are as wide as the page, from the logo's side to the icon's. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/login", "/register"})
+    void onAPhoneTheFormHasNoFrameAndUsesTheWholeWidth(String path) {
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        page.navigate(path);
+        assertThat(page.locator("main > :first-child")).hasCSS("box-shadow", "none");
+        var box = page.locator("#username").boundingBox();
+        assertThat(box.x).isCloseTo(16, within(1.0));
+        assertThat(box.width).isCloseTo(360 - 2 * 16, within(1.0));
+    }
+
     /**
      * The login page is short enough for the button to stay above a phone's keyboard, and a box's name stands in the box:
      * in the place of the text while it is empty, above the text once the cursor or some text is in it.
