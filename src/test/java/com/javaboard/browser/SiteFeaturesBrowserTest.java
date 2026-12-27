@@ -236,6 +236,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             page.locator("#games-link").click();
             page.locator(".game-row a").first().click();
             page.locator(".snail-pick").nth(2).click();
+            assertThat(style(page.locator(".snail-pick").nth(2), "backgroundColor")).as("the picked number is tinted")
+                    .isNotEqualTo(style(page.locator(".snail-pick").first(), "backgroundColor"));
             page.locator("#bet").fill("300");
             page.locator(".snail-form button[type=submit]").click();
             page.waitForURL("**/games/snail");
@@ -252,6 +254,9 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             open(false);
             signIn("/login", "browser-site-member", ":" + port + "/");
             page.navigate("/games/snail");
+            assertThat((Boolean) page.evaluate("""
+                    () => new Set([".snail-pick", "#bet", ".snail-form button"].map(part =>
+                        Math.round(document.querySelector(part).getBoundingClientRect().top))).size === 1""")).as("one row").isTrue();
             screenshot("snail-desktop");
         } finally {
             set(Map.of(SnailSettings.ENABLED_KEY, "false"));

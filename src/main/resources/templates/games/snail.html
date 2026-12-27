@@ -33,12 +33,15 @@
             <p class="font-semibold" th:text="|${race.pick()}번 달팽이가 ${race.place()}등을 했어요.|">3번 달팽이가 1등을 했어요.</p>
             <p th:if="${race.payout() > 0}" th:text="|${race.bet()}점을 걸어 ${race.payout()}점을 받았어요.|">200점을 걸어 600점을 받았어요.</p>
             <p th:if="${race.payout() == 0}" th:text="|건 ${race.bet()}점을 잃었어요.|">건 200점을 잃었어요.</p>
-            <p class="mt-1 text-xs" th:text="|남은 포인트 ${race.balance()}점 · 오늘 남은 판 ${race.left()}판|">남은 포인트</p>
+            <p class="mt-1 text-xs" th:text="|남은 포인트 ${race.balance()}점|">남은 포인트</p>
         </div>
     </section>
 
     <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-bet-title">
-        <h2 id="snail-bet-title" class="box-title">포인트 걸기</h2>
+        <div class="flex items-baseline justify-between gap-2">
+            <h2 id="snail-bet-title" class="box-title">포인트 걸기</h2>
+            <p th:if="${snail.canPlay()}" class="snail-left text-sm text-faint" th:text="|남은 판 ${snail.left()}|">남은 판 20</p>
+        </div>
 
         <div th:object="${form}" class="mt-3 empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
 
@@ -50,27 +53,29 @@
 
         <p th:if="${snail.pointsOn() and snail.left() != null and snail.left() == 0}" class="snail-done mt-3 text-sm text-slate-600">오늘 판을 모두 했어요. 내일 다시 해 주세요.</p>
 
-        <form th:if="${snail.canPlay()}" th:action="@{/games/snail}" th:object="${form}" method="post" novalidate class="snail-form mt-3 space-y-3">
-            <fieldset>
-                <legend class="text-sm font-medium text-slate-700">달팽이 고르기</legend>
-                <div class="mt-1.5 flex flex-wrap gap-2">
-                    <label th:each="number : ${snail.numbers()}"
-                           class="snail-pick flex h-12 w-14 cursor-pointer items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
-                        <input type="radio" name="snail" th:value="${number}" th:checked="${form.snail == number}" class="sr-only" required>
-                        <span th:text="|${number}번|">1번</span>
-                    </label>
-                </div>
-                <p th:if="${#fields.hasErrors('snail')}" th:errors="*{snail}" class="mt-1 text-sm text-rose-700" role="alert">오류</p>
-            </fieldset>
-            <div class="space-y-1.5">
-                <label for="bet" class="block text-sm font-medium text-slate-700" th:text="|걸 포인트 (${snail.minBet()}~${snail.maxBet()}점)|">걸 포인트</label>
-                <input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required
+        <!--/* One row: the snail, the points and the button (two on a phone; user decision 2026-12-27). The names of the boxes
+               are for screen readers, and the empty box shows the points allowed. */-->
+        <form th:if="${snail.canPlay()}" th:action="@{/games/snail}" th:object="${form}" method="post" novalidate class="snail-form mt-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <fieldset class="min-w-0 sm:mr-3">
+                    <legend class="sr-only">달팽이 고르기</legend>
+                    <div class="flex flex-wrap gap-1.5">
+                        <label th:each="number : ${snail.numbers()}"
+                               class="snail-pick relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+                            <input type="radio" name="snail" th:value="${number}" th:checked="${form.snail == number}" class="sr-only" required>
+                            <span><span th:text="${number}">1</span><span class="sr-only">번</span></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <label for="bet" class="sr-only" th:text="|걸 포인트 (${snail.minBet()}~${snail.maxBet()}점)|">걸 포인트</label>
+                <input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required th:placeholder="|${snail.minBet()}~${snail.maxBet()}|"
                        th:attr="min=${snail.minBet()},max=${snail.maxBet()},aria-invalid=${#fields.hasErrors('bet')}"
-                       class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300">
-                <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="text-sm text-rose-700" role="alert">오류</p>
+                       class="block h-11 w-28 rounded-lg border border-slate-300 px-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                <span class="text-sm text-slate-600" aria-hidden="true">점</span>
+                <button type="submit" class="h-11 rounded-lg bg-indigo-600 px-6 text-base font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300">출발</button>
             </div>
-            <p class="snail-left text-xs text-slate-500" th:text="|오늘 남은 판 ${snail.left()}판 (하루 ${snail.dailyPlays()}판)|">오늘 남은 판</p>
-            <button th:replace="~{fragments/form :: submit('걸고 출발')}"></button>
+            <p th:if="${#fields.hasErrors('snail')}" th:errors="*{snail}" class="mt-2 text-sm text-rose-700" role="alert">오류</p>
+            <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="mt-2 text-sm text-rose-700" role="alert">오류</p>
         </form>
     </section>
 
