@@ -10,7 +10,8 @@
 변경 내용
 - 지금과 다른 세 값만 바꿈: report.member_days 0 -> 7, posting.new_member_days 3 -> 7, posting.comment_new_member_limits 1분 1·1일 5 -> 10분 1·1일 5. 나머지 값과 순서는 사진과 이미 같음.
 - 새 사이트의 처음 값만 바뀌고 이미 쓰는 사이트에 저장된 값은 그대로.
-- 문서: docs/features/05-reports.md, 06-writing-limits.md, manual/site.md, blocks.md.
+- PR 검사: 설정 그룹(service/settings)이나 마이그레이션만 바꾼 PR도 브라우저 테스트까지 돌림(tests.yml, scripts/test-changed.py). "새 회원" 그룹을 나눈 PR이 브라우저 테스트를 건너뛴 채 통과로 보여, 설정 화면 테스트의 실패가 머지 뒤에 드러남.
+- 문서: docs/TEST_SCENARIOS.md, docs/features/05-reports.md, 06-writing-limits.md, manual/site.md, blocks.md.
 
 재사용한 공통 코드: 없음. 새로 분리한 공통 코드: 없음.
 DB·API 변경: 없음. 사이트 저장소: 바꿀 것 없음.
@@ -18,6 +19,6 @@ DB·API 변경: 없음. 사이트 저장소: 바꿀 것 없음.
 다섯 분류
 - 기능: 사진의 값을 모두 NewMemberSettingsTest로 확인.
 - 성능: 없음.
-- 화면: 없음.
+- 화면: 설정 그룹만 바꾼 PR도 브라우저 테스트를 돌리게 함.
 - 보안: 없음.
 - 데이터: 없음.

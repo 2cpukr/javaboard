@@ -3,8 +3,9 @@
 # feature is seen before the merge: locally only the tests of the changed area are run (scripts/test-changed.py,
 # AGENTS.md "5"). The tests use H2; the data check also has a real PostgreSQL (19, then 18), where every Flyway migration is applied
 # and the entities checked against it (com.javaboard.db.Postgres*).
-# The screen check opens the browser tests (headless Chromium) only when a screen, a script or a controller changed,
-# and once a day on main for whatever else changed screens indirectly; its other tests always run.
+# The screen check opens the browser tests (headless Chromium) only when a screen, a script, a controller, the settings
+# screen's groups (service/settings) or a migration (what screens start with) changed, and once a day on main for
+# whatever else changed screens indirectly; its other tests always run.
 # The "site" job builds the example site repository (2cpu-custom) with this change and runs its tests, so a change of
 # the core that breaks a site (a fragment, a model value, a migration, the test fixtures) is seen before the merge.
 # A change of documents only (*.md outside src/, docs/, manual/, and the version line of build.gradle) skips the tests:
@@ -63,7 +64,7 @@ jobs:
           # The browser tests: a pull request that changes what a screen is made of, the daily run, and a run by hand.
           browser=false
           case "$EVENT" in
-            pull_request) if grep -qE '^(src/main/resources/(templates|static)/|src/main/editor/|src/main/java/com/javaboard/(controller|config)/|src/test/java/com/javaboard/browser/|src/testFixtures/|gradle/(test-groups\.properties|.*\.gradle)$|\.github/workflows/tests\.yml$)' files.txt || { grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; }; then browser=true; fi ;;
+            pull_request) if grep -qE '^(src/main/resources/(templates|static|db/migration)/|src/main/editor/|src/main/java/com/javaboard/(controller|config|service/settings)/|src/test/java/com/javaboard/browser/|src/testFixtures/|gradle/(test-groups\.properties|.*\.gradle)$|\.github/workflows/tests\.yml$)' files.txt || { grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; }; then browser=true; fi ;;
             schedule|workflow_dispatch) browser=true ;;
           esac
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
