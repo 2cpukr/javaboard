@@ -37,6 +37,7 @@
 @import "./ranking.css";
 /* The form a post is written in. */
 @import "./post-form.css";
+@import "./press-note.css";
 /* Short notes. */
 @import "./toast.css";
 

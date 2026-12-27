@@ -37,7 +37,8 @@
     </p>
 </section>
 
-<!--/* The post form's files (post-form.css): the button with their number ("사진 2/5"), which keeps its place, then what the post
+<!--/* The post form's files (post-form.css): the button with their number ("사진 2/5", on a phone the clip and
+       "2/5"), which keeps its place, then what the post
        has and what is chosen, a photo as a small square and another file as a chip with its name and size. attachments.js
        lists the newly chosen files with pictures made in the browser (nothing is sent for them), lets each be taken out
        again, adds further choices to the earlier ones and leaves out at once any file the board would refuse (count, size,
@@ -57,7 +58,7 @@
                aria-describedby="files-hint" class="text-sm text-slate-700">
         <button type="button" aria-controls="article-files" aria-describedby="files-hint" th:title="${hint}"
                 class="attachment-add rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"><svg
-                th:replace="~{fragments/message :: clip}"></svg><span th:text="${attachments.imagesOnly()} ? '사진' : '파일'">파일</span>
+                th:replace="~{fragments/message :: clip}"></svg><span class="max-sm:sr-only" th:text="${attachments.imagesOnly()} ? '사진' : '파일'">파일</span>
             <span class="attachment-count" th:text="|${#lists.size(attachments.existing())}/${attachments.maxCount()}|">0/5</span></button>
         <p id="files-hint" class="text-sm text-slate-500" th:text="${hint}">5개까지</p>
         <template>

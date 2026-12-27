@@ -953,3 +953,4 @@
 - [x] 게시판 목록의 칸 이름(번호·제목·글쓴이…)을 흐리게 (2026-12-27-list-column-names-faint.txt)
 - [x] 기능과 테스트의 모듈 경계 재검토 (2026-12-27-module-boundaries-tests.txt)
 - [x] 바뀐 것만 돌리는 테스트에서 --browser가 사라지지 않게, 모듈 경계 리뷰의 결정 기록 (2026-12-27-changed-browser-tests.txt)
+- [x] 휴대폰 글쓰기의 설명은 물음표를 눌러 작은 상자로, 파일 단추는 클립과 숫자만 (2026-12-27-press-note.txt)

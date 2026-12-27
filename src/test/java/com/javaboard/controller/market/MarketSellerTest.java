@@ -116,7 +116,7 @@ class MarketSellerTest extends BoardWebTest {
         assertThat(get(browser(), relist(old)).statusCode()).isEqualTo(302);
 
         assertThat(page(seller, relist(old))).contains("지난 글의 제목·내용·사진을 가져왔습니다. 고칠 것만 고쳐 올리세요. 올리면 100점을 씁니다.",
-                "서버 여러 대 팝니다", "&quot;id&quot;:" + image, "사양.txt");
+                "aria-label=\"다시 올리기 설명\"", "id=\"form-note\"", "서버 여러 대 팝니다", "&quot;id&quot;:" + image, "사양.txt");
         var refused = submitForm(seller, relist(old), relist(old), pictureFields("", image));
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains("올리면 100점을 씁니다.", "사양.txt", "action=\"" + relist(old) + "\"");
