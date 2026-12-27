@@ -36,8 +36,10 @@
 </th:block>
 <!--/* The picture of an image banner, with its own size: the page keeps room for it, so nothing under it moves when it
        arrives. How wide it is drawn: site.css. One in view as the page opens comes with the page, the others (waits) are
-       fetched as they come into view (SiteBanners.waits). */-->
-<img th:fragment="picture(banner, waits)" th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}" th:width="${banner.imageWidth}"
-     th:height="${banner.imageHeight}" class="block h-auto" th:attr="loading=${waits} ? 'lazy' : null,decoding=${waits} ? 'async' : null">
+       fetched as they come into view (SiteBanners.waits). The zero before each number: ad blockers hide pictures of the
+       usual ad sizes by these very attributes (img[width="728"][height="90"], Brave's own list), which 0728 does not
+       match, while a browser reads it as 728 all the same. */-->
+<img th:fragment="picture(banner, waits)" th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}" th:width="${banner.imageWidth == null ? null : '0' + banner.imageWidth}"
+     th:height="${banner.imageHeight == null ? null : '0' + banner.imageHeight}" class="block h-auto" th:attr="loading=${waits} ? 'lazy' : null,decoding=${waits} ? 'async' : null">
 </body>
 </html>

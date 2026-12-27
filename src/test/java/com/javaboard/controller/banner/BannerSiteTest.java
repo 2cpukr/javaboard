@@ -145,9 +145,17 @@ class BannerSiteTest extends BannerTestSupport {
         createBanner(imageBanner(createGroup("site_size_side", "SIDEBAR_BOTTOM"), "링크 없음", uploadPng(png(800, 300)), null, ""));
         createBanner(imageBanner(createGroup("site_size_none", "HEADER_LARGE"), "크기 모름", uploadPng(), null, ""));
         var html = page("/").body();
-        assertThat(picture(html, "HOME_TOP")).contains("width=\"1640\"", "height=\"200\"");
-        assertThat(picture(html, "SIDEBAR_BOTTOM")).contains("width=\"800\"", "height=\"300\"");
+        assertThat(picture(html, "HOME_TOP")).contains("width=\"01640\"", "height=\"0200\"");
+        assertThat(picture(html, "SIDEBAR_BOTTOM")).contains("width=\"0800\"", "height=\"0300\"");
         assertThat(picture(html, "HEADER_LARGE")).contains("src=").doesNotContain("width=", "height=");
+    }
+
+    /** Ad blockers hide pictures whose attributes say one of the usual ad sizes (img[width="728"][height="90"]). */
+    @Test
+    void aPictureOfAnAdsSizeDoesNotSaySoTheWayAdBlockersLookForIt() throws Exception {
+        createBanner(imageBanner(createGroup("site_ad_size", "HEADER_LARGE"), "광고 크기", uploadPng(png(728, 90)), "https://example.com/", ""));
+        assertThat(picture(page("/").body(), "HEADER_LARGE")).contains("width=\"0728\"", "height=\"090\"")
+                .doesNotContain("\"728\"", "\"90\"");
     }
 
     /** A picture that waits is blank for a moment at every page; a phone does not fetch the ones its page hides. */
