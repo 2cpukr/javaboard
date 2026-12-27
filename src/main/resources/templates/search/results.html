@@ -30,7 +30,7 @@
                 </ol>
             </nav>
         </header>
-        <p th:replace="~{fragments/search :: refused(${searchRefusal})}"></p>
+        <p th:replace="~{fragments/search :: refused(${searchRefusal}, 'border-b border-amber-100 px-5 py-2.5')}"></p>
 
         <th:block th:if="${search.active() and result.total > 0}">
             <nav th:replace="~{fragments/board :: boardTabs(@{/search}, ${search}, ${result.totalLabel()}, ${result.tabs}, '게시판별 결과')}"></nav>

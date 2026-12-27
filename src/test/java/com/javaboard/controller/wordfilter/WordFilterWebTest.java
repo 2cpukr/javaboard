@@ -39,6 +39,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -148,7 +149,8 @@ class WordFilterWebTest extends BoardWebTest {
         for (var query : new String[]{"토토", "토 토", "TOTO 토.토"}) {
             var list = page(anyone, "/boards/wf_free?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8));
             assertThat(list).as(query).contains("검색할 수 없는 단어가 들어 있습니다: 토토", "다른 글")
-                    .doesNotContain("검색 결과");
+                    .doesNotContain("검색 결과")
+                    .satisfies(inOrder("다른 글", "검색할 수 없는 단어가 들어 있습니다: 토토", "id=\"search-query\""));
             var site = page(anyone, "/search?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8));
             assertThat(site).as(query).contains("검색할 수 없는 단어가 들어 있습니다: 토토")
                     .doesNotContain("토토 사이트 이야기", "검색된 글이 없습니다.");
