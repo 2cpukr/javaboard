@@ -74,7 +74,8 @@ class SnailGameTest extends BoardWebTest {
         }
         assertThat(page(member, "/attendance")).contains("games-link", "미니 게임");
         assertThat(page(browser(), "/games")).contains("달팽이 경주", "/games/snail");
-        assertThat(page(browser(), "/games/snail")).contains("게임 방법", "1등이면 건 포인트의 3배", "snail-login")
+        assertThat(page(browser(), "/games/snail")).contains("게임 방법", "1등이면 건 포인트의 2.5배를 받아요.",
+                "3등이면 건 포인트의 0.5배를 돌려받아요.", "snail-login")
                 .doesNotContain("snail-form");
     }
 
@@ -88,9 +89,9 @@ class SnailGameTest extends BoardWebTest {
         assertThat(order.split(",")).hasSize(5).containsExactlyInAnyOrder("1", "2", "3", "4", "5");
         int place = java.util.List.of(order.split(",")).indexOf("2") + 1;
         long payout = switch (place) {
-            case 1 -> 900;
-            case 2 -> 300;
-            case 3 -> 50;
+            case 1 -> 750;
+            case 2 -> 450;
+            case 3 -> 150;
             default -> 0;
         };
         assertThat(points("snail-player")).isEqualTo(10_000 - 300 + payout);

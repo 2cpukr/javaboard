@@ -3,6 +3,7 @@ package com.javaboard.service.minigame.snail;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,10 +41,15 @@ public class SnailRace {
     /** What a bet of {@code bet} on the snail finishing {@code place} (1 = first) pays back; 0 = nothing. */
     public long payout(int place, long bet) {
         return switch (place) {
-            case 1 -> bet * settings.firstTimes();
-            case 2 -> bet * settings.secondTimes();
-            case 3 -> settings.thirdPoints();
+            case 1 -> times(bet, settings.firstTimes());
+            case 2 -> times(bet, settings.secondTimes());
+            case 3 -> times(bet, settings.thirdTimes());
             default -> 0;
         };
+    }
+
+    /** Less than a whole point is dropped. */
+    private static long times(long bet, BigDecimal times) {
+        return times.multiply(BigDecimal.valueOf(bet)).longValue();
     }
 }

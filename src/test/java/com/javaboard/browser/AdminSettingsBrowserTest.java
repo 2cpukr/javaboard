@@ -120,6 +120,18 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("달팽이 경주 설정을 저장했습니다.");
         assertThat(page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']")).hasValue("6");
 
+        // What the game pays back on average follows the numbers while they are typed.
+        var payback = page.locator("form.game-form[data-game=snail] .game-payback");
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("5");
+        assertThat(payback).hasText("100점을 걸면 평균 90점을 돌려줍니다. 할수록 포인트가 줄어듭니다. 건 것보다 더 받는 판은 40%입니다.");
+        screenshot("admin-minigame-payback");
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.first_times']").fill("3.5");
+        assertThat(payback).containsText("평균 110점을 돌려줍니다. 할수록 포인트가 늘어납니다.");
+        screenshot("admin-minigame-payback-over");
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.first_times']").fill("");
+        assertThat(payback).isHidden();
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.first_times']").fill("2.5");
+
         page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("30");
         page.locator("form.game-form[data-game=snail] button[type=submit]").click();
         assertThat(page.locator("#game-snail-errors")).containsText("달팽이 수는");
