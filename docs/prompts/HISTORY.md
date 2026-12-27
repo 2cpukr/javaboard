@@ -943,3 +943,5 @@
 - [x] 내 정보의 아이콘 설명 글을 비율 안내 한 줄로 줄여 버튼 아래에 작게 (2026-12-27-icon-hint-small.txt)
 - [x] 회원순위 아이콘을 비회원에게도, 누르고 로그인하면 회원순위로 (2026-12-27-ranking-icon-for-visitors.txt)
 - [x] 휴대폰 게시판 목록의 높이·선·글쓴이 줄을 첫 화면 "최근 게시글"처럼 (2026-12-27-phone-list-like-newest.txt)
+- [x] 휴대폰 글 보기의 여백을 절반쯤으로 (2026-12-27-phone-post-gaps.txt)
+- [x] 글 아래 "댓글 N" 제목을 흐리고 보통 굵기로, 숫자의 색도 빼기 (2026-12-27-comments-title-faint.txt)

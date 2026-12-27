@@ -16,7 +16,7 @@
 <section th:fragment="box(underPost)" class="board-list-box max-lg:contents"
          th:attr="aria-labelledby=${titleId}"
          th:with="titleId=${underPost ? 'board-list-title' : 'board-title'},base=@{/boards/{code}(code=${board.code})},hasNotices=${!#lists.isEmpty(list.notices) or !#lists.isEmpty(globalNotices)}">
-    <header class="mb-1.5 flex flex-wrap items-center gap-x-1.5 px-4 text-sm text-slate-500 sm:px-5 lg:mb-4 lg:flex-nowrap lg:gap-x-1 lg:pr-0"
+    <header class="-mb-0.5 flex flex-wrap items-center gap-x-1.5 px-4 text-sm text-slate-500 sm:mb-1.5 sm:px-5 lg:mb-4 lg:flex-nowrap lg:gap-x-1 lg:pr-0"
             th:with="described=${!#strings.isEmpty(board.description)},searched=${list.search.active()}">
         <!--/* A link to the list's first page without search or category, as a board's name is on every page. */-->
         <h1 th:unless="${underPost}" th:id="${titleId}" class="board-list-name box-title max-lg:py-2.5"><a th:href="${base}" class="hover:text-indigo-700 hover:underline" th:text="${board.name}">게시판</a></h1>

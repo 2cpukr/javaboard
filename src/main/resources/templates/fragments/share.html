@@ -22,7 +22,7 @@
        information line (board/view.html). A target with an icon is a small icon button named by its label (also the
        tooltip), faint (faint-icon) until it is pointed at or focused; one without is a text button. The outcome ("주소를 복사했습니다.") is a toast (site-ui/toast.js). site-ui/share.js
        runs them. */-->
-<div th:fragment="buttons(share)" class="post-share flex flex-wrap items-center gap-2"
+<div th:fragment="buttons(share)" class="post-share -my-2.5 flex flex-wrap items-center gap-2 sm:my-0"
      th:attr="data-share-url=${share.url()},data-share-title=${share.title()},data-share-text=${share.description()}">
     <th:block th:each="button : ${share.buttons()}">
     <button th:if="${button.icon() != null}" type="button" th:attr="data-share=${button.key()},aria-label=${button.label()}"
