@@ -71,10 +71,10 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                HOURS_SETTING.definition("인증 링크 유효 시간(시간)", INVALID_HOURS),
-                new SiteSettingDefinition(SUBJECT_KEY, "STRING", DEFAULT_SUBJECT, "인증 메일 제목",
+                HOURS_SETTING.definition("가입 이메일 인증 링크 유효 시간(시간, " + MIN_HOURS + "~" + MAX_HOURS + ")", INVALID_HOURS),
+                new SiteSettingDefinition(SUBJECT_KEY, "STRING", DEFAULT_SUBJECT, "가입 이메일 인증 메일 제목 (" + SITE_NAME + " 사용 가능)",
                         EmailVerificationSettings::subject, INVALID_SUBJECT),
-                new SiteSettingDefinition(BODY_KEY, "STRING", DEFAULT_BODY, "인증 메일 본문 (텍스트, " + LINK + " 필수)",
+                new SiteSettingDefinition(BODY_KEY, "STRING", DEFAULT_BODY, "가입 이메일 인증 메일 본문 (텍스트, " + LINK + " 필수, " + SITE_NAME + "·" + HOURS + " 사용 가능)",
                         EmailVerificationSettings::body, INVALID_BODY));
     }
 

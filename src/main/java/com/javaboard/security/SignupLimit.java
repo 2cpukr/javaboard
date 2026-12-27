@@ -61,7 +61,7 @@ public class SignupLimit implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", defaultRules,
-                "IP마다 회원가입 제출 제한(한 줄에 '기간 개수', 예: 1분 3, 비우면 제한 없음)",
+                "IP마다 회원가입 제출 제한(한 줄에 '기간 개수', 예: 1분 3, 여러 줄이면 모두 적용, 입력이 틀려 거절된 것도 셈, 비우면 제한 없음)",
                 value -> RateRule.parse(value).map(RateRule::join), RateRule.INVALID));
     }
 

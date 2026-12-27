@@ -51,7 +51,7 @@ public class BlockRules implements SiteSettingDefinitions, AppliedLimits {
                     "이 레벨 이상이어야 차단 가능(레벨 1은 비회원처럼 다뤄 늘 안 됨)"),
             new Rule(MIN_POINTS_KEY, 0, 0, 0, MAX_POINTS, "포인트가 이만큼 있어야 차단 가능(포인트 시스템을 쓸 때, 0이면 제한 없음)"),
             new Rule(PERIOD_DAYS_KEY, 1, 1, 1, MAX_DAYS, "차단 횟수를 세는 기간(일)"),
-            new Rule(PERIOD_LIMIT_KEY, 1, 0, 0, MAX_COUNT, "위 기간에 차단할 수 있는 횟수(회, 0이면 제한 없음)"),
+            new Rule(PERIOD_LIMIT_KEY, 1, 0, 0, MAX_COUNT, "차단 횟수를 세는 기간(block.period_days)에 차단할 수 있는 횟수(회, 0이면 제한 없음)"),
             new Rule(MAX_BLOCKS_KEY, 10, 0, 0, MAX_COUNT, "차단 목록 최대 인원(명, 0이면 제한 없음)"),
             new Rule(BLOCK_POINTS_KEY, 1_000, 0, 0, MAX_POINTS, "차단할 때 내는 포인트(포인트 시스템을 쓸 때, 0이면 무료)"));
 

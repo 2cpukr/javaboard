@@ -6,8 +6,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * A setting the application knows: its key, value type, seeded default and description, and how a saved value is
- * checked. {@code normalizer} returns the value to store (e.g. trimmed or in its standard form), or empty when the
+ * A setting the application knows: its key, value type, seeded default and description (at most 255 characters, the
+ * column's size; a longer one stops the start), and how a saved value is checked. {@code normalizer} returns the value to store (e.g. trimmed or in its standard form), or empty when the
  * value is not allowed; saving it then fails with {@code invalidMessage}.
  */
 public record SiteSettingDefinition(String key, String valueType, String defaultValue, String description,

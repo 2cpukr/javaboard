@@ -32,7 +32,7 @@
 - 한 파일을 여러 요청으로 받는 것은 다운로드 한 번(`AttachmentFileService.Asked`): 파일의 처음부터 받는 요청만 기록·다운로드 수·하루 한도에 셉니다. `HEAD`(크기만 물음)는 세지 않고, 중간부터 받는 요청(`Range: bytes=500-`, 이어받기·나눠 받기)은 그 회원(비회원은 IP)이 24시간 안에 그 파일을 받은 기록이 있으면 같은 다운로드로 봅니다. 기록이 없으면 다운로드로 셉니다(첫 바이트만 건너뛰어 한도를 피할 수 없게).
 - 하루 다운로드 한도(`DownloadQuota`): 사이트 설정 `attachment.daily_download_count`·`attachment.daily_download_mb`(기본 0 = 없음). 받기·원본 보기를 기록하기 전에 그날(저장 시간대) `attachment_downloads`를 회원(비회원은 IP)별로 세고 크기는 첨부 행을 붙여 더해(`AttachmentDownloadRepository.totalsOfMember`/`totalsOfVisitor`, 새 표 없음) 넘으면 429. 글 안 사진(`/image`)은 세지 않고, 관리자·게시판 관리자(`Requester.staff`)는 제한 없음. 동시에 받으면 한두 개 넘을 수 있음. 크기는 지금 남은 첨부 행으로 더하므로, 받은 뒤 글이 지워진 파일은 그날 용량에서 빠짐(새 칸을 두지 않는 느슨한 한도, 설계 검토 02 R05).
 - 회원별 하루 업로드 한도(`UploadQuota`, V54 `upload_usage` 회원·날짜별 파일 수·바이트): 사이트 설정 `attachment.daily_upload_count`(기본 100개)와 `attachment.daily_upload_mb`(기본 200MB), 0이면 그 한도 없음.
-  - 웹편집기 이미지(`EditorImageService.upload`, 앱 `POST /api/v1/boards/{code}/images`도)와 첨부 파일(`AttachmentService`, 웹·앱 글쓰기·수정)을 합해 세고, 글에 남았는지와 상관없이 올린 것을 셉니다(글에서 지워도 줄지 않음).
+  - 웹편집기 이미지(`EditorImageService.upload`, 앱 `POST /api/v1/boards/{code}/images`도)와 첨부 파일(`AttachmentService`, 웹·앱 글쓰기·수정), 댓글·쪽지 사진과 내 글 모음 그림(`ImageUploads`)을 합해 세고, 글에 남았는지와 상관없이 올린 것을 셉니다(글에서 지워도 줄지 않음).
   - 날짜는 저장 시간대 기준.
   - 파일을 쓰기 전 별도 트랜잭션의 UPDATE 한 번(한도 조건 포함, 동시에 올려도 넘지 않고, 그날 처음 올리는 여러 장이 한꺼번에 와도 한도 안이면 모두 받음)으로 더하고, 넘으면 429(`files` 칸, "오늘 올릴 수 있는 파일 수(100개)를 모두 썼습니다…", 용량이면 남은 용량)로 거부합니다.
   - 비회원 업로드는 세지 않습니다.
