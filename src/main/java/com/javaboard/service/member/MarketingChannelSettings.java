@@ -45,7 +45,7 @@ public class MarketingChannelSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", DEFAULT,
-                "마케팅 정보를 받을 방법 중 가입·마이페이지·앱에 보일 것(email, sms, notification, message를 쉼표로)",
+                "마케팅 정보를 받을 방법 중 가입·마이페이지·앱에 보일 것을 쉼표로: email(이메일), sms(SMS), notification(알림), message(쪽지)",
                 MarketingChannelSettings::normalize, "email, sms, notification, message 중 하나 이상을 쉼표로 이어 쓰세요."));
     }
 

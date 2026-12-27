@@ -45,7 +45,7 @@ public class BannerHoverSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "배너 위치마다 마우스를 올렸을 때의 효과(위치=효과를 쉼표로, 효과는 lift, zoom, edge, 없는 위치는 효과 없음)",
+                "배너 위치마다 마우스를 올렸을 때의 효과(위치=효과를 쉼표로, 효과는 lift 떠오르기, zoom 그림 커지기, edge 테두리 색, 없는 위치는 효과 없음)",
                 value -> parse(value).map(BannerHoverSettings::format), "배너 위치와 효과를 HOME_TOP=lift 모양으로 쓰세요."));
     }
 

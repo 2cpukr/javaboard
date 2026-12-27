@@ -57,10 +57,12 @@ public class DownloadQuota implements SiteSettingDefinitions, AppliedLimits {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 COUNT.definition(
-                        "회원 한 명(비회원은 IP 하나)이 하루에 받을 수 있는 첨부 파일 수 (받기·원본 보기 합계, 0이면 제한 없음)",
+                        "회원 한 명(비회원은 IP 하나)이 하루에 받을 수 있는 첨부 파일 수 (받기·원본 보기 합계, 글에 보이는 사진은 세지 않음, "
+                                + "관리자와 게시판 관리자는 제한 없음, 0이면 제한 없음)",
                         "하루 다운로드 수는 0~100000 사이의 정수로 입력하세요."),
                 MEGABYTES.definition(
-                        "회원 한 명(비회원은 IP 하나)이 하루에 받을 수 있는 첨부 파일 용량(MB) (받기·원본 보기 합계, 0이면 제한 없음)",
+                        "회원 한 명(비회원은 IP 하나)이 하루에 받을 수 있는 첨부 파일 용량(MB) (받기·원본 보기 합계, 글에 보이는 사진은 세지 않음, "
+                                + "관리자와 게시판 관리자는 제한 없음, 0이면 제한 없음)",
                         "하루 다운로드 용량은 0~1000000 사이의 정수(MB)로 입력하세요."));
     }
 

@@ -56,7 +56,10 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄, 위에서부터). 하나만 쓰면 긴 상자(예: recent2), 가운데 |를 넣으면 반 칸 둘(예: recent | free). 쓸 수 있는 것: recent(최근 글, 글쓴이 없이), recent2(긴 상자용), popular·popular2(인기글), 게시판 영문 주소, banner:배너그룹코드(뒤에 :pc나 :phone을 붙이면 그 화면만). 한 칸 띄고 숫자는 글 수(1~30). 비우면 기본 첫 화면",
+        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄). 하나만 쓰면 긴 상자, 가운데 |를 넣으면 반 칸 둘(예: recent | free). "
+                + "최근 글·인기글은 긴 상자에 recent2·popular2, 반 칸에 recent·popular(글쓴이 없이), 게시판 영문 주소, "
+                + "banner:배너그룹코드(표시 위치가 첫 화면 상자 사이, 뒤에 :pc나 :phone이면 그 화면만). "
+                + "한 칸 띄고 글 수(1~30, 안 쓰면 10, 게시판은 스킨대로). 비우면 기본 첫 화면",
                 this::checked, REFUSED));
     }
 

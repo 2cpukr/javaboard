@@ -31,7 +31,7 @@ public class SocialLoginSettings implements SiteSettingDefinitions {
     public SocialLoginSettings(List<SocialProvider> providers, SettingCache cache) {
         this.definitions = providers.stream().collect(Collectors.toUnmodifiableMap(SocialProvider::id,
                 provider -> SiteSettingDefinition.bool(key(provider.id()), DEFAULT,
-                        provider.label() + " 로그인·가입 사용 여부 (.env에 키가 있어야 버튼이 나옴)")));
+                        provider.label() + " 로그인·가입 사용 여부 (.env에 키가 있어야 버튼이 나옴, 끄면 이 SNS로만 로그인하던 회원은 로그인하지 못함)")));
         this.settings = definitions.values().stream().collect(Collectors.toUnmodifiableMap(SiteSettingDefinition::key,
                 cache::flag));
     }
