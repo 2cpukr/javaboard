@@ -1,0 +1,15 @@
+크기는 좋은데, 아직도 너무 진하고 선이 굵어. 더 얇은 선으로 더 흐리게
+
+("답글 앞 그림을 얼마나 얇고 흐리게 할까요?" A 선 1.2px, B 선 1px, C 선 1px에 상자 테두리 색) C. 가장 얇고 더 흐리게
+
+사용자 결정:
+- 답글 앞 그림은 22px 그대로, 선은 1px, 색은 상자 테두리와 같은 옅은 색.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- site.css .reply-arrow: 선 굵기 1.6px에서 1px로, 색은 text-faint 대신 상자·입력칸 테두리 색(--jb-slate-300). 새 회색은 만들지 않음.
+- 테스트: CommentWritingBrowserTest.aReplysTextStartsWhereItsAuthorsNameDoes가 입력칸 테두리와 같은 색인지 봄.
+- 문서: docs/features/05-comments.md.
+
+재사용한 공통 코드: 없음. 새로 분리한 공통 코드: 없음.

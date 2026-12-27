@@ -11,6 +11,12 @@ window.javaboardWhenShown = run => {
     }
 };
 
+/**
+ * Whether a script may put the cursor in a box: not on a phone or a tablet, where the keyboard would cover the page. A
+ * Windows computer with a touch screen may say that nothing hovers over it, though it has a mouse, so it is not asked.
+ */
+window.javaboardMovesCursor = () => window.matchMedia("(hover: hover)").matches || navigator.userAgent.includes("Windows");
+
 // Forms marked data-confirm (deleting a post, removing messages, blocking a member) ask before they are sent, in a box
 // by the pressed button (ask-box.js); a button marked data-no-confirm sends the same form elsewhere without asking
 // (keeping the checked messages of a box). Text being written on the page that would go with it is named in the same
