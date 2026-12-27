@@ -216,6 +216,13 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
    count. It starts at --comment-box and grows with what is written, up to most of the screen, so it is not pulled by hand;
    the button beside it keeps the first height at the bottom. Browsers without field-sizing: site-ui/board.js. */
 .comment-form { --comment-box: calc(6.125rem + 2px); }
+.comment-write-next > .comment-form { margin-top: 0; }
+/* What kind of comment it is, as near to the box as "댓글 0" is, and in its line when that comes right before the box. The area to
+   press reaches up. */
+.comment-marks { display: flex; justify-content: flex-end; height: 1.25rem; margin-bottom: 0.625rem; }
+.comment-marks > .faint-choice { height: 2.5rem; margin-top: -1.25rem; padding-top: 1.25rem; }
+#comment-write:not(.comment-write-next) > .comment-form:has(> .comment-marks) { margin-top: -0.25rem; }
+.comment-write-next > .comment-form > .comment-marks { position: relative; margin-top: -1.875rem; }
 .comment-box { border-width: 1px; display: flex; flex-direction: column; min-width: 0; min-height: var(--comment-box); max-height: 60vh; overflow: hidden; cursor: text; }
 .comment-box:where(.field-box):focus-within { border-color: var(--brand-500); box-shadow: 0 0 0 2px var(--brand-200); }
 .comment-box.field-box:has(> [aria-invalid="true"]) { border-color: var(--jb-error-400); background-color: var(--jb-error-50); }
@@ -430,7 +437,7 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
         .faint-check { appearance: auto; }
         .faint-check::before { content: none !important; }
     }
-    /* Such a box with its words, for what few posts and comments are (비밀글, 공지로 올리기, 비밀 댓글): small and in that tone
+    /* Such a box with its words, for what few posts and comments are (비밀글, 공지로 올리기): small and in that tone
        beside what everyone fills in (user request 2026-12-27), dark under the mouse and once ticked. */
     .faint-choice { @apply flex items-center gap-1.5 text-mark text-faint; }
     .faint-choice > .faint-check { width: 13px; height: 13px; }

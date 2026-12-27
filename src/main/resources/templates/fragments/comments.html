@@ -9,13 +9,14 @@
        reason under the box; a reason without a form on the page (choosing an answer, a reply that may no longer be
        written) stands above the comments. The browser knows which are new to its reader (data-post, data-count, data-last:
        site-ui/read-posts.js): not their own and not a deleted one (data-known).
-       They are the last part of the post's box, under one faint line with room on both sides (user decision 2026-12-27). */-->
+       They are the last part of the post's box, under one faint line with room on both sides (user decision 2026-12-27).
+       Without a comment the text box follows their title closely (boxNext, user decision 2026-12-27). */-->
 <section th:fragment="section(pageUrl)" id="comments" class="relative mt-4 border-t border-slate-200" aria-labelledby="comments-title"
          th:data-post="${article.id}" th:data-count="${comments.count}" th:data-last="${comments.last}"
-         th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},
+         th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},boxNext=${#lists.isEmpty(comments.items) and !comments.membersOnly},
                   errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>
-    <h2 id="comments-title" class="box-title px-4 pb-2 pt-5 sm:px-5">
+    <h2 id="comments-title" class="box-title px-4 pt-5 sm:px-5" th:classappend="${boxNext} ? 'pb-0' : 'pb-2'">
         댓글 <span class="comment-count text-indigo-600" th:text="${comments.count}">0</span></h2>
     <!--/* On a phone the box is many screens below a long line of comments: from their title straight to it, with the cursor
            in it (site-ui/comments.js). In words, since a pencil is 글쓰기 (user decision 2026-12-27). */-->
@@ -89,7 +90,7 @@
         <nav th:replace="~{fragments/board :: pagination(${comments.pages}, ${pageUrl}, ${commentLinks})}"></nav>
     </div>
     <!--/* Signing in here, or passing the check, comes back to this place (#comment-write, site-ui/comments.js). */-->
-    <div th:unless="${comments.membersOnly}" id="comment-write" class="px-4 py-4 sm:px-5">
+    <div th:unless="${comments.membersOnly}" id="comment-write" class="px-4 pb-4 sm:px-5" th:classappend="${boxNext} ? 'comment-write-next pt-2.5' : 'pt-4'">
         <!--/* With the Turnstile check on writing and no pass yet, the check comes first. */-->
         <th:block th:if="${canWriteComment}"><form th:replace="~{fragments/board :: commentForm('comment-form', ${postUrl + '/comments'}, null,
                 ${commentParent == null and commentEditing == null} ? ${commentDraft} : '', '댓글', false,

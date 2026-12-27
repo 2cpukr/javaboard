@@ -193,10 +193,19 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(note).isHidden();
         // As small and faint as 비밀글 of the writing screen.
         assertThat(choice).hasCSS("font-size", "12px");
+        assertThat(choice).containsText("비밀글");
+        // Over the right end of the box and its button, below the last comment (user decision 2026-12-27).
+        var form = page.locator("#comment-form").boundingBox();
+        var tick = secret.boundingBox();
+        var tickBefore = tick.x;
+        assertThat(tick.y + tick.height).as("over the box").isLessThan(page.locator("#comment-form .comment-box").boundingBox().y);
+        assertThat(form.x + form.width - tick.x).as("at the right end").isLessThan(70);
+        assertThat(top(secret)).isGreaterThan(top(page.locator(".comment-list")) + page.locator(".comment-list").boundingBox().height);
         assertThat(secret).hasCSS("border-top-color", style(choice, "color"));
         secret.check();
         assertThat(note).isVisible();
         assertThat(note).hasText("나와 관리자만 봅니다");
+        assertThat(secret.boundingBox().x).as("the tick stays where it is").isCloseTo(tickBefore, within(1.0));
         newComment().fill("가".repeat(2_001));
         send().click();
         assertThat(page.locator("#comment-form-content-error")).containsText("2,000자");
@@ -284,6 +293,22 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(Double.parseDouble(style(page.locator("#comments-title"), "padding-top").replace("px", "")))
                 .as("room under the line").isGreaterThanOrEqualTo(18);
         screenshot("comments-one-box-" + screen);
+    }
+
+    /** Without a comment the box is near to "댓글 0", with 비밀글 in the same line, and on a wide screen the post's buttons stand clear of
+        its text (user decision 2026-12-27). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void theEmptyCommentsTitleIsNearItsBox(String screen) {
+        openAsWriter(screen);
+        page.navigate(post("첫 댓글 자리 " + screen, 0).path());
+        var title = page.locator("#comments-title .comment-count").boundingBox();
+        var box = page.locator("#comment-form .comment-box").boundingBox();
+        assertThat(box.y - (title.y + title.height)).as("title to box").isBetween(6.0, 14.0);
+        var tick = page.locator("#comment-form input[name=secret]").boundingBox();
+        assertThat(tick.y + tick.height / 2).as("비밀글 in the line of the title").isCloseTo(title.y + title.height / 2, within(3.0));
+        assertThat(style(page.locator(".post-actions"), "padding-top")).isEqualTo("desktop".equals(screen) ? "33.75px" : "12px");
+        screenshot("comments-empty-" + screen);
     }
 
     /** The count is small and faint in the corner of the box, and long text ends over it (user decision 2026-12-27). */

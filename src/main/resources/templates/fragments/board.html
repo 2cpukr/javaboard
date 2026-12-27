@@ -165,7 +165,7 @@
 </nav>
 
 <!--/* A comment form posting to action (new comment, reply with parentId, or edit): one text box and its button, with
-       why it was refused (error, null for none) under the box; "비밀 댓글" then stays as it was sent (commentSecret).
+       why it was refused (error, null for none) under the box; "비밀글" then stays as it was sent (commentSecret).
        folded keeps it closed until its "답글"/"수정" button opens it (site-ui/board.js). */-->
 <form th:fragment="commentForm(formId, action, parentId, content, submit, folded, error)" th:id="${formId}" th:action="${action}"
       th:with="media=${#strings.endsWith(action, '/comments') and board.commentMedia()}"
@@ -173,6 +173,14 @@
       method="post" th:hidden="${folded}" class="comment-form mt-2">
     <input th:if="${parentId != null}" type="hidden" name="parentId" th:value="${parentId}">
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
+    <!--/* 비밀글 as on the write page: over the right end of the box, in the line of "댓글 0" when no comment comes between
+           (.comment-marks in site.css; user decision 2026-12-27). Before the text, so Tab goes from the text to the button. */-->
+    <div th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}" class="comment-marks">
+        <label class="comment-secret-choice faint-choice">
+            <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer faint-check">비밀글
+            <span class="comment-secret-note order-first hidden text-faint peer-checked:inline">나와 관리자만 봅니다</span>
+        </label>
+    </div>
     <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
         <!--/* The text and its count are one box, the count in its corner (.comment-box in site.css). */-->
         <div class="comment-box field-box rounded-lg sm:flex-1" th:with="commentMax=${@commentContentLimit.maxLength()}">
@@ -187,12 +195,6 @@
     </div>
     <p th:if="${error != null}" th:id="${formId + '-content-error'}" role="alert" class="comment-error mt-1 text-sm text-rose-700"
        th:text="${error}">오류</p>
-    <div th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}" class="mt-1 flex">
-        <label class="comment-secret-choice faint-choice min-h-8">
-            <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer faint-check">비밀 댓글
-            <span class="comment-secret-note hidden text-faint peer-checked:inline">나와 관리자만 봅니다</span>
-        </label>
-    </div>
     <th:block th:if="${media}"><div th:replace="~{fragments/board :: commentMediaInput(${formId})}"></div></th:block>
 </form>
 <!--/* A new comment's photo or video link (게시판 설정 "댓글에 넣기"): icon buttons for what the board takes, one of
