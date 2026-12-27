@@ -921,3 +921,4 @@
 - [x] 게시판 목록의 번호·날짜·조회를 작고 흐리게(12px) (2026-12-27-board-list-small-numbers.txt)
 - [x] 달팽이 게임의 결과 글에서 "건"을 빼고, 게임 방법은 "입력한 포인트"로 (2026-12-27-snail-lost-text.txt)
 - [x] 새 글을 쓰는 화면을 열면 커서를 제목 칸에 (2026-12-27-write-cursor-in-title.txt)
+- [x] 글 보기와 댓글의 시각은 목록처럼 오늘만, 다음 날부터는 날짜만 (2026-12-27-post-time-today-only.txt)

@@ -82,7 +82,7 @@ public class ArticleViewQuery {
         boolean mine = viewerId != null && article.isWrittenBy(viewerId);
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
                 author.name(), author.level(),
-                displayTime.formatMinutes(article.getCreatedAt()), edited ? displayTime.formatMinutes(article.getUpdatedAt()) : null,
+                displayTime.formatOpen(article.getCreatedAt()), edited ? displayTime.formatOpen(article.getUpdatedAt()) : null,
                 (int) views.shown(article), article.getDepth(), article.isNotice(),
                 article.isFirstPost(), mine, ArticleQueryService.canReply(board, article, permissions),
                 article.isSecret(), shownFields(board, article, mine), author.key(),

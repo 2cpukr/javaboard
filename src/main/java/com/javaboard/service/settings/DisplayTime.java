@@ -125,13 +125,24 @@ public class DisplayTime {
         if (time == null) {
             return null;
         }
-        var zone = timeZone.zone();
-        var day = time.atZone(zone).toLocalDate();
-        var today = LocalDate.now(zone);
-        if (day.equals(today)) {
+        if (isToday(time)) {
             return format(time, TIME_FORMAT);
         }
-        return format(time, day.getYear() == today.getYear() ? MONTH_DAY_FORMAT : DATE_FORMAT);
+        var zone = timeZone.zone();
+        return format(time, time.atZone(zone).getYear() == LocalDate.now(zone).getYear() ? MONTH_DAY_FORMAT : DATE_FORMAT);
+    }
+
+    /**
+     * The time of an open post and its comments, which have room for the whole day: {@code yyyy-MM-dd HH:mm} while lists
+     * ({@link #formatShort}) tell the time, today, and {@code yyyy-MM-dd} once they no longer do; {@code null} when there is none.
+     */
+    public String formatOpen(Instant time) {
+        return time != null && isToday(time) ? formatMinutes(time) : formatDate(time);
+    }
+
+    private boolean isToday(Instant time) {
+        var zone = timeZone.zone();
+        return time.atZone(zone).toLocalDate().equals(LocalDate.now(zone));
     }
 
     private String format(Instant time, DateTimeFormatter format) {
