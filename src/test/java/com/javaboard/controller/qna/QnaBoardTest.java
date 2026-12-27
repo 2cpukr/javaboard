@@ -294,6 +294,13 @@ class QnaBoardTest extends BoardWebTest {
                 Integer.class, helped)).isEqualTo(1);
     }
 
+    /** The one place that tells the fee and its reason to everyone; not while points are off (no page at all). */
+    @Test
+    void thePointPolicySaysTheFeeAndWhy() throws Exception {
+        assertThat(page(member("qna-asker"), "/legal/points")).satisfies(inOrder("id=\"point-policy-qna\"", "Q&amp;A 채택 포인트는", "수수료 ",
+                "를 빼고 지급합니다. 회원끼리 포인트를 임의로 옮기는 것을 막기 위한 것입니다."));
+    }
+
     @Test
     void aRewardTheAskerCannotPayIsRefusedAndAnUnansweredQuestionGivesItBack() throws Exception {
         var asker = member("qna-asker");

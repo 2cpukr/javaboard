@@ -953,3 +953,4 @@
 - [x] 기능과 테스트의 모듈 경계 재검토 (2026-12-27-module-boundaries-tests.txt)
 - [x] 바뀐 것만 돌리는 테스트에서 --browser가 사라지지 않게, 모듈 경계 리뷰의 결정 기록 (2026-12-27-changed-browser-tests.txt)
 - [x] Q&A 목록과 글 보기에 건 포인트를 그대로 보이고 P는 한 번만, 받는 값과 수수료는 적지 않음 (2026-12-27-qna-reward-full.txt)
+- [x] 포인트 정책 화면에 Q&A 채택 수수료와 까닭 한 줄 (2026-12-27-qna-fee-policy.txt)
