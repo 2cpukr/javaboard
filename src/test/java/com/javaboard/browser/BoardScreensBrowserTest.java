@@ -201,8 +201,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         // Comments: write one, open its reply form with "답글", answer it, then delete the answer after the prompt.
         page.locator("#comment-form-content").fill("브라우저 댓글");
         var count = page.locator(".char-count[data-char-count-for=comment-form-content]");
-        assertThat(count).hasText("7 / 2,000자");
-        assertThat(count).hasClass(java.util.regex.Pattern.compile("text-slate-500"));
+        assertThat(count).hasText("7 / 2,000");
+        assertThat(count).hasClass(java.util.regex.Pattern.compile("text-faint"));
         page.locator("#comment-form button[type=submit]").click();
         page.waitForURL(url -> url.contains("?c="));
         var comment = page.locator(".comment").first();
@@ -218,7 +218,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(replyForm.locator("textarea")).isFocused();
         assertThat(replyForm.locator("textarea")).hasValue("");
         replyForm.locator("textarea").fill("브라우저 답글");
-        assertThat(replyForm.locator(".char-count")).hasText("7 / 2,000자");
+        assertThat(replyForm.locator(".char-count")).hasText("7 / 2,000");
         replyButton.click();
         assertThat(replyForm).isHidden();
         replyButton.click();

@@ -51,7 +51,7 @@
                 </a>
                 <a th:if="${row.relist()}" th:href="@{/boards/{code}/{id}/relist(code=${row.boardCode()},id=${row.articleId()})}"
                    class="activity-relist my-quiet shrink-0" th:aria-label="|${row.title()} 다시 올리기|">다시 올리기</a>
-                <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${row.date()}">2026-01-01</span>
+                <span class="activity-date my-date shrink-0 tabular-nums text-slate-400" th:text="${row.date()}">2026-01-01</span>
                 <form th:if="${row.scrapId() != null}" th:action="@{/my/scraps/{id}/delete(id=${row.scrapId()},board=${filter.board()},q=${filter.active()} ? ${filter.query()} : null,page=${activity.navigation().current()})}"
                       method="post" class="scrap-end shrink-0" data-confirm="이 스크랩을 삭제할까요?">
                     <button type="submit" title="스크랩 삭제" class="scrap-delete rounded-lg faint-icon" th:aria-label="|${row.title()} 스크랩 삭제|"><svg th:replace="~{fragments/trash-icon :: icon}"></svg></button>

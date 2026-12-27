@@ -20,7 +20,7 @@
 </head>
 <body>
 <!--/* One post: title, author, time and views, the text (plain, line breaks kept), the buttons the viewer may use and the
-       comments. "목록" (data-list-button) goes back to the list page and search the reader came from, 최근 게시글 included:
+       comments, all in one box. "목록" (data-list-button) goes back to the list page and search the reader came from, 최근 게시글 included:
        site-ui/board.js knows them, or this address does on a board with its list under the post ("under"). */-->
 <main id="content" class="space-y-4"
       th:with="base=@{/boards/{code}(code=${board.code})}, back=${search.link(page)}, postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
@@ -228,9 +228,9 @@
                 <button type="submit" class="global-notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50">저장</button>
             </form>
         </details>
-    </article>
 
-    <section th:replace="~{fragments/comments :: section(${postUrl})}"></section>
+        <section th:replace="~{fragments/comments :: section(${postUrl})}"></section>
+    </article>
 
     <th:block th:replace="~{fragments/banner :: slot('COMMENTS_BOTTOM')}"></th:block>
 
