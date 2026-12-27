@@ -235,6 +235,12 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 @media (min-width: 640px) {
     .comment-form .comment-box + button { align-self: flex-end; height: var(--comment-box); }
 }
+/* In place of the box, for who may not write yet (fragments/form :: writeWait): its size and frame, closed. */
+.write-wait { display: flex; align-items: center; gap: 0.625rem; min-height: 3.25rem; border: 1px solid var(--jb-slate-200); border-radius: var(--rounded-btn, 0.5rem);
+    background-color: var(--jb-slate-50); padding: 0.625rem 0.875rem; color: var(--jb-slate-600); word-break: keep-all; }
+#comment-write > .write-wait { min-height: calc(6.125rem + 2px); }
+.write-wait > svg { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: var(--jb-faint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.write-wait-until { display: inline-block; }
 /* The keyboard goes on from the comment a reader comes to, which its tint already tells (arrived.css). */
 .comment:focus { outline: none; }
 /* A program's output in a comment or a text post (TextBlocks), as the web editor's code box (rich.css): only letters of one

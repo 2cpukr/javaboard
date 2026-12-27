@@ -12,6 +12,9 @@
 // bar, until its close() — show(fraction, message) moves the bar (fraction 0..1, or null while the amount is unknown).
 (() => {
     const SHOWN_MS = 2500;
+    /** Two sentences (why, and from when) take longer to read than "저장했습니다.": more for each letter past the first ones. */
+    const SHORT = 25;
+    const LETTER_MS = 70;
     const FADE_MS = 300;
     let box = null;
     let timer = 0;
@@ -63,7 +66,7 @@
             timer = setTimeout(() => {
                 box.hidden = true;
             }, FADE_MS);
-        }, SHOWN_MS);
+        }, SHOWN_MS + Math.max(message.length - SHORT, 0) * LETTER_MS);
     }
 
     window.javaboardToast = toast;

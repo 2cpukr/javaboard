@@ -54,18 +54,29 @@ public class MessageService {
         this.events = events;
     }
 
+    /** Refuses to open the form to a member who may not send even one message now, before they have written it. */
+    @Transactional(readOnly = true)
+    public void requireOpen(Long senderId) {
+        limits.requireMessagesOpen(senderId);
+        requireWithinDay(senderId, 1);
+    }
+
+    private void requireWithinDay(Long senderId, int more) {
+        int limit = limits.messageLimit(senderId, settings.dailyLimit());
+        if (limit != PostingLimits.NO_MESSAGE_LIMIT
+                && messages.countSentSince(senderId, Instant.now().minus(Duration.ofDays(1))) + more > limit) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, (limit < settings.dailyLimit() ? "새 회원이 " : "")
+                    + "24시간 동안 보낼 수 있는 쪽지(" + limit + "통)를 넘습니다. 나중에 다시 보내 주세요.");
+        }
+    }
+
     /** Sends the form to each receiver; returns how many messages were sent. Nothing is sent if any receiver is refused. */
     @Transactional
     public int send(Long senderId, MessageForm form) {
         photos.check(form.getFiles());
         limits.requireMessageWaited(senderId);
         var to = receivers.reachable(senderId, form.getRecipients());
-        var since = Instant.now().minus(Duration.ofDays(1));
-        int limit = limits.messageLimit(senderId, settings.dailyLimit());
-        if (limit != PostingLimits.NO_MESSAGE_LIMIT && messages.countSentSince(senderId, since) + to.size() > limit) {
-            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, (limit < settings.dailyLimit() ? "새 회원이 " : "")
-                    + "24시간 동안 보낼 수 있는 쪽지(" + limit + "통)를 넘습니다. 나중에 다시 보내 주세요.");
-        }
+        requireWithinDay(senderId, to.size());
         var sender = users.reference(senderId);
         var sent = to.stream()
                 .map(receiver -> messages.save(new Message(sender, receiver, form.getTitle(), form.getContent()))).toList();

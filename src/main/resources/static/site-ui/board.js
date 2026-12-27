@@ -42,6 +42,12 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     }
     button.setAttribute("aria-expanded", String(made && !target.hidden));
     button.addEventListener("click", () => {
+        const wait = !target && document.querySelector("#comment-write .write-wait");
+        if (wait) {
+            // They may not comment yet: said before they write, as where the comment box stands.
+            window.javaboardToast?.(wait.textContent.replace(/\s+/g, " ").trim(), button);
+            return;
+        }
         target ??= newReplyForm(button);
         if (!target) {
             return;
@@ -56,6 +62,31 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
             field?.setSelectionRange(field.value.length, field.value.length);
         }
     });
+}
+
+// A box closed to a member who may not write yet (fragments/form :: writeWait) opens by itself when they may; the last
+// minute is counted down.
+for (const note of document.querySelectorAll(".write-wait")) {
+    const opens = Date.now() + Number(note.dataset.wait);
+    const form = document.querySelector("#comment-write > .comment-form, #line-form");
+    let timer = 0;
+    const look = () => {
+        clearTimeout(timer);
+        const left = opens - Date.now();
+        if (left <= 0) {
+            document.removeEventListener("visibilitychange", look);
+            (form.matches(".line-form") ? note.parentElement : note).remove();
+            form.hidden = false;
+            return;
+        }
+        if (left < 60_000) {
+            note.querySelector("b").textContent = `${Math.ceil(left / 1000)}초 뒤에`;
+        }
+        timer = setTimeout(look, left < 60_000 ? left % 1000 || 1000 : Math.min(left - 59_999, 3_600_000));
+    };
+    look();
+    // A computer that slept wakes with its timers late.
+    document.addEventListener("visibilitychange", look);
 }
 
 // Forms marked data-in-place (members only) are sent, with the pressed button, without loading the page again. Anything

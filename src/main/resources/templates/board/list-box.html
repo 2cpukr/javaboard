@@ -48,7 +48,7 @@
             <button type="button" class="search-open list-tool lg:order-last" title="검색" aria-controls="search-fold"
                     th:hidden="${searchTyped != null}" th:attr="aria-expanded=${searchTyped != null}"><svg th:replace="~{fragments/search-fold :: glass}"></svg><span class="sr-only lg:not-sr-only">검색</span></button>
             <form th:replace="~{fragments/search-fold :: words(${base}, ${list.search}, 'board-search lg:order-last')}"></form>
-            <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}" class="write-link list-tool lg:order-last" title="글쓰기"><svg
+            <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}" data-write-link class="write-link list-tool lg:order-last" title="글쓰기"><svg
                     aria-hidden="true" viewBox="0 0 24 24"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg><span class="sr-only lg:not-sr-only">글쓰기</span></a>
         </div>
         <p th:if="${described and !searched}" id="board-about" class="hidden basis-full break-keep pb-2 text-sm text-slate-500 lg:hidden" th:text="${board.description}">설명</p>
