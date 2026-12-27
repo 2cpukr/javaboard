@@ -130,9 +130,11 @@ class AttendanceRpsRulesTest {
         assertThat(game.resultView(check).result()).isEqualTo(RpsResult.WIN);
         assertThat(game.resultView(check).words()).isEqualTo("회원 바위, 사이트 가위, 승");
         assertThat(game.resultView(check).run()).isEqualTo("3 연승");
+        assertThat(game.pointsNote(check)).as("the run, with its bonus").startsWith("3 연승");
         assertThat(game.runLabel(3, "PAPER:PAPER")).isEqualTo("3 연무");
         assertThat(game.summary(Map.of("ROCK:SCISSORS", 2L, "PAPER:ROCK", 1L, "ROCK:PAPER", 4L)))
                 .isEqualTo("승 3명 / 무 0명 / 패 4명");
         assertThat(game.resultView(yesterday(RpsGame.KEY, "broken", 1))).as("an unreadable result").isNull();
+        assertThat(game.pointsNote(yesterday(RpsGame.KEY, "broken", 1))).isNull();
     }
 }

@@ -125,6 +125,14 @@ public class RpsGame implements AttendanceGame {
                 : new Result(round.hand(), round.server(), round.result(), check.getStreakDays(), check.getStreakBonus());
     }
 
+    /** The run, with what it added to the points. */
+    @Override
+    public String pointsNote(AttendanceCheck check) {
+        var result = resultView(check);
+        return result == null ? null
+                : result.run() + (result.streakBonus() > 0 ? " +" + result.streakBonus() + "점" : "");
+    }
+
     @Override
     public String rowNote(AttendanceCheck check) {
         var round = Round.of(check.getGameResult());

@@ -157,7 +157,8 @@ public class AttendanceQueryService {
             return null;
         }
         var game = games.of(check.getGame());
-        return new AttendancePage.Result(check.getPoints(), check.isDeleted(), game.template(), game.resultView(check));
+        return new AttendancePage.Result(check.getPoints(), game.pointsNote(check), check.isDeleted(),
+                game.template(), game.resultView(check));
     }
 
     private org.springframework.data.domain.Page<AttendancePage.Greeting> greetings(
