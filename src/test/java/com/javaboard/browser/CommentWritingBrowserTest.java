@@ -354,6 +354,11 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
                 .isGreaterThanOrEqualTo("desktop".equals(screen) ? 14 : 0);
         assertThat(Double.parseDouble(style(page.locator("#comments-title"), "padding-top").replace("px", "")))
                 .as("room under the line").isGreaterThanOrEqualTo("desktop".equals(screen) ? 18 : 12);
+        // The title stays in the background: the word and the number in the one faint tone, as 비밀글 is.
+        for (var part : List.of("#comments-title", "#comments-title .comment-count")) {
+            assertThat(page.locator(part)).hasCSS("font-weight", "400");
+            assertThat(style(page.locator(part), "color")).as(part).isEqualTo(style(page.locator("#comment-form .faint-choice"), "color"));
+        }
         screenshot("comments-one-box-" + screen);
     }
 

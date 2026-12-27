@@ -1,0 +1,18 @@
+댓글 글자와 10이라는 숫자를 찐하게? 이쁜 ux 제안해줘
+
+너무 찐하고 숫자에 색까지 있어서 눈에 강하게 들어오니, 톤 다운 해달라는거야. 지금은 오히려 톱을 높힘
+
+("글 아래 '댓글 10' 제목을 얼마나 낮출까요?" A 중간 회색, B 흐리게, C 작고 흐리게) B. 흐리게
+
+사용자 결정:
+- 글 아래 "댓글 N"은 크기는 그대로 두고, 숫자의 색을 빼고 글자와 숫자 모두 보통 굵기의 흐린 톤으로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- fragments/comments.html: 제목에 text-faint, 숫자의 파란색을 뺌.
+- 제목을 남색으로 굵게 하는 2cpu 테마는 2cpu-custom에서 text-faint인 제목을 뺌.
+- 테스트: CommentWritingBrowserTest.theCommentsAreTheLastPartOfThePostsBox(굵기와 색), BoardCommentTest.
+- 문서: docs/features/05-comments.md.
+
+재사용한 공통 코드: text-faint. 새로 분리한 공통 코드: 없음.
