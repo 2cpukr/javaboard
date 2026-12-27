@@ -132,6 +132,16 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .row-badge { @apply shrink-0 whitespace-nowrap text-mark font-normal; color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600)); }
 .row-badge.is-done { @apply text-slate-500; }
 @media (min-width: 1024px) { .title-line .row-badge { margin-left: auto; padding: 0 0.625rem 0 0.75rem; } }
+/* What a post pays, in a small box at the right end of its title (fragments/post, a question's reward; user decision
+   2026-12-27), brown and grey as the badges above. */
+.reward-box {
+    @apply float-right ml-3 flex items-center gap-1.5 whitespace-nowrap rounded border px-3 py-1.5 text-mark;
+    color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600));
+    border-color: color-mix(in oklab, currentColor 38%, transparent); background: color-mix(in oklab, #d9a441 13%, transparent);
+}
+.reward-box b { @apply text-sm font-bold; }
+.reward-box.is-done { @apply bg-transparent text-slate-500; }
+.reward-box.is-done b { @apply font-normal; }
 /* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
    lists: .title-line below; on a wide screen the gap does it. */
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }
