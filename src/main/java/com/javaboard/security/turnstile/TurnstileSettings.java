@@ -103,12 +103,13 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                new SiteSettingDefinition(SITE_KEY_KEY, "STRING", "", "Cloudflare Turnstile 사이트 키",
+                new SiteSettingDefinition(SITE_KEY_KEY, "STRING", "", "Cloudflare Turnstile 사이트 키 (비밀 키까지 둘 다 넣어야 동작)",
                         TurnstileSettings::key, INVALID_KEY),
                 SiteSettingDefinition.secret(SECRET_KEY_KEY, "Cloudflare Turnstile 비밀 키 (저장 후 다시 보이지 않음)",
                         TurnstileSettings::key, INVALID_KEY),
                 new SiteSettingDefinition(PLACES_KEY, "STRING", DEFAULT_PLACES,
-                        "Cloudflare Turnstile로 확인할 곳 (SITE, REGISTER, LOGIN, ADMIN_LOGIN, WRITE를 쉼표로)",
+                        "Cloudflare Turnstile로 확인할 곳을 쉼표로: " + Arrays.stream(TurnstilePlace.values())
+                                .map(place -> place.name() + "(" + place.label() + ")").collect(Collectors.joining(", ")),
                         value -> Optional.of(joinPlaces(parsePlaces(value))), null),
                 PASS_HOURS.definition(
                         "Cloudflare Turnstile을 통과한 IP+브라우저를 다시 확인할 시간(시간)", INVALID_HOURS),
@@ -116,7 +117,8 @@ public class TurnstileSettings implements SiteSettingDefinitions {
                         "사이트 첫 방문 확인 없이 통과할 User-Agent (한 줄에 하나, 포함되면 통과, 검색 엔진용)",
                         value -> parseAgents(value).map(SettingLines::join), INVALID_AGENTS),
                 new SiteSettingDefinition(FAIL_OPEN_PLACES_KEY, "STRING", DEFAULT_FAIL_OPEN_PLACES,
-                        "Cloudflare가 응답하지 않을 때 짧게 통과시킬 곳 (나머지는 잠시 후 다시 시도 안내, 쉼표로)",
+                        "Cloudflare가 응답하지 않을 때 짧게 통과시킬 곳을 쉼표로 (쓸 수 있는 값은 turnstile.places와 같음, "
+                                + "나머지는 잠시 후 다시 시도 안내)",
                         value -> Optional.of(joinPlaces(parsePlaces(value))), null),
                 FAIL_OPEN_MINUTES.definition("Cloudflare 장애 때 준 통과를 다시 확인할 시간(분)", INVALID_FAIL_OPEN_MINUTES));
     }

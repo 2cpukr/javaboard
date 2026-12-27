@@ -116,13 +116,13 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
         var definitions = new ArrayList<SiteSettingDefinition>();
         for (var result : RpsResult.values()) {
             definitions.add(new SiteSettingDefinition(pointsKey(result), "STRING", DEFAULT_POINTS,
-                    "가위바위보 " + result.label() + " 포인트 (예: 1-2, 최소-최대)",
+                    "가위바위보 " + result.label() + " 포인트 (최소-최대 사이에서 무작위로 줌, 예: 1-2, 숫자 하나면 늘 그만큼)",
                     value -> parseRange(value).map(range -> range.min() + "-" + range.max()),
                     "\"최소-최대\"(예: 1-2) 또는 숫자 하나를 쓰세요."));
         }
         for (var result : RpsResult.values()) {
             definitions.add(new SiteSettingDefinition(bonusKey(result), "STRING", DEFAULT_BONUS,
-                    "가위바위보 " + result.streakLabel() + " 부가 포인트 (\"연속 일수:포인트\"를 쉼표로, 예: 10:10, 15:15, 20:20, 비우면 없음)",
+                    "가위바위보 " + result.streakLabel() + " 부가 포인트 (\"연속 일수:포인트\"를 쉼표로, 그 일수가 된 날에만 줌, 예: 10:10, 15:15, 20:20, 비우면 없음)",
                     value -> parseBonus(value).map(AttendanceRpsSettings::joinBonus),
                     "\"연속 일수:포인트\"를 쉼표로 쓰세요(예: 10:10, 15:15)."));
         }

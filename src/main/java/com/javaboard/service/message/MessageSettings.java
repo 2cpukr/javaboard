@@ -66,7 +66,7 @@ public class MessageSettings implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(DAILY_LIMIT.definition(
-                "회원 한 명이 24시간 동안 보낼 수 있는 쪽지 수(받는 사람마다 1통, " + MIN_DAILY_LIMIT + "~" + MAX_DAILY_LIMIT + ")",
+                "회원 한 명이 24시간 동안 보낼 수 있는 쪽지 수(받는 사람마다 1통, 관리자 계정은 제한 없음, " + MIN_DAILY_LIMIT + "~" + MAX_DAILY_LIMIT + ")",
                 "쪽지 하루 발송 한도는 " + MIN_DAILY_LIMIT + "~" + MAX_DAILY_LIMIT + " 사이의 정수여야 합니다."),
                 PAGE_SIZE.definition(
                         "쪽지함 한 페이지에 보이는 쪽지 수(" + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + ")",

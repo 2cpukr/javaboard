@@ -66,13 +66,13 @@ public class MemberMailSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                DAILY_ALERT.definition("하루에 보낸 인증·찾기 메일이 이 수에 닿으면 관리자 알림을 한 번 남김. 메일은 계속 보냄 (0이면 알림 없음)",
+                DAILY_ALERT.definition("하루에 보낸 회원 메일(가입 인증, 본인 확인 코드, 아이디·비밀번호 찾기)이 이 수에 닿으면 관리자 알림을 한 번 남김. 메일은 계속 보냄 (0이면 알림 없음)",
                         "하루 메일 알림 기준은 0~100000통이어야 합니다(0이면 알림 없음)."),
                 limitDefinition(VERIFICATION_LIMIT, "가입 인증 메일을"),
                 limitDefinition(REAUTH_LIMIT, "본인 확인 코드 메일을"),
                 limitDefinition(FIND_USERNAME_LIMIT, "아이디 찾기 메일을"),
                 limitDefinition(PASSWORD_RESET_LIMIT, "비밀번호 재설정 메일을"),
-                RESEND_WAIT.definition("같은 메일을 다시 보내기까지 기다리는 시간(분, 1~60)", "다시 보내기 간격은 1~60분이어야 합니다."),
+                RESEND_WAIT.definition("같은 회원에게 같은 메일을 다시 보내기까지 기다리는 시간(분, 1~60)", "다시 보내기 간격은 1~60분이어야 합니다."),
                 REAUTH_MINUTES.definition("본인 확인 코드 유효 시간(분, 1~60)", "본인 확인 코드 유효 시간은 1~60분이어야 합니다."),
                 PASSWORD_RESET_HOURS.definition("비밀번호 재설정 링크 유효 시간(시간, 1~24)",
                         "비밀번호 재설정 링크 유효 시간은 1~24시간이어야 합니다."));

@@ -32,7 +32,7 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
 
     /** Whose writing a list of rules limits. */
     public enum Audience {
-        MEMBER("limits", "회원"),
+        MEMBER("limits", "회원(게시판 관리자와 관리자 계정은 제한 없음)"),
         NEW_MEMBER("new_member_limits", "새 회원(회원 제한에 더해)"),
         VISITOR_IP("visitor_limits", "비회원 IP마다"),
         VISITORS("visitor_total_limits", "비회원 전체 합계");
@@ -101,22 +101,22 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
     public List<SiteSettingDefinition> siteSettings() {
         var definitions = new ArrayList<SiteSettingDefinition>();
         definitions.add(newMemberDaysSetting.definition(
-                "새 회원 기간(가입 후 일, 0이면 새 회원 제한 없음)",
+                "새 회원으로 볼 기간(가입 후 일): 이 동안 새 회원 글·댓글 쓰기 제한과 새 회원 쪽지 수를 함께 적용 (0이면 새 회원 제한 없음)",
                 "새 회원 기간은 0~" + MAX_NEW_MEMBER_DAYS + " 사이의 정수여야 합니다."));
         for (var kind : PostingKind.values()) {
             definitions.add(DurationText.setting(waitKey(kind),
-                    "가입 후 " + kind.label() + " 쓰기까지 기다리는 기간(예: 30분, 1일, 0이면 바로)"));
+                    "가입 후 " + kind.label() + " 쓰기까지 기다리는 기간(예: 30분, 1일, 0이면 바로, 관리자 계정은 기다리지 않음)"));
         }
         for (var kind : List.of(PostingKind.ARTICLE, PostingKind.COMMENT)) {
             for (var audience : Audience.values()) {
                 var key = rulesKey(kind, audience);
                 definitions.add(new SiteSettingDefinition(key, "STRING", defaultRules.get(key),
-                        audience.label + " " + kind.label() + " 쓰기 제한(한 줄에 '기간 개수', 예: 1분 5, 비우면 제한 없음)",
+                        audience.label + " " + kind.label() + " 쓰기 제한(한 줄에 '기간 개수', 예: 1분 5, 여러 줄이면 모두 적용, 비우면 제한 없음)",
                         value -> RateRule.parse(value).map(RateRule::join), RateRule.INVALID));
             }
         }
         definitions.add(NEW_MEMBER_MESSAGES.definition(
-                "새 회원이 24시간 동안 보낼 수 있는 쪽지 수(쪽지 하루 한도보다 크면 그 한도)",
+                "새 회원이 24시간 동안 보낼 수 있는 쪽지 수(쪽지 하루 한도 message.daily_send_limit보다 크면 그 한도)",
                 "새 회원 쪽지 한도는 1~" + MAX_MESSAGES + " 사이의 정수여야 합니다."));
         return definitions;
     }

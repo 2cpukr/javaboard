@@ -68,7 +68,7 @@ public class CurrentVisitors implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(WINDOW.definition(
-                "현재 접속자로 셀 시간(분): 마지막으로 페이지를 연 뒤 이 시간 안이면 접속 중 (" + MIN_WINDOW + "~" + MAX_WINDOW + ")",
+                "현재 접속자로 셀 시간(분): 마지막으로 페이지를 열거나 앱을 쓴 뒤 이 시간 안이면 접속 중 (" + MIN_WINDOW + "~" + MAX_WINDOW + ")",
                 "현재 접속자 기준 시간은 " + MIN_WINDOW + "~" + MAX_WINDOW + " 사이의 분(정수)이어야 합니다."));
     }
 

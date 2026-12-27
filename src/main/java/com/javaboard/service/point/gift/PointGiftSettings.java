@@ -69,11 +69,11 @@ public class PointGiftSettings implements SiteSettingDefinitions, AppliedLimits 
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                FEE.definition("포인트 선물 수수료(%, 보내는 사람이 더 냄)",
+                FEE.definition("포인트 선물 수수료(%, 보내는 사람이 선물에 더해 내고 사라짐)",
                         "포인트 선물 수수료는 0~100 사이의 정수여야 합니다."),
-                DAYS.definition("선물 횟수를 세는 기간(일, 예: 1일에 3번, 3일에 1번)",
+                DAYS.definition("포인트 선물 횟수를 세는 기간(일, 횟수는 point.gift_limit_count)",
                         "포인트 선물 기간은 1~365 사이의 정수여야 합니다."),
-                COUNT.definition("그 기간에 보낼 수 있는 선물 수(0이면 제한 없음)",
+                COUNT.definition("선물 횟수를 세는 기간(point.gift_limit_days)에 회원 한 명이 보낼 수 있는 선물 수(0이면 제한 없음)",
                         "포인트 선물 횟수는 0~1000 사이의 정수여야 합니다."),
                 MIN.definition("한 번에 선물할 수 있는 가장 적은 포인트",
                         "포인트 선물 하한은 1~" + MAX_POINTS + " 사이의 정수여야 합니다."),
