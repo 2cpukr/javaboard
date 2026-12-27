@@ -3,12 +3,14 @@
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="${(kind == 'articles' ? '내 글' : (kind == 'comments' ? '내 댓글' : '스크랩')) + ' | ' + @generalSiteSettings.title()}">내 글 | Javaboard</title>
-    <th:block th:fragment="assets"><script th:if="${kind == 'scraps'}" defer th:src="@{/site-ui/search-fold.js}"></script></th:block>
+    <th:block th:fragment="assets"><script th:if="${kind == 'scraps'}" defer th:src="@{/site-ui/search-fold.js}"></script>
+        <th:block th:if="${kind != 'comments'}"><th:block th:replace="~{fragments/read-posts :: script(null)}"></th:block></th:block></th:block>
 </head>
 <body>
 <!--/* The member's own posts or comments or their scraps (MyBoardActivity), newest first, with tabs per board. kind:
        articles, comments or scraps. The rows look like the home page's newest posts: the lock of a secret post, the title, its comment count, the
-       board's name faint and raised like the count (board-mark, user decision 2026-12-27), the date. A comment shows its post's title and board on the left and its text (escaped) on the right from the line of the title, on a phone over and under each
+       board's name faint and raised like the count (board-mark, user decision 2026-12-27), the date. A post or scrap the member has read is grey and
+       counts what came since, as in the other lists (recent-list, site-ui/read-posts.js; user decision 2026-12-27). A comment shows its post's title and board on the left and its text (escaped) on the right from the line of the title, on a phone over and under each
        other (user decision 2026-12-27), and links to it on the post; a scrap has a delete button, and scraps can be searched by title (?q=). A 중고장터 post shows its trade's state
        before the title and, when it may be put up again, 다시 올리기; on that board's tab the posts narrow to one state (?state=). */-->
 <main id="content" class="my-page"
@@ -32,7 +34,7 @@
                 <form th:replace="~{fragments/search-fold :: words(@{/my/scraps}, ${filter}, 'scrap-search')}"></form>
             </th:block>
         </div>
-        <ol th:unless="${activity.rows().isEmpty()}" class="my-rows" th:aria-label="|${heading} 목록|">
+        <ol th:unless="${activity.rows().isEmpty()}" class="my-rows" th:classappend="${kind != 'comments'} ? 'recent-list'" th:aria-label="|${heading} 목록|">
             <li th:each="row : ${activity.rows()}" class="activity-row" th:classappend="${row.text() != null} ? 'activity-comment'">
                 <span th:if="${row.state() != null}" class="activity-state" th:data-tone="${row.state().tone()}" th:text="${row.state().text()}">판매중</span>
                 <a th:href="@{${row.path()}}" class="activity-link min-w-0 flex-1 hover:text-indigo-700">
@@ -42,7 +44,7 @@
                         <span class="activity-text line-clamp-2 break-words text-slate-700" th:text="${#strings.abbreviate(row.text(), 200)}">댓글</span>
                     </th:block>
                     <span th:if="${row.text() == null}" class="flex items-center gap-1">
-                        <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="activity-title truncate text-slate-700" th:text="${row.title()}">제목</span>
+                        <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="activity-title post-title truncate text-slate-700" th:text="${row.title()}">제목</span>
                         <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
                         <span class="recent-board board-mark ml-0.5 hidden sm:block" th:text="${row.boardName()}">게시판</span>
                     </span>

@@ -177,8 +177,6 @@ summary.my-who { cursor: pointer; }
    and the space between two comments is larger than the one inside a comment. */
 .my-rows:has(> .activity-row) { padding-top: 0.5rem; padding-bottom: 0.625rem; }
 .my-rows > .activity-row:not(:first-child) { border-top: 0; }
-/* A post the member has opened is grey here too, as in the other lists (site.css). A comment's post stays, or it would be fainter than the comment. */
-.activity-row:not(.activity-comment) > a:visited:not(:hover) .activity-title { color: var(--jb-slate-500); }
 
 @media (min-width: 1024px) {
     /* As tall as a row of the home page's newest posts. */

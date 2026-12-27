@@ -423,6 +423,27 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(page.locator(".activity-title").first().evaluate(look)).isEqualTo(expected);
     }
 
+    /** A post opened once is grey among the member's posts and scraps, as on the home page; the others stay as they were. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"/my/articles", "/my/scraps"})
+    void aPostThatWasReadIsGrey(String path) {
+        openPage(new Browser.NewContextOptions().setViewportSize(1215, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate(path);
+        var color = "title => getComputedStyle(title).color";
+        var titles = page.locator(".activity-row .activity-title");
+        var unread = titles.nth(1).evaluate(color);
+        titles.first().click();
+        page.waitForURL("**/boards/**");
+        page.navigate("/");
+        var home = page.locator("#recent-posts .read-post .post-title");
+        assertThat(home).hasCount(1);
+        var read = home.evaluate(color);
+        page.navigate(path);
+        assertThat(titles.first().evaluate(color)).as("read").isEqualTo(read).isNotEqualTo(unread);
+        assertThat(titles.nth(1).evaluate(color)).as("not read").isEqualTo(unread);
+    }
+
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */
     @ParameterizedTest(name = "{0} px")
     @ValueSource(ints = {1215, 390})
