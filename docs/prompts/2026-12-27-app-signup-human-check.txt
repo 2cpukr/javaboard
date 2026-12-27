@@ -1,0 +1,19 @@
+(앱 보안 점검 결과를 보고) 모두 고쳐줘
+
+사용자 결정:
+- 앱 가입 때 사람 확인은 "A안. 아래에서 올라오는 창".
+- SNS 로그인은 "안드로이드는 우리 앱만 지정, 아이폰은 나중".
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 회원가입에 Turnstile을 켜면 앱 가입(아이디, SNS)도 사람 확인을 거침. 티켓이 없으면 403 HUMAN_CHECK_REQUIRED, 앱은 웹뷰로 /challenge/app을 열어 받은 티켓을 X-Human-Ticket 헤더로 보냄(10분, 같은 IP, 서버에 저장하지 않음).
+- 로그인과 이미 로그인한 앱은 그대로. 이 확인을 모르는 옛 앱에는 업데이트하거나 웹에서 가입하라는 글이 보임.
+- 설정 app.android_package(최고 관리자만): 적으면 안드로이드에서 SNS 로그인을 마친 브라우저가 그 앱만 엶. 앱은 바뀌지 않고, 비우면 지금과 같음.
+
+새 공통: security/turnstile/TurnstileSignature(TurnstilePass, AppHumanCheck가 씀).
+
+DB·환경변수: 없음. 바뀐 기본 템플릿: 없음(새 화면 app/challenge.html).
+
+테스트: AppHumanCheckSecurityTest(새), TurnstileBrowserTest, TurnstileTest, TurnstilePassTest, AppSocialSignInTest, AppSettingsCallbackTest, SecuritySettingPermissionSecurityTest, HomePageWebTest PASS. 전체는 PR의 CI.
+남은 일: 앱 화면은 javaboard-flutter에서. 진짜 폰에서 SNS 로그인 뒤 앱이 열리는지 확인. 아이폰은 앱을 낼 때 https 유니버설 링크로.

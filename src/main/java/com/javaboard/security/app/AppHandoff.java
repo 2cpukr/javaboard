@@ -5,6 +5,7 @@ import com.javaboard.service.app.AppSettings;
 import com.javaboard.service.app.AppSignInCodeService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
 import java.io.Serial;
@@ -58,12 +59,12 @@ public class AppHandoff {
 
     /** The app address with a code for the member the app's SNS sign-in was for; ends the mark. */
     public String finish(HttpServletRequest request, Long userId) {
-        return withParameter("code", codes.issue(userId, takeChallenge(request)));
+        return appAddress(request, "code", codes.issue(userId, takeChallenge(request)));
     }
 
     /** The app address with a ticket for the SNS account, which the app signs up or links; ends the mark. */
     public String signUp(HttpServletRequest request, SocialProfile profile) {
-        return withParameter("signup", signups.keep(profile, takeChallenge(request)));
+        return appAddress(request, "signup", signups.keep(profile, takeChallenge(request)));
     }
 
     /**
@@ -76,7 +77,7 @@ public class AppHandoff {
             return webTarget;
         }
         clear(request);
-        return withParameter("error", webTarget.substring(webTarget.indexOf("error=") + "error=".length()));
+        return appAddress(request, "error", webTarget.substring(webTarget.indexOf("error=") + "error=".length()));
     }
 
     /**
@@ -104,12 +105,29 @@ public class AppHandoff {
             session.removeAttribute(LINK_ATTRIBUTE);
         }
         int error = webTarget.indexOf("socialError=");
-        return error < 0 ? withParameter("linked", "true")
-                : withParameter("error", webTarget.substring(error + "socialError=".length()).split("&")[0]);
+        return error < 0 ? appAddress(request, "linked", "true")
+                : appAddress(request, "error", webTarget.substring(error + "socialError=".length()).split("&")[0]);
     }
 
-    private String withParameter(String name, String value) {
-        return settings.current().signInCallback() + "?" + name + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8);
+    /**
+     * The app's address with this parameter. An address like {@code javaboard://auth} opens any app that says it is its
+     * own, so Android's browser is told the one app to open ({@code app.android_package}, an {@code intent:} address);
+     * the app gets the same address either way. Safari knows no such address and asks for the plain one.
+     */
+    private String appAddress(HttpServletRequest request, String name, String value) {
+        var current = settings.current();
+        var address = current.signInCallback() + "?" + name + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8);
+        if (current.androidPackage().isEmpty() || apple(request.getHeader(HttpHeaders.USER_AGENT))) {
+            return address;
+        }
+        int scheme = address.indexOf("://");
+        return "intent" + address.substring(scheme) + "#Intent;scheme=" + address.substring(0, scheme)
+                + ";package=" + current.androidPackage() + ";end";
+    }
+
+    /** An iPhone or iPad (which calls itself a Mac). */
+    private static boolean apple(String userAgent) {
+        return userAgent != null && (userAgent.contains("iPhone") || userAgent.contains("iPad") || userAgent.contains("Macintosh"));
     }
 
     private Optional<Started> started(HttpServletRequest request) {

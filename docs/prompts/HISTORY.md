@@ -970,3 +970,4 @@
 - [x] 앱 API 컨트롤러를 기능 폴더로 나누고 API 목록 문서와 확인 테스트를 더함 (2026-12-27-api-folders-and-list.txt)
 - [x] 앱의 글쓰기 칸에 단위와 설명도 줌: `fields`의 `unit`·`note` (2026-12-27-app-field-unit-note.txt)
 - [x] 앱의 배너 API가 그림의 너비·높이도 줌 (2026-12-27-app-banner-size.txt)
+- [x] 앱 가입도 Turnstile을 거치게, 안드로이드에서 SNS 로그인 뒤 우리 앱만 열리게 (2026-12-27-app-signup-human-check.txt)

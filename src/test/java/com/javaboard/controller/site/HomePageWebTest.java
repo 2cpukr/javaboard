@@ -2,6 +2,7 @@ package com.javaboard.controller.site;
 
 import com.javaboard.controller.app.board.AppEditorPageController;
 import com.javaboard.controller.popup.PopupController;
+import com.javaboard.controller.turnstile.AppChallengeController;
 import com.javaboard.controller.turnstile.ChallengeController;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserGroup;
@@ -193,7 +194,7 @@ class HomePageWebTest extends WebIntegrationTest {
                 .filter(type -> !type.isAnnotationPresent(RestController.class))
                 // The Turnstile check page, the popup window and the app's editor page stand alone: no layout, visitor
                 // count or site-wide check of their own.
-                .filter(type -> type != ChallengeController.class && type != PopupController.class
+                .filter(type -> type != ChallengeController.class && type != AppChallengeController.class && type != PopupController.class
                         && type != AppEditorPageController.class)
                 // The footer's contents alone draw no layout either, and must not count as a visit.
                 .filter(type -> type != SiteFooterController.class && type != AdminThemeController.class)

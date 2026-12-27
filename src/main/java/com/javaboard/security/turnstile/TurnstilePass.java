@@ -6,14 +6,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
-import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 
 /**
  * The signed cookie {@value #COOKIE} that says this IP and browser passed the Turnstile check until a time: the expiry
@@ -79,9 +73,8 @@ public final class TurnstilePass {
         }
         try {
             long until = Long.parseLong(parts[0]);
-            boolean good = until > Instant.now().getEpochSecond() && MessageDigest.isEqual(
-                    parts[parts.length - 1].getBytes(StandardCharsets.US_ASCII),
-                    signature(secretKey, until, limited, request).getBytes(StandardCharsets.US_ASCII));
+            boolean good = until > Instant.now().getEpochSecond() && TurnstileSignature.same(
+                    parts[parts.length - 1], signature(secretKey, until, limited, request));
             return !good ? Level.NONE : limited ? Level.LIMITED : Level.FULL;
         } catch (NumberFormatException e) {
             return Level.NONE;
@@ -90,14 +83,6 @@ public final class TurnstilePass {
 
     private static String signature(String secretKey, long until, boolean limited, HttpServletRequest request) {
         var visitor = Sha256.hex(request.getRemoteAddr() + "\n" + String.valueOf(request.getHeader(HttpHeaders.USER_AGENT)));
-        try {
-            var mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(mac.doFinal((until + "|" + (limited ? LIMITED_MARK + "|" : "") + visitor)
-                            .getBytes(StandardCharsets.UTF_8)));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("HmacSHA256 is always available", e);
-        }
+        return TurnstileSignature.of(secretKey, until + "|" + (limited ? LIMITED_MARK + "|" : "") + visitor);
     }
 }
