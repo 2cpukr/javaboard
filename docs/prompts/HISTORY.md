@@ -922,4 +922,5 @@
 - [x] 달팽이 게임의 결과 글에서 "건"을 빼고, 게임 방법은 "입력한 포인트"로 (2026-12-27-snail-lost-text.txt)
 - [x] 글 보기와 댓글의 시각은 목록처럼 오늘만, 다음 날부터는 날짜만 (2026-12-27-post-time-today-only.txt)
 - [x] 사이트 설정 설명 300개를 실제 동작과 맞춰 보고 틀리거나 부족한 76개 고치기 (2026-12-27-setting-descriptions-review.txt)
+- [x] 새 회원 댓글 제한의 처음 값을 1분 1·1일 5로, 가입 뒤 글쓰기까지 기다리는 처음 값을 60분으로 (2026-12-27-new-member-starting-limits.txt)
 - [x] 첨부 사진은 글 안에만 보이고 내려받기는 없앰 (2026-12-27-attached-photos-not-downloaded.txt)
