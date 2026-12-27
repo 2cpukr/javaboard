@@ -32,7 +32,7 @@
              th:classappend="${race.net() >= 0} ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'">
             <p class="font-semibold" th:text="|${race.pick()}번 달팽이가 ${race.place()}등을 했어요.|">3번 달팽이가 1등을 했어요.</p>
             <p th:if="${race.payout() > 0}" th:text="|${race.bet()}점을 걸어 ${race.payout()}점을 받았어요.|">200점을 걸어 600점을 받았어요.</p>
-            <p th:if="${race.payout() == 0}" th:text="|건 ${race.bet()}점을 잃었어요.|">건 200점을 잃었어요.</p>
+            <p th:if="${race.payout() == 0}" th:text="|${race.bet()}점을 잃었어요.|">200점을 잃었어요.</p>
             <p class="mt-1 text-xs" th:text="|남은 포인트 ${race.balance()}점|">남은 포인트</p>
         </div>
     </section>
