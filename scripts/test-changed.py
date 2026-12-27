@@ -125,7 +125,7 @@ def plan_for(path, packages):
         return set(), "document or tooling"
     if matches(path, EVERYTHING):
         return None, "shared ground"
-    if path == "gradle/test-groups.properties" or path.startswith("scripts/test-"):
+    if path.startswith(("gradle/test-", "scripts/test-")):
         return {"quick"}, "test selection"
     if matches(path, ASSETS):
         return {"quick"}, "screen asset"

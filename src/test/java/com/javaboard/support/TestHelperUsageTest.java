@@ -4,6 +4,7 @@ import com.javaboard.support.SourceRules.Rule;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -20,11 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TestHelperUsageTest {
 
-    /** Test files that still change settings with SQL; they move to {@code siteSettings()} a module at a time. */
-    private static final int OLD_SETTING_SQL_FILES = 52;
+    private static final Path TESTS = Path.of("src/test/java");
 
-    /** Test files that still make accounts by hand; they move to {@code members()} when they are changed anyway. */
-    private static final int OLD_ACCOUNT_FILES = 112;
+    /** The files written before the helpers; they move to them when they are changed anyway, and no new one comes in. */
+    private static final Path OLD_FILES = Path.of("gradle/test-old-helpers.txt");
 
     private static final List<Rule> RULES = List.of(
             // A list's containsSubsequence is fine; such lines say so with "// a list, not text".
@@ -33,25 +33,32 @@ class TestHelperUsageTest {
 
     @Test
     void testsUseTheSharedHelpers() throws IOException {
-        assertThat(violations(Path.of("src/test/java"), ".java", RULES)).isEmpty();
+        assertThat(violations(TESTS, ".java", RULES)).isEmpty();
     }
 
     @Test
     void newTestsChangeSettingsThroughTheHelper() throws IOException {
-        assertThat(filesWith("UPDATE site_" + "settings")).as("use siteSettings().set(key, value) in new tests")
-                .hasSizeLessThanOrEqualTo(OLD_SETTING_SQL_FILES);
+        assertOnlyOldFiles("settings", "UPDATE site_" + "settings", "siteSettings().set(key, value)");
     }
 
     @Test
     void newTestsMakeAccountsThroughTheHelper() throws IOException {
-        assertThat(filesWith("save\\(new Admin" + "User\\(|new User\\(.*\\.encode\\(|new User\\([^,;]+, hash\\)"))
-                .as("use members().member(...), members().admin(...) or menuAdmin(...) in new tests")
-                .hasSizeLessThanOrEqualTo(OLD_ACCOUNT_FILES);
+        assertOnlyOldFiles("accounts", "save\\(new Admin" + "User\\(|new User\\(.*\\.encode\\(|new User\\([^,;]+, hash\\)",
+                "members().member(...), members().admin(...) or menuAdmin(...)");
     }
 
-    private static List<String> filesWith(String pattern) throws IOException {
-        return violations(Path.of("src/test/java"), ".java", List.of(new Rule("shared helper", pattern)))
-                .stream().map(line -> line.substring(0, line.indexOf(".java:") + 5)).distinct().toList();
+    /** By name, not by number: a file that moved to the helper does not make room for a new one. */
+    private static void assertOnlyOldFiles(String kind, String pattern, String helper) throws IOException {
+        var root = TESTS.resolve("com/javaboard");
+        var found = violations(TESTS, ".java", List.of(new Rule(kind, pattern))).stream()
+                .map(line -> root.relativize(Path.of(line.substring(0, line.indexOf(".java:") + 5))).toString().replace('\\', '/'))
+                .distinct().toList();
+        var old = Files.readAllLines(OLD_FILES).stream().filter(line -> line.startsWith(kind + " "))
+                .map(line -> line.substring(kind.length() + 1)).toList();
+        assertThat(found).filteredOn(file -> !old.contains(file)).as("use %s in new tests", helper).isEmpty();
+        assertThat(old).filteredOn(file -> !found.contains(file))
+                .as("no longer by hand, or gone: take their \"%s\" lines out of %s", kind, OLD_FILES).isEmpty();
+        assertThat(old).doesNotHaveDuplicates();
     }
 
     @Test
