@@ -8,6 +8,7 @@
 |---|---|
 | 어떤 하위 문서든 | `README.md`의 같은 부분(설치 절의 단계·명령, 주요 기능, 환경변수, 문서 안내) |
 | 기능 동작·규칙 | `docs/features/`의 그 기능 파일(새 기능은 새 파일 + `docs/FEATURES.md` 목차 한 줄) |
+| API 주소를 더함·지움·권한 바꿈 | `docs/API.md`의 표(다르면 `ApiListTest`가 틀린 줄을 알려 줌) |
 | 공통 코드를 새로 분리·변경 | `docs/common-code/`의 그 영역 파일 |
 | 테이블·마이그레이션 | `docs/DB_DESIGN.md` |
 | 환경변수 생김·바뀜·없어짐 | `.env.bak`(가짜 값만, `EnvSampleTest`가 yml 변수를 검사, `@Value`로만 읽는 변수는 직접 추가), `INSTALL.md` 환경변수 표 |

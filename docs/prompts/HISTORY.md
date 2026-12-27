@@ -966,3 +966,4 @@
 - [x] 쓰는 곳이 없는 API 13개를 지움 (2026-12-27-unused-api-removed.txt)
 - [x] 다른 글로 보이게 하는 문자(글자 순서 뒤집기, 한 글자에 겹친 기호)를 막고, 아주 큰 쪽 번호의 오류를 없앰 (2026-12-27-misleading-text.txt)
 - [x] AI 앱은 Q&A에 채택 포인트를 걸 수 없게, 모음에 든 질문의 채택된 답변은 비회원에게 안 보이게 (2026-12-27-ai-reward-and-chosen-answer.txt)
+- [x] 앱 API 컨트롤러를 기능 폴더로 나누고 API 목록 문서와 확인 테스트를 더함 (2026-12-27-api-folders-and-list.txt)

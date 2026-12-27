@@ -40,7 +40,11 @@ class TestChangedScriptTest {
     @Test
     void aChangedControllerRunsTheFeaturesItCalls() throws Exception {
         assertThat(groups(MAIN + "controller/board/PollController.java")).contains("board", "poll");
-        assertThat(groups(MAIN + "controller/app/AppMessageController.java")).contains("app", "message");
+        assertThat(groups(MAIN + "controller/app/message/AppMessageController.java")).contains("app", "message");
+        // The app's controllers are in feature folders; a service only they call still runs the app's tests.
+        assertThat(groups(MAIN + "controller/app/board/AppPollController.java")).contains("app", "poll",
+                "com.javaboard.config.ApiListTest");
+        assertThat(groups("docs/API.md")).contains("com.javaboard.config.ApiListTest");
         assertThat(groups(MAIN + "controller/admin/member/MemberApiController.java"))
                 .contains("member", "com.javaboard.controller.admin.Admin*").doesNotContain("admin");
         assertThat(groups("src/main/resources/templates/board/view.html")).contains("board", "poll", "attachment");
