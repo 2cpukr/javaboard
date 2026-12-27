@@ -1,0 +1,16 @@
+ux거 난잡한 ... 시안 만들어줘. 게시글 읽기 상단부
+
+("휴대폰 글 보기의 윗부분을 어떤 배치로 정리할까요?" A 두 줄로, B 필요한 글에만 셋째 줄, C 글쓴이 줄을 제목 위로) A. 두 줄로
+
+사용자 결정:
+- 휴대폰의 글 머리는 제목(끝에 채택 포인트)과 그 아래 한 줄(이름, 날짜, 조회, 주소 복사)만. 새 댓글 수는 "댓글 N" 옆으로. 넓은 화면은 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- fragments/post.html, fragments/share.html, site.css: 휴대폰에서 채택 포인트는 상자 없이 글자로, 날짜와 조회는 흐린 톤 하나로, 수정 시각은 "수정됨"으로. 쓴 시각과 같은 분에 고쳤으면 휴대폰에는 보이지 않음(ArticleView.editedAtOnce, 앱 응답에는 없음).
+- fragments/comments.html, read-posts.js: 새 댓글 링크를 휴대폰에서는 "댓글 N" 옆에.
+- 테스트: PhoneBoardListBrowserTest.thePartsOfAPostStandCloseOnAPhone, ReadPostsBrowserTest(휴대폰), BoardArticleTest(같은 분의 수정).
+- 문서: docs/features/05-comments.md, 05-qna-boards.md, 05-recent-and-read-posts.md.
+
+재사용한 공통 코드: text-faint. 새로 분리한 공통 코드: 없음.

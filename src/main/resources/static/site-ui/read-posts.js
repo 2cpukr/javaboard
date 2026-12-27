@@ -162,11 +162,12 @@
      * button that keeps its place on the screen (fragments/comments), until the last. One on another comment page is found
      * by the server ("?after=…&from=…"), and that page goes on from there. "뒤로" still goes to the page before the post.
      *
+     * @param links  the links to the first: a wide screen shows the one at the post's head, a phone the one by the comments' title
      * @param marked the new comments on this page
      * @param last   the last comment seen before them
      * @param since  how many there are, on all pages
      */
-    function leadThrough(post, link, marked, last, since) {
+    function leadThrough(post, links, marked, last, since) {
         const button = page.querySelector("[data-next-new]");
 
         /** Where this link goes: to the new comment of this number, on this page or (none given) to the next after that one. */
@@ -198,7 +199,8 @@
         };
 
         // Of several comment pages, only the first has the first of them all.
-        lead(link, 1, page.querySelector(".comment-pages a[rel=prev]") ? undefined : marked[0]);
+        const first = page.querySelector(".comment-pages a[rel=prev]") ? undefined : marked[0];
+        links.forEach(link => lead(link, 1, first));
         const walk = entries("sessionStorage", WALK).find(([walked]) => walked === post);
         if (walk) {
             sessionStorage.removeItem(WALK);
@@ -222,12 +224,12 @@
             const marked = markComments(last);
             // One page shows them all; of several, the others' are only known by the count.
             since = page.querySelector(".comment-pages") ? Math.max(since, marked.length) : marked.length;
-            const note = document.querySelector("[data-new-comments]");
-            if (note && since > 0) {
-                const link = note.querySelector("a");
-                link.textContent = `새 댓글 ${since}`;
-                leadThrough(post, link, marked, last, since);
-                note.hidden = false;
+            const notes = [...document.querySelectorAll("[data-new-comments]")];
+            if (notes.length && since > 0) {
+                const links = notes.map(note => note.querySelector("a"));
+                links.forEach(link => link.textContent = `새 댓글 ${since}`);
+                leadThrough(post, links, marked, last, since);
+                notes.forEach(note => note.hidden = false);
             }
         }
         // Comments kept for members (no data-last) are counted only.

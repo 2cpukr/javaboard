@@ -162,7 +162,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         // Not read before: the site's own marks, and nothing at the head.
         assertThat(page.locator(".comment .fresh-mark")).hasCount(1);
         expectASmallLetterHighAfter(page.locator(".comment .comment-author").first(), page.locator(".comment .fresh-mark"));
-        assertThat(page.locator("[data-new-comments]")).isHidden();
+        assertThat(page.locator("[data-new-comments]:visible")).hasCount(0);
         page.locator(".list-button").first().click();
         page.waitForURL("**" + LIST);
         assertThat(row(post).locator(".fresh-mark")).hasCount(0);
@@ -177,9 +177,9 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         row(post).locator("a").click();
         page.waitForURL("**" + post);
         assertThat(page.locator(".comment .fresh-mark")).hasCount(2);
-        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 2");
+        assertThat(page.locator("[data-new-comments]:visible a")).hasText("새 댓글 2");
         screenshot("read-posts-post");
-        page.locator("[data-new-comments] a").click();
+        page.locator("[data-new-comments]:visible a").click();
         // Shown like the comment of a notification, on the same page (site-ui/comments.js).
         assertThat(page.locator("#comment-" + first)).hasClass(Pattern.compile("\\bis-arrived\\b"));
         assertThat(page.locator("#comment-" + first)).isInViewport();
@@ -190,7 +190,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         page.locator("#comment-form button[type=submit]").click();
         page.waitForURL("**" + post + "?c=*");
         assertThat(page.locator(".comment .fresh-mark")).hasCount(2);
-        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 2");
+        assertThat(page.locator("[data-new-comments]:visible a")).hasText("새 댓글 2");
 
         page.locator(".list-button").first().click();
         page.waitForURL("**" + LIST);
@@ -199,7 +199,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         row(post).locator("a").click();
         page.waitForURL("**" + post);
         // Opened anew: all of it was seen.
-        assertThat(page.locator("[data-new-comments]")).isHidden();
+        assertThat(page.locator("[data-new-comments]:visible")).hasCount(0);
         assertThat(page.locator(".comment .fresh-mark")).hasCount(0);
     }
 
@@ -217,11 +217,11 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         page.navigate(LIST);
         page.navigate(post);
         assertThat(page.locator(".comment .fresh-mark")).hasCount(0);
-        page.locator("[data-new-comments] a:text-is('새 댓글 1')").click();
+        page.locator("[data-new-comments]:visible a:text-is('새 댓글 1')").click();
         page.waitForURL("**" + post + "?c=" + next);
         assertThat(page.locator(".comment")).hasCount(1);
         assertThat(page.locator("#comment-" + next + " .fresh-mark")).hasText("N");
-        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 1");
+        assertThat(page.locator("[data-new-comments]:visible a")).hasText("새 댓글 1");
     }
 
     /** "새 댓글 1/4": from one new comment to the next, over the comment pages, until the last. */
@@ -242,10 +242,10 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         page.navigate(LIST);
         page.navigate(post);
         var button = page.locator("[data-next-new]");
-        assertThat(page.locator("[data-new-comments] a")).hasText("새 댓글 4");
+        assertThat(page.locator("[data-new-comments]:visible a")).hasText("새 댓글 4");
         assertThat(button).isHidden();
 
-        page.locator("[data-new-comments] a").click();
+        page.locator("[data-new-comments]:visible a").click();
         assertThat(page.locator("#comment-" + reply)).isInViewport();
         assertThat(button).hasText("새 댓글 1/4");
         screenshot("new-comments-first");
@@ -277,7 +277,10 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         comment(writer, post, "하나뿐인 새 댓글");
         page.navigate(LIST);
         page.navigate(post);
-        page.locator("[data-new-comments] a:text-is('새 댓글 1')").click();
+        // Beside the count, not at the post's head (user decision 2026-12-27).
+        assertThat(page.locator("#comments-title [data-new-comments]")).isVisible();
+        assertThat(page.locator("[data-new-comments]:visible")).hasCount(1);
+        page.locator("[data-new-comments]:visible a:text-is('새 댓글 1')").click();
         assertThat(page.locator(".next-new")).isHidden();
 
         for (int i = 1; i <= 3; i++) {
@@ -285,7 +288,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         }
         page.navigate(LIST);
         page.navigate(post);
-        page.locator("[data-new-comments] a:text-is('새 댓글 3')").click();
+        page.locator("[data-new-comments]:visible a:text-is('새 댓글 3')").click();
         var button = page.locator("[data-next-new]");
         var first = button.boundingBox();
         assertThat(first.y + first.height).as("at the foot of the screen").isBetween(710.0, 740.0);
@@ -312,7 +315,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         long later = comment(writer, post, "둘째 쪽에 새로 달린 댓글");
         page.navigate(LIST);
         page.navigate(post + "?c=" + later);
-        page.locator("[data-new-comments] a:text-is('새 댓글 2')").click();
+        page.locator("[data-new-comments]:visible a:text-is('새 댓글 2')").click();
         page.waitForURL("**" + post + "?c=" + reply);
         assertThat(page.locator("[data-next-new]")).hasText("새 댓글 1/2");
         page.locator("[data-next-new]").click();

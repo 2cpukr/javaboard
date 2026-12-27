@@ -11,7 +11,8 @@
        site-ui/read-posts.js): not their own and not a deleted one (data-known).
        They are the last part of the post's box, under one faint line with room on both sides (user decision 2026-12-27).
        Without a comment the text box follows their title closely (boxNext, user decision 2026-12-27).
-       The title stays in the background: one faint tone for the word and the number (user decision 2026-12-27). */-->
+       The title stays in the background: one faint tone for the word and the number (user decision 2026-12-27).
+       On a phone the new comments are told here, on a wide screen at the head of the post (fragments/post). */-->
 <section th:fragment="section(pageUrl)" id="comments" class="relative border-t border-slate-200 sm:mt-4" aria-labelledby="comments-title"
          th:data-post="${article.id}" th:data-count="${comments.count}" th:data-last="${comments.last}"
          th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},boxNext=${#lists.isEmpty(comments.items) and !comments.membersOnly},
@@ -20,7 +21,8 @@
                   commentWait=${canWriteComment and !comments.membersOnly and !draftAtForm ? @writeWaits.comment(permissions) : null}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>
     <h2 id="comments-title" class="box-title text-faint px-4 pt-3 sm:px-5 sm:pt-5" th:classappend="${boxNext} ? 'pb-0' : 'pb-2'">
-        댓글 <span class="comment-count" th:text="${comments.count}">0</span></h2>
+        댓글 <span class="comment-count" th:text="${comments.count}">0</span>
+        <span hidden data-new-comments class="ml-1 text-mark sm:hidden"><a href="#comments" data-no-prefetch class="-my-2 inline-block py-2 hover:underline">새 댓글</a></span></h2>
     <!--/* On a phone the box is many screens below a long line of comments: from their title straight to it, with the cursor
            in it (site-ui/comments.js). In words, since a pencil is 글쓰기 (user decision 2026-12-27). */-->
     <a th:if="${canWriteComment and !comments.membersOnly and !#lists.isEmpty(comments.items)}" href="#comment-write"

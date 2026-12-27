@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.dto.common.LinkedText;
 import com.javaboard.dto.common.TextBlocks;
@@ -13,6 +14,7 @@ import java.util.List;
  * @param contentHtml the HTML of a post written with the web editor, made by the site; {@code null} for a text post
  * @param authorLevel the author's member level, {@code null} once they are gone
  * @param editedAt    when it was last changed, or {@code null} if never
+ * @param editedAtOnce that change was within the minute it was written, too soon to matter to a reader (the page only)
  * @param mine     written by the viewer (who may then edit or delete it)
  * @param canReply the viewer may answer it (permission, not a notice, not too deep)
  * @param secret   seen only by its author, administrators and board managers
@@ -27,7 +29,7 @@ import java.util.List;
  * @param noticeEndsAt   that notice's end, the same way ("" for no end)
  */
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, Integer authorLevel,
-                          String writtenAt, String editedAt,
+                          String writtenAt, String editedAt, @JsonIgnore boolean editedAtOnce,
                           int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
                           boolean secret, List<SkinFields.Shown> extras,
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorSignature,
@@ -39,14 +41,14 @@ public record ArticleView(Long id, String title, String content, String contentH
      * signature replaced or left out; the title stays (lists show it anyway) (BlockedMembers).
      */
     public ArticleView blocked(String name, String text) {
-        return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, views, depth, notice,
+        return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, List.of(), authorKey, false, null, null, authorGone,
                 noticeScope, noticeStartsAt, noticeEndsAt);
     }
 
     /** This post with its editor HTML replaced (e.g. its image addresses moved under the app's API). */
     public ArticleView withContentHtml(String html) {
-        return new ArticleView(id, title, content, html, author, authorLevel, writtenAt, editedAt, views, depth, notice,
+        return new ArticleView(id, title, content, html, author, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, extras, authorKey, authorProfile, authorSignature,
                 authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt);
     }
