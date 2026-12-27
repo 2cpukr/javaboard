@@ -444,6 +444,30 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(titles.nth(1).evaluate(color)).as("not read").isEqualTo(unread);
     }
 
+    /** The trash can of each scrap stands apart from its date, under the magnifier whatever the date's length, and deletes only once agreed. */
+    @ParameterizedTest(name = "{0} px")
+    @ValueSource(ints = {1215, 390, 320})
+    void theTrashCanStandsApartFromTheDateAndAsks(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/scraps");
+        page.locator(".activity-row > span.shrink-0").first().evaluate("date => date.textContent = '2020-01-02'");
+        var glass = page.locator(".search-open svg").boundingBox();
+        for (var row : page.locator(".activity-row").all()) {
+            var date = row.locator("> span.shrink-0").boundingBox();
+            var can = row.locator(".scrap-delete svg").boundingBox();
+            assertThat(can.x - date.x - date.width).as("apart from the date").isGreaterThan(20);
+            assertThat(can.x + can.width).as("under the magnifier").isCloseTo(glass.x + glass.width, within(2.0));
+        }
+        expectNoSidewaysScroll("scraps " + width);
+        screenshot("my-pages-scraps-" + width);
+        page.locator(".scrap-delete").first().click();
+        assertThat(page.locator(".ask-box")).containsText("이 스크랩을 삭제할까요?");
+        page.locator(".ask-box-no").click();
+        assertThat(page.locator(".ask-box")).hasCount(0);
+        assertThat(page.locator(".activity-row")).hasCount(4);
+    }
+
     /** The magnifier stands at the end of the head row; its box opens there, at most half as wide on a laptop, and the list stays where it is. */
     @ParameterizedTest(name = "{0} px")
     @ValueSource(ints = {1215, 390})

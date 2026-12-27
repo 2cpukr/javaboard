@@ -298,6 +298,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         screenshot(screen + "-my-scraps");
         expectNoSidewaysScroll(screen + "-my-scraps");
         page.locator(".activity-row .scrap-delete").click();
+        page.locator(".ask-box-yes").click();
         assertThat(page.locator(".activity-empty")).hasText("스크랩한 글이 없습니다.");
 
         page.navigate("/boards/brw_" + screen);

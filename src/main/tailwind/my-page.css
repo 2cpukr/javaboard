@@ -180,11 +180,16 @@ summary.my-who { cursor: pointer; }
    and the space between two comments is larger than the one inside a comment. */
 .my-rows:has(> .activity-row) { padding-top: 0.5rem; padding-bottom: 0.625rem; }
 .my-rows > .activity-row:not(:first-child) { border-top: 0; }
+/* The trash can of a scrap stands apart from the date and ends under the magnifier; what is pressed is larger than the picture, on a phone a finger wide. */
+.scrap-end { margin-left: 0.25rem; margin-right: -0.875rem; }
+.scrap-delete { display: flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; }
 
 @media (min-width: 1024px) {
     /* As tall as a row of the home page's newest posts. */
     .my-rows > .activity-row:not(.activity-comment) { min-height: 2rem; padding: 0; }
     .activity-row .my-quiet { min-height: 2rem; }
+    .scrap-end { margin-left: 0.75rem; margin-right: -0.5rem; }
+    .scrap-delete { width: 2rem; height: 2rem; }
     .activity-comment > .activity-link { grid-template-columns: 15rem minmax(0, 1fr); }
     .my-section .form-rows { --form-label: 7.5rem; --form-input: minmax(0, 20rem); }
     .my-section .form-rows:has(> .form-field) { margin-top: -0.5rem; }
