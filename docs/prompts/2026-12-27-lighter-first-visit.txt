@@ -1,0 +1,40 @@
+모바일 웹에서 자유개시판 목록, 글읽기의 속도가 어떤지, 불필요하거나 중복된 데이터 전송이 없는지 체크해줘
+
+(휴대폰 크기와 느린 회선을 흉내 내어 잰 결과를 보고함: 두 번 받는 파일은 없고, 처음 온 사람의 목록 166KB 가운데 배너 그림 72KB가 올린 그대로, 스크립트의 설명글과 안 쓰는 테마 CSS가 31KB. "배너 그림을 작은 형식(WebP)으로 바꿔 보낼까요?" 하고 물음)
+스크립트·CSS도 줄이기
+
+사용자 결정:
+- 배너: PNG·JPEG를 올릴 때 서버가 작은 사본을 만들어 보냄. 움직이는 그림은 그대로.
+- 스크립트의 설명글·빈칸과 쓰지 않는 테마의 CSS를 보내지 않음. 빌드에 줄이는 단계가 하나 늘어남.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+1. 배너 그림: PNG·JPEG를 올리면 너비·높이가 같은 WebP를 함께 만들어 사이트와 앱에는 그것을 보냄. 관리자 화면과 원본 파일은 그대로. 화소까지 같은 압축과 품질 0.9(글자의 색 테두리가 번지지 않는 방식) 가운데 작은 쪽을 씀.
+   - 그대로 두는 것: 움직이는 그림(GIF, APNG), sRGB가 아닌 색 정보가 든 PNG(Java가 색을 바꾸지 못해 색이 달라짐), 1,600만 화소가 넘는 그림, 1KB도 줄지 않는 그림.
+   - 배너를 바꾸거나 지우면, 저장하지 않은 그림을 밤에 지울 때도 두 파일이 함께 지워짐.
+   - 전에 올린 배너는 다시 올려야 작아짐(아직 개발 중이라 옛 데이터는 따로 바꾸지 않음).
+2. 스크립트: 빌드할 때 설명글·들여쓰기를 빼고 jar에 넣음(gradle/slim-assets.gradle). 이름과 문법은 바꾸지 않아 브라우저 오류를 그대로 읽을 수 있음. 소스는 쓴 그대로. 빌드 때 Closure Compiler를 한 번 내려받고 약 1초 늘어남. 서버에 Node.js는 여전히 필요 없음.
+3. 테마 CSS: 기본이 아닌 내장 테마 11개를 site-ui/themes.css로 나누고 그 테마로 보이는 화면만 받음.
+
+잰 값(0.5.72와 2cpu-custom을 합쳐 로컬 prod, nginx HTTP/2, 휴대폰 크기, CPU 4배 느림, 다섯 번의 가운데 값): 처음 온 사람의 게시판 목록 166KB → 88KB, 느린 회선(1.6Mbps)에서 첫 그림까지 1.38초 → 1.18초, LTE에서는 차이 없음. 88KB에는 2cpu-custom의 custom.css에서 설명글을 뺀 것(9KB → 3.6KB)도 들어 있음.
+
+확인
+- 스크립트 56개를 줄이기 전과 뒤로 나란히 다른 도구(esbuild)로 다시 줄여 견줌: 52개는 똑같고 3개(attachments, popup, when-pick)는 한 문장을 감싼 중괄호만 다름. follow-link는 "use strict"의 자리만 옮겨짐.
+- 테마 7개, 화면 7개, PC와 휴대폰 98쌍의 화면 사진을 전과 뒤로 견줌: 크기가 모두 같고, 다른 곳은 바닥글 시각의 초와 곡선 가장자리의 눈에 안 띄는 점뿐.
+
+재사용한 공통 코드: ImageReaders.readScaled, ImageDimensions, PublicImageStore, BannerFolderUse.
+새로 분리한 공통 코드: service/storage/WebpWriter(첨부 사본이 쓰던 WebP 쓰기), service/storage/SmallerFile, 조각 fragments/site-style, gradle/slim-assets.gradle(사이트 저장소도 씀).
+
+사이트 저장소에서 템플릿을 복사해 쓰면 옮길 것
+- fragments/head.html과 전체 페이지 템플릿의 site.css 줄을 fragments/site-style :: links(${siteThemeName})로. 옮기지 않으면 기본이 아닌 내장 테마의 색이 나오지 않음(사이트 자기 테마와 기본 테마는 그대로).
+
+다섯 분류
+- 기능: 페이지는 작은 파일, 관리자 화면은 올린 그림인지(BannerSiteTest), 밤 정리가 두 파일을 함께 다루는지(BannerAdminTest).
+- 성능: SmallerFileTest, BannerImageStoreTest, SlimAssetsTest를 더함.
+- 화면: 테마마다 필요한 CSS를 받는지(SiteThemeTest, SiteHeadTest, PostCollectionTest).
+- 보안: 없음(그림은 전처럼 내용으로 확인하고, 큰 그림은 한 번에 하나씩만 풂).
+- 데이터: DB 변경 없음.
+돌린 테스트는 PR 본문에 적음. 전체는 PR의 CI가 돌림.
+
+남은 것: 실제 휴대폰에서 재지 못함.

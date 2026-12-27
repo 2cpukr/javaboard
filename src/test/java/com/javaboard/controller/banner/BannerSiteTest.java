@@ -27,6 +27,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 
+import static com.javaboard.support.TestPictures.noise;
 import static com.javaboard.support.TestPictures.png;
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -148,6 +149,17 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(picture(html, "HOME_TOP")).contains("width=\"01640\"", "height=\"0200\"");
         assertThat(picture(html, "SIDEBAR_BOTTOM")).contains("width=\"0800\"", "height=\"0300\"");
         assertThat(picture(html, "HEADER_LARGE")).contains("src=").doesNotContain("width=", "height=");
+    }
+
+    /** A banner is often the heaviest thing on a page, so pages take its smaller file and administrators the uploaded one. */
+    @Test
+    void aPageShowsTheSmallerFileOfAPicture() throws Exception {
+        var uploaded = uploadPng(noise(300, 60));
+        createBanner(imageBanner(createGroup("site_smaller", "HOME_TOP"), "작은 파일", uploaded, null, ""));
+        var smaller = "/site-images/" + uploaded.replace(".png", ".webp");
+        assertThat(picture(page("/").body(), "HOME_TOP")).contains("src=\"" + smaller + "\"", "width=\"0300\"", "height=\"060\"");
+        assertThat(page(smaller).headers().firstValue("Content-Type")).hasValue("image/webp");
+        assertThat(send(request("/admin/banners", admin(), PASSWORD).header("Accept", "text/html")).body()).contains("/site-images/" + uploaded).doesNotContain(smaller);
     }
 
     /** Ad blockers hide pictures whose attributes say one of the usual ad sizes (img[width="728"][height="90"]). */

@@ -1,8 +1,12 @@
 package com.javaboard.service.banner;
 
+import com.javaboard.domain.common.ImageType;
 import com.javaboard.dto.banner.BannerImageView;
 import com.javaboard.service.storage.ImageDimensions;
 import com.javaboard.service.storage.PublicImageStore;
+import com.javaboard.service.storage.SmallerFile;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
@@ -19,6 +23,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code javaboard.banner.max-image-size}, served at {@code /site-images/<name>}. The address avoids words such as
  * "banner" or "ad" that ad blockers' filter lists look for, so the site's own banners are not hidden; the older
  * {@code /banner-images/<name>} still answers, for pages and links made before.
+ * <p>
+ * A PNG or JPEG is kept as it was uploaded, and with it the same picture in a smaller file when there is one
+ * ({@link SmallerFile}), {@code <name>.webp}: pages and the app show that one, the admin screens the uploaded one. The
+ * two go together ({@link #delete}, {@link BannerImageCleanup}).
  */
 @Component
 public class BannerImageStore extends PublicImageStore {
@@ -28,8 +36,13 @@ public class BannerImageStore extends PublicImageStore {
     /** The address used before; still served. */
     public static final String OLD_URL_PREFIX = "/banner-images/";
 
+    private static final Logger log = LoggerFactory.getLogger(BannerImageStore.class);
+
     /** The sizes looked for so far; a name always stands for the same picture. */
     private final Map<String, Optional<Dimension>> sizes = new ConcurrentHashMap<>();
+
+    /** The files shown for the images so far; the smaller one is there from the upload on or never. */
+    private final Map<String, String> shown = new ConcurrentHashMap<>();
 
     public BannerImageStore(@Value("${javaboard.banner.upload-dir:./data/banners}") Path directory,
                             @Value("${javaboard.banner.max-image-size:2MB}") DataSize maxSize) {
@@ -46,9 +59,49 @@ public class BannerImageStore extends PublicImageStore {
                 name -> find(name).flatMap(image -> ImageDimensions.of(image.path())));
     }
 
-    /** Keeps an uploaded banner image under a new name. */
-    public BannerImageView upload(MultipartFile file) {
+    /** Where pages take the image from: its smaller file, or the uploaded one when it has none. */
+    public String shownUrl(String imageFile) {
+        return imageFile == null ? null
+                : url(shown.computeIfAbsent(imageFile, name -> exists(smaller(name)) ? smaller(name) : name));
+    }
+
+    /** Keeps an uploaded banner image under a new name, with its smaller file; one at a time, each is decoded whole. */
+    public synchronized BannerImageView upload(MultipartFile file) {
         String name = store(file);
+        find(name).flatMap(image -> SmallerFile.of(image.path())).ifPresent(content -> keepSmaller(name, content));
         return new BannerImageView(name, url(name));
+    }
+
+    /** The image is shown as it was uploaded when its smaller file cannot be written. */
+    private void keepSmaller(String imageFile, byte[] content) {
+        try {
+            write(smaller(imageFile), content);
+        } catch (IllegalStateException e) {
+            log.warn("Could not keep the smaller file of a banner image: {}", e.toString());
+        }
+    }
+
+    /** The name of an image's smaller file, whether there is one or not; a WebP's own name. */
+    static String smaller(String imageFile) {
+        return withoutType(imageFile) + ImageType.WEBP.extension();
+    }
+
+    /** What an image and its smaller file have in common. */
+    static String withoutType(String imageFile) {
+        return imageFile.substring(0, imageFile.lastIndexOf('.') + 1);
+    }
+
+    @Override
+    public void delete(String imageFile) {
+        super.delete(imageFile);
+        super.delete(smaller(imageFile));
+    }
+
+    @Override
+    public void deleteAfterCommit(String imageFile) {
+        if (imageFile != null) {
+            super.deleteAfterCommit(imageFile);
+            super.deleteAfterCommit(smaller(imageFile));
+        }
     }
 }

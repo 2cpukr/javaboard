@@ -186,10 +186,11 @@ class PostCollectionTest extends CollectionWebTest {
         open(dresser, true);
         var address = address("pcol-dresser");
 
-        assertThat(page(dresser, address)).contains("pc-tiles", "data-theme=\"javaboard\"").doesNotContain("data-palette");
+        assertThat(page(dresser, address)).contains("pc-tiles", "data-theme=\"javaboard\"").doesNotContain("data-palette", "/site-ui/themes");
+        assertThat(page(dresser, LOOK)).as("every theme to pick from, in its colours").contains("/site-ui/themes");
         submitForm(dresser, LOOK, MINE + "/style", Map.of("style", "MAGAZINE"));
         submitForm(dresser, LOOK, MINE + "/theme", Map.of("theme", "nord"));
-        assertThat(page(browser(), address)).contains("pc-magazine", "data-theme=\"nord\"");
+        assertThat(page(browser(), address)).contains("pc-magazine", "data-theme=\"nord\"", "/site-ui/themes");
         submitForm(dresser, LOOK, MINE + "/style", Map.of("style", "LIST"));
         assertThat(page(browser(), address)).contains("pc-list");
         assertThat(submitForm(dresser, LOOK, MINE + "/theme", Map.of("theme", "no-such")).statusCode()).isEqualTo(400);

@@ -9,7 +9,7 @@
     <meta name="robots" content="noindex">
     <title th:text="'본문 쓰기 | ' + ${@generalSiteSettings.title()}">본문 쓰기 | Javaboard</title>
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
-    <link rel="stylesheet" th:href="@{/site-ui/site.css}">
+    <th:block th:replace="~{fragments/site-style :: links(${siteThemeName})}"></th:block>
     <script defer th:src="@{/site-ui/editor.js}"></script>
     <script defer th:src="@{/site-ui/app-editor.js}"></script>
     <th:block th:replace="~{fragments/custom :: assets}"></th:block>
