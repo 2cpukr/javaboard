@@ -19,7 +19,7 @@
         </header>
         <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
         <div th:replace="~{board/skins/inquiry :: head}"></div>
-        <ul class="board-list inquiry-list divide-y divide-slate-100" aria-label="답변 대기 문의">
+        <ul class="board-list inquiry-list divide-slate-100 md:divide-y" aria-label="답변 대기 문의">
             <th:block th:each="row : ${list.rows}">
                 <li th:replace="~{board/skins/inquiry :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})})}"></li>
             </th:block>
