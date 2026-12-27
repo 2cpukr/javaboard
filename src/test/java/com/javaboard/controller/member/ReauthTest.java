@@ -165,6 +165,8 @@ class ReauthTest extends SocialWebTest {
                 // Mails the address the account already has.
                 "/my/email-verification",
                 "/my/icon", "/my/icon/delete",
+                // How much of the site's AdSense the member sees.
+                "/my/one-unit",
                 // The confirmation itself.
                 "/my/reauth/email", "/my/reauth/email/confirm", "/my/reauth/sns/{provider}",
                 "/my/scraps/{id}/delete", "/my/sign-ins/end-others", "/my/signature",

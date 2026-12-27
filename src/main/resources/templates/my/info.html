@@ -7,7 +7,7 @@
         <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <script th:if="${!consents.isEmpty()}" defer th:src="@{/site-ui/consent.js}"></script>
         <script th:if="${ai != null}" defer th:src="@{/site-ui/copy-text.js}"></script>
-        <script th:if="${ai != null}" defer th:src="@{/site-ui/send-when-picked.js}"></script>
+        <script th:if="${ai != null or adsense}" defer th:src="@{/site-ui/send-when-picked.js}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
         <script defer th:src="@{/site-ui/box-check.js}"></script>
         <script defer th:src="@{/site-ui/my-info.js}"></script>
@@ -220,6 +220,14 @@
             <div th:replace="~{fragments/my :: rowButtons('consents')}"></div>
         </form>
     </th:block></th:block>
+
+    <!--/* Sent when ticked, like the AI's below (OneAdsenseController); only while the site has AdSense units. */-->
+    <form th:if="${adsense}" id="row-one-unit" th:action="@{/my/one-unit}" method="post" data-send-when-picked class="my-fact my-tick-row">
+        <span id="one-unit-name" class="my-fact-name">구글 광고</span>
+        <label class="my-row-tick"><input id="one-unit" type="checkbox" name="one" value="true" th:checked="${siteMember?.oneAdsense}" aria-describedby="one-unit-name"
+               class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"> 한 화면에 하나만 보기</label>
+        <noscript><button type="submit" id="one-unit-save" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
+    </form>
     </section>
 
     <section id="my-activity" class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="my-activity-title">
