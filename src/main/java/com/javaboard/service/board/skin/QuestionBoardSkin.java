@@ -15,11 +15,11 @@ import java.util.Map;
  * answered while its last comment is someone else's than its author's (on such a board only administrators and board
  * managers can) or needs no answer, so one asked again under the answer waits once more.
  */
-abstract class QuestionBoardSkin implements BoardSkin {
+public abstract class QuestionBoardSkin implements BoardSkin {
 
     protected final ArticleSummaryRepository summaries;
 
-    QuestionBoardSkin(ArticleSummaryRepository summaries) {
+    protected QuestionBoardSkin(ArticleSummaryRepository summaries) {
         this.summaries = summaries;
     }
 

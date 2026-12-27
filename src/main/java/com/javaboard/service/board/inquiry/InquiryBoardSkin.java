@@ -1,10 +1,10 @@
-package com.javaboard.service.board.skin;
+package com.javaboard.service.board.inquiry;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.repository.board.ArticleSummaryRepository;
-import com.javaboard.service.board.inquiry.InquiryCounts;
+import com.javaboard.service.board.skin.QuestionBoardSkin;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -13,8 +13,8 @@ import java.util.Map;
 
 /**
  * 1:1 문의: number, title, asker, 답변 대기 / 답변 완료 and date ({@link QuestionBoardSkin}). Managers also get the list of
- * questions waiting for an answer (service/board/inquiry/InquiryWaiting). Picking it suggests always-secret posts listed
- * only to their authors, without votes, reports or scraps.
+ * questions waiting for an answer ({@link InquiryWaiting}), so it is kept with them. Picking it suggests always-secret
+ * posts listed only to their authors, without votes, reports or scraps.
  */
 @Component
 @Order(30)
