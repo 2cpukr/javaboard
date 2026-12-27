@@ -56,6 +56,7 @@
 | `GET /api/v1/me/social` | SNS 연동 상태 | 로그인 |
 | `DELETE /api/v1/me/social/{provider}` | SNS 연동 해제 | 로그인 |
 | `POST /api/v1/me/social/{provider}/link` | SNS 연동 시작 | 로그인 |
+| `GET /api/v1/me/unread` | 안 읽은 알림·쪽지 수 | 로그인 |
 | `PUT /api/v1/me/username` | 아이디 바꾸기 | 로그인 |
 | `GET /api/v1/members/{publicId}/profile` | 회원 프로필 보기 | 누구나 |
 

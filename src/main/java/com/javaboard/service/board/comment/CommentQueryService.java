@@ -246,7 +246,7 @@ public class CommentQueryService {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull, null, null, null, false, false, null);
+                    false, false, null, false, null, false, repliesFull, null, null, null, false, false);
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
@@ -257,6 +257,6 @@ public class CommentQueryService {
                 hidden || comment.getParentId() == null ? null : mention(comment.getContent(), threadNames),
                 hidden ? null : comment.getImageId(),
                 hidden ? null : VideoLink.parse(comment.getVideoUrl()).orElse(null), comment.isNote(),
-                writerId != null && comment.isWrittenBy(writerId), comment.getCreatedAt());
+                writerId != null && comment.isWrittenBy(writerId));
     }
 }

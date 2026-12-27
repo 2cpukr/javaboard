@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 import java.net.http.HttpResponse;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -97,16 +96,12 @@ class AppAnswerNamesTest extends BoardWebTest {
         assertThat(JsonPath.<String>read(comments.body(), "$.items[0].writtenAt")).matches(DAY_AND_TIME);
         assertThat(JsonPath.<String>read(appCall("GET", articles() + "/" + id, writer, null).body(), "$.article.writtenAt"))
                 .as("an open post tells its day, also today").matches(DAY_AND_TIME);
-        assertRecent(JsonPath.read(comments.body(), "$.items[0].writtenTime"));
-        assertRecent(JsonPath.read(appCall("GET", articles() + "/" + id, writer, null).body(),
-                "$.comments.items[0].writtenTime"));
 
         var notifications = appCall("GET", "/api/v1/notifications", writer, null);
         assertPage(notifications);
         assertThat(JsonPath.<Integer>read(notifications.body(), "$.nav.current")).isEqualTo(1);
         assertThat(JsonPath.<Integer>read(notifications.body(), "$.nav.total")).isEqualTo(1);
         assertThat(JsonPath.<String>read(notifications.body(), "$.items[0].createdAt")).isNotBlank();
-        assertRecent(JsonPath.read(notifications.body(), "$.items[0].createdTime"));
     }
 
     private static void assertPage(HttpResponse<String> answer) {
@@ -115,7 +110,24 @@ class AppAnswerNamesTest extends BoardWebTest {
         assertThat(JsonPath.<Integer>read(answer.body(), "$.totalPages")).isEqualTo(1);
     }
 
-    private static void assertRecent(String time) {
-        assertThat(Instant.parse(time)).isBetween(Instant.now().minusSeconds(300), Instant.now().plusSeconds(5));
+    /** An app reads a missing value as empty; what only the web shows (levels, notice periods) is not sent at all. */
+    @Test
+    void aPostAndItsCommentsLeaveOutWhatIsEmptyOrOnlyForTheWeb() throws Exception {
+        long id = write("빈 값 없는 글");
+        assertThat(appCall("POST", articles() + "/" + id + "/comments", reader, "{\"content\":\"빈 값 없는 댓글\"}").statusCode())
+                .isEqualTo(201);
+        var answer = appCall("GET", articles() + "/" + id, reader, null).body();
+        assertThat(answer).doesNotContain("\"poll\"", "\"giveaway\"", "\"commentWait\"");
+
+        Map<String, Object> article = JsonPath.read(answer, "$.article");
+        assertThat(article).containsEntry("id", (int) id).containsEntry("title", "빈 값 없는 글").containsEntry("content", "내용")
+                .containsEntry("author", "이름쓴이").containsKeys("writtenAt", "authorKey")
+                .doesNotContainKeys("mine", "secret", "contentHtml", "editedAt", "extras", "authorLevel", "authorGone",
+                        "firstPost", "noticeScope", "noticeStartsAt", "noticeEndsAt");
+        Map<String, Object> comment = JsonPath.read(answer, "$.comments.items[0]");
+        assertThat(comment).containsEntry("content", "빈 값 없는 댓글").containsEntry("author", "이름읽은이").containsEntry("mine", true)
+                .containsKeys("id", "writtenAt", "authorKey")
+                .doesNotContainKeys("reply", "deleted", "hidden", "secret", "edited", "imageId", "video", "authorLevel",
+                        "authorGone", "repliesFull", "mention");
     }
 }

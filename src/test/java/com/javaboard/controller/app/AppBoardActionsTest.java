@@ -98,7 +98,7 @@ class AppBoardActionsTest extends BoardWebTest {
         var view = appCall("GET", post, reader, null);
         assertThat((Boolean) JsonPath.read(view.body(), "$.votes.canVote")).isTrue();
         assertThat((Boolean) JsonPath.read(view.body(), "$.scrapped")).isFalse();
-        assertThat((Object) JsonPath.read(view.body(), "$.poll")).isNull();
+        assertThat(view.body()).doesNotContain("\"poll\"");
 
         var vote = appCall("PUT", post + "/vote", reader, "{\"type\":\"UP\"}");
         assertThat(vote.statusCode()).as(vote.body()).isEqualTo(200);
@@ -214,7 +214,7 @@ class AppBoardActionsTest extends BoardWebTest {
         assertThat(appCall("POST", poll, writer, form).statusCode()).as("one per post").isEqualTo(409);
         assertThat(appCall("DELETE", poll, reader, null).statusCode()).as("not the author").isEqualTo(403);
         assertThat(appCall("DELETE", poll, writer, null).statusCode()).isEqualTo(204);
-        assertThat((Object) JsonPath.read(appCall("GET", articles() + "/" + id, reader, null).body(), "$.poll")).isNull();
+        assertThat(appCall("GET", articles() + "/" + id, reader, null).body()).doesNotContain("\"poll\"");
     }
 
     @Test

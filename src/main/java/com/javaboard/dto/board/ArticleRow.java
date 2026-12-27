@@ -1,7 +1,12 @@
 package com.javaboard.dto.board;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * One line of a board's list.
+ * <p>In the app's JSON a value that is empty ({@code null}, false, 0, "", an empty list) is left out, and what only the
+ * web shows is not sent (docs/features/11-member-app-api.md).
  *
  * @param number the number shown in the list (newest highest), or {@code null} for a notice
  * @param depth  0 for a first post, then one per reply level (indented)
@@ -17,10 +22,11 @@ package com.javaboard.dto.board;
  * @param categoryId its category, {@code null} for none; the board's list has the names ({@code CategoryView})
  * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
  */
-public record ArticleRow(Long id, Long number, String title, String author, Integer authorLevel, String date, int views, int depth,
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+public record ArticleRow(Long id, @JsonIgnore Long number, String title, String author, @JsonIgnore Integer authorLevel, String date, int views, int depth,
                          boolean notice, boolean fresh, int comments, int recommends, int disrecommends,
                          boolean secret, boolean mine, String authorKey, String authorIcon,
-                         boolean authorGone, Long categoryId) {
+                         @JsonIgnore boolean authorGone, Long categoryId) {
 
     /** This row for a viewer who blocked the author: named "차단한 회원", no icon (BlockedMembers). */
     public ArticleRow blocked(String name) {

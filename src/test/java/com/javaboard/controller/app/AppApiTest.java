@@ -258,7 +258,7 @@ class AppApiTest extends BoardWebTest {
         var view = appCall("GET", "/api/v1/boards/app_board/articles/" + id, other, null);
         assertThat(view.statusCode()).isEqualTo(200);
         assertThat((String) JsonPath.read(view.body(), "$.article.content")).isEqualTo("<b>본문</b> 한 줄");
-        assertThat((Boolean) JsonPath.read(view.body(), "$.article.mine")).isFalse();
+        assertThat(JsonPath.<Map<String, Object>>read(view.body(), "$.article")).doesNotContainKey("mine");
         assertThat((Integer) JsonPath.read(view.body(), "$.comments.count")).isEqualTo(2);
         // Comments come in pages (page, pages.current, pages.total); a page past the last shows the last.
         var commentPage = appCall("GET", "/api/v1/boards/app_board/articles/" + id + "/comments?page=9", other, null);

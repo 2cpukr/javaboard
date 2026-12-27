@@ -30,7 +30,8 @@ import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 /**
  * The fields of a post in the app's lists (home, recent posts, a board and the notices of other boards above it): names,
  * types and values. The web's rows are sent as they are, and an app in a store cannot be changed with the server, so
- * renaming one or changing its type there breaks the app; a new field does not. Usernames start with "appfield-".
+ * renaming one or changing its type there breaks the app; a new field does not. An empty value (null, false, 0) is left
+ * out, which the app reads as empty, and so is what only the web shows. Usernames start with "appfield-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AppArticleListFieldsTest extends BoardWebTest {
@@ -99,34 +100,29 @@ class AppArticleListFieldsTest extends BoardWebTest {
         assertThat(rows).hasSize(3);
         var full = row(rows, post);
         assertFull(full);
-        assertThat(full).containsEntry("number", 2).containsEntry("mine", true);
-        assertThat(row(rows, reply)).containsEntry("depth", 1).containsEntry("mine", false);
-        var newest = row(rows, plain);
-        assertPlain(newest);
-        assertThat(newest).containsEntry("number", 3);
+        assertThat(full).containsEntry("mine", true);
+        assertThat(row(rows, reply)).containsEntry("depth", 1).doesNotContainKey("mine");
+        assertPlain(row(rows, plain));
     }
 
     /** JSON numbers are read as Integer and texts as String, so a value of another type is not equal. */
     private void assertFull(Map<String, Object> row) {
         assertCommon(row);
         assertThat(row).containsEntry("title", "모두 채운 글").containsEntry("author", "필드쓴이")
-                .containsEntry("depth", 0).containsEntry("comments", 1).containsEntry("recommends", 1)
+                .containsEntry("comments", 1).containsEntry("recommends", 1).doesNotContainKey("depth")
                 .containsEntry("authorIcon", icon).containsEntry("categoryId", category);
     }
 
     private void assertPlain(Map<String, Object> row) {
         assertCommon(row);
         assertThat(row).containsEntry("title", "비운 글").containsEntry("author", "필드읽은이")
-                .containsEntry("depth", 0).containsEntry("comments", 0).containsEntry("recommends", 0)
-                .containsEntry("authorIcon", null).containsEntry("categoryId", null);
+                .doesNotContainKeys("depth", "comments", "recommends", "authorIcon", "categoryId");
     }
 
     private static void assertCommon(Map<String, Object> row) {
-        assertThat(row).containsKey("number").containsEntry("notice", false).containsEntry("fresh", true)
-                .containsEntry("disrecommends", 0).containsEntry("secret", false).containsEntry("authorGone", false);
-        assertThat(row.get("mine")).as("mine").isInstanceOf(Boolean.class);
-        assertThat(row.get("authorLevel")).as("authorLevel").isInstanceOf(Integer.class);
-        assertThat(row.get("views")).as("views").isInstanceOf(Integer.class);
+        assertThat(row).containsEntry("fresh", true).doesNotContainKeys("notice", "disrecommends", "secret")
+                .doesNotContainKeys("number", "authorGone", "authorLevel")
+                .doesNotContainValue(null).doesNotContainValue(false).doesNotContainValue(0);
         assertThat(row.get("date")).as("date").asInstanceOf(STRING).isNotBlank();
         assertThat(row.get("authorKey")).as("authorKey").asInstanceOf(STRING).isNotBlank();
     }

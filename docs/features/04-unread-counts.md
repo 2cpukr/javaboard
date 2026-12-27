@@ -1,6 +1,6 @@
 # 안 읽은 수 카운터 (Unread counts)
 
-- V53 `users.unread_notifications`·`unread_messages`(INT, 기본 0)·`unread_synced_at`. 화면마다 COUNT 두 번 대신 회원 행의 두 숫자를 한 번 읽습니다(`service/member/unread/UnreadCounters.current`, 요청마다 한 번 — 두 Advice가 나눠 씀; 앱 `unread-count`도 같음).
+- V53 `users.unread_notifications`·`unread_messages`(INT, 기본 0)·`unread_synced_at`. 화면마다 COUNT 두 번 대신 회원 행의 두 숫자를 한 번 읽습니다(`service/member/unread/UnreadCounters.current`, 요청마다 한 번 — 두 Advice가 나눠 씀; 앱은 두 숫자를 한 번에 주는 `GET /api/v1/me/unread`, 하나씩 주는 `unread-count` 둘은 예전 앱을 위해 둠).
 - 바꾸기: 같은 트랜잭션에서 회원 행 한 줄 UPDATE(`UnreadCounters.add`, 0 아래로 내려가지 않음). 알림: 만들 때 +1, 열기·종류별 읽음(쪽지를 열면 그 쪽지 알림)·모두 읽음·하나 삭제는 읽지 않았던 만큼 −, 전체 삭제는 0(`NotificationService`). 쪽지: 받는 사람마다 +1(나에게 쪽지 포함), 받은 사람이 처음 열 때 −1, 받은 쪽지함에서 안 읽은 것을 지우면 그만큼 −(`MessageService`, `MessageQueryService`).
 - `User`의 세 칸은 `updatable = false`라 계정을 저장해도 옛 숫자를 덮어쓰지 않습니다. 바꾸는 것은 `UserRepository`의 직접 UPDATE뿐입니다.
 - 다시 맞추기(`UnreadCounters.sync`, 자기 트랜잭션): 실제 개수는 각 모듈의 `UnreadSource` 구현(`MessageUnreadSource`, `NotificationUnreadSource`)이 셉니다. 로그인할 때(`MemberSignedInEvent`, 커밋 뒤) 마지막으로 맞춘 지 `member.unread_sync_hours`(기본 24, 1~720, `UnreadSettings`)가 지났으면, 알림함·쪽지함 목록을 열 때(웹·앱) 늘, `unread_synced_at`이 비었으면(V53 직후) 첫 화면에서 한 번. 오류나 동시 처리로 틀어진 숫자는 여기서 바로잡힙니다.

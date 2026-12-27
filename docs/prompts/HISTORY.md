@@ -971,3 +971,4 @@
 - [x] 앱의 글쓰기 칸에 단위와 설명도 줌: `fields`의 `unit`·`note` (2026-12-27-app-field-unit-note.txt)
 - [x] 앱의 배너 API가 그림의 너비·높이도 줌 (2026-12-27-app-banner-size.txt)
 - [x] 앱 가입도 Turnstile을 거치게, 안드로이드에서 SNS 로그인 뒤 우리 앱만 열리게 (2026-12-27-app-signup-human-check.txt)
+- [x] 앱이 서버와 주고받는 양 줄이기: 안 읽은 수를 한 번에, 빈 값과 안 쓰는 값은 보내지 않음 (2026-12-27-app-traffic-saving.txt)

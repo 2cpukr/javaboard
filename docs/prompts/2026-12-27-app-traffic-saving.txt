@@ -1,0 +1,22 @@
+앱과 api의 보안도 체크해주고, 앱과 서버 api의 통신 트래픽을 최소로 하는 방법도 찾아줘
+ㄱㄱ 다 고쳐줘
+(찾은 일곱 가지 가운데 서버에서 할 것. 나머지는 javaboard-flutter)
+
+사용자 결정:
+- 찾은 일곱 가지를 모두 고침.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+앱 API
+- GET /api/v1/me/unread: 안 읽은 알림과 쪽지 수를 한 번에 줌. 나눠 묻던 두 주소는 옛 앱이 쓰므로 그대로 둠.
+- 목록과 글, 댓글, 알림, 쪽지 답에서 비었거나 0이거나 false인 값은 보내지 않음. 앱은 없는 값을 빈 값으로 읽으므로 옛 앱도 그대로 동작함.
+- 웹 화면만 쓰는 값(글 번호, 글쓴이 레벨, 공지 기간 등)은 앱에 보내지 않음. 2026-12-22에 더했지만 앱이 쓴 적 없는 댓글의 writtenTime과 알림의 createdTime은 지움.
+- 앱 답에는 뜻이 없는 머리글(화면 틀 막기, 옛 캐시 규칙)을 빼고 Cache-Control은 no-store 하나로 줄임.
+
+nginx: 앱이 연결을 55초 동안 열어 두고 다시 쓰므로 keepalive_timeout을 60초 아래로 줄이지 않도록 FAQ와 INSTALL에 적음. nginx 기본값(75초)은 그대로 쓰면 됨.
+
+함께 고친 문서: docs/API.md, docs/features/04-unread-counts.md, docs/features/11-member-app-api.md, FAQ.md, INSTALL.md, README.md(버전).
+
+확인한 테스트: 앱 API, 게시판, 댓글, 알림, 쪽지, 검색, 설정, 보안 테스트 PASS. 새 테스트 AppTrafficSavingTest. 전체는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 AppTrafficSavingTest를 더함 / 화면 없음 / 보안 답은 계속 기기에 남기지 않게 함(no-store) / 데이터 없음.
+남은 일: 앱에서 새 주소를 쓰고 연결을 오래 여는 것은 javaboard-flutter에서.
