@@ -174,6 +174,16 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(time).hasText(Pattern.compile("^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$"));
         assertThat(time.boundingBox().height).as("one line").isLessThan(30);
         assertThat(top(time.locator("xpath=..").getByText("수정됨"))).as("the marks go with the time").isCloseTo(top(time), within(6.0));
+        // At the right, before the buttons of the comment; under the name where they leave no room (user decision 2026-12-27).
+        var place = time.boundingBox();
+        var buttons = comment(post.comments().getFirst()).locator(".comment-actions").boundingBox();
+        var name = comment(post.comments().getFirst()).locator(".comment-author").boundingBox();
+        if ("desktop".equals(screen)) {
+            assertThat(buttons.x - (place.x + place.width)).as("beside the buttons").isBetween(0.0, 12.0);
+        } else {
+            assertThat(place.x + place.width).as("before the buttons").isLessThanOrEqualTo(buttons.x);
+        }
+        assertThat(place.x >= name.x + name.width || place.y >= name.y + name.height - 4).as("clear of the name").isTrue();
         var share = page.locator(".post-share").boundingBox();
         var facts = page.locator("header:has(#article-title) dl").boundingBox();
         assertThat(share.x).isGreaterThanOrEqualTo(facts.x + facts.width);
@@ -293,6 +303,25 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(Double.parseDouble(style(page.locator("#comments-title"), "padding-top").replace("px", "")))
                 .as("room under the line").isGreaterThanOrEqualTo(18);
         screenshot("comments-one-box-" + screen);
+    }
+
+    /** What a reply says, and the box to answer it, start where its author's name does, not under the arrow (user decision 2026-12-27). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aReplysTextStartsWhereItsAuthorsNameDoes(String screen) {
+        var post = post("답글 줄 맞춤 " + screen, 1);
+        long reply = reply(post.comments().getFirst(), other, "@먼저쓴이 이름과 같은 자리에서 시작합니다.");
+        openAsWriter(screen);
+        page.navigate(post.path());
+        var line = comment(reply);
+        // The name with the level before it, where the theme shows one.
+        double name = line.locator(".level-mark:visible, .comment-author").first().boundingBox().x;
+        assertThat(line.locator(".comment-content").boundingBox().x).isCloseTo(name, within(1.0));
+        assertThat(line.locator(".reply-arrow").boundingBox().x).isLessThan(name - 10)
+                .isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x);
+        line.locator(".comment-reply-button").click();
+        assertThat(line.locator(".comment-form .comment-box").boundingBox().x).isCloseTo(name, within(1.0));
+        screenshot("comment-reply-line-" + screen);
     }
 
     /** Without a comment the box is near to "댓글 0", with 비밀글 in the same line, and on a wide screen the post's buttons stand clear of

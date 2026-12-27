@@ -3,7 +3,7 @@
 <body>
 <!--/* The Q&A skin's parts of a question's page (QnaBoardSkin), with question (QnaBoardSkin.Question) and postUrl. */-->
 
-<!--/* After the chosen comment's name and time: that it is the answer, and what its author got. */-->
+<!--/* After the chosen comment's name: that it is the answer, and what its author got. */-->
 <span th:fragment="mark" th:if="${question.chosenId() == comment.id}" class="qna-chosen whitespace-nowrap font-bold text-indigo-800"
     >채택된 답변<span th:if="${question.reward() > 0}" th:text="| · ${#numbers.formatInteger(question.payout(), 1, 'COMMA')}P|"> · 900P</span></span>
 

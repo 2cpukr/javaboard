@@ -348,7 +348,7 @@ class BoardCommentTest extends BoardWebTest {
         assertThat(view).satisfies(inOrder("&lt;b&gt;첫&lt;/b&gt; 댓글\n둘째 줄", "답글 하나", "답글에 단 답글", "둘째 댓글"))
                 .contains("댓글 <span class=\"comment-count text-indigo-600\">4</span>", "id=\"comment-form\"")
                 .doesNotContain("<b>첫</b>");
-        assertThat(view.split("comment-reply ", -1)).as("two replies, indented").hasSize(3);
+        assertThat(view.split(" comment-reply\"", -1)).as("two replies, indented").hasSize(3);
         assertThat(view).contains("data-toggle=\"edit-form-" + first + "\"").doesNotContain("data-toggle=\"edit-form-" + second + "\"");
         assertThat(page(writer, "/boards/cmt_shown")).contains("class=\"comment-mark", "[4]");
 
