@@ -107,8 +107,8 @@
 
     // Signed in from the line under the comments (its link says data-return-to), or passed the check: on to the text box.
     function comeToWrite(place) {
-        // Not on a touch screen: moving the cursor there opens the keyboard over the page.
-        const box = window.matchMedia("(hover: hover)").matches ? place.querySelector("textarea") : null;
+        // Not on a phone: moving the cursor there opens the keyboard over the page.
+        const box = window.javaboardMovesCursor() ? place.querySelector("textarea") : null;
         const write = () => box?.focus({ preventScroll: true });
         leaveOutPlace();
         goTo(place, () => fromMiddle(place.getBoundingClientRect()), write);
@@ -118,7 +118,10 @@
 
     // "댓글 쓰기" beside the title of the comments, on a phone: to the text box, ready to type in.
     section.querySelector(".to-comment-box")?.addEventListener("click", event => {
-        const box = document.querySelector("#comment-write textarea");
+        const box = document.querySelector("#comment-write .comment-form:not([hidden]) textarea");
+        if (!box) {
+            return;  // Closed for now: to the note that says until when.
+        }
         event.preventDefault();
         window.javaboardFormErrors.reveal(box, box);
     });

@@ -14,7 +14,9 @@
 <section th:fragment="section(pageUrl)" id="comments" class="relative mt-4 border-t border-slate-200" aria-labelledby="comments-title"
          th:data-post="${article.id}" th:data-count="${comments.count}" th:data-last="${comments.last}"
          th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},boxNext=${#lists.isEmpty(comments.items) and !comments.membersOnly},
-                  errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)}">
+                  errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)},
+                  draftAtForm=${errorAtForm and commentParent == null and commentEditing == null},
+                  commentWait=${canWriteComment and !comments.membersOnly and !draftAtForm ? @writeWaits.comment(permissions) : null}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>
     <h2 id="comments-title" class="box-title px-4 pt-5 sm:px-5" th:classappend="${boxNext} ? 'pb-0' : 'pb-2'">
         댓글 <span class="comment-count text-indigo-600" th:text="${comments.count}">0</span></h2>
@@ -35,7 +37,7 @@
                 <div class="flex items-start gap-2">
                     <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
                         <span class="flex min-w-0 grow flex-wrap items-baseline gap-x-2">
-                        <svg th:if="${comment.reply}" class="reply-arrow text-faint" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v8.5A3.5 3.5 0 0 0 7.5 15H20m-5-5 5 5-5 5"/></svg>
+                        <svg th:if="${comment.reply}" class="reply-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v8.5A3.5 3.5 0 0 0 7.5 15H20m-5-5 5 5-5 5"/></svg>
                         <span th:if="${comment.reply}" class="sr-only">답글</span>
                         <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author font-semibold text-slate-800"><th:block
                             th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone}, ${comment.authorLevel})}"></th:block><th:block
@@ -94,9 +96,12 @@
     <!--/* Signing in here, or passing the check, comes back to this place (#comment-write, site-ui/comments.js). */-->
     <div th:unless="${comments.membersOnly}" id="comment-write" class="px-4 pb-4 sm:px-5" th:classappend="${boxNext} ? 'comment-write-next pt-2.5' : 'pt-4'">
         <!--/* With the Turnstile check on writing and no pass yet, the check comes first. */-->
+        <!--/* Who may not comment yet (writing limits) is told before writing: the box opens by itself when they may. A text
+               already refused stays in its box. */-->
+        <th:block th:if="${commentWait != null}"><p th:replace="~{fragments/form :: writeWait(${commentWait})}"></p></th:block>
         <th:block th:if="${canWriteComment}"><form th:replace="~{fragments/board :: commentForm('comment-form', ${postUrl + '/comments'}, null,
-                ${commentParent == null and commentEditing == null} ? ${commentDraft} : '', '댓글', false,
-                ${errorAtForm and commentParent == null and commentEditing == null} ? ${commentError} : null)}"></form></th:block>
+                ${commentParent == null and commentEditing == null} ? ${commentDraft} : '', '댓글', ${commentWait != null},
+                ${draftAtForm} ? ${commentError} : null)}"></form></th:block>
         <p th:if="${permissions.comment and @humanCheck.required('WRITE')}" class="comment-check text-center text-sm">
             <a th:href="@{/challenge(next=${postUrl + '#comment-write'})}" class="font-medium text-indigo-600 hover:underline">댓글 쓰기</a></p>
         <p th:if="${!permissions.comment and visitor}" class="comment-sign-in text-center text-sm text-slate-500">

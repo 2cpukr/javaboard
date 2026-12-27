@@ -11,8 +11,8 @@
 // - note: what a data-confirm question adds
 // It gives { unsent(), ask(near, leave) } for the page's own ways out: leave() runs once the answer is "확인".
 window.javaboardUnsentText = ({ boxes, unsent, question, note = "" }) => {
-    // Not on a touch screen: moving the cursor there opens the keyboard over the page.
-    const movesCursor = window.matchMedia("(hover: hover)").matches;
+    // Not on a phone: moving the cursor there opens the keyboard over the page.
+    const movesCursor = window.javaboardMovesCursor();
     let box = document.activeElement?.matches(boxes) ? document.activeElement : null;
     let leaving = false;
     let asking = false;

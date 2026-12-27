@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 /**
  * A length of time as administrators type it in settings: a whole number and a unit — 초, 분, 시간 or 일 (e.g.
- * "30분", "1 일"); "0" alone is no time. Also how a wait is told to members ("42초", "3분", "1시간 5분", "2일 3시간").
+ * "30분", "1 일"); "0" alone is no time.
  */
 public final class DurationText {
 
@@ -67,22 +67,5 @@ public final class DurationText {
     public static String subject(Duration duration) {
         var text = format(duration);
         return text + (text.endsWith("초") ? "가" : "이");
-    }
-
-    /** A wait told to a member, rounded up: "42초", "3분", "1시간 5분", "2일 3시간". */
-    public static String waitOf(Duration wait) {
-        long seconds = Math.max(1, wait.toSeconds() + (wait.toNanosPart() > 0 ? 1 : 0));
-        if (seconds < 60) {
-            return seconds + "초";
-        }
-        long minutes = (seconds + 59) / 60;
-        if (minutes < 60) {
-            return minutes + "분";
-        }
-        if (minutes < 24 * 60) {
-            return minutes / 60 + "시간" + (minutes % 60 == 0 ? "" : " " + minutes % 60 + "분");
-        }
-        long hours = (minutes + 59) / 60;
-        return hours / 24 + "일" + (hours % 24 == 0 ? "" : " " + hours % 24 + "시간");
     }
 }

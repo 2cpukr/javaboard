@@ -2,10 +2,12 @@ package com.javaboard.service.settings;
 
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.time.format.DateTimeFormatter;
 
@@ -130,6 +132,24 @@ public class DisplayTime {
         }
         var zone = timeZone.zone();
         return format(time, time.atZone(zone).getYear() == LocalDate.now(zone).getYear() ? MONTH_DAY_FORMAT : DATE_FORMAT);
+    }
+
+    /**
+     * From when something may be done, told to the one who waits: "42초 뒤에" within a minute, otherwise the time of day
+     * rounded up to the minute, "16:45부터", with its day when that is not today: "내일 16:45부터", "12월 30일 16:45부터".
+     */
+    public String from(Instant time) {
+        var now = Instant.now();
+        long seconds = Math.max(1, Duration.between(now, time).plusMillis(999).toSeconds());
+        if (seconds < 60) {
+            return seconds + "초 뒤에";
+        }
+        var at = time.plusSeconds(59).atZone(timeZone.zone()).truncatedTo(ChronoUnit.MINUTES);
+        var today = now.atZone(timeZone.zone()).toLocalDate();
+        var day = at.toLocalDate();
+        var said = day.equals(today) ? "" : day.equals(today.plusDays(1)) ? "내일 "
+                : day.getMonthValue() + "월 " + day.getDayOfMonth() + "일 ";
+        return said + TIME_FORMAT.format(at) + "부터";
     }
 
     /**

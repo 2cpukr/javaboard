@@ -77,10 +77,12 @@ public class AppBoardViews {
         var comments = comments(view.comments(), blocked);
         if (!BlockedMembers.hides(blocked, view.article().authorKey())) {
             return new AppArticleView(view.article(), view.permissions(), comments, view.attachments(), view.votes(),
-                    view.scrapped(), view.poll(), view.giveaway(), view.skin(), view.postNotice());
+                    view.scrapped(), view.poll(), view.giveaway(), view.skin(), view.postNotice(),
+                    view.commentWait());
         }
         return new AppArticleView(view.article().blocked(BlockedMembers.NAME, BlockedMembers.POST), view.permissions(),
-                comments, PostAttachments.NONE, view.votes(), view.scrapped(), null, null, view.skin(), view.postNotice());
+                comments, PostAttachments.NONE, view.votes(), view.scrapped(), null, null, view.skin(), view.postNotice(),
+                    view.commentWait());
     }
 
     /** A page of a post's comments as the viewer sees it. */

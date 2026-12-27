@@ -30,5 +30,6 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                              Map<String, Object> skin,
                              @Schema(description = "게시판 안내문(쓰지 않으면 null): 글 위(top)·아래(bottom)에 보일지와 글자 조각 parts[{text, href}], "
                                      + "href가 있으면 링크")
-                             PostNotice postNotice) {
+                             PostNotice postNotice,
+                             @Schema(description = "내가 아직 댓글을 쓸 수 없으면 까닭과 언제부터인지(쓸 수 있으면 null)") AppWait commentWait) {
 }

@@ -279,7 +279,7 @@
                     box.checked = !box.checked;
                     box.disabled = false;
                     box.focus();
-                    window.adminNotice.show(error.status ? error.message : connectionError);
+                    window.adminNotice.failed(error);
                 }
             });
         }

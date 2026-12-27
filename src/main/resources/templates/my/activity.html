@@ -49,7 +49,7 @@
                         <span class="recent-board board-mark ml-0.5 hidden sm:block" th:text="${row.boardName()}">게시판</span>
                     </span>
                 </a>
-                <a th:if="${row.relist()}" th:href="@{/boards/{code}/{id}/relist(code=${row.boardCode()},id=${row.articleId()})}"
+                <a th:if="${row.relist()}" th:href="@{/boards/{code}/{id}/relist(code=${row.boardCode()},id=${row.articleId()})}" data-write-link
                    class="activity-relist my-quiet shrink-0" th:aria-label="|${row.title()} 다시 올리기|">다시 올리기</a>
                 <span class="activity-date row-date shrink-0 tabular-nums text-slate-400" th:text="${row.date()}">2026-01-01</span>
                 <form th:if="${row.scrapId() != null}" th:action="@{/my/scraps/{id}/delete(id=${row.scrapId()},board=${filter.board()},q=${filter.active()} ? ${filter.query()} : null,page=${activity.navigation().current()})}"

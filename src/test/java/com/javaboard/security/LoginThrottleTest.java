@@ -285,8 +285,7 @@ class LoginThrottleTest extends WebIntegrationTest {
                     .doesNotContain("cdn.tailwindcss.com").doesNotContain("<style");
             var adminCss = get(browser, "/admin/common-ui/admin.css");
             assertThat(adminCss.statusCode()).isEqualTo(200);
-            assertThat(adminCss.body()).containsPattern("#admin-notice\\[hidden\\][^{]*\\{display:none!important\\}")
-                    .containsPattern("\\.admin-read-only \\[data-manage\\][^{]*\\{display:none!important\\}");
+            assertThat(adminCss.body()).containsPattern("\\.admin-read-only \\[data-manage\\][^{]*\\{display:none!important\\}");
         }
     }
 

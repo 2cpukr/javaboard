@@ -37,6 +37,8 @@
 @import "./ranking.css";
 /* The form a post is written in. */
 @import "./post-form.css";
+/* Short notes. */
+@import "./toast.css";
 
 @tailwind base;
 @tailwind components;
@@ -233,13 +235,14 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
    the button beside it keeps the first height at the bottom. Browsers without field-sizing: site-ui/board.js. */
 .comment-form { --comment-box: calc(6.125rem + 2px); }
 .comment-write-next > .comment-form { margin-top: 0; }
-/* A reply's text, media and forms start where its author's name does; its arrow, a faint drawing of 22px, hangs before them
+/* A reply's text, media and forms start where its author's name does; its arrow, a drawing of 22px in a line as
+   thin and pale as the edge of a box, hangs before them
    (user decision 2026-12-27). */
 .comment.comment-reply { padding-left: 2.625rem; }
 .reply-arrow {
     --arrow: 22px;
     flex: none; align-self: flex-start; width: var(--arrow); height: var(--arrow); margin: calc((1.25rem - var(--arrow)) / 2) -2px 0 calc(-6px - var(--arrow));
-    fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+    fill: none; stroke: var(--jb-slate-300); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round;
 }
 @media (min-width: 640px) { .comment.comment-reply { padding-left: 4.375rem; } }
 /* What kind of comment it is, as near to the box as "댓글 0" is, and in its line when that comes right before the box. The area to
@@ -256,6 +259,12 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 @media (min-width: 640px) {
     .comment-form .comment-box + button { align-self: flex-end; height: var(--comment-box); }
 }
+/* In place of the box, for who may not write yet (fragments/form :: writeWait): its size and frame, closed. */
+.write-wait { display: flex; align-items: center; gap: 0.625rem; min-height: 3.25rem; border: 1px solid var(--jb-slate-200); border-radius: var(--rounded-btn, 0.5rem);
+    background-color: var(--jb-slate-50); padding: 0.625rem 0.875rem; color: var(--jb-slate-600); word-break: keep-all; }
+#comment-write > .write-wait { min-height: calc(6.125rem + 2px); }
+.write-wait > svg { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: var(--jb-faint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.write-wait-until { display: inline-block; }
 /* The keyboard goes on from the comment a reader comes to, which its tint already tells (arrived.css). */
 .comment:focus { outline: none; }
 /* A program's output in a comment or a text post (TextBlocks), as the web editor's code box (rich.css): only letters of one
@@ -475,31 +484,6 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .truncate .member-nick {
         @apply inline max-w-none;
     }
-    /* site-ui/toast.js: a short note that fades away, at the bottom of the screen or at the pressed element. */
-    .site-toast {
-        @apply fixed bottom-6 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg transition-opacity duration-300;
-    }
-    /* Shown at the element that was pressed (toast.js sets top and left). */
-    .site-toast[data-anchored] {
-        @apply bottom-auto translate-x-0;
-    }
-    .site-toast[data-leaving] {
-        @apply opacity-0;
-    }
-    /* The bar of a toast that stays while files are sent (toast.js javaboardProgressToast). */
-    .site-toast-bar {
-        @apply mt-2 block h-1 w-full min-w-[14rem] appearance-none overflow-hidden rounded-full border-0 bg-white/25;
-    }
-    .site-toast-bar::-webkit-progress-bar {
-        @apply rounded-full bg-transparent;
-    }
-    .site-toast-bar::-webkit-progress-value {
-        @apply rounded-full bg-white;
-    }
-    .site-toast-bar::-moz-progress-bar {
-        @apply rounded-full bg-white;
-    }
-
     .social-button {
         @apply flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-base font-semibold ring-1 ring-inset ring-transparent focus:outline-none focus:ring-2 focus:ring-indigo-300;
     }

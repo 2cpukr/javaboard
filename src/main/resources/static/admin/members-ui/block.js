@@ -71,7 +71,7 @@
                 window.adminNotice.reloadWith(`회원 '${username}'을(를) 차단 해제했습니다.`);
             } catch (error) {
                 button.disabled = false;
-                window.alert(error.status ? error.message : window.adminApi.connectionError);
+                window.adminNotice.failed(error);
             }
         });
     }

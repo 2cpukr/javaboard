@@ -1,0 +1,32 @@
+글쓰기나 댓글쓰기 제한이 거린 경우, 글을 다 쓰고 글쓰기 버튼을 누를때 오류를 보냄. 이거 은근히 빡침. 글쓰기나 댓글쓰기에서 아예 글을 쓸 수 없게, 버튼을 없애거나 버튼을 눌렀을 때 알림을 주는 것이 좋습니다.
+글쓰기 -> 글쓰기 창에 들어가려고 글쓰기 버튼을 누르면 경고를 주고 못 들어가게 한다
+댓글쓰기 -> 입력 버튼을 누르면 경고를 준다.
+
+다른 방법이 있으면 제안을 해줘
+
+(제안: 댓글은 입력 버튼을 누를 때면 이미 다 쓴 뒤이므로, 칸에 처음부터 언제부터 쓸 수 있는지 보여 주고 잠갔다가 시간이 되면 열기) → 굿.댓글은 그렇게 제한을 걸어줘.
+
+사용자 결정:
+- 글쓰기는 버튼을 누를 때 언제부터 쓸 수 있는지 알리고 들어가지 않음.
+- 버튼을 누를 때의 알림: "글쓰기 버튼 알림이 1줄이라서 너무 길어. box로 2-4줄 정도로 이쁘게 만들어줘" → 처음에 B. 밝은 상자와 시계 그림, 다른 알림은 모두 어두운 색이라 "그러면 시안 A로"(어두운 상자, 시계 그림 없음).
+- 웹과 앱 모두.
+- 댓글은 칸을 처음부터 닫고 언제부터인지 보여 주다가 시간이 되면 저절로 열림.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 글쓰기·답글·다시 올리기 버튼: 누르면 서버에 묻고(GET 주소?refusal) 제한 중이면 버튼 옆에 알림. 주소로 바로 들어오면 429 안내 화면.
+- 댓글 칸, 한줄 게시판 칸: 제한 중이면 칸 대신 이유와 시각, 마지막 1분은 초를 세고 시간이 되면 칸이 열림. 댓글의 답글 버튼은 누르면 알림.
+- 쪽지 쓰기: 보낼 수 없으면 쓰기 창 대신 이유(탭은 그대로).
+- 제한 문구는 "3분 뒤에" 대신 "16:45부터"(1분 안쪽은 초, 다른 날이면 날짜도). 여러 제한에 걸리면 가장 늦게 풀리는 것을 알림.
+- 버튼 옆 알림은 작은 상자에(색은 다른 알림과 같음) 까닭과 언제부터를 줄을 나눠 보임.
+- 앱용 API: GET /api/v1/boards/{code}/post-wait, 글 보기의 commentWait, 쪽지 쓰기 화면 값과 다시 올리기 안내의 429.
+- 토스트는 글이 길면 그만큼 더 오래 보임.
+- 저장할 때의 검사는 그대로.
+
+재사용: PostingLimits, 비밀글을 누를 때 묻는 방식(common.js, SecretPostController), 토스트. 새 공통: PostingWait, DisplayTime.from, WriteWaits, 조각 fragments/form :: writeWait. 없앤 것: DurationText.waitOf(쓰는 곳 없음).
+
+DB·설정: 없음. custom/에 board/view.html, board/list-box.html, fragments/comments.html, board/skins/oneline.html을 복사해 쓰는 사이트는 data-write-link와 writeWait 조각을 옮겨야 함.
+
+테스트: PostingLimitTest, MessageWebTest, RateRuleTest, DisplayTimeFromTest, CommentWritingBrowserTest. 전체는 PR의 CI.
+남은 일: 앱 화면은 javaboard-flutter에서.

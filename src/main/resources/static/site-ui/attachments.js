@@ -128,7 +128,7 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         if (messages.length > 0) {
             notice.textContent = messages.join(" ") + " 이 파일은 첨부하지 않았습니다.";
             notice.hidden = false;
-            window.alert(messages.join("\n") + "\n\n이 파일은 첨부하지 않았습니다.");
+            window.javaboardToast(notice.textContent);
         } else {
             notice.hidden = true;
         }

@@ -441,7 +441,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         // Nothing changed: the board keeps following its group.
         page.locator("#acl-save").click();
         assertThat(acl).isHidden();
-        assertThat(page.locator("#admin-notice-text")).containsText("바꾼 것이 없어");
+        assertThat(page.locator(".site-toast")).containsText("바꾼 것이 없어");
         assertThat(row.locator(".acl-state")).hasText("그룹과 같음");
 
         row.locator(".edit-acl").click();
@@ -742,13 +742,13 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(write).not().isChecked();
         write.check();
         page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator("#admin-notice-text")).containsText("쓰기 1개");
+        assertThat(page.locator(".site-toast")).containsText("쓰기 1개");
         page.reload();
         assertThat(write).isChecked();
         read.uncheck();
         assertThat(write).isDisabled();
         page.locator("#mcp-boards-form button[type=submit]").click();
-        assertThat(page.locator("#admin-notice-text")).containsText("쓰기 0개");
+        assertThat(page.locator(".site-toast")).containsText("쓰기 0개");
         page.reload();
         assertThat(write).isDisabled();
         assertThat(write).not().isChecked();

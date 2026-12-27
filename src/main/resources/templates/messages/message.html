@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/popup :: layout(~{::title}, ~{}, 'none', ~{::main})}">
+      th:replace="~{layouts/popup :: layout(~{::title}, ~{}, ${tabs ?: 'none'}, ~{::main})}">
 <head>
     <title th:text="'안내 - 쪽지 | ' + ${@generalSiteSettings.title()}">안내 - 쪽지 | Javaboard</title>
 </head>
 <body>
 <!--/* Why a message page cannot be used (MessageErrorAdvice): someone else's message, one already removed, a
-     level-1 member (no tabs nor link to the inbox then). */-->
+     level-1 member (no tabs nor link to the inbox then), or the form while no message may be sent yet (with the tabs). */-->
 <main id="content">
     <section class="py-12 text-center" role="alert">
         <p class="message-error text-lg font-semibold text-slate-900" th:text="${error}">쪽지를 찾을 수 없습니다.</p>

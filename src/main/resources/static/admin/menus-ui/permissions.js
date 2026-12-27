@@ -148,7 +148,7 @@
             keep(id, view);
         } catch (error) {
             close();
-            window.adminGroups.alertError(error);
+            window.adminNotice.failed(error);
             return;
         }
         document.querySelector("#permission-title").textContent = `${target.name}의 권한`;
@@ -193,7 +193,7 @@
                 : `고른 관리자에게 있는, 화면에 보이지 않는 규칙 ${view.hiddenRules}개(거부 규칙, 다른 우선순위)는 가져오지 않았습니다.`);
         } catch (error) {
             copyFrom.value = "";
-            window.adminGroups.alertError(error);
+            window.adminNotice.failed(error);
         } finally {
             saveButton.disabled = false;
         }
@@ -256,7 +256,7 @@
             window.adminNotice.show(message);
             return message;
         } catch (error) {
-            window.adminGroups.alertError(error);
+            window.adminNotice.failed(error);
             return "";
         } finally {
             saveButton.disabled = false;
