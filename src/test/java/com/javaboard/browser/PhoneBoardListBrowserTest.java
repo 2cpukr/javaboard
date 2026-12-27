@@ -406,8 +406,11 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#board-title")).hasCSS("font-size", "14px");
         assertThat(head.locator(".board-total > .text-mark")).hasCSS("font-size", "12px");
         assertThat(((Number) head.evaluate(BELOW_THE_NAME)).doubleValue()).as("below the name").isCloseTo(0, within(0.1));
-        // The names of the columns do not outdo the titles under them (user decision 2026-12-26).
-        assertThat(page.locator(".board-list-paper .article-columns.bg-slate-50")).hasCSS("font-weight", "400");
+        // The names of the columns do not outdo the titles under them: thin, and in the faint tone of the icons (user decisions
+        // 2026-12-26 and 27).
+        var columns = page.locator(".board-list-paper .article-columns.bg-slate-50");
+        assertThat(columns).hasCSS("font-weight", "400");
+        assertThat(style(columns, "color")).isEqualTo(style(page.locator(".faint-icon").first(), "color"));
         screenshot("wide-list-head");
         page.setViewportSize(1280, 800);
         // A post's row is one line there.
