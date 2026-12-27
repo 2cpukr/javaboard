@@ -1,5 +1,6 @@
 package com.javaboard.service.editor;
 
+import com.javaboard.dto.common.MisleadingText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleContentLimit;
 import com.javaboard.service.editor.DocumentNode.Content;
@@ -211,7 +212,7 @@ public class RichDocuments {
 
     private List<ObjectNode> text(JsonNode node, DocumentCheck check, boolean keepMarks) {
         var value = string(node.get(TEXT));
-        var text = value == null ? "" : value.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]", "");
+        var text = value == null ? "" : MisleadingText.without(value.replaceAll("[\\p{Cntrl}&&[^\\n\\t]]", ""));
         if (text.isEmpty()) {
             return List.of();
         }

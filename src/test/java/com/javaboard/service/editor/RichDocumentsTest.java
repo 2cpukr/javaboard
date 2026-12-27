@@ -94,6 +94,11 @@ class RichDocumentsTest {
     }
 
     @Test
+    void charactersThatTurnTheTextAroundAreLeftOut() {
+        assertThat(documents.check(doc("{\"type\":\"paragraph\",\"content\":[" + text("앞\u202E뒤") + "]}")).text()).isEqualTo("앞뒤");
+    }
+
+    @Test
     void marksLinksColorsAndAlignmentBecomeFixedTagsAndClasses() {
         var json = doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":\"center\"},\"content\":["
                 + marked("굵게", "{\"type\":\"bold\"},{\"type\":\"bold\"},{\"type\":\"unknownMark\"}") + ","
