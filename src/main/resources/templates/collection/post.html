@@ -30,7 +30,7 @@
             <th:block th:with="share=${share.at(collectionUrl + '/' + article.id)}"><header th:replace="~{fragments/post :: header}"></header></th:block>
             <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-6">차단한 회원의 글입니다.</p>
             <th:block th:unless="${blockedPost}">
-                <dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl>
+                <th:block th:if="${rewardBox == null}"><dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl></th:block>
                 <th:block th:replace="~{fragments/post :: text}"></th:block>
                 <section th:if="${footer != null}" id="collection-footer" class="pc-footer rich-content break-words" aria-label="꼬리말" th:utext="${footer}">꼬리말</section>
             </th:block>

@@ -8,6 +8,7 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.PostState;
 import com.javaboard.dto.board.PostStateBadge;
+import com.javaboard.dto.board.RewardBox;
 import com.javaboard.dto.board.RowBadge;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -46,6 +47,14 @@ public interface BoardSkin extends Skin {
      */
     default Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         return Map.of();
+    }
+
+    /**
+     * The name of a column at the right end of the basic list that has the {@link #rowBadges} in small boxes like
+     * {@link #rewardBox} (what the posts pay), or {@code null}: they stand plain at the end of the title's column.
+     */
+    default String rewardColumn(Board board) {
+        return null;
     }
 
     /**
@@ -194,6 +203,15 @@ public interface BoardSkin extends Skin {
      */
     default String postFragment() {
         return null;
+    }
+
+    /**
+     * What this post pays (a question's reward), in a small box at the right end of its title on the post's page. It
+     * stands for the lines of the post's values ({@link #fields()}) under the title, which are then not shown; empty for
+     * those lines.
+     */
+    default Optional<RewardBox> rewardBox(Board board, ArticleHead article) {
+        return Optional.empty();
     }
 
     /**

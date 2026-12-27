@@ -23,7 +23,7 @@ import java.time.Instant;
 
 /**
  * Hands out an attachment's file after the board's checks: the picture shown in the post (its smaller copy when there
- * is one) to readers, the file itself to those who may download (recorded, with the post's download count), and the
+ * is one) to readers, a file that is not an image to those who may download (recorded, with the post's download count), and the
  * original image when the board offers it (recorded as well).
  */
 @Service
@@ -121,11 +121,14 @@ public class AttachmentFileService {
         return new FileToSend(path, file.getOriginalName(), mediaType(path, file));
     }
 
-    /** The file itself as a download: READ and DOWNLOAD, recorded. */
+    /** The file itself as a download: READ and DOWNLOAD, recorded. An image is only shown in the post, never sent this way. */
     @Transactional
     public FileToSend download(Board board, Long articleId, Long fileId, BoardPermissions permissions, Requester requester) {
         requireDownload(permissions);
         var file = attachment(board, articleId, fileId);
+        if (file.isImage()) {
+            throw missing();
+        }
         var path = store.find(file.getStoredName()).orElseThrow(AttachmentFileService::missing);
         open(board, articleId, permissions, requester);
         record(board, file, AccessType.DOWNLOAD, requester);

@@ -77,6 +77,13 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(groupName("db.slow_query_seconds")).isEqualTo("DB");
         assertThat(groupName("agent_stats.retention_days")).isEqualTo("로그 보관");
         assertThat(groupName("word_filter.nickname")).isEqualTo("작성 제한·금지어");
+        assertThat(keysIn(groupOf("posting.new_member_days"))).as("새 회원").containsExactly("posting.article_wait",
+                "posting.comment_wait", "posting.message_wait", "report.member_days", "block.member_days",
+                "posting.new_member_days", "posting.article_new_member_limits", "posting.comment_new_member_limits",
+                "posting.new_member_message_daily_limit");
+        assertThat(groupName("report.min_points")).isEqualTo("신고·차단");
+        assertThat(groupName("block.min_level")).isEqualTo("신고·차단");
+        assertThat(groupName("posting.article_limits")).isEqualTo("작성 제한·금지어");
         assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit",
                 "message.max_length", "message.photo_enabled", "message.photo_max_count", "message.photo_max_mb",
                 "message.page_size", "message.compose_notice", "message.retention_months",

@@ -27,6 +27,8 @@
 @import "./place-mark.css";
 /* A post's form in a window over it. */
 @import "./form-window.css";
+/* A comment's photo in a window over the page. */
+@import "./photo-window.css";
 /* The small date (and author) at the end of a post's line. */
 @import "./row-date.css";
 /* 마이페이지: the member's own pages. */
@@ -102,16 +104,16 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .article-row > a.grid { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 }
 /* A board's list (fragments/board.html :: row, board/skins): the columns of its head and rows on a wide screen, number,
-   title, author, date and views, then the votes (a 1:1 문의 board: state and date). The title gets what is left. The
+   title, author, date and views, then the votes and what the posts pay (a 1:1 문의 board: state and date). The title gets what is left. The
    list over every board (board/recent.html) has the board's name where the number stands. Where members trade
    (.with-icon-names) the author's column holds a nickname icon and the nickname. */
 @media (min-width: 768px) {
-    .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem; }
-    .article-columns.with-votes { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 3rem; }
-    .article-columns.with-both-votes { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 6rem; }
+    .article-columns { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem var(--votes-column,) var(--reward-column,); }
+    .article-columns.with-votes { --votes-column: 3rem; }
+    .article-columns.with-both-votes { --votes-column: 6rem; }
+    .article-columns.with-reward { --reward-column: 5.25rem; }
     .article-columns.with-state { grid-template-columns: 3.5rem minmax(0, 1fr) var(--author-column, 7rem) 6rem 5rem; }
-    .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem; }
-    .article-columns.with-board.with-votes { grid-template-columns: 8.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem 3rem; }
+    .article-columns.with-board { grid-template-columns: 8.5rem minmax(0, 1fr) var(--author-column, 7rem) 5rem 3.5rem var(--votes-column,); }
     .with-icon-names { --author-column: 11.75rem; }
 }
 /* A post the reader has opened is grey in the lists, on the home page too. The browser knows which (:visited, and
@@ -132,6 +134,20 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .row-badge { @apply shrink-0 whitespace-nowrap text-mark font-normal; color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600)); }
 .row-badge.is-done { @apply text-slate-500; }
 @media (min-width: 1024px) { .title-line .row-badge { margin-left: auto; padding: 0 0.625rem 0 0.75rem; } }
+/* What a post pays, in a small box at the right end of its title (fragments/post, a question's reward; user decision
+   2026-12-27), brown and grey as the badges above. */
+.reward-box { @apply float-right ml-3 gap-1.5 px-3 py-1.5; }
+/* And the same box, lower, in the list's last column (on a phone after the author's line); its height is not the row's. */
+.row-reward { @apply -my-1 h-[22px] gap-1 justify-self-end px-2 font-bold leading-none; }
+.reward-box, .row-reward {
+    @apply flex items-center whitespace-nowrap rounded border text-mark;
+    color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600));
+    border-color: color-mix(in oklab, currentColor 38%, transparent); background: color-mix(in oklab, #d9a441 13%, transparent);
+}
+.reward-box b { @apply text-sm font-bold; }
+:is(.reward-box, .row-reward).is-done { @apply bg-transparent text-slate-500; }
+.row-reward.is-done { @apply font-normal; }
+.reward-box.is-done b { @apply font-normal; }
 /* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
    lists: .title-line below; on a wide screen the gap does it. */
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }
