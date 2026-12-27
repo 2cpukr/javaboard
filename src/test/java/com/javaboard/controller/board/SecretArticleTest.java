@@ -225,7 +225,7 @@ class SecretArticleTest extends BoardWebTest {
         assertThat(location(submitForm(manager, path, path + "/secret", Map.of("secret", "true")))).isEqualTo(path);
         assertThat(secret("articles", article)).as("even where authors cannot choose").isTrue();
         assertThat(status(other, path)).isEqualTo(403);
-        assertThat(page(writer, path)).contains("징계할 글 본문").doesNotContain("<dt>수정</dt>");
+        assertThat(page(writer, path)).contains("징계할 글 본문").doesNotContain("<dt>수정");
         assertThat(lastAudit("ARTICLE_SECRET")).containsEntry("target_id", String.valueOf(article))
                 .containsEntry("board_id", off.getId());
 

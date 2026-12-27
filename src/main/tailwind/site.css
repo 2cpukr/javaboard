@@ -150,6 +150,12 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 }
 :is(.reward-box, .row-reward).is-done { @apply bg-transparent font-normal text-slate-500; }
 .reward-box.is-done b { @apply font-normal; }
+/* On a phone the post's head is two quiet lines: words at the end of the title's, without the box (user decision 2026-12-27). */
+@media (max-width: 639px) {
+    .reward-box { @apply gap-1 border-0 bg-transparent p-0; line-height: 1.25rem; }
+    .reward-box b { @apply font-normal; font-size: inherit; }
+    .reward-box.is-done { @apply text-faint; }
+}
 /* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
    lists: .title-line below; on a wide screen the gap does it. */
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }
