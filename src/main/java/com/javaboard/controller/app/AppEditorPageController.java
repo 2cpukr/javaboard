@@ -1,9 +1,11 @@
 package com.javaboard.controller.app;
 
 import com.javaboard.security.SitePublicPages;
+import com.javaboard.service.editor.EditorFeatures;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.List;
@@ -19,8 +21,15 @@ public class AppEditorPageController implements SitePublicPages {
 
     public static final String PATH = "/app/editor";
 
+    private final EditorFeatures features;
+
+    public AppEditorPageController(EditorFeatures features) {
+        this.features = features;
+    }
+
     @GetMapping(value = PATH, produces = MediaType.TEXT_HTML_VALUE)
-    public String editor() {
+    public String editor(Model model) {
+        model.addAttribute("phoneTools", features.phoneTools());
         return "app/editor";
     }
 

@@ -132,8 +132,8 @@ class EditorBrowserTest extends BrowserTestSupport {
                 .isLessThan(screen.equals("mobile") ? 60 : 100);
         screenshot(screen + "-editor-long");
 
-        // On a phone the row slides to the tools further on; the cursor going up stays below the tools.
-        editor.locator("button[aria-label='표 넣기']").click();
+        // The cursor going up stays below the tools.
+        EditorBrowserTestSupport.tool(page, "표 넣기").click();
         assertThat(editor.locator(".rich-table-tools[aria-label=표]")).isInViewport();
         for (int line = 0; line < 40; line++) {
             page.keyboard().press("ArrowUp");
@@ -165,24 +165,30 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(editor.locator(".rich-toolbar button[aria-label='굵게']")).isVisible();
         // Marks instead of words, so more tools fit on a phone's row; each keeps its name for the pointer and a reader.
         for (var tool : java.util.List.of("큰 제목", "번호 목록", "가운데 정렬", "링크", "표 넣기", "이미지 넣기 (PNG, JPEG, GIF, WebP)")) {
-            var button = editor.locator(".rich-toolbar button[aria-label='" + tool + "'][title='" + tool + "']");
-            assertThat(button.locator("svg path")).isVisible();
+            var button = editor.locator(".rich-tools button[aria-label='" + tool + "'][title='" + tool + "']");
+            EditorBrowserTestSupport.tool(page, tool);
+            assertThat(button.locator("svg path").first()).isVisible();
             assertThat(button).hasText("");
         }
-        assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브 동영상 넣기'] svg path")).isVisible();
-        assertThat(editor.locator(".rich-toolbar button[aria-label='틱톡 동영상 넣기'] svg path")).isVisible();
+        for (var video : java.util.List.of("유튜브 동영상 넣기", "틱톡 동영상 넣기")) {
+            assertThat(EditorBrowserTestSupport.tool(page, video).locator("svg path")).isVisible();
+        }
+
+        page.keyboard().press("Escape");
 
         page.locator("#title").fill("편집기로 쓴 글");
         var surface = editor.locator(".ProseMirror");
         surface.click();
-        editor.locator("button[aria-label='큰 제목']").click();
+        EditorBrowserTestSupport.tool(page, "큰 제목").click();
         page.keyboard().type("큰 제목");
         page.keyboard().press("Enter");
         // A colour switched on for the next text and off again, then bold on and off while typing.
         var color = editor.locator("select.rich-color");
+        EditorBrowserTestSupport.tool(page, "글자색");
         color.selectOption("red");
         assertThat(surface).isFocused();
         page.keyboard().type("빨간 글");
+        EditorBrowserTestSupport.tool(page, "글자색");
         color.selectOption("none");
         assertThat(surface).isFocused();
         page.keyboard().press("Enter");
@@ -213,7 +219,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         // A table: its tools show only while the cursor is in it.
         var tableTools = editor.locator(".rich-table-tools[aria-label=표]");
         assertThat(tableTools).isHidden();
-        editor.locator(".rich-toolbar button[aria-label='표 넣기']").click();
+        EditorBrowserTestSupport.tool(page, "표 넣기").click();
         assertThat(tableTools).isVisible();
         page.keyboard().type("부품");
         page.keyboard().press("Tab");
@@ -622,7 +628,11 @@ class EditorBrowserTest extends BrowserTestSupport {
     private void putInVideo(Locator editor, String address) {
         var button = editor.locator("button[aria-label='틱톡 동영상 넣기']");
         if (editor.locator(".rich-ask").count() == 0) {
-            button.click();
+            EditorBrowserTestSupport.tool(page, "틱톡 동영상 넣기").click();
+        }
+        // On a phone the button went back behind "더보기", so the box hangs there.
+        if (!button.isVisible()) {
+            button = editor.locator(".rich-toolbar button[aria-label='더보기']");
         }
         var ask = editor.locator(".rich-ask");
         assertThat(ask).isInViewport(new com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions().setRatio(1));
@@ -684,7 +694,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => told.some((message) => message.type === 'ready')");
         page.evaluate("(readsVideos) => javaboardApp.open({ features: ['tiktok'], colors: [], uploadUrl: '', doc: '', readsVideos })", readsVideos);
         var address = "https://vt.tiktok.com/ZSgood11/";
-        page.locator("button[aria-label='틱톡 동영상 넣기']").click();
+        EditorBrowserTestSupport.tool(page, "틱톡 동영상 넣기").click();
         page.locator(".rich-ask input").fill(address);
         page.locator(".rich-ask-put").click();
         if (!readsVideos) {

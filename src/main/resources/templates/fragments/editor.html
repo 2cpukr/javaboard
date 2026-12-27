@@ -5,7 +5,7 @@
        and fills the hidden contentDoc (the document) and the content text box on submit. The server checks the
        document again and makes the page's HTML itself. Must sit inside the post form (it reads the form's CSRF token). */-->
 <div th:fragment="box(editor)" class="rich-editor" data-rich-editor
-     th:attr="data-features=${#strings.listJoin(editor.features(), ',')},data-colors=${#strings.listJoin(editor.colors(), ',')},
+     th:attr="data-features=${#strings.listJoin(editor.features(), ',')},data-colors=${#strings.listJoin(editor.colors(), ',')},data-phone-tools=${#strings.listJoin(editor.phoneTools(), ',')},
               data-upload-url=@{${editor.uploadUrl()}},data-image-url=@{${editor.imageUrl()}},data-video-url=@{/editor/video},data-image-max-bytes=${editor.imageMaxBytes()},
               data-image-max-size=${editor.imageMaxSize()}">
     <input type="hidden" name="contentDoc" th:value="${editor.doc()}">

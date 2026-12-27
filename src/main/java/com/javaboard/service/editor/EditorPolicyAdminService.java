@@ -1,5 +1,6 @@
 package com.javaboard.service.editor;
 
+import com.javaboard.dto.editor.EditorPhoneToolsRequest;
 import com.javaboard.dto.editor.EditorPolicyRequest;
 import com.javaboard.dto.editor.EditorPolicyView;
 import com.javaboard.dto.editor.EditorPolicyView.Rule;
@@ -17,7 +18,8 @@ import java.util.Set;
 
 /**
  * The web editor screen on the admin menu {@value #MENU}: which features are allowed (site setting
- * {@link EditorFeatures#KEY}, saved through {@link SiteSettingService}, so audited as {@code SITE_SETTING_UPDATE}) and,
+ * {@link EditorFeatures#KEY}) and which of them a phone shows first ({@link EditorFeatures#PHONE_KEY}), saved through
+ * {@link SiteSettingService}, so audited as {@code SITE_SETTING_UPDATE}, and,
  * for administrators to see, what is always kept and what is always refused whatever they choose.
  */
 @Service
@@ -51,27 +53,44 @@ public class EditorPolicyAdminService {
 
     @Transactional(readOnly = true)
     public EditorPolicyView view() {
-        return view(features.allowed());
+        return view(features.allowed(), features.phoneTools());
     }
 
     /** Saves the allowed features when they changed; an unknown feature name is refused (400). */
     @Transactional
     public EditorPolicyView update(EditorPolicyRequest request) {
-        var known = schema.features().stream().map(EditorFeature::key).toList();
+        var known = known("allowed", request.allowed());
         var wanted = new HashSet<>(request.allowed());
-        if (!known.containsAll(wanted)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "allowed", "웹편집기 기능 이름이 아닌 값이 있습니다.");
-        }
         var allowed = known.stream().filter(wanted::contains).toList();
         if (!Set.copyOf(allowed).equals(features.allowed())) {
             settings.updateSetting(new SiteSettingUpdateRequest(EditorFeatures.KEY, SettingLines.join(allowed)));
         }
-        return view(Set.copyOf(allowed));
+        return view(Set.copyOf(allowed), features.phoneTools().stream().filter(allowed::contains).toList());
     }
 
-    private EditorPolicyView view(Set<String> allowed) {
+    /** Saves which tools a phone shows first, in this order; an unknown feature name is refused (400). */
+    @Transactional
+    public EditorPolicyView updatePhoneTools(EditorPhoneToolsRequest request) {
+        known("tools", request.tools());
+        var tools = request.tools().stream().distinct().toList();
+        if (!tools.equals(features.phoneTools())) {
+            settings.updateSetting(new SiteSettingUpdateRequest(EditorFeatures.PHONE_KEY, SettingLines.join(tools)));
+        }
+        return view(features.allowed(), tools);
+    }
+
+    /** Every feature's key; refuses keys that are not among them. */
+    private List<String> known(String field, List<String> keys) {
+        var known = schema.features().stream().map(EditorFeature::key).toList();
+        if (!known.containsAll(keys)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, field, "웹편집기 기능 이름이 아닌 값이 있습니다.");
+        }
+        return known;
+    }
+
+    private EditorPolicyView view(Set<String> allowed, List<String> phoneTools) {
         var rows = schema.features().stream().map(feature -> new EditorPolicyView.Feature(feature.key(),
                 feature.label(), feature.description(), feature.output(), allowed.contains(feature.key()))).toList();
-        return new EditorPolicyView(rows, ALWAYS_ALLOWED, ALWAYS_FORBIDDEN);
+        return new EditorPolicyView(rows, phoneTools.stream().filter(allowed::contains).toList(), ALWAYS_ALLOWED, ALWAYS_FORBIDDEN);
     }
 }

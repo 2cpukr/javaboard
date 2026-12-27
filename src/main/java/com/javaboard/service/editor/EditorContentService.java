@@ -121,7 +121,7 @@ public class EditorContentService {
         var article = articleId == null ? null : articles.find(board, articleId);
         boolean rich = article != null && article.getContentFormat() == ContentFormat.RICH;
         if (!board.getEditor().isRich()) {
-            return new EditorFormView(false, null, List.of(), List.of(), null, null, 0, null, rich);
+            return new EditorFormView(false, null, List.of(), List.of(), List.of(), null, null, 0, null, rich);
         }
         long max = imageService.maxBytes(board);
         return features.form(startingDocument(form, article == null ? null : article.getContentDoc()),

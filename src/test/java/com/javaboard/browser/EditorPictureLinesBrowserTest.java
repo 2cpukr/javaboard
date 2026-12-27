@@ -113,7 +113,7 @@ class EditorPictureLinesBrowserTest extends EditorBrowserTestSupport {
         page.locator("button[aria-label='실행 취소']").click();
         assertThat(words(0)).hasValue("");
         assertThat(photo(0)).isVisible();
-        page.locator("button[aria-label='다시 실행']").click();
+        tool(page, "다시 실행").click();
         assertThat(words(0)).hasValue("오타입니다");
     }
 
@@ -184,7 +184,7 @@ class EditorPictureLinesBrowserTest extends EditorBrowserTestSupport {
     @Test
     void codeIsCopiedAndColored() {
         write("desktop");
-        page.locator("button[aria-label='코드 블록']").click();
+        tool(page, "코드 블록").click();
         page.keyboard().insertText("server {\n    listen 80;\n    server_name example.com;\n}");
         var post = sent(BOARD);
         assertThat(post.locator("pre .hljs-number")).hasText("80");
