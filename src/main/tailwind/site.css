@@ -27,6 +27,8 @@
 @import "./place-mark.css";
 /* A post's form in a window over it. */
 @import "./form-window.css";
+/* The small date (and author) at the end of a post's line. */
+@import "./row-date.css";
 /* 마이페이지: the member's own pages. */
 @import "./my-page.css";
 /* 회원순위: one box with three lists. */

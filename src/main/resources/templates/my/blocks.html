@@ -19,7 +19,7 @@
         <ul>
             <li th:each="block : ${blocks}" class="block-row my-line">
                 <span class="block-name min-w-0 truncate" th:text="${block.name()}">닉네임</span>
-                <span class="my-date shrink-0 text-slate-500" th:text="|${block.since()}부터|">2026-12-05부터</span>
+                <span class="row-date shrink-0 text-slate-500" th:text="|${block.since()}부터|">2026-12-05부터</span>
                 <form th:action="@{/my/blocks/{member}/delete(member=${block.key()})}" method="post" class="my-end">
                     <button type="submit" class="block-remove my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">차단 풀기</button>
                 </form>

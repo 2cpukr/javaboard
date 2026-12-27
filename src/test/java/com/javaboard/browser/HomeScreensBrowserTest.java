@@ -126,6 +126,34 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** User decision 2026-12-27: small and faint, the tops of the letters level with the title's; on a phone a line under it. */
+    @Test
+    void theAuthorsAndDatesAreSmallFaintAndHigh() {
+        for (int width : new int[]{1280, 390}) {
+            openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
+            page.navigate("/");
+            var recent = row("#recent-posts");
+            var author = recent.locator(".row-author");
+            var date = row(".board-widget").locator(".row-date");
+            assertThat(author).hasCSS("font-size", "12px");
+            assertThat(date).hasCSS("font-size", "12px");
+            assertThat(style(author, "color")).as("as faint as the date").isEqualTo(style(date, "color"));
+            assertThat(middle(date)).as("over the middle of the line").isLessThan(middle(row(".board-widget")) - 1);
+            if (width == 1280) {
+                assertThat(recent.locator(".row-date")).hasCSS("font-size", "12px");
+                assertThat(middle(recent.locator(".row-date"))).isLessThan(middle(recent) - 1);
+                assertThat(middle(author)).as("as high as the date").isCloseTo(middle(recent.locator(".row-date")), within(1.0));
+            } else {
+                assertThat(middle(author)).as("under the title").isGreaterThan(middle(recent.locator(".post-title")) + 10);
+            }
+            expectNoSidewaysScroll("home-dates-" + width);
+        }
+    }
+
+    private static double middle(Locator part) {
+        return part.boundingBox().y + part.boundingBox().height / 2;
+    }
+
     @Test
     void aWideBoxTakesBothColumnsAndHalvesShareTheRow() {
         siteSettings().set(HomeLayout.ROWS, "recent 5\nhgap_left | hgap_right\nhgap_right 3");

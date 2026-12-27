@@ -10,7 +10,7 @@
                class="flex items-center gap-2 py-1.5 text-sm hover:text-indigo-700">
                 <span class="title-line flex min-w-0 flex-1 items-baseline gap-1"><th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${row.title}">제목</span><th:block
                         th:replace="~{fragments/board :: commentMark(${row})}"></th:block></span>
-                <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${row.date}">날짜</span>
+                <span class="row-date shrink-0 tabular-nums text-slate-400" th:text="${row.date}">날짜</span>
             </a>
         </li>
     </ul>

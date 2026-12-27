@@ -912,3 +912,4 @@
 - [x] 마이페이지의 날짜를 작게(12px), 윗선을 제목에 맞추기 (2026-12-27-my-dates-at-the-top.txt)
 - [x] 글 보기와 댓글의 날짜·조회 글자를 작게(12px) (2026-12-27-small-post-dates.txt)
 - [x] 게시판 목록 아래의 검색 줄을 없애고 글쓰기 옆 돋보기로 접기 (2026-12-27-board-search-fold.txt)
+- [x] 첫 화면 최신글의 글쓴이와 날짜를 작고 흐리게(12px), 윗선을 제목에 맞추기 (2026-12-27-home-small-authors-dates.txt)

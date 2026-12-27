@@ -1,0 +1,9 @@
+/* The date beside the title a line is about, in the boxes of the home page and on every 마이페이지: small, the tops of its digits
+   level with those of the title. In the middle of the line it broke the flow (user decision 2026-12-27). On a line of its own
+   (.is-under) it is only small. */
+.row-date, .row-author { font-size: var(--jb-mark-size); }
+.row-date:not(.is-under) { position: relative; top: -2px; line-height: 1; }
+/* The author before that date, as small and as high. On a phone the board, author and date are a line under the title. */
+@media (min-width: 768px) {
+    .row-author { position: relative; top: -1.5px; }
+}
