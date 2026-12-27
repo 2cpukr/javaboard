@@ -1,7 +1,7 @@
 package com.javaboard.controller.search;
 
 import com.javaboard.service.settings.SettingCache;
-import com.javaboard.controller.app.AppSearchController;
+import com.javaboard.controller.app.site.AppSearchController;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.search.BoardSearchLogs;
 import com.javaboard.service.search.PopularSearches;
