@@ -233,9 +233,14 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
    the button beside it keeps the first height at the bottom. Browsers without field-sizing: site-ui/board.js. */
 .comment-form { --comment-box: calc(6.125rem + 2px); }
 .comment-write-next > .comment-form { margin-top: 0; }
-/* A reply's text, media and forms start where its author's name does; its arrow hangs before them (user decision 2026-12-27). */
+/* A reply's text, media and forms start where its author's name does; its arrow, a faint drawing of 22px, hangs before them
+   (user decision 2026-12-27). */
 .comment.comment-reply { padding-left: 2.625rem; }
-.reply-arrow { width: 0.875rem; margin-left: -1.375rem; }
+.reply-arrow {
+    --arrow: 22px;
+    flex: none; align-self: flex-start; width: var(--arrow); height: var(--arrow); margin: calc((1.25rem - var(--arrow)) / 2) -2px 0 calc(-6px - var(--arrow));
+    fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
 @media (min-width: 640px) { .comment.comment-reply { padding-left: 4.375rem; } }
 /* What kind of comment it is, as near to the box as "댓글 0" is, and in its line when that comes right before the box. The area to
    press reaches up. */
