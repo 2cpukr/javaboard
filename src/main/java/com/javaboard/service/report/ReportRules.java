@@ -80,6 +80,12 @@ public class ReportRules implements SiteSettingDefinitions, AppliedLimits {
         return SettingGroups.REPORT;
     }
 
+    /** How long after signing up members may report is read with what else new members wait for. */
+    @Override
+    public String settingGroup(String key) {
+        return MEMBER_DAYS_KEY.equals(key) ? SettingGroups.NEW_MEMBER : settingGroup();
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var list = new java.util.ArrayList<SiteSettingDefinition>();
