@@ -127,7 +127,8 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .board-mark { @apply text-slate-400; }
 /* What a skin says of a post in a list (채택됨, 300P, 완료; an 1:1 문의's answer state in its own column): small and plain, at the
    right end of the title's column, so that the titles are read first and the marks stand in one line (user decision
-   2026-12-27). What is over is grey, what is still open brown. */
+   2026-12-27). On a phone it is at the right end of the author's line instead (.with-badge below; user decision 2026-12-27).
+   What is over is grey, what is still open brown. */
 .row-badge { @apply shrink-0 whitespace-nowrap text-mark font-normal; color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600)); }
 .row-badge.is-done { @apply text-slate-500; }
 @media (min-width: 1024px) { .title-line .row-badge { margin-left: auto; padding: 0 0.625rem 0 0.75rem; } }
@@ -159,6 +160,10 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 @media (max-width: 767px) {
     .article-row > .article-columns { min-height: calc(2.9em + 3rem); }
     .article-row > .with-state { min-height: calc(2.9em + 4.5rem); }
+    /* A row's badge stands in one line at the right end, after the author, date and views, and leaves the title its room. */
+    .article-row > .with-badge { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; }
+    .with-badge > .title-line { grid-column: 1 / -1; }
+    .title-line .row-badge { display: none; }
     /* A notice's second line starts under its first, not under the picture before it. */
     .notice-row .title-line { padding-left: 1.625rem; text-indent: -1.625rem; }
     .notice-row .title-line > svg { margin-right: 0.125rem; }

@@ -64,7 +64,7 @@
 <!--/* One line of a board list (ArticleRow) linking to href: a table row on wide screens, two lines on phones (title,
        then author · date · views). Notices are highlighted and marked with fragments/notice-mark instead of a number; the same post in its own place among the posts looks like any post (user decision 2026-12-26; its id is post-, above notice-), but found by a search or among the photo posts it has the mark. voting (BoardVoting)
        adds the vote counts the board shows in its list; rowBadges (RowBadge by post id, from the skin's rowBadges) a
-       mark after the title. The parts category, title, marks and commentMark are used on their own elsewhere, but they are
+       mark after the title, on phones at the right end of the author's line. The parts category, title, marks and commentMark are used on their own elsewhere, but they are
        written inside the row they belong to: finding a fragment took about 15% of a list's CPU, once per part and row. */-->
 <!--/* Site-wide notices (전체 공지, GlobalNotices; model globalNotices) above a board's own notices: rows of the basic
        list linked to each notice's own board. */-->
@@ -73,10 +73,10 @@
         <li th:replace="~{fragments/board :: row(${notice.article}, @{/boards/{code}/{id}(code=${notice.boardCode},id=${notice.article.id})}, ${voting})}"></li>
     </th:block>
 </th:block>
-<li th:fragment="row(row, href, voting)" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
+<li th:fragment="row(row, href, voting)" th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
     <a th:href="${href}"
        class="article-columns grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
-       th:classappend="${(voting.listed() ? (voting.recommend() and voting.disrecommend() ? 'with-both-votes' : 'with-votes') : '') + (iconNames == true ? ' with-icon-names' : '')}">
+       th:classappend="${(voting.listed() ? (voting.recommend() and voting.disrecommend() ? 'with-both-votes' : 'with-votes') : '') + (iconNames == true ? ' with-icon-names' : '') + (badge != null ? ' with-badge' : '')}">
         <span class="hidden text-center text-sm tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
@@ -102,13 +102,13 @@
                           th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span
                     ><th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></th:block>
             </span>
-            <th:block th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}"><span th:if="${badge != null}"
-                  class="row-badge" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span></th:block>
+            <span th:if="${badge != null}" class="row-badge" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         </span>
         <span class="truncate text-sm text-slate-500 md:text-center"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
             th:with="messageAbout=${messagesNamePost == true ? row.id : null}"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></th:block>
             <span class="md:hidden"> · <span th:text="${row.date}">날짜</span> · 조회 <span th:text="${row.views}">0</span><th:block
                 th:if="${voting.listed()}"> · <span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></th:block></span></span>
+        <span th:if="${badge != null}" class="row-badge md:hidden" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         <span class="hidden whitespace-nowrap text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>
         <span class="hidden text-center text-sm tabular-nums text-slate-500 md:block" th:text="${row.views}">0</span>
         <span th:if="${voting.listed()}" class="hidden text-center text-sm md:block"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span>
