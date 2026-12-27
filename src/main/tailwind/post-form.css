@@ -10,12 +10,12 @@
    from there. */
 .title-marks > .faint-choice { height: 2.5rem; padding-top: calc(20px - .5rem); }
 
-/* A skin's field with a note (a question's 걸 포인트): name, a narrow box and the note on one line, on a phone the note under
-   them. */
-.post-form .skin-field.has-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; }
+/* A skin's field with a note (a question's 채택 포인트): a narrow box with its name in it and the note beside it, line by line
+   (user decision 2026-12-27). */
+.post-form .skin-field.has-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
 .post-form .skin-field.has-note > * { margin: 0; }
-.post-form .skin-field.has-note > input { width: 7.25rem; text-align: right; }
-.skin-field-note { flex: 1 1 20rem; font-size: var(--jb-mark-size); line-height: 1.5; word-break: keep-all; }
+.post-form .skin-field.has-note > input { width: 7.25rem; }
+.skin-field-note { flex: 1 1 20rem; font-size: var(--jb-mark-size); line-height: 1.5; white-space: pre-line; word-break: keep-all; }
 .post-form .skin-field.has-note > ul { flex-basis: 100%; }
 
 /* The text and its count are one box. Plain text: the box has the edge, the text fills it down to the count, and it can be

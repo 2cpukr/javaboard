@@ -41,7 +41,7 @@ public class QnaBoardSkin implements BoardSkin {
     /** Days after which an uncommented question's reward goes back to its author (0: never; service/board/qna). */
     public static final String REFUND_DAYS = "refundDays";
 
-    private static final SkinField REWARD_FIELD = SkinField.number("reward", "포인트", REWARD);
+    private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD);
 
     private final PointSettings points;
     private final ArticleRepository articles;
@@ -99,9 +99,9 @@ public class QnaBoardSkin implements BoardSkin {
         var values = optionValues(board);
         long min = values.number(MIN_REWARD);
         long fee = values.number(FEE_PERCENT);
-        return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).asking("걸 포인트",
-                (fee > 0 ? "채택된 분이 " + fee + "%를 뺀 만큼 받습니다." : "채택된 분이 모두 받습니다.")
-                        + " 댓글이 달리면 바꾸거나 돌려받을 수 없습니다."));
+        return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).explained(
+                (fee > 0 ? "채택된 회원이 수수료 " + fee + "%를 제외하고 포인트를 받습니다." : "채택된 회원이 포인트를 모두 받습니다.")
+                        + "\n댓글이 달리면 채택 포인트를 변경하거나 글을 삭제해서 돌려받을 수 없습니다."));
     }
 
     /** Only a question carries a reward; a reply (an answer post) has no reward field. */
@@ -140,9 +140,9 @@ public class QnaBoardSkin implements BoardSkin {
         if (payout <= 0 || !points.enabled()) {
             return Optional.empty();
         }
-        return Optional.of(chosen(article) != null ? new RewardBox("건 포인트", reward, null, true)
+        return Optional.of(chosen(article) != null ? new RewardBox("채택 포인트", reward, null, true)
                 : new RewardBox("채택되면", payout,
-                        fee > 0 ? String.format("건 포인트 %,dP에서 수수료 %d%%를 뺀 값", reward, fee) : null, false));
+                        fee > 0 ? String.format("채택 포인트 %,dP에서 수수료 %d%%를 뺀 값", reward, fee) : null, false));
     }
 
     @Override

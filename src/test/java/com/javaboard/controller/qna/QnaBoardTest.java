@@ -222,10 +222,10 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(skinOptions("GET", boardRepository.findByCode("qna_plain").orElseThrow(), "").statusCode()).isEqualTo(409);
 
         var asker = member("qna-asker");
-        assertThat(page(asker, write(options))).contains("id=\"extra-reward\"", "걸 포인트",
-                "채택된 분이 20%를 뺀 만큼 받습니다. 댓글이 달리면 바꾸거나 돌려받을 수 없습니다.");
+        assertThat(page(asker, write(options))).contains("id=\"extra-reward\"", "placeholder=\"채택 포인트\"",
+                "채택된 회원이 수수료 20%를 제외하고 포인트를 받습니다.\n댓글이 달리면 채택 포인트를 변경하거나 글을 삭제해서 돌려받을 수 없습니다.");
         var refused = submitForm(asker, write(options), write(options), question("적은 포인트", "50"));
-        assertThat(refused.body()).contains("포인트 칸에는 100 이상 5,000 이하의 숫자를 입력하세요.");
+        assertThat(refused.body()).contains("채택 포인트 칸에는 100 이상 5,000 이하의 숫자를 입력하세요.");
     }
 
     @Test
@@ -245,7 +245,7 @@ class QnaBoardTest extends BoardWebTest {
 
         // What an answer gets, at the title, not on a line of its own.
         assertThat(page(helper, "/boards/qna_board/" + id)).satisfies(inOrder("class=\"reward-box\"",
-                "건 포인트 200P에서 수수료 10%를 뺀 값", "채택되면", "180P", "id=\"article-title\"")).doesNotContain("skin-values");
+                "채택 포인트 200P에서 수수료 10%를 뺀 값", "채택되면", "180P", "id=\"article-title\"")).doesNotContain("skin-values");
 
         long helped = answer(helper, id, "이렇게 하세요");
         long own = answer(asker, id, "고맙습니다");
@@ -277,7 +277,7 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(told).containsEntry("SUMMARY", "+180점");
         assertThat(page(helper, "/notifications")).contains("님이 내 답변을 채택했습니다.", "자바 질문");
         var view = page(helper, "/boards/qna_board/" + id);
-        assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "건 포인트", "200P", "질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
+        assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "채택 포인트", "200P", "질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
                 "id=\"comments\"", "id=\"comment-" + helped + "\"", " · 180P", "이렇게 하세요"));
         assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge is-done\"", "채택됨");
 
