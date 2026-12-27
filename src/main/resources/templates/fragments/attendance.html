@@ -40,14 +40,14 @@
         </section>
 </th:block>
 <th:block th:fragment="todayCard">
-        <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-today">
+        <section class="flex flex-col rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-today">
             <!--/* The game's name on the title's line, as the week is beside 명예의 전당 (user request). */-->
             <header class="flex items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
                 <h2 id="attendance-today" class="box-title">오늘 출석</h2>
                 <span class="attendance-game text-mark text-slate-500" th:text="${attendance.game().label()}">가위바위보</span>
             </header>
 
-            <div class="flex flex-col gap-4 px-4 pb-4 pt-2.5 sm:px-5 sm:pb-5">
+            <div class="flex flex-1 flex-col gap-4 px-4 pb-4 pt-2.5 sm:px-5 sm:pb-5">
             <div th:object="${form}" class="empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
 
             <p th:unless="${attendance.pointsOn()}" class="attendance-points-off rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요</p>
@@ -62,11 +62,11 @@
                       th:replace="~{${attendance.game().template()} :: form(${attendance.game().view()})}"></th:block></th:block>
 
             <div th:if="${attendance.attend() != null and attendance.attend().result() != null}" th:with="result=${attendance.attend().result()}"
-                 class="attendance-result text-center text-sm text-slate-700">
+                 class="attendance-result flex flex-1 flex-col text-center text-sm text-slate-700">
                 <p th:if="${result.deleted()}" class="text-slate-500">오늘 덕담은 지웠습니다.</p>
                 <th:block th:unless="${result.deleted()}">
-                    <!--/* The points and what the game says of them read as one line (user request). */-->
-                    <p class="flex justify-center gap-3 tabular-nums">
+                    <!--/* The points and what the game says of them, one line on a tint (user request); the game's part has the rest of the box. */-->
+                    <p class="attendance-points-line flex justify-center gap-3 rounded-xl bg-indigo-50 px-4 py-2.5 tabular-nums">
                         <span class="font-bold text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</span>
                         <span th:if="${result.note() != null}" class="attendance-points-note" th:text="${result.note()}">1 연승</span>
                     </p>
@@ -93,8 +93,9 @@
             <h2 id="attendance-ranking" class="box-title">명예의 전당</h2>
             <span class="text-sm tabular-nums text-slate-500" th:text="${attendance.ranking().title()}">12/7 ~ 12/13</span>
         </header>
-        <ol class="divide-y divide-slate-100">
-            <li th:each="row : ${attendance.ranking().rows()}" class="hall-row flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5" th:data-rank="${row.rank()}">
+        <!--/* Ten members (AttendanceQueryService.RANKING_SIZE) fit beside the calendar: low rows without lines (user request). */-->
+        <ol class="py-2">
+            <li th:each="row : ${attendance.ranking().rows()}" class="hall-row flex h-7 items-center gap-3 px-4 text-sm sm:px-5" th:data-rank="${row.rank()}">
                 <span class="place-mark" th:text="${row.rank()}">1</span>
                 <span class="place-name min-w-0 flex-1 truncate"><span th:replace="~{fragments/level :: mark(${row.level()})}"></span> <span th:text="${row.nickname()}">닉네임</span></span>
                 <span th:if="${row.run() != null}" class="ranking-run shrink-0 tabular-nums text-slate-500" th:text="${row.run()}">9 연무</span>
