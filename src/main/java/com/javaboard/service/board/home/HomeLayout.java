@@ -23,9 +23,11 @@ import java.util.stream.Stream;
  * newest posts of every board), {@value #POPULAR} (the popular posts of every board, {@link HomePopularPosts}), a board
  * code (its home widget, wherever the board is in the menu), each with how many posts it shows if a number follows, or
  * {@code banner:} and a banner group's code (a group of the banner slot HOME_COLUMN), on computers or phones only when
- * {@code :pc} or {@code :phone} follows. Empty: the default home page
- * (newest posts, then the widgets of the first boards by board group). {@link BoardHomeService} builds only what is
- * placed ({@link #placement()}); {@link #sections} lays it out with no query.
+ * {@code :pc} or {@code :phone} follows. The two lists of every board have two forms (user decision 2026-12-27): those are
+ * for a half box, whose titles need the room, without the posts' authors; {@value #RECENT_WIDE} and
+ * {@value #POPULAR_WIDE} for a box as wide as both columns, with them. Empty: the default home page (newest posts, then
+ * the widgets of the first boards by board group). {@link BoardHomeService} builds only what is placed
+ * ({@link #placement()}); {@link #sections} lays it out with no query.
  */
 @Component
 public class HomeLayout implements SiteSettingDefinitions {
@@ -33,8 +35,10 @@ public class HomeLayout implements SiteSettingDefinitions {
     public static final String ROWS = "home.rows";
     public static final String RECENT = "recent";
     public static final String POPULAR = "popular";
+    public static final String RECENT_WIDE = "recent2";
+    public static final String POPULAR_WIDE = "popular2";
 
-    private static final String REFUSED = "줄마다 recent, popular, 게시판 영문 주소(뒤에 글 수 1~" + HomeLine.MAX_POSTS
+    private static final String REFUSED = "줄마다 recent, recent2, popular, popular2, 게시판 영문 주소(뒤에 글 수 1~" + HomeLine.MAX_POSTS
             + "을 띄어 쓸 수 있음, 예: recent 20)나 banner:배너그룹코드(표시 위치가 첫 화면 상자 사이인 그룹. 뒤에 :pc나 :phone을 붙이면 그 화면에만)를 하나(긴 상자) 쓰거나, 가운데 |를 넣어 둘(왼쪽 | 오른쪽)을 쓰세요.";
 
     private final ColumnBanners banners;
@@ -52,7 +56,7 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄, 위에서부터). 하나만 쓰면 긴 상자(예: gallery 8), 가운데 |를 넣으면 반 칸 둘(예: free | qna). 쓸 수 있는 것: recent(전체 최근 글), popular(전체 인기글), 게시판 영문 주소(예: free), banner:배너그룹코드(뒤에 :pc나 :phone을 붙이면 PC 웹이나 모바일웹에만). 뒤에 숫자는 글 수(1~30). 비우면 기본 첫 화면(메뉴 앞 12개 게시판)",
+        return List.of(new SiteSettingDefinition(ROWS, "STRING", "", "첫 화면 배치(한 줄이 화면 한 줄, 위에서부터). 하나만 쓰면 긴 상자(예: recent2), 가운데 |를 넣으면 반 칸 둘(예: recent | free). 쓸 수 있는 것: recent(최근 글, 글쓴이 없이), recent2(긴 상자용), popular·popular2(인기글), 게시판 영문 주소, banner:배너그룹코드(뒤에 :pc나 :phone을 붙이면 그 화면만). 한 칸 띄고 숫자는 글 수(1~30). 비우면 기본 첫 화면",
                 this::checked, REFUSED));
     }
 
@@ -67,26 +71,26 @@ public class HomeLayout implements SiteSettingDefinitions {
     }
 
     /**
-     * One box: the newest posts ({@code recent}), the popular posts ({@code popular}), a board's widget
-     * or the code of a banner group ({@code banner}); the others are null.
+     * One box: the newest posts ({@code recent}) or the popular posts ({@code popular}), with their {@code authors} or
+     * without, a board's widget or the code of a banner group ({@code banner}); the others are null.
      */
-    public record Cell(List<RecentArticle> recent, List<RecentArticle> popular,
+    public record Cell(List<RecentArticle> recent, List<RecentArticle> popular, boolean authors,
                        BoardHomeService.Widget widget, String banner) {
 
-        static Cell recent(List<RecentArticle> posts) {
-            return new Cell(posts, null, null, null);
+        static Cell recent(List<RecentArticle> posts, boolean authors) {
+            return new Cell(posts, null, authors, null, null);
         }
 
-        static Cell popular(List<RecentArticle> posts) {
-            return new Cell(null, posts, null, null);
+        static Cell popular(List<RecentArticle> posts, boolean authors) {
+            return new Cell(null, posts, authors, null, null);
         }
 
         static Cell board(BoardHomeService.Widget widget) {
-            return new Cell(null, null, widget, null);
+            return new Cell(null, null, false, widget, null);
         }
 
         static Cell banner(String group) {
-            return new Cell(null, null, null, group);
+            return new Cell(null, null, false, null, group);
         }
     }
 
@@ -112,15 +116,29 @@ public class HomeLayout implements SiteSettingDefinitions {
         // The same board or list placed twice is built once, with the most posts one of its places shows.
         var posts = new HashMap<String, Integer>();
         lines.stream().filter(line -> !line.banner())
-                .forEach(line -> posts.merge(line.code(), postsOf(line), Math::max));
+                .forEach(line -> posts.merge(shown(line), postsOf(line), Math::max));
         int recent = Optional.ofNullable(posts.remove(RECENT)).orElse(0);
         int popular = Optional.ofNullable(posts.remove(POPULAR)).orElse(0);
         return new Placement(Map.copyOf(posts), recent, popular);
     }
 
+    /** What the line shows: {@link #RECENT} or {@link #POPULAR} in either form, or a board's code. */
+    private static String shown(HomeLine line) {
+        return switch (line.code()) {
+            case RECENT_WIDE -> RECENT;
+            case POPULAR_WIDE -> POPULAR;
+            default -> line.code();
+        };
+    }
+
+    /** Whether the line is a list of posts in the form with their authors. */
+    private static boolean authors(HomeLine line) {
+        return !line.code().equals(shown(line));
+    }
+
     /** How many posts the line shows; 0 for a board without a number (its skin says). */
     private static int postsOf(HomeLine line) {
-        boolean list = RECENT.equals(line.code()) || POPULAR.equals(line.code());
+        boolean list = RECENT.equals(shown(line)) || POPULAR.equals(shown(line));
         return line.posts() == 0 && list ? BoardHomeService.RECENT : line.posts();
     }
 
@@ -182,10 +200,10 @@ public class HomeLayout implements SiteSettingDefinitions {
                 if (line.on(screen) && banners.takesRoomInColumn(line.code())) {
                     cells.add(Cell.banner(line.code()));
                 }
-            } else if (RECENT.equals(line.code())) {
-                cells.add(Cell.recent(first(home.recent(), postsOf(line))));
-            } else if (POPULAR.equals(line.code())) {
-                cells.add(Cell.popular(first(home.popular(), postsOf(line))));
+            } else if (RECENT.equals(shown(line))) {
+                cells.add(Cell.recent(first(home.recent(), postsOf(line)), authors(line)));
+            } else if (POPULAR.equals(shown(line))) {
+                cells.add(Cell.popular(first(home.popular(), postsOf(line)), authors(line)));
             } else if (widgets.containsKey(line.code())) {
                 cells.add(Cell.board(widgets.get(line.code()).first(line.posts())));
             }

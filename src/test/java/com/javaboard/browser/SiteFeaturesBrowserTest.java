@@ -233,8 +233,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             open(true);
             signIn("/login", "browser-site-member", ":" + port + "/");
             openPhoneMenu();
-            page.locator("#games-link").click();
-            page.locator(".game-row a").first().click();
+            page.locator("#quick-icons [data-game=snail]").click();
             page.locator(".snail-pick").nth(2).click();
             assertThat(style(page.locator(".snail-pick").nth(2), "backgroundColor")).as("the picked number is tinted")
                     .isNotEqualTo(style(page.locator(".snail-pick").first(), "backgroundColor"));

@@ -97,7 +97,7 @@ public class HomeBannerPlaces {
         var written = new LinkedHashSet<>(guests);
         written.addAll(first(access.open()));
         var rows = new ArrayList<HomeRow>();
-        rows.add(new HomeRow(true, List.of(new HomeLine(HomeLayout.RECENT, 0)), List.of()));
+        rows.add(new HomeRow(true, List.of(new HomeLine(HomeLayout.RECENT_WIDE, 0)), List.of()));
         for (var group : access.open()) {
             // A board that lists only one's own posts has no box on the home page.
             var boards = group.boards().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::code)

@@ -1,0 +1,41 @@
+최근 게시글을 2줄에서 1줄로 바꾸니 좁아지면서, 글쓴이 출력을 없애야 할 듯. 2줄 최근 게시글과 1줄 최근 게시글을 다르게 해줘
+recent와 recent2로 나눠버리는거는 어때?
+
+("한 칸짜리 최근 게시글(recent)을 어느 모양으로 할까요?" 1안 글쓴이만 빼기, 2안 게시판 이름을 한 줄로 맞추기) 1안 글쓴이만 빼기
+
+달팽이 게임을 출석체크 옆에 아이콘을 넣어줘
+
+("출석체크 옆 달팽이 아이콘을 어느 그림으로 할까요?" 1안 머리까지 그린 달팽이, 2안 둥근 껍데기) 1안 머리까지 그린 달팽이
+
+출첵부터 3개 아이콘을 메뉴바 가장 위에 넣는거는 어때? 3개를 넣고, 선을 그어주기
+
+(2cpu 테마만의 모양이라 2cpu-custom에서 함. 메뉴바를 직접 채우면 출석체크 아이콘이 사라지던 것은 여기서 고침)
+
+사용자 결정:
+- 최근 게시글은 두 모양: recent는 반 칸용으로 글쓴이 없이, recent2는 긴 상자용으로 글쓴이까지. 인기글도 같게(popular, popular2). 휴대폰은 전과 같음(제목 아래 줄에 글쓴이).
+- 사이드바의 "미니 게임" 퍼즐 아이콘 대신 켜진 게임마다 그 게임의 아이콘을 출석체크 바로 옆에. 누르면 바로 그 게임.
+- 출석체크 아이콘은 메뉴바(site.menu)에 무엇을 적든 그대로 보임.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- HomeLayout: recent2·popular2와 Cell.authors. 비운 기본 첫 화면과 배너 자리 고르기가 채우는 기본 줄은 recent2.
+- index.html: recentPosts·postList가 authors를 받음. 글쓴이가 없는 모양은 넓은 화면에서만 글쓴이 칸을 숨기고, 상자마다 data-list(recent·popular). 배너 위치 화면의 home-places.js가 이것으로 상자를 찾음.
+- MiniGame.icon()(그 게임 화면의 조각, 달팽이는 games/snail :: icon). fragments/quick-icons는 출석체크, 켜진 게임마다 하나, 회원순위 순서이고 이름을 title로도 넣음. 상자 너비는 이름만큼("달팽이 경주"가 정해진 너비를 넘쳤음). 게임 목록 화면(/games)은 그대로.
+- 출석체크 아이콘은 site.menu와 상관없이 출석체크를 켜면 보임.
+- 문서: docs/features/02-site-pages.md, 05-boards.md, 07-mini-games.md, common-code/board.md, manual/site.md, boards.md, members.md, README.
+
+이미 적어 둔 home.rows의 recent·popular는 글쓴이 없는 모양이 됨. 긴 상자에 쓴 것은 recent2·popular2로 바꿔야 글쓴이가 보임(개발 중이라 옮기는 마이그레이션은 두지 않음).
+index.html을 복사해 쓰는 사이트: 새 조각의 값(authors)과 data-list를 옮겨야 함. quick-icons.html을 복사해 쓰는 사이트: 복사본을 지우거나 게임마다 하나씩 그리는 줄을 옮김(2cpu-custom은 복사본을 지움, PR 101).
+
+재사용한 공통 코드: postList 조각, MiniGames.enabled(). 새로 분리한 공통 코드: MiniGame.icon().
+DB·API 변경: 없음.
+
+다섯 분류
+- 기능: 두 모양의 자리와 글 수, 켜진 게임만 바로가기에, 메뉴바를 채워도 출석체크 아이콘(SiteMenuTest, HomeBannerPlacesTest, SnailGameTest, AttendanceTest).
+- 성능: 쿼리 수 그대로(같은 목록을 한 번만 만들어 모양만 다르게 그림).
+- 화면: 반 칸에서 글쓴이가 빠지고 제목이 그 자리를 쓰는지, 휴대폰은 전과 같은지(HomeScreensBrowserTest), 배너 자리 고르기(AdminMailAndBannersBrowserTest), 달팽이 아이콘(SiteFeaturesBrowserTest).
+- 보안: 없음(아이콘 조각의 이름은 코드의 상수).
+- 데이터: 없음.
+
+테스트: 위의 테스트와 2cpu-custom의 전체 테스트를 이 코드와 함께 돌려 통과. 전체는 PR의 CI.

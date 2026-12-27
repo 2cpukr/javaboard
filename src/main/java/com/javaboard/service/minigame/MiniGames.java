@@ -20,7 +20,7 @@ public class MiniGames {
         return games.stream().filter(MiniGame::enabled).toList();
     }
 
-    /** Whether any game is on (the games page and the sidebar icon show only then). */
+    /** Whether any game is on (the games page shows only then). */
     public boolean anyEnabled() {
         return games.stream().anyMatch(MiniGame::enabled);
     }

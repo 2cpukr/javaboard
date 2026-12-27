@@ -335,7 +335,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
     /** The gaps between the home page's boxes: a wide place and a half one, saved into the site setting home.rows. */
     @Test
     void aBannerGroupIsPutBetweenTheHomePagesBoxes() {
-        siteSettings().set(HomeLayout.ROWS, "recent 5\npopular 5 | recent 3");
+        siteSettings().set(HomeLayout.ROWS, "recent2 5\npopular 5 | recent 3");
         try {
             page.navigate("/admin/banner-groups");
             page.locator("#open-create").click();
@@ -371,7 +371,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             page.locator("#banner-preview [data-screen=pc]").click();
             assertThat(place).hasText("✓ 이 그룹의 자리");
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 등록했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3\n| banner:browser_home:pc");
+            assertThat(group).hasAttribute("data-home-layout", "recent2 5\npopular 5 | recent 3\n| banner:browser_home:pc");
 
             // Another group sees whose place it is, and Esc closes the dialog from inside the page too.
             page.locator("#open-create").click();
@@ -404,7 +404,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             assertThat(place).hasText(new String[]{"✓ 이 그룹의 자리", "✓ 더한 자리 (저장 전)"});
             assertThat(group.locator("[data-unsaved]")).hasText("아직 저장 안 됨");
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "banner:browser_home:pc |\nrecent 5\nbanner:browser_home:pc\npopular 5 | recent 3");
+            assertThat(group).hasAttribute("data-home-layout", "banner:browser_home:pc |\nrecent2 5\nbanner:browser_home:pc\npopular 5 | recent 3");
             var where = page.locator("tr.banner-group-row:has-text('browser_home') .group-slot");
             assertThat(where).hasText(new String[]{"첫 화면 맨 위 PC 웹", "첫 화면 상자 사이 PC 웹 2곳"});
 
@@ -420,7 +420,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             slot(group, "HOME_COLUMN:PC").uncheck();
             assertThat(place).hasText(new String[]{"뺀 자리 (저장 전)", "뺀 자리 (저장 전)"});
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "recent 5\nbanner:browser_home:phone\npopular 5 | recent 3");
+            assertThat(group).hasAttribute("data-home-layout", "recent2 5\nbanner:browser_home:phone\npopular 5 | recent 3");
             assertThat(where).hasText(new String[]{"첫 화면 맨 위 PC 웹", "첫 화면 상자 사이 모바일웹"});
 
             // Without the place in the list the group leaves the home page.
@@ -428,7 +428,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             assertThat(slot(group, "HOME_COLUMN:PHONE")).isChecked();
             slot(group, "HOME_COLUMN:PHONE").uncheck();
             saveAndClose("#group-submit", "배너 그룹 '첫 화면 배너'을(를) 수정했습니다.");
-            assertThat(group).hasAttribute("data-home-layout", "recent 5\npopular 5 | recent 3");
+            assertThat(group).hasAttribute("data-home-layout", "recent2 5\npopular 5 | recent 3");
             page.locator("tr.banner-group-row:has-text('browser_home') .delete-group").click();
             page.locator("#delete-confirm").click();
             expectNotice("배너 그룹 '첫 화면 배너'을(를) 삭제했습니다.");

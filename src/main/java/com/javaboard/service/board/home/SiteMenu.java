@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 
 /**
  * The sidebar menu bar the administrator arranges (site setting {@value #KEY}): one entry per line, top to bottom, a
- * board code ({@code free}) or {@code name | link} ({@code 출석체크 | /attendance}, a path or an http(s) address); a line
+ * board code ({@code free}) or {@code name | link} ({@code 최근 게시글 | /recent}, a path or an http(s) address); a line
  * {@code # name} starts a group whose entries follow (shown under its title), entries before any group stand alone. Boards
  * not listed stay out of the menu bar (they still exist), and boards the viewer may not read are left out. Empty: the
  * default menu of every readable board by group. Wide screens always show it; phones open it with the 메뉴 button
@@ -43,7 +43,7 @@ public class SiteMenu implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "사이드바 메뉴바(한 줄에 하나, 순서대로): 게시판 영문 주소(예: free), \"이름 | 링크\"(예: 출석체크 | /attendance), 그룹은 \"# 그룹 이름\" 줄 아래에. 적지 않은 게시판은 안 보임, 비우면 모든 게시판. 휴대폰은 \"메뉴\" 버튼으로 엶",
+                "사이드바 메뉴바(한 줄에 하나, 순서대로): 게시판 영문 주소(예: free), \"이름 | 링크\"(예: 최근 게시글 | /recent), 그룹은 \"# 그룹 이름\" 줄 아래에. 적지 않은 게시판은 안 보임, 비우면 모든 게시판. 휴대폰은 \"메뉴\" 버튼으로 엶",
                 value -> valid(value) ? Optional.of(String.join("\n", lines(value))) : Optional.empty(),
                 "줄마다 게시판 영문 주소, \"이름 | 링크\"(링크는 /로 시작하거나 http(s):// 주소), \"# 그룹 이름\"을 쓰세요."));
     }

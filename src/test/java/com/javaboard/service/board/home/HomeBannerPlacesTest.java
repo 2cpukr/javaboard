@@ -144,7 +144,7 @@ class HomeBannerPlacesTest {
     void theDefaultPageBecomesRowsWithTheBoardsAGuestSeesFirst() {
         when(access.menu(null)).thenReturn(List.of(group(1, "free", "own_help", "market", "gallery"), group(2, "qna")));
         when(access.open()).thenReturn(List.of(group(1, "free", "staff", "own_help", "market", "gallery"), group(2, "qna")));
-        assertThat(places.layout()).isEqualTo("recent\nfree | market\ngallery |\nstaff |\nqna |");
+        assertThat(places.layout()).isEqualTo("recent2\nfree | market\ngallery |\nstaff |\nqna |");
     }
 
     /** Boards past the first twelve, a guest's or of all, are not on the default page. */

@@ -68,11 +68,12 @@ class SnailGameTest extends BoardWebTest {
         try {
             assertThat(get(browser(), "/games/snail").statusCode()).isEqualTo(404);
             assertThat(get(browser(), "/games").statusCode()).isEqualTo(404);
-            assertThat(page(member, "/attendance")).doesNotContain("games-link");
+            assertThat(page(member, "/attendance")).doesNotContain("data-game");
         } finally {
             set(SnailSettings.ENABLED_KEY, "true");
         }
-        assertThat(page(member, "/attendance")).contains("games-link", "미니 게임");
+        assertThat(page(member, "/attendance")).as("its own shortcut")
+                .containsPattern("<a href=\"/games/snail\" title=\"달팽이 경주\" [^>]*data-game=\"snail\">\\s*<svg");
         assertThat(page(browser(), "/games")).contains("달팽이 경주", "/games/snail");
         assertThat(page(browser(), "/games/snail")).contains("게임 방법", "1등이면 건 포인트의 2.5배를 받아요.",
                 "3등이면 건 포인트의 0.5배를 돌려받아요.", "snail-login")

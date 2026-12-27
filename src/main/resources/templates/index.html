@@ -22,16 +22,16 @@
              th:classappend="${section.wide()} ? 'home-wide' : (${#lists.size(section.columns()) > 1} ? 'md:grid-cols-2')">
             <div th:each="column : ${section.columns()}" class="home-column min-w-0 space-y-4">
                 <th:block th:each="cell : ${column}">
-                    <th:block th:if="${cell.recent() != null}" th:insert="~{index :: recentPosts(${cell.recent()})}"></th:block>
+                    <th:block th:if="${cell.recent() != null}" th:insert="~{index :: recentPosts(${cell.recent()}, ${cell.authors()})}"></th:block>
                     <th:block th:if="${cell.banner() != null}" th:insert="~{fragments/banner :: group(${cell.banner()})}"></th:block>
-                    <th:block th:if="${cell.popular() != null}" th:insert="~{index :: postList('popular-posts', '인기글', ${cell.popular()}, null, '아직 인기글이 없습니다.', '추천이나 조회가 많은 글이 여기에 표시됩니다.')}"></th:block>
+                    <th:block th:if="${cell.popular() != null}" th:insert="~{index :: postList('popular', '인기글', ${cell.popular()}, ${cell.authors()}, null, '아직 인기글이 없습니다.', '추천이나 조회가 많은 글이 여기에 표시됩니다.')}"></th:block>
                     <th:block th:if="${cell.widget() != null}" th:with="widget=${cell.widget()},wide=${section.wide()}" th:insert="~{index :: boardWidget}"></th:block>
                 </th:block>
             </div>
         </div>
     </div>
     <th:block th:if="${placed == null}">
-    <th:block th:insert="~{index :: recentPosts(${home.recent})}"></th:block>
+    <th:block th:insert="~{index :: recentPosts(${home.recent}, true)}"></th:block>
     <!--/* One section per board group; the group's name only for screen readers (the user's request: group names are the
            administrator's view, not shown on the site). */-->
     <section th:each="group : ${home.groups}" class="board-group space-y-3" th:aria-label="${group.groupName}">
@@ -42,16 +42,19 @@
     </th:block>
     <!--/* The newest posts and a board widget, used above (not drawn here). */-->
     <th:block th:if="false">
-    <section th:fragment="recentPosts(posts)" th:replace="~{index :: postList('recent-posts', '최근 게시글', ${posts}, '/recent', '아직 게시글이 없습니다.', '새 글이 올라오면 여기에 표시됩니다.')}"></section>
+    <section th:fragment="recentPosts(posts, authors)" th:replace="~{index :: postList('recent', '최근 게시글', ${posts}, ${authors}, '/recent', '아직 게시글이 없습니다.', '새 글이 올라오면 여기에 표시됩니다.')}"></section>
     <!--/* A list of posts over several boards (최근 게시글, 인기글): lock of a secret post, title, comment count, "N", the board's name faint, author
          (no member level, user decision 2026-12-20), date. On a phone a long title goes on to the next line, as in a
          board's list, and the board, author and date stand under it. The box looks like a board's
          (boardWidget, board/latest/basic.html): the same title size and color, row height and one line under its name (user decision
-         2026-12-25). more: the page the title and "더보기" open, null for none. */-->
-    <section th:fragment="postList(listId, title, posts, more, emptyTitle, emptyText)" th:id="${listId}" th:aria-labelledby="${listId + '-title'}"
+         2026-12-25). list: its name in the setting home.rows, with "2" after it in the form with authors, for a box as wide as both
+         columns; without them (user decision 2026-12-27) a half box has room for the titles, and only a phone, where they stand under
+         the title, still shows them. more: the page the title and "더보기" open, null for none. */-->
+    <section th:fragment="postList(list, title, posts, authors, more, emptyTitle, emptyText)" th:id="${list + '-posts'}" th:aria-labelledby="${list + '-posts-title'}"
+             th:attr="data-list=${authors ? list + '2' : list}"
              class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 th:id="${listId + '-title'}" class="box-title"><a th:if="${more != null}" th:href="@{${more}}" class="hover:text-indigo-700" th:text="${title}">최근 게시글</a><th:block th:if="${more == null}" th:text="${title}">인기글</th:block></h2>
+            <h2 th:id="${list + '-posts-title'}" class="box-title"><a th:if="${more != null}" th:href="@{${more}}" class="hover:text-indigo-700" th:text="${title}">최근 게시글</a><th:block th:if="${more == null}" th:text="${title}">인기글</th:block></h2>
             <a th:if="${more != null and !#lists.isEmpty(posts)}" th:href="@{${more}}" class="text-mark text-slate-500 hover:text-indigo-700"
                th:attr="aria-label=|${title} 더보기|">더보기</a>
         </div>
@@ -62,8 +65,8 @@
                     <!--/* The title first (a secret post's lock before it), then its comment count and "N", then the board's name, faint and raised like the count so that it is not read as the title's last word. */-->
                     <span class="title-line flex min-w-0 items-baseline gap-1"><th:block th:if="${recent.article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${recent.article.title}">제목</span><th:block
                             th:replace="~{fragments/board :: marks(${recent.article})}"></th:block></span>
-                    <span class="recent-board board-mark -ml-0.5 hidden md:block" th:text="${recent.boardName}">게시판</span>
-                    <span class="row-author truncate text-slate-400 md:ml-auto md:shrink-0"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
+                    <span class="recent-board board-mark -ml-0.5 hidden md:mr-auto md:block" th:text="${recent.boardName}">게시판</span>
+                    <span class="row-author truncate text-slate-400" th:classappend="${authors} ? 'md:shrink-0' : 'md:hidden'"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
                             th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block><span
                             class="md:hidden"> · <th:block th:text="${recent.article.date}">날짜</th:block></span></span>
                     <span class="hidden shrink-0 row-date tabular-nums text-slate-400 md:block" th:text="${recent.article.date}">날짜</span>

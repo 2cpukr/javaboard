@@ -8,6 +8,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceRpsSettings;
 import com.javaboard.service.attendance.AttendanceSettings;
+import com.javaboard.service.board.home.SiteMenu;
 import com.javaboard.service.member.MemberPurgeService;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.support.InParallel;
@@ -151,6 +152,13 @@ class AttendanceTest extends BoardWebTest {
         assertThat(location(postForm(browser(), "/attendance", Map.of("greeting", "복")))).as("visitors cannot attend")
                 .isEqualTo("/login?expired");
         assertThat(page(browser(), "/")).contains("id=\"attendance-link\"");
+        // Whatever the administrator's menu bar lists.
+        set(SiteMenu.KEY, "처음 화면 | /");
+        try {
+            assertThat(page(browser(), "/")).contains(">처음 화면<", "id=\"attendance-link\"");
+        } finally {
+            set(SiteMenu.KEY, "");
+        }
 
         set("point.enabled", "false");
         try {
