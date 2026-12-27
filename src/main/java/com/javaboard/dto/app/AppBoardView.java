@@ -39,14 +39,17 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
 
     /** A value the board's skin takes with a new post (a market price, a job's closing date). */
     public record Field(String name, String label, @Schema(description = "TEXT, NUMBER, DATE(yyyy-MM-dd)") ExtraColumn.Kind kind,
-                        boolean required, int maxLength, List<String> choices, long min, long max, String example) {
+                        boolean required, int maxLength, List<String> choices, long min, long max, String example,
+                        @Schema(description = "숫자 칸 바로 뒤에 보일 단위(P). 없으면 null", example = "P") String unit,
+                        @Schema(description = "칸 옆 물음표를 누르면 보일 설명(줄바꿈으로 나눔). 없으면 null") String note) {
         static Field of(CategoryField field) {
-            return new Field(field.name(), field.label(), field.kind(), field.required(), field.maxLength(), field.choices(), 0, 0, null);
+            return new Field(field.name(), field.label(), field.kind(), field.required(), field.maxLength(), field.choices(), 0, 0, null,
+                    field.unit(), field.note());
         }
 
         public static Field of(SkinField field) {
             return new Field(field.name(), field.label(), field.column().kind(), field.required(), field.maxLength(),
-                    field.choices(), field.min(), field.max(), field.example());
+                    field.choices(), field.min(), field.max(), field.example(), field.unit(), field.note());
         }
     }
 }

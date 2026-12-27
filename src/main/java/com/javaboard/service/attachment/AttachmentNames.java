@@ -1,7 +1,7 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.dto.common.MisleadingText;
 import com.javaboard.service.common.ByteSizes;
-
 
 /** Names and sizes of attachments as people see them. */
 public final class AttachmentNames {
@@ -12,15 +12,16 @@ public final class AttachmentNames {
     }
 
     /**
-     * The name an upload is kept and downloaded as: the last part of the sent path, without control characters, at
-     * most {@value #MAX_LENGTH} characters (the end, with the extension, is kept); "file" when nothing is left.
+     * The name an upload is kept and downloaded as: the last part of the sent path, without control characters and
+     * what makes it read as another name ({@link MisleadingText}), at most {@value #MAX_LENGTH} characters (the end, with
+     * the extension, is kept); "file" when nothing is left.
      */
     public static String clean(String uploaded) {
         var name = uploaded == null ? "" : uploaded;
         name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
         var builder = new StringBuilder(name.length());
         name.codePoints().filter(c -> !Character.isISOControl(c)).forEach(builder::appendCodePoint);
-        name = builder.toString().strip();
+        name = MisleadingText.without(builder.toString()).strip();
         if (name.isEmpty() || name.equals(".") || name.equals("..")) {
             return "file";
         }

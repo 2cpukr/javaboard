@@ -17,7 +17,7 @@
 - 상태·역할 값은 enum으로 저장(`@Enumerated(EnumType.STRING)`, 컬럼은 VARCHAR 그대로): `users.status` → `MemberStatus`, `admin_users.admin_role` → `AdminRole`. enum에 없는 값이 DB에 있으면 그 행을 읽을 때 오류가 나므로, 새 값은 enum에 먼저 추가
 - 관리자 화면·API 컨트롤러: `com.javaboard.controller.admin.{account,acl,analytics,attachment,attendance,audit,banner,block,board,dashboard,editor,errorlog,login,mail,member,menu,partition,point,policy,popular,popup,report,search,settings,wordfilter}` 기능별 패키지
   - 공통(`@AdminPage`, `AdminLayoutAdvice`, `AdminListPage`)은 `controller.admin`, 관리자 로그인 화면은 `controller.admin.login`
-- 회원 앱 JSON API(`/api/v1/**`, 토큰 로그인): 컨트롤러 `com.javaboard.controller.app`, 토큰·버전·점검 필터와 앱 로그인 `com.javaboard.security.app`, 서비스 `service.app`(푸시 `service.app.push`), 엔티티 `domain.app`(FEATURES "회원 앱 API")
+- 회원 앱 JSON API(`/api/v1/**`, 토큰 로그인): 컨트롤러 `com.javaboard.controller.app` 아래 기능 폴더(`member`, `board`, `message` 등), 토큰·버전·점검 필터와 앱 로그인 `com.javaboard.security.app`, 서비스 `service.app`(푸시 `service.app.push`), 엔티티 `domain.app`(FEATURES "회원 앱 API")
 - 공개 화면 공통(`@SitePage`, `SiteLayoutAdvice`, 홈 `/`): `com.javaboard.controller.site`. 템플릿은 `layouts/`(default·narrow)와 `fragments/`(head·header·sidebar·footer·form)로 나눔
 - 회원 로그인 화면(`/login`, `templates/login.html`, 사이트 레이아웃 사용): `controller.site.LoginPageController`
 - 관리자 로그인 화면(`/admin/login`, `templates/admin/login.html`, 사이트 레이아웃·SNS 없음): `controller.admin.login.AdminLoginPageController`. 보안 체인은 위 "실행 구조"의 네 개이며 로그인 폼 설정은 `security.SignInForms`·`security.AccountKind`가 공통으로 만듦

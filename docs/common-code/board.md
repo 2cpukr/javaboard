@@ -43,7 +43,7 @@
   - 개인정보인 칸은 `SkinField.personal(가리는 함수)`: 글쓴이 말고는 가린 값만 나가고, 전체 값은 `SkinFields.personal`(부르는 쪽이 감사 로그를 남김).
   - 사람 없이 글을 지울 때(보관 기간) `ArticleService.purge`.
   - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)
-- 한줄 게시판의 한 줄 확인: `service/board/skin/OneLinePosts`(`lineBoard`로 한줄 스킨 게시판인지, `form(text)`로 줄 규칙을 확인한 글 폼; 웹 `OneLineController`와 앱 `AppSkinActionController`가 함께 씀).
+- 한줄 게시판의 한 줄 확인: `service/board/skin/OneLinePosts`(`lineBoard`로 한줄 스킨 게시판인지, `form(text)`로 줄 규칙을 확인한 글 폼; 웹 `OneLineController`와 앱 `AppOneLineController`가 함께 씀).
 - 최신글 스킨: 새 스킨은 `LatestSkin` 구현 빈(id·이름·위젯 조각 이름, 글 수 `posts`, 화면 데이터 `widgetExtras`) + `templates/board/latest/<id>.html`의 `widget` 조각만 추가(`LatestSkins`). 스킨 종류가 늘면 `Skin` + `SkinRegistry<T>`(선택 순서·없는 값은 기본·저장 검사 400)를 상속해 레지스트리를 만듦
 - 글자 수 한도: 회원이 쓰는 글 종류마다 `service/settings/TextLengthLimit` 하위 빈(설정 하나, `count` 줄바꿈 1자, `tooLong` 문구) + 폼 칸의 `@WithinContentLimit(limit = ...)`, 화면은 입력창 아래(글쓰기 화면과 댓글은 입력창 구석)에 `fragments/form :: charCount(입력창 id, 한도)`(`site-ui/char-count.js`).
   - 지금: 글 `ArticleContentLimit`, 댓글 `CommentContentLimit`, 쪽지 `MessageContentLimit`, 닉네임 `NicknameLengthLimit`(글자 수 2~N, 폼 칸 대신 `MemberAccountRules`가 확인).
@@ -60,6 +60,6 @@
 - 게시판 목록 채우기(웹·앱 같이): 검사한 검색어로 목록·제목 뒤 표시 `service/post/PostLister.list`, 검색 통계 `record`, 1:1 문의 비로그인 확인 `PostLister.signInFirst`(게시판 열기·목록 권한은 부르는 쪽)
 - 여러 게시판의 글을 최신순으로 한 쪽씩: `service/board/RecentPosts.page`(볼 수 있는 게시판만, 1,000개까지), 줄은 `ArticleQueryService.withBoards(글들, 보는 회원)`(게시판 코드·이름이 붙은 `RecentArticle`)
 - 다른 모듈의 목록에 고른 글 보이기: 한 게시판의 글 요약·본문 앞부분·대표 그림은 `service/board/PostTeasers`(본문을 볼 수 있는 글만, 쿼리 하나씩)
-- 어떤 글의 댓글을 회원에게만 보이려면 그 모듈에 `service/board/comment/VisitorCommentRule` 빈(비회원에게 개수와 로그인 안내만, 웹·앱·MCP·댓글 사진 공통)
+- 어떤 글의 댓글을 회원에게만 보이려면 그 모듈에 `service/board/comment/VisitorCommentRule` 빈(비회원에게 개수와 로그인 안내만, 웹·앱·MCP·댓글 사진·채택된 답변 공통)
 - 글 화면의 제목·본문과 댓글 칸: `fragments/post :: header`·`text`, `fragments/comments :: section(pageUrl)`과 그 스크립트 `fragments/comment-scripts :: scripts`(`board.js` 뒤에; 게시판 글 화면과 내 글 모음이 함께 씀)
 - 모음의 글 목록과 꾸미기 칸: `collection/parts`(타일·잡지형·목록형), `collection/dressing`(스타일·테마·가져오기·꼬리말), 변경은 `CollectionChanger`를 받는 `CollectionImages`·`CollectionFooters`(내 글 모음과 사이트 모음이 함께 씀)

@@ -1,0 +1,26 @@
+그리고 안쓰는 api가 있는지, api도 정리를 해주고, 모듈화 해줘
+(지우기는 2026-12-27-unused-api-removed.txt. 이 작업은 묶기와 목록)
+
+사용자 결정:
+- API 목록은 관리자 화면에 두지 않고 저장소 문서로 둠.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+묶기 (주소와 응답 모양은 그대로)
+- 한 폴더에 있던 앱 컨트롤러 38개를 기능 폴더로 나눔: controller/app 아래 member, board, message, notification, point, site.
+- 여러 기능이 섞인 두 클래스를 웹과 같은 단위로 쪼갬.
+  AppSkinActionController: AppQnaController, AppMarketController, AppJobController, AppOneLineController
+  AppActivityController: 내 글·댓글·스크랩만 남기고 AppSignInController(로그인 기록·기기), AppPointController, AppMyReportsController
+- 관리자와 웹 컨트롤러는 이미 기능별이라 그대로 둠.
+
+목록
+- docs/API.md: 주소마다 하는 일, 쓰는 곳, 필요한 권한.
+- ApiListTest: 문서와 실제 주소·권한이 다르면 틀린 줄을 알려 주며 실패함. docs/API.md만 바꾼 PR도 테스트를 돌리게 tests.yml을, 컨트롤러를 바꾸면 이 테스트를 고르게 test-changed.py를 고침.
+- 앞 작업에서 지운 주소가 남아 있던 VisitorAccessTestSupport의 열린 주소 목록을 정리함.
+
+공통 코드: SiteAddresses.handlers(주소마다 답하는 메서드), VisitorAccessTestSupport.open.
+함께 고친 문서: docs/DOCS_GUIDE.md, docs/ARCHITECTURE.md, docs/features/05·07·11, docs/common-code/board.md·tests.md, README.md.
+
+확인한 테스트: 앱 테스트 전체(controller/app), ApiListTest, VisitorAccessTest, ModuleBoundaryTest, TestChangedScriptTest, TestGroupsTest, CheckSourceTest PASS. 문서의 줄을 지우거나 권한을 틀리게 적으면 ApiListTest가 실패하는 것을 확인. 옮기기 전후의 주소 목록이 같은 것도 확인. 전체는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 없음 / 화면 없음 / 보안 목록의 권한을 테스트가 확인 / 데이터 없음.
+남은 일: 없음.

@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Q&A: questions in the basic list marked with their reward or "채택됨"; the author chooses one answer (a comment by
@@ -108,6 +109,11 @@ public class QnaBoardSkin implements BoardSkin {
     @Override
     public List<SkinField> fields(Board board, boolean firstPost) {
         return firstPost ? fields(board) : List.of();
+    }
+
+    @Override
+    public Set<String> pointFields() {
+        return Set.of(REWARD_FIELD.name());
     }
 
     @Override

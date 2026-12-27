@@ -5,6 +5,7 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleExtras;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
+import com.javaboard.dto.common.MisleadingText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.wordfilter.WordFilter;
@@ -133,6 +134,10 @@ public class SkinFields {
     private String text(SkinField field, String value) {
         if (value.codePoints().anyMatch(Character::isISOControl)) {
             throw refused(field, field.label() + " 칸에 줄바꿈이나 제어 문자는 넣을 수 없습니다.");
+        }
+        var misleading = MisleadingText.refusal(value);
+        if (misleading != null) {
+            throw refused(field, misleading);
         }
         if (!field.choices().isEmpty() && !field.choices().contains(value)) {
             throw refused(field, field.label() + " 칸은 목록에서 고르세요.");

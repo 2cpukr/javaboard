@@ -1,0 +1,108 @@
+package com.javaboard.controller.app.board;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.VoteType;
+import com.javaboard.dto.app.AppDone;
+import com.javaboard.dto.board.ArticleVotes;
+import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.board.ArticleScrapService;
+import com.javaboard.service.board.ArticleVoteService;
+import com.javaboard.service.board.BoardAccess;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+import java.util.function.BiFunction;
+
+/**
+ * A post's recommend buttons and scrap in the app, under the web's rules ({@link ArticleVoteService},
+ * {@link ArticleScrapService}): the board must use them, members only, no votes on one's own post, one vote each.
+ */
+@RestController
+@RequestMapping(value = "/api/v1/boards/{code}/articles/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+@Tag(name = "App - Posts", description = "회원 앱: 추천, 스크랩, 편집기 이미지")
+public class AppArticleActionController {
+
+    private final BoardAccess access;
+    private final ArticleVoteService votes;
+    private final ArticleScrapService scraps;
+
+    public AppArticleActionController(BoardAccess access, ArticleVoteService votes, ArticleScrapService scraps) {
+        this.access = access;
+        this.votes = votes;
+        this.scraps = scraps;
+    }
+
+    /** {@code type}: {@code UP} (추천) or {@code DOWN} (비추천). */
+    public record VoteRequest(VoteType type) {
+    }
+
+    @PutMapping(value = "/vote", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "추천·비추천 정하기", description = "내 추천을 type(UP 추천, DOWN 비추천)으로 둠. 같은 요청을 다시 보내도 취소되지 "
+            + "않으므로 답을 못 받으면 그대로 다시 보내면 됨. 웹과 같은 규칙(내 글은 403 등)")
+    public AppDone<ArticleVotes> setVote(@PathVariable String code, @PathVariable Long id, @RequestBody VoteRequest body,
+                                         @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                         Authentication authentication) {
+        return voted(code, id, principal, authentication, (board, permissions) ->
+                votes.set(board, id, principal.getUserId(), typeOf(body), permissions));
+    }
+
+    @DeleteMapping("/vote")
+    @Operation(summary = "추천·비추천 취소", description = "누른 것이 없으면 그대로(200)")
+    public AppDone<ArticleVotes> clearVote(@PathVariable String code, @PathVariable Long id,
+                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                           Authentication authentication) {
+        return voted(code, id, principal, authentication, (board, permissions) ->
+                votes.clear(board, id, principal.getUserId(), permissions));
+    }
+
+    private static VoteType typeOf(VoteRequest body) {
+        if (body == null || body.type() == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "type", "추천 종류(type)를 보내 주세요.");
+        }
+        return body.type();
+    }
+
+    private AppDone<ArticleVotes> voted(String code, Long id, DatabaseUserPrincipal principal,
+                                        Authentication authentication, BiFunction<Board, BoardPermissions, String> change) {
+        var board = access.open(code);
+        try {
+            var message = change.apply(board, access.permissions(authentication, board));
+            return new AppDone<>(message, votes.panel(board, id, principal.getUserId()));
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(HttpStatus.CONFLICT, "이미 처리 중입니다. 잠시 후 다시 확인해 주세요.");
+        }
+    }
+
+    @PutMapping("/scrap")
+    @Operation(summary = "스크랩", description = "이미 스크랩했으면 그대로")
+    public Map<String, Boolean> scrap(@PathVariable String code, @PathVariable Long id,
+                                      @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                      Authentication authentication) {
+        var board = access.open(code);
+        scraps.scrap(board, id, principal.getUserId(), access.permissions(authentication, board));
+        return Map.of("scrapped", true);
+    }
+
+    @DeleteMapping("/scrap")
+    @Operation(summary = "스크랩 취소")
+    public Map<String, Boolean> unscrap(@PathVariable String code, @PathVariable Long id,
+                                        @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        access.open(code);
+        scraps.unscrap(id, principal.getUserId());
+        return Map.of("scrapped", false);
+    }
+}
