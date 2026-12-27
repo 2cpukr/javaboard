@@ -433,7 +433,8 @@ document.addEventListener("click", event => {
         let refusal = null;
         try {
             const answer = await fetch(link.pathname + "?refusal", {headers: {Accept: "application/json"}});
-            refusal = answer.status === 200 ? (await answer.json()).message : null;
+            const said = answer.status === 200 ? await answer.json() : null;
+            refusal = said?.reason ? [said.reason, said.then] : said?.message;
         } catch {
             // Not reached or not understood: the post's page tells.
         }

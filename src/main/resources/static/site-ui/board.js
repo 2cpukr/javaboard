@@ -45,7 +45,7 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
         const wait = !target && document.querySelector("#comment-write .write-wait");
         if (wait) {
             // They may not comment yet: said before they write, as where the comment box stands.
-            window.javaboardToast?.(wait.textContent.replace(/\s+/g, " ").trim(), button);
+            window.javaboardToast?.(["span > span", ".write-wait-until"].map(part => wait.querySelector(part).textContent.replace(/\s+/g, " ").trim()), button);
             return;
         }
         target ??= newReplyForm(button);

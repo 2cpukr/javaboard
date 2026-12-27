@@ -204,7 +204,8 @@ class PostingLimitTest extends BoardWebTest {
         setting("posting.message_wait", "1일");
         var refused = get(early, "/messages/write");
         assertThat(refused.statusCode()).isEqualTo(429);
-        assertThat(refused.body()).contains("가입 후 1일이 지나야 쪽지를 쓸 수 있습니다.");
+        assertThat(refused.body()).contains("가입 후 1일이 지나야 쪽지를 쓸 수 있습니다.")
+                .as("on to the other tabs").contains("href=\"/messages/inbox\"");
         setting("posting.message_wait", "0");
         setting("posting.new_member_days", "3");
         setting("posting.new_member_message_daily_limit", "1");

@@ -468,6 +468,18 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .site-toast[data-anchored] {
         @apply bottom-auto translate-x-0;
     }
+    /* Why, and from when (toast.js): a small box, its lines about as long as each other. */
+    .site-toast[data-lines] {
+        @apply max-w-[16.5rem] px-4 py-3 leading-relaxed;
+        word-break: keep-all;
+    }
+    .site-toast[data-lines] > * {
+        @apply block;
+        text-wrap: balance;
+    }
+    .site-toast[data-lines] > b {
+        @apply mt-1 font-semibold;
+    }
     .site-toast[data-leaving] {
         @apply opacity-0;
     }

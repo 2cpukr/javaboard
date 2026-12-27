@@ -15,7 +15,12 @@ import java.time.Instant;
 public record PostingWait(Instant until, String reason, String when, String may) {
 
     public String message() {
-        return reason + " " + when + " " + may;
+        return reason + " " + then();
+    }
+
+    /** From when they may, a sentence of its own: "16:45부터 다시 쓸 수 있습니다." */
+    public String then() {
+        return when + " " + may;
     }
 
     /** How long it still lasts, for the page that opens the box by itself; rounded up, so it never opens too early. */

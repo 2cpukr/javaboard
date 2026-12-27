@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Hidden
 public class WriteRefusalController {
 
+    /** Why, and from when they may: two lines of the box beside the button. */
+    public record Refusal(String reason, String then) {
+    }
+
     private final BoardAccess access;
     private final WriteWaits waits;
 
@@ -27,9 +31,9 @@ public class WriteRefusalController {
     }
 
     @GetMapping(path = {"/boards/{code}/write", "/boards/{code}/{id}/reply", "/boards/{code}/{id}/relist"}, params = "refusal")
-    public ResponseEntity<SecretPostController.Refusal> refusal(@PathVariable String code, Authentication authentication) {
+    public ResponseEntity<Refusal> refusal(@PathVariable String code, Authentication authentication) {
         var wait = waits.post(access.permissions(authentication, access.open(code)));
         return wait == null ? ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build()
-                : ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SecretPostController.Refusal(wait.message()));
+                : ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Refusal(wait.reason(), wait.then()));
     }
 }

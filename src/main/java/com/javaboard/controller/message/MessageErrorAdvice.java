@@ -2,6 +2,8 @@ package com.javaboard.controller.message;
 
 import com.javaboard.exception.BusinessException;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -12,8 +14,19 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @ControllerAdvice(assignableTypes = {MessagePageController.class, MessageWriteController.class, MessageBlockController.class})
 class MessageErrorAdvice {
 
+    private final MessageBadgeAdvice badge;
+
+    MessageErrorAdvice(MessageBadgeAdvice badge) {
+        this.badge = badge;
+    }
+
     @ExceptionHandler(BusinessException.class)
-    String refused(BusinessException error, HttpServletResponse response, Model model) {
+    String refused(BusinessException error, Authentication authentication, HttpServletResponse response, Model model) {
+        if (error.getStatus() == HttpStatus.TOO_MANY_REQUESTS) {
+            // Not yet, but the other tabs are theirs to go on to.
+            model.addAttribute("tabs", "write");
+            model.addAttribute("unreadMessages", badge.unreadMessages(authentication));
+        }
         return show(error.getStatus().value(), error.getMessage(), response, model);
     }
 
