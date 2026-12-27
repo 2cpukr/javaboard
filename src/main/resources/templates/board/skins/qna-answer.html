@@ -3,18 +3,16 @@
 <body>
 <!--/* The Q&A skin's parts of a question's page (QnaBoardSkin), with question (QnaBoardSkin.Question) and postUrl. */-->
 
-<!--/* After the chosen comment's name: that it is the answer, and what its author got. */-->
+<!--/* After the chosen comment's name: that it is the answer. */-->
 <span th:fragment="mark" th:if="${question.chosenId() == comment.id}" class="qna-chosen whitespace-nowrap font-bold text-indigo-800"
-    >채택된 답변<span th:if="${question.reward() > 0}" class="ml-1.5" th:text="| ${#numbers.formatInteger(question.payout(), 1, 'COMMA')}P|"> 900P</span></span>
+    >채택된 답변</span>
 
 <!--/* For the question's author, until an answer is chosen: 채택 before the icons of other members' comments (QnaController;
        confirmed first, site-ui/common.js). */-->
 <form th:fragment="action"
       th:if="${question.asker() and question.chosenId() == null and !comment.mine and !comment.hidden and !comment.note and comment.author != T(com.javaboard.service.member.MemberDisplayNames).GONE}"
       th:action="${postUrl + '/answer'}" method="post" class="flex"
-      th:attr="data-confirm=${question.reward() > 0}
-          ? |이 답변을 채택할까요? ${#numbers.formatInteger(question.payout(), 1, 'COMMA')}점이 지급됩니다(수수료 ${question.feePercent()}%). 되돌릴 수 없습니다.|
-          : '이 답변을 채택할까요? 되돌릴 수 없습니다.'">
+      data-confirm="이 답변을 채택할까요? 되돌릴 수 없습니다.">
     <input type="hidden" name="commentId" th:value="${comment.id}">
     <button type="submit" class="qna-choose-button inline-flex h-8 items-center gap-0.5 whitespace-nowrap rounded-lg px-2 text-sm text-indigo-800 hover:bg-slate-100">
         <svg aria-hidden="true" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>채택</button>

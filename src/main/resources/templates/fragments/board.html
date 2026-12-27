@@ -61,9 +61,6 @@
 <span th:fragment="writerMark" class="writer-mark ml-px inline-block h-1 w-1 rounded-full bg-slate-300 align-[8px]" role="img"
       aria-label="글쓴이" title="글쓴이"></span>
 
-<!--/* The coin before what a post pays, in the box of its page (fragments/post) and of the list. */-->
-<svg th:fragment="coin" aria-hidden="true" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 20 20" stroke-width="1.7" stroke="currentColor"><circle cx="10" cy="10" r="8.6"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 14.2V6h2.7a2.45 2.45 0 0 1 0 4.9H8"/></svg>
-
 <!--/* One line of a board list (ArticleRow) linking to href: a table row on wide screens, its number, date, views and votes small and faint beside the title and author (user decision 2026-12-27), two lines on phones (title,
        then author, date, views). Notices are highlighted and marked with fragments/notice-mark instead of a number; the same post in its own place among the posts looks like any post (user decision 2026-12-26; its id is post-, above notice-), but found by a search or among the photo posts it has the mark. voting (BoardVoting)
        adds the vote counts the board shows in its list; rowBadges (RowBadge by post id, from the skin's rowBadges) a
@@ -115,8 +112,10 @@
         <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block" th:text="${row.views}">0</span>
         <span th:if="${voting.listed()}" class="hidden text-center text-mark md:block"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span>
-        <span th:if="${rewardColumn != null and badge != null and badge.boxText() != null}" class="row-badge row-reward" th:classappend="${badge.done()} ? 'is-done'"
-            ><th:block th:unless="${badge.done()}"><svg th:replace="~{fragments/board :: coin}"></svg></th:block><th:block th:text="${badge.boxText()}">450P</th:block></span>
+        <span th:if="${rewardColumn != null and badge != null}" class="row-badge row-reward" th:classappend="${badge.done()} ? 'is-done'"
+            th:attr="role=${badge.done()} ? null : 'img', aria-label=${badge.done()} ? null : ${#strings.replace(badge.text(), 'P', '포인트')}"
+            ><!--/* Under the column's name the number is enough; a phone has no such head (user decision 2026-12-27). */--><th:block
+            th:text="${badge.done() ? badge.text() : #strings.replace(badge.text(), 'P', '')}">500</th:block><span th:unless="${badge.done()}" class="md:hidden">P</span></span>
     </a>
 </li>
 
