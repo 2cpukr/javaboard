@@ -951,3 +951,5 @@
 - [x] 알림 화면의 삭제는 휴지통 아이콘, 전체 삭제·모두 읽음은 테두리 없는 글자로 (2026-12-27-notification-delete-icon.txt)
 - [x] 글쓰기 화면의 겹친 상자를 없애 상자 하나에 칸은 선으로 나눔 (2026-12-27-write-one-box.txt)
 - [x] 게시판 목록의 칸 이름(번호·제목·글쓴이…)을 흐리게 (2026-12-27-list-column-names-faint.txt)
+- [x] 기능과 테스트의 모듈 경계 재검토 (2026-12-27-module-boundaries-tests.txt)
+- [x] 바뀐 것만 돌리는 테스트에서 --browser가 사라지지 않게, 모듈 경계 리뷰의 결정 기록 (2026-12-27-changed-browser-tests.txt)

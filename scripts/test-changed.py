@@ -5,6 +5,10 @@ always with the quick source and template checks. A change to shared ground (bui
 setup, migrations, test support, shared templates) or to a path it does not know runs every test. Prints what it
 picked and why.
 
+With --browser the browser tests run too: all of them when what screens are made of changed, only the changed ones when
+nothing but browser tests did. If every test runs, they come after it in a second run (both in one run out of memory),
+and only when the first one passed. Without --browser it says that they are left out.
+
 A changed class of a feature runs the tests in that feature's folders, the tests elsewhere that use its service
 package, and the member app's tests when an app controller uses it. A changed controller also runs the features whose
 services it calls (controller/board/PollController -> poll); one under controller/admin also the tests of the whole
@@ -16,7 +20,7 @@ which is what decides a merge.
 
     python3 scripts/test-changed.py              # run
     python3 scripts/test-changed.py --dry-run    # only show the plan
-    python3 scripts/test-changed.py --browser    # also the browser tests of a changed screen (JAVABOARD_BROWSER_TESTS)
+    python3 scripts/test-changed.py --browser    # also the browser tests (headless Chromium)
     python3 scripts/test-changed.py --base origin/main -- -PtestForks=2
     python3 scripts/test-changed.py --files src/main/java/com/javaboard/service/poll/PollService.java  # plan only
 """
@@ -47,9 +51,15 @@ EVERYTHING = [
 # No test runs for these.
 NOTHING = ["*.md", "docs/*", "manual/*", "deploy/*", "LICENSE*", ".github/*", ".gitignore", "scripts/loadtest/*",
            "scripts/*.sql"]
-# Screens and scripts: the template and asset checks (quick), and the browser tests with --browser.
-SCREENS = ["src/main/resources/static/*", "src/main/editor/*", "src/main/tailwind/*",
-           "scripts/build-*", "scripts/site-themes/*"]
+# Screens and scripts: the template and asset checks (quick).
+ASSETS = ["src/main/resources/static/*", "src/main/editor/*", "src/main/tailwind/*",
+          "scripts/build-*", "scripts/site-themes/*"]
+# What screens are made of, so a change there needs the browser tests: the same as in .github/workflows/tests.yml, and
+# the sources of the built assets. Kept apart from which other tests run (every test, or some groups).
+SCREENS = ["build.gradle", "gradle/*.gradle", "src/main/resources/templates/*", "src/main/resources/db/migration/*",
+           MAIN_JAVA + "controller/*", MAIN_JAVA + "config/*", MAIN_JAVA + "service/settings/*", "src/testFixtures/*", *ASSETS]
+BROWSER_SWITCH = "JAVABOARD_BROWSER_TESTS"  # support/BrowserTest skips the browser tests without it.
+BROWSER_TESTS = "src/test/java/com/javaboard/browser/"
 # Template folders named differently from their test package.
 TEMPLATE_GROUPS = {"my": "member", "messages": "message", "notifications": "notification", "games": "minigame",
                    "oauth": "social", "search": "search"}
@@ -66,7 +76,7 @@ def services_used(path):
 
 
 def tests_using(feature):
-    """The test classes in other folders that import the feature's services (browser tests only run with --browser)."""
+    """The test classes in other folders that import the feature's services (browser tests are chosen by browser_tests_for)."""
     return {str(path.relative_to(ROOT / "src/test/java").with_suffix("")).replace(os.sep, ".")
             for path in TESTS.rglob("*Test.java")
             if not {feature, "browser"} & set(path.relative_to(TESTS).parts) and feature in services_used(path)}
@@ -117,8 +127,8 @@ def plan_for(path, packages):
         return None, "shared ground"
     if path == "gradle/test-groups.properties" or path.startswith("scripts/test-"):
         return {"quick"}, "test selection"
-    if matches(path, SCREENS):
-        return {"quick", "browser?"}, "screen asset"
+    if matches(path, ASSETS):
+        return {"quick"}, "screen asset"
     if path.startswith("src/test/java/") and path.endswith(".java"):
         name = path[len("src/test/java/"):-len(".java")].replace("/", ".")
         source = (ROOT / path).read_text(encoding="utf-8") if (ROOT / path).is_file() else ""
@@ -130,7 +140,7 @@ def plan_for(path, packages):
         folder = TEMPLATE_GROUPS.get(parts[0], parts[0]) if len(parts) > 1 else None
         if folder in packages:
             parts_of = parts_of_boards() & packages if folder == "board" else set()
-            return {folder, "browser?"} | parts_of, f"templates of {folder}"
+            return {folder} | parts_of, f"templates of {folder}"
         return None, "template outside a feature folder"
     if path.startswith(MAIN_JAVA) and path.endswith(".java"):
         parts = path[len(MAIN_JAVA):].split("/")[:-1]  # layer, feature, sub-feature...
@@ -151,13 +161,11 @@ def plan_for(path, packages):
             groups.add("rules")
             reason += " (entity: schema check)"
         if layer == "controller":
-            groups |= {"browser?"} | (services_used(ROOT / path) & packages)
+            groups |= services_used(ROOT / path) & packages
             if features[0] == "admin":
                 groups.add(ADMIN_AREA)
         else:
             groups |= tests_using(feature)
-            if feature == "settings":
-                groups.add("browser?")  # The settings screen shows its groups as tabs.
             if feature == "board":
                 groups |= parts_of_boards() & packages
             if app_uses(feature):
@@ -166,11 +174,18 @@ def plan_for(path, packages):
     return None, "unknown path"
 
 
+def browser_tests_for(path, picked):
+    """The browser tests one changed file needs: a changed browser test itself, "browser" (all) for a screen, or none."""
+    if path.startswith(BROWSER_TESTS):
+        return (picked or {"browser"}) if (ROOT / path).is_file() else set()
+    return {"browser"} if matches(path, SCREENS) and not matches(path, NOTHING) else set()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", default="origin/main", help="what to compare with (default origin/main)")
     parser.add_argument("--dry-run", action="store_true", help="show the plan without running it")
-    parser.add_argument("--browser", action="store_true", help="also run the browser tests when a screen changed")
+    parser.add_argument("--browser", action="store_true", help="also run the browser tests the change needs")
     parser.add_argument("--files", nargs="+", metavar="FILE", help="show the plan for these files instead of the changes")
     parser.add_argument("gradle_args", nargs="*", help="more Gradle arguments, after --")
     args = parser.parse_args()
@@ -182,7 +197,7 @@ def main():
         merge_base, files = changed_files(args.base)
         print(f"Changes since {args.base} ({merge_base[:8]}):")
     packages = test_packages()
-    groups, everything = {"quick"}, []
+    groups, everything, browser = {"quick"}, [], set()
     def shown(names):
         return ", ".join(sorted(name.rsplit(".", 1)[-1] if name.endswith("Test") else name for name in names))
 
@@ -191,32 +206,46 @@ def main():
             picked, reason = set(), "only the version"
         else:
             picked, reason = plan_for(path, packages)
+            browser |= browser_tests_for(path, picked)
         if picked is None:
             everything.append(path)
         else:
             groups |= picked
         print(f"  {path}: {reason} -> {'every test' if picked is None else shown(picked) or 'none'}")
 
-    screen = "browser?" in groups
-    groups.discard("browser?")
-    env = dict(os.environ)
-    command = ["./gradlew", "test", *args.gradle_args]
+    if "browser" in browser:
+        browser = {"browser"}
     if everything:
         print(f"Every test: {len(everything)} change(s) on shared or unknown ground.")
+        runs = [(set(), False)] + ([(browser, True)] if browser and args.browser else [])
     else:
-        if screen and args.browser:
-            groups.add("browser")
-            env["JAVABOARD_BROWSER_TESTS"] = "true"
-        command.insert(2, "-Pgroups=" + ",".join(sorted(groups)))
-        print("Groups: " + shown(groups))
-    if screen and not args.browser:
-        print("A screen changed: add --browser to run the browser tests too (headless Chromium).")
-    if any(key.startswith("SPRING_DATASOURCE") for key in env):
+        with_browser = bool(browser) and args.browser
+        runs = [(groups | browser if with_browser else groups, with_browser)]
+        print("Groups: " + shown(runs[0][0]))
+    if browser and not args.browser:
+        which = "all of them" if browser == {"browser"} else shown(browser)
+        print(f"Left out: the browser tests ({which}). Add --browser to run them (headless Chromium).")
+    if any(key.startswith("SPRING_DATASOURCE") for key in os.environ):
         sys.exit("SPRING_DATASOURCE_* is set (a sourced .env?): tests must not run against a real database.")
-    print("$ " + " ".join(command))
+    commands = []
+    for names, with_browser in runs:
+        command = ["./gradlew", "test", *(["-Pgroups=" + ",".join(sorted(names))] if names else []), *args.gradle_args]
+        env = dict(os.environ)
+        if with_browser:
+            env[BROWSER_SWITCH] = "true"
+        elif args.browser:
+            env.pop(BROWSER_SWITCH, None)
+        commands.append((command, env))
+        print("$ " + (f"{BROWSER_SWITCH}=true " if with_browser else "") + " ".join(command), flush=True)
     if args.dry_run or args.files:
         return 0
-    return subprocess.run(command, cwd=ROOT, env=env).returncode
+    for number, (command, env) in enumerate(commands, 1):
+        failed = subprocess.run(command, cwd=ROOT, env=env).returncode
+        if failed:
+            if number < len(commands):
+                print("The browser tests did not run: the tests before them failed.")
+            return failed
+    return 0
 
 
 if __name__ == "__main__":

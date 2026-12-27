@@ -36,7 +36,7 @@ PR에서 자동으로 도는 검사:
   - `데이터`는 실제 PostgreSQL 19(개발 환경)도 띄워 `com.javaboard.db.Postgres*`를 함께 돌린다: 마이그레이션을 적용해 엔티티와 대조하고(`PostgresFlywayMigrationTest`), 글 쓰기·목록·검색, 월 파티션 만들기·삭제, 여러 요청이 한꺼번에 쓰는 횟수 행(`PostgresFeaturesTest`), 쿼리·잠금 시간 제한(`PostgresDatabaseTimeoutsTest`)을 확인한다. 이어서 같은 `Postgres*`를 PostgreSQL 18(설치 안내의 Ubuntu 26.04 기본)에서 한 번 더 돌린다.
 - `site`([tests.yml](../.github/workflows/tests.yml)): 위 검사가 도는 PR과 main에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트를 돌린다. 2cpu-custom에 PR과 같은 이름의 브랜치가 있으면 그 브랜치와, 없으면 main과 합친다(코어와 사이트를 함께 고치는 PR 쌍). 실패하면 머지하지 않는다.
 
-로컬에서 화면을 확인할 때는 최초 1회 `./gradlew playwrightInstall` 후 `python3 scripts/test-changed.py --browser`, 전체 화면 검사는 `JAVABOARD_BROWSER_TESTS=true ./gradlew test -Pgroups=browser`. 로컬 실제 PostgreSQL 검사는 전용 시험 DB를 만들고 `JAVABOARD_PG_TEST_URL`·`JAVABOARD_PG_TEST_USERNAME`·`JAVABOARD_PG_TEST_PASSWORD`를 주어 `./gradlew test --tests com.javaboard.db.PostgresFlywayMigrationTest`(임시 스키마를 만들고 지움).
+로컬에서 화면을 확인할 때는 최초 1회 `./gradlew playwrightInstall` 후 `python3 scripts/test-changed.py --browser`. 화면을 이루는 파일(위 `화면` 검사와 같은 범위)이 바뀌었으면 브라우저 테스트 전부를, 브라우저 테스트만 바뀌었으면 그 클래스만 함께 돌린다. 전체를 돌리는 변경이면 전체가 통과한 뒤 브라우저 테스트를 따로 이어서 돌리고, 앞에서 실패하면 거기서 멈춘다. `--browser` 없이 돌리면 빠진 브라우저 테스트를 알린다. 브라우저 테스트만 따로 돌리려면 `JAVABOARD_BROWSER_TESTS=true ./gradlew test -Pgroups=browser`. 로컬 실제 PostgreSQL 검사는 전용 시험 DB를 만들고 `JAVABOARD_PG_TEST_URL`·`JAVABOARD_PG_TEST_USERNAME`·`JAVABOARD_PG_TEST_PASSWORD`를 주어 `./gradlew test --tests com.javaboard.db.PostgresFlywayMigrationTest`(임시 스키마를 만들고 지움).
 
 CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색과 파티션 색인, 실제 메일·푸시 도착, 실기기 화면, 서버 여러 대. 기본 전체 테스트 성공만으로 이것들을 통과 처리하지 않는다.
 
