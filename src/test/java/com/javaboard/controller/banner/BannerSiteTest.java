@@ -463,6 +463,29 @@ class BannerSiteTest extends BannerTestSupport {
                 + "WHERE banner_id = ? ORDER BY slot", String.class, banner)).containsExactly("BOARD_TOP 1 1", "HOME_TOP 1 0");
     }
 
+    /** What the browser shows where an ad blocker blocks the unit (site-ui/slots.js, SiteFeaturesBrowserTest). */
+    @Test
+    void anAdSenseUnitComesWithTheSlotsOwnPictureOrTheLineThatAsksToAllowTheSite() throws Exception {
+        long group = createGroup("site_blocked", "HOME_TOP");
+        long ads = createBanner(adSenseBanner(group, "막힐 광고"));
+        String alone = slot(page("/").body(), "HOME_TOP");
+        assertThat(alone).contains("data-note=\"이 사이트는 광고로 운영됩니다.", "data-help=\"/site-ui/slot-help").doesNotContain("<template");
+
+        long ended = createBanner(imageBanner(group, "끝난", uploadPng(), null, ",\"sortOrder\":1,\"endsAt\":\"2026-01-01T00:00\""));
+        assertThat(slot(page("/").body(), "HOME_TOP")).doesNotContain("<template", "data-item=\"" + ended + "-");
+
+        long own = createBanner(imageBanner(group, "직접", uploadPng(), "https://example.com/own", ",\"sortOrder\":2"));
+        try {
+            // The first one stays: the unit always shows, with the slot's first picture beside it.
+            assertThat(call("PUT", "/api/admin/banner-slots/HOME_TOP/turns", "{\"turns\":false}").statusCode()).isEqualTo(204);
+            assertThat(slot(page("/").body(), "HOME_TOP")).doesNotContain("data-note")
+                    .satisfies(inOrder("data-item=\"" + ads + "-HOME_TOP\"", "<template>", "href=\"/go/" + own + "-HOME_TOP\"",
+                            "data-item=\"" + own + "-HOME_TOP\"", "</template>"));
+        } finally {
+            call("PUT", "/api/admin/banner-slots/HOME_TOP/turns", "{\"turns\":true}");
+        }
+    }
+
     @Test
     void sitePagesLetTheAdScriptRunOnlyWhileAdSenseIsShowing() throws Exception {
         assertThat(page("/").headers().firstValue("Content-Security-Policy"))

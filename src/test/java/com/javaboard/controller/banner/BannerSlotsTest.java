@@ -242,6 +242,33 @@ class BannerSlotsTest extends BannerTestSupport {
         }
     }
 
+    @Test
+    void theLineWhereAdSenseIsBlockedIsChangedAndTakenAway() throws Exception {
+        createBanner(adSenseBanner(createGroup("slot_blocked", "HOME_TOP"), "막힐 광고"));
+        var first = "이 사이트는 광고로 운영됩니다. 광고 차단기에서 이 사이트를 허용해 주세요.";
+        assertThat(admin("/admin/banner-slots")).contains("value=\"" + first + "\"");
+        try {
+            // A text is only ever a text, on the site and in the form.
+            assertThat(blockedNotice("  허용해  주세요 <b>\\\"굵게\\\"</b> ")).isEqualTo(204);
+            assertThat(home()).contains("data-note=\"허용해 주세요 &lt;b&gt;&quot;굵게&quot;&lt;/b&gt;\"");
+            assertThat(admin("/admin/banner-slots")).contains("value=\"허용해 주세요 &lt;b&gt;&quot;굵게&quot;&lt;/b&gt;\"");
+
+            assertThat(blockedNotice("가".repeat(101))).isEqualTo(400);
+            assertThat(call("PUT", "/api/admin/banner-slots/blocked-notice", "{}").statusCode()).isEqualTo(400);
+
+            assertThat(blockedNotice("")).isEqualTo(204);
+            assertThat(home()).contains("adsbygoogle").doesNotContain("data-note");
+            assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM admin_audit_logs WHERE action = 'SITE_SETTING_UPDATE' "
+                    + "AND target_id = 'banner.blocked_notice'", Integer.class)).as("two changes, two refused").isEqualTo(2);
+        } finally {
+            assertThat(blockedNotice(first)).isEqualTo(204);
+        }
+    }
+
+    private int blockedNotice(String text) throws Exception {
+        return call("PUT", "/api/admin/banner-slots/blocked-notice", "{\"text\":\"" + text + "\"}").statusCode();
+    }
+
     /** Where each banner of the list stands. */
     private List<String> states() throws Exception {
         return java.util.regex.Pattern.compile("class=\"showing-status[^>]*>([^<]+)<").matcher(admin("/admin/banners")).results()

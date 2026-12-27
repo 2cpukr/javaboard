@@ -49,3 +49,11 @@ window.adminApi.switches(".slot-on", {
     save: box => save(box, "on", { on: box.checked }),
     what: box => `${box.dataset.name} 위치를`
 });
+
+const blockedForm = document.querySelector("#blocked-form");
+window.adminApi.saveForm(blockedForm, {
+    errors: document.querySelector("#blocked-errors"),
+    labels: { text: "부탁 문구" },
+    send: () => request("blocked-notice", { method: "PUT", json: { text: blockedForm.elements.text.value } }),
+    done: () => blockedForm.elements.text.value.trim() ? "부탁 문구를 저장했습니다." : "이제 부탁 문구가 나오지 않습니다."
+});
