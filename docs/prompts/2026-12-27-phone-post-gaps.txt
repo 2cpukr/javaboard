@@ -1,0 +1,17 @@
+빨간표시된 곳 높이를 잘 맞춰줘. 너무 높아서 여백이 넘침. 스맛폰에서 보는 건데 웹처럼 ux를 만듬
+
+("휴대폰 글 보기의 여백을 얼마나 줄일까요?" A 조금, B 절반쯤, C 가장 촘촘하게) B. 절반쯤으로
+
+사용자 결정:
+- 휴대폰의 글 보기에서 게시판 이름과 상자, 제목, 글쓴이 줄, 선, 본문, 버튼, "댓글 N" 사이의 여백을 절반쯤으로. 넓은 화면은 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- fragments/post.html, board/view.html, fragments/comments.html, fragments/share.html: 휴대폰의 여백을 줄이고 넓은 화면의 값은 sm:으로. 본문의 최소 높이(8rem)는 넓은 화면에만.
+- 게시판 목록의 상자도 이름에 같은 만큼 가까이(board/list-box.html, site.css .board-name-link) 두어, 목록과 글을 오갈 때 이름과 상자가 움직이지 않음. 글쓰기 화면도 같음.
+- 버튼을 누르는 크기는 그대로(아이콘 줄 40px).
+- 테스트: PhoneBoardListBrowserTest.thePartsOfAPostStandCloseOnAPhone, CommentWritingBrowserTest의 휴대폰 값.
+- 문서: docs/features/05-comments.md.
+
+재사용한 공통 코드: 없음. 새로 분리한 공통 코드: 없음.
