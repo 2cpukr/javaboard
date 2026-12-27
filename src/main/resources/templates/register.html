@@ -11,7 +11,7 @@
 </head>
 <body>
 <main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6 lg:max-w-4xl">
-    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 lg:py-4">
+    <div class="pt-6 lg:pt-4">
         <!--/* SNS sign-up comes first, as the quickest way in (on a PC beside the title); the form follows under its own heading. */-->
         <th:block th:with="providers=${@socialProviders.enabled()}">
             <div th:unless="${providers.isEmpty()}" class="mb-6 lg:mb-2">
