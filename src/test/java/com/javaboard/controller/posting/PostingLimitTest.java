@@ -233,7 +233,7 @@ class PostingLimitTest extends BoardWebTest {
         assertThat(message.statusCode()).isEqualTo(429);
         assertThat(message.body()).contains("가입 후 1일이 지나야 쪽지를 쓸 수 있습니다.");
 
-        assertThat(appCall("GET", wait, null, null).statusCode()).as("visitor").isEqualTo(204);
+        assertThat(appCall("GET", wait, null, null).statusCode()).as("visitor").isEqualTo(401);
         assertThat(appCall("GET", post, null, null).body()).as("visitor").contains("\"commentWait\":null");
     }
 

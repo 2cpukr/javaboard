@@ -19,9 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
  * a post yet is told before writing it, as on the web ({@link WriteWaits}).
  */
 @RestController
-@RequestMapping(value = "/api/v1/boards/{code}/post-wait", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = AppPostWaitController.PATH, produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "App - Boards")
 public class AppPostWaitController {
+
+    /** Needs a signed-in member although it is a read under the boards (see SecurityConfig). */
+    public static final String PATH = "/api/v1/boards/{code}/post-wait";
 
     private final BoardAccess access;
     private final WriteWaits waits;

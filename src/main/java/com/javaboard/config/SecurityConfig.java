@@ -45,6 +45,7 @@ import com.javaboard.controller.app.AppMiniGameController;
 import com.javaboard.controller.app.AppGiveawayController;
 import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
+import com.javaboard.controller.app.AppPostWaitController;
 import com.javaboard.controller.app.AppReportController;
 import com.javaboard.controller.app.AppSignupFormController;
 import com.javaboard.controller.app.AppSearchController;
@@ -189,7 +190,8 @@ public class SecurityConfig {
                                 AppSocialSignupController.LINK, "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppGiveawayController.FORM_PATH,
-                                AppEditorController.PATH, AppInquiryController.PATH, AppMarketRelistController.PATH).authenticated()
+                                AppEditorController.PATH, AppInquiryController.PATH, AppMarketRelistController.PATH,
+                                AppPostWaitController.PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
                                 AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH, AppSearchController.PATH,
                                 AppHomeController.PATH, AppHomeController.RECENT_PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,
