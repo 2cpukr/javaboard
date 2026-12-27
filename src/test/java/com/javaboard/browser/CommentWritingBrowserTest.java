@@ -318,8 +318,8 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         double name = line.locator(".level-mark:visible, .comment-author").first().boundingBox().x;
         assertThat(line.locator(".comment-content").boundingBox().x).isCloseTo(name, within(1.0));
         assertThat(line.locator(".reply-arrow")).hasCSS("width", "22px");
-        assertThat(style(line.locator(".reply-arrow"), "color")).as("the one faint tone")
-                .isEqualTo(style(line.locator(".comment-reply-button"), "color"));
+        assertThat(style(line.locator(".reply-arrow"), "stroke")).as("as pale as the edge of a box")
+                .isEqualTo(style(page.locator("#comment-form .comment-box"), "border-top-color"));
         assertThat(line.locator(".reply-arrow").boundingBox().x).isLessThan(name - 10)
                 // Its drawing starts 3.7px inside its box.
                 .isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x - 3);

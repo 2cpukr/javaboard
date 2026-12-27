@@ -35,7 +35,7 @@
                 <div class="flex items-start gap-2">
                     <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
                         <span class="flex min-w-0 grow flex-wrap items-baseline gap-x-2">
-                        <svg th:if="${comment.reply}" class="reply-arrow text-faint" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v8.5A3.5 3.5 0 0 0 7.5 15H20m-5-5 5 5-5 5"/></svg>
+                        <svg th:if="${comment.reply}" class="reply-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v8.5A3.5 3.5 0 0 0 7.5 15H20m-5-5 5 5-5 5"/></svg>
                         <span th:if="${comment.reply}" class="sr-only">답글</span>
                         <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author font-semibold text-slate-800"><th:block
                             th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone}, ${comment.authorLevel})}"></th:block><th:block
