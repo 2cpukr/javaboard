@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -24,7 +25,7 @@ import java.util.Map;
  * Limits on writing, against spam (group "작성 제한"): for posts and comments, rules of several time windows for members,
  * for new members (on top), per visitor IP and for all visitors together; how long after signing up a member may
  * write a post, a comment or a message; how many days a member counts as new; and new members' daily messages.
- * The seeded rules and new-member days are turned off with {@code javaboard.posting.default-limits=false} (tests,
+ * The seeded rules, new-member days and wait are turned off with {@code javaboard.posting.default-limits=false} (tests,
  * which write many posts quickly with brand-new members, start without limits and set the ones they check).
  */
 @Component
@@ -56,13 +57,16 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
             "posting.article_visitor_limits", "10분 1\n1일 5",
             "posting.article_visitor_total_limits", "1시간 30",
             "posting.comment_limits", "1분 10\n1일 200",
-            "posting.comment_new_member_limits", "1분 3\n1일 30",
+            "posting.comment_new_member_limits", "1분 1\n1일 5",
             "posting.comment_visitor_limits", "1분 2\n1일 20",
             "posting.comment_visitor_total_limits", "1시간 100");
+    /** How long after signing up a member waits to write a post; comments and messages start without a wait. */
+    private static final Duration SEEDED_ARTICLE_WAIT = Duration.ofMinutes(60);
     private static final NumberSetting NEW_MEMBER_MESSAGES = new NumberSetting(NEW_MEMBER_MESSAGES_KEY, 5,
             1, MAX_MESSAGES);
 
     private final Map<String, String> defaultRules = new HashMap<>();
+    private final Map<PostingKind, Duration> defaultWaits = new EnumMap<>(PostingKind.class);
     private final NumberSetting newMemberDaysSetting;
     private final Map<String, CachedSetting<List<RateRule>>> rules = new HashMap<>();
     private final Map<String, CachedSetting<Duration>> waits = new HashMap<>();
@@ -78,7 +82,8 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
                     RateRule.parse(defaultRules.get(entry.getKey())).orElseThrow()));
         }
         for (var kind : PostingKind.values()) {
-            waits.put(waitKey(kind), cache.of(waitKey(kind), DurationText::parse, Duration.ZERO));
+            defaultWaits.put(kind, defaultLimits && kind == PostingKind.ARTICLE ? SEEDED_ARTICLE_WAIT : Duration.ZERO);
+            waits.put(waitKey(kind), cache.of(waitKey(kind), DurationText::parse, defaultWaits.get(kind)));
         }
         newMemberDays = cache.number(newMemberDaysSetting);
         newMemberMessages = cache.number(NEW_MEMBER_MESSAGES);
@@ -105,7 +110,7 @@ public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
                 "새 회원 기간은 0~" + MAX_NEW_MEMBER_DAYS + " 사이의 정수여야 합니다."));
         for (var kind : PostingKind.values()) {
             definitions.add(DurationText.setting(waitKey(kind),
-                    "가입 후 " + kind.label() + " 쓰기까지 기다리는 기간(예: 30분, 1일, 0이면 바로, 관리자 계정은 기다리지 않음)"));
+                    "가입 후 " + kind.label() + " 쓰기까지 기다리는 기간(예: 30분, 1일, 0이면 바로, 관리자 계정은 기다리지 않음)", defaultWaits.get(kind)));
         }
         for (var kind : List.of(PostingKind.ARTICLE, PostingKind.COMMENT)) {
             for (var audience : Audience.values()) {
