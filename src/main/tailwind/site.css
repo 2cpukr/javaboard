@@ -124,6 +124,12 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .comment-mark, .since-mark { @apply text-indigo-400; }
 .fresh-mark { @apply text-rose-500; }
 .board-mark { @apply text-slate-400; }
+/* What a skin says of a post in a list (채택됨, 300P, 완료; an 1:1 문의's answer state in its own column): small and plain, at the
+   right end of the title's column, so that the titles are read first and the marks stand in one line (user decision
+   2026-12-27). What is over is grey, what is still open brown. */
+.row-badge { @apply shrink-0 whitespace-nowrap text-mark font-normal; color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600)); }
+.row-badge.is-done { @apply text-slate-500; }
+@media (min-width: 1024px) { .title-line .row-badge { margin-left: auto; padding: 0 0.625rem 0 0.75rem; } }
 /* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
    lists: .title-line below; on a wide screen the gap does it. */
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }

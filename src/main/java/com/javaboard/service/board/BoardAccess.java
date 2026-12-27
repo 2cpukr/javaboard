@@ -13,6 +13,7 @@ import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.security.AccountKind;
 import com.javaboard.security.RequestMemo;
 import com.javaboard.service.acl.MemberAclService;
+import com.javaboard.service.board.skin.BoardSkins;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -42,8 +43,10 @@ public class BoardAccess {
     private final BoardDirectory directory;
     private final MemberAclService acl;
     private final List<PostHandler> handlers;
+    private final BoardSkins skins;
 
-    public BoardAccess(BoardDirectory directory, MemberAclService acl, List<PostHandler> handlers) {
+    public BoardAccess(BoardDirectory directory, MemberAclService acl, List<PostHandler> handlers, BoardSkins skins) {
+        this.skins = skins;
         this.handlers = handlers;
         this.directory = directory;
         this.acl = acl;
@@ -69,9 +72,14 @@ public class BoardAccess {
         return board;
     }
 
-    /** Every permission on the board in one ACL lookup. */
+    /** Every permission on the board in one ACL lookup; no replies where its skin has no reply posts, whatever its rules. */
     @Transactional(readOnly = true)
     public BoardPermissions permissions(Authentication authentication, Board board) {
+        var granted = granted(authentication, board);
+        return skins.of(board.getSkin()).replyPosts() ? granted : granted.withoutReplies();
+    }
+
+    private BoardPermissions granted(Authentication authentication, Board board) {
         var key = String.valueOf(board.getId());
         if (AccountKind.ADMINISTRATOR.matches(authentication)) {
             return BoardPermissions.of(topAdministrator(authentication) ? EnumSet.allOf(AclPermission.class)

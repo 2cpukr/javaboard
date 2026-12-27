@@ -103,9 +103,7 @@
                     ><th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></th:block>
             </span>
             <th:block th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}"><span th:if="${badge != null}"
-                  class="row-badge shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold leading-4"
-                  th:classappend="${badge.done()} ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
-                  th:text="${badge.text()}">채택 완료</span></th:block>
+                  class="row-badge" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span></th:block>
         </span>
         <span class="truncate text-sm text-slate-500 md:text-center"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
             th:with="messageAbout=${messagesNamePost == true ? row.id : null}"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></th:block>

@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 
 /**
  * A short mark a board skin puts after a post's title in the basic list ({@code rowBadges}, by post id, from
- * {@code BoardSkin.rowBadges}): e.g. a Q&A question's reward or "채택 완료".
+ * {@code BoardSkin.rowBadges}): e.g. a Q&A question's reward or "채택됨".
  *
  * @param done drawn as finished (green) rather than open (amber)
  */

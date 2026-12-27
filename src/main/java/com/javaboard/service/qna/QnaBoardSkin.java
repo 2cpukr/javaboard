@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Q&A: questions in the basic list marked with their reward or "채택 완료"; the author chooses one answer (a comment by
- * another member, service/board/qna). While the point system is on the author may put up a reward within the board's
+ * Q&A: questions in the basic list marked with their reward or "채택됨"; the author chooses one answer (a comment by
+ * another member, service/board/qna; so there are no reply posts), shown once more under the question. While the point system is on the author may put up a reward within the board's
  * settings, held from their points when the question is posted and paid to the chosen answer's author less the
  * board's fee (docs/FEATURES.md "Q&A boards"). The reward is the post's {@link #REWARD} column and the chosen comment
  * its {@link #CHOSEN} column, which the form never sets.
@@ -77,6 +77,12 @@ public class QnaBoardSkin implements BoardSkin {
         return false;
     }
 
+    /** An answer is a comment: a reply post could be neither chosen nor paid. */
+    @Override
+    public boolean replyPosts() {
+        return false;
+    }
+
     @Override
     public List<SkinField> fields() {
         return List.of(REWARD_FIELD);
@@ -90,7 +96,10 @@ public class QnaBoardSkin implements BoardSkin {
         }
         var values = optionValues(board);
         long min = values.number(MIN_REWARD);
-        return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))));
+        long fee = values.number(FEE_PERCENT);
+        return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).asking("걸 포인트",
+                (fee > 0 ? "채택된 분이 " + fee + "%를 뺀 만큼 받습니다." : "채택된 분이 모두 받습니다.")
+                        + " 댓글이 달리면 바꾸거나 돌려받을 수 없습니다."));
     }
 
     /** Only a question carries a reward; a reply (an answer post) has no reward field. */
@@ -126,8 +135,23 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     @Override
-    public String commentFragment() {
-        return "board/skins/qna :: comment";
+    public String commentMarkFragment() {
+        return "board/skins/qna-answer :: mark";
+    }
+
+    @Override
+    public String commentActionFragment() {
+        return "board/skins/qna-answer :: action";
+    }
+
+    @Override
+    public Long pickedComment(ArticleHead article) {
+        return chosen(article);
+    }
+
+    @Override
+    public String pickedCommentFragment() {
+        return "board/skins/qna-answer :: answer";
     }
 
     @Override
@@ -150,7 +174,7 @@ public class QnaBoardSkin implements BoardSkin {
 
     private static java.util.Optional<RowBadge> badge(ArticleHead article) {
         if (chosen(article) != null) {
-            return java.util.Optional.of(new RowBadge("채택 완료", true));
+            return java.util.Optional.of(new RowBadge("채택됨", true));
         }
         long reward = reward(article);
         return reward > 0 ? java.util.Optional.of(new RowBadge(String.format("%,dP", reward), false))

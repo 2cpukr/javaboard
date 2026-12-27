@@ -36,9 +36,10 @@
 - 스킨이 글마다 저장하는 값: `BoardSkin.fields()`에 `SkinField.text`·`number`·`date`(칸 `ExtraColumn`)를 선언하면 글쓰기 폼(`fragments/skin :: fields`)·검사·저장(`SkinFields`, `ArticleSavedEvent`)·글 화면(`fragments/skin :: values`)이 따라옴.
   - 칸 추가보다 여분 칸(`articles.extra_*`) 먼저.
   - 게시판별 스킨 설정은 `BoardSkin.options()`에 `SkinOption.number`(관리자 "스킨 설정" 창·저장·검사가 따라옴, 읽기 `skin.optionValues(board).number(이름)`).
-  - 게시판 목록 제목 뒤 표시는 `listExtras`의 `rowBadges`(`RowBadge`), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`·`postExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
+  - 게시판 목록 제목 뒤 표시는 `listExtras`의 `rowBadges`(`RowBadge`), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`(댓글 아래)·`commentMarkFragment()`(이름과 시각 뒤)·`commentActionFragment()`(답글·신고 아이콘 앞)와 `postExtras`, 댓글 하나를 글 아래에 한 번 더 보이려면 `pickedComment`·`pickedCommentFragment`(내용은 `fragments/comments :: said`), 답글(답변 글)을 두지 않으려면 `replyPosts()`를 false로, 글 수정이 아닌 스킨 값 저장은 `Article.noteExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
   - 포인트 한 사유·대상의 합계는 `PointLedger.total`.
-  - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`.
+  - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`, 글 폼에서 짧은 한 줄(이름·좁은 칸·작은 안내)로 두려면 `SkinField.asking(이름, 안내)`.
+  - 목록의 짧은 표시(제목 칸 오른쪽 끝, 1:1 문의의 상태 칸)는 `row-badge`, 끝난 것은 `is-done`(site.css).
   - 개인정보인 칸은 `SkinField.personal(가리는 함수)`: 글쓴이 말고는 가린 값만 나가고, 전체 값은 `SkinFields.personal`(부르는 쪽이 감사 로그를 남김).
   - 사람 없이 글을 지울 때(보관 기간) `ArticleService.purge`.
   - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)

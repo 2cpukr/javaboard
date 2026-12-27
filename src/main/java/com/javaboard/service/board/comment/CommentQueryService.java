@@ -3,6 +3,7 @@ package com.javaboard.service.board.comment;
 import com.javaboard.service.board.EditedMark;
 import com.javaboard.service.board.SecretAccess;
 import com.javaboard.domain.board.ArticleComment;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.dto.board.ArticleComments;
@@ -112,6 +113,22 @@ public class CommentQueryService {
         }
         return new ArticleComments(List.copyOf(items), (int) live.count(), PageNavigation.of(current, pages), false,
                 live.last() == null ? 0 : live.last());
+    }
+
+    /**
+     * One comment of the post as this viewer sees it, for showing it apart from the others; empty once it is deleted. Taken
+     * from the comment page {@code shown} when it is there.
+     */
+    @Transactional(readOnly = true)
+    public Optional<CommentView> one(Board board, ArticleHead post, Long commentId, ArticleComments shown, Long viewerId,
+                                     BoardPermissions permissions) {
+        var here = shown.items().stream().filter(comment -> comment.id().equals(commentId)).findFirst();
+        if (here.isPresent()) {
+            return here.filter(comment -> !comment.deleted());
+        }
+        return comments.findOne(board.getId(), post.getId(), commentId).filter(comment -> !comment.isDeleted())
+                .map(comment -> view(comment, names.authors(List.of(comment.getAuthorId())), post.getAuthorId(), viewerId,
+                        permissions.moderate(), permissions, false, false, false, java.util.Set.of()));
     }
 
     /**

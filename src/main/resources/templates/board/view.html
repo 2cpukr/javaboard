@@ -56,6 +56,8 @@
             <p class="author-signature whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-500"
                 ><th:block th:replace="~{fragments/linked-text :: parts(${article.authorSignature})}">소개</th:block></p>
         </section>
+        <!--/* A comment the skin shows here too (BoardSkin.pickedComment): a question's chosen answer. */-->
+        <th:block th:if="${pickedComment != null}"><section th:replace="~{__${skinPicked}__}"></section></th:block>
         </th:block>
 
         <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other

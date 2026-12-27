@@ -82,7 +82,7 @@ public class QnaAnswerService {
         long paid = QnaBoardSkin.payout(reward, fee);
         ledger.apply(new PointChange(comment.getAuthorId(), PointEntryType.EARN, paid, PointReason.QNA_REWARD, refId,
                 board.getId(), PointReason.QNA_REWARD.label() + (fee > 0 ? " (수수료 " + fee + "%)" : ""), true, false));
-        article.useExtras(article.getExtras().with(Map.of(QnaBoardSkin.CHOSEN, commentId)));
+        article.noteExtras(article.getExtras().with(Map.of(QnaBoardSkin.CHOSEN, commentId)));
         auditRecorder.recordBoardAction(AuditAction.QNA_ANSWER_CHOOSE, entityManager.getReference(User.class, memberId),
                 board.getId(), commentId, "board=" + board.getCode() + ", article=" + articleId + ", reward=" + reward
                         + ", paid=" + paid);

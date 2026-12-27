@@ -107,7 +107,7 @@ public class Article implements ArticleHead {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    /** A copy being made keeps the original's times while the copy is completed (thread number, document). */
+    /** The change being saved is no edit: a copy keeps the original's times, a chosen answer the question's. */
     @Transient
     private boolean keepTimes;
 
@@ -202,6 +202,12 @@ public class Article implements ArticleHead {
     /** Sets the values its board skin checked. */
     public void useExtras(ArticleExtras extras) {
         this.extras = extras;
+    }
+
+    /** Sets values its board skin keeps by itself (a question's chosen answer): the post was not edited, so its time stays. */
+    public void noteExtras(ArticleExtras extras) {
+        this.extras = extras;
+        this.keepTimes = true;
     }
 
     /** Files it under a category of its board ({@code null}: none). */

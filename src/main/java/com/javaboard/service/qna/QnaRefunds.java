@@ -106,7 +106,7 @@ public class QnaRefunds {
         }
         var cleared = new HashMap<ExtraColumn, Object>();
         cleared.put(QnaBoardSkin.REWARD, null);
-        article.useExtras(article.getExtras().with(cleared));
+        article.noteExtras(article.getExtras().with(cleared));
         return true;
     }
 }
