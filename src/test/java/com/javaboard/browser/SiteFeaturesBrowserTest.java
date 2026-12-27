@@ -402,6 +402,12 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                 page.navigate("/rankings?period=month");
                 assertThat(page.locator("#ranking-points .ranking-row").first()).containsText("출석회원");
                 assertThat(page.locator(".ranking-lists > section:visible")).hasCount(phone ? 1 : 3);
+                // On a PC the first one's score stands over the name, which has the width to itself.
+                assertThat((String) page.locator("#ranking-points .ranking-row").first().evaluate("""
+                        row => {
+                            const [name, score] = ['.ranking-name', '.ranking-score'].map(part => row.querySelector(part).getBoundingClientRect());
+                            return `${score.bottom <= name.top + 1} ${Math.round(score.right - name.right)}`;
+                        }""")).as(phone ? "beside the name" : "over the name").matches(phone ? "false [1-9]\\d*" : "true 0");
                 expectNoSidewaysScroll("rankings");
                 screenshot(phone ? "rankings-phone" : "rankings");
                 if (phone) {

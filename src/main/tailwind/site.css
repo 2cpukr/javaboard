@@ -104,7 +104,7 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     #content a.rounded-lg.py-2\.5, #content button.rounded-lg.py-2\.5,
     #content input.rounded-lg.py-2\.5, #content select.rounded-lg.py-2\.5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
     main input.rounded-lg.py-3, main button.rounded-lg.py-3, main a.rounded-lg.py-3 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-    .article-row > a.grid { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .article-row > a.grid, .line-row { padding-top: 0.625rem; padding-bottom: 0.625rem; }
 }
 /* A board's list (fragments/board.html :: row, board/skins): the columns of its head and rows on a wide screen, number,
    title, author, date and views, then the votes and what the posts pay (a 1:1 문의 board: state and date). The title gets what is left. The
