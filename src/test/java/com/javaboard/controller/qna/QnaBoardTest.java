@@ -243,9 +243,9 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(location(submitForm(asker, edit, edit, question("자바 질문", "200")))).isEqualTo("/boards/qna_board/" + id);
         assertThat(balance("qna-asker")).isEqualTo(800);
 
-        // What an answer gets, at the title, not on a line of its own.
+        // What the asker put up, at the title, not on a line of its own; what is left after the fee is nowhere to be read.
         assertThat(page(helper, "/boards/qna_board/" + id)).satisfies(inOrder("class=\"reward-box\"",
-                "채택 포인트 200P에서 수수료 10%를 뺀 값", "채택되면", "180P", "id=\"article-title\"")).doesNotContain("skin-values");
+                "aria-label=\"채택 포인트 200\"", ">채택 되면</span>", ">200P</b>", "id=\"article-title\"")).doesNotContain("skin-values", "180P", "180점", "수수료");
 
         long helped = answer(helper, id, "이렇게 하세요");
         long own = answer(asker, id, "고맙습니다");
@@ -253,8 +253,8 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(changed.body()).contains("답변이 달린 질문은 포인트를 바꿀 수 없습니다.");
         assertThat(balance("qna-asker")).isEqualTo(800);
 
-        assertThat(page(asker, "/boards/qna_board/" + id)).contains("qna-choose-button", "180점이 지급됩니다(수수료 10%)")
-                .doesNotContain("qna-answer");
+        assertThat(page(asker, "/boards/qna_board/" + id)).contains("qna-choose-button", "이 답변을 채택할까요? 되돌릴 수 없습니다.")
+                .doesNotContain("qna-answer", "180점");
         // Nothing is paid while points are off, so nothing is promised.
         points(false);
         assertThat(page(helper, "/boards/qna_board/" + id)).doesNotContain("reward-box", "skin-values");
@@ -277,8 +277,8 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(told).containsEntry("SUMMARY", "+180점");
         assertThat(page(helper, "/notifications")).contains("님이 내 답변을 채택했습니다.", "자바 질문");
         var view = page(helper, "/boards/qna_board/" + id);
-        assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "채택 포인트", "200P", "질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
-                "id=\"comments\"", "id=\"comment-" + helped + "\"", "> 180P", "이렇게 하세요"));
+        assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "aria-label=\"채택 포인트 200\"", "200P", "질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
+                "id=\"comments\"", "id=\"comment-" + helped + "\"", "class=\"qna-chosen ", "이렇게 하세요")).doesNotContain("180P", "채택 되면");
         assertThat(page(asker, "/boards/qna_board")).satisfies(inOrder("<span>조회</span>", ">포인트</span>", "class=\"row-badge row-reward is-done\"", "채택됨"));
 
         var thirdMember = member("qna-third");
@@ -309,10 +309,10 @@ class QnaBoardTest extends BoardWebTest {
 
         long id = ask(asker, qna, "답 없는 질문", "60");
         assertThat(balance("qna-asker")).isEqualTo(40);
-        // The list's own column, less the fee, as on the question's page; not among the title's marks.
-        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge row-reward\"", "54P").doesNotContain("60P");
+        // The list's own column, all of it, as on the question's page; not among the title's marks.
+        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge row-reward\"", "aria-label=\"60포인트\"", ">60<span class=\"md:hidden\">P</span></span>").doesNotContain("54<", "54포인트");
         points(false);
-        assertThat(page(asker, "/boards/qna_board")).contains(">채택</span>").doesNotContain("54P", "60P");
+        assertThat(page(asker, "/boards/qna_board")).contains(">채택</span>").doesNotContain("60포인트");
         points(true);
         var post = "/boards/qna_board/" + id;
         assertThat(location(submitForm(asker, post, post + "/delete", Map.of()))).isEqualTo("/boards/qna_board?deleted");
