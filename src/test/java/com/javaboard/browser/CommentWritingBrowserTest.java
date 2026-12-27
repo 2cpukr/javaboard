@@ -317,8 +317,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         // The name with the level before it, where the theme shows one.
         double name = line.locator(".level-mark:visible, .comment-author").first().boundingBox().x;
         assertThat(line.locator(".comment-content").boundingBox().x).isCloseTo(name, within(1.0));
+        assertThat(line.locator(".reply-arrow")).hasCSS("width", "22px");
+        assertThat(style(line.locator(".reply-arrow"), "color")).as("the one faint tone")
+                .isEqualTo(style(line.locator(".comment-reply-button"), "color"));
         assertThat(line.locator(".reply-arrow").boundingBox().x).isLessThan(name - 10)
-                .isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x);
+                // Its drawing starts 3.7px inside its box.
+                .isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x - 3);
         line.locator(".comment-reply-button").click();
         assertThat(line.locator(".comment-form .comment-box").boundingBox().x).isCloseTo(name, within(1.0));
         screenshot("comment-reply-line-" + screen);
