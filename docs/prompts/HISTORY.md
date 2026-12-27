@@ -964,3 +964,4 @@
 - [x] 휴대폰 포인트 내역은 날짜만, 내용 아래에 작게 (2026-12-27-phone-point-days.txt)
 - [x] 쓰는 곳이 없는 API 13개를 지움 (2026-12-27-unused-api-removed.txt)
 - [x] 앱 API 컨트롤러를 기능 폴더로 나누고 API 목록 문서와 확인 테스트를 더함 (2026-12-27-api-folders-and-list.txt)
+- [x] 앱의 배너 API가 그림의 너비·높이도 줌 (2026-12-27-app-banner-size.txt)
