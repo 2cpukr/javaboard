@@ -151,10 +151,10 @@ public class AppSettings implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         var settings = new ArrayList<>(List.of(
                 KEEP_DAYS.definition(
-                        "앱 로그인 유지 기간(일, 1~365): 이 기간 동안 앱을 쓰지 않으면 다시 로그인합니다. 앱을 쓸 때마다 다시 이 기간만큼 늘어납니다",
+                        "앱 로그인 유지 기간(일, 1~365): 이 기간 동안 앱을 쓰지 않으면 다시 로그인합니다. 앱을 쓸 때마다 다시 이 기간만큼 늘어납니다. 회원이 연결한 AI 앱(MCP)도 같습니다",
                         "앱 로그인 유지 기간은 1~365 사이의 정수여야 합니다."),
                 ACCESS_MINUTES.definition(
-                        "앱 접근 토큰 유효 시간(분, 5~1440): 지나면 앱이 로그인 유지 토큰으로 자동으로 새로 받습니다",
+                        "앱 접근 토큰 유효 시간(분, 5~1440): 지나면 앱이 로그인 유지 토큰으로 자동으로 새로 받습니다. 회원이 연결한 AI 앱(MCP)도 같습니다",
                         "앱 접근 토큰 유효 시간은 5~1440 사이의 정수여야 합니다."),
                 MAINTENANCE,
                 MAINTENANCE_MESSAGE,

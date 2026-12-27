@@ -81,6 +81,11 @@ public class MailTemplates implements SiteSettingDefinitions {
             return List.copyOf(all);
         }
 
+        /** The placeholders the text may use but need not keep. */
+        private List<String> usable() {
+            return placeholders().stream().filter(placeholder -> !placeholder.equals(required)).toList();
+        }
+
         /** The text trimmed with Unix line ends, at most 5000 characters and with {@link #required()}. */
         public Optional<String> body(String value) {
             return EmailVerificationSettings.text(value, required);
@@ -129,7 +134,7 @@ public class MailTemplates implements SiteSettingDefinitions {
                         + EmailVerificationSettings.SITE_NAME + " 사용 가능)", EmailVerificationSettings::subject,
                         EmailVerificationSettings.INVALID_SUBJECT),
                 new SiteSettingDefinition(kind.bodyKey, "STRING", kind.defaultBody, kind.label + " 본문 (텍스트, "
-                        + kind.required + " 필수)", kind::body, kind.invalidBody())).stream()).toList();
+                        + kind.required + " 필수, " + String.join("·", kind.usable()) + " 사용 가능)", kind::body, kind.invalidBody())).stream()).toList();
     }
 
     /** The subject as saved (placeholders as typed), for the admin screen. */

@@ -921,4 +921,5 @@
 - [x] 게시판 목록의 번호·날짜·조회를 작고 흐리게(12px) (2026-12-27-board-list-small-numbers.txt)
 - [x] 달팽이 게임의 결과 글에서 "건"을 빼고, 게임 방법은 "입력한 포인트"로 (2026-12-27-snail-lost-text.txt)
 - [x] 글 보기와 댓글의 시각은 목록처럼 오늘만, 다음 날부터는 날짜만 (2026-12-27-post-time-today-only.txt)
+- [x] 사이트 설정 설명 300개를 실제 동작과 맞춰 보고 틀리거나 부족한 76개 고치기 (2026-12-27-setting-descriptions-review.txt)
 - [x] Q&A 글 화면의 건 포인트를 제목 오른쪽 끝의 작은 상자로 (2026-12-27-qna-reward-box.txt)

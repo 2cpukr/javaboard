@@ -93,7 +93,7 @@ public class SnailSettings implements MiniGameSettings {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                SNAILS.definition("달팽이 경주 달팽이 수",
+                SNAILS.definition("달팽이 경주 달팽이 수 (" + MIN_SNAILS + "~" + MAX_SNAILS + "마리)",
                         "달팽이 수는 " + MIN_SNAILS + "~" + MAX_SNAILS + "마리여야 합니다."),
                 MIN_BET.definition("달팽이 경주 최소 베팅 포인트", invalidPoints()),
                 MAX_BET_SETTING.definition("달팽이 경주 최대 베팅 포인트", invalidPoints()),
