@@ -454,6 +454,30 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         assertThat(page).hasURL(Pattern.compile(TALK + "$"));
     }
 
+    /** User decision 2026-12-27: a post's lines stand about half as far apart as on a wide screen, however short it is. */
+    @Test
+    void thePartsOfAPostStandCloseOnAPhone() {
+        openPhone(360);
+        page.navigate("/boards/bpl_alone");
+        page.locator(".article-row a").first().click();
+        page.waitForURL("**/boards/bpl_alone/*");
+        assertThat((String) page.evaluate("""
+                () => {
+                    const at = selector => document.querySelector(selector).getBoundingClientRect();
+                    const box = at("#content > article"), title = at("#article-title"), by = at("#content > article > header dl"),
+                        text = at(".article-content"), buttons = at(".post-actions"), comments = at("#comments");
+                    const inText = document.createRange();
+                    inText.selectNodeContents(document.querySelector(".article-content"));
+                    return [box.top - at("#content > .board-name-link").bottom, title.top - box.top, by.top - title.bottom,
+                        text.top - by.bottom, inText.getBoundingClientRect().top - text.top,
+                        buttons.top - inText.getBoundingClientRect().bottom, comments.top - buttons.bottom,
+                        parseFloat(getComputedStyle(document.querySelector("#comments-title")).paddingTop)]
+                        .map(room => room < 20).join(" ");
+                }""")).as("room between the parts").doesNotContain("false");
+        assertThat(page.locator(".post-share button").first().boundingBox().height).as("still easy to press").isGreaterThanOrEqualTo(32);
+        screenshot("phone-post-close");
+    }
+
     @Test
     void theButtonsUnderAPostTakeOneLine() {
         openPhone(360);

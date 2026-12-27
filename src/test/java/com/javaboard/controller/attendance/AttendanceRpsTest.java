@@ -128,7 +128,7 @@ class AttendanceRpsTest extends BoardWebTest {
                 .as("whose hand is whose, in today's result and in the day's list").isEqualTo(2);
 
         assertThat(page(first, "/attendance")).as("today's points and the run on one line, before the hands")
-                .containsPattern(Pattern.compile("attendance-points\">" + expected
+                .containsPattern(Pattern.compile("attendance-points-line[^>]*>\\s*<span[^>]*><span class=\"attendance-points\">" + expected
                         + "</span>점</span>\\s*<span class=\"attendance-points-note\">1 연[승무패]</span>\\s*</p>\\s*<div class=\"attendance-rps-result"));
         assertThat(page(first, "/attendance")).as("the hands and the run come before the greeting; the member's own row ends with its delete button")
                 .containsPattern(Pattern.compile("greeting-rank.*?rps-round.*?rps-member[^>]*>가</span>.*?>1 연[승무패]</span>.*?오늘도 힘내서.*?greeting-line.*?greeting-delete.*?\\d점</p>", Pattern.DOTALL));

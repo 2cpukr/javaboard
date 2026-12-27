@@ -220,6 +220,9 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     /* A manager's button: the small shield on the icon's corner. */
     .post-actions .admin-only-mark { position: absolute; top: 0.125rem; right: 0; transform: scale(0.75); }
 }
+/* On a phone the box of a post, and of its form, stands as near under the board's name as the list does (board/list-box,
+   user decision 2026-12-27). */
+@media (max-width: 639px) { #content > .board-name-link { margin-bottom: -0.5rem; } }
 /* A post's title, its text and the comments go on to the next line by whole words, like the titles in the lists (a word
    too long for a line is still cut: break-words). */
 #article-title, .article-content, .comment-content { word-break: keep-all; }

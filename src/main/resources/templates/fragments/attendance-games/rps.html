@@ -21,7 +21,7 @@
 
 <!--/* Only the two hands, large (user request); the run is beside the points above them (RpsGame.pointsNote). Whose hand it is: the member's tile (the first letter, as on
        the profile card) over the member's, in front, and the site icon over the site's. Screen readers get words. */-->
-<div th:fragment="result(view)" class="attendance-rps-result mt-2">
+<div th:fragment="result(view)" class="attendance-rps-result my-auto pb-3 pt-5">
     <p class="rps-round flex items-end justify-center gap-4" role="img" th:aria-label="${view.words()}">
         <span class="flex flex-col items-center gap-1">
             <span class="rps-member flex h-6 w-6 items-center justify-center rounded-md bg-indigo-100 text-sm font-semibold text-indigo-700" th:text="${siteMember.initial()}">J</span>

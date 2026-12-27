@@ -299,10 +299,10 @@ class BoardCommentTest extends BoardWebTest {
         try {
             var first = page(writer, post(shown, article));
             assertThat(first).satisfies(inOrder("페이지댓글1끝", "첫 댓글의 답글", "페이지댓글5끝"))
-                    .doesNotContain("페이지댓글6끝").contains("comment-count text-indigo-600\">9<", "class=\"comment-pages",
+                    .doesNotContain("페이지댓글6끝").contains("comment-count\">9<", "class=\"comment-pages",
                             "?cpage=2#comments");
             var second = page(writer, post(shown, article) + "?cpage=2");
-            assertThat(second).contains("페이지댓글6끝", "페이지댓글8끝", "comment-count text-indigo-600\">9<")
+            assertThat(second).contains("페이지댓글6끝", "페이지댓글8끝", "comment-count\">9<")
                     .doesNotContain("페이지댓글1끝", "첫 댓글의 답글");
             // A link to a comment (notifications, my comments) opens its page; a reply is on its comment's page.
             assertThat(page(writer, post(shown, article) + "?c=" + ids.get(6))).contains("페이지댓글7끝");
@@ -349,7 +349,7 @@ class BoardCommentTest extends BoardWebTest {
 
         var view = page(writer, post(shown, article));
         assertThat(view).satisfies(inOrder("&lt;b&gt;첫&lt;/b&gt; 댓글\n둘째 줄", "답글 하나", "답글에 단 답글", "둘째 댓글"))
-                .contains("댓글 <span class=\"comment-count text-indigo-600\">4</span>", "id=\"comment-form\"")
+                .contains("댓글 <span class=\"comment-count\">4</span>", "id=\"comment-form\"")
                 .doesNotContain("<b>첫</b>");
         assertThat(view.split(" comment-reply\"", -1)).as("two replies, indented").hasSize(3);
         assertThat(view).contains("data-toggle=\"edit-form-" + first + "\"").doesNotContain("data-toggle=\"edit-form-" + second + "\"");
@@ -413,7 +413,7 @@ class BoardCommentTest extends BoardWebTest {
                 .containsEntry("is_deleted", true).containsEntry("content", "");
         var view = page(browser(), post(shown, article));
         assertThat(view).satisfies(inOrder("삭제된 댓글입니다.", "남는 답글")).doesNotContain("지워질 댓글")
-                .contains("댓글 <span class=\"comment-count text-indigo-600\">1</span>");
+                .contains("댓글 <span class=\"comment-count\">1</span>");
         // A deleted comment takes no replies and cannot be deleted again.
         var refused = send(writer, shown, article, "/comments", Map.of("content", "늦은 답글", "parentId", String.valueOf(parent)));
         assertThat(location(refused)).endsWith("?c=" + parent);
