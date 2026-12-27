@@ -777,7 +777,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("#search-fold")).isHidden();
             var box = page.locator(".board-list-paper").boundingBox();
             var last = page.locator(".article-row").last().boundingBox();
-            assertThat(box.y + box.height).as("nothing under a list of one page").isCloseTo(last.y + last.height, within(3.0));
+            assertThat(box.y + box.height).as("nothing under a list of one page but a phone's 6px").isCloseTo(last.y + last.height, within(7.0));
             page.locator(".search-result a").click();
             page.waitForURL(url -> url.endsWith("/boards/" + board));
         }

@@ -1,0 +1,27 @@
+비회원에게도 회원랭킹 메뉴 보여줘. 누르면 로그인 하라고 하는거라서 안보여줄 이유는 없슴
+(로그인하기 전 PC 첫 화면 사진과 함께, 메뉴 맨 위 아이콘 줄에서 달팽이 옆 빈자리를 표시함)
+
+사용자 결정:
+- 회원순위 아이콘을 로그인하기 전에도 보임(PC, 휴대폰 메뉴). 누르면 지금처럼 로그인 화면으로 감.
+- 순위는 전처럼 로그인한 회원만 봄.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 사이드바 바로가기 줄(fragments/quick-icons)의 회원순위를 로그인과 상관없이 보임. ranking.size가 0이면 전처럼 아무에게도 안 보임.
+- 비회원이 누르고 로그인하면 회원순위로 돌아옴. 전에는 내 정보·알림·쪽지·글쓰기 주소만 돌아왔고, 그 밖의 회원 화면(회원순위, 사이트 저장소의 화면)은 로그인하면 첫 화면으로 갔음.
+- 누른 것을 보안 로그에 남기지 않음(전과 같음). 모든 방문자의 화면에 있는 링크라, 남기면 로그가 채워지고 1분에 30번을 넘긴 IP가 잠시 막힐 수 있음.
+- 검색 로봇은 로그인 화면만 보게 되므로 링크에 nofollow.
+
+재사용한 공통 코드: SignInForms의 회원 로그인 진입점(돌아올 주소를 붙이는 부분). 새로 분리한 공통 코드: 없음.
+DB·API 변경: 없음. 사이트 저장소: fragments/quick-icons.html을 복사해 고친 곳만 th:with의 ranking에서 siteMember 조건을 빼면 됨(2cpu-custom은 복사본이 없어 바꿀 것 없음).
+
+다섯 분류
+- 기능: 비회원에게 아이콘이 보이고, 로그인하면 회원순위로 오고, 0이면 비회원에게도 안 보임(RankingTest). 사이트 저장소의 회원 화면도 로그인 뒤 돌아옴(SitePublicPagesWebTest).
+- 성능: 없음(순위를 쓰는지는 기억해 둔 설정에서 읽음).
+- 화면: 2cpu 테마의 로그인하기 전 PC(1280px)와 휴대폰(360px)에서 아이콘 세 개가 한 줄, 콘솔 오류 없음.
+- 보안: 순위와 앱 API는 전처럼 로그인해야 보임. 비회원이 눌러도 보안 로그가 늘지 않고, 내 정보를 열면 전처럼 남음(RankingTest).
+- 데이터: 없음.
+
+테스트: RankingTest 6, LoginReturnTest 5, SitePublicPagesWebTest 1, SeparateLoginPagesTest 4, SocialLoginWebTest 17, AttendanceTest 7, SnailGameTest 5, ErrorPageTest 5, TemplateContentSecurityPolicyTest 3 PASS. 전체는 PR의 검사.
+남은 일: 없음.
