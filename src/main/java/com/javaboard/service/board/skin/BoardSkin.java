@@ -90,6 +90,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * The names of the {@link #fields()} that take the writer's points (a question's reward): an AI app writing for a
+     * member may not fill them in ({@code service/mcp/tool/WritePostTool}).
+     */
+    default Set<String> pointFields() {
+        return Set.of();
+    }
+
+    /**
      * The path segment of this skin's own write page ({@code /boards/<code>/<segment>}, e.g. a 상담 문의 board's form
      * that visitors use too), linked from the list in place of the usual post form; the usual write, reply and edit
      * pages are not there. {@code null} for the usual forms.

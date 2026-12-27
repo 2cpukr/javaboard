@@ -74,6 +74,8 @@ javaboard:
     scheduled-flush: false
     # Small batches, so the tests write more than one.
     batch-size: 2
+  app-traffic:
+    scheduled-flush: false
   # App API tests change the app settings (maintenance, versions, sign-in periods) and check the effect at once;
   # they make many requests from one address, so no request limits unless a test sets them.
   app:

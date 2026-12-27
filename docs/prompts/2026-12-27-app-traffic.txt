@@ -1,0 +1,26 @@
+앱 api 요청수, 보낸 용량을, 아이폰 ios로 나눠서 일별로 볼 수 있을까? 관리자에서
+
+정확히는 앱 api 트래픽이겠지?
+
+앱이 어느정도 api 요청을 하고, 안드로이드 ios 비율은 어느정도인지 궁금함. 트래픽 용량도
+
+(시안 두 개를 보여 드림) A안: 그래프 두 개와 표
+
+그리고 기간을 지정할 수 있게 해줘
+
+사용자 결정:
+- 그래프 두 개(요청 수, 보낸 용량)와 날짜별 표. 시작일과 종료일로 기간을 고름.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 관리자 "통계 > 앱 트래픽"(/admin/app-traffic): 기간(기본 최근 30일, 최대 366일)의 요청 수·보낸 용량 합계, 안드로이드와 아이폰의 비율, 날짜별 막대 두 개, 표.
+- V166 app_daily_traffic: 날짜와 앱 종류마다 요청 수와 보낸 바이트. AppTrafficCounter가 메모리에 모아 1분마다 씀.
+- AppTrafficLog: Tomcat이 접근 기록을 쓰는 자리에서 X-App-Platform이 있는 요청과 압축한 뒤의 크기를 셈.
+- 대시보드 방문자 그래프를 공통으로 분리(StackedChart, admin/stats :: stackedChart). 대시보드 모양은 그대로.
+
+새 공통 코드: StackedChart, admin/stats :: stackedChart. 재사용: PendingCounts, UpdateOrInsert, DateRange, ByteSizes, admin/stats :: periodForm. DB 변경: V166. API 변경 없음(관리자 화면 주소 하나 더함).
+
+분류마다 개선사항: 기능 AppTrafficTest·StackedChartTest 더함 / 성능 요청마다 DB에 쓰지 않음, 화면은 쿼리 하나 / 화면 새 화면은 AllScreensBrowserTest가 저절로 봄 / 보안 관리자 메뉴 권한은 공통 검사가 봄, 앱인 척하는 요청도 두 종류로만 세어 행이 늘지 않음 / 데이터 회원·IP를 남기지 않고 한 해 730줄이라 지우지 않음.
+
+알아 둘 것: 이 버전부터 세므로 그 전 날은 0. 닉네임 아이콘은 앱이 표시 없이 받아 빠짐. nginx가 brotli로 다시 압축하면 실제로 나간 용량은 더 작음.

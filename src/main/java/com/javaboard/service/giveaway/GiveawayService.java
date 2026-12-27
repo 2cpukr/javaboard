@@ -6,6 +6,7 @@ import com.javaboard.domain.giveaway.GiveawayMethod;
 import com.javaboard.domain.giveaway.GiveawayRules;
 import com.javaboard.domain.giveaway.GiveawayStatus;
 import com.javaboard.dto.giveaway.GiveawayForm;
+import com.javaboard.dto.common.MisleadingText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.giveaway.GiveawayEntryRepository;
 import com.javaboard.repository.giveaway.GiveawayRepository;
@@ -151,6 +152,10 @@ public class GiveawayService {
                 || result.chars().anyMatch(Character::isISOControl))) {
             throw new BusinessException(HttpStatus.CONFLICT, "ladderResults",
                     "사다리 결과는 한 줄에 " + MAX_RESULT_LENGTH + "자까지 쓰세요.");
+        }
+        var misleading = MisleadingText.refusal(String.join("\n", results));
+        if (misleading != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ladderResults", misleading);
         }
         return results;
     }

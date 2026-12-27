@@ -19,9 +19,15 @@ public record PageNavigation(int current, int total, boolean showFirst, boolean 
     public static final int WINDOW = 9;
     private static final int NEAR = 5;
 
-    /** The zero-based index of a 1-based page number from a request ({@code ?page=}); 0 or less is the first page. */
+    /** The last page a list looks for: the rows before it can still be counted in an {@code int}, a thousand to a page. */
+    private static final int LAST = Integer.MAX_VALUE / 1_000;
+
+    /**
+     * The zero-based index of a 1-based page number from a request ({@code ?page=}); 0 or less is the first page, and
+     * numbers beyond any list are the page {@value #LAST}.
+     */
     public static int index(int page) {
-        return Math.max(page, 1) - 1;
+        return Math.clamp(page, 1, LAST) - 1;
     }
 
     /** {@code current} is clamped to {@code 1..total}; {@code total} below 1 is treated as 1. */
