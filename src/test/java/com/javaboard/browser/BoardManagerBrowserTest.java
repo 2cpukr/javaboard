@@ -180,7 +180,7 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-toast")).hasText("조치 불필요로 바꿨습니다.");
         assertThat(waiting(board)).containsText("6");
         page.locator(".report-status-tab[data-status=NO_ACTION]").click();
-        assertThat(row("신고된 글 2").locator(".report-handled")).containsText("맡은이 · ");
+        assertThat(row("신고된 글 2").locator(".report-handled")).containsText("맡은이");
     }
 
     @Test

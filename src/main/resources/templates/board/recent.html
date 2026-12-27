@@ -31,10 +31,10 @@
                     <span class="hidden truncate text-center text-xs text-slate-400 md:block" th:title="${post.boardName}" th:text="${post.boardName}">게시판</span>
                     <span class="title-line flex min-w-0 items-center gap-1.5 text-slate-900"><span class="inline-flex min-w-0 items-baseline gap-1"><th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span
                             class="post-title truncate" th:text="${row.title}">제목</span><th:block th:replace="~{fragments/board :: marks(${row})}"></th:block></span></span>
-                    <span class="truncate text-sm text-slate-500 md:text-center"><span class="md:hidden"><th:block th:text="${post.boardName}">게시판</th:block> · </span><span
+                    <span class="truncate text-sm text-slate-500 md:text-center"><span class="mr-1.5 md:hidden" th:text="${post.boardName}">게시판</span><span
                             th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
                             th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${post.boardCode}, 'article-author', false, ${icon}, ${row.authorGone}, ${row.authorLevel})}"></th:block>
-                        <span class="md:hidden"> · <th:block th:text="${row.date}">날짜</th:block></span></span>
+                        <span class="ml-1.5 md:hidden" th:text="${row.date}">날짜</span></span>
                     <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
                     <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block" th:text="${row.views}">0</span>
                     <span th:if="${recent.recommending.contains(post.boardId)}" class="article-votes hidden text-center text-mark tabular-nums md:block"

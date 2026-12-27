@@ -188,10 +188,15 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 }
 /* The box of a board's list starts with its rows (its head stands above it, board/list-box): cut at its round corners. */
 .board-list-paper { overflow: hidden; overflow: clip; }
-/* On a phone the line of the board's name stands apart from what is above it. */
+/* On a phone the line of the board's name is as tall as its icons (40px), and what is over and under it (mb-1.5 in the template)
+   so much less that the name and the box are where a post's page has them. */
 @media (max-width: 1023px) {
-    .board-list-name { flex-basis: 100%; }
-    #content > * + .board-list-box .board-list-name { margin-top: 1rem; }
+    #content > .board-list-box > header { margin-top: 0.375rem; }
+    #content > .board-list-box:first-child > header { margin-top: -0.625rem; }
+    #content > .board-tabs + .board-list-box > header { margin-top: 0; }
+    /* What a search found stands under the name; where the tabs say the name, on the line of the icons. */
+    .board-list-count:has(> .search-result) { order: 1; flex-basis: 100%; }
+    #content:has(> .board-tabs) .board-list-count:has(> .search-result) { order: 0; flex: 1 1 0; }
 }
 /* "목록" of a post on a phone (site-ui/board.js) opens the list with that post in the middle of the screen. */
 .article-row:target { scroll-margin-top: calc(50dvh - 3rem); }
@@ -630,7 +635,7 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
 }
 
 /* A board's search (board/list-box) opens beside 글쓰기 on the line of the board's name, in place of the description; the line
-   keeps its height. On a phone and an upright tablet it takes the row of the count and the icons, as wide as they are. */
+   keeps its height. On a phone and an upright tablet it takes the whole line, the name's place as well. */
 @media (min-width: 1024px) {
     .board-search { width: 26rem; min-width: 16rem; flex-shrink: 100; margin-top: -0.5rem; margin-bottom: -0.5rem; }
     .board-list-box > header:has(> div > .board-search:not([hidden])) :is(.board-description, .search-result) { display: none; }
@@ -638,7 +643,7 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
 @media (max-width: 1023px) {
     .board-search { flex: 1 1 0; }
     .board-search #search-field { width: 5.5rem; text-overflow: ellipsis; }
-    .board-list-box > header:has(> div > .board-search:not([hidden])) > .board-list-count,
+    .board-list-box > header:has(> div > .board-search:not([hidden])) > :is(.board-list-name, .board-list-count),
     .board-list-box > header > div:has(> .board-search:not([hidden])) > :not(.board-search) { display: none; }
     .board-list-box > header > div:has(> .board-search:not([hidden])) { flex: 0 0 calc(100% + 1.25rem); min-width: 0; min-height: 2.5rem; margin-left: -0.625rem; }
 }

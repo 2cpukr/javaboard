@@ -364,7 +364,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         // A wrong password here counts like a failed sign-in (same limits) and is in the security log.
         submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "self-profile-new", "currentPassword", "Wrong!pass3"));
         assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("USER_ID", user.getId()).containsEntry("PATH", "/my/profile");
-        assertThat(get(client, "/my/sign-ins").body()).contains("본인 확인", "실패 · 비밀번호가 틀림");
+        assertThat(get(client, "/my/sign-ins").body()).contains("본인 확인", "실패, 비밀번호가 틀림");
 
         assertThat(location(submitForm(client, "/my/profile", "/my/nickname",
                 Map.of("nickname", "self-profile-new", "currentPassword", PASSWORD)))).isEqualTo(SAVED);

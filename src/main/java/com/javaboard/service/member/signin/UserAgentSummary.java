@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A short, readable name for a User-Agent header, such as "Chrome · Windows" or "Safari · iPhone", for a member's
+ * A short, readable name for a User-Agent header, such as "Chrome, Windows" or "Safari, iPhone", for a member's
  * sign-in history. Only the common browsers and systems are named; anything else is "기타". The order of the checks
  * matters: Edge and Opera also say Chrome, and Chrome also says Safari.
  */
@@ -41,7 +41,7 @@ public final class UserAgentSummary {
         if (browser == null || system == null) {
             return browser != null ? browser : system;
         }
-        return browser + " · " + system;
+        return browser + ", " + system;
     }
 
     private static String find(List<Mark> marks, String text) {

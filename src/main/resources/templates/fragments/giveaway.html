@@ -28,7 +28,7 @@
         <span class="font-medium">신청 조건:</span> <span th:text="${#strings.listJoin(giveaway.conditions, ', ')}">가입 30일 이상</span></p>
 
     <p th:if="${giveaway.ladder != null}" class="giveaway-ladder-results mt-2 text-sm text-slate-700">
-        <span class="font-medium">결과:</span> <span th:text="${#strings.listJoin(giveaway.ladder.results, ' · ')}">커피 · 꽝</span></p>
+        <span class="font-medium">결과:</span> <span th:text="${#strings.listJoin(giveaway.ladder.results, ', ')}">커피, 꽝</span></p>
     <div th:if="${giveaway.ladder != null and giveaway.ladder.drawn()}" class="giveaway-ladder mt-3"
          th:attr="data-lanes=${#lists.size(giveaway.ladder.results)},data-rows=${giveaway.ladder.rows},data-rungs=${giveaway.ladder.rungs}">
         <div class="ladder-board overflow-x-auto rounded-lg border border-slate-200 bg-white p-2" aria-hidden="true"></div>

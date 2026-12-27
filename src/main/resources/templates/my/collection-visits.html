@@ -56,7 +56,7 @@
             <tr th:each="post : ${visits.posts()}">
                 <td><a th:href="@{${post.path()}}" th:text="${post.title()}">집에서 쓰는 24U 랙 구축기</a>
                     <div class="pc-robots" th:if="${post.bots() == null or !post.bots().isEmpty()}"
-                         th:text="${post.bots() ?: '회원만 보는 글이라 봇이 못 봅니다'}">구글봇 14 · 네이버봇 9</div></td>
+                         th:text="${post.bots() ?: '회원만 보는 글이라 봇이 못 봅니다'}">구글봇 14, 네이버봇 9</div></td>
                 <td class="pc-number" th:text="${#numbers.formatInteger(post.people(), 1, 'COMMA')}">318</td>
             </tr>
             <tr th:if="${visits.posts().isEmpty()}"><td colspan="2">아직 없습니다.</td></tr>

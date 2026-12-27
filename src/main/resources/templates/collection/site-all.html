@@ -21,8 +21,8 @@
             <span class="sc-card">
                 <b class="pc-title" th:text="${page.look().title()}">회원들이 남긴 좋은 글</b>
                 <span th:unless="${#strings.isEmpty(page.intro())}" class="pc-opening" th:text="${page.intro()}">소개</span>
-                <span class="pc-facts"><th:block th:if="${page.picker() != null}" th:text="|고른 사람 ${page.picker()} · |">고른 사람 모음지기 · </th:block><th:block
-                        th:text="|글 ${#lists.size(page.tiles()) + page.hidden()}개|">글 6개</th:block></span>
+                <span class="pc-facts"><span th:if="${page.picker() != null}" th:text="|고른 사람 ${page.picker()}|">고른 사람 모음지기</span> <span
+                        th:text="|글 ${#lists.size(page.tiles()) + page.hidden()}개|">글 6개</span></span>
             </span></a></li>
     </ul>
 </main>

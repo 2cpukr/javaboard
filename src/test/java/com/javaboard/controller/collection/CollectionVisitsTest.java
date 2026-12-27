@@ -95,7 +95,7 @@ class CollectionVisitsTest extends CollectionWebTest {
         assertThat(box(page, "visits-yesterday")).isEqualTo("0");
         assertThat(box(page, "visits-month")).isEqualTo("3");
         assertThat(box(page, "visits-bots")).isEqualTo("3");
-        assertThat(texts(page, "posts")).contains("방문 랙 글 구글봇 1 · 네이버봇 1 2", "방문 회원 글 회원만 보는 글이라 봇이 못 봅니다 1");
+        assertThat(texts(page, "posts")).contains("방문 랙 글 구글봇 1, 네이버봇 1 2", "방문 회원 글 회원만 보는 글이라 봇이 못 봅니다 1");
         assertThat(texts(page, "sources")).contains("주소를 바로 엶·알 수 없음 2", "google.com 1");
         assertThat(texts(page, "robots")).contains("구글봇 2 " + visitsToday(), "네이버봇 1 " + visitsToday());
         assertThat(page).doesNotContain("secret-words", "방문독자", "pcv-reader");

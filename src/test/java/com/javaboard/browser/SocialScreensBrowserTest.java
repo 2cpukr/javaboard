@@ -182,7 +182,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         // Linking another SNS account goes the same way and comes back with it named in the row.
         PROVIDERS.nextUser("kakao", new FakeSocialServer.User("4004", "kakao.browser@example.com", "브라우저회원"));
         page.locator("#social-kakao button.social-link").click();
-        assertThat(page.locator("#row-social .my-fact-now")).hasText("네이버 · 카카오", new LocatorAssertions.HasTextOptions().setTimeout(15_000));
+        assertThat(page.locator("#row-social .my-fact-now")).hasText("네이버, 카카오", new LocatorAssertions.HasTextOptions().setTimeout(15_000));
         assertThat(page.locator("#info-notice")).hasText("SNS 계정을 연동했습니다.");
     }
 
