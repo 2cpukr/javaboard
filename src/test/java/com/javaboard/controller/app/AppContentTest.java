@@ -73,7 +73,9 @@ class AppContentTest extends BoardWebTest {
             assertThat(new String(image.body(), StandardCharsets.ISO_8859_1)).doesNotContain("GPSLatitude").contains("Exif");
         }
         var view = appCall("GET", "/api/v1/boards/" + photos.getCode() + "/articles/" + id, writer, null);
-        assertThat((String) JsonPath.read(view.body(), "$.attachments.files[0].name")).isEqualTo("photo.jpg");
+        assertThat((String) JsonPath.read(view.body(), "$.attachments.images[0].name")).isEqualTo("photo.jpg");
+        assertThat((List<?>) JsonPath.read(view.body(), "$.attachments.files")).as("a photo is not a file to download").isEmpty();
+        assertThat((Object) JsonPath.read(view.body(), "$.attachments.images[0].downloadUrl")).isNull();
         assertThat(view.body()).contains(path);
 
         // Taking it off on edit.
