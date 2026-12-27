@@ -116,12 +116,16 @@ public class CommentQueryService {
     }
 
     /**
-     * One comment of the post as this viewer sees it, for showing it apart from the others; empty once it is deleted. Taken
-     * from the comment page {@code shown} when it is there.
+     * One comment of the post as this viewer sees it, for showing it apart from the others; empty once it is deleted, and
+     * for a visitor where the comments are for members ({@link ArticleComments#membersOnly}). Taken from the comment page
+     * {@code shown} when it is there.
      */
     @Transactional(readOnly = true)
     public Optional<CommentView> one(Board board, ArticleHead post, Long commentId, ArticleComments shown, Long viewerId,
                                      BoardPermissions permissions) {
+        if (shown.membersOnly()) {
+            return Optional.empty();
+        }
         var here = shown.items().stream().filter(comment -> comment.id().equals(commentId)).findFirst();
         if (here.isPresent()) {
             return here.filter(comment -> !comment.deleted());
