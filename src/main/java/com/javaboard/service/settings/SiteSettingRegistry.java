@@ -28,7 +28,7 @@ public class SiteSettingRegistry {
                     throw new IllegalStateException("Site setting defined twice: " + first.key());
                 }));
         this.groups = owners.stream().flatMap(owner -> owner.siteSettings().stream()
-                        .map(definition -> Map.entry(definition.key(), owner.settingGroup())))
+                        .map(definition -> Map.entry(definition.key(), owner.settingGroup(definition.key()))))
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         this.pages = owners.stream().filter(owner -> owner.settingsPage() != null)
                 .flatMap(owner -> owner.siteSettings().stream().map(definition -> Map.entry(definition.key(), owner.settingsPage())))

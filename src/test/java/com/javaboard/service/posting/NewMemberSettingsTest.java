@@ -12,27 +12,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 /** What a new site starts with; other tests run with {@code javaboard.posting.default-limits=false}. */
-class PostingSettingsTest {
+class NewMemberSettingsTest {
 
     private final SettingCache cache = new SettingCache(mock(SiteSettingRepository.class), Duration.ofMinutes(1));
 
     @Test
     void aNewSiteLimitsNewMembers() {
-        var settings = new PostingSettings(cache, true);
+        var settings = new NewMemberSettings(cache, true);
         var defaults = settings.siteSettings().stream()
                 .collect(Collectors.toMap(SiteSettingDefinition::key, SiteSettingDefinition::defaultValue));
 
         assertThat(defaults).containsEntry("posting.comment_new_member_limits", "1분 1\n1일 5")
                 .containsEntry("posting.article_wait", "1시간")
-                .containsEntry("posting.comment_wait", "0")
-                .containsEntry("posting.message_wait", "0");
+                .containsEntry("posting.comment_wait", "1시간")
+                .containsEntry("posting.message_wait", "1시간");
         // Until a value is saved the limits read the same.
-        assertThat(settings.waitAfterSignUp(PostingKind.ARTICLE)).isEqualTo(Duration.ofHours(1));
-        assertThat(settings.waitAfterSignUp(PostingKind.COMMENT)).isZero();
+        assertThat(PostingKind.values()).allSatisfy(kind ->
+                assertThat(settings.waitAfterSignUp(kind)).isEqualTo(Duration.ofHours(1)));
     }
 
     @Test
     void withoutTheStartingLimitsNobodyWaits() {
-        assertThat(new PostingSettings(cache, false).waitAfterSignUp(PostingKind.ARTICLE)).isZero();
+        assertThat(PostingKind.values()).allSatisfy(kind ->
+                assertThat(new NewMemberSettings(cache, false).waitAfterSignUp(kind)).isZero());
     }
 }
