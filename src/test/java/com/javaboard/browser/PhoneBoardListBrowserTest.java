@@ -34,8 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * A board's list on a phone and an upright tablet in headless Chromium (user decisions 2026-12-25): every row, a notice
- * too, is as high as the next, and what stands after a title is never cut off with it; the head is one line of the count
+ * A board's list on a phone and an upright tablet in headless Chromium (user decisions 2026-12-25 and 27): on a phone
+ * the rows look like the home page's newest posts, on a tablet all are as high as the next, and what stands after a title is never cut off with it; the head is one line of the count
  * and icons, with which the description unfolds, the notices are hidden and only the posts with a picture show; the page
  * links and a post's buttons take one line; "목록" comes back to the post that was read. A wide screen keeps its words and
  * its notices. Usernames start with "browser-phone-".
@@ -171,7 +171,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
     @ParameterizedTest
     @ValueSource(ints = {320, 360, 412, 820})
     @SuppressWarnings("unchecked")
-    void everyRowIsAsHighAsTheNextAndTheMarksAfterItsTitleStay(int width) {
+    void theRowsAreAsHighAsTheyShouldBeAndTheMarksAfterATitleStay(int width) {
         openPhone(width);
         for (var list : List.of(TALK, "/boards/bpl_pics")) {
             page.navigate(list);
@@ -189,7 +189,8 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                             seen: marks.every(mark => mark.width > 0 && mark.bottom <= room.bottom + 1 && mark.right <= room.right + 1)
                         };
                     })""");
-            for (var card : List.of(false, true)) {
+            // The cards of a picture board, and every row on a tablet; a phone's are as high as their titles need.
+            for (var card : width < 768 ? List.of(true) : List.of(false, true)) {
                 var heights = rows.stream().filter(row -> row.get("card").equals(card))
                         .map(row -> ((Number) row.get("height")).doubleValue()).toList();
                 assertThat(heights).as(name).allSatisfy(height -> assertThat(height).isCloseTo(heights.getFirst(), within(0.6)));
@@ -198,6 +199,27 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                     .isNotEmpty().allSatisfy(row -> assertThat(row).containsEntry("marks", 2).containsEntry("seen", true));
             // Cut or not, the whole title is there to be read out.
             assertThat(rows).as(name).extracting(row -> row.get("title").toString()).anyMatch(title -> title.endsWith(LONG));
+        }
+    }
+
+    /** User decision 2026-12-27: the same step from post to post, no line between them, the same small faint line under a title. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aPhonesRowsLookLikeTheNewestPostsOfTheHomePage() {
+        openPhone(360);
+        var look = """
+                rows => rows.filter(row => row.querySelector(".title-line").getBoundingClientRect().height < 25).slice(0, 1).map(row => {
+                    const title = getComputedStyle(row.querySelector(".title-line")), facts = getComputedStyle(row.querySelector(".row-facts, .row-author"));
+                    const gap = parseFloat(getComputedStyle(row).marginTop);
+                    return {step: Math.round(row.getBoundingClientRect().height + gap), line: getComputedStyle(row).borderTopWidth,
+                        title: title.fontSize, small: facts.fontSize, faint: facts.color};
+                })[0]""";
+        page.navigate("/");
+        var newest = (Map<String, Object>) page.locator("#recent-posts li + li").evaluateAll(look);
+        assertThat(newest).containsEntry("line", "0px").containsEntry("small", "12px");
+        for (var list : List.of(TALK, "/recent")) {
+            page.navigate(list);
+            assertThat((Map<String, Object>) page.locator(".article-row:not(.notice-row) + .article-row").evaluateAll(look)).as(list).isEqualTo(newest);
         }
     }
 
@@ -430,6 +452,30 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         page.waitForURL("**" + post);
         page.locator(".list-button").first().click();
         assertThat(page).hasURL(Pattern.compile(TALK + "$"));
+    }
+
+    /** User decision 2026-12-27: a post's lines stand about half as far apart as on a wide screen, however short it is. */
+    @Test
+    void thePartsOfAPostStandCloseOnAPhone() {
+        openPhone(360);
+        page.navigate("/boards/bpl_alone");
+        page.locator(".article-row a").first().click();
+        page.waitForURL("**/boards/bpl_alone/*");
+        assertThat((String) page.evaluate("""
+                () => {
+                    const at = selector => document.querySelector(selector).getBoundingClientRect();
+                    const box = at("#content > article"), title = at("#article-title"), by = at("#content > article > header dl"),
+                        text = at(".article-content"), buttons = at(".post-actions"), comments = at("#comments");
+                    const inText = document.createRange();
+                    inText.selectNodeContents(document.querySelector(".article-content"));
+                    return [box.top - at("#content > .board-name-link").bottom, title.top - box.top, by.top - title.bottom,
+                        text.top - by.bottom, inText.getBoundingClientRect().top - text.top,
+                        buttons.top - inText.getBoundingClientRect().bottom, comments.top - buttons.bottom,
+                        parseFloat(getComputedStyle(document.querySelector("#comments-title")).paddingTop)]
+                        .map(room => room < 20).join(" ");
+                }""")).as("room between the parts").doesNotContain("false");
+        assertThat(page.locator(".post-share button").first().boundingBox().height).as("still easy to press").isGreaterThanOrEqualTo(32);
+        screenshot("phone-post-close");
     }
 
     @Test

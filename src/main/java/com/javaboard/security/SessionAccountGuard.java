@@ -117,6 +117,7 @@ public class SessionAccountGuard {
         var hash = userRepository.findPasswordHashById(userId)
                 .orElseThrow(() -> new IllegalStateException("The signed-in user no longer exists"));
         request.getSession().setAttribute(FINGERPRINT_ATTRIBUTE, fingerprint(hash));
+        SignedInBrowser.remember(request, request.getSession());
     }
 
     /**
@@ -226,6 +227,7 @@ public class SessionAccountGuard {
                 var adminUserId = account.get().activeAdminUserId();
                 rememberAdminAccess(request, adminUserId != null && adminUserId.equals(principal.getAdminUserId()));
                 CheckedAccount.remember(request, principal.getUserId(), account.get());
+                SignedInBrowser.remember(request, session);
                 return;
             }
             session.invalidate();

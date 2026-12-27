@@ -125,6 +125,14 @@ public class SignInForms {
         return auditor.entryPoint(new ReturningLoginEntryPoint(kind));
     }
 
+    /**
+     * Sends a visitor to the members' login page from a page whose link everyone sees (the rankings). Pressing it is no
+     * attempt at anything, so nothing is audited.
+     */
+    public AuthenticationEntryPoint askToSignIn() {
+        return new ReturningLoginEntryPoint(AccountKind.MEMBER);
+    }
+
     /** Sends a browser signed in as somebody else than an administrator there too (the refusal is already audited). */
     public AccessDeniedHandler notAdministrator(RequestMatcher pageRequests, AccessDeniedHandler delegate) {
         return new NotAdministratorHandler(pageRequests, new ReturningLoginEntryPoint(AccountKind.ADMINISTRATOR), delegate);

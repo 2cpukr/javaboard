@@ -112,19 +112,33 @@
     </form>
 </th:block>
 
-<!--/* One row of the sign-in history (SignInHistory.Entry): time and result, then how, from where and which browser
-       (my/sign-ins.html). */-->
-<li th:fragment="signIn(entry)" class="sign-in py-2">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span class="text-slate-900" th:text="${entry.time()}">2026-12-15 17:00</span>
-        <span th:class="${entry.success()} ? 'sign-in-result text-emerald-700' : 'sign-in-result font-medium text-rose-700'"
-              th:text="${entry.result()}">성공</span>
+<!--/* One row of the sign-in history (SignInHistory.Entry): time and result side by side, then how, from where and which
+       browser, small and faint (my/sign-ins.html). */-->
+<li th:fragment="signIn(entry)" class="sign-in">
+    <span class="sign-in-time" th:text="${#strings.substring(entry.time(), 5, 16)}">12-15 17:00</span>
+    <span th:class="${entry.success()} ? 'sign-in-result text-emerald-700' : 'sign-in-result font-medium text-rose-700'"
+          th:text="${entry.result()}">성공</span>
+    <span class="sign-in-more"><span th:text="${entry.method()}">아이디 로그인</span> <span th:text="${entry.ipAddress()}">127.0.0.1</span>
+        <span th:text="${entry.browser()}">Chrome, Windows</span></span>
+</li>
+<!--/* One device signed in now (SignInDevices.Device): its kind, name, address and when it was last used, and 로그아웃 right
+       beside them for every one but this. */-->
+<li th:fragment="device(it)" class="device">
+    <svg class="device-kind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" th:switch="${it.kind().name()}">
+        <path th:case="'PHONE'" d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2"/>
+        <path th:case="'AI'" d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"/>
+        <path th:case="*" d="M4.5 4h15A1.5 1.5 0 0 1 21 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 14.5v-9A1.5 1.5 0 0 1 4.5 4zM8 20h8M12 16v4"/>
+    </svg>
+    <div class="device-text">
+        <span class="device-name" th:text="${it.name()}">Chrome, Windows</span> <span th:if="${it.current()}" class="device-here">지금 이 기기</span>
+        <div class="sign-in-more"><span th:if="${it.ipAddress()}" th:text="${it.ipAddress()}">127.0.0.1</span> <span th:text="${it.current() ? '지금 사용 중' : it.used()}">2시간 전</span></div>
     </div>
-    <div class="mt-0.5 break-all text-xs text-slate-500">
-        <span th:text="${entry.method()}">아이디·비밀번호</span>
-        <span class="ml-1.5" th:text="${entry.ipAddress()}">127.0.0.1</span>
-        <span class="ml-1.5" th:text="${entry.browser()}">Chrome, Windows</span>
-    </div>
+    <form th:unless="${it.current()}" th:action="@{/my/sign-ins/end}" method="post"
+          th:data-confirm="${it.name() + (it.kind().name() == 'AI' ? '의 연결을 끊을까요?' : '에서 로그아웃할까요?')}">
+        <input type="hidden" name="device" th:value="${it.key()}">
+        <button type="submit" class="device-end my-button rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                th:aria-label="${it.name() + ' 로그아웃'}">로그아웃</button>
+    </form>
 </li>
 </body>
 </html>
