@@ -1,0 +1,14 @@
+(리뷰 PR 759의 항목을 하나씩 고치기: 2026-12-27-changed-browser-tests.txt의 사용자 결정. 이 작업은 T04)
+
+사용자 결정:
+- 도우미를 쓰지 않는 옛 테스트의 예외를 숫자 대신 파일 이름으로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- gradle/test-old-helpers.txt: 설정을 SQL로 바꾸는 옛 테스트 52개와 계정을 직접 만드는 옛 테스트 112개의 이름.
+- TestHelperUsageTest: 전에는 파일 수만 세서, 하나를 정리하면 새 파일 하나가 옛 방식으로 들어올 수 있었음. 이제 목록에 없는 파일은 실패하고, 이미 정리했거나 없어진 파일의 줄이 남아 있어도 실패함. 실패하면 그 파일 이름만 보여 줌.
+- scripts/test-changed.py: 이 목록만 바뀌면 전체가 아니라 quick만 돌림.
+
+테스트: TestHelperUsageTest 5 PASS, TestChangedScriptTest PASS. 목록에서 한 줄을 빼고 상관없는 파일 한 줄을 더하면 각각 실패하는 것을 확인.
+남은 일: 없음(옛 파일은 고칠 일이 있을 때 옮김).
