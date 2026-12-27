@@ -78,9 +78,7 @@
         <h2 id="snail-rules-title" class="box-title">게임 방법</h2>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
             <li th:text="|달팽이 ${snail.snails()}마리 중 한 마리를 골라 ${snail.minBet()}~${snail.maxBet()}점을 걸어요.|">달팽이 5마리</li>
-            <li th:text="|1등이면 건 포인트의 ${snail.firstTimes()}배를 받아요.|">1등이면 3배</li>
-            <li th:if="${snail.secondTimes() > 0}" th:text="${snail.secondTimes() == 1} ? '2등이면 건 포인트를 그대로 돌려받아요.' : |2등이면 건 포인트의 ${snail.secondTimes()}배를 받아요.|">2등이면 본전</li>
-            <li th:if="${snail.thirdPoints() > 0}" th:text="|3등이면 위로 포인트 ${snail.thirdPoints()}점을 받아요.|">3등이면 50점</li>
+            <li th:each="pay : ${snail.pays()}" th:text="${pay.even()} ? |${pay.place()}등이면 건 포인트를 그대로 돌려받아요.| : |${pay.place()}등이면 건 포인트의 ${pay.times().toPlainString()}배를 ${pay.part() ? '돌려받아요' : '받아요'}.|">1등이면 2.5배</li>
             <li>그 밖의 등수면 건 포인트를 잃어요.</li>
             <li th:text="|순위는 거는 순간 서버가 정하고, 하루 ${snail.dailyPlays()}판까지 할 수 있어요.|">하루 20판</li>
         </ul>

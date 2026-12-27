@@ -24,7 +24,7 @@ public class MiniGameAdminService {
     static final String NOT_FOUND = "미니 게임을 찾을 수 없습니다.";
     static final String UNKNOWN_KEY = "이 게임의 설정이 아닙니다.";
 
-    /** One setting on a card: how to show it ({@code BOOLEAN}, {@code NUMBER}, {@code CHOICE}, {@code NICKNAME}, else text) and its value. */
+    /** One setting on a card: how to show it ({@code BOOLEAN}, {@code NUMBER}, {@code DECIMAL}, {@code CHOICE}, {@code NICKNAME}, else text) and its value. */
     public record Field(String key, String type, String description, String value, List<SiteSettingDefinition.Choice> choices) {
         public boolean checked() {
             return "true".equals(value);
@@ -32,7 +32,8 @@ public class MiniGameAdminService {
     }
 
     /** One game's card. */
-    public record Game(String key, String label, String description, String page, List<Field> fields) {
+    public record Game(String key, String label, String description, String page, List<Field> fields,
+                       MiniGameSettings.Payback payback) {
     }
 
     private final List<MiniGameSettings> games;
@@ -49,7 +50,8 @@ public class MiniGameAdminService {
     @Transactional(readOnly = true)
     public List<Game> games() {
         return games.stream().map(game -> new Game(game.gameKey(), game.gameLabel(), game.gameDescription(),
-                game.gamePage(), game.siteSettings().stream().map(definition -> field(game, definition)).toList())).toList();
+                game.gamePage(), game.siteSettings().stream().map(definition -> field(game, definition)).toList(),
+                game.payback())).toList();
     }
 
     /** Saves the values of one game's settings that changed; a key of another game is refused. */

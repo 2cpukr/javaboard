@@ -3,6 +3,8 @@ package com.javaboard.service.minigame;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 
+import java.util.List;
+
 /**
  * The settings of one mini game (or a game-like feature such as the comment bot). Every bean of this type gets a card
  * on the admin menu 미니 게임 ({@code /admin/minigames}) where its settings are changed together; the site settings
@@ -29,6 +31,18 @@ public interface MiniGameSettings extends SiteSettingDefinitions {
     /** Its place on the admin screen, smallest first. */
     default int gameOrder() {
         return 0;
+    }
+
+    /**
+     * What a betting game pays back on average, worked out on the admin screen while the numbers are typed: the setting
+     * holding how many equally likely results a round has, and the settings holding what the paying ones give (times the
+     * bet). {@code null} for a game without bets.
+     */
+    record Payback(String resultsKey, List<String> timesKeys) {
+    }
+
+    default Payback payback() {
+        return null;
     }
 
     /** How the admin screen shows the stored value (e.g. a member by nickname); as it is stored by default. */

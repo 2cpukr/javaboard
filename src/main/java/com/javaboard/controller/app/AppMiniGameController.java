@@ -56,7 +56,7 @@ public class AppMiniGameController {
     }
 
     @GetMapping(value = "/api/v1/games/snail", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "달팽이 경주 규칙", description = "달팽이 수, 걸 수 있는 포인트, 1·2등 배수, 3등 위로 포인트, 하루 판 수, "
+    @Operation(summary = "달팽이 경주 규칙", description = "달팽이 수, 걸 수 있는 포인트, 1·2·3등 배수(소수 첫째 자리까지), 하루 판 수, "
             + "포인트가 켜져 있는지(pointsOn), 오늘 남은 판(left, 로그인 안 했으면 null). 게임이 꺼져 있으면 404")
     public SnailPage snail(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
         if (!snail.enabled()) {

@@ -1,0 +1,23 @@
+배율을 실수로 바꿔버릴까? 1.5 2배 이렇게?
+
+(1등 2.5배, 2등 1.5배, 3등 0.5배, 3등도 배수로, 1점 아래는 버림, 설정 화면에 평균을 바로 계산해 보여 주기 제안) ㅇㅇ. 실수 가능하게 해줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 달팽이 경주의 1·2등 배수를 소수 첫째 자리까지. 3등 위로 포인트는 3등 배수(minigame.snail.third_times)로 바꿈. 새 기본값 2.5·1.5·0.5(이미 저장한 1·2등 배수는 그대로).
+- 관리자 미니 게임 화면: 100점을 걸면 평균 몇 점을 돌려주는지, 건 것보다 더 받는 판이 몇 %인지 적는 동안 바로 보이고, 100점을 넘으면 노란 상자.
+- 회원 화면의 게임 방법, 포인트 정책 화면, 앱 API(firstTimes·secondTimes·thirdTimes). 앱은 javaboard-flutter에서 함께.
+- V164: third_points 줄을 third_times로(0이면 0, 그 밖은 0.5).
+
+재사용한 공통 코드: SettingCache, SiteSettingDefinition. 새로 분리한 공통 코드: DecimalSetting, SnailPay, MiniGameSettings.payback().
+API 변경: GET /api/v1/games/snail의 thirdPoints가 thirdTimes로, 배수는 소수일 수 있음.
+
+다섯 분류
+- 기능: 배수별 지급과 끝자리 버림, 저장 값 검사.
+- 성능: 없음.
+- 화면: 평균 상자가 적는 동안 바뀌는지(AdminSettingsBrowserTest).
+- 보안: 지수 표기 같은 숫자는 거절(DecimalSettingTest).
+- 데이터: V164 옮기기(V164SnailThirdPlaceTimesTest).
+
+테스트: 달팽이 경주·미니 게임·설정 기본값·포인트 정책·관리자 설정 브라우저 테스트 통과. 전체는 PR의 CI.
