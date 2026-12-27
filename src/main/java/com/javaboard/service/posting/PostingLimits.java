@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 /**
- * Refuses writing past the limits of {@link PostingSettings} with 429 and how long to wait. Called before a post,
- * reply, comment or message is saved. Counts the board audit log (posts and comments written, deleted ones too), so
+ * Refuses writing past the limits of {@link PostingSettings} and {@link NewMemberSettings} with 429 and how long to
+ * wait. Called before a post, reply, comment or message is saved. Counts the board audit log (posts and comments written, deleted ones too), so
  * deleting, signing in again or another server do not reset it. Members: the wait after signing up, the member rules,
  * and while new the new-member rules too; visitors: the rules per IP and for all visitors. Board managers and
  * administrator accounts are not limited.
@@ -33,17 +33,19 @@ public class PostingLimits {
             (rule, wait) -> rule.sentence() + "까지 쓸 수 있습니다. " + wait + " 뒤에 다시 쓸 수 있습니다.";
 
     private final PostingSettings settings;
+    private final NewMemberSettings newMembers;
     private final BoardAuditLogRepository logs;
     private final MemberRecords users;
     private final AdminAccounts admins;
     private final MemberLevelGuard levels;
     private final MemberWriteGate gate;
 
-    public PostingLimits(PostingSettings settings, BoardAuditLogRepository logs, MemberRecords users,
-                         AdminAccounts admins, MemberLevelGuard levels, MemberWriteGate gate) {
+    public PostingLimits(PostingSettings settings, NewMemberSettings newMembers, BoardAuditLogRepository logs,
+                         MemberRecords users, AdminAccounts admins, MemberLevelGuard levels, MemberWriteGate gate) {
         this.gate = gate;
         this.levels = levels;
         this.settings = settings;
+        this.newMembers = newMembers;
         this.logs = logs;
         this.users = users;
         this.admins = admins;
@@ -83,8 +85,8 @@ public class PostingLimits {
         apply(settings.rules(kind, Audience.MEMBER), times,
                 UP_TO);
         if (isNew(joined)) {
-            apply(settings.rules(kind, Audience.NEW_MEMBER), times,
-                    (rule, wait) -> "가입 후 " + settings.newMemberDays() + "일 동안은 " + rule.sentence()
+            apply(newMembers.rules(kind), times,
+                    (rule, wait) -> "가입 후 " + newMembers.days() + "일 동안은 " + rule.sentence()
                             + "까지 쓸 수 있습니다. " + wait + " 뒤에 다시 쓸 수 있습니다.");
         }
     }
@@ -118,7 +120,7 @@ public class PostingLimits {
         if (!isNew(joinedAt(memberId))) {
             return limit;
         }
-        return Math.min(limit, settings.newMemberMessages());
+        return Math.min(limit, newMembers.messagesPerDay());
     }
 
     private Instant joinedAt(Long memberId) {
@@ -126,16 +128,16 @@ public class PostingLimits {
     }
 
     private boolean isNew(Instant joined) {
-        int days = settings.newMemberDays();
+        int days = newMembers.days();
         return days > 0 && Instant.now().isBefore(joined.plus(Duration.ofDays(days)));
     }
 
     private void requireWaited(PostingKind kind, Instant joined) {
-        var allowed = joined.plus(settings.waitAfterSignUp(kind));
+        var allowed = joined.plus(newMembers.waitAfterSignUp(kind));
         var now = Instant.now();
         if (now.isBefore(allowed)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "가입 후 "
-                    + DurationText.subject(settings.waitAfterSignUp(kind)) + " 지나야 " + kind.object() + " 쓸 수 있습니다. "
+                    + DurationText.subject(newMembers.waitAfterSignUp(kind)) + " 지나야 " + kind.object() + " 쓸 수 있습니다. "
                     + DurationText.waitOf(Duration.between(now, allowed)) + " 뒤에 쓸 수 있습니다.");
         }
     }

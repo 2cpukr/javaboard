@@ -173,7 +173,7 @@ class PostFormFilesBrowserTest extends EditorBrowserTestSupport {
         page.evaluate("goOn()");
         page.waitForURL(Pattern.compile("/boards/bpf_text/\\d+$"));
         assertThat(page.locator(".attachment-images img")).hasCount(1);
-        assertThat(page.locator(".attachment-file")).containsText("DSC_0412.jpg");
+        assertThat(page.locator(".attachment-images img")).hasAttribute("alt", "DSC_0412.jpg");
     }
 
     @Test

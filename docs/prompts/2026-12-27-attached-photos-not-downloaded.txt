@@ -1,0 +1,29 @@
+게시글 밑의 첨부파일 다운로드 업애줘. 이미지는 다운을 하게 하면 안됨.
+
+일반 파일은 다운로드를 할 수 있고
+
+("첨부 사진 내려받기를 시안대로 없앨까요?" 시안대로 하기, 원본 보기도 없애기) 시안대로 하기
+
+사용자 결정:
+- 글 아래 첨부 파일 목록에는 이미지가 아닌 파일만. 이미지는 내려받을 수 없음.
+- 게시판 설정 "원본 보기 허용"은 그대로 둠.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- PostAttachments.files는 이미지가 아닌 파일만(AttachmentQueryService). 이미지만 있는 글에는 첨부 파일 상자가 없음. 이미지의 downloadUrl은 늘 null.
+- 받기 주소(/boards/{code}/{id}/files/{fileId}, 앱의 /api/v1 주소도)는 이미지면 404(AttachmentFileService.download).
+- 목록 안의 "원본 보기" 버튼은 뺌(이미지가 없으므로). 글 안 첨부 사진 아래의 "원본 보기"는 설정대로.
+- 문서: docs/features/05-attachments.md, 11-member-app-api.md, manual/boards.md, FAQ.md.
+
+재사용한 공통 코드: 없음. 새로 분리한 공통 코드: 없음.
+DB·설정 변경: 없음. API: 앱 글 보기의 attachments.files에 이미지가 들어가지 않음(attachments.images는 그대로). 앱은 고칠 것 없음.
+
+다섯 분류
+- 기능: 이미지는 첨부 목록에 없고 일반 파일은 그대로 받음(AttachmentTest, AppContentTest).
+- 성능: 없음.
+- 화면: 이미지만 있는 글은 첨부 파일 상자가 없음.
+- 보안: 이미지의 받기 주소를 직접 열어도 404.
+- 데이터: 없음.
+
+테스트: AttachmentTest, AppContentTest, AppBoardExtrasTest, DownloadLogSearchTest, ArticleCopyTest, GallerySkinTest, PointTest, 템플릿 검사, BoardFeaturesBrowserTest, PostReadingBrowserTest 통과. 전체는 PR의 CI.

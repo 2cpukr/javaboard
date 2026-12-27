@@ -19,6 +19,7 @@ public final class SettingGroups {
     public static final String BOARD = "게시판·검색";
     public static final String ATTACHMENT = "첨부·이미지";
     public static final String POSTING = "작성 제한·금지어";
+    public static final String NEW_MEMBER = "새 회원";
     public static final String REPORT = "신고·차단";
     public static final String MEMBER = "회원";
     public static final String MESSAGE = "쪽지";
@@ -38,8 +39,8 @@ public final class SettingGroups {
     public static final String DATABASE = "DB";
 
     public static final List<String> ORDER = List.of(SITE, ANALYTICS, LAYOUT, BANNER, COLLECTION, BOARD, ATTACHMENT, POSTING,
-            REPORT, MEMBER, MESSAGE, POINT, ATTENDANCE, MINI_GAME, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP,
-            ALERT, LOG, NOTIFICATION, DATABASE);
+            NEW_MEMBER, REPORT, MEMBER, MESSAGE, POINT, ATTENDANCE, MINI_GAME, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT,
+            APP, MCP, ALERT, LOG, NOTIFICATION, DATABASE);
 
     /**
      * Groups whose settings only super administrators see and change

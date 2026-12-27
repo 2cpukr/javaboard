@@ -18,6 +18,11 @@ public interface SiteSettingDefinitions {
         return "기타";
     }
 
+    /** The group {@code key}, one of {@link #siteSettings()}, starts in: {@link #settingGroup()} unless the owner says otherwise. */
+    default String settingGroup(String key) {
+        return settingGroup();
+    }
+
     /**
      * The keys of {@link #settingGroup()} in the order they start on the settings screen, instead of key order. One
      * owner lists the whole group, also the settings other owners put in it; a key it leaves out starts after them.
@@ -33,7 +38,7 @@ public interface SiteSettingDefinitions {
      * An owner of another group names its own.
      */
     default boolean superAdminOnly(String key) {
-        return SettingGroups.SUPER_ADMIN_ONLY.contains(settingGroup());
+        return SettingGroups.SUPER_ADMIN_ONLY.contains(settingGroup(key));
     }
 
     /**

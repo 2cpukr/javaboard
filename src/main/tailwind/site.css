@@ -27,6 +27,8 @@
 @import "./place-mark.css";
 /* A post's form in a window over it. */
 @import "./form-window.css";
+/* A comment's photo in a window over the page. */
+@import "./photo-window.css";
 /* The small date (and author) at the end of a post's line. */
 @import "./row-date.css";
 /* 마이페이지: the member's own pages. */
