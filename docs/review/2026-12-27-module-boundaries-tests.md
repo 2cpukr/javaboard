@@ -1,6 +1,6 @@
 # 기능과 테스트의 모듈 경계 재검토
 
-**결정 완료, 항목마다 PR 하나로 구현 중** (리뷰 [PR #759](https://github.com/2cpukr/javaboard/pull/759)는 병합하지 않고 닫음)
+**구현 완료, 항목마다 PR 하나** (리뷰 [PR #759](https://github.com/2cpukr/javaboard/pull/759)는 병합하지 않고 닫음)
 
 [코어 3a08bd439](https://github.com/2cpukr/javaboard/commit/3a08bd439)와 [2cpu-custom d85ad96](https://github.com/2cpukr/2cpu-custom/commit/d85ad96) 기준이다. [테스트 공통화](2026-12-20-test-groups.md)와 [코드 구조 검토](2026-12-21-code-structure-maintainability.md) 이후 남은 경계를 확인했다. 우선 로컬에서 선택한 검사가 실제로 실행되는지 바로잡고, 기능을 변경할 때 함께 정리할 수 있는 경계부터 검토하자.
 
@@ -101,7 +101,7 @@ Claude Code가 main `68da33e22`에서 T01·T02를 직접 재현하고 나머지�
 | T02 | [#763](https://github.com/2cpukr/javaboard/pull/763) | 한 분류만 고르면 `InParallel` 메서드는 데이터에서만 돈다. `TestGroupsTest`가 JUnit이 찾은 모든 테스트의 분류가 정확히 하나인지 본다(예외는 매뉴얼 사진 클래스 하나). Gradle 실행 계획으로 대조: 1,235 + 156 + 408 + 481 + 173 = 2,453, 겹침 0, 빠진 것은 매뉴얼 2개뿐 |
 | M03 | [#766](https://github.com/2cpukr/javaboard/pull/766) | `AppArticleListFieldsTest`가 첫 화면 `recent`, 최근 글 `rows`, 다른 게시판 공지 `globalNotices`, 게시판 `rows`의 필드 이름·자료형·값을 본다(아이콘과 카테고리는 있는 글과 없는 글로). 필드 이름을 바꾸거나 숫자를 글자로 바꾸면 실패하는 것을 확인했다. 새 필드는 더해도 된다. 서비스 코드와 JSON은 그대로 |
 | T04 | [#767](https://github.com/2cpukr/javaboard/pull/767) | 숫자 상한 52·112를 `gradle/test-old-helpers.txt`의 파일 목록으로 바꿨다. 목록에 없는 파일이 도우미를 쓰지 않거나, 이미 옮긴 파일의 줄이 남아 있으면 `TestHelperUsageTest`가 그 파일 이름을 대며 실패한다. 목록만 바뀌면 `test-changed.py`는 `quick`만 돌린다 |
-| M01 | 진행 전 | |
+| M01 | [#768](https://github.com/2cpukr/javaboard/pull/768) | `InquiryBoardSkin`을 `service/board/inquiry`로 옮겨 스킨이 문의를 참조하지 않는다(바탕 `QuestionBoardSkin`은 공개). 스킨 id, 순서, 저장 칸, 동의 표기는 그대로. `ModuleBoundaryTest`가 다시 참조하지 못하게 막는다 |
 
 ### 사전 검토의 실행 계획
 

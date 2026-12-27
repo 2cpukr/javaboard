@@ -1,0 +1,15 @@
+(리뷰 PR 759의 항목을 하나씩 고치기: 2026-12-27-changed-browser-tests.txt의 사용자 결정. 이 작업은 M01)
+
+사용자 결정:
+- 1:1 문의 스킨 파일만 문의 폴더로 옮김. 문의의 저장 형식은 나누지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- InquiryBoardSkin을 service/board/skin에서 service/board/inquiry로 옮김. 문의가 스킨을, 스킨이 다시 문의를 참조하던 것이 한 방향이 됨. 바탕 QuestionBoardSkin과 그 생성자는 다른 패키지에서 이어받을 수 있게 공개.
+- 스킨 id(inquiry), 고르는 순서, 화면, 저장 칸, 동의 표기는 그대로. DB 변경 없음.
+- ModuleBoundaryTest: 스킨 패키지가 문의를 다시 참조하면 실패.
+- 모듈 경계 리뷰(docs/review/2026-12-27-module-boundaries-tests.md)의 결정한 항목이 모두 끝남.
+
+테스트: 문의, 스킨, 모듈 경계 테스트 51 PASS. 전체는 PR의 CI.
+남은 일: 없음.
