@@ -46,7 +46,7 @@
   - 그래서 화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 로봇은 세지 않고, 304로 받은 화면은 셉니다.
   - 애드센스 칸도 보일 때만 채웁니다(숨은 칸은 구글이 크기를 알 수 없음).
   - `GET /go/{배너-위치}`(예전 `/banners/{배너-위치}/click`도 응답)가 클릭을 세고 링크로 보냅니다.
-  - 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음.
+  - 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음. 그림의 너비·높이는 앞에 0을 붙여 적음(`width="0728"`): 브레이브·uBlock의 `img[width="728"][height="90"]`, AdGuard의 468×60 같은 규칙이 배너를 테두리 줄만 남기고 숨기던 것(2026-12-27), 브라우저가 읽는 크기는 같음.
   - 애드센스는 구글 주소라 차단을 피할 수 없습니다.
   - 새 위치·조각을 더할 때도 이 이름 규칙을 지킵니다.
 - 통계(`/admin/banner-stats`, 메뉴 `banner-stats`): 배너별 노출·클릭·클릭률, 조회 기간 최대 366일(기본 30일). 그룹(`group`)과 이름 일부(`q`, `service/common/NameSearch`)로 찾으며 지운 배너도 찾고 합계는 찾은 것만.
