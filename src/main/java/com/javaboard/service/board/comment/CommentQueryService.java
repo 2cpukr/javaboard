@@ -246,7 +246,7 @@ public class CommentQueryService {
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
-        return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatMinutes(comment.getCreatedAt()),
+        return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatOpen(comment.getCreatedAt()),
                 fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && !repliesFull && permissions.comment(),
                 mine || permissions.manage(), comment.isSecret(), hidden, author.key(),
                 author.showsProfile(), author.icon(), author.gone(), repliesFull,

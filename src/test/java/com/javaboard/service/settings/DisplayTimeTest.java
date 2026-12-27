@@ -3,6 +3,7 @@ package com.javaboard.service.settings;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,5 +33,20 @@ class DisplayTimeTest {
         when(timeZone.zone()).thenReturn(ZoneId.of("UTC"));
         assertThat(displayTime.periodEnd(Instant.parse("2026-12-31T15:00:00Z"))).isEqualTo("2026-12-31 15:00");
         assertThat(displayTime.periodEnd(Instant.parse("2027-01-01T00:00:00Z"))).isEqualTo("2026-12-31");
+    }
+
+    /** An open post drops the time on the same day as the lists do. */
+    @Test
+    void anOpenPostTellsTheTimeOnlyWhileListsDo() {
+        var zone = ZoneId.of("Asia/Seoul");
+        when(timeZone.zone()).thenReturn(zone);
+        var midnight = LocalDate.now(zone).atStartOfDay(zone).toInstant();
+        assertThat(displayTime.formatShort(midnight)).isEqualTo("00:00");
+        assertThat(displayTime.formatOpen(midnight)).isEqualTo(LocalDate.now(zone) + " 00:00");
+
+        var before = midnight.minusSeconds(1);
+        assertThat(displayTime.formatShort(before)).doesNotContain(":");
+        assertThat(displayTime.formatOpen(before)).isEqualTo(LocalDate.now(zone).minusDays(1).toString());
+        assertThat(displayTime.formatOpen(null)).isNull();
     }
 }

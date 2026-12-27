@@ -11,7 +11,7 @@ import java.util.List;
  * @param reply     a reply to the comment above it (indented)
  * @param deleted   deleted while it has replies: shown as "삭제된 댓글입니다." without author or text
  * @param authorLevel the author's member level, {@code null} once they are gone (or deleted)
- * @param writtenAt {@code yyyy-MM-dd HH:mm}, whatever the day
+ * @param writtenAt {@code yyyy-MM-dd HH:mm} today, {@code yyyy-MM-dd} from the next day on
  * @param fresh     still marked new ("N") by its board's {@code NewMark}
  * @param edited    changed after it was written
  * @param mine      written by the viewer (who may edit it)
