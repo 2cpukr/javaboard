@@ -156,6 +156,28 @@ class McpWritingSecurityTest extends McpTestSupport {
         assertThat(posts("한 번만 올린 글")).isEqualTo(1);
     }
 
+    /** A question's reward is the member's points: refused, while the question without one is published. */
+    @Test
+    void aRewardIsNotPutUpForTheMember() throws Exception {
+        jdbcTemplate.update("UPDATE boards SET skin = 'qna' WHERE id = ?", writable.getId());
+        directory.forget();
+        setting("point.enabled", "true");
+        jdbcTemplate.update("UPDATE users SET points = 1000 WHERE username = 'mcpx-writer'");
+        try {
+            assertThat(toolError(MEMBER, writer, "write_post", post("mcpx_free", "앱이 포인트를 건 질문", ",\"fields\":{\"reward\":\"500\"}")))
+                    .contains("포인트를 걸 수는 없습니다", "reward 없이");
+            assertThat(posts("앱이 포인트를 건 질문")).isZero();
+            tool(MEMBER, writer, "write_post", post("mcpx_free", "앱이 올린 포인트 없는 질문", ",\"fields\":{\"reward\":\"\"}"));
+            assertThat(posts("앱이 올린 포인트 없는 질문")).isEqualTo(1);
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM point_histories h JOIN users u ON u.id = h.user_id "
+                    + "WHERE u.username = 'mcpx-writer' AND h.ref_action = 'QNA_HOLD'", Integer.class)).isZero();
+        } finally {
+            setting("point.enabled", "false");
+            jdbcTemplate.update("UPDATE boards SET skin = 'basic' WHERE id = ?", writable.getId());
+            directory.forget();
+        }
+    }
+
     @Test
     void theWritingLimitStopsWritingButNotReading() throws Exception {
         String many = JsonPath.read(connect("mcpx-many", "많이 쓰는 앱", true).body(), "$.access_token");

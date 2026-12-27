@@ -174,6 +174,25 @@ class SiteCollectionSecurityTest extends SiteCollectionWebTest {
         assertThat(page(browser(), comments)).as("closed: as the board has it").contains("회원만 볼 댓글");
     }
 
+    /** The chosen answer shown under a question is a comment too. */
+    @Test
+    void theChosenAnswerOfAQuestionInItIsForMembers() throws Exception {
+        var asking = collected(groupRepository.findById(open.getGroup().getId()).orElseThrow(), "sites_qna", "사이트 보안 질문");
+        jdbcTemplate.update("UPDATE boards SET skin = 'qna' WHERE id = ?", asking.getId());
+        var writer = member("sites-writer");
+        long question = write(writer, asking, "사이트 모음의 질문", "사이트 질문 본문");
+        var address = post(asking, question);
+        submitForm(member("sites-reader"), address, address + "/comments", Map.of("content", "사이트 채택 답변"));
+        var answer = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, question);
+        submitForm(writer, address, address + "/answer", Map.of("commentId", String.valueOf(answer)));
+        assertThat(page(browser(), address)).as("in no collection").contains("사이트 채택 답변");
+        long id = make(admin, "보안 질문 모음", null);
+        pick(admin, id, asking, question);
+        openSite(admin, id, true);
+        assertThat(page(browser(), address)).contains("사이트 질문 본문", "로그인하면").doesNotContain("사이트 채택 답변");
+        assertThat(page(member("sites-reader"), address)).contains("사이트 채택 답변");
+    }
+
     @Test
     void onlyTheAuthorTakesAPostDown() throws Exception {
         long post = write(member("sites-writer"), open, "남이 못 내리는 글", "본문");
