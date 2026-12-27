@@ -156,6 +156,8 @@ def plan_for(path, packages):
                 groups.add(ADMIN_AREA)
         else:
             groups |= tests_using(feature)
+            if feature == "settings":
+                groups.add("browser?")  # The settings screen shows its groups as tabs.
             if feature == "board":
                 groups |= parts_of_boards() & packages
             if app_uses(feature):
