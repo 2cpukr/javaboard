@@ -256,10 +256,13 @@ summary.my-who { cursor: pointer; }
     .my-icon-form > .my-face { display: none; }
     .my-icon-form > p { margin-top: 0.5rem; }
     .my-points-head { padding-left: 1rem; padding-right: 1rem; }
-    .my-point-row { grid-template-columns: minmax(0, 1fr) 6rem 3.5rem 3.75rem; column-gap: 0.5rem; min-height: 2.75rem; padding: 0.375rem 1rem; }
-    .my-point-time { order: 1; }
-    .my-point-row > :nth-child(n+3) { order: 2; }
-    .my-point-year { display: none; }
+    /* What it was for has the whole line but for the points; the day alone is small under it. No names over them, and what
+       was left each time is left out. */
+    .my-points-head { min-height: 3rem; }
+    .my-point-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; min-height: 0; padding: 0.3125rem 1rem; line-height: 1.25rem; }
+    .my-points .my-point-row > .my-point-time { top: 0; grid-area: 2 / 1; }
+    .my-point-delta { grid-area: 1 / 2; }
+    .my-point-names, .my-point-left, .my-point-year, .my-point-clock { display: none; }
     .my-face > img { max-width: 24vw; }
     .my-info > .box-title { margin: 0 1rem 0.25rem; }
     .my-foot { padding: 0 1rem; }
@@ -283,9 +286,4 @@ summary.my-who { cursor: pointer; }
     .my-states > a { display: flex; min-height: 2.75rem; align-items: center; }
     .my-card .search-tabs { gap: 0; margin-left: -0.375rem; }
     .my-card .search-tabs > a { display: flex; min-height: 2.75rem; align-items: center; gap: 0.25em; padding: 0 0.375rem; }
-}
-/* The narrowest phones leave out what was left each time. */
-@media (max-width: 379px) {
-    .my-point-row { grid-template-columns: minmax(0, 1fr) 6rem 3.5rem; }
-    .my-point-row > :last-child:nth-child(4) { display: none; }
 }
