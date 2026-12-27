@@ -11,7 +11,7 @@
        articles, comments or scraps. The rows look like the home page's newest posts: the lock of a secret post, the title, its comment count, the
        board's name faint and raised like the count (board-mark, user decision 2026-12-27), the date. A post or scrap the member has read is grey and
        counts what came since, as in the other lists (recent-list, site-ui/read-posts.js; user decision 2026-12-27). A comment shows its post's title and board on the left and its text (escaped) on the right from the line of the title, on a phone over and under each
-       other (user decision 2026-12-27), and links to it on the post; a scrap has a delete button, and scraps can be searched by title (?q=). A 중고장터 post shows its trade's state
+       other (user decision 2026-12-27), and links to it on the post; a scrap has a faint trash can apart from its date, which asks first (user decision 2026-12-27), and scraps can be searched by title (?q=). A 중고장터 post shows its trade's state
        before the title and, when it may be put up again, 다시 올리기; on that board's tab the posts narrow to one state (?state=). */-->
 <main id="content" class="my-page"
       th:with="base=|/my/${kind}|, filter=${activity.filter()}, heading=${kind == 'articles' ? '내 글' : (kind == 'comments' ? '내 댓글' : '스크랩')}">
@@ -53,8 +53,8 @@
                    class="activity-relist my-quiet shrink-0" th:aria-label="|${row.title()} 다시 올리기|">다시 올리기</a>
                 <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${row.date()}">2026-01-01</span>
                 <form th:if="${row.scrapId() != null}" th:action="@{/my/scraps/{id}/delete(id=${row.scrapId()},board=${filter.board()},q=${filter.active()} ? ${filter.query()} : null,page=${activity.navigation().current()})}"
-                      method="post" class="shrink-0">
-                    <button type="submit" class="scrap-delete my-quiet" th:aria-label="|${row.title()} 스크랩 삭제|">삭제</button>
+                      method="post" class="scrap-end shrink-0" data-confirm="이 스크랩을 삭제할까요?">
+                    <button type="submit" title="스크랩 삭제" class="scrap-delete rounded-lg faint-icon" th:aria-label="|${row.title()} 스크랩 삭제|"><svg th:replace="~{fragments/trash-icon :: icon}"></svg></button>
                 </form>
             </li>
         </ol>
