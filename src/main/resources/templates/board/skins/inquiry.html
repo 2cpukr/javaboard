@@ -5,7 +5,7 @@
        questions) and date. Uses list, board and base from board/list.html. */-->
 <th:block th:fragment="list">
         <div th:replace="~{board/skins/inquiry :: head}"></div>
-        <ul class="board-list inquiry-list divide-y divide-slate-100" aria-label="글 목록">
+        <ul class="board-list inquiry-list divide-slate-100 md:divide-y" aria-label="글 목록">
             <th:block th:replace="~{fragments/board :: globalNotices(${board.voting})}"></th:block>
             <th:block th:each="row : ${list.notices}">
                 <li th:replace="~{board/skins/inquiry :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})})}"></li>
@@ -27,18 +27,18 @@
 
 <!--/* One question or notice; notices have no answer state. */-->
 <li th:fragment="row(row, href)" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
-    <a th:href="${href}" class="article-columns with-state grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2">
+    <a th:href="${href}" class="article-columns with-state grid grid-cols-1 gap-0.5 px-4 py-[7px] hover:bg-slate-50 sm:px-5 md:items-center md:gap-2">
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
-        <span class="title-line flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
+        <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${row.number == null} ? 'font-semibold text-slate-900' : 'text-slate-700'">
             <th:block th:if="${row.notice and (row.number == null or list.search.active() or list.search.photos())}"><svg
                     th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'inline-block h-5 w-5 text-indigo-600 md:hidden' : 'inline-block h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
             <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
             <span th:replace="~{fragments/board :: title(${row})}"></span>
         </span>
-        <span class="truncate text-sm text-slate-500 md:text-center"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block>
+        <span class="row-facts truncate text-mark leading-5 text-slate-400 md:text-center md:text-sm md:text-slate-500"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block>
             <span class="ml-1.5 md:hidden" th:text="${row.date}">날짜</span></span>
         <span class="text-sm md:text-center">
             <th:block th:unless="${row.notice}">
