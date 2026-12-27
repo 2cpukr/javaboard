@@ -411,10 +411,34 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         expectNoSidewaysScroll("points " + width);
     }
 
+    /** On a phone the day is under what the points were for, without the time; a computer tells the time and what was left. */
+    @ParameterizedTest(name = "{0} px")
+    @ValueSource(ints = {1215, 639, 360})
+    void aPhoneTellsOnlyTheDayOfPoints(int width) {
+        boolean phone = width < 640;
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate("/my/points");
+        var row = page.locator(".my-points li.my-point-row").first();
+        var date = row.locator(".my-point-time");
+        assertThat(date).hasCSS("font-size", "12px");
+        assertThat(date.innerText().strip()).matches(phone ? "\\d\\d-\\d\\d" : "\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d");
+        assertThat(row.locator(".my-point-left").isVisible()).as("what was left").isEqualTo(!phone);
+        assertThat(page.locator(".my-point-names").isVisible()).as("names of the columns").isEqualTo(!phone);
+        var what = row.locator(".my-point-what").boundingBox();
+        var day = date.boundingBox();
+        if (phone) {
+            assertThat(day.y).as("under what it was for").isGreaterThanOrEqualTo(what.y + what.height);
+            assertThat(day.x).as("in line with it").isCloseTo(what.x, within(0.5));
+        } else {
+            assertThat(day.x + day.width).as("before what it was for").isLessThan(what.x);
+        }
+        expectNoSidewaysScroll("points " + width);
+    }
+
     /** Every date is as small as the marks beside a title, and stands at the top of its line, not in the middle. */
     @ParameterizedTest(name = "{0} {1} px")
-    @CsvSource({"/my, 1215", "/my/articles, 1215", "/my/scraps, 1215", "/my/points, 1215", "/my, 390", "/my/articles, 390", "/my/scraps, 390",
-            "/my/points, 390"})
+    @CsvSource({"/my, 1215", "/my/articles, 1215", "/my/scraps, 1215", "/my/points, 1215", "/my, 390", "/my/articles, 390", "/my/scraps, 390"})
     void theDatesAreSmallAndAtTheTop(String path, int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
         signInAs("brm-member", PASSWORD);
