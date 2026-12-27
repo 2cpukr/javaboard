@@ -76,19 +76,6 @@ public class AppGiveawayController {
         return new GiveawayLimits(GiveawayForm.MAX_WINNERS, points.enabled(), settings.feePercent(), settings.maxCost());
     }
 
-    @GetMapping
-    @Operation(summary = "나눔 보기", description = "방법, 인원, 기간, 포인트, 신청 조건, 신청한 사람 수(누구인지는 없음), "
-            + "내 신청·당첨, 할 수 있는 일(canApply 등), 추첨 뒤 당첨자")
-    public GiveawayView view(@PathVariable String code, @PathVariable Long id,
-                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        var board = access.openReadable(code, authentication);
-        var giveaway = giveaway(board, id, principal == null ? null : principal.getUserId(), authentication);
-        if (giveaway == null) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다.");
-        }
-        return giveaway;
-    }
-
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "나눔 만들기", description = "내 글에. method(FIRST_COME|RANDOM|LADDER), winners, ladderResults(LADDER만, 한 줄에 하나씩 2~10개), startsAt·endsAt"
@@ -151,6 +138,6 @@ public class AppGiveawayController {
     private GiveawayView giveaway(Board board, Long id, Long memberId, Authentication authentication) {
         var permissions = access.permissions(authentication, board);
         var article = articles.findVisible(board, id, memberId, permissions.manage());
-        return query.panel(id, memberId, memberId != null && article.isWrittenBy(memberId), permissions);
+        return query.panel(id, memberId, article.isWrittenBy(memberId), permissions);
     }
 }

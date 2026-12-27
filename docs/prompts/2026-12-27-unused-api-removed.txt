@@ -1,0 +1,22 @@
+그리고 안쓰는 api가 있는지, api도 정리를 해주고, 모듈화 해줘
+
+사용자 결정:
+- 쓰는 곳이 없는 주소 13개를 모두 지움.
+- 지우는 PR과 묶는(모듈화) PR을 나눔. 이 기록은 지우는 작업.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+찾은 방법: 서버의 주소 688개를 웹 화면·스크립트, 2cpu-custom, javaboard-flutter, 2cpu-flutter, MCP와 대조.
+
+지운 주소
+- 관리자 값 읽기 GET 7개: /api/admin/bot-block, bot-block/turnstile, editor, word-filter, reports/reasons, member-levels, policies. 화면은 값을 서버가 그릴 때 함께 받으므로 부르는 곳이 없었음. 저장 주소와 서비스 메서드는 그대로.
+- 앱 4개: 추천 POST(앱은 PUT·DELETE를 씀), 투표 보기 GET, 나눔 보기 GET(둘 다 글 보기 응답에 들어 있음), 기기 푸시 토큰 DELETE.
+- 배너의 옛 주소 2개: /banners/{id}/click(지금은 /go/{id}), /banner-images/{name}(지금은 /site-images/{name}). 보안 설정·요청 한도·User-Agent 통계의 옛 주소도 함께 뺌.
+
+남긴 것: 밖에서 부르는 주소(MCP, /oauth/*, /.well-known/*, /healthz). 남은 주소의 이름과 응답 모양은 바꾸지 않음.
+테스트: 지운 주소를 부르던 테스트는 같은 것을 서비스, 글 보기 응답, 새 주소로 확인하게 바꿈.
+함께 고친 문서: docs/features/04-banners.md, 04-user-agent-statistics.md, 05-giveaways.md, 11-member-app-api.md.
+
+확인한 테스트: BannerSiteTest 15, BannerAdminTest 18, MemberLevelAdminTest 7, MemberLevelUndoTest 7, WordFilterWebTest 7, AppArticleListFieldsTest 3, AppBoardActionsTest 6, AppPushTest 2, GiveawayTest 14, PollTest 11, BotBlockTest 6, TurnstileTest 5, EditorTest 11, BoardReportTest 7, PolicyConsentWebTest 6, AdminMenuPermissionTest 8, VisitorAccessTest 1, WebRateLimitTest 8, ModuleBoundaryTest 10 PASS. 전체와 브라우저 테스트는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 없음 / 화면 없음(모양 그대로) / 보안 열린 주소가 줄어듦 / 데이터 없음.
+남은 일: 흩어진 API 묶기, API 목록 문서와 문서가 낡으면 잡는 테스트.

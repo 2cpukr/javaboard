@@ -64,12 +64,6 @@ public class AppPushService {
                 .changePushToken(token.strip());
     }
 
-    /** No more pushes to this device. */
-    @Transactional
-    public void unregister(Long sessionId) {
-        sessions.findById(sessionId).ifPresent(session -> session.changePushToken(null));
-    }
-
     @Transactional(readOnly = true)
     public AppPushView status(Long userId, Long sessionId) {
         return new AppPushView(channels.isOn(userId, NotificationChannel.APP_PUSH),

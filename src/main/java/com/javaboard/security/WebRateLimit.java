@@ -63,7 +63,7 @@ public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
 
     private static final Set<String> READS = Set.of("GET", "HEAD", "OPTIONS");
     /** Files a page loads: site assets, banner, popup, level and site icon images, a post's pictures. */
-    private static final Pattern FILES = Pattern.compile("^/(?:site-ui|site-images|banner-images|popup-images|level-icons"
+    private static final Pattern FILES = Pattern.compile("^/(?:site-ui|site-images|popup-images|level-icons"
             + "|site-icons)/.*|^/boards/[^/]+/images/[^/]+$|^/boards/[^/]+/[^/]+/files/[^/]+/image$|^/favicon\\.ico$");
     /** What a browser reports by itself about a popup notice, the banners or the post it showed. */
     private static final Pattern REPORTS = Pattern.compile("^/popups/[^/]+/(?:seen|hidden)$|^/go/seen$"
