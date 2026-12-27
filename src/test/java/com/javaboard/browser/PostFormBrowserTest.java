@@ -132,6 +132,20 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         assertThat(page.locator(".attachment-file")).hasCount(0);
     }
 
+    /** Such a computer may say that nothing hovers over its screen, though it has a mouse. */
+    @Test
+    void aWindowsComputerWithATouchScreenStartsInTheTitleToo() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800).setHasTouch(true)
+                .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"));
+        page.navigate("/login");
+        org.assertj.core.api.Assertions.assertThat((Boolean) page.evaluate("matchMedia('(hover: hover)').matches")).isFalse();
+        assertThat(page.locator("#username")).isFocused();
+        signInAs("browser-form-desktop", PASSWORD);
+        page.navigate("/boards/brf_rich");
+        page.locator("a[href$='/boards/brf_rich/write']").first().click();
+        assertThat(page.locator("#title")).isFocused();
+    }
+
     /** Typing starts at once in a new post; a phone's keyboard would cover the form, and an edit has its title already. */
     @Test
     void aNewPostStartsWithTheCursorInTheTitle() {

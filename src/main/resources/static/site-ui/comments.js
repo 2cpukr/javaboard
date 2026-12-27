@@ -107,8 +107,8 @@
 
     // Signed in from the line under the comments (its link says data-return-to), or passed the check: on to the text box.
     function comeToWrite(place) {
-        // Not on a touch screen: moving the cursor there opens the keyboard over the page.
-        const box = window.matchMedia("(hover: hover)").matches ? place.querySelector("textarea") : null;
+        // Not on a phone: moving the cursor there opens the keyboard over the page.
+        const box = window.javaboardMovesCursor() ? place.querySelector("textarea") : null;
         const write = () => box?.focus({ preventScroll: true });
         leaveOutPlace();
         goTo(place, () => fromMiddle(place.getBoundingClientRect()), write);
