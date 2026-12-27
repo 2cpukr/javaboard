@@ -78,13 +78,13 @@
 </th:block>
 <li th:fragment="row(row, href, voting)" th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}" th:id="${(row.number == null ? 'notice-' : 'post-') + row.id}" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
     <a th:href="${href}"
-       class="article-columns grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
+       class="article-columns grid grid-cols-1 gap-0.5 px-4 py-[7px] hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
        th:classappend="${(voting.listed() ? (voting.recommend() and voting.disrecommend() ? 'with-both-votes' : 'with-votes') : '') + (iconNames == true ? ' with-icon-names' : '') + (rewardColumn != null ? ' with-reward' : '') + (badge != null ? ' with-badge' : '')}">
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
-        <span class="title-line flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
+        <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${row.number == null} ? 'font-semibold text-slate-900' : 'text-slate-700'">
             <th:block th:if="${row.notice and (row.number == null or list.search.active() or list.search.photos())}"><svg
                     th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'inline-block h-5 w-5 text-indigo-600 md:hidden' : 'inline-block h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
@@ -107,7 +107,7 @@
             </span>
             <span th:if="${badge != null and rewardColumn == null}" class="row-badge" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         </span>
-        <span class="truncate text-sm text-slate-500 md:text-center"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
+        <span class="row-facts truncate text-mark leading-5 text-slate-400 md:text-center md:text-sm md:text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
             th:with="messageAbout=${messagesNamePost == true ? row.id : null}"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></th:block>
             <span class="md:hidden"><span class="ml-1.5" th:text="${row.date}">날짜</span> <span class="ml-1.5">조회 <span th:text="${row.views}">0</span></span><th:block
                 th:if="${voting.listed()}"> <span class="ml-1.5"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span></th:block></span></span>
@@ -209,7 +209,7 @@
      th:with="maxBytes=${board.commentPhotos ? @attachmentLimits.maxBytes(board.fileMaxBytes) : null}" th:data-max-bytes="${maxBytes}">
     <div class="flex items-center gap-1.5">
         <button th:if="${board.commentPhotos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="사진 넣기" title="사진"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+                aria-label="사진 넣기" title="사진"><svg th:replace="~{fragments/message :: camera}"></svg></button>
         <button th:if="${board.commentVideos}" type="button" aria-expanded="false" th:attr="aria-controls=${formId + '-video-box'}"
                 class="comment-media-video inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="동영상 링크 넣기" title="동영상 링크"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>

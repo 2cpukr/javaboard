@@ -168,19 +168,23 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .title-line .post-title.is-cut::after { content: "…\00a0"; }
     .title-line > svg { margin-block: -0.125rem; vertical-align: -0.25rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge) { white-space: nowrap; vertical-align: 1px; }
-    /* In a board's list a title takes two lines at most, and a row with a shorter one is as high as with those, its lines
-       together in the middle: every row, a notice too, is as high as the next (user decision 2026-12-25). The heights are
-       the title's two lines with what stands around and under them: on a phone the author, and the state of a question. */
+    /* In a board's list a title takes two lines at most. */
     .article-row .title-line { -webkit-line-clamp: 2; }
-    .article-row > .article-columns { min-height: calc(2.9em + 1.5rem); align-content: center; }
     .gallery-text { min-height: calc(2.9 * 0.875rem + 1.5rem); }
 }
+/* On an upright tablet, in columns, a row with a one-line title is as high as one with two. */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .article-row > .article-columns { min-height: calc(2.9em + 1.5rem); align-content: center; }
+}
+/* On a phone a board's list looks like the home page's 최근 게시글 (index.html postList): no lines between the posts, a row as
+   high as its title needs, and the author, date and views small and faint under it (user decision 2026-12-27). */
 @media (max-width: 767px) {
-    .article-row > .article-columns { min-height: calc(2.9em + 3rem); }
-    .article-row > .with-state { min-height: calc(2.9em + 4.5rem); }
-    /* A row's badge stands in one line at the right end, after the author, date and views, and leaves the title its room. */
-    .article-row > .with-badge { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; }
-    .with-badge > .title-line { grid-column: 1 / -1; }
+    .board-list:not(:has(> .notice-row:not([hidden]))) { padding-block: 0.375rem; }
+    .row-facts .member-icon { max-height: 18px; }
+    /* A row's badge, or a question's state, stands in one line at the right end, after the author, date and views, and leaves
+       the title its room. */
+    .article-row > :is(.with-badge, .with-state) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; }
+    :is(.with-badge, .with-state) > .title-line { grid-column: 1 / -1; }
     .title-line .row-badge { display: none; }
     /* A notice's second line starts under its first, not under the picture before it. */
     .notice-row .title-line { padding-left: 1.625rem; text-indent: -1.625rem; }
@@ -216,6 +220,9 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     /* A manager's button: the small shield on the icon's corner. */
     .post-actions .admin-only-mark { position: absolute; top: 0.125rem; right: 0; transform: scale(0.75); }
 }
+/* On a phone the box of a post, and of its form, stands as near under the board's name as the list does (board/list-box,
+   user decision 2026-12-27). */
+@media (max-width: 639px) { #content > .board-name-link { margin-bottom: -0.5rem; } }
 /* A post's title, its text and the comments go on to the next line by whole words, like the titles in the lists (a word
    too long for a line is still cut: break-words). */
 #article-title, .article-content, .comment-content { word-break: keep-all; }
@@ -581,31 +588,38 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
 .message-write .form-field { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .message-write #title { margin: 0; }
 .message-write .form-field > label { padding-bottom: 0.25rem; }
-.message-write .form-field > ul:has(li), .message-write #recipient-recent, .message-write #recipient-status:not(:empty), .message-write .message-text > div { margin-top: 0.375rem; }
+.message-write .form-field > ul:has(li), .message-write #recipient-recent, .message-write #recipient-status:not(:empty) { margin-top: 0.375rem; }
 .message-write .form-field input.rounded-lg, .message-send a, .message-send button { height: 44px; padding-top: 0; padding-bottom: 0; }
 /* The receivers' names sit in the box and what is typed after them; the box is as tall as the title's until they need a second line. */
 #recipient-box { --name-box: 44px; --name-chip: 32px; padding: 5px 6px; }
 .message-write .message-text { flex: 1 0 auto; grid-template-rows: auto minmax(5.75rem, 1fr); align-content: stretch; }
-.message-write textarea { height: 0; min-height: 100%; padding-top: 0.5rem; padding-bottom: 0.5rem; resize: none; }
-/* The photo button keeps its place; the chosen photos wrap beside it. */
-.message-photo-row { display: flex; align-items: flex-start; gap: 0.375rem 0.5rem; }
-.message-photo-add { flex: none; height: 36px; }
-.message-photo-list { display: flex; flex: 1; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
+/* The text and its count in one box, which has the edge. */
+.message-box { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-width: 1px; }
+.message-box:where(.field-box):focus-within { border-color: var(--brand-500); box-shadow: 0 0 0 2px var(--brand-200); }
+.message-box.field-box:has(> [aria-invalid="true"]) { border-color: var(--jb-error-400); background-color: var(--jb-error-50); }
+.message-box.field-box > textarea { flex: 1 1 0; height: 0; min-height: 0; padding-top: 0.5rem; padding-bottom: 0.25rem; border: 0; background: none; box-shadow: none; resize: none; }
+.message-box-foot { display: flex; flex: none; align-items: flex-end; justify-content: space-between; padding: 0 0.75rem 0.375rem; }
+.message-box-foot > .char-count { margin-left: auto; }
+.message-box-foot > button { margin-left: -0.25rem; }
+/* The buttons in one line; under it the chosen photos, and last the notice. */
+.message-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.message-foot > * { margin: 0; }
+.message-foot > :is(ul, .message-photo-notice, #message-notice) { flex-basis: 100%; }
+.message-foot > #message-notice { line-height: 1.5; word-break: keep-all; }
+.message-photo-add { flex: none; width: 44px; height: 44px; }
+.message-photo-add > svg { color: var(--jb-slate-500); }
+.message-photo-list { display: flex; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
 .message-photo, .attachment-paper { display: flex; align-items: center; gap: 0.375rem; max-width: 100%; height: 36px; padding-left: 0.375rem; border-radius: 0.375rem; }
 .message-photo > img { flex: none; width: 24px; height: 24px; border-radius: 0.25rem; }
 .message-photo > small, .attachment-paper > small { flex: none; }
 .message-photo > button, .attachment-paper > button { flex: none; width: 32px; height: 36px; }
-.message-write .message-photo-notice:empty { display: none; }
-.message-write .message-photo-notice:not(:empty) { margin-top: 0.375rem; }
-.message-send { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-.message-send > p { word-break: keep-all; }
+.message-foot > :is(.message-photo-list, .message-photo-notice):empty { display: none; }
+.message-send { display: flex; flex: none; gap: 0.5rem; margin-left: auto; }
 @media (max-width: 639px) {
     .message-pages nav > * { min-width: 2.25rem; }
     /* An answer's receiver beside its label. */
     .message-write .message-to { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 0.75rem; }
     .message-write .message-to > ul { grid-column: 1 / -1; }
-    .message-send > div { width: 100%; }
-    .message-send > div > * { flex: 1; }
 }
 @media (min-width: 640px) {
     .message-write .form-field { grid-template-columns: 5rem minmax(0, 1fr); column-gap: 0.75rem; }
@@ -613,11 +627,12 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .message-write .form-field > label { padding: 0; }
     .message-write .form-field > label, .message-write .message-to > p { line-height: 36px; }
     .message-write .form-field input.rounded-lg, .message-write textarea { font-size: var(--jb-text-size, 0.875rem); }
-    .message-write .form-field input.rounded-lg, .message-send a, .message-send button { height: 36px; }
+    .message-write .form-field input.rounded-lg, .message-send a, .message-send button, .message-photo-add { height: 36px; }
     #recipient-box { --name-box: 36px; --name-chip: 28px; padding: 3px 4px; }
     #recipient-box > input { font-size: var(--jb-text-size, 0.875rem); }
     .message-write .message-text { grid-template-rows: minmax(10rem, 1fr); }
-    .message-send { flex-wrap: nowrap; padding-left: 5.75rem; }
+    .message-photo-add { width: auto; padding: 0 0.75rem 0 0.625rem; }
+    .message-foot { padding-left: 5.75rem; }
     .message-pages nav > * { height: 2rem; }
     /* The message window is just as tall as a full list: a toast covers the note under it, not the page links. */
     .message-window .site-toast:not([data-anchored]) { bottom: 0.25rem; padding-top: 7px; padding-bottom: 7px; }

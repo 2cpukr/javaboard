@@ -400,7 +400,7 @@ public class SecurityConfig {
                         // Members only: administrators manage their account in the admin area.
                         // One's own points: administrator accounts earn and spend them like members.
                         .requestMatchers(HttpMethod.GET, "/my/points").authenticated()
-                        // Member rankings: signed-in accounts only (user decision), not visitors.
+                        // Member rankings: signed-in accounts only (user decision); visitors see the shortcut and sign in first.
                         .requestMatchers(HttpMethod.GET, com.javaboard.controller.ranking.RankingController.PATH).authenticated()
                         .requestMatchers(memberPages).access(memberAuthorization)
                         .requestMatchers(messagePages).access(messageAuthorization)
@@ -421,8 +421,9 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .defaultAuthenticationEntryPointFor(signInForms.loginPage(AccountKind.MEMBER),
                                 new AndRequestMatcher(signInFirst, htmlRequests()))
-                        // Other pages go to the login form too (formLogin's own entry point, registered after these).
                         .defaultAuthenticationEntryPointFor(auditedUnauthorized, new NegatedRequestMatcher(htmlRequests()))
+                        // Other pages (the rankings, a site repository's own) lead to the login form and back too.
+                        .defaultAuthenticationEntryPointFor(signInForms.askToSignIn(), htmlRequests())
                         .accessDeniedHandler(auditor.accessDenied(new ExpiredSignInFormHandler(
                                 AccountKind.MEMBER.loginPage(), htmlRequests(),
                                 new SignedInAlreadyHandler(AccountKind.MEMBER, new AccessDeniedHandlerImpl())))))

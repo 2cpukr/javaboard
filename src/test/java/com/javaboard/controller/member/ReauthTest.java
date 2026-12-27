@@ -169,7 +169,7 @@ class ReauthTest extends SocialWebTest {
                 "/my/one-unit",
                 // The confirmation itself.
                 "/my/reauth/email", "/my/reauth/email/confirm", "/my/reauth/sns/{provider}",
-                "/my/scraps/{id}/delete", "/my/sign-ins/end-others", "/my/signature",
+                "/my/scraps/{id}/delete", "/my/sign-ins/end", "/my/sign-ins/end-others", "/my/signature",
                 // Asks for the password itself, every time.
                 "/my/withdraw");
     }

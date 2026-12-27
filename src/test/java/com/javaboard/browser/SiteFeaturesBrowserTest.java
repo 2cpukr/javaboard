@@ -337,7 +337,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         page.setViewportSize(1366, 800);
         Object tops = page.evaluate("""
                 () => {
-                    const first = {'attendance-month': 'th', 'attendance-today': 'form label, .attendance-points', 'attendance-ranking': 'li > span'};
+                    const first = {'attendance-month': 'th', 'attendance-today': 'form label, .attendance-points-line', 'attendance-ranking': 'li > span'};
                     const middle = box => box.top + box.height / 2;
                     const rows = Object.entries(first).map(([title, content]) => {
                         const card = document.querySelector(`section[aria-labelledby=${title}]`);
@@ -350,6 +350,14 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                             .map(part => Math.max(...part) - Math.min(...part)).filter(gap => gap > 3).join(', ');
                 }""");
         assertThat((String) tops).as("gaps between the heights of the attendance cards").isEmpty();
+        Object roomLeft = page.evaluate("""
+                () => {
+                    const row = document.querySelector('.hall-row');
+                    if (!row) return true;
+                    const body = document.querySelector('section[aria-labelledby=attendance-month] > div');
+                    return row.offsetHeight * 10 + row.parentElement.offsetHeight - row.offsetHeight * row.parentElement.children.length <= body.offsetHeight;
+                }""");
+        org.assertj.core.api.Assertions.assertThat(roomLeft).as("ten members fit beside the calendar").isEqualTo(true);
         page.setViewportSize(phone.width, phone.height);
     }
 
