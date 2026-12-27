@@ -3,6 +3,7 @@ package com.javaboard.controller.app;
 import com.javaboard.domain.member.User;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.app.AppReauthTickets;
+import com.javaboard.service.app.AppSettings;
 import com.javaboard.service.app.AppSignInCodeService;
 import com.javaboard.support.AppSocialWebTest;
 import com.javaboard.support.FakeSocialServer;
@@ -53,6 +54,18 @@ class AppSocialSignInTest extends AppSocialWebTest {
         assertThat((String) JsonPath.read(info.body(), "$.socialProviders[1].startPath")).isEqualTo("/app/social/kakao");
         assertThat((String) JsonPath.read(info.body(), "$.socialProviders[1].label")).isEqualTo("카카오");
         assertThat((String) JsonPath.read(info.body(), "$.signInCallback")).isEqualTo(CALLBACK);
+    }
+
+    @Test
+    void anAndroidBrowserIsToldTheOneAppToOpen() throws Exception {
+        siteSettings().set(AppSettings.ANDROID_PACKAGE_KEY, "kr.example.board");
+        try {
+            var user = new FakeSocialServer.User("880031", "appsns.android@example.com", "앱SNS안드");
+            var address = startInApp(browser(), "kakao", user, Pkce.create());
+            assertThat(address).startsWith("intent://auth?signup=").endsWith("#Intent;scheme=javaboard;package=kr.example.board;end");
+        } finally {
+            siteSettings().set(AppSettings.ANDROID_PACKAGE_KEY, "");
+        }
     }
 
     @Test

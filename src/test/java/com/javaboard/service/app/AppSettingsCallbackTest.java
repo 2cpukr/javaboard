@@ -24,4 +24,13 @@ class AppSettingsCallbackTest {
             assertThat(AppSettings.normalizeCallback(value)).as(value).isEqualTo(Optional.empty());
         }
     }
+
+    @Test
+    void anAndroidPackageIsAnApplicationIdOrBlank() {
+        assertThat(AppSettings.normalizePackage(" kr.twocpu.app_2 ")).contains("kr.twocpu.app_2");
+        assertThat(AppSettings.normalizePackage("")).contains("");
+        for (var value : new String[] {"app", "kr..app", "kr.1app", "kr.app;end", "kr.app#x", "kr app"}) {
+            assertThat(AppSettings.normalizePackage(value)).as(value).isEqualTo(Optional.empty());
+        }
+    }
 }

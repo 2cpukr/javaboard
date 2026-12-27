@@ -44,11 +44,14 @@ public class AppSettings implements SiteSettingDefinitions {
     public static final String ANDROID_STORE_KEY = "app.android_store_url";
     public static final String IOS_STORE_KEY = "app.ios_store_url";
     public static final String SIGN_IN_CALLBACK_KEY = "app.sign_in_callback";
-    private static final Set<String> SIGN_IN_SETTINGS = Set.of(ACCESS_MINUTES_KEY, KEEP_DAYS_KEY, SIGN_IN_CALLBACK_KEY);
+    public static final String ANDROID_PACKAGE_KEY = "app.android_package";
+    private static final Set<String> SIGN_IN_SETTINGS =
+            Set.of(ACCESS_MINUTES_KEY, KEEP_DAYS_KEY, SIGN_IN_CALLBACK_KEY, ANDROID_PACKAGE_KEY);
 
     /** Where the app's browser goes when an SNS sign-in ends: the app's own address scheme. */
     static final String DEFAULT_SIGN_IN_CALLBACK = "javaboard://auth";
     private static final Pattern CALLBACK = Pattern.compile("[a-z][a-z0-9+.-]*://[^\\s?#]+");
+    private static final Pattern PACKAGE = Pattern.compile("[A-Za-z]\\w*(\\.[A-Za-z]\\w*)+");
     /** Plain http would carry the code in the clear; the others are not app addresses. */
     private static final Set<String> UNSAFE_SCHEMES = Set.of("http", "javascript", "data", "file", "vbscript", "blob");
 
@@ -67,7 +70,8 @@ public class AppSettings implements SiteSettingDefinitions {
     /** What the app reads at start and when a request is refused. */
     public record Current(Duration accessTokenLifetime, Duration loginKeep, Map<AppPlatform, Versions> versions,
                           boolean maintenance, String maintenanceMessage,
-                          String androidStoreUrl, String iosStoreUrl, String signInCallback) {
+                          String androidStoreUrl, String iosStoreUrl, String signInCallback,
+                          String androidPackage) {
 
         /** The versions set for {@code platform}; none when the app did not say a platform we know. */
         public Versions versionsFor(Optional<AppPlatform> platform) {
@@ -94,6 +98,7 @@ public class AppSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> androidStore;
     private final CachedSetting<String> iosStore;
     private final CachedSetting<String> signInCallback;
+    private final CachedSetting<String> androidPackage;
     private final PasswordRevealSetting passwordReveal;
     private final MailSettings mail;
     private final MiniGames miniGames;
@@ -122,6 +127,7 @@ public class AppSettings implements SiteSettingDefinitions {
         this.iosStore = cache.of(IOS_STORE_KEY, value -> Optional.of(value.strip()), "");
         this.signInCallback = cache.of(SIGN_IN_CALLBACK_KEY,
                 value -> normalizeCallback(value).filter(callback -> !callback.isEmpty()), DEFAULT_SIGN_IN_CALLBACK);
+        this.androidPackage = cache.of(ANDROID_PACKAGE_KEY, AppSettings::normalizePackage, "");
     }
 
     public static String minVersionKey(AppPlatform platform) {
@@ -162,7 +168,10 @@ public class AppSettings implements SiteSettingDefinitions {
                 SiteSettingDefinition.text(IOS_STORE_KEY, "", "iOS 앱 업데이트 주소(App Store)"),
                 new SiteSettingDefinition(SIGN_IN_CALLBACK_KEY, "STRING", DEFAULT_SIGN_IN_CALLBACK,
                         "앱 SNS 로그인 돌아갈 주소(예: javaboard://auth): SNS 로그인을 마친 브라우저가 이 주소로 앱을 엽니다. 앱에 등록한 주소와 같아야 합니다(최고 관리자만 바꿈)",
-                        AppSettings::normalizeCallback, "돌아갈 주소는 javaboard://auth처럼 앱 주소(또는 https 주소) 형식이어야 하고 ?와 #는 쓸 수 없습니다.")));
+                        AppSettings::normalizeCallback, "돌아갈 주소는 javaboard://auth처럼 앱 주소(또는 https 주소) 형식이어야 하고 ?와 #는 쓸 수 없습니다."),
+                new SiteSettingDefinition(ANDROID_PACKAGE_KEY, "STRING", "",
+                        "안드로이드 앱 패키지 이름(예: kr.example.app): 적으면 안드로이드에서 SNS 로그인을 마친 브라우저가 이 앱만 엽니다. 같은 주소를 쓰는 다른 앱은 로그인 정보를 받지 못합니다. 스토어에 낸 앱의 이름과 같아야 하고, 비우면 주소가 맞는 앱을 엽니다(최고 관리자만 바꿈)",
+                        AppSettings::normalizePackage, "패키지 이름은 kr.example.app처럼 영문·숫자·밑줄을 점으로 이은 형식이어야 합니다.")));
         for (var platform : AppPlatform.values()) {
             settings.add(version(minVersionKey(platform), platform.label()
                     + " 앱 최소 버전(예: 1.2.0): 이보다 낮은 버전은 업데이트해야 쓸 수 있습니다. 비우면 제한 없음"));
@@ -183,7 +192,7 @@ public class AppSettings implements SiteSettingDefinitions {
         versions.forEach((platform, cached) -> current.put(platform, cached.get()));
         return new Current(Duration.ofMinutes(accessMinutes.get()), Duration.ofDays(keepDays.get()),
                 current, maintenance.get(), maintenanceMessage.get(),
-                androidStore.get(), iosStore.get(), signInCallback.get());
+                androidStore.get(), iosStore.get(), signInCallback.get(), androidPackage.get());
     }
 
     /**
@@ -206,6 +215,12 @@ public class AppSettings implements SiteSettingDefinitions {
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),
                 miniGames.anyEnabled(), attendance.enabled(), pointGift.open(), blocks.enabled());
+    }
+
+    /** An Android application id, or blank for none. */
+    static Optional<String> normalizePackage(String value) {
+        var stripped = value == null ? "" : value.strip();
+        return stripped.isEmpty() || PACKAGE.matcher(stripped).matches() ? Optional.of(stripped) : Optional.empty();
     }
 
     /** An app address ({@code scheme://path}, no query or fragment); blank means the default. */

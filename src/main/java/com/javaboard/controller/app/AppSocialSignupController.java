@@ -11,6 +11,7 @@ import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.app.AppSignIn;
 import com.javaboard.security.app.AppSocialSignups;
 import com.javaboard.security.social.SocialProviders;
+import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSocialService;
 import com.javaboard.service.member.SocialLinkConfirmService;
@@ -45,9 +46,12 @@ public class AppSocialSignupController {
     private final MemberEmailCheck emailCheck;
     private final CheckedForms forms;
     private final AppSignIn signIn;
+    private final AppHumanCheck humanCheck;
 
     public AppSocialSignupController(AppSocialSignups signups, MemberSocialService members, SocialLinkConfirmService links,
-                                     SocialProviders providers, MemberEmailCheck emailCheck, CheckedForms forms, AppSignIn signIn) {
+                                     SocialProviders providers, MemberEmailCheck emailCheck, CheckedForms forms, AppSignIn signIn,
+                                     AppHumanCheck humanCheck) {
+        this.humanCheck = humanCheck;
         this.signups = signups;
         this.members = members;
         this.links = links;
@@ -80,8 +84,9 @@ public class AppSocialSignupController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "SNS 회원가입", description = "웹 SNS 가입과 같은 칸과 규칙(닉네임, 이메일, 필수 약관 agreeTerms·agreeCollection, "
             + "선택 동의 optionalConsents)에 만 14세 이상 확인(over14)을 더합니다. 아이디는 자동으로 만들고, 가입하면 바로 로그인된 토큰을 줍니다. "
-            + "틀린 칸이 있으면 400(errors), 같은 ticket으로 고쳐서 다시 보냅니다.")
+            + "틀린 칸이 있으면 400(errors), 같은 ticket으로 고쳐서 다시 보냅니다. 사람 확인이 필요하면 회원가입과 같은 403(HUMAN_CHECK_REQUIRED).")
     public AppSignInView register(@RequestBody AppSocialRegisterRequest form, HttpServletRequest request) {
+        humanCheck.require(request);
         var profile = signups.account(form.getTicket(), form.getVerifier());
         forms.checked(form);
         emailCheck.requireTakesMail(profile, form.getEmail());
