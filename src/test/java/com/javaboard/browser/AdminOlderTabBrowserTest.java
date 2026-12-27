@@ -37,6 +37,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     /** Every form that is part of a page itself and saved by a script. {@link #everyFormOfAPageIsListed} finds one that is missing. */
     private static final List<Form> PAGE_FORMS = List.of(
             form("attendance", "attendance-settings", "[name=pageSize]", "25"),
+            form("banner-slots", "blocked-form", "[name=text]", "다른 탭 문구"),
             form("banners", "settings-form", "[name=flushSeconds]", "65"),
             form("bot-block", "bot-block-form", "[name=userAgents]", "OtherTabBot"),
             form("bot-block", "turnstile-form", "[name=passHours]", "28"),

@@ -46,8 +46,13 @@
   - 그래서 화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 로봇은 세지 않고, 304로 받은 화면은 셉니다.
   - 애드센스 칸도 보일 때만 채웁니다(숨은 칸은 구글이 크기를 알 수 없음).
   - `GET /go/{배너-위치}`(예전 `/banners/{배너-위치}/click`도 응답)가 클릭을 세고 링크로 보냅니다.
-  - 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음.
+  - 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음. 그림의 너비·높이는 앞에 0을 붙여 적음(`width="0728"`): 브레이브·uBlock의 `img[width="728"][height="90"]`, AdGuard의 468×60 같은 규칙이 배너를 테두리 줄만 남기고 숨기던 것(2026-12-27), 브라우저가 읽는 크기는 같음.
   - 애드센스는 구글 주소라 차단을 피할 수 없습니다.
+  - 애드센스가 막힌 자리(사용자 결정 2026-12-27): 같은 자리의 이미지 배너가 있으면 그것(`ShownBanner.instead`, 그 요청에 나올 수 있는 이미지 배너 가운데 같은 방법으로 고름, `<ins>` 뒤 `<template>`이라 막혔을 때만 그림을 받음), 없으면 부탁 한 줄. 부탁은 애드센스가 여러 개여도 한 화면에 한 번이고 상자 없이 글만. 문구는 설정 `banner.blocked_notice`(`BlockedAdNotice`, 100자, 비우면 없음), 배너 위치 관리에서 바꿈(`PUT /api/admin/banner-slots/blocked-notice`, 감사 `SITE_SETTING_UPDATE`).
+    - "해제 방법"을 누르면 `site-ui/slot-help.js`를 그때 받아 브라우저별 방법을 보임(방문자의 브라우저 먼저). 만든 곳의 안내나 화면에서 확인한 것만 적음.
+    - 막혔다고 보는 것(`site-ui/slots.js`): 구글 스크립트를 받지 못함, `<ins>`만 `display:none`, 차단기가 대신 넣은 흉내 스크립트(`<ins>` 바로 아래 크기 없는 `iframe#aswift_…`; 진짜는 `div` 안에 있음). 구글이 비워 둔 칸(`data-ad-status="unfilled"`)이나 아직 답이 없는 칸은 막힌 것이 아님.
+    - 애드센스 노출은 구글 스크립트가 온 뒤에만 셈(막힌 칸은 세지 않음). 대신 나온 이미지 배너는 여느 배너처럼 셈. 누가 차단기를 쓰는지는 서버에 알리지도 남기지도 않음.
+    - 구글 정책: 광고 옆에 광고를 보거나 눌러 달라는 말, 후원해 달라는 말은 쓸 수 없음. 허용해 달라는 안내는 구글도 제공함.
   - 새 위치·조각을 더할 때도 이 이름 규칙을 지킵니다.
 - 통계(`/admin/banner-stats`, 메뉴 `banner-stats`): 배너별 노출·클릭·클릭률, 조회 기간 최대 366일(기본 30일). 그룹(`group`)과 이름 일부(`q`, `service/common/NameSearch`)로 찾으며 지운 배너도 찾고 합계는 찾은 것만.
   - 배너 하나(`?banner=<번호>`, 배너 목록의 "통계"와 합계 표의 이름이 여기로 감, 사용자 결정 2026-12-26): 그 배너만 그림·이름·자리·합계·날짜별(저장 시간대)로 보임. 날짜를 고르지 않으면 광고가 나간 기간 전체(정한 기간과 센 날을 합침, 366일이 넘으면 최근 366일). 셈은 `service/common/ItemStats`, 화면은 `admin/stats :: item`(머리·합계)·`itemDays`(날짜별, 팝업 통계와 공통). 그룹·이름으로 찾으면 다시 목록.

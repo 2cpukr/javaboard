@@ -101,6 +101,23 @@
             </div>
         </section>
 
+        <section class="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="blocked-title">
+            <h2 id="blocked-title" class="text-base font-semibold text-slate-900">애드센스가 차단됐을 때</h2>
+            <p class="mt-0.5 text-sm text-slate-500">방문자의 광고 차단기가 애드센스를 막으면 같은 자리의 이미지 배너가 대신 나옵니다. 이미지 배너가 없으면 아래 문구가 한 화면에 한 번만, 브라우저별 "해제 방법" 링크와 함께 나옵니다. 비우면 나오지 않습니다.
+                구글 정책 때문에 광고를 보거나 눌러 달라는 말, 후원해 달라는 말은 쓰지 마세요.</p>
+            <form id="blocked-form" novalidate class="admin-filter mt-3">
+                <label class="block w-full">
+                    <span class="text-sm font-medium text-slate-700">부탁 문구</span>
+                    <input name="text" type="text" autocomplete="off" th:maxlength="${blockedNoticeMax}" th:value="${blockedNotice}"
+                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                </label>
+                <button type="submit" id="blocked-submit"
+                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
+                <span class="admin-filter-text text-xs text-slate-500" th:text="|${blockedNoticeMax}자까지|">100자까지</span>
+            </form>
+            <div th:replace="~{admin/dialogs :: errors('blocked-errors')}"></div>
+        </section>
+
         <!--/* What each effect looks like: samples styled by the same rules as the site's banners (slot-hover.css). */-->
         <section class="admin-card mt-6" aria-labelledby="hover-title">
             <div class="border-b border-slate-200 px-5 py-4">

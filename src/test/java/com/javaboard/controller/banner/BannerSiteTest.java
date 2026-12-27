@@ -145,9 +145,17 @@ class BannerSiteTest extends BannerTestSupport {
         createBanner(imageBanner(createGroup("site_size_side", "SIDEBAR_BOTTOM"), "링크 없음", uploadPng(png(800, 300)), null, ""));
         createBanner(imageBanner(createGroup("site_size_none", "HEADER_LARGE"), "크기 모름", uploadPng(), null, ""));
         var html = page("/").body();
-        assertThat(picture(html, "HOME_TOP")).contains("width=\"1640\"", "height=\"200\"");
-        assertThat(picture(html, "SIDEBAR_BOTTOM")).contains("width=\"800\"", "height=\"300\"");
+        assertThat(picture(html, "HOME_TOP")).contains("width=\"01640\"", "height=\"0200\"");
+        assertThat(picture(html, "SIDEBAR_BOTTOM")).contains("width=\"0800\"", "height=\"0300\"");
         assertThat(picture(html, "HEADER_LARGE")).contains("src=").doesNotContain("width=", "height=");
+    }
+
+    /** Ad blockers hide pictures whose attributes say one of the usual ad sizes (img[width="728"][height="90"]). */
+    @Test
+    void aPictureOfAnAdsSizeDoesNotSaySoTheWayAdBlockersLookForIt() throws Exception {
+        createBanner(imageBanner(createGroup("site_ad_size", "HEADER_LARGE"), "광고 크기", uploadPng(png(728, 90)), "https://example.com/", ""));
+        assertThat(picture(page("/").body(), "HEADER_LARGE")).contains("width=\"0728\"", "height=\"090\"")
+                .doesNotContain("\"728\"", "\"90\"");
     }
 
     /** A picture that waits is blank for a moment at every page; a phone does not fetch the ones its page hides. */
@@ -453,6 +461,29 @@ class BannerSiteTest extends BannerTestSupport {
         counter.flush();
         assertThat(jdbcTemplate.queryForList("SELECT slot || ' ' || impressions || ' ' || clicks FROM banner_daily_stats "
                 + "WHERE banner_id = ? ORDER BY slot", String.class, banner)).containsExactly("BOARD_TOP 1 1", "HOME_TOP 1 0");
+    }
+
+    /** What the browser shows where an ad blocker blocks the unit (site-ui/slots.js, SiteFeaturesBrowserTest). */
+    @Test
+    void anAdSenseUnitComesWithTheSlotsOwnPictureOrTheLineThatAsksToAllowTheSite() throws Exception {
+        long group = createGroup("site_blocked", "HOME_TOP");
+        long ads = createBanner(adSenseBanner(group, "막힐 광고"));
+        String alone = slot(page("/").body(), "HOME_TOP");
+        assertThat(alone).contains("data-note=\"이 사이트는 광고로 운영됩니다.", "data-help=\"/site-ui/slot-help").doesNotContain("<template");
+
+        long ended = createBanner(imageBanner(group, "끝난", uploadPng(), null, ",\"sortOrder\":1,\"endsAt\":\"2026-01-01T00:00\""));
+        assertThat(slot(page("/").body(), "HOME_TOP")).doesNotContain("<template", "data-item=\"" + ended + "-");
+
+        long own = createBanner(imageBanner(group, "직접", uploadPng(), "https://example.com/own", ",\"sortOrder\":2"));
+        try {
+            // The first one stays: the unit always shows, with the slot's first picture beside it.
+            assertThat(call("PUT", "/api/admin/banner-slots/HOME_TOP/turns", "{\"turns\":false}").statusCode()).isEqualTo(204);
+            assertThat(slot(page("/").body(), "HOME_TOP")).doesNotContain("data-note")
+                    .satisfies(inOrder("data-item=\"" + ads + "-HOME_TOP\"", "<template>", "href=\"/go/" + own + "-HOME_TOP\"",
+                            "data-item=\"" + own + "-HOME_TOP\"", "</template>"));
+        } finally {
+            call("PUT", "/api/admin/banner-slots/HOME_TOP/turns", "{\"turns\":true}");
+        }
     }
 
     @Test
