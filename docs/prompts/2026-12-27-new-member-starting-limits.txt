@@ -1,0 +1,31 @@
+posting.comment_new_member_limits: 신규 회원의 댓글 수 (처음 값 1분 1, 1일 4) -> 이렇게 바꿔줘.
+
+posting.article_wait 기본값이 얼마야?
+
+(기본값은 0, 가입하자마자 글을 쓸 수 있음) 기본값을 60분으로 해줘
+
+posting.comment_new_member_limits: 신규 회원의 댓글 수 (처음 값 1분 1, 1일 5) -> 이렇게 바꿔줘.
+
+사용자 결정:
+- 새 회원(가입 후 3일)의 댓글 쓰기 제한 처음 값은 1분 1, 1일 5.
+- 가입 뒤 글을 쓰기까지 기다리는 처음 값은 60분(화면에는 "1시간"으로 보임). 댓글과 쪽지는 그대로 0.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- PostingSettings의 처음 값: posting.comment_new_member_limits 1분 3·1일 30 -> 1분 1·1일 5, posting.article_wait 0 -> 1시간.
+- 새 사이트의 처음 값만 바뀜. 모든 설정은 처음 기동 때 저장되므로 이미 쓰는 사이트는 옛 값이 그대로이고, 사이트 설정 화면에서 바꿔야 함(마이그레이션 없음).
+- 기다림은 모든 게시판의 글에 걸리므로 회원이 1:1 문의·Q&A에 쓰는 글도 가입 뒤 1시간을 기다림(게시판 관리자와 관리자 계정은 제외).
+- 문서: docs/features/06-writing-limits.md, manual/site.md.
+
+재사용한 공통 코드: DurationText.setting(처음 값을 받는 것). 새로 분리한 공통 코드: 없음.
+DB·API 변경: 없음. 사이트 저장소: 바꿀 것 없음.
+
+다섯 분류
+- 기능: 새 사이트의 처음 값을 보는 테스트가 없어 PostingSettingsTest를 더함.
+- 성능: 없음.
+- 화면: 없음.
+- 보안: 없음.
+- 데이터: 없음.
+
+테스트: PostingSettingsTest, PostingLimitTest, SettingDefaultsTest 통과. 전체는 PR의 CI.
