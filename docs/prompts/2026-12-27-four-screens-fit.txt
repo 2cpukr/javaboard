@@ -1,0 +1,22 @@
+토큰이 남는데, 지금 당장 해야 하는 리뷰가 있을까?
+
+(오늘 바뀐 화면끼리 어긋난 곳을 찾아 네 곳을 알려 드린 뒤) 모두 고쳐줘
+
+("내 정보, 회원순위, 한줄 게시판을 어떤 모양으로 고칠까요?") 셋 다 추천대로 (1안, 1안)
+
+사용자 결정:
+- 휴대폰 내 정보: "아이콘 변경"을 닉네임 줄로 올려, 옆으로 긴 닉네임 아이콘이 있어도 아이디와 가입일이 다 보이게. 고르지 않은 것: "아이콘 변경"을 맨 아래로(2안).
+- PC 회원순위 1위: 점수를 윗줄로 올려 닉네임이 아랫줄을 다 쓰게. 고르지 않은 것: 아이콘을 작게(2안).
+- 한줄 게시판: 다른 글 목록과 같은 모양.
+- PC 오른쪽 게시판 메뉴의 긴 이름이 상자 밖으로 나가던 것은 2cpu-custom에서 고침.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+변경 내용
+- 내 정보 맨 위 상자(휴대폰): "아이콘 변경"은 오른쪽 위 구석에 놓고 이름 줄에만 그 자리를 비움. 길면 줄을 바꾸고 자르지 않음(폭 320px까지).
+- 회원순위 1위(768px 이상): 점수를 상자의 오른쪽 위에. 휴대폰은 그대로.
+- 한줄 게시판: 휴대폰은 줄 사이 선 없음, 글쓴이와 날짜는 작고 흐리게(12px, PC의 글쓴이는 14px). 줄에 새 클래스 line-row(PC의 줄 높이를 article-row와 함께 정함).
+변경 파일: board/skins/oneline.html, src/main/tailwind/site.css·my-page.css·ranking.css, site.css(빌드), docs/features/05-oneline-boards.md
+custom/에 board/skins/oneline.html을 복사해 쓰는 사이트: 새 클래스를 옮겨야 다른 목록과 같은 모양이 됨. 안 옮겨도 전처럼 보임.
+재사용한 공통 코드: text-mark, row-facts
+테스트: BoardScreensBrowserTest(닉네임 아이콘, 한줄 글, 게시판 관리자), SiteFeaturesBrowserTest(순위), MyPagesBrowserTest, PhoneBoardListBrowserTest, OneLineBoardTest, RankingTest, 템플릿 검사 PASS(109개 중 처음 실패한 1개는 고친 뒤 다시 돌림). 2cpu-custom과 합쳐 폭 360·390·1280px 화면을 눈으로 확인하고 2cpu-custom의 화면 테스트 PASS. 전체는 PR의 CI.
+확인하지 못한 것: 실제 휴대폰.

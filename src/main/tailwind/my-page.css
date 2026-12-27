@@ -228,12 +228,9 @@ summary.my-who { cursor: pointer; }
     .my-line:has(.my-button) { min-height: 2.75rem; }
     .my-row-form { --my-box: 2.75rem; }
 }
-/* The narrowest phones: the picture's word goes under the name, or the joined date would be cut. */
 @media (max-width: 359px) {
-    .my-who { flex-wrap: wrap; row-gap: 0; }
     .my-icon-buttons { gap: 0.25rem; }
     .my-icon-form .my-row-end > :is(a, .my-row-quiet) { padding: 0 0.25rem; }
-    .my-who > .my-fact-word { flex-basis: 100%; text-align: right; }
 }
 /* Phones: the words fit one line on the narrowest, a box shows three rows, a hint comes under its box and a section's name
    above its content. */
@@ -248,7 +245,12 @@ summary.my-who { cursor: pointer; }
     .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
     .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
     .my-ai-part { padding: 0.75rem 1rem; }
-    .my-who { padding: 1rem; }
+    /* The word that changes the picture stands on the line of the name, so that the login name and the joined date under it
+       have their lines to themselves beside a wide picture; what is too long goes on to a second line and is never cut. */
+    .my-who { position: relative; padding: 1rem; }
+    .my-who > .my-fact-word { position: absolute; top: 1rem; right: 1rem; }
+    .my-row:not([open]) > .my-who .my-who-name { padding-right: 5rem; }
+    .my-who-text > * { white-space: normal; overflow-wrap: anywhere; }
     /* No room beside the picture: the name stays, the buttons are under it in one line. */
     .my-row[open] > summary.my-who { display: flex; }
     .my-row[open] > .my-who > .my-fact-word { display: none; }
