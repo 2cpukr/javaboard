@@ -1,0 +1,28 @@
+날짜와 조횟수가 굵은 폰트야?
+
+ㅇㅇ 크기를 작게 만들어봐줘
+
+("글 보기의 날짜·조회 글자를 어디까지 12px로 줄일까요?" A 글만, B 글과 댓글 모두, 지금대로 두기) B. 글과 댓글 모두
+
+사용자 결정:
+- 글 보기의 작성일·조회·수정과 댓글의 날짜·"수정됨"은 12px.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- fragments/post.html(글과 모음의 글 화면이 함께 씀), fragments/comments.html: text-mark(12px). 글 제목 아랫줄은 닉네임과 글자 밑선을 맞춤(items-baseline).
+- 제목 아랫줄의 "새 댓글" 링크도 같은 줄이라 12px.
+- 그대로 둔 것: 목록의 날짜(14px), 색과 굵기.
+- 문서: docs/features/05-boards.md.
+
+재사용한 공통 코드: text-mark(--jb-mark-size). 새로 분리한 공통 코드: 없음.
+DB·API·설정 변경: 없음. 사이트 저장소: 바꿀 것 없음.
+
+다섯 분류
+- 기능: 없음.
+- 성능: 없음.
+- 화면: 글자 크기 검사(PostReadingBrowserTest.everyTextIsOneSize)가 날짜·조회는 12px, 나머지는 14px인지 봄.
+- 보안: 없음.
+- 데이터: 없음.
+
+테스트: PostReadingBrowserTest, ReadPostsBrowserTest, CommentWritingBrowserTest, PostShareTest. 전체는 PR의 CI.
