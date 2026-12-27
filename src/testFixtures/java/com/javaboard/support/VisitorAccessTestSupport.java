@@ -51,6 +51,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /register", "POST /register", "GET /register/social", "POST /register/social", "GET /verify-email",
             "POST /verify-email", "GET /find-id", "POST /find-id", "GET /find-password", "POST /find-password",
             "GET /reset-password", "POST /reset-password", "GET /challenge", "POST /challenge", "GET /app/social/",
+            // The check before signing up in the app: only Cloudflare's widget and a ticket (AppHumanCheckSecurityTest).
+            "GET /challenge/app", "POST /challenge/app",
             // The empty web editor the app opens in a web view: no member, no board, nothing to read or save.
             "GET /app/editor",
             // Linking an SNS account from the app: the ticket is the proof (AppSocialLinkSecurityTest).
