@@ -25,7 +25,12 @@
   - 머리글이 없으면 지금까지와 같습니다. 내용을 바꾸면 새 값을 보내야 합니다(같은 값이면 바꾼 내용이 아니라 처음 답이 옴). 다른 요청에 쓴 값이면 409 `REQUEST_KEY_REUSED`.
   - 값은 업무와 같은 트랜잭션에 적으므로 거절·실패한 요청은 남지 않아 같은 값으로 다시 보낼 수 있고, 동시에 온 같은 요청은 앞의 것이 끝나기를 기다립니다.
   - 남기는 것은 회원 번호, 값, 무슨 요청인지, 처음 답(새 글 번호, 포인트 결과)뿐이고 하루 뒤 지웁니다. 화면에는 나오지 않습니다.
-- 목록의 쪽은 `page`(1부터)와 `totalPages`, 앱이 계산할 시각은 ISO 8601(UTC)입니다. 댓글(`ArticleComments`)은 `pages.current`·`pages.total`과 `writtenAt`(짧은 글자)도, 알림(`NotificationListView`)은 `nav.current`·`nav.total`과 `createdAt`도 예전 앱을 위해 그대로 주고, 새 앱은 `page`·`totalPages`와 `writtenTime`·`createdTime`을 씁니다. 이름은 `AppAnswerNamesTest`가 지킵니다.
+- 목록의 쪽은 `page`(1부터)와 `totalPages`입니다. 댓글(`ArticleComments`)은 `pages.current`·`pages.total`, 알림(`NotificationListView`)은 `nav.current`·`nav.total`도 예전 앱을 위해 그대로 줍니다. 앱이 계산할 시각을 새로 줄 때는 ISO 8601(UTC)로 합니다. 이름은 `AppAnswerNamesTest`가 지킵니다.
+- 전송량을 줄이는 규칙(앱은 같은 요청을 아주 많이 보냄, `AppTrafficSavingTest`):
+  - 글 목록의 줄(`ArticleRow`), 글(`ArticleView`), 댓글(`CommentView`), 알림(`NotificationView`), 쪽지 목록의 줄(`MessageRow`)은 빈 값(null, false, 0, 빈 글자, 빈 목록)을 보내지 않습니다(`@JsonInclude(NON_DEFAULT)`). 앱은 없는 값을 빈 값으로 읽습니다. 다른 응답은 모든 칸을 보내므로, 이 규칙을 새 응답에 쓰려면 앱이 없는 값을 받아도 되는지 먼저 봅니다.
+  - 웹 화면만 쓰는 값(회원 레벨, 탈퇴 여부, 전체 공지 기간 등)은 `@JsonIgnore`로 뺍니다. 앱에서 쓰게 되면 그것만 뺍니다.
+  - 응답 헤더는 앱에 뜻이 있는 것만 보냅니다(`Cache-Control: no-store`, `X-Content-Type-Options`, HSTS).
+  - 안 읽은 알림·쪽지 수는 `GET /api/v1/me/unread` 하나로 묻습니다(탭을 누를 때와 앱으로 돌아올 때마다).
 - 로그인 `POST /api/v1/auth/login`(`username`, `password`, 선택 `deviceName`): 회원 로그인 화면과 같은 확인(`ThrottledAuthenticationProvider`, `SignInDetails` MEMBER) — 시도 제한(차단 중 429, `LockPeriod` 문구), 관리자 계정은 비밀번호가 틀린 것과 같은 401, 실패 `LOGIN_FAILURE`(경로 `/api/v1/auth/login`), 성공 `LOGIN_SUCCESS`(상세 `client=app`), 마지막 로그인과 로그인 포인트. 응답은 토큰과 회원(`AppMemberView`, 아래 `GET /api/v1/me`).
 - 토큰(`AppSessionService`): 접근 토큰과 로그인 유지(refresh) 토큰, 각각 무작위 256비트(Base64URL)이고 DB에는 SHA-256만. 요청마다 `Authorization: Bearer <접근 토큰>`. `POST /api/v1/auth/refresh`(`refreshToken`)는 두 토큰을 모두 바꾸고(쓴 토큰은 다시 못 씀, 행 잠금으로 동시 갱신 하나만) 유지 기간을 다시 늘리며 마지막 로그인을 갱신합니다. `POST /api/v1/auth/logout`은 그 기기의 행을 지웁니다. 끝난 행은 6시간마다 지웁니다(`javaboard.app.cleanup-interval`).
   - 이미 쓴 유지 토큰이 다시 오면(토큰이 복사돼 두 곳에서 쓰임) 어느 쪽이 주인인지 알 수 없으므로 그 로그인을 끝냅니다. 새 토큰을 가진 쪽도 끊기고 둘 다 다시 로그인해야 합니다. 보안 로그에는 그 회원의 `LOGIN_FAILURE`(이유 `REFRESH_TOKEN_REUSED`)로 남아 회원도 "로그인 기록"에서 봅니다. 한 로그인의 유지 토큰은 모두 같은 앞부분(점 앞)으로 시작하고 그 해시(`token_family_hash`)로 몇 번 전에 쓴 토큰이든 찾습니다.

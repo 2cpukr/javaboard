@@ -1,6 +1,7 @@
 package com.javaboard.dto.board;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.dto.common.LinkedText;
 import com.javaboard.dto.common.TextBlocks;
@@ -10,6 +11,8 @@ import java.util.List;
 
 /**
  * One post as read.
+ * <p>In the app's JSON a value that is empty ({@code null}, false, 0, "", an empty list) is left out, and what only the
+ * web shows is not sent (docs/features/11-member-app-api.md).
  *
  * @param contentHtml the HTML of a post written with the web editor, made by the site; {@code null} for a text post
  * @param authorLevel the author's member level, {@code null} once they are gone
@@ -28,13 +31,14 @@ import java.util.List;
  * @param noticeStartsAt that notice's start, as a datetime-local value in the service time zone ("" for at once)
  * @param noticeEndsAt   that notice's end, the same way ("" for no end)
  */
-public record ArticleView(Long id, String title, String content, String contentHtml, String author, Integer authorLevel,
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+public record ArticleView(Long id, String title, String content, String contentHtml, String author, @JsonIgnore Integer authorLevel,
                           String writtenAt, String editedAt, @JsonIgnore boolean editedAtOnce,
-                          int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
+                          int views, int depth, boolean notice, @JsonIgnore boolean firstPost, boolean mine, boolean canReply,
                           boolean secret, List<SkinFields.Shown> extras,
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorSignature,
-                          String authorIcon, boolean authorGone, NoticeScope noticeScope,
-                          String noticeStartsAt, String noticeEndsAt) {
+                          String authorIcon, @JsonIgnore boolean authorGone, @JsonIgnore NoticeScope noticeScope,
+                          @JsonIgnore String noticeStartsAt, @JsonIgnore String noticeEndsAt) {
 
     /**
      * This post for a viewer who blocked the author: named "차단한 회원", its text, skin values and the author's

@@ -682,6 +682,7 @@ sudo systemctl restart javaboard
 |---|---|---|
 | HTTP/2 (`http2 on;`) | 연결 하나로 화면·CSS·JS·사진을 동시에 받습니다. 처음 여는 글(외부에서 공유된 링크)이 빨리 뜹니다 | `server`에 한 줄. nginx 1.25.1 전 버전은 `listen 443 ssl http2;` |
 | 앱과의 연결 재사용 (`upstream` `keepalive`) | nginx가 요청마다 앱과 새로 연결하지 않고 열어 둔 연결을 다시 씁니다. 화면 하나에 수십 번인 요청마다 연결을 맺고 끊는 일이 없어집니다 | `upstream`에 `keepalive`, `location /`에 `proxy_http_version 1.1;`과 `proxy_set_header Connection "";`(INSTALL 8.4 예에 들어 있음). nginx 1.29.7부터는 뒤의 두 줄이 기본값 |
+| 방문자와의 연결 유지 (`keepalive_timeout`) | 글을 읽는 동안 연결을 열어 두어, 다음 글을 열 때 새로 맺지 않습니다. 회원 앱은 55초 동안 연결을 다시 쓰고, 새로 맺을 때마다 약 4.6KB가 더 듭니다 | 할 일 없음(nginx 기본값 75초). 값을 바꿨다면 60초 아래로 줄이지 않습니다. 앱과의 연결인 `upstream`의 `keepalive_timeout`과는 다른 설정입니다 |
 | 정적 파일 보관 (`proxy_cache`, 선택) | CSS·JS·아이콘(`/site-ui/`)을 nginx가 받아 두고 직접 보내, 처음 온 방문자의 파일 요청이 앱까지 가지 않습니다 | `http`에 `proxy_cache_path`, `server`에 `location /site-ui/`(INSTALL 8.4 "정적 파일 보관"). 화면(HTML)과 글 사진은 보관하지 않습니다 |
 | 압축 (gzip) | 화면·CSS·JS·JSON을 줄여 보냅니다 | 할 일 없음. 앱이 1KB가 넘는 응답을 gzip으로 보내고 nginx는 그대로 넘깁니다(로그인하지 않은 방문자 화면 포함) |
 | 압축 (brotli, 선택) | gzip보다 보통 15~20% 더 작습니다 | 모듈 설치 후 `location /`에 몇 줄(INSTALL 8.4 "압축") |

@@ -965,3 +965,4 @@
 - [x] 쓰는 곳이 없는 API 13개를 지움 (2026-12-27-unused-api-removed.txt)
 - [x] 앱 API 컨트롤러를 기능 폴더로 나누고 API 목록 문서와 확인 테스트를 더함 (2026-12-27-api-folders-and-list.txt)
 - [x] 앱의 글쓰기 칸에 단위와 설명도 줌: `fields`의 `unit`·`note` (2026-12-27-app-field-unit-note.txt)
+- [x] 앱이 서버와 주고받는 양 줄이기: 안 읽은 수를 한 번에, 빈 값과 안 쓰는 값은 보내지 않음 (2026-12-27-app-traffic-saving.txt)

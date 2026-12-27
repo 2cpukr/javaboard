@@ -806,6 +806,7 @@ server {
 
   Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 방문자 IP마다 셉니다(부록 D). 큰 DDoS는 서버 앞단(Cloudflare 등)에서 막습니다.
 - 앱과의 연결 재사용: nginx 1.29.7 전 버전은 따로 정하지 않으면 요청 하나마다 앱(8080)과 새로 연결하고 끊습니다. 화면 하나에 CSS·JS·사진까지 수십 번 요청이 오므로, 위 예처럼 `upstream`에 `keepalive`를 두고 `location`에 `proxy_http_version 1.1;`과 `proxy_set_header Connection "";`을 넣어 열어 둔 연결을 다시 씁니다. 앱의 포트를 바꿨으면 `upstream`의 `server` 줄을 맞춥니다. 버전은 `nginx -v`로 봅니다(1.29.7부터는 두 줄이 기본값이지만 그대로 둬도 됩니다).
+- 방문자와의 연결 유지: `server`나 `http`의 `keepalive_timeout`은 정하지 않으면 75초이고 그대로 두면 됩니다. 줄인다면 60초 이상으로 둡니다. 회원 앱이 55초 동안 연결을 다시 쓰기 때문입니다(`upstream` 안의 `keepalive_timeout`은 앱과의 연결이라 상관없음).
 - 정적 파일 보관(선택): 사이트의 CSS·JS·아이콘(`/site-ui/`)은 누구에게나 같고 파일 이름에 내용 해시가 들어 있어, nginx가 한 번 받아 두고 직접 보내게 할 수 있습니다. 처음 온 방문자의 파일 요청이 앱까지 가지 않습니다. 화면(HTML)과 글 사진은 사람마다 볼 수 있는 것이 달라 보관하지 않습니다.
 
   ```nginx

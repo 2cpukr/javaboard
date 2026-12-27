@@ -1,12 +1,15 @@
 package com.javaboard.dto.board;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.javaboard.dto.common.TextBlocks;
 
-import java.time.Instant;
 import java.util.List;
 
 /**
  * One comment under a post, in display order.
+ * <p>In the app's JSON a value that is empty ({@code null}, false, 0, "", an empty list) is left out, and what only the
+ * web shows is not sent (docs/features/11-member-app-api.md).
  *
  * @param reply     a reply to the comment above it (indented)
  * @param deleted   deleted while it has replies: shown as "삭제된 댓글입니다." without author or text
@@ -32,13 +35,13 @@ import java.util.List;
  * @param video     its video link, {@code null} for none (or not the viewer's to see)
  * @param note      the site's note on a copied or moved post, not an answer to choose
  * @param byWriter  written by the post's own author: a dot after the name (never for one the viewer blocked)
- * @param writtenTime the moment of {@code writtenAt} for apps (ISO 8601, UTC), {@code null} when deleted
  */
-public record CommentView(Long id, boolean reply, boolean deleted, String author, Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+public record CommentView(Long id, boolean reply, boolean deleted, String author, @JsonIgnore Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
-                          String authorKey, boolean authorProfile, String authorIcon, boolean authorGone,
-                          boolean repliesFull, String mention, Long imageId, VideoLink video, boolean note,
-                          boolean byWriter, Instant writtenTime) {
+                          String authorKey, boolean authorProfile, String authorIcon, @JsonIgnore boolean authorGone,
+                          @JsonIgnore boolean repliesFull, @JsonIgnore String mention, Long imageId, VideoLink video, boolean note,
+                          boolean byWriter) {
 
     /**
      * This comment for a viewer who blocked the author: named "차단한 회원", its text replaced and its photo or video
@@ -47,7 +50,7 @@ public record CommentView(Long id, boolean reply, boolean deleted, String author
     public CommentView blocked(String name, String text) {
         return new CommentView(id, reply, deleted, name, authorLevel, writtenAt, fresh, edited, hidden ? content : text,
                 mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull, hidden ? mention : null,
-                null, null, note, false, writtenTime);
+                null, null, note, false);
     }
 
     /** The text after the leading "@닉네임" ({@link #mention()}), or the whole text. */

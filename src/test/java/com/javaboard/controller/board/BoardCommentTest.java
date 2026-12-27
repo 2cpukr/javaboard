@@ -186,7 +186,7 @@ class BoardCommentTest extends BoardWebTest {
 
         var token = appToken("cmt-other", PASSWORD);
         assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
-                .contains("\"mention\":\"@다른댓글러\"", "\"mention\":null");
+                .contains("\"content\":\"@다른댓글러 고마워요\"");
     }
 
     @Test
@@ -260,7 +260,7 @@ class BoardCommentTest extends BoardWebTest {
                     "{\"content\":\"앱 답글\",\"parentId\":" + parent + "}");
             assertThat(app.statusCode()).as("the app is held to the same limit").isEqualTo(409);
             assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
-                    .contains("\"repliesFull\":true");
+                    .contains("첫 답글").doesNotContain("\"canReply\"");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '30' WHERE setting_key = ?", com.javaboard.service.board.comment.CommentReplyLimit.KEY);
             settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.comment.CommentReplyLimit.KEY));
@@ -624,7 +624,8 @@ class BoardCommentTest extends BoardWebTest {
 
         var comments = appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments",
                 appToken("cmt-other", PASSWORD), null).body();
-        assertThat(JsonPath.<java.util.List<Boolean>>read(comments, "$.items[*].byWriter")).containsExactly(false, true, true);
+        assertThat(JsonPath.<java.util.List<Integer>>read(comments, "$.items[?(@.byWriter == true)].id"))
+                .containsExactly((int) reply, (int) own);
     }
 
     /** Invisible characters only (full-width or no-break space, zero-width space, Hangul filler) are an empty comment. */

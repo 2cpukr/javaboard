@@ -82,7 +82,7 @@ class AppBioTest extends BoardWebTest {
                 .statusCode()).isEqualTo(400);
         assertThat(appCall("PUT", "/api/v1/me/signature", writer, "{\"signature\":\"\"}").statusCode()).isEqualTo(200);
         var cleared = appCall("GET", "/api/v1/boards/appbio_board/articles/" + id, appToken("appbio-reader", PASSWORD), null);
-        assertThat((Object) JsonPath.read(cleared.body(), "$.article.authorSignature")).isNull();
+        assertThat(cleared.body()).doesNotContain("authorSignature");
     }
 
     @Test

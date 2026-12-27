@@ -1,5 +1,6 @@
 package com.javaboard.dto.app;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.javaboard.dto.attachment.PostAttachments;
 import com.javaboard.dto.board.ArticleComments;
 import com.javaboard.dto.board.ArticleView;
@@ -18,6 +19,7 @@ import java.util.Map;
  * {@code null} where the board or the post has none, as on the web page.
  */
 @Schema(description = "글 보기: 글, 내 권한, 댓글, 첨부 파일, 추천, 스크랩, 투표, 나눔")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record AppArticleView(ArticleView article, BoardPermissions permissions, ArticleComments comments,
                              PostAttachments attachments,
                              @Schema(description = "추천·비추천(게시판이 쓰지 않으면 null): 쓰는 종류, 수, 내 추천(mine), 추천할 수 있는지")

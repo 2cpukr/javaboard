@@ -220,7 +220,7 @@ class PostingLimitTest extends BoardWebTest {
         var wait = "/api/v1/boards/" + board.getCode() + "/post-wait";
         var app = appToken("lim-app", PASSWORD);
         assertThat(appCall("GET", wait, app, null).statusCode()).as("free to write").isEqualTo(204);
-        assertThat(appCall("GET", post, app, null).body()).contains("\"commentWait\":null");
+        assertThat(appCall("GET", post, app, null).body()).doesNotContain("commentWait");
 
         setting("posting.article_limits", "1시간 1");
         setting("posting.comment_wait", "1일");
@@ -234,7 +234,7 @@ class PostingLimitTest extends BoardWebTest {
         assertThat(message.body()).contains("가입 후 1일이 지나야 쪽지를 쓸 수 있습니다.");
 
         assertThat(appCall("GET", wait, null, null).statusCode()).as("visitor").isEqualTo(401);
-        assertThat(appCall("GET", post, null, null).body()).as("visitor").contains("\"commentWait\":null");
+        assertThat(appCall("GET", post, null, null).body()).as("visitor").doesNotContain("commentWait");
     }
 
     /** Requests sent at the same moment (many tabs, a script) count one another: a member's writes wait their turn. */
