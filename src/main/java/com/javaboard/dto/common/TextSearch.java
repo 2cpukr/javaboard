@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A list search from a {@code fragments/search :: form} ({@code field}, {@code q}): where to look and the words. An
+ * A list search from a {@code fragments/search-fold :: words} ({@code field}, {@code q}): where to look and the words. An
  * empty query means no search. Implementations are records that normalize the query with {@link #normalize}.
  */
 public interface TextSearch {

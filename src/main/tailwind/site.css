@@ -600,6 +600,20 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     .search-bar:has(> #search-fold:not([hidden])) > :not(#search-fold) { display: none; }
 }
 
+/* A board's search (board/list-box) opens beside 글쓰기 on the line of the board's name, in place of the description; the line
+   keeps its height. On a phone and an upright tablet it takes the row of the count and the icons, as wide as they are. */
+@media (min-width: 1024px) {
+    .board-search { width: 26rem; min-width: 16rem; flex-shrink: 100; margin-top: -0.5rem; margin-bottom: -0.5rem; }
+    .board-list-box > header:has(> div > .board-search:not([hidden])) :is(.board-description, .search-result) { display: none; }
+}
+@media (max-width: 1023px) {
+    .board-search { flex: 1 1 0; }
+    .board-search #search-field { width: 5.5rem; text-overflow: ellipsis; }
+    .board-list-box > header:has(> div > .board-search:not([hidden])) > .board-list-count,
+    .board-list-box > header > div:has(> .board-search:not([hidden])) > :not(.board-search) { display: none; }
+    .board-list-box > header > div:has(> .board-search:not([hidden])) { flex: 0 0 calc(100% + 1.25rem); min-width: 0; min-height: 2.5rem; margin-left: -0.625rem; }
+}
+
 /* The message window keeps no empty strip for a scrollbar (page-scrollbars.css): the line under its tabs goes to the edge. */
 @media (max-width: 800px) {
     html:has(> .message-window) { scrollbar-gutter: auto; }
