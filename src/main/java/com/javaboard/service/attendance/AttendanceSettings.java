@@ -30,7 +30,7 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     public static final String STREAK_BONUS_KEY = "attendance.streak_bonus";
     public static final String PAGE_SIZE_KEY = "attendance.page_size";
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
-            "출석체크 사용 (관리자 > 출석체크 화면에서 수정)");
+            "출석체크 사용 (포인트가 켜져 있어야 함, 관리자 > 출석체크 화면에서 수정)");
 
     public static final int MAX_POINTS = 100_000;
     public static final int MAX_GREETING_LENGTH = 200;

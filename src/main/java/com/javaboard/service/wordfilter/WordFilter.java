@@ -56,7 +56,7 @@ public class WordFilter implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return Arrays.stream(WordFilterList.values()).map(list -> new SiteSettingDefinition(list.settingKey(), "STRING",
-                list.defaultWords(), list.title() + " (한 줄에 하나, 관리자 > 금지어 화면에서 수정)", WordFilterText::storedForm,
+                list.defaultWords(), list.title() + ": " + list.description() + " (한 줄에 하나, 관리자 > 금지어 화면에서 수정)", WordFilterText::storedForm,
                 "단어는 한 줄에 하나씩, 글자나 숫자가 들어간 " + WordFilterText.MAX_WORD_LENGTH + "자 이하로 "
                         + WordFilterText.MAX_WORDS + "개까지 입력하세요.")).toList();
     }

@@ -52,7 +52,7 @@ public class SharePicture implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "사이트 공유 그림: 첫 화면·게시판 목록 주소를 카카오톡 등에 보낼 때 나오는 그림. 비우면 로고",
+                "사이트 공유 그림: 첫 화면·게시판 목록 주소를 카카오톡 등에 보낼 때 나오는 그림. 비우면 사이트 아이콘, 그것도 없으면 기본 로고",
                 setting::check, "사이트 공유 그림은 \"수정\"을 눌러 그림을 올리세요."));
     }
 

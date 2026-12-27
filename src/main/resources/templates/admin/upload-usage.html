@@ -9,7 +9,7 @@
     <div class="admin-page space-y-6">
         <header>
             <h1 class="admin-title">업로드 사용량</h1>
-            <p class="mt-1 text-sm text-slate-500">회원이 올린 파일 수와 용량입니다(편집기 이미지와 첨부 파일, 웹과 앱 합계, 글에서 지운 파일도 셈).
+            <p class="mt-1 text-sm text-slate-500">회원이 올린 파일 수와 용량입니다(첨부 파일, 글·댓글·쪽지 사진, 내 글 모음 그림, 웹과 앱 합계, 글에서 지운 파일도 셈).
                 하루 한도는 파일 <span class="usage-count-limit" th:text="${countLimit == 0 ? '제한 없음' : countLimit + '개'}">100개</span>,
                 용량 <span class="usage-size-limit" th:text="${megabytesLimit == 0 ? '제한 없음' : megabytesLimit + 'MB'}">200MB</span>입니다
                 (사이트 설정 <code>attachment.daily_upload_count</code>, <code>attachment.daily_upload_mb</code>). 기록은

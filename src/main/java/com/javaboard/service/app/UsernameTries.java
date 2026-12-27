@@ -92,7 +92,7 @@ public class UsernameTries implements SiteSettingDefinitions, AppliedLimits {
         return List.of(
                 WINDOW.definition("아이디 바꾸기에서 \"이미 사용 중\"이 나온 횟수를 세는 시간(분, 1~1440)",
                         "아이디 바꾸기 횟수를 세는 시간은 1~1440분 사이의 정수로 입력하세요."),
-                MOST.definition("그 시간 안에 \"이미 사용 중\"이 몇 번 나오면 그 회원의 아이디 바꾸기를 막을지(1~1000회): "
+                MOST.definition("횟수를 세는 시간(login.username_taken_minutes) 안에 \"이미 사용 중\"이 몇 번 나오면 그 회원의 아이디 바꾸기를 막을지(1~1000회): "
                         + "남의 아이디가 있는지 알아보지 못하게 함", "아이디 바꾸기 횟수는 1~1000 사이의 정수로 입력하세요."),
                 DAILY.definition("하루에 \"이미 사용 중\"이 몇 번 나오면 그 회원의 아이디 바꾸기를 막을지(1~1000회)",
                         "아이디 바꾸기 하루 횟수는 1~1000 사이의 정수로 입력하세요."),

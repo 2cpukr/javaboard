@@ -44,11 +44,11 @@ public class ReportRules implements SiteSettingDefinitions, AppliedLimits {
     }
 
     private static final List<Rule> RULES = List.of(
-            new Rule(FALSE_LIMIT_KEY, 3, MAX_COUNT, "허위신고가 이 횟수가 되면 신고 제한(회, 0이면 제한 없음)"),
-            new Rule(FALSE_DAYS_KEY, 90, MAX_DAYS, "허위신고를 세는 기간(일, 경고가 이 기간 뒤 만료)"),
+            new Rule(FALSE_LIMIT_KEY, 3, MAX_COUNT, "관리자가 허위신고로 표시한 신고가 이 횟수가 되면 그 회원은 신고 불가(회, 0이면 제한 없음)"),
+            new Rule(FALSE_DAYS_KEY, 90, MAX_DAYS, "허위신고를 세는 기간(일, 이 기간이 지난 허위신고는 세지 않음)"),
             new Rule(MEMBER_DAYS_KEY, 0, MAX_DAYS, "가입하고 이 일수가 지나야 신고 가능(일, 0이면 바로)"),
             new Rule(MIN_POINTS_KEY, 0, MAX_POINTS, "포인트가 이만큼 있어야 신고 가능(포인트 시스템을 쓸 때, 0이면 제한 없음)"),
-            new Rule(DAILY_LIMIT_KEY, 3, MAX_COUNT, "하루 신고 횟수(회, 0이면 제한 없음)"),
+            new Rule(DAILY_LIMIT_KEY, 3, MAX_COUNT, "회원 한 명이 하루에 신고할 수 있는 횟수(회, 0이면 제한 없음)"),
             new Rule(SAME_MEMBER_DAYS_KEY, 90, MAX_DAYS, "같은 회원은 이 기간에 한 번만 신고(일, 0이면 제한 없음)"),
             new Rule(REPORTED_DAYS_KEY, 7, MAX_DAYS, "다른 회원에게 신고받으면 이 기간 동안 신고 불가(일, 0이면 제한 없음)"));
 
