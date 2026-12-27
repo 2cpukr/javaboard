@@ -408,6 +408,8 @@ document.addEventListener("click", event => {
     link.search = "?next=" + encodeURIComponent(location.pathname + location.search + (link.dataset.returnTo ?? ""));
 });
 
+// 글쓰기, 답글 and 다시 올리기 (links marked data-write-link) are asked the same way: a member who may not write yet is told
+// from when they may, beside the button, before anything is written (WriteRefusalController).
 // A secret post's title in a list (fragments/board :: secretMark) that this reader may not open: they stay on the page and
 // a toast by the title says why, instead of a page that says only that. The lists are the same for everyone, so the
 // server is asked when the title is pressed (SecretPostController); when it opens, or cannot be asked, the link goes on
@@ -417,9 +419,10 @@ document.addEventListener("click", event => {
     let opening = false;
     document.addEventListener("click", async event => {
         const link = event.target.closest?.("a[href]");
+        const title = link?.querySelector(".secret-mark")?.parentElement;
         if (opening || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
-                || !link?.querySelector(".secret-mark") || link.target || link.origin !== location.origin
-                || !/\/boards\/[^/]+\/\d+$/.test(link.pathname)) {
+                || !link || link.target || link.origin !== location.origin
+                || !(title ? /\/boards\/[^/]+\/\d+$/.test(link.pathname) : "writeLink" in link.dataset)) {
             return;
         }
         event.preventDefault();
@@ -430,7 +433,8 @@ document.addEventListener("click", event => {
         let refusal = null;
         try {
             const answer = await fetch(link.pathname + "?refusal", {headers: {Accept: "application/json"}});
-            refusal = answer.status === 200 ? (await answer.json()).message : null;
+            const said = answer.status === 200 ? await answer.json() : null;
+            refusal = said?.reason ? [said.reason, said.then] : said?.message;
         } catch {
             // Not reached or not understood: the post's page tells.
         }
@@ -439,7 +443,7 @@ document.addEventListener("click", event => {
         }
         asked = null;
         if (refusal) {
-            window.javaboardToast(refusal, link.querySelector(".secret-mark").parentElement, link);
+            window.javaboardToast(refusal, title ?? link, link);
             return;
         }
         opening = true;

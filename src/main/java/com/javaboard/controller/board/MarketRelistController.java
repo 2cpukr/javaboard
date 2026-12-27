@@ -27,8 +27,11 @@ public class MarketRelistController {
     private final BoardAccess access;
     private final MarketRelisting relisting;
     private final PostFormPage page;
+    private final WriteWaits waits;
 
-    public MarketRelistController(BoardAccess access, MarketRelisting relisting, PostFormPage page) {
+    public MarketRelistController(BoardAccess access, MarketRelisting relisting, PostFormPage page,
+                                  WriteWaits waits) {
+        this.waits = waits;
         this.access = access;
         this.relisting = relisting;
         this.page = page;
@@ -39,8 +42,10 @@ public class MarketRelistController {
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication, Model model) {
         var board = writable(code, authentication);
         var form = relisting.form(board, id, principal.getUserId());
+        var permissions = access.permissions(authentication, board);
+        waits.requirePostOpen(permissions);
         model.addAttribute("formNote", relisting.note(board));
-        return page.show(model, board, access.permissions(authentication, board), Mode.RELIST, id, true, form);
+        return page.show(model, board, permissions, Mode.RELIST, id, true, form);
     }
 
     @PostMapping("/boards/{code}/{id}/relist")

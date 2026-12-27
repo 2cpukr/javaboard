@@ -152,7 +152,7 @@
                 </form>
                 <a th:if="${canCopy}" th:href="${postUrl + '/copy'}"
                    class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><th:block th:replace="~{fragments/post-action :: icon('copy')}"></th:block><span class="max-sm:sr-only">복사·이동</span></a>
-                <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}"
+                <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('reply')}"></th:block><span class="max-sm:sr-only">답글</span></a>
                 <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
                        with no color of its own (user decision 2026-12-26); on a phone the mark is filled. */-->
@@ -182,7 +182,7 @@
                 </th:block>
                 <a th:if="${article.mine and postForm}" th:href="${postUrl + '/edit'}"
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('edit')}"></th:block><span class="max-sm:sr-only">수정</span></a>
-                <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}"
+                <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}" data-write-link
                    class="write-button rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"><th:block th:replace="~{fragments/post-action :: icon('write')}"></th:block><span class="max-sm:sr-only">글쓰기</span></a>
                 <!--/* The button people press most, at both ends, on a phone too (user decision 2026-12-26). */-->
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"

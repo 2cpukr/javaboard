@@ -40,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Writing limits: rules of several time windows for members (deleted posts still count; board managers and
  * administrators are not limited), new members' extra rules, the wait after signing up for posts, comments and
- * messages, new members' daily messages, and visitors per IP and all together (a purged member's rows are not a
+ * messages; all of them told before writing, where it starts. New members' daily messages, and visitors per IP and all together (a purged member's rows are not a
  * visitor's). Usernames start with "lim-"; the
  * settings (off in tests) are put back after each test.
  */
@@ -72,6 +72,7 @@ class PostingLimitTest extends BoardWebTest {
         members(Map.of("lim-writer", "제한작가", "lim-deleter", "제한삭제", "lim-manager", "제한지기", "lim-commenter", "제한댓글",
                 "lim-new", "제한새회원", "lim-old", "제한옛회원", "lim-waiter", "제한대기", "lim-sender", "제한발신",
                 "lim-receiver", "제한수신", "lim-rush", "제한동시"));
+        members(Map.of("lim-early", "제한미리", "lim-talker", "제한수다", "lim-app", "제한앱"));
         admin = userRepository.save(new User("lim-admin", passwordEncoder.encode(PASSWORD)));
         adminUserRepository.save(new AdminUser(admin, AdminRole.ADMIN));
         board = board(openGroup("lim_group", "제한 그룹"), "lim_board", "제한 게시판", true);
@@ -111,8 +112,14 @@ class PostingLimitTest extends BoardWebTest {
     }
 
     private HttpResponse<String> writeForm(HttpClient client, String title) throws Exception {
-        var path = "/boards/" + board.getCode() + "/write";
-        return submitForm(client, path, path, fields(title, "본문", false));
+        // Sent from a page opened before the limit was reached: the form itself no longer opens.
+        return submitForm(client, "/my", "/boards/" + board.getCode() + "/write", fields(title, "본문", false));
+    }
+
+    /** As the page's script asks when the button is pressed. */
+    private HttpResponse<String> ask(HttpClient client, String path) throws Exception {
+        return client.send(request(path + "?refusal").build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     private String post(long id) {
@@ -127,13 +134,13 @@ class PostingLimitTest extends BoardWebTest {
         long second = write(writer, board, "둘째 글", "본문");
         var refused = writeForm(writer, "제한 셋째 글");
         assertThat(refused.statusCode()).isEqualTo(200);
-        assertThat(refused.body()).contains("1분에 2개까지 쓸 수 있습니다.", "뒤에 다시 쓸 수 있습니다.", "value=\"제한 셋째 글\"");
+        assertThat(refused.body()).contains("1분에 2개까지 쓸 수 있습니다.", "다시 쓸 수 있습니다.", "value=\"제한 셋째 글\"");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE title = '제한 셋째 글'", Integer.class)).isZero();
 
         submitForm(writer, post(second), post(second) + "/delete", Map.of());
         assertThat(writeForm(writer, "지우고 다시").body()).as("deleted posts still count").contains("1분에 2개까지");
         // Replies count as posts.
-        var reply = submitForm(writer, post(second - 1) + "/reply", post(second - 1) + "/reply", fields("답글", "본문", false));
+        var reply = submitForm(writer, "/my", post(second - 1) + "/reply", fields("답글", "본문", false));
         assertThat(reply.body()).contains("1분에 2개까지");
 
         var manager = member("lim-manager");
@@ -153,6 +160,81 @@ class PostingLimitTest extends BoardWebTest {
         assertThat(page(commenter, post(article))).contains("1분에 1개까지 쓸 수 있습니다.", "제한 둘째 댓글");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE content = '제한 둘째 댓글'",
                 Integer.class)).isZero();
+    }
+
+    /** Told before anything is written: where 글쓰기 and 답글 are pressed, and by the form's own address. */
+    @Test
+    void whoMayNotWriteYetIsToldBeforeTheFormOpens() throws Exception {
+        var early = member("lim-early");
+        long article = write(early, board, "미리 알릴 글", "본문");
+        var write = "/boards/" + board.getCode() + "/write";
+        assertThat(ask(early, write).statusCode()).as("free to write").isEqualTo(204);
+
+        // The rule that lasts longest is the one told: after it the member really may write.
+        setting("posting.article_limits", "1분 1\n1시간 1");
+        for (var path : List.of(write, post(article) + "/reply")) {
+            var asked = ask(early, path);
+            assertThat(asked.statusCode()).as(path).isEqualTo(200);
+            assertThat(asked.body()).contains("1시간에 1개까지 쓸 수 있습니다.").containsPattern("\\d\\d:\\d\\d부터 다시 쓸 수 있습니다.");
+            var form = get(early, path);
+            assertThat(form.statusCode()).as(path).isEqualTo(429);
+            assertThat(form.body()).contains("1시간에 1개까지 쓸 수 있습니다.").doesNotContain("name=\"title\"");
+        }
+        assertThat(get(early, post(article) + "/edit").statusCode()).as("changing a post is not limited").isEqualTo(200);
+        assertThat(get(member("lim-manager"), write).statusCode()).as("board manager").isEqualTo(200);
+    }
+
+    @Test
+    void theCommentBoxIsClosedUntilTheMemberMayComment() throws Exception {
+        var talker = member("lim-talker");
+        long article = write(talker, board, "댓글 칸이 닫힐 글", "본문");
+        assertThat(page(talker, post(article))).doesNotContain("class=\"write-wait\"");
+        submitForm(talker, post(article), post(article) + "/comments", Map.of("content", "첫 댓글입니다"));
+        setting("posting.comment_limits", "1시간 1");
+        assertThat(page(talker, post(article))).contains("class=\"write-wait\"", "1시간에 1개까지 쓸 수 있습니다.")
+                .containsPattern("data-wait=\"\\d+\"").containsPattern("<form[^>]*id=\"comment-form\"[^>]*hidden");
+        assertThat(page(member("lim-manager"), post(article))).as("not limited").doesNotContain("class=\"write-wait\"");
+        assertThat(page(browser(), post(article))).as("visitor").doesNotContain("class=\"write-wait\"");
+    }
+
+    @Test
+    void theMessageFormDoesNotOpenBeforeAMessageMayBeSent() throws Exception {
+        var early = member("lim-early");
+        assertThat(get(early, "/messages/write").statusCode()).isEqualTo(200);
+        setting("posting.message_wait", "1일");
+        var refused = get(early, "/messages/write");
+        assertThat(refused.statusCode()).isEqualTo(429);
+        assertThat(refused.body()).contains("가입 후 1일이 지나야 쪽지를 쓸 수 있습니다.")
+                .as("on to the other tabs").contains("href=\"/messages/inbox\"");
+        setting("posting.message_wait", "0");
+        setting("posting.new_member_days", "3");
+        setting("posting.new_member_message_daily_limit", "1");
+        messages.send(Long.valueOf(userId("lim-early")), form("제한수신"));
+        assertThat(get(early, "/messages/write").body()).contains("보낼 수 있는 쪽지(1통)를 넘습니다.");
+    }
+
+    /** The app is told the same before writing: 글쓰기 asks, the post brings the comment box's wait, 쪽지 쓰기 does not open. */
+    @Test
+    void theAppIsToldBeforeWritingToo() throws Exception {
+        var post = "/api/v1/boards/" + board.getCode() + "/articles/" + write(member("lim-app"), board, "앱에서 읽을 글", "본문");
+        var wait = "/api/v1/boards/" + board.getCode() + "/post-wait";
+        var app = appToken("lim-app", PASSWORD);
+        assertThat(appCall("GET", wait, app, null).statusCode()).as("free to write").isEqualTo(204);
+        assertThat(appCall("GET", post, app, null).body()).contains("\"commentWait\":null");
+
+        setting("posting.article_limits", "1시간 1");
+        setting("posting.comment_wait", "1일");
+        setting("posting.message_wait", "1일");
+        var asked = appCall("GET", wait, app, null);
+        assertThat(asked.statusCode()).isEqualTo(200);
+        assertThat(asked.body()).contains("1시간에 1개까지 쓸 수 있습니다.").containsPattern("\"millis\":\\d+");
+        assertThat(appCall("GET", post, app, null).body()).contains("\"commentWait\":{\"reason\":\"가입 후 1일이 지나야 댓글을 쓸 수 있습니다.\"");
+        var message = appCall("GET", "/api/v1/messages/compose", app, null);
+        assertThat(message.statusCode()).isEqualTo(429);
+        assertThat(message.body()).contains("가입 후 1일이 지나야 쪽지를 쓸 수 있습니다.");
+
+        assertThat(appCall("GET", wait, null, null).statusCode()).as("visitor").isEqualTo(401);
+        assertThat(appCall("GET", post, null, null).body()).as("visitor").contains("\"commentWait\":null");
     }
 
     /** Requests sent at the same moment (many tabs, a script) count one another: a member's writes wait their turn. */

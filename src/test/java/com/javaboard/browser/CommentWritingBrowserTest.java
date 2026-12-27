@@ -11,7 +11,11 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.support.BrowserTest;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.support.BrowserTestSupport;
+import com.javaboard.support.TestSettings;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
@@ -58,6 +62,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private SiteSettingRepository siteSettingRepository;
+
+    @Autowired
+    private SettingCache settingCache;
 
     private Board board;
     private User writer;
@@ -157,6 +167,46 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
                     picture.src = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
                     text.after(picture);
                 })""", leaving);
+    }
+
+    /**
+     * Who may not write yet is told before writing: the comment box is closed, 답글 and 글쓰기 say so beside the button, and
+     * the box opens by itself when they may.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aMemberWhoMustWaitIsToldBeforeWriting(String screen) {
+        var post = post("기다렸다 쓰는 댓글 " + screen, 1);
+        openAsWriter(screen);
+        page.navigate(post.path());
+        newComment().fill("제한에 걸리기 전의 댓글");
+        send().click();
+        assertThat(comment(post.comments().getFirst() + 1)).containsText("제한에 걸리기 전의 댓글");
+
+        var limits = new TestSettings(siteSettingRepository, settingCache);
+        try {
+            limits.set("posting.comment_limits", "15초 1");
+            limits.set("posting.article_wait", "1일");
+            page.navigate(post.path());
+            var wait = page.locator("#comment-write .write-wait");
+            assertThat(wait).containsText(Pattern.compile("15초에 1개까지 쓸 수 있습니다\\. \\d+초 뒤에 다시 쓸 수 있습니다\\."));
+            assertThat(newComment()).isHidden();
+            var toast = page.locator(".site-toast");
+            comment(post.comments().getFirst()).locator("button[data-reply-to]").click();
+            assertThat(toast).containsText("15초에 1개까지");
+            assertThat(page.locator(".comment .comment-form textarea:visible")).hasCount(0);
+            page.locator("a.write-button").click();
+            assertThat(toast).containsText("가입 후 1일이 지나야 글을 쓸 수 있습니다.");
+            assertThat(page.url()).endsWith(post.path());
+
+            assertThat(newComment()).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(20_000));
+            assertThat(wait).hasCount(0);
+            newComment().fill("기다렸다가 쓴 댓글");
+            send().click();
+            assertThat(page.locator("#comments")).containsText("기다렸다가 쓴 댓글");
+        } finally {
+            limits.restore();
+        }
     }
 
     /** The day and the time stay in one piece: beside the name, or under it on a phone; the post's link button stays at the right. */

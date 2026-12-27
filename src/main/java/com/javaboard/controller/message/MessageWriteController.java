@@ -55,6 +55,7 @@ public class MessageWriteController {
                        @RequestParam(required = false) String to, @RequestParam(required = false) Long reply,
                        @RequestParam(required = false) String board, @RequestParam(required = false) Long post,
                        @ModelAttribute("place") MessagePlace place, Authentication authentication, Model model) {
+        messages.requireOpen(principal.getUserId());
         var answer = reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
         var title = reply == null ? about.title(authentication, principal.getUserId(), board, post) : answer.title();
         model.addAttribute("form", new MessageForm(to == null ? List.of() : List.of(to), title));

@@ -2,6 +2,7 @@ package com.javaboard.service.app;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppArticleView;
+import com.javaboard.dto.app.AppWait;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.dto.board.BoardPermissions;
@@ -9,6 +10,8 @@ import com.javaboard.dto.board.PostNotice;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.post.PostPanels;
 import com.javaboard.service.post.PostReader;
+import com.javaboard.service.posting.PostingKind;
+import com.javaboard.service.posting.PostingLimits;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -26,8 +29,10 @@ public class AppArticleViewer {
     private final PostReader posts;
     private final PostPanels panels;
     private final BoardSkins skins;
+    private final PostingLimits limits;
 
-    public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins) {
+    public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins, PostingLimits limits) {
+        this.limits = limits;
         this.skins = skins;
         this.posts = posts;
         this.panels = panels;
@@ -57,7 +62,12 @@ public class AppArticleViewer {
                 "/api/v1/boards/" + board.getCode() + "/" + id, null, 1);
         return new AppArticleView(article, permissions, shown.comments(), shown.attachments(), shown.votes(),
                 shown.scrapped(), shown.poll(), shown.giveaway(), skinState(board, opened, viewerId),
-                PostNotice.of(board));
+                PostNotice.of(board), commentWait(viewerId, permissions));
+    }
+
+    private AppWait commentWait(Long viewerId, BoardPermissions permissions) {
+        return viewerId == null || !permissions.comment() ? null
+                : AppWait.of(limits.waiting(PostingKind.COMMENT, viewerId, permissions.manage()).orElse(null));
     }
 
     /** What the board's skin keeps about the post (a question's reward, a trade's status), as the web page gets it. */
