@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.5.74-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.5.77-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -316,4 +316,4 @@ javaboard는 [Apache License 2.0](LICENSE)으로 배포됩니다. javaboard가 �
 - 기여자의 특허 사용 허락이 포함되어 있습니다. 상표(javaboard 이름) 사용 허락은 포함되지 않습니다.
 - 소프트웨어는 "있는 그대로" 제공되며 보증하지 않습니다.
 - 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를, 글 속 코드의 색(`code-view.js`)은 highlight.js(BSD-3-Clause)를, 템플릿의 아이콘은 Heroicons(MIT)를, 사진 저장의 네이티브 라이브러리는 libwebp(BSD-3-Clause)를 포함합니다.
-- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다. 배포 jar의 `META-INF`에 javaboard의 `LICENSE`·`NOTICE`와 제3자 라이선스 문서(`THIRD-PARTY-NOTICES.txt`는 빌드 때 자동, `BUNDLED-NOTICES.txt`는 손으로)가 들어 있어 jar 하나로 재배포할 수 있습니다. 자세한 것은 [docs/LICENSES.md](docs/LICENSES.md)에 있습니다.
+- 사이트 테마(`site.css`, `themes.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다. 배포 jar의 `META-INF`에 javaboard의 `LICENSE`·`NOTICE`와 제3자 라이선스 문서(`THIRD-PARTY-NOTICES.txt`는 빌드 때 자동, `BUNDLED-NOTICES.txt`는 손으로)가 들어 있어 jar 하나로 재배포할 수 있습니다. 자세한 것은 [docs/LICENSES.md](docs/LICENSES.md)에 있습니다.

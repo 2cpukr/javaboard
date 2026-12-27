@@ -63,7 +63,7 @@ jobs:
           # The browser tests: a pull request that changes what a screen is made of, the daily run, and a run by hand.
           browser=false
           case "$EVENT" in
-            pull_request) if grep -qE '^(src/main/resources/(templates|static)/|src/main/editor/|src/main/java/com/javaboard/(controller|config)/|src/test/java/com/javaboard/browser/|src/testFixtures/|gradle/test-groups\.properties$|\.github/workflows/tests\.yml$)' files.txt || { grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; }; then browser=true; fi ;;
+            pull_request) if grep -qE '^(src/main/resources/(templates|static)/|src/main/editor/|src/main/java/com/javaboard/(controller|config)/|src/test/java/com/javaboard/browser/|src/testFixtures/|gradle/(test-groups\.properties|.*\.gradle)$|\.github/workflows/tests\.yml$)' files.txt || { grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; }; then browser=true; fi ;;
             schedule|workflow_dispatch) browser=true ;;
           esac
           echo "browser=$browser" >> "$GITHUB_OUTPUT"

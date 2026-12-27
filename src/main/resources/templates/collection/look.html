@@ -5,6 +5,8 @@
        smaller shape on the left, how the collection looks with them on the right. A pick is saved at once and only the parts
        marked data-part are taken anew (site-ui/swap-parts.js), so the footer being written stays. */-->
 <th:block th:fragment="assets">
+    <!--/* The themes to pick from stand side by side, each in its own colours. */-->
+    <link rel="stylesheet" th:href="@{/site-ui/themes.css}">
     <link rel="stylesheet" th:if="${look != null and look.palette() != null}" th:href="@{/moum/theme(c=${look.palette()})}">
     <th:block th:if="${imported != null}"><th:block th:each="choice : ${imported.choices()}">
         <link rel="stylesheet" th:href="@{/moum/theme(c=${choice.readable().code()})}">

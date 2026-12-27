@@ -35,7 +35,7 @@ TEMPLATES = "src/main/resources/templates/"
 
 # Shared ground: a change here can break any test.
 EVERYTHING = [
-    "build.gradle", "settings.gradle", "gradle.properties", "gradlew", "gradlew.bat", "gradle/wrapper/*",
+    "build.gradle", "settings.gradle", "gradle.properties", "gradlew", "gradlew.bat", "gradle/wrapper/*", "gradle/*.gradle",
     "src/main/resources/application*.yml", "src/main/resources/config/*", "src/main/resources/db/*",
     "src/main/resources/META-INF/*", "src/main/java/com/javaboard/JavaboardApplication.java",
     "src/main/java/com/javaboard/config/*", "src/main/java/com/javaboard/exception/*",

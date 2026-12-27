@@ -26,7 +26,9 @@ module.exports = {
         extend: {
             ...theme,
             fontSize: {
-                xs: ['var(--jb-mark-size)', { lineHeight: 'calc(var(--jb-mark-size) * 4 / 3)' }],
+                // mark is the site pages' name for it (fragments/form.html :: charCount is shown on both).
+                ...Object.fromEntries(['xs', 'mark'].map(size =>
+                    [size, ['var(--jb-mark-size)', { lineHeight: 'calc(var(--jb-mark-size) * 4 / 3)' }]])),
                 ...Object.fromEntries(['sm', 'base', 'lg'].map(size =>
                     [size, ['var(--jb-text-size)', { lineHeight: 'calc(var(--jb-text-size) * 10 / 7)' }]])),
                 ...Object.fromEntries(['xl', '2xl', '3xl'].map(size =>

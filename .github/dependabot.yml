@@ -12,6 +12,10 @@ updates:
       day: monday
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
+    ignore:
+      # Strips the scripts' comments while building (gradle/slim-assets.gradle) and comes out almost every day; raised by
+      # hand when a script uses newer syntax than it reads.
+      - dependency-name: 'com.google.javascript:closure-compiler'
     groups:
       gradle-minor-patch:
         update-types: [minor, patch]

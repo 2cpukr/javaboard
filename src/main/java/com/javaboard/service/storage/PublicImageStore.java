@@ -84,8 +84,13 @@ public class PublicImageStore {
 
     /** Keeps an image the site made under a name of the store's kind that goes with another image's ({@link #nameBeside}). */
     public void storeBeside(String imageFile, byte[] content) {
+        write(nameBeside(imageFile), content);
+    }
+
+    /** Keeps an image the site made under this name of the store's kind. */
+    protected void write(String imageFile, byte[] content) {
         try {
-            LocalFiles.write(content, directory.resolve(nameBeside(imageFile)));
+            LocalFiles.write(content, directory.resolve(imageFile));
         } catch (IOException exception) {
             throw new IllegalStateException("Could not store an image", exception);
         }

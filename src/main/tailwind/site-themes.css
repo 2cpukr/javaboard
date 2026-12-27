@@ -1,0 +1,6 @@
+/* Source for src/main/resources/static/site-ui/themes.css: the site themes (site.theme) besides the default one, their
+   colours and the shapes of the example looks. Loaded after site.css, only by a page that shows one of them
+   (fragments/site-style.html), so a visitor of a site with the default theme or its own does not download them. Rebuild
+   with scripts/build-admin-css.sh. */
+@import "./daisyui-more-themes.css";
+@import "./themes.css";

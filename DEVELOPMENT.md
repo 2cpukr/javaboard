@@ -114,7 +114,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 | `hyperui` | HyperUI 모양: 남색, 얇은 테두리 카드, 작은 모서리, 표 머리 아래 굵은 줄 |
 | `merakiui` | Meraki UI 모양: 파랑, 그림자 있는 부드러운 카드, 옅은 파랑 테두리의 입력칸 |
 
-기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만; Tailwind 3·daisyUI 4와 그 아래 패키지는 `scripts/site-themes/package-lock.json`으로 고정하고 `npm ci`로 받음. Tailwind 4는 오래된 브라우저를 지원하지 않아 올리지 않음, 설계 검토 05 R06), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
+기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만; Tailwind 3·daisyUI 4와 그 아래 패키지는 `scripts/site-themes/package-lock.json`으로 고정하고 `npm ci`로 받음. Tailwind 4는 오래된 브라우저를 지원하지 않아 올리지 않음, 설계 검토 05 R06), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 기본 테마는 `site.css`에, 나머지는 `/site-ui/themes.css`에 들어 있고 그 테마를 쓰는 화면만 받습니다: 전체 페이지 템플릿을 새로 만들면 `<head>`에 `<th:block th:replace="~{fragments/site-style :: links(${siteThemeName})}"></th:block>`를 넣습니다. 예전에 복사해 둔 `fragments/head.html`처럼 `site.css`만 불러오는 화면은 기본이 아닌 내장 테마를 고르면 색이 나오지 않으니 그 줄을 바꿉니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
 
 모든 테마가 함께 쓰는 모양(`src/main/tailwind/site.css`): 대표 색 버튼(`bg-indigo-600`인 버튼·링크: 글쓰기, 댓글, 로그인 등)은 다른 버튼과 같은 모양(바탕색, 회색 테두리, 진한 글자)이고 고른 탭·눌린 버튼만 옅은 대표 색입니다. 글자는 제목·본문·버튼 모두 14px 한 크기(`--jb-text-size`)이고 제목은 굵기로만 구분합니다. 버튼 글자는 `--jb-button-size` 한 곳에서 따로 바꿀 수 있습니다. 작은 표시(레벨, 바로가기 이름, 게시판 이름 옆 글 수, 댓글 수, N)만 12px·10px입니다. 입력칸은 `--jb-field-size`로 글자와 같은 14px이고, 아이폰·아이패드에서만 화면이 확대되지 않게 16px입니다. 넓은 화면(1024px 이상)은 여백의 기준이 15px이라 버튼·입력칸·목록 줄이 낮고, 휴대폰은 16px과 44px 높이 그대로입니다. 새 화면에서 글자 크기를 따로 정하지 않습니다. 글꼴은 한글 시스템 글꼴 먼저(웹폰트 없음). 사이트가 다르게 하려면 `custom.css`에서 같은 선택자로 덮어씁니다.
 
@@ -164,7 +164,7 @@ javaboard:
 |---|---|
 | `layouts/default.html` | 머리글 + 본문(좌 3/4) + 사이드바(우 1/4) + 바닥글. 대부분의 화면 |
 | `layouts/narrow.html` | 좁은 한 칸 화면(로그인, 회원가입, 약관 등). 머리글 아래 간격은 이 틀이 주므로 화면의 `<main>`에는 위아래 여백을 두지 않음 |
-| `fragments/head.html` | `<head>`: 제목, `site.css`, 공통 스크립트, 화면별 파일, 마지막에 `custom.css`·`custom.js`(`fragments/custom.html`) |
+| `fragments/head.html` | `<head>`: 제목, `site.css`와 고른 테마의 `themes.css`(`fragments/site-style.html`), 공통 스크립트, 화면별 파일, 마지막에 `custom.css`·`custom.js`(`fragments/custom.html`) |
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
 | `fragments/header-actions.html` | 휴대폰 머리글 오른쪽 아이콘(`actions`): 로그인 또는 쪽지·알림, 메뉴 버튼(`#board-menu-toggle`). 사이트가 `header.html`을 바꿔도 이 조각을 그대로 씀(모양은 `custom.css`에서 `.header-icon`) |
 | `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menuNav`(메뉴: 휴대폰은 접힘, 머리글의 메뉴 버튼으로 엶), `menu`(자기 "메뉴" 버튼이 붙은 메뉴: 머리글에 버튼을 두지 않는 사이트용, `menuNav` 대신; 둘 다 게시판을 맡은 사람에게는 이름 옆에 남은 신고·문의 수), `siteInfo`(휴대폰 메뉴 안 "사이트 정보": 누르면 바닥글 내용을 받아 펼침), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
@@ -224,6 +224,11 @@ java -jar build/libs/<사이트>.jar
 - 실행은 `.env`와 PostgreSQL이 필요한 것이 javaboard와 같습니다. 개발 중에는 사이트 저장소에서 `./gradlew bootRun`을 쓰는데, 이때는 **사이트 저장소 폴더의 `.env`**만 읽습니다. javaboard 폴더에 `.env`를 만들어 두었다면 사이트 저장소 폴더로 옮기고(`mv ../javaboard/.env .env && chmod 600 .env`) javaboard 폴더의 `.env`는 지웁니다(비밀번호 사본이 두 곳에 남지 않게). 사이트 저장소의 `.gitignore`에 `.env`가 있는지 확인합니다(예시 저장소에는 있음). 첫 관리자 만들기([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))도 사이트 저장소의 `./create-admin.sh`로 합니다(예시 저장소에 있고, 하는 일은 javaboard의 같은 이름 스크립트에 있음).
 - javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절). javaboard 버전은 태그 등으로 고정하지 않고 옆 폴더의 javaboard를 그대로 씁니다. `git pull`로 언제 올릴지는 운영자가 정하고, 배포할 때 두 저장소의 커밋(`git rev-parse HEAD`)을 적어 두면 문제가 생겼을 때 그 위치로 되돌려 다시 빌드할 수 있습니다.
 - nginx가 보이는 장애·정비 화면(`javaboard-error.html`, `javaboard-maintenance.html`)은 jar 밖의 정적 파일이라 `custom/`으로 바뀌지 않습니다. 바꾸려면 javaboard의 `deploy/nginx/`에서 복사해 사이트 저장소의 `deploy/nginx/`에 같은 이름으로 두고 고친 뒤, 서버의 `/var/www/javaboard-pages/`에는 그 파일을 복사합니다([INSTALL.md 8.4 "장애·정비 화면"](INSTALL.md#장애정비-화면)). 앱이 꺼져 있어도 떠야 하므로 CSS·그림은 파일 안에 넣고(그림은 `data:` 주소) 외부 파일을 부르지 않습니다.
+- 방문자가 받는 `custom.css`·`custom.js`에서 설명글과 들여쓰기를 빼고 jar에 넣으려면 `build.gradle`에 다음을 더합니다(javaboard의 스크립트에 하는 것과 같음, 소스는 그대로).
+  ```groovy
+  apply from: "${gradle.includedBuild('javaboard').projectDir}/gradle/slim-assets.gradle"
+  tasks.named('processResources') { slimAssets(it, 'static/site-ui/**') }
+  ```
 - 사이트 저장소의 테스트에서 `custom/`의 템플릿·스크립트가 3절의 CSP 규칙을 어기지 않는지 javaboard와 같은 규칙으로 검사합니다: `assertThat(TemplatePolicy.templateViolations(Path.of("custom/templates"))).isEmpty()`, 스크립트는 `TemplatePolicy.scriptViolations(Path.of("custom/static/site-ui"))`(`com.javaboard.config.TemplatePolicy`). `./gradlew build`가 테스트를 돌리므로 빌드할 때 걸립니다.
 - 사이트 저장소에도 합친 화면 테스트를 둡니다(예: 2cpu-custom `src/test`, 메모리 H2 DB). javaboard의 테스트 기반을 함께 씁니다: `build.gradle`에 `testImplementation(testFixtures('com.javaboard:javaboard'))`를 더하면 HTTP 테스트 바탕 `com.javaboard.support.WebIntegrationTest`(브라우저처럼 쿠키를 기억하는 `browser()`, `get`, 회원·관리자 로그인 `loginMember`·`login`, 폼 제출 `submitForm` 등)와 `TestDatabaseGuard`, 페이지 안 순서 검사 `TextOrder.inOrder`를 쓸 수 있습니다. 테스트 전용 `src/test/resources/META-INF/spring.factories`에 `org.springframework.context.ApplicationContextInitializer=com.javaboard.support.TestDatabaseGuard,com.javaboard.support.CheapPasswordHashing`을 적습니다(앞의 것은 H2 메모리 DB가 아니면 멈춤, 뒤의 것은 테스트 비밀번호 해시를 bcrypt 비용 4로 해 빠르게). 브라우저로 화면을 여는 테스트는 `com.javaboard.support.BrowserTestSupport`를 상속하고 클래스에 `@BrowserTest`를 붙입니다(`testImplementation 'com.microsoft.playwright:playwright:<javaboard와 같은 버전>'`을 더함, `JAVABOARD_BROWSER_TESTS=true`일 때만 돌고 콘솔의 스크립트 오류·CSP 위반은 실패). `AllScreensBrowserTestSupport`(모든 화면 열어 보기), `ScreenQueriesTestSupport`(화면마다 쿼리 수), `VisitorAccessTestSupport`(방문자에게 열린 주소, 사이트가 연 주소는 `alsoOpen()`에)를 상속한 빈 클래스를 두면 사이트의 테마와 화면까지 같은 검사를 받습니다. javaboard를 올린 뒤 `./gradlew test`로 사이트 화면이 깨지지 않았는지 봅니다.
 

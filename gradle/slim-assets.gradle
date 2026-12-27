@@ -1,0 +1,78 @@
+// The scripts and stylesheets visitors get, without their comments and indentation: about half as much to download on a
+// first visit (docs/features/01-static-files-csp.md). The sources stay as written; only what goes into the build is
+// slim. Names are kept, so an error in a browser's console still reads. A script that does not parse fails the build.
+// A site repository uses it for its custom/ files too (DEVELOPMENT.md "7"):
+//
+//   apply from: "${gradle.includedBuild('javaboard').projectDir}/gradle/slim-assets.gradle"
+//   processResources { slimAssets(it, 'static/site-ui/**') }
+import com.google.javascript.jscomp.CompilationLevel
+import com.google.javascript.jscomp.Compiler
+import com.google.javascript.jscomp.CompilerOptions
+import com.google.javascript.jscomp.SourceFile
+
+import java.nio.charset.StandardCharsets
+
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        // Reads the scripts as a browser does (Apache-2.0); used only while building, nothing of it is in the jar.
+        classpath 'com.google.javascript:closure-compiler:v20261216'
+    }
+}
+
+/** Only comments and blanks go (WHITESPACE_ONLY): no name, no order and no syntax changes. */
+class SlimScript extends FilterReader {
+
+    static final def STRICT = ~/(?m)^\s*["']use strict["'];/
+
+    SlimScript(Reader source) {
+        super(new StringReader(slim(source.text)))
+    }
+
+    static String slim(String script) {
+        def options = new CompilerOptions()
+        CompilationLevel.WHITESPACE_ONLY.setOptionsForCompilationLevel(options)
+        options.languageIn = CompilerOptions.LanguageMode.UNSTABLE
+        options.languageOut = CompilerOptions.LanguageMode.NO_TRANSPILE
+        options.trustedStrings = true
+        options.outputCharset = StandardCharsets.UTF_8
+        // Closure takes "use strict" out as it reads and puts it back only when told.
+        options.emitUseStrict = script =~ STRICT
+        def compiler = new Compiler(new PrintStream(OutputStream.nullOutputStream()))
+        compiler.disableThreads()
+        def result = compiler.compile(SourceFile.fromCode('externs', ''), SourceFile.fromCode('script', script), options)
+        if (!result.success) {
+            throw new GradleException("A script does not parse: ${result.errors.join('\n')}")
+        }
+        return compiler.toSource() + '\n'
+    }
+}
+
+/** Comments (not in quotes or an address), the blanks at the start and end of lines and empty lines go. */
+class SlimStyle extends FilterReader {
+
+    SlimStyle(Reader source) {
+        super(new StringReader(slim(source.text)))
+    }
+
+    static String slim(String css) {
+        def kept = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)"']*\)|\/\*!.*?\*\//
+        return css.replaceAll('(?s)(' + kept + /)|\/\*.*?\*\//, '$1').replaceAll(/\s*\n\s*/, '\n').strip() + '\n'
+    }
+}
+
+// The .js and .css files a copy task takes that match the pattern (below the folder they are taken from); those named are
+// slim already.
+def rules = buildscript.sourceFile
+ext.slimAssets = { task, String pattern, String... already ->
+    // Gradle does not see by itself that what is done to the files has changed.
+    task.inputs.file(rules).withPropertyName('slimAssets').withPathSensitivity(PathSensitivity.NONE)
+    task.filteringCharset = 'UTF-8'
+    task.filesMatching([pattern + "/*.js", pattern + "/*.css"]) {
+        if (!(name in already)) {
+            filter(name.endsWith('.js') ? SlimScript : SlimStyle)
+        }
+    }
+}

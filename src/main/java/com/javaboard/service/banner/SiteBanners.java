@@ -255,7 +255,7 @@ public class SiteBanners implements ColumnBanners {
         boolean image = banner.getType() == BannerType.IMAGE;
         var place = new BannerPlace(banner.getId(), slot);
         var size = images.sizeOf(banner.getImageFile());
-        return new ShownBanner(banner.getId(), place.toString(), image, BannerImageStore.url(banner.getImageFile()),
+        return new ShownBanner(banner.getId(), place.toString(), image, images.shownUrl(banner.getImageFile()),
                 size.map(found -> found.width).orElse(null), size.map(found -> found.height).orElse(null),
                 banner.getImageAlt() == null ? "" : banner.getImageAlt(),
                 image && banner.getLinkUrl() != null ? CLICK_PREFIX + place : null,
