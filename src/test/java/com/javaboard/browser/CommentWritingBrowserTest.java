@@ -274,6 +274,42 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat((Boolean) page.evaluate("() => window.scrollY < 50")).isTrue();
     }
 
+    /** On a phone the box is many screens below a long line of comments (user decision 2026-12-27). */
+    @Test
+    void onAPhoneTheTitleOfTheCommentsLeadsToTheTextBox() {
+        var path = post("댓글이 많은 글", 30).path();
+        openAsWriter("mobile");
+        page.navigate(path);
+        var link = page.locator(".to-comment-box");
+        assertThat(link).hasText("댓글 쓰기");
+        assertThat(link.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(44);
+        assertThat(newComment()).not().isInViewport();
+        link.click();
+        assertThat(newComment()).isFocused();
+        assertThat(newComment()).isInViewport(WHOLE);
+        assertThat(page).hasURL(Pattern.compile(path + "$"));
+        // What was typed there stays, and is not asked about, when it is pressed again.
+        newComment().fill("쓰다가 위의 댓글을 다시 봅니다.");
+        link.click();
+        assertThat(newComment()).hasValue("쓰다가 위의 댓글을 다시 봅니다.");
+        assertThat(newComment()).isInViewport(WHOLE);
+
+        // Without comments the box is right there.
+        page.navigate(post("댓글이 없는 글", 0).path());
+        assertThat(newComment()).isVisible();
+        assertThat(link).hasCount(0);
+
+        openAsWriter("desktop");
+        page.navigate(path);
+        assertThat(page.locator(".to-comment-box")).isHidden();
+
+        // Who may not write is not led there.
+        open("mobile");
+        page.navigate(path);
+        assertThat(page.locator(".comment-sign-in")).isVisible();
+        assertThat(page.locator(".to-comment-box")).hasCount(0);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void aLargePhotoIsMadeSmallerAndSentWithItsProgress(String screen) {

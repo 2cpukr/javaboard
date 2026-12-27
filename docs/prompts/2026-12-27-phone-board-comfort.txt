@@ -1,0 +1,36 @@
+모바일 웹의 자유게시판을 리뷰해줘. 쓰는 사람이 편한지. 화면이 많은 스크롤이나 터치를 만드는지. 등등
+모바일 웹의 자유게시판을 리뷰해줘. 읽는 사람이 편한지. 화면이 많은 스크롤이나 터치를 만드는지. 등등
+
+(갤럭시 360x650, 아이폰 390x664 크기에서 직접 써 본 리뷰 결과 네 곳과 고친 뒤 사진을 보여 줌)
+네 곳 모두
+
+사용자 결정:
+- 네 곳을 사진대로 모두 고침. 1~3은 여기(코어), 4(휴대폰 목록 한 줄 90px → 78px)는 2cpu 새 테마만이라 2cpu-custom에서.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+1. 머리글: 휴대폰과 세운 태블릿에서 화면을 조금만 올리면 머리글(로고, 쪽지·알림, 메뉴)이 바로 나오고 내려 읽으면 사라짐. 거기서 연 메뉴는 맨 위부터 보이고, 닫으면 읽던 자리로 돌아감. 전에는 글 끝에서 메뉴까지 화면 3~14개를 되돌아 올라가야 했음.
+   - 손가락으로 움직였을 때만 나옴. 댓글 자리로 가기처럼 화면이 스스로 움직인 때와 사진이 늦게 와서 밀린 때는 나오지 않음(가던 자리를 가리지 않게).
+   - 웹편집기로 글을 쓰는 화면에서는 도구 줄이 그 자리에 붙으므로 나오지 않음. 세운 태블릿에서 머리글 아래에 배너가 있을 때도 같음.
+2. 댓글 쓰기: 휴대폰의 댓글 제목 줄 오른쪽 끝에 "댓글 쓰기". 누르면 댓글 칸으로 가고 커서가 놓임. 댓글이 있고 이 화면에서 바로 쓸 수 있을 때만 나옴.
+3. 거절된 검색: 게시판 검색이 거절되면(3글자 이상인 낱말이 없음, 금지어, 검색이 몰림) 까닭이 목록 아래 검색칸 바로 위에 보이고 화면도 그 자리로 열림. 전에는 맨 위에 까닭이 있고 검색칸은 화면 3개 아래였음. PC도 같음.
+
+재사용한 공통 코드: javaboardFormErrors.reveal(칸을 화면 가운데로, 커서).
+새로 분리한 공통 코드: 없음. 새 스크립트 site-ui/phone-header.js. 새 주소·설정·DB 변경: 없음. 앱: 그대로.
+
+사이트 저장소에서 템플릿을 복사해 쓰면 옮길 것
+- fragments/head.html: common.js 뒤에 phone-header.js.
+- fragments/search.html의 refused에 모양 클래스(classes)를 넘김. board/list-box.html은 그 조각을 검색 폼 바로 앞으로 옮김, search/results.html은 클래스만 넘김.
+- fragments/comments.html: #comments에 relative, 제목 바로 뒤에 a.to-comment-box.
+- fragments/header.html을 바꾼 사이트: <header id="site-header">가 <body> 바로 안에 있고 바탕색이 있어야 함(2cpu-custom은 그대로 됨).
+
+다섯 분류
+- 기능: 거절된 까닭이 목록 뒤, 검색칸 앞에 나오는지(WordFilterWebTest).
+- 성능: 없음(쿼리 그대로, 스크립트 하나가 더해지고 브라우저에 남음).
+- 화면: 브라우저 테스트 PhoneHeaderBrowserTest 5개, 댓글 쓰기와 거절된 검색 3개를 더함.
+- 보안: 없음("댓글 쓰기"는 쓸 권한이 있을 때만 나옴).
+- 데이터: 없음(저장하는 값이 없음).
+돌린 테스트: PhoneHeaderBrowserTest 5, PhoneBoardListBrowserTest·CommentWritingBrowserTest·SidebarMenuBrowserTest·PostReadingBrowserTest·ReadPostsBrowserTest 66, WordFilterWebTest 7, SiteSearchTest 8, BoardCommentTest 22, BoardArticleTest 18과 템플릿·규칙 검사. 전체는 PR의 CI가 돌림.
+
+남은 것: 실제 휴대폰, 한글 자판, 사파리에서는 보지 못함.

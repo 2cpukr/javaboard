@@ -322,6 +322,12 @@ async function copyFields(address) {
     }
 })();
 
+// A refused search opens the list where the words were typed, with the reason over them (board/list-box): the box is at the
+// foot of the list, screens below its top.
+if (["navigate", undefined].includes(performance.getEntriesByType("navigation")[0]?.type)) {
+    document.querySelector(".search-refused + .board-search")?.scrollIntoView({ block: "center" });
+}
+
 // "목록" on a post opens the list as the reader left it: the board's own at its page, category and search, the managers'
 // 신고 관리 and 답변 대기, or 최근 게시글 (/recent) at its page. A post has one address wherever it is opened from (so the browser
 // knows a read one, and one copy is kept), so this tab remembers the list while the reader goes on to another post
