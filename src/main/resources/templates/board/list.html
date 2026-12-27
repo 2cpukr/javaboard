@@ -14,7 +14,7 @@
 </head>
 <body>
 <!--/* A board's list page; the board's skin (service/board/skin) draws the posts. Basic skin: notices first, then threads newest first with replies under their parent, page links and the
-       search. On phones each post is two lines (title, then author · date · views). */-->
+       search. On phones each post is two lines (title, then author, date, views). */-->
 <main id="content" class="space-y-4">
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>

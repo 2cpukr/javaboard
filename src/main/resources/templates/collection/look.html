@@ -50,7 +50,7 @@
         </div>
         <details id="footer" class="pc-set" th:open="${footerProblem != null}">
             <summary><h2 class="pc-title">꼬리말</h2>
-                <span class="pc-footer-now" th:text="${footerSaved == null} ? |없음 · ${footerPlace}| : (${#strings.isEmpty(footerSaved)} ? '그림' : ${#strings.abbreviate(footerSaved, 60)})">없음 · 모음에서 연 글 밑에 나옵니다</span>
+                <span class="pc-footer-now" th:text="${footerSaved == null} ? |없음 (${footerPlace})| : (${#strings.isEmpty(footerSaved)} ? '그림' : ${#strings.abbreviate(footerSaved, 60)})">없음 (모음에서 연 글 밑에 나옵니다)</span>
                 <span class="pc-quiet" th:text="${footerSaved == null} ? '쓰기' : '고치기'">쓰기</span></summary>
             <p th:if="${footerProblem}" role="alert" class="footer-problem pc-note pc-note-bad" th:text="${footerProblem}">꼬리말이 너무 깁니다.</p>
             <p class="pc-help" th:text="|${footerPlace}. 비워 두면 아무것도 나오지 않습니다.|">모음에서 연 글 밑에 나옵니다. 비워 두면 아무것도 나오지 않습니다.</p>

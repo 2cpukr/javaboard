@@ -255,7 +255,7 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         assertThat(String.valueOf(lastAudit("MEMBER_CONSENT_UPDATE").get("DETAIL")))
                 .isEqualTo("username=consent-channels, marketing=agreed, marketing.email=agreed, marketing.message=agreed");
         page = get(member, "/my/profile").body();
-        assertThat(rowNow(page)).contains("이메일 · 쪽지");
+        assertThat(rowNow(page)).contains("이메일, 쪽지");
         assertThat(page.substring(page.indexOf("id=\"channel-message\""), page.indexOf("id=\"channel-message\"") + 200))
                 .contains("checked");
         assertThat(page.substring(page.indexOf("id=\"channel-sms\""), page.indexOf("id=\"channel-sms\"") + 200))

@@ -66,9 +66,9 @@
                     <span class="title-line flex min-w-0 items-baseline gap-1"><th:block th:if="${recent.article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${recent.article.title}">제목</span><th:block
                             th:replace="~{fragments/board :: marks(${recent.article})}"></th:block></span>
                     <span class="recent-board board-mark -ml-0.5 hidden md:mr-auto md:block" th:text="${recent.boardName}">게시판</span>
-                    <span class="row-author truncate text-slate-400" th:classappend="${authors} ? 'md:shrink-0' : 'md:hidden'"><span class="md:hidden"><th:block th:text="${recent.boardName}">게시판</th:block> · </span><th:block
-                            th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block><span
-                            class="md:hidden"> · <th:block th:text="${recent.article.date}">날짜</th:block></span></span>
+                    <span class="row-author truncate text-slate-400" th:classappend="${authors} ? 'md:shrink-0' : 'md:hidden'"><span class="mr-1.5 md:hidden" th:text="${recent.boardName}">게시판</span> <th:block
+                            th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block> <span
+                            class="ml-1.5 md:hidden" th:text="${recent.article.date}">날짜</span></span>
                     <span class="hidden shrink-0 row-date tabular-nums text-slate-400 md:block" th:text="${recent.article.date}">날짜</span>
                 </a>
             </li>

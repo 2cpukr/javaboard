@@ -474,7 +474,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         assertThat(line).containsText(title);
         assertThat((Boolean) line.evaluate("line => line.scrollHeight <= line.clientHeight + 1 && line.clientHeight > 40"))
                 .as("two lines, none cut").isTrue();
-        assertThat(page.locator(".recent-list a[href='" + post + "']")).containsText("다읽기 게시판 · 다읽글쓴이 · ");
+        assertThat(page.locator(".recent-list a[href='" + post + "']")).containsText("다읽기 게시판 다읽글쓴이");
         expectNoSidewaysScroll("home page with a long title");
         screenshot("read-posts-home-phone");
     }
