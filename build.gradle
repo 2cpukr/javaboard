@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.6.19-beta'
+version = '0.6.20-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -112,7 +112,8 @@ dependencies {
     // Browser tests of the admin page scripts (opt-in, see AdminBrowserTestSupport).
     testImplementation 'com.microsoft.playwright:playwright:1.66.0'
     testRuntimeOnly 'com.h2database:h2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // Runs the tests; TestGroupsTest also asks it which tests there are.
+    testImplementation 'org.junit.platform:junit-platform-launcher'
 }
 
 // Licenses of the libraries in the built jar (runtimeClasspath), written into the jar as THIRD-PARTY-NOTICES.txt
@@ -187,8 +188,10 @@ tasks.named('test') {
         file('gradle/test-groups.properties').withInputStream { kinds.load(it) }
         def patterns = { String kind -> kinds.getProperty(kind).split(',').collect { it.trim() }.findAll { it } }
         filter {
-            if (groups.toString().trim() == 'feature') {
-                excludeTestsMatching('*InParallel*') // methods of the data kind
+            // One kind alone, as in the checks of a pull request: the methods of the data kind run there only. Asked for
+            // together with other groups, they run with their class.
+            if (groups.toString().trim() in ['feature', 'performance', 'screen', 'security']) {
+                excludeTestsMatching('*InParallel*')
             }
             groups.toString().split(',').collect { it.trim() }.findAll { it }.each { group ->
                 if (group.contains('.') || group.contains('*')) {
