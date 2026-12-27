@@ -122,10 +122,18 @@ public class QnaBoardSkin implements BoardSkin {
     @Override
     public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         var badges = new HashMap<Long, RowBadge>();
+        int fee = feePercent(board);
+        boolean pays = points.enabled();
         for (var article : summaries.findAllById(list.ids())) {
-            badge(article).ifPresent(badge -> badges.put(article.getId(), badge));
+            badge(article, fee, pays).ifPresent(badge -> badges.put(article.getId(), badge));
         }
         return badges;
+    }
+
+    /** Where the question's own page has the box (user decision 2026-12-27). */
+    @Override
+    public String rewardColumn(Board board) {
+        return points.enabled() ? "포인트" : "채택";
     }
 
     /**
@@ -195,11 +203,14 @@ public class QnaBoardSkin implements BoardSkin {
         return article.getExtras().get(CHOSEN) instanceof Long chosen ? chosen : null;
     }
 
-    private static Optional<RowBadge> badge(ArticleHead article) {
+    /** "채택됨", or the reward; the web's box has what the answer gets, as {@link #rewardBox} does. */
+    private static Optional<RowBadge> badge(ArticleHead article, int fee, boolean pays) {
         if (chosen(article) != null) {
             return Optional.of(new RowBadge("채택됨", true));
         }
         long reward = reward(article);
-        return reward > 0 ? Optional.of(new RowBadge(String.format("%,dP", reward), false)) : Optional.empty();
+        long payout = payout(reward, fee);
+        return reward > 0 ? Optional.of(new RowBadge(String.format("%,dP", reward), false,
+                pays && payout > 0 ? String.format("%,dP", payout) : null)) : Optional.empty();
     }
 }

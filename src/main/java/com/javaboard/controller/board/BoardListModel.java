@@ -71,6 +71,7 @@ public class BoardListModel {
         model.addAttribute("messagesNamePost", skin.messagesNamePost());
         // The author's column has room for an icon and a nickname (site.css .with-icon-names).
         model.addAttribute("iconNames", skin.namesBesideIcons() && iconSettings.enabled());
+        model.addAttribute("rewardColumn", skin.rewardColumn(board));
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
         model.addAllAttributes(skin.listExtras(board, list, permissions));

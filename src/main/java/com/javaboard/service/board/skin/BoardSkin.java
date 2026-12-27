@@ -50,6 +50,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * The name of a column at the right end of the basic list that has the {@link #rowBadges} in small boxes like
+     * {@link #rewardBox} (what the posts pay), or {@code null}: they stand plain at the end of the title's column.
+     */
+    default String rewardColumn(Board board) {
+        return null;
+    }
+
+    /**
      * Marks of posts that the web's list body draws in a column of its own (a question's answer state) and the app
      * shows as {@link #rowBadges}, by post id.
      */

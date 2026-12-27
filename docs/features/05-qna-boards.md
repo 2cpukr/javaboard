@@ -1,6 +1,6 @@
 # Q&A 게시판 (Q&A boards)
 
-- 스킨 `qna`, `service/qna/{QnaBoardSkin, QnaRewards, QnaAnswerService, QnaRefunds}`, `QnaController`, `board/skins/qna-answer.html`(기본 목록 + `rowBadges`). 스킨 설정: 채택 수수료(%) `feePercent`(0~100, 기본 10), 최소·최대 포인트 `minReward`/`maxReward`(기본 10 / 10,000).
+- 스킨 `qna`, `service/qna/{QnaBoardSkin, QnaRewards, QnaAnswerService, QnaRefunds}`, `QnaController`, `board/skins/qna-answer.html`(기본 목록 + `rowBadges`, 컴퓨터 목록은 맨 오른쪽 "포인트" 칸에 글 보기와 같은 상자로 채택되면 받을 값이나 "채택됨"(`rewardColumn`, 사용자 결정 2026-12-27), 휴대폰은 글쓴이 줄 오른쪽 끝). 스킨 설정: 채택 수수료(%) `feePercent`(0~100, 기본 10), 최소·최대 포인트 `minReward`/`maxReward`(기본 10 / 10,000).
 - 포인트가 켜져 있으면 글 폼에 "채택 포인트"(`extra_num_1`, 선택, 게시판 한도 안). 글을 올리면 작성자에게서 묶어 두고(`QNA_HOLD`, 모자라면 칸 옆에 거부·저장 안 함), 다른 사람의 댓글이 없고 채택 전일 때만 고쳐 바꿀 수 있습니다(아니면 409 "답변이 달린 질문은 포인트를 바꿀 수 없습니다.").
 - 글 폼에서는 이름을 안에 적은 좁은 칸("채택 포인트")과 옆의 두 줄 안내입니다(`SkinField.explained`, 사용자 결정 2026-12-27; 휴대폰은 안내가 아래). 수수료는 게시판 설정값이고, 없으면 "채택된 회원이 포인트를 모두 받습니다.". 다른 회원의 댓글이 달리면 글쓴이는 글을 지울 수 없어 지워서 돌려받지도 못합니다.
 - 답은 댓글로만 합니다. 답변 글(답글)은 채택도 포인트도 받을 수 없어 두지 않습니다(`BoardSkin.replyPosts()` false): 권한 설정과 상관없이 아무도 답글 권한이 없고(`BoardAccess.permissions`), 버튼이 없으며 주소로 보내도 403입니다(앱도 같음). 다른 게시판에서 온 답글에는 "채택 포인트" 칸이 없습니다(`BoardSkin.fields(board, firstPost)`).

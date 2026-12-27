@@ -9,7 +9,7 @@
     <!--/* What the post pays (BoardSkin.rewardBox), instead of a line of its own under the title (user decision 2026-12-27).
            It floats, so that a long title goes on under it at full width. */-->
     <p th:if="${rewardBox != null and !blockedPost}" class="reward-box" th:classappend="${rewardBox.done()} ? 'is-done'" th:title="${rewardBox.note()}"
-        ><svg aria-hidden="true" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 20 20" stroke-width="1.7" stroke="currentColor"><circle cx="10" cy="10" r="8.6"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 14.2V6h2.7a2.45 2.45 0 0 1 0 4.9H8"/></svg
+        ><svg th:replace="~{fragments/board :: coin}"></svg
         ><span th:class="${rewardBox.done()} ? 'sr-only'" th:text="${rewardBox.words()}">채택되면</span> <b th:text="|${#numbers.formatInteger(rewardBox.points(), 1, 'COMMA')}P|">450P</b></p>
     <h1 id="article-title" class="break-words text-xl font-bold text-slate-900">
         <th:block th:if="${article.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-4 w-4 align-[-0.2em] text-indigo-600', '공지')}"></svg></th:block>

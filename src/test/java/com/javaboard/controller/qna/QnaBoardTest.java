@@ -279,7 +279,7 @@ class QnaBoardTest extends BoardWebTest {
         var view = page(helper, "/boards/qna_board/" + id);
         assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "채택 포인트", "200P", "질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
                 "id=\"comments\"", "id=\"comment-" + helped + "\"", " · 180P", "이렇게 하세요"));
-        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge is-done\"", "채택됨");
+        assertThat(page(asker, "/boards/qna_board")).satisfies(inOrder("<span>조회</span>", ">포인트</span>", "class=\"row-badge row-reward is-done\"", "채택됨"));
 
         var thirdMember = member("qna-third");
         long thirdBefore = balance("qna-third");
@@ -309,7 +309,11 @@ class QnaBoardTest extends BoardWebTest {
 
         long id = ask(asker, qna, "답 없는 질문", "60");
         assertThat(balance("qna-asker")).isEqualTo(40);
-        assertThat(page(asker, "/boards/qna_board")).contains("60P");
+        // The list's own column, less the fee, as on the question's page; not among the title's marks.
+        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge row-reward\"", "54P").doesNotContain("60P");
+        points(false);
+        assertThat(page(asker, "/boards/qna_board")).contains(">채택</span>").doesNotContain("54P", "60P");
+        points(true);
         var post = "/boards/qna_board/" + id;
         assertThat(location(submitForm(asker, post, post + "/delete", Map.of()))).isEqualTo("/boards/qna_board?deleted");
         assertThat(balance("qna-asker")).isEqualTo(100);
