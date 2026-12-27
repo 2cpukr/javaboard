@@ -37,8 +37,8 @@ public class AttachmentQueryService {
         var rules = board.getAttachments();
         var views = files.stream().map(file -> view(file, postUrl, rules.imageWidth(),
                 permissions.download(), rules.originalView())).toList();
-        return new PostAttachments(views, views.stream().filter(AttachmentView::image).toList(), rules.imagePosition(),
-                permissions.download());
+        return new PostAttachments(views.stream().filter(file -> !file.image()).toList(),
+                views.stream().filter(AttachmentView::image).toList(), rules.imagePosition(), permissions.download());
     }
 
     /**
@@ -72,7 +72,7 @@ public class AttachmentQueryService {
         return new AttachmentView(file.getId(), file.getOriginalName(), AttachmentNames.size(file.getFileSize()),
                 file.getDownloadCount(), file.isImage(), file.isImage() && base != null ? base + "/image" : null,
                 file.isImage() ? (width == null ? maxWidth : width) : null, file.isImage() ? height : null,
-                download && base != null ? base : null,
+                download && !file.isImage() && base != null ? base : null,
                 download && originalView && file.isImage() && base != null ? base + "/original" : null);
     }
 }

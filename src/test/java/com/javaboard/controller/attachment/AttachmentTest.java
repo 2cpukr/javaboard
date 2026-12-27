@@ -140,6 +140,13 @@ class AttachmentTest extends BoardWebTest {
                 .as("below the text, pictures load as they come into view").contains("loading=\"lazy\"")
                 .doesNotContain("fetchpriority");
 
+        // The list under the post is for the other files: a picture is only looked at, there and by its address.
+        var list = html.substring(html.indexOf("id=\"files-title\""));
+        assertThat(list.substring(0, list.indexOf("</section>"))).contains("메모.txt", ">1</span>")
+                .doesNotContain("넓은.png", "원본 보기");
+        assertThat(html).doesNotContain("href=\"" + post(files, article) + "/files/" + ids.get(1) + "\"");
+        assertThat(fetch(reader, post(files, article) + "/files/" + ids.get(1)).statusCode()).isEqualTo(404);
+
         // The writer's edit form lists both with the count, a small picture for the image and a box to delete each.
         var form = page(member("att-writer"), post(files, article) + "/edit");
         assertThat(form).satisfies(inOrder("attachment-add", ">2/3<", "attachment-existing attachment-paper", ">메모.txt<", ">5B<",
@@ -437,7 +444,7 @@ class AttachmentTest extends BoardWebTest {
         long article = postWith(images, "작은 이미지", List.of(new Part("files", "small.png", "image/png", png(120, 60))));
         var html = page(writer, post(images, article));
         assertThat(html).satisfies(inOrder("attachment-images", "article-content")).contains("width=\"120\"")
-                .doesNotContain("원본 보기");
+                .as("only a picture: no list of files under the post").doesNotContain("원본 보기", "attachment-files");
         assertThat(fetch(writer, post(images, article) + "/files/" + fileIds(article).get(0) + "/original").statusCode())
                 .isEqualTo(404);
     }
