@@ -19,7 +19,7 @@
     <button th:replace="~{fragments/form :: submit('출석체크')}"></button>
 </form>
 
-<!--/* Only the two hands, large, and the run (user request). Whose hand it is: the member's tile (the first letter, as on
+<!--/* Only the two hands, large (user request); the run is beside the points above them (RpsGame.pointsNote). Whose hand it is: the member's tile (the first letter, as on
        the profile card) over the member's, in front, and the site icon over the site's. Screen readers get words. */-->
 <div th:fragment="result(view)" class="attendance-rps-result mt-2">
     <p class="rps-round flex items-end justify-center gap-4" role="img" th:aria-label="${view.words()}">
@@ -33,7 +33,6 @@
             <span class="text-5xl leading-tight" th:text="${view.server().symbol()}">✋</span>
         </span>
     </p>
-    <p class="mt-2 tabular-nums" th:text="|${view.run()}${view.streakBonus() > 0 ? ' +' + view.streakBonus() + '점' : ''}|">1 연패</p>
 </div>
 
 <!--/* The same in the day's list, before the greeting and two lines tall: the row's member, then the site, each mark on

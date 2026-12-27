@@ -51,8 +51,11 @@ public record AttendancePage(Calendar calendar, Attend attend, boolean pointsOn,
     public record Attend(boolean canAttend, Result result) {
     }
 
-    /** Today's attendance: its points and the game's own part ({@code result(view)} of {@code template}). */
-    public record Result(int points, boolean deleted, String template, Object view) {
+    /**
+     * Today's attendance: its points, what the game says beside them ({@code note}, e.g. "3 연승 +5점", or null) and the
+     * game's own part ({@code result(view)} of {@code template}).
+     */
+    public record Result(int points, String note, boolean deleted, String template, Object view) {
     }
 
     /** The greeting game's rules ({@code GreetingGame}). */

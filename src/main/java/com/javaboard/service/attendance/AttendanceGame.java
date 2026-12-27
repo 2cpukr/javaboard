@@ -53,6 +53,11 @@ public interface AttendanceGame {
     /** What {@code result(view)} gets for one of this game's attendances. */
     Object resultView(AttendanceCheck check);
 
+    /** Said beside today's points, above {@code result(view)}, e.g. "3 연승 +5점", or null. */
+    default String pointsNote(AttendanceCheck check) {
+        return null;
+    }
+
     /** The line under a greeting in the day's list, after the time, e.g. "3일 연속". */
     String rowNote(AttendanceCheck check);
 
