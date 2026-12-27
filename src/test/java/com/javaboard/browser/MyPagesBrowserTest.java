@@ -345,9 +345,12 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             } else {
                 assertThat(text.x).as("beside the post").isGreaterThan(Math.max(title.x + title.width, board.x + board.width));
                 assertThat(text.y).as("on the line of the title").isCloseTo(title.y, within(1.0));
-                assertThat(date.y).as("the date on the line of the title").isCloseTo(title.y, within(1.0));
                 assertThat(text.x + text.width).as("the date after the comment").isLessThan(date.x);
             }
+            assertThat(row.locator(".activity-date")).hasCSS("font-size", "12px");
+            assertThat(row.locator(".activity-board")).hasCSS("font-size", "12px");
+            assertThat(date.y).as("the date at the top of the title's line").isBetween(title.y, title.y + 4);
+            assertThat(date.y + date.height / 2).as("over its middle").isLessThan(title.y + title.height / 2 - 1);
             assertThat(left == 0 ? text.x : left).as("the comments start on one line").isCloseTo(text.x, within(0.5));
             left = text.x;
         }
@@ -406,6 +409,24 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.navigate("/my/points");
         expectTheLineFromSideToSide(".my-points-head");
         expectNoSidewaysScroll("points " + width);
+    }
+
+    /** Every date is as small as the marks beside a title, and stands at the top of its line, not in the middle. */
+    @ParameterizedTest(name = "{0} {1} px")
+    @CsvSource({"/my, 1215", "/my/articles, 1215", "/my/scraps, 1215", "/my/points, 1215", "/my, 390", "/my/articles, 390", "/my/scraps, 390",
+            "/my/points, 390"})
+    void theDatesAreSmallAndAtTheTop(String path, int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brm-member", PASSWORD);
+        page.navigate(path);
+        assertThat(page.locator(".my-date").first()).isVisible();
+        for (var date : page.locator(".my-date:visible").all()) {
+            assertThat(date).hasCSS("font-size", "12px");
+            var place = date.boundingBox();
+            var line = date.locator("xpath=..").boundingBox();
+            assertThat(place.y + place.height / 2).as("over the middle of the line").isLessThan(line.y + line.height / 2 - 1);
+        }
+        expectNoSidewaysScroll(path + " dates " + width);
     }
 
     /** The titles are written as on the home page: as large, as heavy and as dark. */

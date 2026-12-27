@@ -148,6 +148,11 @@ summary.my-who { cursor: pointer; }
 .activity-post > .activity-board { line-height: 1.125rem; }
 .activity-post > * { display: block; }
 .activity-comment .activity-text { overflow-wrap: anywhere; }
+/* The date beside what a line is about, on every 마이페이지: small, the tops of its digits level with those of the title. In the middle of
+   the line it broke the flow (user decision 2026-12-27). On a line of its own (.is-under) it is only small. */
+.my-date { font-size: var(--jb-mark-size); }
+.my-date:not(.is-under) { position: relative; top: -2px; line-height: 1; }
+.activity-comment > .activity-date { top: 2px; }
 .my-none { padding: 2rem 1.25rem; text-align: center; font-size: var(--jb-text-size, 0.875rem); color: var(--jb-slate-500); }
 /* A button of a row that is seldom pressed: words only. */
 .my-quiet { display: inline-flex; min-height: 2.75rem; align-items: center; cursor: pointer; font-size: var(--jb-text-size, 0.8125rem); color: var(--jb-slate-500); }
@@ -255,7 +260,7 @@ summary.my-who { cursor: pointer; }
     .activity-post { display: flex; align-items: baseline; gap: 0.5rem; padding-right: 6.5rem; }
     .activity-post > .activity-board { flex: none; }
     .activity-comment .activity-text { margin-top: 0.25rem; margin-left: 1.5rem; }
-    .activity-comment > :last-child { position: absolute; top: 0.625rem; right: 0; }
+    .activity-comment > .activity-date { position: absolute; top: calc(0.625rem + 2px); right: 0; }
     .my-list-head { min-height: calc(3.25rem + 1px); padding-left: 1rem; padding-right: 1rem; }
     .my-rows > .activity-comment { padding: 0.625rem 0; }
     .my-list-head:has(> .my-states) { flex-wrap: wrap; }
