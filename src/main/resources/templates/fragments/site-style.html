@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The site's stylesheets, for a whole page's head: Tailwind CSS for the public and member pages, built from
+       src/main/tailwind (scripts/build-admin-css.sh); open to everyone, unlike the admin stylesheet. site.css holds the
+       default theme; the other shipped themes are in themes.css, which only a page in one of them loads
+       (SiteTheme.inThemesFile). theme: what the page's html element says in data-theme. */-->
+<th:block th:fragment="links(theme)">
+    <link rel="stylesheet" th:href="@{/site-ui/site.css}">
+    <link rel="stylesheet" th:if="${@siteTheme.inThemesFile(theme ?: @siteTheme.current())}" th:href="@{/site-ui/themes.css}">
+</th:block>
+</body>
+</html>

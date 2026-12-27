@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the admin stylesheet and the public/member page stylesheet with the Tailwind CSS standalone CLI (no Node.js needed).
+# Builds the admin stylesheet, the public/member page stylesheet and the site themes' with the Tailwind CSS standalone CLI (no Node.js needed).
 # Run it after adding or changing Tailwind classes in templates or admin scripts, and commit the result.
 #
 # The CLI is not committed. Download it once into .tools/ (git-ignored) and check it against the official checksum:
@@ -20,3 +20,5 @@ fi
     --output src/main/resources/static/admin/common-ui/admin.css --minify
 "$CLI" --config tailwind.site.config.js --input src/main/tailwind/site.css \
     --output src/main/resources/static/site-ui/site.css --minify
+"$CLI" --config tailwind.site.config.js --input src/main/tailwind/site-themes.css \
+    --output src/main/resources/static/site-ui/themes.css --minify

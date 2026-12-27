@@ -5,11 +5,13 @@ import com.javaboard.config.SecurityConfig;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.service.settings.GeneralSiteSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.settings.SiteTheme;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The site description in every site page's head, Google Analytics on public pages only, and the page policy that lets GA run. */
@@ -48,6 +50,19 @@ class SiteHeadTest extends WebIntegrationTest {
 
         set(GeneralSiteSettings.DESCRIPTION_KEY, "");
         assertThat(send(htmlRequest("/").GET()).body()).doesNotContain("name=\"description\"");
+    }
+
+    /** The other themes' colours are downloaded only on a site that uses one of them, after what they change. */
+    @Test
+    void aPageLoadsTheThemesFileOnlyInOneOfThem() throws Exception {
+        for (var path : new String[] {"/", "/login", "/no-such-page"}) {
+            assertThat(send(htmlRequest(path).GET()).body()).as(path).contains("/site-ui/site").doesNotContain("/site-ui/themes");
+        }
+        siteSettings().put(SiteTheme.KEY, "dark");
+        for (var path : new String[] {"/", "/login", "/no-such-page"}) {
+            assertThat(send(htmlRequest(path).GET()).body()).as(path).contains("data-theme=\"dark\"")
+                    .satisfies(inOrder("/site-ui/site", "/site-ui/themes", "</head>"));
+        }
     }
 
     @Test

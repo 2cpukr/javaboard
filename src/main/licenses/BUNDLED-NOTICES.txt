@@ -66,7 +66,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-2. Stylesheets: static/site-ui/site.css, static/admin/common-ui/admin.css
+2. Stylesheets: static/site-ui/site.css, static/site-ui/themes.css, static/admin/common-ui/admin.css
 -------------------------------------------------------------------------
 MIT License (text in section 6):
 

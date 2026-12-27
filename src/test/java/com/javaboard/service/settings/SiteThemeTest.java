@@ -10,12 +10,14 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 /** The site themes: built in, a site's own from javaboard.site.themes, and every site page writing data-theme. */
 class SiteThemeTest {
 
     private static final Path TEMPLATES = Path.of("src/main/resources/templates");
     private static final Path SITE_CSS = Path.of("src/main/resources/static/site-ui/site.css");
+    private static final Path THEMES_CSS = Path.of("src/main/resources/static/site-ui/themes.css");
     private static final Pattern HTML_TAG = Pattern.compile("<html\\b[^>]*>", Pattern.DOTALL);
 
     @Test
@@ -34,12 +36,20 @@ class SiteThemeTest {
         assertThatThrownBy(() -> SiteTheme.withSiteThemes("a\"b")).isInstanceOf(IllegalStateException.class);
     }
 
+    /** A visitor does not download the themes the site does not use, so all but the default are in a file of their own. */
     @Test
-    void everyBuiltInThemeIsInTheSiteStylesheet() throws IOException {
-        var css = Files.readString(SITE_CSS);
+    void everyBuiltInThemeIsInTheFileAPageInItLoads() throws IOException {
+        var siteTheme = new SiteTheme(mock(SettingCache.class), "plain|Plain", SiteTheme.DEFAULT);
+        var site = Files.readString(SITE_CSS);
+        var themes = Files.readString(THEMES_CSS);
         for (var choice : SiteTheme.BUILT_IN) {
-            assertThat(css).as(choice.value()).contains("[data-theme=" + choice.value() + "]");
+            var theme = choice.value();
+            assertThat(siteTheme.inThemesFile(theme)).as(theme).isEqualTo(!theme.equals(SiteTheme.DEFAULT));
+            assertThat(siteTheme.inThemesFile(theme) ? themes : site).as(theme).contains("[data-theme=" + theme + "]");
+            assertThat(siteTheme.inThemesFile(theme) ? site : themes).as(theme).doesNotContain("[data-theme=" + theme + "]");
         }
+        assertThat(siteTheme.inThemesFile("plain")).as("a site's own is in its custom.css").isFalse();
+        assertThat(siteTheme.inThemesFile(null)).isFalse();
     }
 
     @Test

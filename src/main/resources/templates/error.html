@@ -9,7 +9,7 @@
     <meta name="robots" content="noindex">
     <title th:text="'안내 | ' + ${@generalSiteSettings.title()}">안내 | Javaboard</title>
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
-    <link rel="stylesheet" th:href="@{/site-ui/site.css}">
+    <th:block th:replace="~{fragments/site-style :: links(${siteThemeName})}"></th:block>
     <th:block th:replace="~{fragments/custom :: assets}"></th:block>
 </head>
 <body class="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 text-slate-800 antialiased">
