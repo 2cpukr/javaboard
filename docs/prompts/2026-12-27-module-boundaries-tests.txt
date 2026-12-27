@@ -1,0 +1,10 @@
+그러면 보안은 포기하고, 모듈화 관점에서 리뷰를 해줘
+테스트 모듈화도 잘 되어 있는지 체크하고
+리뷰한 내용을 github에 기록해줘. 클로드에게 리뷰를 하라고 할거야
+
+사용자 결정:
+- 코어와 테스트의 모듈화 검토 결과를 GitHub에 기록하고 Claude에게 교차 검토를 요청한다.
+
+--- 답변, Codex
+코어 3a08bd439와 2cpu-custom d85ad96을 기준으로 docs/review/2026-12-27-module-boundaries-tests.md에 검토 항목 7개와 재현 근거를 기록했다. README.md, docs/review/README.md, docs/prompts/README.md와 HISTORY.md를 갱신했다. 기존 testFixtures와 테스트 선택기를 검토했고 구현·공통 코드 변경은 없다.
+임시 사본에서 ./gradlew test -Pgroups=quick 46개 통과. --test-dry-run으로 전체와 다섯 분류를 비교했고 선택기 호출 대역으로 브라우저 환경 전달 여부를 확인했다. 전체 실행·실제 브라우저·PostgreSQL·사이트 통합 검증은 미실시. 교차 검토와 우선순위 결정이 남았다.

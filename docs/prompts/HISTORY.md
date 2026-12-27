@@ -947,3 +947,5 @@
 - [x] 글 아래 "댓글 N" 제목을 흐리고 보통 굵기로, 숫자의 색도 빼기 (2026-12-27-comments-title-faint.txt)
 - [x] 오늘 출석의 점수 줄에 옅은 바탕을 두고 손을 가운데로, 명예의 전당은 선 없이 10명이 들어가게 (2026-12-27-attendance-box-space.txt)
 - [x] 로그인 기록 화면을 다시 짜고, 로그인한 기기를 보여 하나씩 또는 모두 로그아웃 (2026-12-27-sign-in-devices.txt)
+- [x] 기능과 테스트의 모듈 경계 재검토 (2026-12-27-module-boundaries-tests.txt)
+- [x] 바뀐 것만 돌리는 테스트에서 --browser가 사라지지 않게, 모듈 경계 리뷰의 결정 기록 (2026-12-27-changed-browser-tests.txt)
