@@ -128,6 +128,18 @@ class AppContentTest extends BoardWebTest {
     }
 
     @Test
+    void aJsonCommentBodyThatCarriesAPhotoFieldIsNotAServerError() throws Exception {
+        var writer = token("appc-writer");
+        long id = createdId(appCall("POST", "/api/v1/boards/" + photos.getCode() + "/articles", writer,
+                "{\"title\":\"사진 칸이 든 JSON 댓글\",\"content\":\"내용\"}"));
+        // A photo is only ever a multipart part; a JSON "photo" field (a string, from a tool that is not the app) used
+        // to fail to convert into a file and come back as a 500. It is now ignored, so the comment is saved as usual.
+        var comment = appCall("POST", "/api/v1/boards/" + photos.getCode() + "/articles/" + id + "/comments", writer,
+                "{\"content\":\"사진 칸을 글자로 보냅니다\",\"photo\":\"not a file\"}");
+        assertThat(comment.statusCode()).as(comment.body()).isEqualTo(201);
+    }
+
+    @Test
     void aCommentNotifiesTheWriterWhoOpensItAsAnAppScreen() throws Exception {
         var writer = token("appc-writer");
         long id = createdId(appCall("POST", "/api/v1/boards/" + photos.getCode() + "/articles", writer,
