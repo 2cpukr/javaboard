@@ -21,4 +21,5 @@ public record CategoryField(boolean required, List<String> choices) {
     public int maxLength() { return BoardCategory.MAX_NAME; }
     public String prompt() { return "카테고리를 고르세요"; }
     public String note() { return null; }
+    public String unit() { return null; }
 }

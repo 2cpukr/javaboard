@@ -4,8 +4,9 @@
 <!--/* The values a board skin keeps for each post (service/board/skin/SkinField, stored in the post's spare columns).
        Text fields with choices are a list, numbers take digits (commas allowed), dates a date picker; the server checks
        them again (SkinFields). The board's category (CategoryField) is drawn the
-       same way. A field with a note is a narrow box with its label in it and the note beside it, on a phone
-       in a small box that opens by the field's question mark (user decision 2026-12-27; without scripts it stays in sight). Use fields inside the post form (th:object ArticleForm). */-->
+       same way. A field with a note is a narrow box with its label in it and the note beside it; on a phone
+       the box has an edge and its unit after it, and the note opens by the field's question mark (user decisions
+       2026-12-27; without scripts it stays in sight). Use fields inside the post form (th:object ArticleForm). */-->
 <th:block th:fragment="fields(fields)">
     <div th:each="field : ${fields}" class="skin-field" th:classappend="${field.note() == null} ? 'space-y-1.5' : 'has-note'"
          th:with="key=${'extras[' + field.name() + ']'}, id=${'extra-' + field.name()}, hasError=${#fields.hasErrors('extras[__${field.name()}__]')},
@@ -27,6 +28,7 @@
                         aria-describedby=${hasError} ? ${id + '-error'} : (${field.note() != null} ? ${id + '-note'})"
                class="block w-full rounded-lg border px-3 py-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
                th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
+        <span th:if="${field.unit() != null}" class="skin-field-unit" aria-hidden="true" th:text="${field.unit()}">P</span>
         <th:block th:if="${field.note() != null}"><th:block th:replace="~{fragments/form :: pressNote(${id + '-note'}, ${field.label()}, ${field.note()}, 'skin-field-note sm:block sm:text-slate-500')}"></th:block></th:block>
         <ul th:if="${hasError}" th:id="${id + '-error'}" class="space-y-0.5 text-sm text-rose-700">
             <li th:each="message : ${#fields.errors('extras[__${field.name()}__]')}" th:text="${message}">오류</li>

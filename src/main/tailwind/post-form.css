@@ -11,12 +11,12 @@
 .post-form { --inset: 1rem; --line: 1px solid var(--jb-slate-200); }
 .post-form > [role="alert"] { margin: 1rem var(--inset); }
 .post-form .form-field > :not([hidden]) ~ :not([hidden]), .post-form .skin-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
-.post-form :is(.title-row, .skin-field) :is(input, select):not([type="checkbox"]), .post-form .text-box > textarea { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.post-form .title-row input:not([type="checkbox"]), .post-form .text-box > textarea { border: 0; border-radius: 0; background: none; box-shadow: none; }
 .post-form :is(#title, #article-body)::placeholder { font-weight: 400; color: var(--jb-faint); opacity: 1; }
 .post-form [id$="-error"] { padding: 0 var(--inset) 0.625rem; }
 .post-form .editor-loses-format { margin: 0.625rem var(--inset); }
 .title-row, .post-form .skin-field { border-bottom: var(--line); }
-.title-row:has(#title:focus), .post-form .skin-field:has(> :is(input, select):focus) { border-bottom-color: var(--brand-300); }
+.title-row:has(#title:focus) { border-bottom-color: var(--brand-300); }
 .post-form:has(#article-body:focus, .rich-input:focus) .post-foot { border-top-color: var(--brand-300); }
 :is(.title-row, .post-form .skin-field):has([aria-invalid="true"]), .post-form .form-field:has(> .text-box > [aria-invalid="true"]) { background-color: var(--jb-error-50); }
 
@@ -34,14 +34,21 @@
     .title-row:has(.notice-choice ~ .faint-choice, .secret-always ~ .faint-choice) > .title-marks { justify-content: flex-end; margin-top: -0.5rem; padding-top: 0; }
 }
 
-/* A skin's field: its name, then the box. One with a note (a question's 채택 포인트) has its name in the box and the note
-   beside it, line by line; on a phone the note opens by a question mark, below (user decisions 2026-12-27). */
+/* A skin's field: its name, then the box. One with a note (a question's 채택 포인트) has its name in the box and the note beside
+   it, line by line; on a phone the note opens by a question mark. On a phone the box has the edge of the site's other boxes,
+   or it is not seen as one (user decisions 2026-12-27). */
 .post-form .skin-field { position: relative; display: flex; flex-wrap: wrap; align-items: center; padding: 0 var(--inset); }
 .post-form .skin-field > label:not(.sr-only) { flex: none; width: 6.5rem; font-weight: 400; color: var(--jb-slate-500); }
-.post-form .skin-field > :is(input, select) { flex: 1; min-width: 0; height: 44px; padding: 0; }
+.post-form .skin-field > :is(input, select) { flex: 1; min-width: 0; }
 .post-form .skin-field > [id$="-error"] { flex-basis: 100%; padding-inline: 0; }
-.post-form .skin-field.has-note { column-gap: 0.75rem; }
-.post-form .skin-field.has-note > input { flex: 1 0 7.25rem; }
+@media (max-width: 639px) {
+    .post-form .skin-field { padding-block: 8px; }
+    .post-form .skin-field > :is(input, select) { height: 38px; padding: 0 10px; border-radius: 6px; }
+    .post-form .skin-field.has-note > input[inputmode="numeric"] { flex: 0 1 11rem; }
+    .skin-field-unit { margin-left: 0.5rem; color: var(--jb-slate-500); }
+    .post-form .skin-field > .press-note-ask { height: 38px; margin-left: auto; }
+    .post-form .skin-field > [id$="-error"] { padding-block: 0.375rem 0; }
+}
 
 /* The text and its count: the count lies in the corner of the text's part, and a reply's 원글 내용 가져오기 in the other. */
 .text-box { position: relative; }
@@ -129,7 +136,11 @@
 @media (min-width: 640px) {
     .post-notice-form { padding-inline: 1.25rem; }
     .post-form { --inset: 1.25rem; }
+    .post-form .skin-field > :is(input, select) { height: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .post-form .skin-field:has(> :is(input, select):focus) { border-bottom-color: var(--brand-300); }
+    .post-form .skin-field.has-note { column-gap: 0.75rem; }
     .post-form .skin-field.has-note > input { flex: none; width: 7.25rem; }
+    .skin-field-unit { display: none; }
     .skin-field-note { flex: 1 1 20rem; padding-block: 0.625rem; font-size: var(--jb-mark-size); line-height: 1.5; white-space: pre-line; word-break: keep-all; }
     .attachment-add, .post-send > * { height: 36px; }
     .post-send > * { padding: 0 16px; }
