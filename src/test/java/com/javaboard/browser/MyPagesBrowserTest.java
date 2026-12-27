@@ -206,7 +206,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         signInAs("brm-member", PASSWORD);
         page.navigate("/my/profile");
         assertThat(page.locator("#my-profile .my-who-name")).hasText("한줄메뉴");
-        assertThat(page.locator("#my-profile .my-who-text")).containsText("Lv 2 · 아이디 brm-member");
+        assertThat(page.locator("#my-profile .my-who-text")).containsText("Lv 2 아이디 brm-member");
         assertThat(page.locator("#my-profile #row-bio")).isVisible();
         assertThat(page.locator("#my-account #row-email")).isVisible();
         assertThat(page.locator("#my-activity .my-fact").first()).isVisible();

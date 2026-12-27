@@ -65,7 +65,7 @@ public class CollectionVisitStats {
     private List<PostRow> posts(PostCollection collection, Map<Kind, List<Sum>> sums) {
         var people = sums.getOrDefault(Kind.POST, List.<Sum>of()).stream().collect(Collectors.toMap(Sum::articleId, Sum::visits));
         var bots = sums.getOrDefault(Kind.POST_BOT, List.<Sum>of()).stream().collect(Collectors.groupingBy(Sum::articleId,
-                Collectors.mapping(bot -> label(bot) + " " + bot.visits(), Collectors.joining(" · "))));
+                Collectors.mapping(bot -> label(bot) + " " + bot.visits(), Collectors.joining(", "))));
         return items.rows(collection).stream()
                 .filter(row -> people.containsKey(row.articleId()) || bots.containsKey(row.articleId()))
                 .map(row -> new PostRow(row.title(), row.path(), people.getOrDefault(row.articleId(), 0L),

@@ -44,7 +44,7 @@ public class NotificationEventListener {
     @EventListener
     public void onPointGranted(PointGrantedEvent event) {
         notifications.notify(event.userId(), NotificationType.POINT, event.adminUserId(), event.historyId(), "/my/points",
-                (event.points() > 0 ? "+" : "") + event.points() + "점 · " + event.reason());
+                (event.points() > 0 ? "+" : "") + event.points() + "점, " + event.reason());
     }
 
     @EventListener

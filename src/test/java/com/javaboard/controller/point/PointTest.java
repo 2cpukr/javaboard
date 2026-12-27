@@ -420,7 +420,7 @@ class PointTest extends BoardWebTest {
         assertThat(audit.get("detail").toString()).contains("points=100").doesNotContain("축하");
         assertThat(jdbcTemplate.queryForObject("SELECT summary FROM notifications n JOIN users u ON u.id = n.user_id "
                 + "WHERE u.username = 'pt-gift' AND n.notification_type = 'POINT' ORDER BY n.id DESC LIMIT 1", String.class))
-                .isEqualTo("+100점 · 가입 축하");
+                .isEqualTo("+100점, 가입 축하");
         assertThat(grant("pt-gift", -30, "정정")).isEqualTo(201);
         assertThat(points("pt-gift")).isEqualTo(before + 70);
 
@@ -463,7 +463,7 @@ class PointTest extends BoardWebTest {
         assertThat(grant("", 5, "누구에게")).isEqualTo(400);
         var gift = member("pt-gift");
         assertThat(getJson(gift, balance + "memberId=" + id).statusCode()).isEqualTo(403);
-        assertThat(get(gift, "/my/points").body()).contains("가입 축하", " · 관리자 지급", "class=\"my-point-balance ")
+        assertThat(get(gift, "/my/points").body()).contains("가입 축하", "> 관리자 지급", "class=\"my-point-balance ")
                 .containsPattern("<a[^>]*id=\"my-points-link\"[^>]*aria-current=\"page\"");
         assertThat(get(gift, "/my/profile").body()).as("its own word over the pages, not a line of 내 정보 as well")
                 .containsOnlyOnce("my-points-link");

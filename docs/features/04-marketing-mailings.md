@@ -30,7 +30,7 @@
 - 소식 화면·수신거부(`MarketingPageService`, 로그인 없이): 주소 `/marketing/{발송}/{토큰}`, 토큰은 회원 id를 그 발송의 무작위 열쇠(`unsubscribe_key`)로 AES-GCM 봉인한 것(`MarketingLinks`; 회원 정보가 드러나지 않고, 다른 회원·발송·방법으로 바꿀 수 없음).
   - 화면은 제목·본문·공통 문구와 "<방법> 수신거부" 버튼만(회원 정보 없음).
   - 여는 것만으로는 바뀌지 않고(링크 검사기 대비) 버튼(POST, CSRF)을 누르면 그 방법만 거부(`MemberConsentService.refuseMarketing`, 회원 감사 `MEMBER_CONSENT_UPDATE` `marketing.<방법>=withdrawn`).
-  - 쪽지 화면은 받은 쪽지에 `mailing_url`이 있으면 "웹에서 보기 · 수신거부" 링크를 보임.
+  - 쪽지 화면은 받은 쪽지에 `mailing_url`이 있으면 "웹에서 보기, 수신거부" 링크를 보임.
   - 틀린 토큰·없는 발송은 404이고 보안 로그 `MARKETING_LINK_REFUSED`(경로는 토큰 없이 `/marketing/{id}`)에 남음.
   - 이 기록은 로그인 실패와 같은 공통 한도(`SecurityFailureAuditor.recordFailure`, IP마다 1분 30건, `javaboard.security.audit.max-failures-per-ip-per-minute`) 안에서만 남아 틀린 토큰을 쏟아도 보안 로그가 넘치지 않음(봇 확인 Turnstile 실패 기록도 같음).
   - 따로 IP 한도는 두지 않음(사용자 결정: 사이트 공통 제한만, 공격 기록은 공통 보안 로그에서 봄).

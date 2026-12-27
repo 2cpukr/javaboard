@@ -121,8 +121,8 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         visit(member, "/my/profile", CHROME);
 
         var page = list("");
-        assertThat(rows(page)).containsExactly("회원 접***** 마이페이지 Chrome · Windows",
-                "비회원 127.0.0.* 검색 Chrome · Windows", "봇 203.0.113.* 검색 Googlebot");
+        assertThat(rows(page)).containsExactly("회원 접***** 마이페이지 Chrome, Windows",
+                "비회원 127.0.0.* 검색 Chrome, Windows", "봇 203.0.113.* 검색 Googlebot");
         assertThat(page).doesNotContain("접속목록회원", "cvl-member", "127.0.0.1", "secretword", "/my/profile\"",
                 "reveal-info");
         assertThat(rows(list("?kind=robot"))).containsExactly("봇 203.0.113.* 검색 Googlebot");
@@ -167,7 +167,7 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         robot("/", "some-other-bot/1.0");
         // A person using the server's own computer still shows.
         visit(browser(), "/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0");
-        assertThat(rows(list(""))).containsExactly("비회원 127.0.0.* 첫 화면 Firefox · Windows",
+        assertThat(rows(list(""))).containsExactly("비회원 127.0.0.* 첫 화면 Firefox, Windows",
                 "봇 203.0.113.* 첫 화면 some-other-bot");
     }
 
@@ -185,7 +185,7 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         visit(browser(), "/", CHROME);
         robot("/", GOOGLEBOT);
         mcpCallers.called(null, "198.51.100.23", null, "");
-        seen().put("gone", new LiveVisitors.Visitor(null, false, "첫 화면", "Chrome · Windows", "192.0.2.*",
+        seen().put("gone", new LiveVisitors.Visitor(null, false, "첫 화면", "Chrome, Windows", "192.0.2.*",
                 Instant.now().minus(Duration.ofMinutes(6))));
 
         assertThat(rows(list(""))).hasSize(3);
