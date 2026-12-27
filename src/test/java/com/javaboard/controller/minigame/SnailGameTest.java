@@ -84,7 +84,7 @@ class SnailGameTest extends BoardWebTest {
     void theBetIsTakenAndThePlacePaysBack() throws Exception {
         points("snail-player", 10_000);
         var player = member("snail-player");
-        assertThat(page(player, "/games/snail")).contains("snail-form", "오늘 남은 판 20판");
+        assertThat(page(player, "/games/snail")).contains("snail-form", "남은 판 20<");
         var result = bet(player, 2, 300);
         var order = result.replaceAll("(?s).*data-order=\"([0-9,]+)\".*", "$1");
         assertThat(order.split(",")).hasSize(5).containsExactlyInAnyOrder("1", "2", "3", "4", "5");
@@ -96,7 +96,7 @@ class SnailGameTest extends BoardWebTest {
             default -> 0;
         };
         assertThat(points("snail-player")).isEqualTo(10_000 - 300 + payout);
-        assertThat(result).contains("snail-result", "2번 달팽이가 " + place + "등을 했어요.", "오늘 남은 판 19판");
+        assertThat(result).contains("snail-result", "2번 달팽이가 " + place + "등을 했어요.", "남은 판 19<");
         var entries = jdbcTemplate.queryForList("SELECT h.delta_points, h.ref_action, h.ref_id FROM point_histories h "
                 + "JOIN users u ON u.id = h.user_id WHERE u.username = 'snail-player' ORDER BY h.id");
         assertThat(entries).hasSize(payout > 0 ? 2 : 1);
@@ -111,7 +111,7 @@ class SnailGameTest extends BoardWebTest {
             points("snail-limit", 10_000);
             var player = member("snail-limit");
             bet(player, 1, 200);
-            assertThat(bet(player, 1, 200)).contains("오늘 남은 판 0판");
+            assertThat(bet(player, 1, 200)).contains("snail-result", "snail-done");
             assertThat(page(player, "/games/snail")).contains("snail-done").doesNotContain("snail-form");
             var token = page(player, "/games/snail").replaceAll("(?s).*name=\"_csrf\" value=\"([^\"]+)\".*", "$1");
             var refused = postForm(player, "/games/snail", Map.of("snail", 1, "bet", 200, "_csrf", token));
@@ -136,7 +136,7 @@ class SnailGameTest extends BoardWebTest {
         var poor = member("snail-poor");
         assertThat(bet(poor, 1, 200)).contains("포인트가 부족합니다.");
         assertThat(points("snail-poor")).isEqualTo(100);
-        assertThat(page(poor, "/games/snail")).contains("오늘 남은 판 20판");
+        assertThat(page(poor, "/games/snail")).contains("남은 판 20<");
     }
 
     @Test
