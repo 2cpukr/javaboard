@@ -42,7 +42,8 @@ class PostCollectionTest extends CollectionWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("pcol-writer", "모음글쓴이", "pcol-dresser", "모음꾸민이", "pcol-empty", "모음빈이", "pcol-other", "모음다른이",
-                "pcol-footer", "모음꼬리말이", "pcol-photos", "모음사진이", "pcol-asker", "모음질문이", "pcol-finder", "모음찾는이"));
+                "pcol-footer", "모음꼬리말이", "pcol-photos", "모음사진이", "pcol-asker", "모음질문이", "pcol-finder", "모음찾는이",
+                "pcol-chooser", "모음채택이"));
         var group = openGroup("pcol_group", "모음 그룹");
         everyone = collected(group, "pcol_all", "모음 구축기");
         membersOnly = collectedFrom("2", "pcol_members", "모음 회원 갤러리");
@@ -282,5 +283,26 @@ class PostCollectionTest extends CollectionWebTest {
         for (var reader : List.of(writer, member("pcol-other"))) {
             assertThat(page(reader, address("pcol-asker") + "/" + question)).contains("질문 본문", "답변 댓글").doesNotContain("qna-choose-button");
         }
+    }
+
+    /** The chosen answer under the question is a comment too: for members while the question is in an open collection. */
+    @Test
+    void theChosenAnswerOfAQuestionInACollectionIsForMembers() throws Exception {
+        var asking = collected(groupRepository.findById(everyone.getGroup().getId()).orElseThrow(), "pcol_chosen", "모음 채택 질문");
+        jdbcTemplate.update("UPDATE boards SET skin = 'qna' WHERE id = ?", asking.getId());
+        var writer = member("pcol-chooser");
+        var question = post(asking, write(writer, asking, "채택한 질문", "채택한 질문 본문"));
+        long id = Long.parseLong(question.substring(question.lastIndexOf('/') + 1));
+        submitForm(member("pcol-other"), question, question + "/comments", Map.of("content", "채택될 답변"));
+        var answer = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, id);
+        submitForm(writer, question, question + "/answer", Map.of("commentId", String.valueOf(answer)));
+        assertThat(page(browser(), question)).as("in no collection").contains("id=\"qna-answer-title\"", "채택될 답변");
+
+        put(writer, asking, id);
+        open(writer, true);
+        assertThat(page(browser(), question)).contains("채택한 질문 본문", "로그인하면").doesNotContain("id=\"qna-answer-title\"", "채택될 답변");
+        assertThat(page(member("pcol-other"), question)).contains("id=\"qna-answer-title\"", "채택될 답변");
+        open(writer, false);
+        assertThat(page(browser(), question)).as("closed: as the board has it").contains("채택될 답변");
     }
 }

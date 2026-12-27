@@ -8,6 +8,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.BoardCategories;
+import com.javaboard.service.board.skin.BoardSkin;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.mcp.McpArguments;
@@ -27,7 +28,8 @@ import java.util.Map;
 /**
  * A new post under the member's name, published at once (user decision 2026-12-27), by the web's rules: WRITE on the
  * board, the post form's checks, the site's writing limits. Text only: no files, never a notice. On a board where
- * writing takes points it refuses, as reading does: an AI app does not spend the member's points.
+ * writing takes points it refuses, as reading does, and so it does a value that takes them (a question's reward): an AI
+ * app does not spend the member's points.
  */
 @Component
 @Order(20)
@@ -103,7 +105,7 @@ public class WritePostTool implements McpTool {
         writing.requireFree(board.getId(), BoardPointRules::write);
         var form = new ArticleForm(arguments.requiredText("title"), arguments.requiredText("text"), false);
         form.setSecret(arguments.flag("secret"));
-        form.setExtras(arguments.texts("fields"));
+        form.setExtras(withoutPoints(board, arguments.texts("fields")));
         forms.checked(form);
         try {
             var id = writing.write(caller, arguments, "mcp-article:" + board.getCode(),
@@ -122,11 +124,22 @@ public class WritePostTool implements McpTool {
         }
     }
 
+    /** The values sent, refused when one of them takes the member's points ({@link BoardSkin#pointFields()}). */
+    private Map<String, String> withoutPoints(Board board, Map<String, String> fields) {
+        var takesPoints = skins.of(board.getSkin()).pointFields();
+        if (fields.entrySet().stream().anyMatch(field -> takesPoints.contains(field.getKey()) && !field.getValue().isBlank())) {
+            throw new McpToolException("AI가 회원의 포인트를 걸 수는 없습니다. " + String.join(", ", takesPoints)
+                    + " 없이 올리거나, 회원이 사이트에서 직접 써 주세요.");
+        }
+        return fields;
+    }
+
     /** The values the board takes with a new post, for the refusal: name, what it is, and what it may be. */
     private List<String> needed(Board board) {
         var lines = new ArrayList<String>();
         categories.field(board).ifPresent(field -> lines.add(line(field.name(), field.label(), field.required(), field.choices())));
-        skinFields.of(board, true).forEach(field -> lines.add(line(field.name(),
+        var takesPoints = skins.of(board.getSkin()).pointFields();
+        skinFields.of(board, true).stream().filter(field -> !takesPoints.contains(field.name())).forEach(field -> lines.add(line(field.name(),
                 field.label() + " " + field.kind(), field.required(), field.choices())));
         return lines;
     }
