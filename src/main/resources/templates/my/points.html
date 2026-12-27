@@ -27,7 +27,7 @@
                words do not: given by an administrator, or taken back. */-->
         <ul aria-label="포인트 내역">
             <li th:each="row : ${points.rows().content}" class="my-point-row">
-                <span class="my-point-time my-date text-slate-500"><span class="my-point-year" th:text="${#strings.substring(row.time(), 0, 5)}">2026-</span><span th:text="${#strings.substring(row.time(), 5, 16)}">01-01 00:00</span></span>
+                <span class="my-point-time row-date text-slate-500"><span class="my-point-year" th:text="${#strings.substring(row.time(), 0, 5)}">2026-</span><span th:text="${#strings.substring(row.time(), 5, 16)}">01-01 00:00</span></span>
                 <span class="my-point-what text-slate-900"><span th:text="${row.description()}">글쓰기</span><span
                         th:if="${(row.type() == '회수' or row.type() == '관리자 지급') and row.type() != row.description()}" class="text-slate-500" th:text="| · ${row.type()}|"> · 회수</span><span
                         th:if="${row.expiresAt()}" class="text-slate-500" th:text="| · ${row.expiresAt()} 만료|"> · 2027-01-01 만료</span></span>

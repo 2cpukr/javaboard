@@ -419,8 +419,8 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
         signInAs("brm-member", PASSWORD);
         page.navigate(path);
-        assertThat(page.locator(".my-date").first()).isVisible();
-        for (var date : page.locator(".my-date:visible").all()) {
+        assertThat(page.locator(".row-date").first()).isVisible();
+        for (var date : page.locator(".row-date:visible").all()) {
             assertThat(date).hasCSS("font-size", "12px");
             var place = date.boundingBox();
             var line = date.locator("xpath=..").boundingBox();

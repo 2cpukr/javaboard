@@ -27,7 +27,7 @@
                     <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="truncate text-slate-700" th:text="${row.text() != null} ? ${#strings.abbreviate(row.text(), 100)} : ${row.title()}">제목</span>
                     <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
                 </span>
-                <span class="my-date shrink-0 tabular-nums text-slate-400" th:text="${row.date()}">날짜</span>
+                <span class="row-date shrink-0 tabular-nums text-slate-400" th:text="${row.date()}">날짜</span>
             </a>
         </li>
     </ul>
