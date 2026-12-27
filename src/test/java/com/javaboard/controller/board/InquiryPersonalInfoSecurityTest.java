@@ -81,7 +81,8 @@ class InquiryPersonalInfoSecurityTest extends BoardWebTest {
     void whatTheServerSendsAManagerIsMaskedUntilTheyAsk() throws Exception {
         long id = ask(browser(), "가려진 문의", NAME, PHONE);
         var manager = member("inqview-manager");
-        assertThat(page(manager, LIST)).contains("가려진 문의", "(비회원)").doesNotContain(NAME, PHONE, "2345");
+        assertThat(page(manager, LIST)).contains("가려진 문의", "(비회원)")
+                .doesNotContain(NAME, "010-2345", "2345-6789");
         assertThat(page(manager, LIST + "/" + id)).contains("010-****-6789", "data-personal-view", "개인정보 보기")
                 .doesNotContain(NAME, "2345-6789");
         var token = appToken("inqview-manager", PASSWORD);

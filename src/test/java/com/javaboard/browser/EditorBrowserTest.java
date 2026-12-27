@@ -334,6 +334,11 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(button).hasText("원글 내용 가져오기");
         assertThat(button).isEnabled();
         assertThat(quote).hasCount(0);
+        // It takes no line of its own: in the corner of the text's part, across from the count.
+        var corner = button.boundingBox();
+        var part = page.locator(".text-box").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(corner.y + corner.height).isCloseTo(part.y + part.height, org.assertj.core.data.Offset.offset(1.0));
+        org.assertj.core.api.Assertions.assertThat(corner.x + corner.width).isLessThan(page.locator(".char-count[data-char-count-for=article-body]").boundingBox().x);
         surface.click();
         page.keyboard().type("바이오스를");
         button.click();

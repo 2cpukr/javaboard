@@ -1,47 +1,72 @@
 /* The form a post is written in (templates/board/write.html). What stands under the text takes one line: the count is in the
-   corner of the text's box, then come the files' button, what was chosen, and the form's own buttons (user decision
+   corner of the text's part, then come the files' button, what was chosen, and the form's own buttons (user decision
    2026-12-26). Selectors here are longer than one class where they answer to Tailwind's own, which come after them. */
 
 /* The board's notice (fragments/board.html :: postNotice) as a band along the card's top; a long one scrolls in it. */
 .post-notice-form { max-height: calc(6 * 1.625em + 18px); padding: 9px 1rem; overflow-y: auto; border-bottom: 1px solid var(--jb-slate-200);
     border-top-left-radius: inherit; border-top-right-radius: inherit; word-break: keep-all; }
 
-/* What kind of post it is (faint-choice), in the middle of the title's label line, 20px high; the area to press reaches up
-   from there. */
-.title-marks > .faint-choice { height: 2.5rem; padding-top: calc(20px - .5rem); }
+/* The card is the only box (user decision 2026-12-27): the title, a skin's fields, the text and the last line lie in it from
+   edge to edge without an edge of their own, parted by lines. The line under what is being written in takes the site's colour. */
+.post-form { --inset: 1rem; --line: 1px solid var(--jb-slate-200); }
+.post-form > [role="alert"] { margin: 1rem var(--inset); }
+.post-form .form-field > :not([hidden]) ~ :not([hidden]), .post-form .skin-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+.post-form :is(.title-row, .skin-field) :is(input, select):not([type="checkbox"]), .post-form .text-box > textarea { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.post-form :is(#title, #article-body)::placeholder { font-weight: 400; color: var(--jb-faint); opacity: 1; }
+.post-form [id$="-error"] { padding: 0 var(--inset) 0.625rem; }
+.post-form .editor-loses-format { margin: 0.625rem var(--inset); }
+.title-row, .post-form .skin-field { border-bottom: var(--line); }
+.title-row:has(#title:focus), .post-form .skin-field:has(> :is(input, select):focus) { border-bottom-color: var(--brand-300); }
+.post-form:has(#article-body:focus, .rich-input:focus) .post-foot { border-top-color: var(--brand-300); }
+:is(.title-row, .post-form .skin-field):has([aria-invalid="true"]), .post-form .form-field:has(> .text-box > [aria-invalid="true"]) { background-color: var(--jb-error-50); }
 
-/* A skin's field with a note (a question's 채택 포인트): a narrow box with its name in it and the note beside it, line by line
-   (user decision 2026-12-27). */
-.post-form .skin-field.has-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
-.post-form .skin-field.has-note > * { margin: 0; }
-.post-form .skin-field.has-note > input { width: 7.25rem; }
-.skin-field-note { flex: 1 1 20rem; font-size: var(--jb-mark-size); line-height: 1.5; white-space: pre-line; word-break: keep-all; }
-.post-form .skin-field.has-note > ul { flex-basis: 100%; }
+/* What kind of post it is comes first in the page and stands after the title. */
+.title-row { display: flex; align-items: flex-start; }
+.title-row > .form-field { order: -1; flex: 1; min-width: 0; }
+.post-form #title { height: 46px; padding: 0 var(--inset); font-weight: 600; }
+.title-marks { display: flex; flex: none; gap: 14px; padding: 3px var(--inset) 0 0; }
+.title-marks > .faint-choice { height: 2.5rem; }
+/* On a phone the title keeps its room when there are two of them. */
+@media (max-width: 639px) {
+    .title-row:has(.notice-choice ~ .faint-choice, .secret-always ~ .faint-choice) { flex-direction: column; align-items: stretch; }
+    .title-row:has(.notice-choice ~ .faint-choice, .secret-always ~ .faint-choice) > .title-marks { justify-content: flex-end; margin-top: -0.5rem; padding-top: 0; }
+}
 
-/* The text and its count are one box. Plain text: the box has the edge, the text fills it down to the count, and it can be
-   pulled taller. The web editor has an edge of its own and the count lies in its corner. */
+/* A skin's field: its name, then the box. One with a note (a question's 채택 포인트) has its name in the box and the note
+   beside it, line by line (user decision 2026-12-27). */
+.post-form .skin-field { display: flex; flex-wrap: wrap; align-items: center; padding: 0 var(--inset); }
+.post-form .skin-field > label:not(.sr-only) { flex: none; width: 6.5rem; font-weight: 400; color: var(--jb-slate-500); }
+.post-form .skin-field > :is(input, select) { flex: 1; min-width: 0; height: 44px; padding: 0; }
+.post-form .skin-field > [id$="-error"] { flex-basis: 100%; padding-inline: 0; }
+.post-form .skin-field.has-note { column-gap: 0.75rem; }
+.post-form .skin-field.has-note > input { flex: 1 0 7.25rem; }
+.skin-field-note { flex: 1 1 20rem; padding-bottom: 0.625rem; font-size: var(--jb-mark-size); line-height: 1.5; white-space: pre-line; word-break: keep-all; }
+
+/* The text and its count: the count lies in the corner of the text's part, and a reply's 원글 내용 가져오기 in the other. */
 .text-box { position: relative; }
+.post-form .rich-editor { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.post-form .rich-tools { border-radius: 0; }
+.post-form .rich-toolbar { padding-inline: calc(var(--inset) - 0.5rem); }
+.post-form .rich-input { padding: 0.75rem var(--inset) 34px; }
+.post-form .rich-input > p:only-child:has(> br.ProseMirror-trailingBreak:only-child)::before { content: "내용"; float: left; height: 0; color: var(--jb-faint); pointer-events: none; }
+.post-form .rich-editor:not(.rich-ready) { display: none; }
 .text-box.field-box { --text-height: 21.5rem; display: flex; flex-direction: column; height: var(--text-height); min-height: 10rem;
-    overflow: hidden; resize: vertical; border-width: 1px; }
-.text-box:where(.field-box):focus-within { border-color: var(--brand-500); box-shadow: 0 0 0 2px var(--brand-200); }
-.post-form .text-box.field-box:has(> [aria-invalid="true"]) { border-color: var(--jb-error-400); background-color: var(--jb-error-50); }
-.post-form .text-box.field-box > textarea { flex: 1; min-height: 0; padding-bottom: 0.25rem; border: 0; background: none; box-shadow: none;
-    resize: none; }
-/* It grows with the text, as the web editor does. In a browser that cannot, the text scrolls in it. */
+    overflow: hidden; resize: vertical; border: 0; border-radius: 0; box-shadow: none; }
+.post-form .text-box > textarea { padding: 0.75rem var(--inset) 0.25rem; }
+.post-form .text-box.field-box > textarea { flex: 1; min-height: 0; resize: none; }
+/* It grows with the text, as the web editor does. In a browser that cannot, the text scrolls in it and it can be pulled taller. */
 @supports (field-sizing: content) {
-    .text-box.field-box { height: auto; min-height: var(--text-height); }
+    .text-box.field-box { height: auto; min-height: var(--text-height); resize: none; }
     .post-form .text-box.field-box > textarea { flex-basis: auto; field-sizing: content; }
 }
-/* Files held over the page, which takes them (attachments.js). */
-.post-form.is-dropping :is(.field-box, .rich-editor) { outline: 2px dashed var(--brand-600); outline-offset: 2px; }
-/* Clear of the corner it is pulled by. */
-.text-box.field-box > .char-count { flex: none; padding: 0 18px 6px 12px; }
-.text-box > .rich-ready ~ .char-count { position: absolute; right: 10px; bottom: 7px; pointer-events: none; }
-.post-form .rich-input { padding-bottom: 34px; }
-.post-form .rich-editor:not(.rich-ready) { display: none; }
+.text-box.field-box > .char-count { flex: none; padding: 9px var(--inset) 7px; }
+.text-box > .rich-ready ~ .char-count { position: absolute; right: var(--inset); bottom: 7px; pointer-events: none; }
+.text-quote { position: absolute; left: var(--inset); bottom: 0; height: 34px; }
 
+/* Files held over the page, which takes them (attachments.js). */
+.post-form.is-dropping :is(.field-box, .rich-editor) { outline: 2px dashed var(--brand-600); outline-offset: -4px; }
 /* The line under the text. */
-.post-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.post-foot { border-top: var(--line); padding: 10px var(--inset); display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
 .post-send { display: flex; gap: 8px; margin-left: auto; }
 .attachment-add, .post-send > * { display: inline-flex; align-items: center; justify-content: center; height: 44px; white-space: nowrap; }
 .post-send > * { padding: 0 14px; }
@@ -99,13 +124,16 @@
 }
 @media (min-width: 640px) {
     .post-notice-form { padding-inline: 1.25rem; }
+    .post-form { --inset: 1.25rem; }
+    .post-form .skin-field.has-note > input { flex: none; width: 7.25rem; }
+    .skin-field-note { padding-block: 0.625rem; }
     .attachment-add, .post-send > * { height: 36px; }
     .post-send > * { padding: 0 16px; }
     .post-send > button { padding: 0 18px; }
     /* In a low window (a laptop's) the text gives way a little, so the buttons are in sight. */
     .post-notice ~ .post-form { --notice-room: 2.75rem; }
-    .post-form .rich-input { min-height: clamp(12rem, 100vh - 26.5rem - var(--notice-room, 0rem), 18rem); }
-    .text-box.field-box { --text-height: clamp(16rem, 100vh - 20.8rem - var(--notice-room, 0rem), 22.9rem); }
+    .post-form .rich-input { min-height: clamp(12rem, 100vh - 21rem - var(--notice-room, 0rem), 18rem); }
+    .text-box.field-box { --text-height: clamp(16rem, 100vh - 15.5rem - var(--notice-room, 0rem), 22.9rem); }
     /* Nor does a long text push them out while its last line is written. */
     html:has(.text-box.field-box) { scroll-padding-bottom: 5.5rem; }
 }
