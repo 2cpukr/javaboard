@@ -104,8 +104,8 @@ class MemberIconTest extends BoardWebTest {
         assertThat(shown).contains("data-member-name=\"아이콘쓴이\"");
         assertThat(shown).as("a waiting icon has no width at first: the time after the name would jump aside")
                 .doesNotContainPattern("<img srcset=[^>]*loading=");
-        assertThat(page(writer, "/my/profile")).as("the row shows it").contains(url, "id=\"remove-icon\"",
-                "옆으로 긴 그림(4:1)이 잘 어울립니다.");
+        assertThat(page(writer, "/my/profile")).as("the row shows it").contains(icons.largeUrl(url.substring(LevelIconStore.URL_PREFIX.length())), "id=\"remove-icon\"",
+                "옆으로 긴 그림(4:1)이 잘 어울립니다.").doesNotContain("닉네임 대신 보입니다");
         assertThat(page(reader, path)).as("a press on the card's picture or letter leads to its form")
                 .containsPattern("<a href=\"/my/profile\\?edit=icon\"[^>]*>\\s*<span[^>]*>아</span>");
         assertThat(page(reader, "/boards/icon_board")).contains(url);
@@ -148,10 +148,10 @@ class MemberIconTest extends BoardWebTest {
         var writer = confirmedMember("icon-writer");
         upload(picture(300, 50, "png"), "image/png");
         try {
-            var small = Pattern.compile("srcset=\"(/level-icons/[0-9a-f]{32}\\.png) 2x").matcher(page(writer, "/my/profile"));
-            assertThat(small.find()).isTrue();
+            var small = icons.url(Long.valueOf(userId("icon-writer")));
+            assertThat(largeIcon(page(writer, "/my/profile"))).isNotEqualTo(small);
             files.delete(largeIcon(page(writer, "/my/profile")).substring(LevelIconStore.URL_PREFIX.length()));
-            assertThat(largeIcon(page(writer, "/my/profile"))).isEqualTo(small.group(1));
+            assertThat(largeIcon(page(writer, "/my/profile"))).isEqualTo(small);
         } finally {
             submitForm(writer, "/my/profile", "/my/icon/delete", Map.of());
         }
@@ -172,10 +172,8 @@ class MemberIconTest extends BoardWebTest {
         try {
             assertThat(location(upload(client, picture(4032, 3024, "jpg"), "image/jpeg"))).isEqualTo("/my/profile?saved");
             var page = page(client, "/my/profile");
-            var shown = Pattern.compile("srcset=\"(/level-icons/[0-9a-f]{32}\\.png) 2x").matcher(page);
-            assertThat(shown.find()).isTrue();
             assertThat(served(largeIcon(page)).getWidth()).isEqualTo(160);
-            var kept = served(shown.group(1));
+            var kept = served(icons.url(Long.valueOf(userId("icon-reader"))));
             assertThat(kept.getHeight()).isEqualTo(40);
             assertThat(kept.getWidth()).isEqualTo(53);
         } finally {

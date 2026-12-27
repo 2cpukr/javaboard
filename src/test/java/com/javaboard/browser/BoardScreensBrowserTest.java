@@ -537,9 +537,10 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             page.locator("#row-icon > summary").click();
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
                     TestPictures.png(120, 30)));
-            // It shows before it is saved: large in its place, small as beside posts.
+            // It shows before it is saved.
             assertThat(page.locator("#row-icon .my-face:visible img")).hasAttribute("src", Pattern.compile("^data:image/png"));
-            assertThat(page.locator("#icon-small img")).hasCSS("height", "20px");
+            assertThat(page.locator("#icon-hint")).hasText("옆으로 긴 그림(4:1)이 잘 어울립니다.");
+            assertThat(page.locator("#icon-hint")).hasCSS("font-size", "12px");
             page.locator("#row-icon .my-row-close").click();
             assertThat(page.locator("#row-icon .my-face-letter:visible")).isVisible();
             page.locator("#row-icon > summary").click();
@@ -560,6 +561,12 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
                             return Math.max(...all.slice(1).map((box, i) => Math.max(box.left - all[i].right,
                                 Math.abs((box.top + box.bottom) - (all[i].top + all[i].bottom)) / 2)));
                         })()""")).doubleValue()).as(width + " px: how far apart").isBetween(0.0, 10.0);
+                org.assertj.core.api.Assertions.assertThat(((Number) page.evaluate("""
+                        (() => {
+                            const hint = document.getElementById('icon-hint').getBoundingClientRect();
+                            const button = document.querySelector('.my-icon-choose').getBoundingClientRect();
+                            return Math.max(Math.abs(hint.left - button.left), hint.top - button.bottom, hint.height - 20);
+                        })()""")).doubleValue()).as(width + " px: the note is one line right under the buttons").isBetween(0.0, 10.0);
             }
             page.setViewportSize(1265, 700);
             // The picture on the card leads there from any page.
