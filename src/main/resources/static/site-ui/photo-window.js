@@ -2,10 +2,10 @@
 
 // A press on a picture that the page shows smaller than it is, in a comment or a post, shows the larger one in a window
 // over the page instead of a new tab; one shown at its full size cannot be pressed. The window's picture fits the screen; one shrunk for that has "원본 크기", which a press on the photo does too, and then scrolls.
-// ×, Escape and a press outside close it. The link still opens a new tab with Ctrl, the middle button or without scripts.
+// "원본 보기" of an attached picture opens there too. ×, Escape and a press outside close it. The link still opens a new tab with Ctrl, the middle button or without scripts.
 (() => {
     let dialog = null;
-    let photo, size;
+    let photo, size, problem;
 
     const element = (tag, className, text = "") =>
         Object.assign(document.createElement(tag), {className, textContent: text});
@@ -41,12 +41,21 @@
             }
         });
         photo.addEventListener("load", measure);
+        problem = element("p", "photo-window-problem", "사진을 열지 못했습니다.");
+        problem.setAttribute("role", "alert");
+        frame.append(problem);
+        photo.addEventListener("error", () => failed(true));
         window.addEventListener("resize", measure);
     }
 
     function full(on) {
         dialog.classList.toggle("is-full", on);
         size.textContent = on ? "화면에 맞추기" : "원본 크기";
+    }
+
+    function failed(on) {
+        photo.hidden = on;
+        problem.hidden = !on;
     }
 
     /** Offers the full size only for a photo that the screen shrank. */
@@ -98,25 +107,29 @@
     window.addEventListener("resize", markAll);
     markAll();
 
+    /** @param img the picture on the page, null for a link in words ("원본 보기" of an attached one) */
     function open(img, href) {
         if (!dialog) {
             make();
         }
-        dialog.querySelector("h2").textContent = img.closest(".comment-photo") ? "댓글 사진" : "사진";
+        dialog.querySelector("h2").textContent = img?.closest(".comment-photo") ? "댓글 사진" : "사진";
         full(false);
         size.hidden = true;
-        photo.alt = img.alt;
+        failed(false);
+        photo.alt = img?.alt ?? "";
         photo.src = href;
         dialog.showModal();
         measure();
     }
 
     document.addEventListener("click", event => {
-        const img = event.target.closest("a")?.querySelector("img") ?? event.target;
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !img.matches(PICTURES)) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
             return;
         }
-        const href = larger(img);
+        const link = event.target.closest("a");
+        const words = link?.matches(".original-link");
+        const img = words ? null : link?.querySelector("img") ?? event.target;
+        const href = words ? link.href : img.matches(PICTURES) ? larger(img) : null;
         if (href) {
             event.preventDefault();
             open(img, href);

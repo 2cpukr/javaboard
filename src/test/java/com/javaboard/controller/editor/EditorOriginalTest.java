@@ -122,6 +122,14 @@ class EditorOriginalTest extends BoardWebTest {
     }
 
     @Test
+    void aPictureNarrowerThanTheBoardShowsIsTheOriginalAlready() throws Exception {
+        var writer = member("edo-writer");
+        long image = editorImage(writer, offered, png(120, 60));
+        assertThat(page(writer, post(offered, writeWith(writer, offered, "작은 사진", image))))
+                .contains("<img src=\"" + picture(offered, image) + "\"").doesNotContain("/original", "rich-original");
+    }
+
+    @Test
     void aBoardThatDoesNotOfferOriginalsGivesNone() throws Exception {
         var writer = member("edo-writer");
         long image = editorImage(writer, off, png(600, 300));
