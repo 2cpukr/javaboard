@@ -44,6 +44,7 @@ class SecuritySettingPermissionSecurityTest extends WebIntegrationTest {
     @CsvSource({
             "security.admin_otp_required, false, false",
             "app.sign_in_callback, https://attacker.example/auth, javaboard://auth",
+            "app.android_package, kr.attacker.app, kr.example.app",
             "login.max_failures_per_account, 1000, 30",
             "login.username_taken_max, 1000, 10",
             "web.rate_block_minutes, 0, 5",

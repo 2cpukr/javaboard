@@ -19,6 +19,9 @@ public final class ProblemCode {
     /** 403: anyone may see the post is there, but its content is closed (a finished 구인 post); no permission helps. */
     public static final String POST_CLOSED = "POST_CLOSED";
 
+    /** 403: signing up in the app needs the check for people first ({@code /challenge/app}, header {@code X-Human-Ticket}). */
+    public static final String HUMAN_CHECK_REQUIRED = "HUMAN_CHECK_REQUIRED";
+
     /** 503: the app is under maintenance. */
     public static final String MAINTENANCE = "MAINTENANCE";
 

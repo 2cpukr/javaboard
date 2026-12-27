@@ -1,6 +1,7 @@
 package com.javaboard.browser;
 
 import com.javaboard.config.PageContentSecurityPolicy;
+import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.security.turnstile.TurnstilePass;
 import com.javaboard.security.turnstile.TurnstileSettings;
 import com.javaboard.support.BrowserTest;
@@ -103,5 +104,20 @@ class TurnstileBrowserTest extends BrowserTestSupport {
         screenshot("desktop-challenge-refused");
         assertThat(context.cookies().stream().noneMatch(cookie -> cookie.name.equals(TurnstilePass.COOKIE)))
                 .as("no pass").isTrue();
+    }
+
+    /** The member app's web view opens a channel by this name; a phone's width, where the app shows the check in a sheet. */
+    @Test
+    void theAppGetsTheTicketOfItsCheck() {
+        visitWithToken("good");
+        set(TurnstileSettings.PLACES_KEY, "REGISTER");
+        page.setViewportSize(312, 150);
+        page.addInitScript("window.JavaboardApp = { postMessage: text => { window.told = text; } };");
+        page.navigate(AppHumanCheck.PAGE);
+        page.waitForFunction("() => window.told !== undefined");
+        assertThat((String) page.evaluate("window.told")).startsWith("{\"type\":\"human\",\"ticket\":\"").doesNotContain("none");
+        assertThat(page.locator("#challenge-form")).hasCount(0);
+        assertThat(page.evaluate("getComputedStyle(document.documentElement).backgroundColor"))
+                .as("the app's own sheet shows behind the widget").isEqualTo("rgba(0, 0, 0, 0)");
     }
 }

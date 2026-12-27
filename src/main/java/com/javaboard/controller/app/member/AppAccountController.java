@@ -11,6 +11,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SignupLimit;
 import com.javaboard.security.app.AppSignIn;
 import com.javaboard.security.app.AppTokenAuthentication;
+import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.audit.AuditRecorder;
@@ -45,10 +46,12 @@ public class AppAccountController {
     private final CheckedForms forms;
     private final AppReauthTickets reauth;
     private final MemberEmailCheck emailCheck;
+    private final AppHumanCheck humanCheck;
 
     public AppAccountController(MemberSelfService members, SignupLimit signupLimit, AccountRecoveryService recovery,
                                 AppSignIn signIn, AppSessionService sessions, CheckedForms forms, AppReauthTickets reauth,
-                                MemberEmailCheck emailCheck) {
+                                MemberEmailCheck emailCheck, AppHumanCheck humanCheck) {
+        this.humanCheck = humanCheck;
         this.emailCheck = emailCheck;
         this.reauth = reauth;
         this.members = members;
@@ -64,8 +67,11 @@ public class AppAccountController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "회원가입", description = "웹 가입과 같은 칸과 규칙(아이디, 비밀번호와 확인, 닉네임, 이메일, "
             + "필수 약관 agreeTerms·agreeCollection, 선택 동의 optionalConsents)에 만 14세 이상 확인(over14)을 더합니다. "
-            + "웹과 같은 가입 횟수 제한이 있습니다. 가입하면 바로 로그인된 토큰을 줍니다.")
+            + "웹과 같은 가입 횟수 제한이 있습니다. 가입하면 바로 로그인된 토큰을 줍니다. "
+            + "관리자가 회원가입에 사람 확인을 켰으면 403(code HUMAN_CHECK_REQUIRED): 앱이 웹뷰로 /challenge/app을 열어 받은 티켓을 "
+            + "X-Human-Ticket 헤더에 넣어 다시 보냅니다(10분, 같은 IP).")
     public AppSignInView register(@RequestBody AppRegisterRequest form, HttpServletRequest request) {
+        humanCheck.require(request);
         // Every submission counts, invalid ones too, as on the sign-up page (SignupLimit).
         signupLimit.count(AuditRecorder.currentOrigin().ipAddress());
         forms.checked(form);

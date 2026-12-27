@@ -6,6 +6,7 @@ import org.springframework.security.config.annotation.web.configurers.HeadersCon
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
+import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.security.turnstile.TurnstileGate;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
@@ -405,7 +406,7 @@ public class SecurityConfig {
                         // An AI app asking a member to allow it: the page sends a visitor to sign in and back.
                         .requestMatchers(HttpMethod.GET, McpAddresses.AUTHORIZE).permitAll()
                         // The Cloudflare Turnstile check (TurnstileGate), before anything else.
-                        .requestMatchers(TurnstileGate.CHALLENGE).permitAll()
+                        .requestMatchers(TurnstileGate.CHALLENGE, AppHumanCheck.PAGE).permitAll()
                         // Members only: administrators manage their account in the admin area.
                         // One's own points: administrator accounts earn and spend them like members.
                         .requestMatchers(HttpMethod.GET, "/my/points").authenticated()
