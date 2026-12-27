@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.regex.Pattern;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -309,7 +311,8 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             // A setting's value is edited in the dialog (no type or description to change), and it may change group.
             var key = "member.signature_enabled";
             var group = page.locator("tr.setting-row[data-key='" + key + "']").locator("xpath=ancestor::section").getAttribute("data-group-name");
-            tabs.filter(new Locator.FilterOptions().setHasText(group)).click();
+            // "회원" is not "새 회원".
+            tabs.filter(new Locator.FilterOptions().setHasText(Pattern.compile("^\\s*" + group))).click();
             page.locator("tr.setting-row[data-key='" + key + "'] .edit-setting").click();
             assertThat(page.locator("#setting-dialog")).isVisible();
             assertThat(page.locator("#settingKey")).hasValue(key);
