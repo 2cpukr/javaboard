@@ -280,7 +280,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("list head with a name " + width);
         screenshot("phone-list-name-" + width);
         var box = page.locator(".board-list-paper");
-        double nameTop = name.boundingBox().y;
+        double nameMiddle = middle(name);
         double boxTop = box.boundingBox().y;
 
         head.locator(".search-open").click();
@@ -295,7 +295,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
 
         page.locator(".article-row a").first().click();
         page.waitForURL("**/boards/bpl_alone/*");
-        assertThat(page.locator(".board-name-link").boundingBox().y).as("the name").isCloseTo(nameTop, within(1.5));
+        assertThat(middle(page.locator(".board-name-link"))).as("the name").isCloseTo(nameMiddle, within(1.5));
         assertThat(page.locator("#content > article").boundingBox().y).as("the box").isCloseTo(boxTop, within(1.5));
     }
 
