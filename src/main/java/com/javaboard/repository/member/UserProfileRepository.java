@@ -123,6 +123,14 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     int updateMcpHidden(Long userId,
                         boolean hidden);
 
+    @Query("select p.oneAdsense from UserProfile p where p.userId = :userId")
+    Optional<Boolean> findOneAdsense(Long userId);
+
+    /** Only {@code OneAdsense}. */
+    @Modifying
+    @Query("update UserProfile p set p.oneAdsense = :one where p.userId = :userId")
+    int updateOneAdsense(Long userId, boolean one);
+
     /** Active members (accounts with a profile), for the admin dashboard's summary. */
     @Query("select count(p) from UserProfile p where p.user.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
     long countActiveMembers();

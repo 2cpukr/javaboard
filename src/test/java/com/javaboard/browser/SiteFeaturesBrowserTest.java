@@ -571,11 +571,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             for (var slot : java.util.List.of("HOME_TOP", "SIDEBAR_BOTTOM")) {
                 sendJson("PUT", "/api/admin/banner-slots/" + slot + "/turns", ADMIN, PASSWORD, "{\"turns\":true}");
             }
-            bannerCounter.flush();
-            jdbcTemplate.update("DELETE FROM banner_daily_stats");
-            jdbcTemplate.update("DELETE FROM banners");
-            jdbcTemplate.update("DELETE FROM banner_group_slots");
-            jdbcTemplate.update("DELETE FROM banner_groups");
+            removeBanners();
         }
     }
 
@@ -614,5 +610,55 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("ins.adsbygoogle").count()).as(what).isEqualTo(2);
         page.waitForTimeout(1800);
         return page.locator(".slot-note").count();
+    }
+
+    /** A member who ticked "한 화면에 하나만 보기" in 내 정보 keeps the unit over the page's content; another slot shows its own picture or goes. */
+    @Test
+    void aMemberWhoChoseSoSeesOneAdSenseUnit() throws Exception {
+        blockedGroup("browser_one_top", "HOME_TOP");
+        long side = blockedGroup("browser_one_side", "SIDEBAR_BOTTOM");
+        blockedGroup("browser_one_header", "HEADER_SMALL");
+        try {
+            openPage(new Browser.NewContextOptions().setUserAgent(PC_BROWSER).setViewportSize(1280, 800));
+            context.route("https://pagead2.googlesyndication.com/**", route -> route.fulfill(new com.microsoft.playwright.Route.FulfillOptions()
+                    .setContentType("text/javascript").setHeaders(Map.of("Access-Control-Allow-Origin", "*")).setBody("")));
+            signIn("/login", "browser-site-member", "/");
+            page.navigate("/");
+            assertThat(page.locator("ins.adsbygoogle")).hasCount(3);
+
+            page.navigate("/my/profile");
+            assertThat(page.locator("#one-unit")).not().isChecked();
+            page.locator("#my-account").screenshot(new com.microsoft.playwright.Locator.ScreenshotOptions()
+                    .setPath(java.nio.file.Path.of("build/browser-screenshots/one-unit-row.png")));
+            page.waitForNavigation(() -> page.getByText("한 화면에 하나만 보기").click());
+            assertThat(page.locator("#one-unit")).isChecked();
+
+            page.navigate("/");
+            assertThat(page.locator("ins.adsbygoogle")).hasCount(1);
+            assertThat(page.locator("[data-slot=HOME_TOP] ins.adsbygoogle")).hasCount(1);
+            assertThat(page.locator(".site-slot")).hasCount(1);
+
+            var image = com.jayway.jsonpath.JsonPath.parse(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "one.png",
+                    "image/png", com.javaboard.support.GpsPhotos.encoded("png")).body()).read("$.imageFile", String.class);
+            assertThat(sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
+                    {"groupId":%d,"name":"직접 받은 배너","type":"IMAGE","imageFile":"%s","openInNewWindow":false,"sortOrder":1,"active":true}"""
+                    .formatted(side, image)).statusCode()).isEqualTo(201);
+            sendJson("PUT", "/api/admin/banner-slots/SIDEBAR_BOTTOM/turns", ADMIN, PASSWORD, "{\"turns\":false}");
+            page.navigate("/");
+            assertThat(page.locator("ins.adsbygoogle")).hasCount(1);
+            assertThat(page.locator("[data-slot=SIDEBAR_BOTTOM] div.slot-item img")).isVisible();
+        } finally {
+            sendJson("PUT", "/api/admin/banner-slots/SIDEBAR_BOTTOM/turns", ADMIN, PASSWORD, "{\"turns\":true}");
+            jdbcTemplate.update("UPDATE user_profiles SET one_adsense = FALSE");
+            removeBanners();
+        }
+    }
+
+    private void removeBanners() {
+        bannerCounter.flush();
+        jdbcTemplate.update("DELETE FROM banner_daily_stats");
+        jdbcTemplate.update("DELETE FROM banners");
+        jdbcTemplate.update("DELETE FROM banner_group_slots");
+        jdbcTemplate.update("DELETE FROM banner_groups");
     }
 }

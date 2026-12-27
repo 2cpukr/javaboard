@@ -19,7 +19,7 @@ import com.javaboard.domain.security.AdminRole;
  *                           header shows it)
  * @param adminRole          the role of that active admin row, so a session signed in under another role (changed
  *                           since) is caught; {@code null} when there is none or it was not read
- * @param counters           what every site page shows of the member's row (points, unread counts, nickname icon), so the page need
+ * @param counters           what every site page shows of the member's row (points, unread counts, nickname icon, one AdSense unit), so the page need
  *                           not read the row again; {@code null} when it was not read (app tokens)
  * @param menuGranter        whether that admin row may give others menu permissions, so the admin header need not ask
  */
@@ -31,17 +31,19 @@ public record SessionAccount(String passwordHash, Long activeAdminUserId, int me
      * @param unreadSyncedAt when the unread counts were last counted for real; {@code null}: never, so they are not
      *                       to be shown as they are
      * @param iconFile       the member's nickname icon file, {@code null} for none
+     * @param oneAdsense     whether the member chose to see only one AdSense unit on a page
      */
-    public record Counters(Long points, int unreadNotifications, int unreadMessages, Instant unreadSyncedAt, String iconFile) {
+    public record Counters(Long points, int unreadNotifications, int unreadMessages, Instant unreadSyncedAt, String iconFile,
+                           boolean oneAdsense) {
     }
 
     /** As the session check's query reads it. */
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
                           String nickname, boolean otpEnabled, boolean githubLinked, AdminRole adminRole, Long points,
                           int unreadNotifications, int unreadMessages, Instant unreadSyncedAt, String iconFile,
-                          boolean menuGranter) {
+                          boolean oneAdsense, boolean menuGranter) {
         this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked, adminRole,
-                new Counters(points, unreadNotifications, unreadMessages, unreadSyncedAt, iconFile), menuGranter);
+                new Counters(points, unreadNotifications, unreadMessages, unreadSyncedAt, iconFile, oneAdsense), menuGranter);
     }
 
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,

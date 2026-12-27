@@ -9,6 +9,7 @@
 // filled if a wider window shows it later. Does nothing on pages without slots.
 // A unit the visitor's ad blocker blocks is not counted. Its place shows the slot's own image banner (the <template>
 // after it), or else one line that asks to allow the site (data-note, once on the page) with a link to how (slot-help.js).
+// For a member who chose so in 내 정보 (data-one) one unit stays on the page, and the others give their places up.
 // Nothing here gets AdSense past a blocker, and a unit Google left empty or has not answered for yet stays as it is.
 (() => {
     if (!document.querySelector(".site-slot")) {
@@ -30,6 +31,31 @@
     /** Google itself may hide only a unit it left empty. */
     const blocked = (unit) => hiddenAlone(unit) ? !unit.dataset.adStatus?.startsWith("unfill")
         : shows(unit) && !answered(unit) && (scriptCame === false || imitated(unit));
+
+    // Which unit stays for a member who sees one: the top of the page's content, then these.
+    const KEPT = ["HOME_TOP", "BOARD_TOP", "ARTICLE_TOP", "COMMENTS_BOTTOM", "HOME_COLUMN", "HEADER_LARGE", "HEADER_SMALL", "SIDEBAR_BOTTOM"];
+    const slotOf = (unit) => unit.closest(".site-slot");
+    const rank = (unit) => KEPT.indexOf(slotOf(unit).dataset.slot);
+
+    /** Keeps the first of the units whose places this screen has; the others leave theirs to the slot's own picture, or go. */
+    function keepOne() {
+        const units = [...document.querySelectorAll(".site-slot[data-one] ins.adsbygoogle")];
+        const [kept] = units.filter(unit => shows(slotOf(unit))).sort((one, other) => rank(one) - rank(other));
+        for (const unit of kept ? units.filter(unit => unit !== kept) : []) {
+            const own = unit.nextElementSibling;
+            if (own?.matches("template")) {
+                own.replaceWith(own.content.cloneNode(true));
+                unit.remove();
+            } else {
+                // A row of the home page that held nothing else goes with it.
+                const row = slotOf(unit).closest("#home-columns > div");
+                slotOf(unit).remove();
+                if (row && !row.querySelector(".home-column > *")) {
+                    row.remove();
+                }
+            }
+        }
+    }
 
     function replaceBlocked() {
         for (const unit of document.querySelectorAll("ins.adsbygoogle[data-ad-client]:not([data-replaced])")) {
@@ -112,6 +138,7 @@
     }
 
     function look() {
+        keepOne();
         replaceBlocked();
         report();
         fill();

@@ -55,7 +55,7 @@
     - 쓰던 것은 되살림: "뒤로"로 돌아왔을 때, 그리고 폼 하나를 보내거나 스크립트가 `javaboardStoredForms.reload()`로 다시 열 때 다른 폼의 것. 그사이 새로 저장된 칸은 저장된 값. 이 탭에만 두고 로그아웃하면 지움. 두지 않는 것은 비밀번호(눈 단추로 보이는 중이어도)·확인 코드·파일·창 안의 폼·목록 거르기(`method="get"`)·떠나기 전에 묻는 폼(`[data-unsaved]`)·보내는 단추가 없는 폼.
     - 되살린 뒤라 "저장된 값"이 필요한 스크립트는 `value`가 아니라 `defaultValue`를 읽음. 브라우저 테스트는 `BrowserTestSupport.showAgain(탭)`·`comeBack(탭)`,
   - 폼 뒤 다른 사이트로 넘어가기(CSP form-action 때문에 리다이렉트 대신 같은 사이트 화면의 `a[data-follow-link]`를 바로 따라감)는 `static/site-ui/follow-link.js`(AI 앱으로 돌아가기 `oauth/return.html`, SNS로 가기 `social/continue.html` — Java 쪽은 `security/social/SocialStart.page`),
-  - 고르면 바로 보내는 폼은 `static/site-ui/send-when-picked.js`(폼에 `data-send-when-picked`, 스크립트가 없을 때의 버튼은 `<noscript>`에; 모음 꾸미기·AI 앱에 보이지 않기),
+  - 고르면 바로 보내는 폼은 `static/site-ui/send-when-picked.js`(폼에 `data-send-when-picked`, 스크립트가 없을 때의 버튼은 `<noscript>`에; 모음 꾸미기·AI 앱에 보이지 않기·구글 광고 하나만 보기),
   - 누른 폼만 보내고 화면의 그 부분만 바꾸기는 `static/site-ui/swap-parts.js`(폼에 `data-in-parts`, 바뀔 부분마다 `data-part`와 `id`; 서버는 스크립트가 없을 때처럼 저장하고 화면으로 보내면 됨, `data-toast` 문구는 토스트로; 다른 곳에 쓰던 글과 스크롤이 남음),
   - 끌어서 순서 바꾸기는 `static/site-ui/sort-rows.js`(`ol[data-sort]`의 `data-id` 줄, 손잡이 `.pc-grip`, 폼 `.pc-order`가 `to=BEFORE`·`before`를 204로 받음; 화살표 키·"맨 위로"도),
   - 비밀번호 칸 눈 버튼은 `static/site-ui/password-reveal.js`(사이트·관리자 공통, 설정 `@passwordReveal.enabled()`일 때만 불러옴; 새 비밀번호 칸은 `type="password"`면 자동), 글자 복사(클립보드, 안 되면 선택 후 복사)는 `static/site-ui/copy-text.js`(`window.javaboardCopy(글자)`, 버튼에 `data-copy`·`data-copy-status`; 글 공유 `share.js`·마이페이지 AI 연결 주소),

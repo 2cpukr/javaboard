@@ -86,7 +86,8 @@ export function open(link) {
         names.append(button(name, () => show(name)));
     }
     show(first);
-    inside.append(top, names, steps);
+    inside.append(top, names, steps,
+        make("p", "slot-help-note", "회원은 마이페이지에서 구글 광고를 한 화면에 하나만 보게 고를 수 있습니다."));
     box.append(inside);
 
     // The box itself has no edge: a press on it and not inside is one beside it.

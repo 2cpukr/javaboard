@@ -91,6 +91,9 @@ summary.my-who { cursor: pointer; }
 .my-row-end > a:first-child { margin-left: -0.5rem; }
 .my-row-end > .my-row-quiet { margin-left: auto; }
 .my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
+/* A row that is a tick itself, saved when pressed: only its words are pressed. */
+.my-tick-row { cursor: default; }
+.my-tick-row > .my-row-tick { min-height: 2.75rem; color: var(--jb-slate-900); }
 .my-foot { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; font-size: var(--jb-text-size, 0.8125rem); color: var(--jb-slate-500); }
 .my-foot > a { margin-left: auto; }
 .my-foot > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
