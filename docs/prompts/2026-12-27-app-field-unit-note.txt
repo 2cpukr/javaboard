@@ -1,0 +1,15 @@
+오늘 웹 고친 부분을 앱에도 반영해서 고쳐줘
+큰 웹브라우져 말고, 모바일 웹의 내용을 앱에도 적용해줘
+
+사용자 결정:
+- 앱 시안 여섯 장 모두 이대로(글쓰기의 채택 포인트 뒤에 P, 설명은 물음표를 누르면).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 앱에 주는 게시판 정보(GET /api/v1/boards/{code})의 글쓰기 칸 fields에 unit(숫자 뒤의 단위)과 note(물음표를 누르면 보일 설명)를 더함. 값은 휴대폰 웹이 쓰는 SkinField.unit·note 그대로이고 없으면 null.
+- 더하기만 해서 옛 앱은 그대로 동작함. 화면은 javaboard-flutter에서 따로 바꿈.
+
+DB·설정: 없음.
+
+테스트: AppSkinActionTest(채택 포인트의 단위와 설명, 마감일은 단위 없음), BoardCategoryTest. 전체는 PR의 CI.
