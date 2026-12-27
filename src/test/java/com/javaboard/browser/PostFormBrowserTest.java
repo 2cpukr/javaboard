@@ -138,6 +138,8 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         text.click();
         assertThat(titleLine).hasCSS("border-bottom-color", quiet);
         assertThat(textLine).not().hasCSS("border-top-color", quiet);
+        assertThat(page.locator(".text-box")).hasCSS("box-shadow", "none");
+        assertThat(page.locator(".text-box")).hasCSS("background-color", "rgba(0, 0, 0, 0)");
         page.keyboard().type("본문");
         if (board.equals("brf_rich")) {
             org.assertj.core.api.Assertions.assertThat(page.evaluate(empty)).isEqualTo("none");
