@@ -19,7 +19,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,18 +50,9 @@ public class AppArticleActionController {
     public record VoteRequest(VoteType type) {
     }
 
-    @PostMapping(value = "/vote", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "추천·비추천 버튼 누르기", description = "type=UP(추천) 또는 DOWN(비추천). 같은 것을 다시 보내면 취소(다시 보내도 되는 방법은 PUT·DELETE). 웹과 같은 규칙(내 글·이미 추천함은 409 등)")
-    public AppDone<ArticleVotes> vote(@PathVariable String code, @PathVariable Long id, @RequestBody VoteRequest body,
-                                      @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                      Authentication authentication) {
-        return voted(code, id, principal, authentication, (board, permissions) ->
-                votes.vote(board, id, principal.getUserId(), typeOf(body), permissions));
-    }
-
     @PutMapping(value = "/vote", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "추천·비추천 정하기", description = "내 추천을 type(UP 추천, DOWN 비추천)으로 둠. 같은 요청을 다시 보내도 취소되지 "
-            + "않으므로 답을 못 받으면 그대로 다시 보내면 됨. 규칙과 응답은 POST와 같음")
+            + "않으므로 답을 못 받으면 그대로 다시 보내면 됨. 웹과 같은 규칙(내 글은 403 등)")
     public AppDone<ArticleVotes> setVote(@PathVariable String code, @PathVariable Long id, @RequestBody VoteRequest body,
                                          @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                          Authentication authentication) {
