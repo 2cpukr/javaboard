@@ -924,4 +924,5 @@
 - [x] 글 보기와 댓글의 시각은 목록처럼 오늘만, 다음 날부터는 날짜만 (2026-12-27-post-time-today-only.txt)
 - [x] 사이트 설정 설명 300개를 실제 동작과 맞춰 보고 틀리거나 부족한 76개 고치기 (2026-12-27-setting-descriptions-review.txt)
 - [x] 새 회원 댓글 제한의 처음 값을 1분 1·1일 5로, 가입 뒤 글쓰기까지 기다리는 처음 값을 60분으로 (2026-12-27-new-member-starting-limits.txt)
+- [x] 사이트 설정에서 새 회원에게만 걸리는 것을 "새 회원" 그룹으로 나누기(이미 쓰는 사이트도), 가입 뒤 댓글·쪽지를 쓰기까지 기다리는 처음 값도 60분 (2026-12-27-new-member-setting-group.txt)
 - [x] 첨부 사진은 글 안에만 보이고 내려받기는 없앰 (2026-12-27-attached-photos-not-downloaded.txt)
