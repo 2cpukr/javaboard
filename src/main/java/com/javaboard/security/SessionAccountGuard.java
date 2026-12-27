@@ -61,7 +61,7 @@ public class SessionAccountGuard {
      * site's styles, scripts and public images, which every visitor may load.
      */
     private static final RequestMatcher STATIC_RESOURCES = new OrRequestMatcher(
-            Stream.of("/admin/*-ui/**", "/site-ui/**", "/site-images/*", "/banner-images/*", "/popup-images/*",
+            Stream.of("/admin/*-ui/**", "/site-ui/**", "/site-images/*", "/popup-images/*",
                             "/level-icons/*", "/site-icons/*")
                     .map(pattern -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, pattern))
                     .toList());

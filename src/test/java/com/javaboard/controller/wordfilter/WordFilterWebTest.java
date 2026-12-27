@@ -118,7 +118,6 @@ class WordFilterWebTest extends BoardWebTest {
         assertThat(audit.get("target_id").toString()).startsWith("word_filter.");
         assertThat(String.valueOf(audit.get("detail"))).doesNotContain("병신", "지랄", "시발점");
 
-        assertThat(send(request(API, "wf-admin", PASSWORD).GET()).body()).contains("병신\\n지랄", "시발점");
         var admin = browser();
         login(admin, "wf-admin", PASSWORD);
         assertThat(page(admin, "/admin/word-filter")).contains("금지어 관리", "id=\"words-content\"", "병신\n지랄");

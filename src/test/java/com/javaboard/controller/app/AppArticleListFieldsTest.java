@@ -69,7 +69,7 @@ class AppArticleListFieldsTest extends BoardWebTest {
         var reader = appToken("appfield-reader", PASSWORD);
         var path = "/api/v1/boards/appfield_board/articles/" + post;
         assertThat(appCall("POST", path + "/comments", reader, "{\"content\":\"댓글을 답니다\"}").statusCode()).isEqualTo(201);
-        var vote = appCall("POST", path + "/vote", reader, "{\"type\":\"UP\"}");
+        var vote = appCall("PUT", path + "/vote", reader, "{\"type\":\"UP\"}");
         assertThat(vote.statusCode()).as(vote.body()).isEqualTo(200);
         var manager = member("appfield-reader");
         reply = reply(manager, board, post, "답글");

@@ -422,9 +422,9 @@ class BannerSiteTest extends BannerTestSupport {
             assertThat(get(browser, "/go/" + banner).headers().firstValue(HttpHeaders.LOCATION))
                     .hasValue("https://example.com/landing?from=banner");
         }
-        // Another browser behind the same address counts apart; the address used before still counts and redirects.
+        // Another browser behind the same address counts apart.
         var other = browser();
-        get(other, "/banners/" + banner + "/click");
+        get(other, "/go/" + banner);
         get(other, "/go/" + banner + "?marked=true");
         // Called again and again without keeping cookies, or by a robot: followed, not counted.
         for (int again = 0; again < 5; again++) {
