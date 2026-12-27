@@ -1,0 +1,13 @@
+(오늘 바뀐 코드의 허점 점검 결과에서 12개를 보고) 모두 고쳐줘
+(이 작업은 그중 7번 "AI 글쓰기가 Q&A에서 회원 포인트를 걸 수 있음", 8번 "채택된 답변이 비회원에게도 보임")
+
+사용자 결정:
+- 7번과 8번을 고침.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+변경 내용
+- MCP write_post가 Q&A의 채택 포인트(fields.reward)를 채워 보내면 거절하고, 칸 안내에도 넣지 않음. 포인트 없는 질문은 그대로 올라감. "AI는 회원의 포인트를 쓰지 않는다"(2026-12-22)에 맞춤.
+- 열린 내 글 모음·사이트 모음에 든 질문은 댓글이 회원에게만 보이는데 질문 아래의 "채택된 답변" 상자는 비회원에게도 보이던 것을 댓글과 같게. 댓글 묶음의 membersOnly를 그대로 따르므로 쿼리는 늘지 않고, 두 모음 모두 한 곳에서 고쳐짐.
+새로 분리한 공통 코드: BoardSkin.pointFields(회원의 포인트를 거는 칸. 사이트 저장소의 스킨도 같은 메서드로 AI를 막을 수 있음)
+변경 파일: BoardSkin, QnaBoardSkin, WritePostTool, CommentQueryService, 기능 문서(05-qna-boards, 12-mcp-connector, 02-post-collection), common-code/board
+테스트: McpWritingSecurityTest, PostCollectionTest, SiteCollectionSecurityTest에 하나씩 더함(고치기 전 코드에서 셋 다 실패하는 것을 확인). controller의 mcp·collection·qna 폴더와 ModuleBoundaryTest 144 PASS. 전체는 PR의 CI.
