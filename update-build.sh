@@ -28,9 +28,15 @@ rm -f build/update-ready
 # Before Gradle runs any of it. The core and the site are one folder without a site repository.
 if [ "$core" = "$(pwd)" ]; then set -- "$core"; else set -- "$core" "$(pwd)"; fi
 echo "== 빌드할 코드를 GitHub와 견주어 봅니다."
-if ! "$core/deploy/check-source.sh" "$@"; then
+found=0
+"$core/deploy/check-source.sh" "$@" || found=$?
+if [ "$found" != 0 ]; then
     echo
     if [ -z "$anyway" ]; then
+        if [ "$found" = 2 ]; then
+            echo "빌드하지 않았습니다. 새 코드를 받지 않아서입니다. 위의 git pull을 한 뒤 다시 실행하세요: $site/update-build.sh" >&2
+            exit 1
+        fi
         echo "빌드하지 않았습니다. 위 내용을 확인했고 그대로 빌드하려면: $site/update-build.sh --anyway" >&2
         exit 1
     fi

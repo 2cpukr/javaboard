@@ -1,0 +1,13 @@
+빌드가 멈출 때 git pull을 하지 않아서면 그렇게 말하기
+
+(update-build.sh 화면: "javaboard: GitHub 테스트가 실패한 코드입니다 …", "GitHub의 main에 있던 코드(그 뒤 새 코드가 더 있음, git pull로 받음)이고, GitHub 테스트는 실패했습니다", "그대로 빌드하려면: … --anyway")
+앞의 javaboard가 git pull이 안되서 그런건데, 메시지를 잘 줘야 할 것 같아
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- deploy/check-source.sh: 새 코드를 받지 않은 폴더면 "최신 코드가 아닙니다"와 받지 않은 새 코드의 개수, 받는 명령(git -C <폴더> pull)을 맨 앞에 보여 줌.
+- 테스트가 실패한 옛 코드면 main의 최신 코드의 테스트 결과도 봄. 최신 코드가 실패하지 않았고 다른 문제가 없으면 종료 코드 2(git pull만 하면 됨).
+- update-build.sh: 종료 코드 2면 --anyway 대신 "위의 git pull을 한 뒤 다시 실행하세요"라고 함. 최신 코드도 실패했거나 다른 문제가 있으면 전처럼 --anyway를 안내함.
+- 그대로 둔 것: 새 코드를 받지 않았어도 테스트가 실패한 코드가 아니면 알리기만 하고 빌드함.
+- 문서: INSTALL 10.1 "받은 코드 확인", docs/features/01-first-response.md.
+- 테스트: CheckSourceTest 10, UpdateScriptsTest 12 PASS. 실제 GitHub에서 받은 폴더를 한 커밋 뒤로 돌려 안내가 나오는 것을 확인.
