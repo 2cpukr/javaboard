@@ -49,7 +49,35 @@ class RateLimiterTest {
     @Test
     void strikesAtTheSameTimeStartOneBlock() throws Exception {
         assertThat(together(() -> limiter.strike("client", limit)).stream().flatMap(Optional::stream))
-                .containsExactly(Duration.ofMinutes(5));
+                .containsExactly(new RateLimiter.Refusal(Duration.ofMinutes(5), true, true));
+    }
+
+    /** User decision 2026-12-28: every line refuses, and only the checked ones are told of. */
+    @Test
+    void onlyTheCheckedLineIsToldOf() {
+        var lines = limiter.limit("test.alert_limits", "1분 2 알림 없음\n1시간 4");
+        assertThat(over(lines)).as("over the short one").containsExactly(false);
+        clock.advance(Duration.ofMinutes(6));
+        assertThat(over(lines)).as("over the hour too").containsExactly(true);
+        clock.advance(Duration.ofMinutes(6));
+        assertThat(over(lines)).as("still over the hour").containsExactly(true);
+
+        var together = limiter.limit("test.other_limits", "1시간 1 알림 없음");
+        limiter.refusal("other", List.of(together, limit));
+        assertThat(limiter.refusal("other", List.of(together, limit)).orElseThrow().alerts()).isFalse();
+    }
+
+    @Test
+    void strikesOverAnUncheckedLineAreNotToldOf() {
+        var lines = limiter.limit("test.strike_limits", "1분 1 알림 없음");
+        assertThat(limiter.strike("client", lines)).isEmpty();
+        assertThat(limiter.strike("client", lines).orElseThrow().alerts()).isFalse();
+    }
+
+    /** Three requests; whether each one that started a block is told of. */
+    private List<Boolean> over(RateLimiter.Limit lines) {
+        return java.util.stream.IntStream.range(0, 3).mapToObj(i -> limiter.refusal("client", List.of(lines)))
+                .flatMap(Optional::stream).filter(RateLimiter.Refusal::started).map(RateLimiter.Refusal::alerts).toList();
     }
 
     private static <T> List<T> together(Callable<T> request) throws Exception {

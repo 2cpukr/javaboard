@@ -67,11 +67,11 @@ public class McpRateLimit implements SiteSettingDefinitions, AppliedLimits {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 RateLimiter.rulesSetting(GUEST_KEY, defaultGuest,
-                        "비회원 MCP 호출 한도(IP마다, 한 줄에 '기간 개수', 예: 1분 30). 웹·앱 한도와 따로 셈. 비우면 제한 없음"),
+                        "비회원 MCP 호출 한도(IP마다, 기간마다 횟수, 예: 1분 30번). 웹·앱 한도와 따로 셈. 비우면 제한 없음"),
                 RateLimiter.rulesSetting(MEMBER_KEY, defaultMember,
-                        "회원 MCP 호출 한도(계정마다, 한 줄에 '기간 개수', 예: 1분 60). 비우면 제한 없음"),
+                        "회원 MCP 호출 한도(계정마다, 기간마다 횟수, 예: 1분 60번). 비우면 제한 없음"),
                 RateLimiter.rulesSetting(WRITE_KEY, defaultWrite,
-                        "회원 MCP 쓰기 한도: AI 앱이 회원 한 명의 이름으로 올리는 새 글과 댓글을 합한 수(한 줄에 '기간 개수', 예: 1시간 10). 넘으면 쓰기만 막힘. 비우면 제한 없음"),
+                        "회원 MCP 쓰기 한도: AI 앱이 회원 한 명의 이름으로 올리는 새 글과 댓글을 합한 수(기간마다 개수, 예: 1시간 10번). 넘으면 쓰기만 막힘. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
                         "MCP 호출 한도를 넘으면 막는 시간(분, 0~1440): 그동안 그 IP(또는 회원)의 MCP 호출을 모두 거절. 0이면 넘은 기간이 끝날 때까지만"));
     }
@@ -103,7 +103,7 @@ public class McpRateLimit implements SiteSettingDefinitions, AppliedLimits {
     /** Records going over ({@link RateLimitRecorder}, once each time) and counts what is refused. */
     private Optional<Duration> counted(Optional<RateLimiter.Refusal> refused, String address, Long userId) {
         refused.filter(RateLimiter.Refusal::started)
-                .ifPresent(over -> recorder.wentOver(RateLimitArea.MCP, address, userId, over.retryAfter()));
+                .ifPresent(over -> recorder.wentOver(RateLimitArea.MCP, address, userId, over.retryAfter(), over.alerts()));
         refused.ifPresent(over -> recorder.refused(RateLimitArea.MCP, address, userId));
         return refused.map(RateLimiter.Refusal::retryAfter);
     }
