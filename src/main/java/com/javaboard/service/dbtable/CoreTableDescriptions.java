@@ -30,6 +30,7 @@ class CoreTableDescriptions implements TableDescriptions {
             sutda_rounds=섯다에서 아직 고르지 않은 판
             daily_votes=A vs B
             daily_vote_candidates=A vs B 후보
+            daily_vote_photos=A vs B 사진
             daily_vote_marks=후보를 추천하거나 신고한 회원
             daily_vote_ballots=오늘 투표한 회원
             point_histories=포인트 내역

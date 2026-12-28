@@ -14,7 +14,6 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.report.KindReports;
 import com.javaboard.service.report.ReportLimits;
-import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,9 +58,9 @@ public class DailyVoteMarks {
         this.auditRecorder = auditRecorder;
     }
 
-    /** Recommends the candidate, or takes the recommend back ({@code on} false); nothing changes when it already is so. */
+    /** {@code seen}: how often it had been changed when the member saw it. Recommends the candidate, or takes the recommend back ({@code on} false); nothing changes when it already is so. */
     @Transactional
-    public void recommend(Long userId, Long id, boolean on) {
+    public void recommend(Long userId, Long id, boolean on, int seen) {
         game.requireOn();
         gate.hold(userId);
         var candidate = candidates.findLocked(id).filter(DailyVoteCandidate::isWaiting).orElseThrow(DailyVoteCandidates::gone);
@@ -77,6 +76,7 @@ public class DailyVoteMarks {
             candidate.recommended(-1);
             return;
         }
+        requireSeen(candidate, seen);
         owners.requireNotNew(userId);
         int daily = settings.dailyRecommends();
         if (marks.countByUserIdAndKindAndCreatedAtGreaterThanEqual(userId, Kind.RECOMMEND, picker.startOfToday()) >= daily) {
@@ -88,7 +88,7 @@ public class DailyVoteMarks {
 
     /** Reports the candidate; returns whether this took it down. {@code administrator}: takes it down at once. */
     @Transactional
-    public boolean report(Long userId, Long id, boolean administrator) {
+    public boolean report(Long userId, Long id, boolean administrator, int seen) {
         game.requireOn();
         if (administrator) {
             takeDownByAdministrator(userId, id);
@@ -96,6 +96,7 @@ public class DailyVoteMarks {
         }
         gate.hold(userId);
         var candidate = reportable(userId, id);
+        requireSeen(candidate, seen);
         if (reports.reported(ReportTarget.VOTE, id, userId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 신고했습니다.");
         }
@@ -113,6 +114,13 @@ public class DailyVoteMarks {
             takeDown(candidate, earlier, null);
         }
         return last;
+    }
+
+    /** 409 when its member changed it since: what was pressed was meant for the older one. */
+    private static void requireSeen(DailyVoteCandidate candidate, int seen) {
+        if (candidate.isWaiting() && candidate.getEdits() != seen) {
+            throw new BusinessException(HttpStatus.CONFLICT, "그사이 내용이 바뀌었습니다. 다시 보고 눌러 주세요.");
+        }
     }
 
     /** 내리기 on the vote's page or on the reports screen, also while the game is off. */
@@ -140,9 +148,9 @@ public class DailyVoteMarks {
     private void takeDown(DailyVoteCandidate candidate, List<Long> reporters, Long adminUserId) {
         var id = candidate.getId();
         points.takenDown(id, candidate.isWaiting() ? null : picker.running().map(DailyVote::getVoteDate).orElseThrow(DailyVoteCandidates::gone), candidate.getAuthorId(),
-                marks.usersOf(id, Kind.RECOMMEND, Limit.of(DailyVoteSettings.MAX_COUNT)), reporters);
+                marks.usersOf(id, Kind.RECOMMEND), reporters);
         candidate.close(Status.REMOVED);
-        marks.deleteOf(id);
+        owners.forget(id);
         reports.finish(ReportTarget.VOTE, id, adminUserId);
         picker.replace(id);
     }

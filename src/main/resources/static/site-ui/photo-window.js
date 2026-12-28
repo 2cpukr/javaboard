@@ -2,7 +2,7 @@
 
 // A press on a picture that the page shows smaller than it is, in a comment or a post, shows the larger one in a window
 // over the page instead of a new tab; one shown at its full size cannot be pressed. The window's picture fits the screen; one shrunk for that has "원본 크기", which a press on the photo does too, and then scrolls.
-// "원본 보기" of an attached picture opens there too. ×, Escape and a press outside close it. The link still opens a new tab with Ctrl, the middle button or without scripts.
+// A daily vote's photo and its candidates' small ones (templates/games/vote.html) too. "원본 보기" of an attached picture opens there too. ×, Escape and a press outside close it. The link still opens a new tab with Ctrl, the middle button or without scripts.
 (() => {
     let dialog = null;
     let photo, size, problem;
@@ -69,12 +69,14 @@
 
     // The width of a comment's small copy (AttachmentStore.SMALL_WIDTH): one as wide has a larger picture behind it.
     const SMALL = 400;
-    const PICTURES = ".comment-photo img, .article-content img, .attachment-image img";
+    // Links to the larger one around a small copy.
+    const COPIES = ".comment-photo, .vote-thumb";
+    const PICTURES = ".comment-photo img, .vote-thumb img, .vote-photo img, .article-content img, .attachment-image img";
 
     /** The address of the larger picture, null for one that is already as large as it gets. */
     function larger(img) {
         const link = img.closest("a");
-        if (link?.matches(".comment-photo")) {
+        if (link?.matches(COPIES)) {
             return img.naturalWidth >= SMALL || img.naturalWidth > img.clientWidth + 1 ? link.dataset.href : null;
         }
         if (link) {
@@ -89,11 +91,11 @@
         if (link?.matches(".rich-original") || !img.clientWidth) {
             return;
         }
-        if (link?.matches(".comment-photo")) {
+        if (link?.matches(COPIES)) {
             link.dataset.href ??= link.href;
         }
         const href = larger(img);
-        if (link?.matches(".comment-photo")) {
+        if (link?.matches(COPIES)) {
             href ? link.setAttribute("href", href) : link.removeAttribute("href");
         } else if (!link) {
             img.classList.toggle("photo-shrunk", !!href);

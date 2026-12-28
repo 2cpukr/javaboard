@@ -39,9 +39,19 @@ class DailyVotePoints {
         return pointSettings.enabled() ? settings.pickPoints() : 0;
     }
 
+    /** How much more the member gets who also put up the photo. */
+    int forPhoto() {
+        return pointSettings.enabled() ? Math.max(0, settings.photoPoints() - settings.pickPoints()) : 0;
+    }
+
     /** What each of the first recommenders gets; 0 when none of them gets any. */
     int forRecommending() {
         return pointSettings.enabled() && settings.recommenders() > 0 ? settings.recommendPoints() : 0;
+    }
+
+    /** What each of the later recommenders gets. */
+    int forLateRecommending() {
+        return pointSettings.enabled() ? settings.othersPoints() : 0;
     }
 
     /** What a member pays to report a candidate. */
@@ -53,11 +63,29 @@ class DailyVotePoints {
         give(userId, forVoting(), day + ":vote", "A vs B 투표");
     }
 
-    void picked(LocalDate day, Long authorId, List<Long> recommenders) {
-        give(authorId, forPicked(), day + ":pick", "A vs B 후보가 걸림");
-        // In id order, as every change to several members' points locks them.
-        recommenders.stream().sorted()
-                .forEach(user -> give(user, forRecommending(), day + ":recommend", "A vs B 추천한 후보가 걸림"));
+    /** {@code withPhoto}: the member put up the photo too; {@code recommenders}: all of them, first come first. */
+    void picked(LocalDate day, Long authorId, boolean withPhoto, List<Long> recommenders) {
+        var changes = new ArrayList<PointChange>();
+        changes.add(picked(authorId, forPicked(), day + ":pick", "A vs B 후보가 걸림"));
+        if (withPhoto) {
+            changes.add(picked(authorId, forPhoto(), day + ":photo", "A vs B 후보에 사진을 올림"));
+        }
+        int first = Math.min(settings.recommenders(), recommenders.size());
+        for (int i = 0; i < recommenders.size(); i++) {
+            changes.add(picked(recommenders.get(i), i < first ? forRecommending() : forLateRecommending(), day + ":recommend",
+                    "A vs B 추천한 후보가 걸림"));
+        }
+        // All in a few queries; a day is hung once, so nobody is paid twice.
+        ledger.applyAll(changes);
+    }
+
+    private static PointChange picked(Long userId, int points, String refId, String description) {
+        return new PointChange(userId, PointEntryType.EARN, points, PointReason.DAILY_VOTE, refId, null, description, false, false);
+    }
+
+    /** Only the photo of the vote hung on {@code hungOn} is taken down. */
+    void photoTakenDown(LocalDate hungOn, Long authorId) {
+        ledger.takeBack(authorId, PointReason.DAILY_VOTE, hungOn + ":photo", null);
     }
 
     /** 403 when the member has too few points. */
@@ -70,7 +98,7 @@ class DailyVotePoints {
     void takenDown(Long candidateId, LocalDate hungOn, Long authorId, List<Long> recommenders, List<Long> reporters) {
         var refs = new TreeMap<Long, List<String>>();
         if (hungOn != null) {
-            refs.computeIfAbsent(authorId, id -> new ArrayList<>()).add(hungOn + ":pick");
+            refs.computeIfAbsent(authorId, id -> new ArrayList<>()).addAll(List.of(hungOn + ":pick", hungOn + ":photo"));
             recommenders.forEach(user -> refs.computeIfAbsent(user, id -> new ArrayList<>()).add(hungOn + ":recommend"));
         }
         reporters.forEach(user -> refs.computeIfAbsent(user, id -> new ArrayList<>()).add(reportRef(candidateId)));

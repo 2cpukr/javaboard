@@ -48,6 +48,10 @@ public class DailyVoteCandidate {
     @Column(nullable = false)
     private int reports;
 
+    /** How often its member changed it, so that what is pressed on an older look of it is told apart. */
+    @Column(nullable = false)
+    private int edits;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -67,6 +71,15 @@ public class DailyVoteCandidate {
     protected void onCreate() {
         createdAt = Instant.now();
     }
+
+    public void edit(String newA, String newB) {
+        choiceA = newA;
+        choiceB = newB;
+        edits++;
+    }
+
+    /** Its member may change it while it waits and nobody has recommended or reported it. */
+    public boolean isEditable() { return isWaiting() && recommends == 0 && reports == 0; }
 
     public void recommended(int change) {
         recommends = Math.max(0, recommends + change);
@@ -95,4 +108,6 @@ public class DailyVoteCandidate {
     public Status getStatus() { return status; }
 
     public int getRecommends() { return recommends; }
+
+    public int getEdits() { return edits; }
 }

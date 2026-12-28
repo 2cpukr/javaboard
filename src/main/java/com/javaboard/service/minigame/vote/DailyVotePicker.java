@@ -28,7 +28,7 @@ import java.util.Optional;
 /**
  * Hangs a vote for {@link DailyVoteSettings#days} days (storage time zone); the next one follows by itself just after
  * midnight, or when the first reader comes if the server was down then: the most recommended candidate with enough recommends, else the next question of the stock, else (the
- * stock used up) the vote of a year ago. A picked candidate's member and its first recommenders get their points in the
+ * stock used up) the vote of a year ago. A picked candidate's member and its recommenders get their points in the
  * same transaction; the day is unique, so two servers cannot hang or pay twice.
  */
 @Component
@@ -49,12 +49,13 @@ public class DailyVotePicker {
     private final DailyVoteBallotRepository ballots;
     private final DailyVoteStock stock;
     private final DailyVotePoints points;
+    private final DailyVotePhotos photos;
     private final StorageTimeZone storageTimeZone;
     private final TransactionTemplate transactions;
 
     public DailyVotePicker(DailyVoteSettings settings, DailyVoteRepository votes, DailyVoteCandidateRepository candidates,
                            DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, DailyVoteStock stock,
-                           DailyVotePoints points, StorageTimeZone storageTimeZone, TransactionTemplate transactions) {
+                           DailyVotePoints points, DailyVotePhotos photos, StorageTimeZone storageTimeZone, TransactionTemplate transactions) {
         this.settings = settings;
         this.votes = votes;
         this.candidates = candidates;
@@ -62,6 +63,7 @@ public class DailyVotePicker {
         this.ballots = ballots;
         this.stock = stock;
         this.points = points;
+        this.photos = photos;
         this.storageTimeZone = storageTimeZone;
         this.transactions = transactions;
     }
@@ -115,8 +117,7 @@ public class DailyVotePicker {
             if (candidate != null) {
                 candidate.close(Status.PICKED);
                 var vote = votes.saveAndFlush(DailyVote.of(day, candidate));
-                points.picked(day, candidate.getAuthorId(),
-                        marks.usersOf(id, Kind.RECOMMEND, Limit.of(Math.max(1, settings.recommenders()))));
+                points.picked(day, candidate.getAuthorId(), photos.byAuthor(id), marks.usersOf(id, Kind.RECOMMEND));
                 return vote;
             }
         }
@@ -158,12 +159,13 @@ public class DailyVotePicker {
         }
     }
 
-    /** Deletes who chose what in votes that are over, and candidates no longer needed; also at startup, for a server that was down at midnight. */
+    /** Deletes who chose what in votes that are over, their photos, and candidates no longer needed; also at startup, for a server that was down at midnight. */
     @EventListener(ApplicationReadyEvent.class)
     public void purge() {
         transactions.executeWithoutResult(status -> {
             // Nothing runs just after midnight, before the next one is hung: all are over then.
-            var hungOn = running().map(DailyVote::getVoteDate);
+            var hung = running();
+            var hungOn = hung.map(DailyVote::getVoteDate);
             ballots.deleteBefore(hungOn.orElse(today().plusDays(1)));
             var now = Instant.now();
             // A picked one's recommends and reports are kept while it hangs: taken down then, its points go back.
@@ -172,6 +174,7 @@ public class DailyVotePicker {
             var pickedKept = Duration.ofDays((DailyVoteQueryService.MORE_PAST + 1L) * settings.days());
             var waitingKept = Duration.ofDays(Math.max(WAITING_LEAST_DAYS, WAITING_VOTES * settings.days()));
             candidates.deleteOld(now.minus(REMOVED_KEPT), now.minus(pickedKept), now.minus(waitingKept));
+            photos.deleteOver(hung);
         });
     }
 }

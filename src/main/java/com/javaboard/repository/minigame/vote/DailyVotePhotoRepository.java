@@ -1,0 +1,33 @@
+package com.javaboard.repository.minigame.vote;
+
+import com.javaboard.domain.minigame.vote.DailyVotePhoto;
+import com.javaboard.repository.attachment.StoredFileRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.List;
+
+public interface DailyVotePhotoRepository extends StoredFileRepository<DailyVotePhoto> {
+
+    List<DailyVotePhoto> findByCandidateId(Long candidateId);
+
+    boolean existsByCandidateId(Long candidateId);
+
+    boolean existsByVoteId(Long voteId);
+
+    boolean existsByCandidateIdAndByAuthorTrue(Long candidateId);
+
+    /** Those of these candidates, and the vote's own. */
+    @Query("select p from DailyVotePhoto p where p.voteId = :vote or p.candidateId in :candidates")
+    List<DailyVotePhoto> shown(@Param("vote") Long vote, @Param("candidates") Collection<Long> candidates);
+
+    @Query("select p from DailyVotePhoto p where p.candidateId in (select c.id from DailyVoteCandidate c where c.authorId = :author)")
+    List<DailyVotePhoto> ofAuthor(@Param("author") Long author);
+
+    /** Those of no waiting candidate and not of the vote that hangs ({@code candidate} and {@code vote}, 0 for none). */
+    @Query("select p from DailyVotePhoto p where p.voteId is not null and p.voteId <> :vote or p.candidateId is not null "
+            + "and p.candidateId <> :candidate and p.candidateId not in (select c.id from DailyVoteCandidate c "
+            + "where c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.WAITING)")
+    List<DailyVotePhoto> over(@Param("vote") Long vote, @Param("candidate") Long candidate);
+}
