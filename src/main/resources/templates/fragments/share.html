@@ -35,12 +35,6 @@
     </th:block>
 </div>
 
-<!--/* The same as words, among a post's other actions on a phone (board/view.html). */-->
-<div th:fragment="words(share)" class="post-share share-words sm:hidden"
-     th:attr="data-share-url=${share.url()},data-share-title=${share.title()},data-share-text=${share.description()}">
-    <button th:each="button : ${share.buttons()}" type="button" th:attr="data-share=${button.key()}" th:text="${button.label()}">URL</button>
-</div>
-
 <!--/* The same icon button for a page's own address (site-ui/copy-text.js): 모음. */-->
 <button th:fragment="copyUrl(url)" type="button" aria-label="URL" title="URL" th:attr="data-copy=${url}"
         class="copy-url rounded-lg p-1.5 faint-icon"><svg th:replace="~{fragments/share :: linkIcon}"></svg></button>

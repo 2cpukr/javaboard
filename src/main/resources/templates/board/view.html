@@ -28,13 +28,13 @@
     <th:block th:replace="~{fragments/banner :: slot('ARTICLE_TOP')}"></th:block>
 
     <!--/* The board's name above the post's card, faint, a link back to its list. At the very place
-           of the list page's name (board/list.html), lined up with the title, so nothing moves between the two pages. */-->
+           of the list page's name (board/list.html), lined up with the title, so nothing moves between the two pages. On a phone and an upright tablet it stays at the top of the screen, between "목록" and
+           검색 (fragments/phone-top). */-->
+    <div th:replace="~{fragments/phone-top :: post(${base + back}, ${board.listUnderPost})}"></div>
     <a th:href="${base}" class="board-name-link box-title page-name ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
        th:text="${board.name}">게시판</a>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
              th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
-        <!--/* On a phone "목록" stands at the end of that line, on top of the page (phone-sheet.css). */-->
-        <p class="page-side"><a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'" class="page-act">목록</a></p>
         <header th:replace="~{fragments/post :: header}"></header>
         <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
         <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-5">차단한 회원의 글입니다.</p>
@@ -62,7 +62,7 @@
         <th:block th:if="${pickedComment != null}"><section th:replace="~{__${skinPicked}__}"></section></th:block>
         </th:block>
 
-        <!--/* What a reader does with the post. On a phone one line: 추천 and 스크랩, and behind "…" the others as words (.post-foot in
+        <!--/* What a reader does with the post. On a phone one line: 추천, 스크랩 and URL, and behind "…" the others as words (.post-foot in
                phone-sheet.css, site-ui/board.js; user decision 2026-12-28). */-->
         <div class="post-end">
         <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
@@ -191,7 +191,7 @@
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
                    class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
                 <!--/* The site's ways to share, at the head of the post on a wide screen. */-->
-                <div th:replace="~{fragments/share :: words(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
+                <div class="share-line sm:hidden"><div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div></div>
             </div>
             <button type="button" class="more-button sm:hidden" aria-expanded="false" aria-label="더보기" title="더보기" hidden><svg th:replace="~{fragments/comment-actions :: dots}"></svg></button>
         </footer>

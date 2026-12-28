@@ -156,8 +156,9 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
     @ValueSource(ints = {360, 1280})
     void theFormPagesStartAsCloseToTheHeaderAsTheHomePage(int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
-        page.navigate("/");
-        var gap = spaceUnderTheHeader("#site-columns");
+        // On a phone the lists have the row of board names there: the form pages are as close as each other.
+        page.navigate(width < 1024 ? "/login" : "/");
+        var gap = spaceUnderTheHeader(width < 1024 ? "main > :first-child" : "#site-columns");
         for (var path : new String[]{"/register", "/login"}) {
             page.navigate(path);
             assertThat(spaceUnderTheHeader("main > :first-child")).as(path).isCloseTo(gap, within(1.0));

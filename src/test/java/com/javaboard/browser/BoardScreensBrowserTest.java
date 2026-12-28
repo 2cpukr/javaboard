@@ -156,7 +156,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var listName = page.locator("#board-title").boundingBox();
         var listBox = page.locator(".board-list-paper").boundingBox();
 
-        page.locator(".write-link:visible").click();
+        page.locator(screen.equals("mobile") ? ".top-tool[aria-label='글쓰기']" : ".write-link:visible").click();
         page.locator("#title").fill("브라우저에서 쓴 글");
         page.locator("#article-body").fill("첫 줄\n둘째 줄");
         screenshot(screen + "-board-write");
@@ -790,7 +790,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             for (var query : new String[]{"메모리를", words}) {
                 page.navigate("/boards/" + board);
                 assertThat(page.locator("#search-fold")).isHidden();
-                page.locator(".search-open").click();
+                page.locator(phone ? ".top-search" : ".search-open").click();
                 assertThat(page.locator("#search-query")).isFocused();
                 var opened = board + " " + width + " opened";
                 var row = page.locator(".article-row").first().boundingBox();
@@ -818,7 +818,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
                 assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();
                 expectNoSidewaysScroll(board + "-search-" + width);
             }
-            page.locator(".search-open").click();
+            page.locator(phone ? ".top-search" : ".search-open").click();
             assertThat(page.locator("#search-query")).hasValue(words);
             page.keyboard().press("Escape");
             assertThat(page.locator("#search-fold")).isHidden();

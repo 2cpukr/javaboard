@@ -42,6 +42,7 @@
 @import "./press-note.css";
 /* A phone's and an upright tablet's pages: one sheet without boxes. */
 @import "./phone-sheet.css";
+@import "./phone-top.css";
 @import "./phone-pages.css";
 /* Short notes. */
 @import "./toast.css";
@@ -196,10 +197,9 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 @media (min-width: 768px) and (max-width: 1023px) {
     .article-row > .article-columns { min-height: calc(2.9em + 1.5rem); align-content: center; }
 }
-/* On a phone a board's list looks like the home page's 최근 게시글 (index.html postList): no lines between the posts, a row as
-   high as its title needs, and the author, date and views small and faint under it (user decision 2026-12-27). */
+/* On a phone a board's list looks like the home page's 최근 게시글 (index.html postList): a row as high as its title needs, and
+   the author, date and views small and faint under it (user decision 2026-12-27). */
 @media (max-width: 767px) {
-    .board-list:not(:has(> .notice-row:not([hidden]))) { padding-block: 0.375rem; }
     .row-facts .member-icon { max-height: 18px; }
     /* A row's badge, or a question's state, stands in one line at the right end, after the author, date and views, and leaves
        the title its room. */
