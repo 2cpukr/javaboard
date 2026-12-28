@@ -1,20 +1,16 @@
 package com.javaboard.service.member.icon;
 
 import com.javaboard.domain.audit.AuditAction;
-import com.javaboard.domain.common.ImageType;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.level.LevelIconStore;
-import com.javaboard.service.storage.UploadedPicture;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.Set;
 
 /**
  * Nickname icons (마이페이지 > 닉네임 아이콘), used only while administrators switch them on
@@ -22,8 +18,8 @@ import java.util.Set;
  * phone's photo as it is; the site redraws it as a PNG exactly twice the shown height and at most twice the widest width (a wide
  * one is drawn lower, {@link MemberIconSettings#drawnHeight}, centred on a transparent band); pages show it with a "2x" srcset, at half its pixels, so it is the set height and
  * never wider than allowed. A second file beside it ({@link LevelIconStore#nameBeside}) keeps the picture large enough for
- * the profile card and 내 정보 ({@link #largeUrl}). A changed size applies to icons uploaded afterwards. The
- * redraw also drops whatever the file carried besides the picture (location, comments). Files are kept with the level
+ * the profile card and 내 정보 ({@link #largeUrl}). When the size changes, the ones uploaded
+ * earlier are drawn again ({@link MemberIconResize}). The redraw also drops whatever the file carried besides the picture (location, comments). Files are kept with the level
  * icons ({@link LevelIconStore}, a new name each time, so browsers may keep them); the old file goes once the change
  * commits. The name is on {@code user_profiles.icon_file}, read with the author's name.
  */
@@ -33,25 +29,22 @@ public class MemberIconService {
     /** What a member without icons is told ({@link #ban}). */
     public static final String BANNED = "관리자가 아이콘 사용을 막았습니다.";
 
-    private static final Set<ImageType> ACCEPTED = Set.of(ImageType.PNG, ImageType.JPEG, ImageType.GIF, ImageType.WEBP);
-
-    /** The large picture: twice the largest it is shown at (내 정보, my-page.css {@code .my-face}). */
-    private static final int LARGE_WIDTH = 240;
-    private static final int LARGE_HEIGHT = 120;
-
     private final UserProfileRepository profiles;
     private final MemberLookup members;
     private final MemberIconSettings settings;
     private final LevelIconStore store;
+    private final MemberIconPictures pictures;
     private final AuditRecorder auditRecorder;
     private final TransactionTemplate transactions;
 
     public MemberIconService(UserProfileRepository profiles, MemberLookup members, MemberIconSettings settings,
-                             LevelIconStore store, AuditRecorder auditRecorder, TransactionTemplate transactions) {
+                             LevelIconStore store, MemberIconPictures pictures, AuditRecorder auditRecorder,
+                             TransactionTemplate transactions) {
         this.profiles = profiles;
         this.members = members;
         this.settings = settings;
         this.store = store;
+        this.pictures = pictures;
         this.auditRecorder = auditRecorder;
         this.transactions = transactions;
     }
@@ -92,19 +85,17 @@ public class MemberIconService {
         if (banned(userId)) {
             throw refused();
         }
-        var pictures = redraw(file);
-        transactions.executeWithoutResult(status -> replace(userId, pictures));
+        var drawn = pictures.of(file);
+        transactions.executeWithoutResult(status -> replace(userId, drawn));
     }
 
-    private void replace(Long userId, Pictures pictures) {
+    private void replace(Long userId, MemberIconPictures.Pictures drawn) {
         var user = members.requireActive(userId);
         var old = profiles.findIconFile(userId).orElse(null);
-        var name = store.store(pictures.small(), ImageType.PNG);
-        store.storeBeside(name, pictures.large());
+        var name = pictures.store(drawn);
         // Asked again as it is written: an administrator may have banned the member while the picture was drawn.
         if (profiles.putIconFile(userId, name) == 0) {
-            store.delete(name);
-            store.delete(LevelIconStore.nameBeside(name));
+            pictures.delete(name);
             throw refused();
         }
         deleteAfterCommit(old);
@@ -164,8 +155,7 @@ public class MemberIconService {
 
     private void deleteAfterCommit(String iconFile) {
         if (iconFile != null) {
-            store.deleteAfterCommit(iconFile);
-            store.deleteAfterCommit(LevelIconStore.nameBeside(iconFile));
+            pictures.deleteAfterCommit(iconFile);
         }
     }
 
@@ -177,19 +167,5 @@ public class MemberIconService {
         if (!settings.enabled()) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "닉네임 아이콘을 사용하지 않습니다.");
         }
-    }
-
-    private record Pictures(byte[] small, byte[] large) {
-    }
-
-    /** As PNGs: the picture fitted into twice the shown size, on a band exactly twice the shown height, and the large one. */
-    private Pictures redraw(MultipartFile file) {
-        int boxWidth = settings.maxWidth() * 2;
-        int boxHeight = settings.height() * 2;
-        var picture = UploadedPicture.read(file, "아이콘", settings.maxBytes(), ACCEPTED,
-                Math.max(boxWidth, LARGE_WIDTH), Math.max(boxHeight, LARGE_HEIGHT));
-        int drawnHeight = settings.drawnHeight(picture.getWidth(), picture.getHeight()) * 2;
-        return new Pictures(UploadedPicture.png(UploadedPicture.fit(picture, boxWidth, drawnHeight, 0, boxHeight)),
-                UploadedPicture.png(UploadedPicture.fit(picture, LARGE_WIDTH, LARGE_HEIGHT, 0, 0)));
     }
 }
