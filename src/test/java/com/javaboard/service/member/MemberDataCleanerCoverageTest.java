@@ -41,6 +41,8 @@ class MemberDataCleanerCoverageTest {
 
     /** Numbers that need no cleaner, and why. */
     private static final Set<String> NOT_A_MEMBERS_TRACE = Set.of(
+            // The administrator's row, not the member's: it goes with that row (V169), before a purge can come.
+            "AdminMenuPin.adminUserId",
             // The administrator who made the mailing, and how far a mailing under way has come.
             "MarketingCampaign.senderId", "MarketingCampaign.lastUserId",
             // The administrator who changed the levels; the row goes with the next change.
