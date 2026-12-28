@@ -13,7 +13,7 @@
 - 휴대폰에서는 설명을 물음표 뒤에 두고, 맞지 않게 된 "웹 푸시·앱 푸시 알림은 준비 중입니다." 줄은 뺌.
 - 로그인 창은 알려 줄 종류의 안 읽은 알림만 세고, 없으면 뜨지 않음. 푸시는 끈 종류를 보낼 함에 넣지 않음.
 - 앱 API: GET /api/v1/me/push/groups, PUT /api/v1/me/push/groups/{id}.
-- 표 notification_group_offs(V167): 끈 종류만 한 줄씩. 탈퇴 회원의 정보를 지울 때 함께 지움.
+- 표 notification_group_offs(V168): 끈 종류만 한 줄씩. 탈퇴 회원의 정보를 지울 때 함께 지움.
 
 함께 고친 문서: docs/API.md, docs/DB_DESIGN.md, docs/features/04-notifications.md, docs/features/11-member-app-api.md, README.md(버전).
 
