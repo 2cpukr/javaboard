@@ -10,7 +10,6 @@ import com.javaboard.service.minigame.vote.DailyVotePhotoDesk;
 import com.javaboard.service.minigame.vote.DailyVotePhotos;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,7 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
-/** The daily votes' photos: shown to everyone, put up and taken down by administrators ({@link DailyVoteAdministrators}). */
+/** The daily votes' photos: shown to who may see the vote, put up and taken down by administrators ({@link DailyVoteAdministrators}). */
 @SitePage
 public class DailyVotePhotoController implements SitePublicPages {
 
@@ -45,18 +44,20 @@ public class DailyVotePhotoController implements SitePublicPages {
     }
 
     @GetMapping("/games/vote/photos/{id}")
-    public ResponseEntity<Resource> photo(@PathVariable Long id, @RequestParam(required = false) String size) {
+    public ResponseEntity<Resource> photo(@PathVariable Long id, @RequestParam(required = false) String size, Authentication authentication,
+                                          @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         thumbnails.await(DailyVotePhotos.THUMBNAILS, id);
-        return FileResponses.shown(photos.send(id, AttachmentController.SMALL.equals(size)));
+        return FileResponses.shown(photos.send(id, AttachmentController.SMALL.equals(size), principal == null ? null : principal.getUserId(),
+                administrators.are(authentication)));
     }
 
     /** On a candidate, or else on the vote of now. */
     @PostMapping("/games/vote/photos")
     public String put(@RequestParam(required = false) Long candidate, @RequestParam(required = false) Long vote,
-                      @RequestParam MultipartFile files, @RequestParam(defaultValue = "1") int page, Authentication authentication,
+                      @RequestParam MultipartFile files, DailyVoteBack at, Authentication authentication,
                       @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        requireAdministrator(authentication);
-        return DailyVoteController.act(page, redirect, () -> {
+        administrators.require(authentication);
+        return DailyVoteController.act(at, redirect, () -> {
             if (candidate != null) {
                 desk.putOnCandidate(principal.getUserId(), candidate, files);
             } else {
@@ -67,18 +68,12 @@ public class DailyVotePhotoController implements SitePublicPages {
     }
 
     @PostMapping("/games/vote/photos/{id}/remove")
-    public String remove(@PathVariable Long id, @RequestParam(defaultValue = "1") int page, Authentication authentication,
+    public String remove(@PathVariable Long id, DailyVoteBack at, Authentication authentication,
                          RedirectAttributes redirect) {
-        requireAdministrator(authentication);
-        return DailyVoteController.act(page, redirect, () -> {
+        administrators.require(authentication);
+        return DailyVoteController.act(at, redirect, () -> {
             desk.remove(id);
             return "사진을 내렸습니다.";
         });
-    }
-
-    private void requireAdministrator(Authentication authentication) {
-        if (!administrators.are(authentication)) {
-            throw new AccessDeniedException("Only administrators change photos of the daily vote");
-        }
     }
 }

@@ -37,7 +37,7 @@ public class DailyVotePhotoDesk {
     @Transactional
     public void putOnCandidate(Long adminUserId, Long candidateId, MultipartFile file) {
         game.requireOn();
-        candidates.findLocked(candidateId).filter(found -> found.isWaiting() || picker.isHung(candidateId))
+        candidates.findLocked(candidateId).filter(found -> !found.isHidden() && (found.isWaiting() || picker.isHung(candidateId)))
                 .orElseThrow(DailyVoteCandidates::gone);
         if (photos.onCandidate(candidateId)) {
             throw alreadyThere();
@@ -70,6 +70,9 @@ public class DailyVotePhotoDesk {
         if (photo.getCandidateId() != null) {
             // Locked, so it is not hung and paid for at the same moment.
             var candidate = candidates.findLocked(photo.getCandidateId()).orElseThrow(DailyVotePhotoDesk::gone);
+            if (candidate.isHidden()) {
+                throw new BusinessException(HttpStatus.CONFLICT, "비밀로 닫힌 vs입니다. 다시 연 뒤에 해 주세요.");
+            }
             if (photo.isByAuthor()) {
                 picker.running().filter(vote -> candidate.getId().equals(vote.getCandidateId()))
                         .ifPresent(vote -> points.photoTakenDown(vote.getVoteDate(), candidate.getAuthorId()));

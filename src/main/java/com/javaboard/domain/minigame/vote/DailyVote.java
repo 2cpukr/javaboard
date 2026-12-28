@@ -47,6 +47,10 @@ public class DailyVote {
     @Column(name = "stock_no")
     private Integer stockNo;
 
+    /** Closed as secret with its candidate (V176), and kept so when that row is gone: its words are not shown again. */
+    @Column(nullable = false)
+    private boolean hidden;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -87,6 +91,8 @@ public class DailyVote {
     public int getVotesB() { return votesB; }
 
     public Long getCandidateId() { return candidateId; }
+
+    public boolean isHidden() { return hidden; }
 
     public Integer getStockNo() { return stockNo; }
 }

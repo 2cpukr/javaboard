@@ -126,7 +126,8 @@ public class BoardReportQueryService {
                     place != null ? place.link() : live && board != null ? link(board.code(), report) : null, report.getTargetSummary(),
                     MemberDisplayNames.nameOf(people, report.getTargetAuthorId()), report.getTargetAuthorId(),
                     counts.get(target), reasons(all.getOrDefault(target, List.of(report)), people), report.getStatus(),
-                    place != null && place.standing(), ofBoard,
+                    place != null && place.standing(),
+                    place != null && place.standing() ? place.closed() : null, ofBoard,
                     report.getHandledBy() == null ? null : MemberDisplayNames.nameOf(people, report.getHandledBy()),
                     report.getHandledAt() == null ? null : displayTime.format(report.getHandledAt()));
         });

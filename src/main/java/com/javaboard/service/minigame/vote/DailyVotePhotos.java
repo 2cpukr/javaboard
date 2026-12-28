@@ -3,6 +3,7 @@ package com.javaboard.service.minigame.vote;
 import com.javaboard.domain.minigame.vote.DailyVote;
 import com.javaboard.domain.minigame.vote.DailyVotePhoto;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVotePhotoRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentStore;
@@ -37,15 +38,18 @@ public class DailyVotePhotos {
 
     private final DailyVoteGame game;
     private final DailyVotePhotoRepository photos;
+    private final DailyVoteCandidateRepository candidates;
     private final ImageUploads uploads;
     private final AttachmentLimits limits;
     private final AttachmentStore store;
     private final StoredFiles files;
 
-    public DailyVotePhotos(DailyVoteGame game, DailyVotePhotoRepository photos, ImageUploads uploads, AttachmentLimits limits,
+    public DailyVotePhotos(DailyVoteGame game, DailyVotePhotoRepository photos, DailyVoteCandidateRepository candidates,
+                           ImageUploads uploads, AttachmentLimits limits,
                            AttachmentStore store, StoredFiles files) {
         this.game = game;
         this.photos = photos;
+        this.candidates = candidates;
         this.uploads = uploads;
         this.limits = limits;
         this.store = store;
@@ -96,11 +100,16 @@ public class DailyVotePhotos {
         return photos.existsByCandidateIdAndByAuthorTrue(candidateId);
     }
 
-    /** To everyone, as the page is; 404 while the game is off. */
+    /**
+     * To everyone, as the page is, but of a closed candidate only to its member ({@code viewer}, {@code null} for visitors)
+     * and to administrators; 404 while the game is off.
+     */
     @Transactional(readOnly = true)
-    public FileToSend send(Long id, boolean small) {
+    public FileToSend send(Long id, boolean small, Long viewer, boolean administrator) {
         game.requireOn();
-        return photos.findById(id)
+        return photos.findById(id).filter(photo -> administrator || photo.getCandidateId() == null
+                        || candidates.findById(photo.getCandidateId())
+                        .filter(candidate -> !candidate.isHidden() || candidate.getAuthorId().equals(viewer)).isPresent())
                 .flatMap(photo -> store.picture(photo.getStoredName(), photo.getThumbnailName(), small, "vote-" + id))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "사진을 찾을 수 없습니다."));
     }

@@ -64,4 +64,22 @@ public class ReportStatusAdminController {
         handling.markFalseByAdministrator(id, request.falseReport());
         return request;
     }
+
+    /** Whether what was reported is closed as secret, as the reports screen's buttons send it. */
+    public record ClosedRequest(boolean closed) {
+    }
+
+    @PutMapping(value = "/api/admin/reports/{id}/closed", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "신고된 것을 비밀로 닫기, 다시 열기",
+            description = "게시판 밖의 신고 대상(A vs B 후보)을 지우지 않고 비밀로 닫거나(closed true) 다시 엽니다. 닫으면 신고는 "
+                    + "처리 완료, 다시 열면 조치 불필요가 됩니다.")
+    @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "409", description = "닫거나 열 수 없는 신고",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public ClosedRequest close(@PathVariable Long id, @RequestBody ClosedRequest request) {
+        handling.closeByAdministrator(id, request.closed());
+        return request;
+    }
 }

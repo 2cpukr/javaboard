@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * The daily vote's settings (admin menu 미니 게임): on/off (off by default), for how many days a vote hangs, the points for voting, for the member whose
  * candidate is hung (more with their photo), for the first who recommended it and for the others who did, how many recommends a candidate needs, how many a member may
- * give a day, how many reports take a candidate down, for how many days
+ * give a day, how many reports close a candidate, for how many days
  * a report counts, and what it costs.
  */
 @Component
@@ -121,7 +121,7 @@ public class DailyVoteSettings implements MiniGameSettings {
                 OTHERS_POINTS.definition("A vs B 걸린 후보를 추천한 나머지 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
                 MIN_RECOMMENDS.definition("A vs B 후보가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
                 DAILY_RECOMMENDS.definition("A vs B 하루 추천 수 (회원마다)", invalid(1, MAX_COUNT)),
-                REPORTS.definition("A vs B 후보를 저절로 내리는 신고 수 (신고 기한 안에 이만큼 모이면 내려감)", invalid(1, MAX_COUNT)),
+                REPORTS.definition("A vs B 후보를 저절로 비밀로 닫는 신고 수 (신고 기한 안에 이만큼 모이면 닫힘)", invalid(1, MAX_COUNT)),
                 REPORT_DAYS.definition("A vs B 신고 기한 (일, 지난 신고는 세지 않고 낸 포인트도 돌려주지 않음)", invalid(1, MAX_REPORT_DAYS)),
                 REPORT_POINTS.definition("A vs B 신고 한 번에 내는 포인트 (기한 안에 후보가 내려가면 돌려줌, 0이면 없음)", invalid(0, MAX_POINTS)));
     }

@@ -1,6 +1,7 @@
 package com.javaboard.service.report;
 
 import com.javaboard.domain.report.BoardReport;
+import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.repository.report.BoardReportRepository;
 import org.springframework.stereotype.Service;
@@ -35,10 +36,20 @@ public class KindReports {
 
     /** Who reported it since then, as far as the reports count: not finished by an administrator and not marked false. */
     public List<Long> counted(ReportTarget kind, Long id, Instant since) {
-        return reports.findCountedReporters(kind, id, since);
+        return reports.findCountedReporters(kind, id, since, List.of(ReportStatus.OPEN, ReportStatus.ON_HOLD));
     }
 
-    /** It was taken down, by {@code handlerId} or, {@code null}, by its reports: those not finished are done. */
+    /** {@link #counted}, and those already finished while it stayed (closed, not taken down). */
+    public List<Long> countedOrDone(ReportTarget kind, Long id, Instant since) {
+        return reports.findCountedReporters(kind, id, since, List.of(ReportStatus.OPEN, ReportStatus.ON_HOLD, ReportStatus.DONE));
+    }
+
+    /** It was opened again: its reports are over without anything done, also those finished when it was closed. */
+    public void dismiss(ReportTarget kind, Long id, Long handlerId) {
+        reports.dismissOf(kind, id, handlerId, Instant.now());
+    }
+
+    /** It was taken down or closed, by {@code handlerId} or, {@code null}, by its reports: those not finished are done. */
     public void finish(ReportTarget kind, Long id, Long handlerId) {
         reports.finishOf(kind, id, handlerId, Instant.now());
     }

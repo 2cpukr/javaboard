@@ -432,6 +432,7 @@
 | 주소 | 하는 일 |
 |---|---|
 | `PUT /api/admin/reports/reasons` | 신고 항목 수정 |
+| `PUT /api/admin/reports/{id}/closed` | 신고된 것을 비밀로 닫기, 다시 열기 |
 | `PUT /api/admin/reports/{id}/false` | 허위신고 표시 |
 | `PUT /api/admin/reports/{id}/status` | 신고 처리 상태 변경 |
 

@@ -10,7 +10,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Reported candidates on the administrators' reports screen: waiting, hung now, or a past one that stays. */
+/** Reported candidates on the administrators' reports screen: waiting, missed, hung now, a past one that stays, or closed. */
 @Component
 class DailyVoteReported implements ReportedKind {
 
@@ -18,12 +18,12 @@ class DailyVoteReported implements ReportedKind {
 
     private final DailyVoteCandidateRepository candidates;
     private final DailyVotePicker picker;
-    private final DailyVoteMarks marks;
+    private final DailyVoteDesk desk;
 
-    DailyVoteReported(DailyVoteCandidateRepository candidates, DailyVotePicker picker, DailyVoteMarks marks) {
+    DailyVoteReported(DailyVoteCandidateRepository candidates, DailyVotePicker picker, DailyVoteDesk desk) {
         this.candidates = candidates;
         this.picker = picker;
-        this.marks = marks;
+        this.desk = desk;
     }
 
     @Override
@@ -40,14 +40,28 @@ class DailyVoteReported implements ReportedKind {
     }
 
     private static Place place(DailyVoteCandidate candidate, Long hung) {
-        if (candidate.isWaiting()) {
-            return new Place("다음 후보", PAGE, true);
-        }
-        return candidate.getId().equals(hung) ? new Place("지금 걸린 것", PAGE, true) : new Place("지난 투표", PAGE, false);
+        boolean isHung = candidate.getId().equals(hung);
+        var label = candidate.isHidden() ? "비밀" : switch (candidate.getStatus()) {
+            case WAITING -> "다음 후보";
+            case MISSED -> "미진행";
+            default -> isHung ? "지금 걸린 것" : "지난 투표";
+        };
+        return new Place(label, candidate.getStatus() == DailyVoteCandidate.Status.MISSED ? PAGE + "?missed=true" : PAGE,
+                DailyVoteDesk.isStanding(candidate, isHung), candidate.isHidden());
     }
 
     @Override
     public void takeDown(Long adminUserId, Long id) {
-        marks.takeDownByAdministrator(adminUserId, id);
+        desk.takeDown(adminUserId, id);
+    }
+
+    @Override
+    public void close(Long adminUserId, Long id) {
+        desk.close(adminUserId, id);
+    }
+
+    @Override
+    public void open(Long adminUserId, Long id) {
+        desk.open(adminUserId, id);
     }
 }

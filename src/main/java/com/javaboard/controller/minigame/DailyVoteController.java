@@ -8,6 +8,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.minigame.MiniGamePlays;
 import com.javaboard.service.minigame.vote.DailyVoteCandidates;
+import com.javaboard.service.minigame.vote.DailyVoteDesk;
 import com.javaboard.service.minigame.vote.DailyVoteMarks;
 import com.javaboard.service.minigame.vote.DailyVoteQueryService;
 import com.javaboard.service.minigame.vote.DailyVoting;
@@ -37,25 +38,29 @@ public class DailyVoteController {
 
     private static final String BACK = "redirect:/games/vote";
 
+    private static final DailyVoteBack TOP = new DailyVoteBack(1, false, null);
+
     private final DailyVoteQueryService query;
     private final DailyVoting voting;
     private final DailyVoteCandidates candidates;
     private final DailyVoteMarks marks;
+    private final DailyVoteDesk desk;
     private final DailyVoteAdministrators administrators;
 
     public DailyVoteController(DailyVoteQueryService query, DailyVoting voting, DailyVoteCandidates candidates,
-                               DailyVoteMarks marks, DailyVoteAdministrators administrators) {
+                               DailyVoteMarks marks, DailyVoteDesk desk,
+                               DailyVoteAdministrators administrators) {
         this.query = query;
         this.voting = voting;
         this.candidates = candidates;
         this.marks = marks;
+        this.desk = desk;
         this.administrators = administrators;
     }
 
     @GetMapping("/games/vote")
-    public String page(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) String past,
-                       Authentication authentication, @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
-        var view = query.view(principal == null ? null : principal.getUserId(), administrators.are(authentication), page, past != null);
+    public String page(DailyVoteBack at, Authentication authentication, @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
+        var view = query.view(principal == null ? null : principal.getUserId(), administrators.are(authentication), at.number(), at.onMissed(), at.morePast());
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", new DailyVoteForm());
         }
@@ -65,9 +70,9 @@ public class DailyVoteController {
     }
 
     @PostMapping("/games/vote")
-    public String vote(@RequestParam Long vote, @RequestParam VoteChoice choice, @RequestParam(defaultValue = "1") int page,
+    public String vote(@RequestParam Long vote, @RequestParam VoteChoice choice, DailyVoteBack at,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        return act(page, redirect, () -> {
+        return act(at, redirect, () -> {
             voting.vote(principal.getUserId(), vote, choice);
             return null;
         });
@@ -89,7 +94,7 @@ public class DailyVoteController {
                 FormErrors.reject(result, e);
             }
         }
-        return page(1, null, authentication, principal, model);
+        return page(TOP, authentication, principal, model);
     }
 
     /** The page with the member's own candidate in its form, to be changed. */
@@ -103,7 +108,7 @@ public class DailyVoteController {
             form.setChoiceB(candidate.getChoiceB());
             model.addAttribute("form", form);
         } catch (BusinessException e) {
-            return act(1, redirect, () -> {
+            return act(TOP, redirect, () -> {
                 throw e;
             });
         }
@@ -113,7 +118,7 @@ public class DailyVoteController {
     private String editPage(Long id, Authentication authentication, DatabaseUserPrincipal principal, Model model) {
         model.addAttribute("editing", id);
         model.addAttribute("editingPhoto", query.photoOf(id));
-        return page(1, null, authentication, principal, model);
+        return page(TOP, authentication, principal, model);
     }
 
     @PostMapping("/games/vote/candidates/{id}/edit")
@@ -138,33 +143,59 @@ public class DailyVoteController {
     /** {@code on}: true recommends, false takes it back, so a second press sent twice changes nothing. */
     @PostMapping("/games/vote/candidates/{id}/recommend")
     public String recommend(@PathVariable Long id, @RequestParam boolean on, @RequestParam(defaultValue = "0") int seen,
-                            @RequestParam(defaultValue = "1") int page,
+                            DailyVoteBack at,
                             @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        return act(page, redirect, () -> {
+        return act(at, redirect, () -> {
             marks.recommend(principal.getUserId(), id, on, seen);
             return null;
         });
     }
 
     @PostMapping("/games/vote/candidates/{id}/report")
-    public String report(@PathVariable Long id, @RequestParam(defaultValue = "0") int seen, @RequestParam(defaultValue = "1") int page, Authentication authentication,
+    public String report(@PathVariable Long id, @RequestParam(defaultValue = "0") int seen, DailyVoteBack at, Authentication authentication,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        boolean administrator = administrators.are(authentication);
-        return act(page, redirect, () -> marks.report(principal.getUserId(), id, administrator, seen)
-                ? "후보를 내렸습니다." : "신고했습니다.");
+        return act(at, redirect, () -> {
+            if (administrators.are(authentication)) {
+                desk.takeDown(principal.getUserId(), id);
+                return "후보를 내렸습니다.";
+            }
+            marks.report(principal.getUserId(), id, seen);
+            return "신고했습니다.";
+        });
+    }
+
+    /** An administrator closes one as secret. */
+    @PostMapping("/games/vote/candidates/{id}/close")
+    public String close(@PathVariable Long id, DailyVoteBack at, Authentication authentication,
+                        @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
+        administrators.require(authentication);
+        return act(at, redirect, () -> {
+            desk.close(principal.getUserId(), id);
+            return "비밀로 닫았습니다.";
+        });
+    }
+
+    @PostMapping("/games/vote/candidates/{id}/open")
+    public String open(@PathVariable Long id, DailyVoteBack at, Authentication authentication,
+                       @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
+        administrators.require(authentication);
+        return act(at, redirect, () -> {
+            desk.open(principal.getUserId(), id);
+            return "다시 열었습니다.";
+        });
     }
 
     @PostMapping("/games/vote/candidates/{id}/delete")
-    public String delete(@PathVariable Long id, @RequestParam(defaultValue = "1") int page,
+    public String delete(@PathVariable Long id, DailyVoteBack at,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        return act(page, redirect, () -> {
+        return act(at, redirect, () -> {
             candidates.deleteOwn(principal.getUserId(), id);
             return "후보를 지웠습니다.";
         });
     }
 
     /** Something done on the page: back to it with what to say (null: the page shows it), also why it was refused. */
-    static String act(int page, RedirectAttributes redirect, Supplier<String> action) {
+    static String act(DailyVoteBack at, RedirectAttributes redirect, Supplier<String> action) {
         String notice;
         try {
             notice = action.get();
@@ -179,9 +210,7 @@ public class DailyVoteController {
         if (notice != null) {
             redirect.addFlashAttribute("voteNotice", notice);
         }
-        if (page > 1) {
-            redirect.addAttribute("page", page);
-        }
+        at.addTo(redirect);
         return BACK;
     }
 }

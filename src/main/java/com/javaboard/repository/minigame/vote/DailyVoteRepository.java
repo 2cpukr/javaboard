@@ -18,6 +18,17 @@ public interface DailyVoteRepository extends JpaRepository<DailyVote, Long> {
     /** The last one hung by that day. */
     Optional<DailyVote> findFirstByVoteDateLessThanEqualOrderByVoteDateDesc(LocalDate day);
 
+    /** The last one hung by that day whose words may be shown again. */
+    Optional<DailyVote> findFirstByHiddenFalseAndVoteDateLessThanEqualOrderByVoteDateDesc(LocalDate day);
+
+    /** The vote that came from the candidate. */
+    Optional<DailyVote> findByCandidateId(Long candidateId);
+
+    /** Hides or shows the vote that came from the candidate; its counts stay as they are. */
+    @Modifying(flushAutomatically = true)
+    @Query("update DailyVote v set v.hidden = :hidden where v.candidateId = :candidate")
+    int hideOf(@Param("candidate") Long candidate, @Param("hidden") boolean hidden);
+
     /** Past votes, the latest first. */
     List<DailyVote> findByVoteDateBeforeOrderByVoteDateDesc(LocalDate day, Limit limit);
 

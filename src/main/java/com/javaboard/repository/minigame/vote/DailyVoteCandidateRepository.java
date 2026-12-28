@@ -23,10 +23,20 @@ public interface DailyVoteCandidateRepository extends JpaRepository<DailyVoteCan
     record CandidateText(Long id, String choiceA, String choiceB, String nickname, Instant createdAt) {
     }
 
-    /** Most recommended first, the older one first among equals: the order they are hung in. */
-    Page<DailyVoteCandidate> findByStatusOrderByRecommendsDescIdAsc(Status status, Pageable page);
+    /**
+     * The waiting ones, most recommended first and the older one first among equals: the order they are hung in. Closed ones
+     * come last, and only to their member ({@code viewer}) and, {@code all}, to administrators.
+     */
+    @Query("select c from DailyVoteCandidate c where c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.WAITING "
+            + "and (c.hidden = false or :all = true or c.authorId = :viewer) order by c.hidden, c.recommends desc, c.id")
+    Page<DailyVoteCandidate> waiting(@Param("viewer") Long viewer, @Param("all") boolean all, Pageable page);
 
-    @Query("select c.id from DailyVoteCandidate c where c.status = :status and c.recommends >= :least "
+    /** Those that were not picked in their time, the newest first; closed ones as in {@link #waiting}. */
+    @Query("select c from DailyVoteCandidate c where c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.MISSED "
+            + "and (c.hidden = false or :all = true or c.authorId = :viewer) order by c.id desc")
+    Page<DailyVoteCandidate> missed(@Param("viewer") Long viewer, @Param("all") boolean all, Pageable page);
+
+    @Query("select c.id from DailyVoteCandidate c where c.status = :status and c.hidden = false and c.recommends >= :least "
             + "order by c.recommends desc, c.id asc")
     List<Long> best(@Param("status") Status status, @Param("least") int least, Limit limit);
 
@@ -50,8 +60,14 @@ public interface DailyVoteCandidateRepository extends JpaRepository<DailyVoteCan
 
     @Modifying
     @Query("delete from DailyVoteCandidate c where (c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.REMOVED and c.closedAt < :removed) "
-            + "or (c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.PICKED and c.closedAt < :picked) or (c.closedAt is null and c.createdAt < :waiting)")
-    int deleteOld(@Param("removed") Instant removed, @Param("picked") Instant picked, @Param("waiting") Instant waiting);
+            + "or (c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.PICKED and c.closedAt < :picked)")
+    int deleteOld(@Param("removed") Instant removed, @Param("picked") Instant picked);
+
+    /** Those that waited since before {@code waiting} are missed. */
+    @Modifying
+    @Query("update DailyVoteCandidate c set c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.MISSED, c.closedAt = :now "
+            + "where c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.WAITING and c.createdAt < :waiting")
+    int miss(@Param("waiting") Instant waiting, @Param("now") Instant now);
 
     /** Who put the candidates up. */
     @Query("select c.id, c.authorId from DailyVoteCandidate c where c.id in :ids")

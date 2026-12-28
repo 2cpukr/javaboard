@@ -21,13 +21,14 @@ import java.util.stream.Stream;
  * @param reasons    why it was reported, newest first
  * @param status     where handling it stands
  * @param takesDown  처리 완료 takes it down ("내리기")
+ * @param closed     whether it is closed as secret now, {@code null} when it cannot be closed or opened
  * @param ofBoard    on a board (or a message): its handling can also be put on hold
  * @param handler    who set the status last, or {@code null} if nobody has
  * @param handledAt  when, or {@code null}
  */
 public record ReportedTargetView(Long id, String reportedAt, String board, String target, String link, String summary,
                                  String author, Long authorId, long count, List<Reason> reasons, ReportStatus status,
-                                 boolean takesDown, boolean ofBoard, String handler, String handledAt) {
+                                 boolean takesDown, Boolean closed, boolean ofBoard, String handler, String handledAt) {
 
     /** One reason (or "기타") with what was typed ({@code null} for nothing), and the members who reported it so. */
     public record Reason(String reason, String detail, List<Reporter> reporters) {
@@ -45,10 +46,19 @@ public record ReportedTargetView(Long id, String reportedAt, String board, Strin
         return link == null && board != null;
     }
 
-    /** What it can be set to, in the order of the lists' buttons: every status but its own, 처리 완료 last. */
+    /** What it can be set to, in the order of the lists' buttons: every status but its own, 처리 완료 last; a closed one is only taken down. */
     public List<ReportStatus> choices() {
+        if (closed != null) {
+            return closed ? List.of(ReportStatus.DONE) : Stream.of(ReportStatus.DONE, ReportStatus.NO_ACTION, ReportStatus.OPEN)
+                    .filter(choice -> choice != status).toList();
+        }
         return Stream.of(ReportStatus.OPEN, ReportStatus.ON_HOLD, ReportStatus.NO_ACTION, ReportStatus.DONE)
                 .filter(choice -> choice != status && (ofBoard || choice != ReportStatus.ON_HOLD)).toList();
+    }
+
+    /** Its reports closed it, and no administrator has looked at that yet. */
+    public boolean toConfirm() {
+        return Boolean.TRUE.equals(closed) && status == ReportStatus.OPEN;
     }
 
     /** The reporters' names, the first {@code most} of them: "하늘, 도로시 외 3명". */

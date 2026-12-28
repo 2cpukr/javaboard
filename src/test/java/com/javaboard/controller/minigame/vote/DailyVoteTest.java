@@ -110,8 +110,8 @@ class DailyVoteTest extends DailyVoteWebTest {
         set(NewMemberSettings.DAYS_KEY, "7");
         try {
             assertThat(add(member("vote-one"), "공랭", "수랭")).contains("가입하고 7일이 지나면 할 수 있습니다.");
-            jdbcTemplate.update("INSERT INTO daily_vote_candidates (author_id, choice_a, choice_b, status, recommends, reports, edits, created_at) "
-                    + "VALUES (?, '산', '바다', 'WAITING', 0, 0, 0, ?)", id("vote-author"), java.sql.Timestamp.from(Instant.now()));
+            jdbcTemplate.update("INSERT INTO daily_vote_candidates (author_id, choice_a, choice_b, status, recommends, reports, edits, hidden, created_at) "
+                    + "VALUES (?, '산', '바다', 'WAITING', 0, 0, 0, FALSE, ?)", id("vote-author"), java.sql.Timestamp.from(Instant.now()));
             assertThat(recommend("vote-one", candidate("산"), true)).contains("가입하고 7일이 지나면 할 수 있습니다.");
             assertThat(vote(member("vote-one"), "A")).contains("vote-result");
         } finally {
@@ -121,7 +121,7 @@ class DailyVoteTest extends DailyVoteWebTest {
 
     /** User decision 2026-12-28. */
     @Test
-    void tenRecommendsHangTenReportsTakeDownAndOneRecommendADayByDefault() {
+    void tenRecommendsHangTenReportsCloseAndOneRecommendADayByDefault() {
         assertThat(settings.siteSettings()).extracting(SiteSettingDefinition::key, SiteSettingDefinition::defaultValue)
                 .contains(tuple(DailyVoteSettings.MIN_RECOMMENDS_KEY, "10"), tuple(DailyVoteSettings.REPORTS_KEY, "10"),
                         tuple(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "1"));
@@ -216,7 +216,7 @@ class DailyVoteTest extends DailyVoteWebTest {
     }
 
     @Test
-    void reportsTakeACandidateDownAlsoWhenItIsTodays() throws Exception {
+    void reportsCloseACandidateAlsoWhenItIsTodaysAndNothingElseChanges() throws Exception {
         set(DailyVoteSettings.REPORT_POINTS_KEY, "0");
         try {
             add(member("vote-author"), "공랭", "수랭");
@@ -229,11 +229,14 @@ class DailyVoteTest extends DailyVoteWebTest {
             assertThat(report("vote-one", id)).contains("신고했습니다.");
             assertThat(report("vote-one", id)).contains("이미 신고했습니다.");
             report("vote-two", id);
-            assertThat(report("vote-three", id)).contains("후보를 내렸습니다.");
+            assertThat(report("vote-three", id)).as("not told that this closed it").contains("신고했습니다.", "비밀로 닫힌 vs입니다.")
+                    .doesNotContain(">공랭<", "vote-pick", "vote-result", "한표올린이");
 
-            assertThat(page(member("vote-four"), PAGE)).as("another question, to vote again").contains("vote-pick").doesNotContain(">공랭<");
-            assertThat(vote(member("vote-four"), "B")).contains("vote-result");
-            assertThat(points("vote-four")).as("points once a day").isEqualTo(2);
+            assertThat(page(member("vote-four"), PAGE)).as("also to who voted").contains("비밀로 닫힌 vs입니다.").doesNotContain(">공랭<", ">1명<");
+            assertThat(vote(member("vote-one"), "B")).contains("data-toast>비밀로 닫힌 vs입니다.");
+            assertThat(number("SELECT votes_a + votes_b FROM daily_votes WHERE candidate_id = ?", id)).isEqualTo(1);
+            assertThat(points("vote-four")).isEqualTo(2);
+            assertThat(points("vote-author")).as("what it was hung for stays").isEqualTo(100);
         } finally {
             set(DailyVoteSettings.REPORT_POINTS_KEY, "100");
         }
@@ -253,14 +256,14 @@ class DailyVoteTest extends DailyVoteWebTest {
         assertThat(number("SELECT reports FROM daily_vote_candidates WHERE id = ?", id)).as("not reported").isZero();
         give("vote-four", 150);
         give("vote-one", 150);
-        assertThat(page(member("vote-four"), PAGE)).contains("지금 걸린 vs를 신고할까요? 100점을 내고, 7일 안에 내려가면 돌려받습니다.",
+        assertThat(page(member("vote-four"), PAGE)).contains("지금 걸린 vs를 신고할까요? 100점을 냅니다. 7일 안에 내려가지 않으면 돌려받지 못합니다.",
                 "신고하면 100점을 내고, 7일 안에 그 후보가 내려가면 돌려받습니다.");
         report("vote-four", id);
         assertThat(points("vote-four")).isEqualTo(50);
         report("vote-one", id);
         assertThat(points("vote-one")).isEqualTo(50);
 
-        assertThat(report("vote-two", id)).contains("후보를 내렸습니다.");
+        takeDown(id);
         assertThat(points("vote-four")).as("its own back").isEqualTo(150);
         assertThat(points("vote-one")).as("its own back, less the 10 for recommending").isEqualTo(140);
         assertThat(points("vote-author")).isZero();
@@ -280,7 +283,11 @@ class DailyVoteTest extends DailyVoteWebTest {
         report("vote-two", id);
         assertThat(report("vote-three", id)).as("the first is over").contains("신고했습니다.");
         assertThat(report("vote-one", id)).as("not a second time").contains("이미 신고했습니다.");
-        assertThat(report("vote-four", id)).contains("후보를 내렸습니다.");
+        assertThat(number("SELECT count(*) FROM daily_vote_candidates WHERE hidden = TRUE")).isZero();
+        report("vote-four", id);
+        assertThat(number("SELECT count(*) FROM daily_vote_candidates WHERE hidden = TRUE")).isEqualTo(1);
+        assertThat(points("vote-two")).as("closed, not taken down").isZero();
+        takeDown(id);
         assertThat(points("vote-one")).as("too late for its own").isZero();
         assertThat(points("vote-two")).isEqualTo(100);
         assertThat(points("vote-three")).isEqualTo(100);
@@ -305,6 +312,13 @@ class DailyVoteTest extends DailyVoteWebTest {
                 .doesNotContain(">공랭<", ">내리기</button>");
         assertThat(points("vote-one")).isEqualTo(100);
         assertThat(lastAudit("DAILY_VOTE_ADMIN_REMOVE")).containsEntry("target_id", String.valueOf(id));
+    }
+
+    private void takeDown(long candidate) throws Exception {
+        makeAdmin();
+        var admin = browser();
+        login(admin, "vote-admin", PASSWORD);
+        assertThat(send(admin, PAGE + "/candidates/" + candidate + "/report", Map.of())).contains("후보를 내렸습니다.");
     }
 
     private long reported(long candidate) {
@@ -345,7 +359,7 @@ class DailyVoteTest extends DailyVoteWebTest {
     }
 
     @Test
-    void reportsThatTakeACandidateDownAreDoneByThemselvesAndFalseOnesDoNotCount() throws Exception {
+    void falseReportsDoNotCountAndThoseThatCloseACandidateWaitForAnAdministrator() throws Exception {
         set(DailyVoteSettings.REPORT_POINTS_KEY, "0");
         makeAdmin();
         add(member("vote-author"), "공랭", "수랭");
@@ -355,10 +369,10 @@ class DailyVoteTest extends DailyVoteWebTest {
             assertThat(sendJson("PUT", "/api/admin/reports/" + reported(id) + "/false", "vote-admin", PASSWORD,
                     "{\"falseReport\":true}").statusCode()).isEqualTo(200);
             report("vote-two", id);
-            assertThat(report("vote-three", id)).contains("신고했습니다.");
-            assertThat(report("vote-four", id)).contains("후보를 내렸습니다.");
-            assertThat(number("SELECT count(*) FROM board_reports WHERE target_type = 'VOTE' AND target_id = ? AND status = 'DONE' "
-                    + "AND handled_by IS NULL", id)).isEqualTo(4);
+            assertThat(report("vote-three", id)).contains("공랭 vs 수랭");
+            assertThat(report("vote-four", id)).doesNotContain("공랭 vs 수랭");
+            assertThat(number("SELECT count(*) FROM board_reports WHERE target_type = 'VOTE' AND target_id = ? AND status = 'OPEN'", id))
+                    .isEqualTo(4);
         } finally {
             set(DailyVoteSettings.REPORT_POINTS_KEY, "100");
         }
@@ -478,13 +492,15 @@ class DailyVoteTest extends DailyVoteWebTest {
             give(member, 100);
             report(member, id);
         }
+        assertThat(points("vote-author")).as("closed only").isEqualTo(100);
+        takeDown(id);
         assertThat(points("vote-author")).as("taken down on its last day").isZero();
         assertThat(page(member("vote-one"), PAGE)).contains(" ~ " + today().getMonthValue() + "월 " + today().getDayOfMonth() + "일")
                 .doesNotContain(">공랭<");
 
         set(DailyVoteSettings.DAYS_KEY, "1");
         try {
-            assertThat(page(browser(), PAGE)).contains("매일 밤 12시에 변경됩니다.", ">" + today().getMonthValue() + "월 " + today().getDayOfMonth() + "일</h1>");
+            assertThat(page(browser(), PAGE)).contains("매일 밤 12시에 변경됩니다.", " " + today().getMonthValue() + "월 " + today().getDayOfMonth() + "일</h1>");
             assertThat(number("SELECT count(*) FROM daily_votes")).isEqualTo(2);
         } finally {
             set(DailyVoteSettings.DAYS_KEY, "7");
@@ -500,7 +516,7 @@ class DailyVoteTest extends DailyVoteWebTest {
                 java.sql.Timestamp.from(Instant.now().minus(71, ChronoUnit.DAYS)));
         picker.nightly();
         assertThat(number("SELECT count(*) FROM daily_vote_ballots")).isZero();
-        assertThat(number("SELECT count(*) FROM daily_vote_candidates")).as("never picked").isZero();
+        assertThat(number("SELECT count(*) FROM daily_vote_candidates WHERE status = 'MISSED'")).as("never picked").isEqualTo(1);
         assertThat(page(member("vote-one"), PAGE)).containsPattern("vote-winner\">인텔</span> vs").contains(">100%<", "vote-pick");
     }
 }
