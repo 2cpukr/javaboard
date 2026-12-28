@@ -21,6 +21,7 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -140,6 +141,29 @@ class MemberIconTest extends BoardWebTest {
         assertThat(get(reader, newer.group(1)).statusCode()).isEqualTo(404);
         assertThat(get(reader, tallLarge).statusCode()).isEqualTo(404);
         assertThat(page(writer, "/my/profile")).doesNotContain("id=\"remove-icon\"", "profile-icon");
+    }
+
+    /** A written name fills its picture: a wide one is drawn 14px high in the 20px place, a very long one only as wide as allowed. */
+    @Test
+    void aWidePictureIsDrawnAsHighAsANicknameInLetters() throws Exception {
+        try {
+            assertThat(drawn(300, 100)).as("3:1").containsExactly(84, 28);
+            assertThat(drawn(250, 100)).as("2.5:1, the first wide one").containsExactly(70, 28);
+            assertThat(drawn(230, 100)).as("not wide: the whole height").containsExactly(92, 40);
+            assertThat(drawn(1000, 100)).as("10:1: no wider than 80px, so lower").containsExactly(160, 16);
+        } finally {
+            submitForm(confirmedMember("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
+        }
+    }
+
+    /** Uploads a picture of this size: the width of its small file, always 40 high, and how many of its rows are drawn on. */
+    private int[] drawn(int width, int height) throws Exception {
+        upload(picture(width, height, "png"), "image/png");
+        var small = served(icons.url(Long.valueOf(userId("icon-writer"))));
+        assertThat(small.getHeight()).isEqualTo(40);
+        int middle = small.getWidth() / 2;
+        int rows = (int) IntStream.range(0, 40).filter(y -> small.getRGB(middle, y) >>> 24 > 127).count();
+        return new int[] {small.getWidth(), rows};
     }
 
     /** An icon from before large pictures were kept shows as it is until another is uploaded. */

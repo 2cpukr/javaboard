@@ -30,7 +30,7 @@ class StoredFileKindTest extends WebIntegrationTest {
     void theKindsKeepTheNamesTheirStoredJobsCarry() {
         assertThat(targets.stream().map(ThumbnailTarget::kind).collect(Collectors.toSet()))
                 .containsExactlyInAnyOrder("ATTACHMENT", "COMMENT", "EDITOR", "COLLECTION", "MESSAGE", "VOTE");
-        assertThat(uses).hasSize(5);
+        assertThat(uses).hasSize(6);
     }
 
     @Test
