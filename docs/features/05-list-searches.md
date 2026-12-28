@@ -26,13 +26,13 @@
   - 결과는 시스템 상태의 "두 글자 검색 (pg_bigm)" 줄(`BigramSearchGauge`, 켰는데 없으면 빨강).
   - 쿼리 모양은 그대로(`LIKE`), 색인 고르기는 DB가 함.
 - 사이트 검색 `GET /search?q=&board=&sort=RELEVANCE|RECENT&page=`(`SiteSearchController`, `service/search/SiteSearchService`, 찾기와 기억하기는 `SiteSearchMatches`, `search/results.html`, 헤더와 화면의 `fragments/site-search :: form`, 누구나): 보는 사람이 READ할 수 있는 열린 게시판의 글(`BoardAccess.readable`) 20개씩 한 목록, 게시판별 탭과 수, 정확도순(단어가 제목에 있으면 3, 내용에 1, 다음은 최신) 또는 최신순.
-  - 게시판별 수는 건수 상한(위)까지만 셉니다. 드문 낱말은 뽑아 둔 글 번호로 한 번에 세고, 흔한 낱말은 게시판마다 따로 셉니다(PostgreSQL은 그 게시판 파티션만).
-  - 한 쪽의 글은 id만 순서대로 고른 뒤 그 글들만 읽습니다(`findAllInOrder`).
+  - 게시판별 수는 건수 상한(위)까지만 셉니다. 드문 낱말은 뽑아 둔 글 번호로 한 번에 세고, 흔한 낱말은 게시판마다 따로 셉니다(PostgreSQL은 그 게시판 파티션만). 글이 상한 이하인 게시판(`BoardPostCounts.atMost`)은 제목·내용만으로 상한을 넘을 수 없으므로 댓글까지 한 번에 셉니다.
+  - 한 쪽의 글은 번호와 게시판(`FoundPost`)만 순서대로 고른 뒤 그 글들만, 그 게시판들의 파티션에서 읽습니다(`ArticleSearchRepository.read`: 목록이 쓰는 칸과 글자 본문 `content`만, 편집기 원본 `content_doc`은 안 읽음).
   - 게시판별 수는 같은 검색 단어·같은 읽을 수 있는 게시판 묶음·같은 보는 사람(회원은 자기 비밀글·댓글이 세어지므로 회원마다, 비회원은 모두 함께, 최고 관리자는 최고 관리자끼리)이면 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 두고 다시 씁니다(`service/common/RecentCache`, 최대 1만 개).
   - 다음 페이지·게시판 탭·정렬을 바꾸면 목록만 읽고, 그 사이 새 글은 수에 늦게 들어갑니다.
-  - 한 쪽의 글(id 순서)도 같은 열쇠에 탭·정렬·쪽을 더해 같은 시간 동안 두어, 같은 검색을 다시 하면 그 글들만 id로 읽습니다.
+  - 한 쪽의 글(번호와 게시판, 순서대로)도 같은 열쇠에 탭·정렬·쪽을 더해 같은 시간 동안 두어, 같은 검색을 다시 하면 그 글들만 id로 읽습니다.
   - 둔 쪽을 다시 보일 때도 지금 볼 수 있는 게시판인지·비밀글인지를 다시 확인하므로(그 사이 옮겨지거나 비밀글이 된 글, 지운 글은 빠짐) 늦어지는 것은 제목·새 글뿐입니다.
-  - 결과마다 게시판, 제목, 본문에 있는 가장 긴 검색 낱말 둘레 약 160자(검색어 표시 `SearchHighlighter`, 조각은 `th:text`, `utext` 아님), 레벨, 글쓴이, 날짜, 댓글 수, 댓글에서만 찾았으면 "댓글에서 찾음".
+  - 결과마다 게시판, 제목, 본문에 있는 가장 긴 검색 낱말 둘레 약 160자(본문에 낱말이 없으면 앞부분, 검색어 표시 `SearchHighlighter`, 조각은 `th:text`, `utext` 아님), 레벨, 글쓴이, 날짜, 댓글 수, 댓글에서만 찾았으면 "댓글에서 찾음".
 - 사이트 검색도 게시판 검색처럼 기록합니다(`BoardSearchLogs.recordSite`, 첫 페이지·기본 정렬·전체 게시판만, `board_id` 0, 대상 `SITE` — V34가 `ck_search_logs_field`를 넓힘; 통계 화면 이름 "사이트 전체").
 - PostgreSQL은 `lower(title)`, `lower(content)`, `lower(article_comments.content)`의 pg_trgm GIN 인덱스로 `LIKE`를 빠르게 합니다(V35, `db/vendor/postgresql`; 한국어는 UTF-8 `LC_CTYPE` 필요, INSTALL.md). pg_trgm은 두 글자 이하 검색어에 인덱스를 못 쓰므로, 서버에 `pg_bigm`이 있으면 V56이 같은 식의 pg_bigm 인덱스(`*_bigm`, 모든 길이)로 바꿉니다(없으면 그대로, 나중에 설치하면 `scripts/search-bigram-indexes.sql`; INSTALL 3.2). 검색 SQL은 같습니다.
 - 아직 없음: 벡터(pgvector)·하이브리드(RRF) 검색.

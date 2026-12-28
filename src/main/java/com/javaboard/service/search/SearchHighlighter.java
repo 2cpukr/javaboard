@@ -12,6 +12,8 @@ final class SearchHighlighter {
 
     static final int SNIPPET_LENGTH = 160;
     private static final int BEFORE = 40;
+    /** What {@code \s} matches. */
+    private static final String WHITE_SPACE = " \t\n\u000B\f\r";
 
     private SearchHighlighter() {
     }
@@ -57,6 +59,33 @@ final class SearchHighlighter {
         int end = Math.min(line.length(), start + SNIPPET_LENGTH);
         var cut = (start > 0 ? "…" : "") + line.substring(start, end) + (end < line.length() ? "…" : "");
         return parts(cut, words);
+    }
+
+    /**
+     * {@link #snippet} of a text that has none of the words (they are only in the title or a comment): its start, without
+     * looking through the rest again. A word has no space in it, so putting the text on one line cannot make one appear.
+     */
+    static List<Highlight> beginning(String text) {
+        var stripped = text.strip();
+        var line = new StringBuilder();
+        boolean space = false;
+        for (int i = 0; i < stripped.length() && line.length() <= SNIPPET_LENGTH; i++) {
+            char letter = stripped.charAt(i);
+            if (WHITE_SPACE.indexOf(letter) >= 0) {
+                space = true;
+                continue;
+            }
+            if (space) {
+                line.append(' ');
+                space = false;
+            }
+            line.append(letter);
+        }
+        if (line.length() > SNIPPET_LENGTH) {
+            line.setLength(SNIPPET_LENGTH);
+            line.append('…');
+        }
+        return line.isEmpty() ? List.of() : List.of(new Highlight(line.toString(), false));
     }
 
     /** Where the longest of the words that are in the text is ("8" of "ESXi 8" is in many a date); -1 when none is. */
