@@ -26,12 +26,19 @@ abstract class DailyVoteWebTest extends BoardWebTest {
         set("point.enabled", "true");
         set("point.login", "0");
         set(DailyVoteSettings.ENABLED_KEY, "true");
+        // As few as the members of the tests; the defaults are 10, 10 and 1.
+        set(DailyVoteSettings.MIN_RECOMMENDS_KEY, "3");
+        set(DailyVoteSettings.REPORTS_KEY, "3");
+        set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "3");
     }
 
     @AfterAll
     void off() {
         clear();
         set(DailyVoteSettings.ENABLED_KEY, "false");
+        set(DailyVoteSettings.MIN_RECOMMENDS_KEY, "10");
+        set(DailyVoteSettings.REPORTS_KEY, "10");
+        set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "1");
         set("point.enabled", "false");
     }
 

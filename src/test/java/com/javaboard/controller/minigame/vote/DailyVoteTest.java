@@ -3,10 +3,12 @@ package com.javaboard.controller.minigame.vote;
 import com.javaboard.service.minigame.vote.DailyVotePicker;
 import com.javaboard.service.minigame.vote.DailyVoteSettings;
 import com.javaboard.service.posting.NewMemberSettings;
+import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.support.TextOrder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 
@@ -18,6 +20,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * The daily vote (minigame.vote.*): off by default, one vote a member and day with its points, candidates with their
@@ -25,6 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DailyVoteTest extends DailyVoteWebTest {
+
+    @Autowired
+    private DailyVoteSettings settings;
 
     @BeforeAll
     void seed() {
@@ -111,6 +117,14 @@ class DailyVoteTest extends DailyVoteWebTest {
         } finally {
             set(NewMemberSettings.DAYS_KEY, "0");
         }
+    }
+
+    /** User decision 2026-12-28. */
+    @Test
+    void tenRecommendsHangTenReportsTakeDownAndOneRecommendADayByDefault() {
+        assertThat(settings.siteSettings()).extracting(SiteSettingDefinition::key, SiteSettingDefinition::defaultValue)
+                .contains(tuple(DailyVoteSettings.MIN_RECOMMENDS_KEY, "10"), tuple(DailyVoteSettings.REPORTS_KEY, "10"),
+                        tuple(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "1"));
     }
 
     @Test
