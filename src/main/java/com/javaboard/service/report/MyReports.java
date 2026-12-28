@@ -67,6 +67,9 @@ public class MyReports {
         if (target == ReportTarget.MESSAGE) {
             return "/messages/" + targetId;
         }
+        if (target == ReportTarget.VOTE) {
+            return "/games/vote";
+        }
         if (board == null) {
             return null;
         }

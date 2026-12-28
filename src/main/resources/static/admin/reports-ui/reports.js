@@ -2,7 +2,8 @@
 
 // The reports page: the reasons box is saved through PUT ../api/admin/reports/reasons; the page then shows the list as
 // stored (trimmed, repeats and "기타" left out) with its count. A status button saves its status through
-// PUT ../api/admin/reports/{id}/status (for every report of the same post or comment), then the list reloads.
+// PUT ../api/admin/reports/{id}/status (for every report of the same post or comment), then the list reloads;
+// 내리기 (data-down, what is outside the boards) also takes it down, so it asks first.
 // 허위신고 marks one member's report through PUT ../api/admin/reports/{id}/false (a warning to them).
 const request = window.adminApi.client("../api/admin/reports/reasons");
 const reportsApi = window.adminApi.client("../api/admin/reports");
@@ -41,8 +42,14 @@ for (const button of document.querySelectorAll(".report-false-toggle")) {
         () => falseReport ? "허위신고로 표시했습니다. 신고한 회원에게 경고가 기록됩니다." : "허위신고 표시를 풀었습니다."));
 }
 for (const button of document.querySelectorAll(".report-status-button")) {
-    button.addEventListener("click", () => change(button, `${button.closest(".report-row").dataset.id}/status`,
-        { status: button.dataset.status }, saved => `${saved.statusLabel}로 바꿨습니다.`));
+    const down = button.dataset.down === "true";
+    button.addEventListener("click", async () => {
+        if (down && !await window.askBox(button, "내릴까요? 되돌릴 수 없습니다.")) {
+            return;
+        }
+        await change(button, `${button.closest(".report-row").dataset.id}/status`, { status: button.dataset.status },
+            saved => down ? "내렸습니다." : `${saved.statusLabel}로 바꿨습니다.`);
+    });
 }
 
 // A post opens in a tab of its own, and deleting it there finishes its reports: back here the list is loaded again.

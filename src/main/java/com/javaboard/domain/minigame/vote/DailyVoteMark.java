@@ -14,7 +14,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 
 /**
- * A member recommended or reported a candidate ({@code daily_vote_marks}, V171): once each, the ids in the order they
+ * A member recommended a candidate ({@code daily_vote_marks}, V171): once each, the ids in the order they
  * came (the first recommenders of a picked one get points). Deleted when no longer needed.
  */
 @Entity
@@ -23,7 +23,7 @@ import java.time.Instant;
 public class DailyVoteMark {
 
     public enum Kind {
-        RECOMMEND, REPORT
+        RECOMMEND
     }
 
     @Id

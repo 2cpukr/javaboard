@@ -58,10 +58,11 @@ public class BoardReportQueryService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
+    private final List<ReportedKind> kinds;
 
     public BoardReportQueryService(BoardReportRepository reports, ArticleRepository articles,
                                    ArticleCommentRepository comments, BoardDirectory boards, MemberDisplayNames names,
-                                   DisplayTime displayTime, AdminListSettings listSettings) {
+                                   DisplayTime displayTime, AdminListSettings listSettings, List<ReportedKind> kinds) {
         this.reports = reports;
         this.articles = articles;
         this.comments = comments;
@@ -69,6 +70,7 @@ public class BoardReportQueryService {
         this.names = names;
         this.displayTime = displayTime;
         this.listSettings = listSettings;
+        this.kinds = kinds;
     }
 
     /** All boards, for the board filter. */
@@ -99,6 +101,11 @@ public class BoardReportQueryService {
         // Only whether each target is still there: ids, not the posts' and comments' text.
         Set<Long> liveArticles = new HashSet<>(articles.findExistingIds(ids(list, ReportTarget.ARTICLE)));
         Set<Long> liveComments = new HashSet<>(comments.findLiveIds(ids(list, ReportTarget.COMMENT)));
+        var places = new EnumMap<ReportTarget, Map<Long, ReportedKind.Place>>(ReportTarget.class);
+        for (var kind : kinds) {
+            var ids = ids(list, kind.target());
+            places.put(kind.target(), ids.isEmpty() ? Map.of() : kind.places(ids));
+        }
         var targetIds = list.stream().map(BoardReport::getTargetId).distinct().toList();
         var read = reports.findOfTargets(targetIds, Limit.of(MOST_REPORTS));
         var all = read.stream().collect(Collectors.groupingBy(BoardReportQueryService::target));
@@ -110,12 +117,16 @@ public class BoardReportQueryService {
             boolean live = report.getTargetType() == ReportTarget.ARTICLE
                     ? liveArticles.contains(report.getTargetId()) : liveComments.contains(report.getTargetId());
             var target = target(report);
+            var type = report.getTargetType();
+            boolean ofBoard = !places.containsKey(type);
+            var place = ofBoard ? null : places.get(type).get(report.getTargetId());
             return new ReportedTargetView(report.getId(), displayTime.format(report.getCreatedAt()),
-                    report.getTargetType() == ReportTarget.MESSAGE ? null : board == null ? DELETED_BOARD : board.name(),
-                    report.getTargetType().label(),
-                    live && board != null ? link(board.code(), report) : null, report.getTargetSummary(),
+                    !ofBoard ? type.label() : type == ReportTarget.MESSAGE ? null : board == null ? DELETED_BOARD : board.name(),
+                    ofBoard ? type.label() : place == null ? null : place.label(),
+                    place != null ? place.link() : live && board != null ? link(board.code(), report) : null, report.getTargetSummary(),
                     MemberDisplayNames.nameOf(people, report.getTargetAuthorId()), report.getTargetAuthorId(),
                     counts.get(target), reasons(all.getOrDefault(target, List.of(report)), people), report.getStatus(),
+                    place != null && place.standing(), ofBoard,
                     report.getHandledBy() == null ? null : MemberDisplayNames.nameOf(people, report.getHandledBy()),
                     report.getHandledAt() == null ? null : displayTime.format(report.getHandledAt()));
         });
@@ -143,10 +154,15 @@ public class BoardReportQueryService {
         var reasons = new LinkedHashMap<List<String>, ReportedTargetView.Reason>();
         reports.stream().limit(MOST_REPORTERS).forEach(report -> reasons.computeIfAbsent(
                 Arrays.asList(report.getReason(), report.getDetail()), said -> new ReportedTargetView.Reason(
-                        report.getReason() == null ? ReportReasons.OTHER : report.getReason(), report.getDetail(),
+                        reason(report), report.getDetail(),
                         new ArrayList<>())).reporters().add(new ReportedTargetView.Reporter(report.getId(),
                                 MemberDisplayNames.nameOf(people, report.getReporterId()), report.isFalseReport())));
         return List.copyOf(reasons.values());
+    }
+
+    private static String reason(BoardReport report) {
+        return report.getReason() != null ? report.getReason()
+                : report.getTargetType() == ReportTarget.VOTE ? "-" : ReportReasons.OTHER;
     }
 
     /** How many posts, comments and messages are of each status (every status, 0 included), of one board or all ({@code boardId} null). */

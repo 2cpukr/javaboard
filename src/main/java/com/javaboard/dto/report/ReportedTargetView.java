@@ -11,8 +11,8 @@ import java.util.stream.Stream;
  *
  * @param id         its newest report, which the list's buttons name
  * @param reportedAt when that one was made
- * @param board      its board's name, or {@code null} for a message
- * @param target     "게시글", "댓글" or "쪽지"
+ * @param board      its board's name, the kind of what is outside the boards, or {@code null} for a message
+ * @param target     "게시글", "댓글", "쪽지", or what one outside the boards is now
  * @param link       the post (or the comment on it), or {@code null} once it is deleted and for a message
  * @param summary    the start of its title or text when reported
  * @param author     who wrote it ("탈퇴한 회원" once withdrawn or purged)
@@ -20,12 +20,14 @@ import java.util.stream.Stream;
  * @param count      how many reports it has
  * @param reasons    why it was reported, newest first
  * @param status     where handling it stands
+ * @param takesDown  처리 완료 takes it down ("내리기")
+ * @param ofBoard    on a board (or a message): its handling can also be put on hold
  * @param handler    who set the status last, or {@code null} if nobody has
  * @param handledAt  when, or {@code null}
  */
 public record ReportedTargetView(Long id, String reportedAt, String board, String target, String link, String summary,
                                  String author, Long authorId, long count, List<Reason> reasons, ReportStatus status,
-                                 String handler, String handledAt) {
+                                 boolean takesDown, boolean ofBoard, String handler, String handledAt) {
 
     /** One reason (or "기타") with what was typed ({@code null} for nothing), and the members who reported it so. */
     public record Reason(String reason, String detail, List<Reporter> reporters) {
@@ -46,7 +48,7 @@ public record ReportedTargetView(Long id, String reportedAt, String board, Strin
     /** What it can be set to, in the order of the lists' buttons: every status but its own, 처리 완료 last. */
     public List<ReportStatus> choices() {
         return Stream.of(ReportStatus.OPEN, ReportStatus.ON_HOLD, ReportStatus.NO_ACTION, ReportStatus.DONE)
-                .filter(choice -> choice != status).toList();
+                .filter(choice -> choice != status && (ofBoard || choice != ReportStatus.ON_HOLD)).toList();
     }
 
     /** The reporters' names, the first {@code most} of them: "하늘, 도로시 외 3명". */
