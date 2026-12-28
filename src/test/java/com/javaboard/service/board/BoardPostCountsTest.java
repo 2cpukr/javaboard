@@ -7,6 +7,7 @@ import com.javaboard.repository.settings.SiteSettingRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +49,28 @@ class BoardPostCountsTest {
         counts.onArticleSaved(new ArticleSavedEvent(board(1L), 5L, null, new ArticleForm("t", "c", true), true));
         assertThat(count(1L, 99)).isEqualTo(11);
         assertThat(counted).hasValue(1);
+    }
+
+    @Test
+    void boardsTogetherAreCountedInOneReadAndThenKept() {
+        count(1L, 10);
+        assertThat(counts.together(List.of(1L, 2L, 3L), 100, (unknown, most) -> {
+            assertThat(unknown).containsExactly(2L, 3L);
+            assertThat(most).isEqualTo(90);
+            return List.of(2L, 2L);
+        })).isEqualTo(12);
+        assertThat(counts.together(List.of(1L, 2L, 3L), 100, (unknown, most) -> {
+            throw new AssertionError("all are kept, the empty board too");
+        })).isEqualTo(12);
+    }
+
+    @Test
+    void boardsTogetherStopAtTheMostAndKeepNoPartOfACount() {
+        assertThat(counts.together(List.of(1L, 2L), 3, (unknown, most) -> List.of(1L, 1L, 2L))).isEqualTo(3);
+        assertThat(count(1L, 50)).as("counted when its list asks").isEqualTo(50);
+        assertThat(counts.together(List.of(1L, 2L), 3, (unknown, most) -> {
+            throw new AssertionError("the kept count is enough");
+        })).isEqualTo(3);
     }
 
     private static Board board(Long id) {

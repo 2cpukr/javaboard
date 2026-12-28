@@ -71,6 +71,11 @@ public class BusyTimes implements SiteSettingDefinitions, StatusGauge {
         return busy() ? longestCopyAge() : Duration.ofSeconds(calmSeconds.get());
     }
 
+    /** How old a copy of a page that many members see alike may be ({@code service/board/RecentPages}), busy or not. */
+    public Duration memberCopyAge() {
+        return Duration.ofSeconds(calmSeconds.get());
+    }
+
     /** How old one may ever be: what is kept now may be shown when the site gets busy. */
     public Duration longestCopyAge() {
         return Duration.ofSeconds(Math.max(calmSeconds.get(), busySeconds.get()));

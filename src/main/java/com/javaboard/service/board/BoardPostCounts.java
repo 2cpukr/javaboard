@@ -13,9 +13,13 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiFunction;
 import java.util.function.LongSupplier;
+import java.util.stream.Collectors;
 
 /**
  * The number of posts in a board's plain list (no search, every member's posts, notices too), kept in memory
@@ -63,6 +67,34 @@ public class BoardPostCounts implements SiteSettingDefinitions {
             counts.put(boardId, new AtomicLong(counted), Duration.ofMinutes(keep));
         }
         return counted;
+    }
+
+    /**
+     * How many posts these boards have together, up to {@code most}: the kept counts first; only when they do not reach it,
+     * {@code read} gives the board id of each post of the boards without one, as many as are still missing. Were there
+     * fewer, they are those boards' whole counts, which are then kept too.
+     */
+    public int together(Collection<Long> boardIds, int most, BiFunction<List<Long>, Integer, List<Long>> read) {
+        long total = 0;
+        var unknown = new ArrayList<Long>();
+        for (var id : boardIds) {
+            var kept = counts.get(id);
+            if (kept.isPresent()) {
+                total += Math.max(kept.get().get(), 0);
+            } else {
+                unknown.add(id);
+            }
+        }
+        if (total >= most || unknown.isEmpty()) {
+            return (int) Math.min(total, most);
+        }
+        int missing = (int) (most - total);
+        var found = read.apply(unknown, missing);
+        if (found.size() < missing) {
+            var perBoard = found.stream().collect(Collectors.groupingBy(id -> id, Collectors.counting()));
+            unknown.forEach(id -> of(id, () -> perBoard.getOrDefault(id, 0L)));
+        }
+        return (int) total + found.size();
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

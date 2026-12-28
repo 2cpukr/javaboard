@@ -983,3 +983,4 @@
 - [x] 관리자 왼쪽 메뉴: 누른 그룹과 메뉴가 그 자리에 그대로 (2026-12-28-admin-menu-stays.txt)
 - [x] 빌드가 멈출 때 새 코드를 받지 않아서면 git pull을 안내 (2026-12-28-build-stop-pull-message.txt)
 - [x] 게시판 목록 빠르게: 깊은 쪽은 그 게시판만 읽고, 장터·구인·Q&A 표시와 갤러리 사진은 목록과 함께 만듦 (2026-12-28-board-list-partitions.txt)
+- [x] 최근 게시글 빠르게: 볼 수 있는 게시판이 같은 회원끼리 몇 초 함께 쓰고, 쪽 수는 기억한 글 수로 (2026-12-28-recent-posts-shared.txt)
