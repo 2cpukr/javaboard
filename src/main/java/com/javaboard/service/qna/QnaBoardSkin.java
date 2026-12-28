@@ -1,5 +1,7 @@
 package com.javaboard.service.qna;
 
+import com.javaboard.service.board.comment.CommentQueryService;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.board.skin.BoardSkin;
 import com.javaboard.service.board.skin.SkinField;
 import com.javaboard.service.board.skin.SkinOption;
@@ -14,6 +16,8 @@ import com.javaboard.service.point.PointSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,19 +41,33 @@ public class QnaBoardSkin implements BoardSkin {
     public static final String FEE_PERCENT = "feePercent";
     public static final String MIN_REWARD = "minReward";
     public static final String MAX_REWARD = "maxReward";
-    /** Days after which an uncommented question's reward goes back to its author (0: never; service/board/qna). */
-    public static final String REFUND_DAYS = "refundDays";
+    /** Days after asking from which a chosen answer is paid nothing (0: always paid; user decision 2026-12-28). */
+    public static final String PAID_DAYS = "paidDays";
+    /** How much of the reward its author gets back when the question is deleted (user decision 2026-12-28). */
+    public static final String REFUND_PERCENT = "refundPercent";
 
     private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD).counted("P");
 
     private final PointSettings points;
+    private final CommentQueryService comments;
+    private final DisplayTime displayTime;
 
-    public QnaBoardSkin(PointSettings points) {
+    public QnaBoardSkin(PointSettings points, CommentQueryService comments, DisplayTime displayTime) {
+        this.displayTime = displayTime;
         this.points = points;
+        this.comments = comments;
     }
 
-    /** A question's state on its page, for the comments' 채택 buttons and mark. */
-    public record Question(long reward, Long chosenId, boolean asker, int feePercent, long payout) {
+    /**
+     * A question's state on its page, for the comments' 채택 buttons and mark.
+     *
+     * @param reward     what a chosen answer brings, or brought; 0 once the time for it is over
+     * @param note       beside the reward: the last day for it, or that the time is over ({@code null} for none)
+     * @param overReward the reward nobody gets any more, 0 while it can be had
+     * @param chooseNote what the asker is told before choosing an answer that is paid nothing, else {@code null}
+     */
+    public record Question(long reward, Long chosenId, boolean asker, int feePercent, long payout, String note,
+                           long overReward, String chooseNote) {
     }
 
     @Override
@@ -93,9 +111,13 @@ public class QnaBoardSkin implements BoardSkin {
         var values = optionValues(board);
         long min = values.number(MIN_REWARD);
         long fee = values.number(FEE_PERCENT);
+        long days = values.number(PAID_DAYS);
+        long back = values.number(REFUND_PERCENT);
         return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).explained(
                 (fee > 0 ? "수수료 " + fee + "%를 뺀 포인트를 드립니다." : "채택된 회원에게 포인트를 모두 드립니다.")
-                        + "\n댓글이 달리면 바꾸거나 돌려받을 수 없습니다."));
+                        + (days > 0 ? "\n질문한 지 " + days + "일이 지나 채택하면 드리지 않습니다." : "")
+                        + (back > 0 ? "\n댓글이 달리면 바꿀 수 없고, 그 전에 지우면 " + (back == 100 ? "모두" : back + "%를") + " 돌려받습니다."
+                        : "\n댓글이 달리면 바꿀 수 없고, 질문을 지워도 돌려받을 수 없습니다.")));
     }
 
     /** Only a question carries a reward; a reply (an answer post) has no reward field. */
@@ -115,16 +137,18 @@ public class QnaBoardSkin implements BoardSkin {
                 SkinOption.number(FEE_PERCENT, "채택 수수료(%)", 0, 100, 10),
                 SkinOption.number(MIN_REWARD, "최소 포인트", 1, 1_000_000, 10),
                 SkinOption.number(MAX_REWARD, "최대 포인트", 1, 1_000_000, 10_000),
-                SkinOption.number(REFUND_DAYS, "댓글 없는 질문 포인트 돌려주기(일, 0이면 안 돌려줌)", 0, 3650, 30));
+                SkinOption.number(PAID_DAYS, "채택 포인트 기간(일, 0이면 제한 없음)", 0, 3650, 365),
+                SkinOption.number(REFUND_PERCENT, "질문 삭제 시 돌려주는 비율(%)", 0, 100, 90));
     }
 
     @Override
     public Map<Long, RowBadge> badges(Board board, List<? extends ArticleHead> posts) {
         var badges = new HashMap<Long, RowBadge>();
         int fee = feePercent(board);
+        long days = paidDays(board);
         boolean pointsOn = points.enabled();
         for (var article : posts) {
-            badge(article, fee, pointsOn).ifPresent(badge -> badges.put(article.getId(), badge));
+            badge(article, fee, days, pointsOn).ifPresent(badge -> badges.put(article.getId(), badge));
         }
         return badges;
     }
@@ -142,15 +166,31 @@ public class QnaBoardSkin implements BoardSkin {
             return Optional.empty();
         }
         boolean done = chosen(article) != null;
-        return Optional.of(new RewardBox(REWARD_FIELD.label(), done ? null : "채택 되면", reward(article), done));
+        long days = paidDays(board);
+        boolean over = over(article, days);
+        return Optional.of(new RewardBox(REWARD_FIELD.label(), done || over ? null : "채택 되면", reward(article),
+                note(article, days), done || over));
     }
 
     @Override
     public Map<String, Object> postExtras(Board board, Article article, Long viewerId) {
-        long reward = reward(article);
+        long put = reward(article);
         int fee = feePercent(board);
-        return Map.of("question", new Question(reward, chosen(article), article.isWrittenBy(viewerId), fee,
-                payout(reward, fee)));
+        long days = paidDays(board);
+        boolean asker = article.isWrittenBy(viewerId);
+        boolean over = over(article, days);
+        long reward = over ? 0 : put;
+        boolean pays = pays(article, fee, points.enabled());
+        var extras = new HashMap<String, Object>();
+        extras.put("question", new Question(reward, chosen(article), asker, fee, payout(reward, fee),
+                pays ? note(article, days) : null, over ? put : 0,
+                pays && over ? "질문한 지 " + days + "일이 지나 채택해도 포인트는 지급되지 않습니다." : null));
+        // Once someone answered the author can no longer delete it.
+        if (asker && put > 0 && chosen(article) == null
+                && !comments.answered(board.getId(), List.of(article.getId())).contains(article.getId())) {
+            extras.put(DELETION_NOTE, deletionNote(put, (int) optionValues(board).number(REFUND_PERCENT)));
+        }
+        return extras;
     }
 
     @Override
@@ -173,13 +213,51 @@ public class QnaBoardSkin implements BoardSkin {
         return "secretMode=OFF listScope=ALL usePoll=false";
     }
 
+    static String deletionNote(long reward, int percent) {
+        long back = share(reward, percent);
+        return back == reward ? String.format("채택 포인트 %,d점을 돌려받습니다.", reward)
+                : back > 0 ? String.format("채택 포인트 %,d점 중 %,d점을 돌려받습니다.", reward, back)
+                : String.format("채택 포인트 %,d점은 돌려받지 못합니다.", reward);
+    }
+
+    long paidDays(Board board) {
+        return optionValues(board).number(PAID_DAYS);
+    }
+
+    int refundPercent(Board board) {
+        return (int) optionValues(board).number(REFUND_PERCENT);
+    }
+
+    /** Whether the last day to be paid for an answer went by before one was chosen. */
+    boolean over(ArticleHead article, long days) {
+        return chosen(article) == null && days > 0 && !Instant.now().isBefore(paidUntil(article, days));
+    }
+
+    /** The end of the last day, so that the day on the page is all of it. */
+    private Instant paidUntil(ArticleHead article, long days) {
+        return displayTime.endOf(LocalDate.parse(displayTime.formatDate(article.getCreatedAt())).plusDays(days));
+    }
+
+    /** The last day, always (user decision 2026-12-28), or "기간 지남"; {@code null} once chosen or without a limit. */
+    private String note(ArticleHead article, long days) {
+        if (chosen(article) != null || days == 0) {
+            return null;
+        }
+        return over(article, days) ? "기간 지남" : displayTime.lastDay(paidUntil(article, days)) + "까지";
+    }
+
     int feePercent(Board board) {
         return (int) optionValues(board).number(FEE_PERCENT);
     }
 
     /** What the chosen answer's author gets: the reward less the fee, rounded down. */
     public static long payout(long reward, int feePercent) {
-        return reward * (100 - feePercent) / 100;
+        return share(reward, 100 - feePercent);
+    }
+
+    /** That much of the points, rounded down. */
+    static long share(long points, int percent) {
+        return points * percent / 100;
     }
 
     public static long reward(ArticleHead article) {
@@ -195,11 +273,11 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     /** "채택됨", or the reward as {@link #rewardBox} has it. */
-    private static Optional<RowBadge> badge(ArticleHead article, int fee, boolean pointsOn) {
+    private Optional<RowBadge> badge(ArticleHead article, int fee, long days, boolean pointsOn) {
         if (chosen(article) != null) {
             return Optional.of(new RowBadge("채택됨", true));
         }
-        return pays(article, fee, pointsOn) ? Optional.of(new RowBadge(String.format("%,dP", reward(article)), false))
+        return pays(article, fee, pointsOn) && !over(article, days) ? Optional.of(new RowBadge(String.format("%,dP", reward(article)), false))
                 : Optional.empty();
     }
 
