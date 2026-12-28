@@ -91,7 +91,7 @@ public class DailyVoteCandidates {
     /** 409 when another candidate ({@code but}: not this one) says the same. */
     private void requireNew(Words words, Long but) {
         if (candidates.existsSame(Status.WAITING, words.a().toLowerCase(Locale.ROOT), words.b().toLowerCase(Locale.ROOT), but)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "같은 후보가 이미 있습니다. 그 후보를 추천해 주세요.");
+            throw new BusinessException(HttpStatus.CONFLICT, "같은 후보가 이미 있습니다. 목록에 있으면 그 후보를 추천해 주세요.");
         }
     }
 
@@ -133,18 +133,19 @@ public class DailyVoteCandidates {
     }
 
     /**
-     * The member takes their own candidate back while it waits, and may put up another at once; not one that was
-     * reported, which stays as taken down for the limit of one a week, so that its reports do not start over.
+     * The member takes their own candidate back while it waits or once it is missed, and may put up another at once; not one
+     * that was reported or closed, which stays as taken down for the limit of one a week, so that its reports do not start
+     * over. Whoever reported it gets their points back, as when it is taken down, but not once it was closed: its member and
+     * its reporters then both bear it (user decision 2026-12-28).
      */
     @Transactional
     public void deleteOwn(Long userId, Long id) {
         var candidate = candidates.findLocked(id)
-                .filter(found -> found.isWaiting() && found.getAuthorId().equals(userId)).orElseThrow(DailyVoteCandidates::gone);
-        // Whoever reported it gets their points back, as when reports take it down.
-        var reporters = reportersOf(id);
+                .filter(found -> found.isDeletable() && found.getAuthorId().equals(userId)).orElseThrow(DailyVoteCandidates::gone);
+        var reporters = candidate.isHidden() ? List.<Long>of() : reportersOf(id);
         points.takenDown(id, null, userId, List.of(), reporters);
         forget(id);
-        if (reporters.isEmpty()) {
+        if (reporters.isEmpty() && !candidate.isHidden()) {
             candidates.delete(candidate);
         } else {
             candidate.close(Status.REMOVED);
@@ -158,9 +159,18 @@ public class DailyVoteCandidates {
         photos.deleteOf(id);
     }
 
-    /** Whose reports of the candidate still count, and are paid back when it goes. */
+    /** Whose reports of the candidate still count towards closing it, and are paid back when its member deletes it. */
     List<Long> reportersOf(Long id) {
-        return reports.counted(ReportTarget.VOTE, id, Instant.now().minus(Duration.ofDays(settings.reportDays())));
+        return reports.counted(ReportTarget.VOTE, id, reportsSince());
+    }
+
+    /** Who is paid back when an administrator takes it down: also those whose reports closed it. */
+    List<Long> paidBack(Long id) {
+        return reports.countedOrDone(ReportTarget.VOTE, id, reportsSince());
+    }
+
+    private Instant reportsSince() {
+        return Instant.now().minus(Duration.ofDays(settings.reportDays()));
     }
 
     /** 409 for a member who signed up within the days a member counts as new. */

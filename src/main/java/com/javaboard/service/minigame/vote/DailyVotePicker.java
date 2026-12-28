@@ -89,6 +89,11 @@ public class DailyVotePicker {
         return hungCandidate().filter(candidateId::equals).isPresent();
     }
 
+    /** How many days a candidate waits before it is missed. */
+    int waitingDays() {
+        return Math.max(WAITING_LEAST_DAYS, WAITING_VOTES * settings.days());
+    }
+
     /** The vote whose days are not over; empty until the next one is hung. */
     Optional<DailyVote> running() {
         var day = today();
@@ -113,7 +118,7 @@ public class DailyVotePicker {
 
     private DailyVote hang(LocalDate day) {
         for (var id : candidates.best(Status.WAITING, settings.minRecommends(), Limit.of(TRIES))) {
-            var candidate = candidates.findLocked(id).filter(DailyVoteCandidate::isWaiting).orElse(null);
+            var candidate = candidates.findLocked(id).filter(found -> found.isWaiting() && !found.isHidden()).orElse(null);
             if (candidate != null) {
                 candidate.close(Status.PICKED);
                 var vote = votes.saveAndFlush(DailyVote.of(day, candidate));
@@ -127,7 +132,7 @@ public class DailyVotePicker {
     private DailyVote fromStock(LocalDate day) {
         int number = votes.lastStockNo().orElse(0) + 1;
         if (number > stock.size()) {
-            var yearAgo = votes.findFirstByVoteDateLessThanEqualOrderByVoteDateDesc(day.minusYears(1));
+            var yearAgo = votes.findFirstByHiddenFalseAndVoteDateLessThanEqualOrderByVoteDateDesc(day.minusYears(1));
             if (yearAgo.isPresent()) {
                 return DailyVote.ofStock(day, yearAgo.get().getChoiceA(), yearAgo.get().getChoiceB(), null);
             }
@@ -137,16 +142,19 @@ public class DailyVotePicker {
     }
 
     /**
-     * Puts a question of the stock in the place of the vote of now when it came from this candidate (taken down after
-     * reports). It keeps the first one's days. What was voted so far goes; whoever voted may vote again, without points a second time.
+     * Removes the vote that came from this candidate, which was taken down. In the place of the vote of now comes a question
+     * of the stock for the rest of its days: whoever voted may vote again, without points a second time.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    void replace(Long candidateId) {
-        running().filter(vote -> candidateId.equals(vote.getCandidateId())).ifPresent(vote -> {
+    void remove(Long candidateId) {
+        boolean hung = isHung(candidateId);
+        votes.findByCandidateId(candidateId).ifPresent(vote -> {
             ballots.deleteOf(vote.getId());
             votes.delete(vote);
             votes.flush();
-            votes.saveAndFlush(fromStock(vote.getVoteDate()));
+            if (hung) {
+                votes.saveAndFlush(fromStock(vote.getVoteDate()));
+            }
         });
     }
 
@@ -159,7 +167,7 @@ public class DailyVotePicker {
         }
     }
 
-    /** Deletes who chose what in votes that are over, their photos, and candidates no longer needed; also at startup, for a server that was down at midnight. */
+    /** Deletes who chose what in votes that are over, their photos, and candidates no longer needed, and tells apart those that waited too long; also at startup, for a server that was down at midnight. */
     @EventListener(ApplicationReadyEvent.class)
     public void purge() {
         transactions.executeWithoutResult(status -> {
@@ -172,8 +180,9 @@ public class DailyVotePicker {
             marks.deleteOfClosed(startOf(hungOn.orElse(today())));
             // A picked one stays as long as its vote is among the past ones shown, which name its member.
             var pickedKept = Duration.ofDays((DailyVoteQueryService.MORE_PAST + 1L) * settings.days());
-            var waitingKept = Duration.ofDays(Math.max(WAITING_LEAST_DAYS, WAITING_VOTES * settings.days()));
-            candidates.deleteOld(now.minus(REMOVED_KEPT), now.minus(pickedKept), now.minus(waitingKept));
+            candidates.deleteOld(now.minus(REMOVED_KEPT), now.minus(pickedKept));
+            candidates.miss(now.minus(Duration.ofDays(waitingDays())), now);
+            marks.deleteOfMissed();
             photos.deleteOver(hung);
         });
     }

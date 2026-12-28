@@ -128,6 +128,11 @@
                                       th:text="(${report.handler()} ? ${report.handler()} + ' · ' : '') + ${report.handledAt()}">관리자 · 2026-01-01 00:00:00</span></p>
                             <!--/* reports.js sends the pressed one to PUT /api/admin/reports/{id}/status and loads the list again. */-->
                             <div data-manage class="flex gap-1.5">
+                                <!--/* PUT /api/admin/reports/{id}/closed: outside the boards, closed as secret instead of deleted. */-->
+                                <button th:if="${report.closed() != null}" type="button" th:attr="data-closed=${!report.closed()}" th:text="${report.closed()} ? '다시 열기' : '비밀로 닫기'"
+                                        class="report-close-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">비밀로 닫기</button>
+                                <button th:if="${report.toConfirm()}" type="button" data-closed="true"
+                                        class="report-close-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">비밀로 두기</button>
                                 <button th:each="choice : ${report.choices()}" type="button" th:with="down=${choice.name() == 'DONE' and report.takesDown()}"
                                         th:attr="data-status=${choice.name()},data-down=${down} ? 'true' : null" th:text="${down} ? '내리기' : ${choice.label()}"
                                         class="report-status-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">처리 완료</button>

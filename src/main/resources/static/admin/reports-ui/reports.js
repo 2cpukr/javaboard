@@ -4,6 +4,7 @@
 // stored (trimmed, repeats and "기타" left out) with its count. A status button saves its status through
 // PUT ../api/admin/reports/{id}/status (for every report of the same post or comment), then the list reloads;
 // 내리기 (data-down, what is outside the boards) also takes it down, so it asks first.
+// 비밀로 닫기 and 다시 열기 close what is outside the boards as secret or open it again through PUT ../api/admin/reports/{id}/closed.
 // 허위신고 marks one member's report through PUT ../api/admin/reports/{id}/false (a warning to them).
 const request = window.adminApi.client("../api/admin/reports/reasons");
 const reportsApi = window.adminApi.client("../api/admin/reports");
@@ -40,6 +41,11 @@ for (const button of document.querySelectorAll(".report-false-toggle")) {
     const falseReport = button.dataset.false === "true";
     button.addEventListener("click", () => change(button, `${button.closest(".report-reporter").dataset.id}/false`, { falseReport },
         () => falseReport ? "허위신고로 표시했습니다. 신고한 회원에게 경고가 기록됩니다." : "허위신고 표시를 풀었습니다."));
+}
+for (const button of document.querySelectorAll(".report-close-button")) {
+    const closed = button.dataset.closed === "true";
+    button.addEventListener("click", () => change(button, `${button.closest(".report-row").dataset.id}/closed`, { closed },
+        () => closed ? "비밀로 닫았습니다." : "다시 열었습니다."));
 }
 for (const button of document.querySelectorAll(".report-status-button")) {
     const down = button.dataset.down === "true";

@@ -122,6 +122,10 @@ public enum AuditAction implements AuditActionType {
     DAILY_VOTE_DELETE(AuditLogKind.MEMBER, "POST", "/games/vote/candidates/{id}/delete", "DAILY_VOTE"),
     /** An administrator took a member's daily vote candidate down. */
     DAILY_VOTE_ADMIN_REMOVE("POST", "/games/vote/candidates/{id}/report", "DAILY_VOTE"),
+    /** An administrator closed a member's daily vote candidate as secret; its reports can close it too, which is not logged. */
+    DAILY_VOTE_ADMIN_CLOSE("POST", "/games/vote/candidates/{id}/close", "DAILY_VOTE"),
+    /** An administrator opened a closed one again. */
+    DAILY_VOTE_ADMIN_OPEN("POST", "/games/vote/candidates/{id}/open", "DAILY_VOTE"),
     /** An administrator put a photo on a candidate or on the vote of now ({@code candidate=<id>}, {@code vote=<id>}). */
     DAILY_VOTE_ADMIN_PHOTO("POST", "/games/vote/photos", "DAILY_VOTE"),
     /** An administrator took only the photo down. */

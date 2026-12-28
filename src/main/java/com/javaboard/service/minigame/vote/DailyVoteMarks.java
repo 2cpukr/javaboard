@@ -1,7 +1,5 @@
 package com.javaboard.service.minigame.vote;
 
-import com.javaboard.domain.audit.AuditAction;
-import com.javaboard.domain.minigame.vote.DailyVote;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status;
 import com.javaboard.domain.minigame.vote.DailyVoteMark;
@@ -10,7 +8,6 @@ import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
-import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.report.KindReports;
 import com.javaboard.service.report.ReportLimits;
@@ -18,11 +15,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 /**
- * Members' recommends, which decide the coming votes, and reports: enough of them take a candidate down without an
- * administrator, also one that is hung now. A report counts for
+ * Members' recommends, which decide the coming votes, and reports: enough of them close a candidate as secret without
+ * an administrator, also one that is hung now ({@link DailyVoteDesk}). A report counts for
  * {@link DailyVoteSettings#reportDays} days; after that it is over, and its member does not report the same one again.
  * Who may report follows the site's report policy ({@link ReportLimits}).
  */
@@ -39,12 +35,12 @@ public class DailyVoteMarks {
     private final MemberWriteGate gate;
     private final ReportLimits reportLimits;
     private final KindReports reports;
-    private final AuditRecorder auditRecorder;
+    private final DailyVoteDesk desk;
 
     public DailyVoteMarks(DailyVoteGame game, DailyVoteSettings settings, DailyVoteCandidates owners,
                           DailyVoteCandidateRepository candidates, DailyVoteMarkRepository marks, DailyVotePicker picker,
                           DailyVotePoints points, MemberWriteGate gate, ReportLimits reportLimits, KindReports reports,
-                          AuditRecorder auditRecorder) {
+                          DailyVoteDesk desk) {
         this.game = game;
         this.settings = settings;
         this.owners = owners;
@@ -55,7 +51,7 @@ public class DailyVoteMarks {
         this.gate = gate;
         this.reportLimits = reportLimits;
         this.reports = reports;
-        this.auditRecorder = auditRecorder;
+        this.desk = desk;
     }
 
     /** {@code seen}: how often it had been changed when the member saw it. Recommends the candidate, or takes the recommend back ({@code on} false); nothing changes when it already is so. */
@@ -63,7 +59,7 @@ public class DailyVoteMarks {
     public void recommend(Long userId, Long id, boolean on, int seen) {
         game.requireOn();
         gate.hold(userId);
-        var candidate = candidates.findLocked(id).filter(DailyVoteCandidate::isWaiting).orElseThrow(DailyVoteCandidates::gone);
+        var candidate = candidates.findLocked(id).filter(found -> found.isWaiting() && !found.isHidden()).orElseThrow(DailyVoteCandidates::gone);
         if (candidate.getAuthorId().equals(userId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내 후보는 추천할 수 없습니다.");
         }
@@ -86,14 +82,10 @@ public class DailyVoteMarks {
         candidate.recommended(1);
     }
 
-    /** Reports the candidate; returns whether this took it down. {@code administrator}: takes it down at once. */
+    /** Reports the candidate; the last report needed closes it, which nobody is told. */
     @Transactional
-    public boolean report(Long userId, Long id, boolean administrator, int seen) {
+    public void report(Long userId, Long id, int seen) {
         game.requireOn();
-        if (administrator) {
-            takeDownByAdministrator(userId, id);
-            return true;
-        }
         gate.hold(userId);
         var candidate = reportable(userId, id);
         requireSeen(candidate, seen);
@@ -103,17 +95,11 @@ public class DailyVoteMarks {
         owners.requireNotNew(userId);
         reportLimits.require(userId, candidate.getAuthorId());
         candidate.reported();
-        var earlier = owners.reportersOf(id);
-        boolean last = earlier.size() + 1 >= settings.reports();
-        if (!last) {
-            // The last one takes it down, so what it cost would come right back.
-            points.reported(id, userId);
-        }
+        points.reported(id, userId);
         reports.add(ReportTarget.VOTE, id, candidate.getAuthorId(), candidate.getChoiceA() + " vs " + candidate.getChoiceB(), userId);
-        if (last) {
-            takeDown(candidate, earlier, null);
+        if (owners.reportersOf(id).size() >= settings.reports()) {
+            desk.closeByReports(candidate);
         }
-        return last;
     }
 
     /** 409 when its member changed it since: what was pressed was meant for the older one. */
@@ -123,35 +109,13 @@ public class DailyVoteMarks {
         }
     }
 
-    /** 내리기 on the vote's page or on the reports screen, also while the game is off. */
-    @Transactional
-    public void takeDownByAdministrator(Long adminUserId, Long id) {
-        takeDown(standing(id), owners.reportersOf(id), adminUserId);
-        auditRecorder.recordAdminAction(AuditAction.DAILY_VOTE_ADMIN_REMOVE, String.valueOf(id));
-    }
-
-    /** One that waits or hangs now; past votes are over. */
-    private DailyVoteCandidate standing(Long id) {
-        return candidates.findLocked(id).filter(found -> found.isWaiting() || picker.isHung(id))
-                .orElseThrow(DailyVoteCandidates::gone);
-    }
-
+    /** One that waits or hangs now and is not closed; past votes are over. */
     private DailyVoteCandidate reportable(Long userId, Long id) {
-        var candidate = standing(id);
+        var candidate = candidates.findLocked(id).filter(found -> !found.isHidden() && (found.isWaiting() || picker.isHung(id)))
+                .orElseThrow(DailyVoteCandidates::gone);
         if (candidate.getAuthorId().equals(userId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내 후보는 신고할 수 없습니다.");
         }
         return candidate;
-    }
-
-    /** {@code reporters}: who gets back what their report cost. */
-    private void takeDown(DailyVoteCandidate candidate, List<Long> reporters, Long adminUserId) {
-        var id = candidate.getId();
-        points.takenDown(id, candidate.isWaiting() ? null : picker.running().map(DailyVote::getVoteDate).orElseThrow(DailyVoteCandidates::gone), candidate.getAuthorId(),
-                marks.usersOf(id, Kind.RECOMMEND), reporters);
-        candidate.close(Status.REMOVED);
-        owners.forget(id);
-        reports.finish(ReportTarget.VOTE, id, adminUserId);
-        picker.replace(id);
     }
 }

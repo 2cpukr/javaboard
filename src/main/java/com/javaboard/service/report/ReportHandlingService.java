@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Handling reports (신고 처리): setting a report's {@link ReportStatus}, with who did it and when. One report stands for
@@ -67,8 +68,8 @@ public class ReportHandlingService {
         var report = find(reportId);
         var adminId = currentAdmin.require().getUser().getId();
         if (status == ReportStatus.DONE) {
-            kinds.stream().filter(kind -> kind.target() == report.getTargetType()).findFirst().ifPresent(kind -> {
-                var place = kind.places(List.of(report.getTargetId())).get(report.getTargetId());
+            kindOf(report).ifPresent(kind -> {
+                var place = place(kind, report);
                 if (place != null && place.standing()) {
                     kind.takeDown(adminId, report.getTargetId());
                 }
@@ -78,6 +79,30 @@ public class ReportHandlingService {
         auditRecorder.recordAdminAction(AuditAction.REPORT_STATUS_UPDATE, String.valueOf(reportId),
                 detail("board=" + report.getBoardId(), report, status, changed));
         return changed;
+    }
+
+    /** An administrator closes what was reported as secret, or opens it again ({@link ReportedKind}); 409 when neither can be. */
+    @Transactional
+    public void closeByAdministrator(Long reportId, boolean closed) {
+        var report = find(reportId);
+        var kind = kindOf(report).filter(found -> {
+            var place = place(found, report);
+            return place != null && place.standing() && place.closed() != null;
+        }).orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "비밀로 닫거나 열 수 없는 신고입니다."));
+        var adminId = currentAdmin.require().getUser().getId();
+        if (closed) {
+            kind.close(adminId, report.getTargetId());
+        } else {
+            kind.open(adminId, report.getTargetId());
+        }
+    }
+
+    private Optional<ReportedKind> kindOf(BoardReport report) {
+        return kinds.stream().filter(kind -> kind.target() == report.getTargetType()).findFirst();
+    }
+
+    private static ReportedKind.Place place(ReportedKind kind, BoardReport report) {
+        return kind.places(List.of(report.getTargetId())).get(report.getTargetId());
     }
 
     /**

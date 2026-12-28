@@ -41,6 +41,9 @@ public class DailyVoting {
         gate.hold(userId);
         var vote = picker.running().filter(found -> found.getId().equals(voteId))
                 .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, CHANGED));
+        if (vote.isHidden()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "비밀로 닫힌 vs입니다.");
+        }
         if (ballots.findByVoteIdAndUserId(voteId, userId).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, ALREADY);
         }

@@ -14,15 +14,16 @@ import java.time.Instant;
 
 /**
  * A member's idea for a coming daily vote ({@code daily_vote_candidates}, V171). One that was picked or taken down stays
- * a week for the limit of one a week, and is then deleted ({@code DailyVotePicker.purge}).
+ * for a while and is then deleted ({@code DailyVotePicker.purge}); one that was not picked in its time stays as missed.
+ * An administrator may hide any of them ({@link #isHidden}): only its member and administrators see it then.
  */
 @Entity
 @Table(name = "daily_vote_candidates")
 public class DailyVoteCandidate {
 
-    /** Waiting to be picked, hung as a day's vote, or taken down after reports. */
+    /** Waiting to be picked, hung as a day's vote, taken down, or not picked in the time it waited (미진행). */
     public enum Status {
-        WAITING, PICKED, REMOVED
+        WAITING, PICKED, REMOVED, MISSED
     }
 
     @Id
@@ -52,6 +53,10 @@ public class DailyVoteCandidate {
     @Column(nullable = false)
     private int edits;
 
+    /** Closed as secret (V176), whatever its status. */
+    @Column(nullable = false)
+    private boolean hidden;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -79,7 +84,7 @@ public class DailyVoteCandidate {
     }
 
     /** Its member may change it while it waits and nobody has recommended or reported it. */
-    public boolean isEditable() { return isWaiting() && recommends == 0 && reports == 0; }
+    public boolean isEditable() { return isWaiting() && !hidden && recommends == 0 && reports == 0; }
 
     public void recommended(int change) {
         recommends = Math.max(0, recommends + change);
@@ -95,6 +100,15 @@ public class DailyVoteCandidate {
         closedAt = Instant.now();
     }
 
+    public void hide(boolean secret) {
+        hidden = secret;
+    }
+
+    public boolean isHidden() { return hidden; }
+
+    /** Its member may delete it: it is not hung, and was not. */
+    public boolean isDeletable() { return isWaiting() || status == Status.MISSED; }
+
     public boolean isWaiting() { return status == Status.WAITING; }
 
     public Long getId() { return id; }
@@ -108,6 +122,8 @@ public class DailyVoteCandidate {
     public Status getStatus() { return status; }
 
     public int getRecommends() { return recommends; }
+
+    public Instant getCreatedAt() { return createdAt; }
 
     public int getEdits() { return edits; }
 }

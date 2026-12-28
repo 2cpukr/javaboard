@@ -31,6 +31,12 @@ public interface DailyVoteMarkRepository extends JpaRepository<DailyVoteMark, Lo
     @Query("delete from DailyVoteMark m where m.candidateId = :candidate")
     int deleteOf(@Param("candidate") Long candidate);
 
+    /** Who recommended the missed ones: only how many is kept. */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from DailyVoteMark m where m.candidateId in (select c.id from DailyVoteCandidate c "
+            + "where c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.MISSED)")
+    int deleteOfMissed();
+
     /** The marks of candidates closed before {@code day}. */
     @Modifying(flushAutomatically = true)
     @Query("delete from DailyVoteMark m where m.candidateId in (select c.id from DailyVoteCandidate c where c.closedAt < :day)")
