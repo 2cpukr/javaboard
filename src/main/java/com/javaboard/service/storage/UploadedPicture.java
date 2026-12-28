@@ -10,6 +10,7 @@ import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -106,9 +107,9 @@ public final class UploadedPicture {
      * canvas of {@code canvasWidth}×{@code canvasHeight}; a canvas side of 0 takes the scaled picture's side.
      */
     public static BufferedImage fit(BufferedImage picture, int boxWidth, int boxHeight, int canvasWidth, int canvasHeight) {
-        double scale = Math.min((double) boxWidth / picture.getWidth(), (double) boxHeight / picture.getHeight());
-        int width = Math.max(1, (int) Math.round(picture.getWidth() * scale));
-        int height = Math.max(1, (int) Math.round(picture.getHeight() * scale));
+        var size = fitted(picture.getWidth(), picture.getHeight(), boxWidth, boxHeight);
+        int width = size.width;
+        int height = size.height;
         int canvasW = canvasWidth > 0 ? canvasWidth : width;
         int canvasH = canvasHeight > 0 ? canvasHeight : height;
         // Halved until it is near its size: drawn much smaller at once, most of its pixels would be left out.
@@ -117,6 +118,12 @@ public final class UploadedPicture {
             near = drawn(near, near.getWidth() / 2, near.getHeight() / 2, near.getWidth() / 2, near.getHeight() / 2);
         }
         return drawn(near, width, height, canvasW, canvasH);
+    }
+
+    /** The size {@link #fit} draws a picture of this size in. */
+    public static Dimension fitted(int width, int height, int boxWidth, int boxHeight) {
+        double scale = Math.min((double) boxWidth / width, (double) boxHeight / height);
+        return new Dimension(Math.max(1, (int) Math.round(width * scale)), Math.max(1, (int) Math.round(height * scale)));
     }
 
     private static BufferedImage drawn(BufferedImage picture, int width, int height, int canvasWidth, int canvasHeight) {
