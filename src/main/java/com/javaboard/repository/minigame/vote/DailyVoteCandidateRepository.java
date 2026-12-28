@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,6 +48,11 @@ public interface DailyVoteCandidateRepository extends JpaRepository<DailyVoteCan
     List<CandidateText> findTextsBefore(@Param("before") Long before, @Param("removed") Status removed, Limit limit);
 
     @Modifying
-    @Query("delete from DailyVoteCandidate c where c.closedAt < :closed or (c.closedAt is null and c.createdAt < :waiting)")
-    int deleteOld(@Param("closed") Instant closed, @Param("waiting") Instant waiting);
+    @Query("delete from DailyVoteCandidate c where (c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.REMOVED and c.closedAt < :removed) "
+            + "or (c.status = com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status.PICKED and c.closedAt < :picked) or (c.closedAt is null and c.createdAt < :waiting)")
+    int deleteOld(@Param("removed") Instant removed, @Param("picked") Instant picked, @Param("waiting") Instant waiting);
+
+    /** Who put the candidates up. */
+    @Query("select c.id, c.authorId from DailyVoteCandidate c where c.id in :ids")
+    List<Object[]> authorsOf(@Param("ids") Collection<Long> ids);
 }

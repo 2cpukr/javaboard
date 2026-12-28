@@ -13,6 +13,8 @@ import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteRepository;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberDisplayNames.Author;
+import com.javaboard.service.posting.NewMemberSettings;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,8 +23,15 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 /** What the daily vote page shows. Not in a transaction: the first reader of a day may hang its vote in one of its own. */
 @Service
@@ -43,10 +52,12 @@ public class DailyVoteQueryService {
     private final DailyVoteMarkRepository marks;
     private final DailyVoteBallotRepository ballots;
     private final MemberDisplayNames names;
+    private final NewMemberSettings newMembers;
 
     public DailyVoteQueryService(DailyVoteGame game, DailyVoteSettings settings, DailyVotePicker picker,
                                  DailyVotePoints points, DailyVoteRepository votes, DailyVoteCandidateRepository candidates,
-                                 DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, MemberDisplayNames names) {
+                                 DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, MemberDisplayNames names,
+                                 NewMemberSettings newMembers) {
         this.game = game;
         this.settings = settings;
         this.picker = picker;
@@ -56,14 +67,18 @@ public class DailyVoteQueryService {
         this.marks = marks;
         this.ballots = ballots;
         this.names = names;
+        this.newMembers = newMembers;
     }
 
     /** The page with its candidates' page links. */
     public record View(DailyVotePage page, PageNavigation nav) {
     }
 
-    /** For a viewer ({@code userId} null for visitors); {@code morePast}: the long list of past votes. 404 while it is off. */
-    public View view(Long userId, int page, boolean morePast) {
+    /**
+     * For a viewer ({@code userId} null for visitors, {@code administrator}: reports for free, {@link DailyVoteMarks#report});
+     * {@code morePast}: the long list of past votes. 404 while it is off.
+     */
+    public View view(Long userId, boolean administrator, int page, boolean morePast) {
         game.requireOn();
         var today = picker.current();
         var rows = candidates.findByStatusOrderByRecommendsDescIdAsc(Status.WAITING,
@@ -71,59 +86,88 @@ public class DailyVoteQueryService {
         int shown = morePast ? MORE_PAST : PAST;
         // One more than shown, to know whether there are more.
         var past = votes.findByVoteDateBeforeOrderByVoteDateDesc(today.getVoteDate(), Limit.of(shown + 1));
-        return new View(new DailyVotePage(today(userId, today), rows(userId, rows),
-                past.stream().limit(shown).map(DailyVoteQueryService::past).toList(), !morePast && past.size() > shown, rules()),
+        var hung = new HashMap<Long, Long>();
+        var hungIds = Stream.concat(Stream.of(today), past.stream()).map(DailyVote::getCandidateId).filter(Objects::nonNull).toList();
+        if (!hungIds.isEmpty()) {
+            candidates.authorsOf(hungIds).forEach(row -> hung.put((Long) row[0], (Long) row[1]));
+        }
+        var ids = new HashSet<>(hung.values());
+        rows.forEach(candidate -> ids.add(candidate.getAuthorId()));
+        var authors = names.authors(ids);
+        Function<DailyVote, String> author = vote -> Optional.ofNullable(vote.getCandidateId()).map(hung::get)
+                .map(id -> Author.of(authors, id).name()).orElse(null);
+        return new View(new DailyVotePage(today(userId, today, hung.get(today.getCandidateId()), author.apply(today)),
+                rows(userId, rows, authors), past.stream().limit(shown).map(vote -> past(vote, author.apply(vote))).toList(),
+                !morePast && past.size() > shown, Stream.concat(rules().stream(), limits().stream()).toList(),
+                administrator ? 0 : points.forReporting()),
                 PageNavigation.of(rows.getNumber() + 1, rows.getTotalPages()));
     }
 
-    private DailyVotePage.Today today(Long userId, DailyVote vote) {
+    private DailyVotePage.Today today(Long userId, DailyVote vote, Long authorId, String author) {
         VoteChoice mine = userId == null ? null
                 : ballots.findByVoteIdAndUserId(vote.getId(), userId).map(DailyVoteBallot::getChoice).orElse(null);
-        Long reportable = userId == null || vote.getCandidateId() == null ? null
-                : candidates.findById(vote.getCandidateId()).filter(candidate -> !candidate.getAuthorId().equals(userId))
-                .map(DailyVoteCandidate::getId).orElse(null);
+        Long reportable = userId == null || authorId == null || authorId.equals(userId) ? null : vote.getCandidateId();
         return new DailyVotePage.Today(vote.getId(), day(vote.getVoteDate()), vote.getChoiceA(), vote.getChoiceB(),
-                vote.getVotesA(), vote.getVotesB(), mine, reportable);
+                vote.getVotesA(), vote.getVotesB(), mine, author, reportable);
     }
 
-    private List<DailyVotePage.Row> rows(Long userId, Page<DailyVoteCandidate> found) {
+    private List<DailyVotePage.Row> rows(Long userId, Page<DailyVoteCandidate> found, Map<Long, Author> authors) {
         var ids = found.map(DailyVoteCandidate::getId).toList();
         Set<Long> recommended = userId == null || ids.isEmpty() ? Set.of() : marks.markedBy(userId, Kind.RECOMMEND, ids);
-        var authors = names.authors(found.map(DailyVoteCandidate::getAuthorId).toSet());
         int rank = found.getNumber() * CANDIDATES;
         var rows = new ArrayList<DailyVotePage.Row>();
         for (var candidate : found) {
             rank++;
             rows.add(new DailyVotePage.Row(candidate.getId(), rank, candidate.getChoiceA(), candidate.getChoiceB(),
-                    candidate.getRecommends(), MemberDisplayNames.Author.of(authors, candidate.getAuthorId()).name(),
+                    candidate.getRecommends(), Author.of(authors, candidate.getAuthorId()).name(),
                     candidate.getAuthorId().equals(userId), recommended.contains(candidate.getId()),
                     rank == 1 && candidate.getRecommends() >= settings.minRecommends()));
         }
         return rows;
     }
 
-    private static DailyVotePage.Past past(DailyVote vote) {
+    private static DailyVotePage.Past past(DailyVote vote, String author) {
         int total = vote.getVotesA() + vote.getVotesB();
         VoteChoice winner = vote.getVotesA() == vote.getVotesB() ? null
                 : vote.getVotesA() > vote.getVotesB() ? VoteChoice.A : VoteChoice.B;
         Integer percent = total == 0 ? null : (int) Math.round(100.0 * Math.max(vote.getVotesA(), vote.getVotesB()) / total);
-        return new DailyVotePage.Past(MONTH_DAY.format(vote.getVoteDate()), vote.getChoiceA(), vote.getChoiceB(), winner, percent);
+        return new DailyVotePage.Past(MONTH_DAY.format(vote.getVoteDate()), vote.getChoiceA(), vote.getChoiceB(), winner, percent,
+                author);
     }
 
     private static String day(LocalDate date) {
         return date.getMonthValue() + "월 " + date.getDayOfMonth() + "일";
     }
 
-    /** The rules in sentences, for the page's question mark and the point policy page. */
+    /** How a vote goes and what it pays, in sentences, for the page and the point policy page. */
     List<String> rules() {
         var lines = new ArrayList<String>();
-        lines.add(points.forVoting() > 0 ? "하루에 한 번 고르면 " + points.forVoting() + "점을 받아요." : "하루에 한 번 고를 수 있어요.");
-        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 후보가 추천이 많은 순서로 매일 밤 12시에 하나씩 걸려요.");
+        lines.add(points.forVoting() > 0 ? "하루에 한번 선택하면 " + points.forVoting() + "점을 받습니다."
+                : "하루에 한번 선택할 수 있습니다.");
+        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 후보가 추천이 많거나 오래된 순서로 매일 밤 12시에 변경됩니다.");
         if (points.forPicked() > 0) {
-            lines.add("내 후보가 걸리면 " + points.forPicked() + "점을 받아요.");
+            lines.add("내가 올린 vs가 선택되면, " + points.forPicked() + "포인트를 받습니다.");
         }
         if (points.forRecommending() > 0) {
-            lines.add("걸린 후보를 먼저 추천한 " + settings.recommenders() + "명은 " + points.forRecommending() + "점을 받아요.");
+            lines.add("선택된 vs를 추천한 선착순 " + settings.recommenders() + "명은 " + points.forRecommending() + "점을 받습니다.");
+        }
+        return lines;
+    }
+
+    /** What a member may do with candidates, in sentences. How many reports take one down is not told, so nobody aims for it. */
+    private List<String> limits() {
+        var lines = new ArrayList<String>();
+        lines.add("후보는 " + DailyVoteCandidates.BETWEEN.toDays() + "일에 하나만 올릴 수 있습니다.");
+        lines.add("추천은 하루에 " + settings.dailyRecommends() + "번까지 할 수 있습니다.");
+        if (newMembers.days() > 0) {
+            lines.add("가입하고 " + newMembers.days() + "일이 지나면 후보를 올리고 추천할 수 있습니다.");
+        }
+        lines.add("신고가 모인 후보는 저절로 내려갑니다.");
+        if (points.forReporting() > 0) {
+            lines.add("신고하면 " + points.forReporting() + "점을 내고, 그 후보가 내려가면 돌려받습니다.");
+        }
+        if (points.forPicked() > 0 || points.forRecommending() > 0) {
+            lines.add("선택된 vs가 그날 신고로 내려가면, 그 vs로 받은 포인트는 회수됩니다.");
         }
         return lines;
     }

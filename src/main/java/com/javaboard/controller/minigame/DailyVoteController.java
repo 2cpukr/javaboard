@@ -57,8 +57,8 @@ public class DailyVoteController {
 
     @GetMapping("/games/vote")
     public String page(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) String past,
-                       @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
-        var view = query.view(principal == null ? null : principal.getUserId(), page, past != null);
+                       Authentication authentication, @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
+        var view = query.view(principal == null ? null : principal.getUserId(), administers(authentication), page, past != null);
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", new DailyVoteForm());
         }
@@ -78,7 +78,8 @@ public class DailyVoteController {
 
     @PostMapping("/games/vote/candidates")
     public String add(@Valid @ModelAttribute("form") DailyVoteForm form, BindingResult result,
-                      @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model, RedirectAttributes redirect) {
+                      Authentication authentication, @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model,
+                      RedirectAttributes redirect) {
         if (!result.hasErrors()) {
             try {
                 candidates.add(principal.getUserId(), form.getChoiceA(), form.getChoiceB());
@@ -91,7 +92,7 @@ public class DailyVoteController {
                 FormErrors.reject(result, e);
             }
         }
-        return page(1, null, principal, model);
+        return page(1, null, authentication, principal, model);
     }
 
     /** {@code on}: true recommends, false takes it back, so a second press sent twice changes nothing. */
@@ -107,7 +108,7 @@ public class DailyVoteController {
     @PostMapping("/games/vote/candidates/{id}/report")
     public String report(@PathVariable Long id, @RequestParam(defaultValue = "1") int page, Authentication authentication,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        boolean administrator = menus.can(authentication, BoardReportQueryService.MENU, AclPermission.MANAGE);
+        boolean administrator = administers(authentication);
         return act(page, redirect, () -> marks.report(principal.getUserId(), id, administrator)
                 ? "후보를 내렸습니다." : "신고했습니다.");
     }
@@ -119,6 +120,11 @@ public class DailyVoteController {
             candidates.deleteOwn(principal.getUserId(), id);
             return "후보를 지웠습니다.";
         });
+    }
+
+    /** An administrator who handles reports takes a candidate down at once, for free. */
+    private boolean administers(Authentication authentication) {
+        return menus.can(authentication, BoardReportQueryService.MENU, AclPermission.MANAGE);
     }
 
     /** Something done on the page: back to it with what to say (null: the page shows it), also why it was refused. */

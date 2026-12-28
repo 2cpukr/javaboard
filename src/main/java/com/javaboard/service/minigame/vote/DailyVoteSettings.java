@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * The daily vote's settings (admin menu 미니 게임): on/off (off by default), the points for voting, for the member whose
  * candidate is hung and for the first who recommended it, how many recommends a candidate needs, how many a member may
- * give a day, and how many reports take a candidate down.
+ * give a day, how many reports take a candidate down, and what a report costs.
  */
 @Component
 public class DailyVoteSettings implements MiniGameSettings {
@@ -25,9 +25,10 @@ public class DailyVoteSettings implements MiniGameSettings {
     public static final String MIN_RECOMMENDS_KEY = "minigame.vote.min_recommends";
     public static final String DAILY_RECOMMENDS_KEY = "minigame.vote.daily_recommends";
     public static final String REPORTS_KEY = "minigame.vote.reports";
+    public static final String REPORT_POINTS_KEY = "minigame.vote.report_points";
 
     private static final int MAX_POINTS = 100_000;
-    private static final int MAX_COUNT = 100;
+    static final int MAX_COUNT = 100;
 
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false, "오늘의 한 표 사용");
     private static final NumberSetting VOTE_POINTS = new NumberSetting(VOTE_POINTS_KEY, 2, 0, MAX_POINTS);
@@ -37,6 +38,7 @@ public class DailyVoteSettings implements MiniGameSettings {
     private static final NumberSetting MIN_RECOMMENDS = new NumberSetting(MIN_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
     private static final NumberSetting DAILY_RECOMMENDS = new NumberSetting(DAILY_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
     private static final NumberSetting REPORTS = new NumberSetting(REPORTS_KEY, 3, 1, MAX_COUNT);
+    private static final NumberSetting REPORT_POINTS = new NumberSetting(REPORT_POINTS_KEY, 100, 0, MAX_POINTS);
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> votePoints;
@@ -46,6 +48,7 @@ public class DailyVoteSettings implements MiniGameSettings {
     private final CachedSetting<Integer> minRecommends;
     private final CachedSetting<Integer> dailyRecommends;
     private final CachedSetting<Integer> reports;
+    private final CachedSetting<Integer> reportPoints;
 
     public DailyVoteSettings(SettingCache cache) {
         this.enabled = cache.flag(ENABLED);
@@ -56,6 +59,7 @@ public class DailyVoteSettings implements MiniGameSettings {
         this.minRecommends = cache.number(MIN_RECOMMENDS);
         this.dailyRecommends = cache.number(DAILY_RECOMMENDS);
         this.reports = cache.number(REPORTS);
+        this.reportPoints = cache.number(REPORT_POINTS);
     }
 
     @Override
@@ -94,7 +98,8 @@ public class DailyVoteSettings implements MiniGameSettings {
                 RECOMMENDERS.definition("오늘의 한 표 추천 포인트를 받는 회원 수 (먼저 추천한 순서)", invalid(0, MAX_COUNT)),
                 MIN_RECOMMENDS.definition("오늘의 한 표 후보가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
                 DAILY_RECOMMENDS.definition("오늘의 한 표 하루 추천 수 (회원마다)", invalid(1, MAX_COUNT)),
-                REPORTS.definition("오늘의 한 표 후보가 저절로 내려가는 신고 수", invalid(1, MAX_COUNT)));
+                REPORTS.definition("오늘의 한 표 후보가 저절로 내려가는 신고 수", invalid(1, MAX_COUNT)),
+                REPORT_POINTS.definition("오늘의 한 표 후보를 신고할 때 내는 포인트 (0이면 없음, 후보가 내려가면 돌려줌)", invalid(0, MAX_POINTS)));
     }
 
     private static String invalid(int min, int max) {
@@ -131,5 +136,9 @@ public class DailyVoteSettings implements MiniGameSettings {
 
     public int reports() {
         return reports.get();
+    }
+
+    public int reportPoints() {
+        return reportPoints.get();
     }
 }
