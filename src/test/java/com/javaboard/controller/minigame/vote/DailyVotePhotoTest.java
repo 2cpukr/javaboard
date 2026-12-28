@@ -214,4 +214,20 @@ class DailyVotePhotoTest extends DailyVoteWebTest {
                 .contains("확인 중인 후보는 고칠 수 없습니다.").doesNotContain("신고받");
         assertThat(candidate("공랭")).isEqualTo(id);
     }
+
+    /** The candidate itself stays as taken down for a week, not its photo. */
+    @Test
+    void aReportedCandidateItsMemberDeletesLosesItsPhotoAtOnce() throws Exception {
+        addWithPhoto("votep-author", "공랭", "수랭");
+        long id = candidate("공랭");
+        long photo = photoOf(id);
+        var file = storedName();
+        give("votep-one", 100);
+        report("votep-one", id);
+        assertThat(send(member("votep-author"), PAGE + "/candidates/" + id + "/delete", Map.of())).contains("후보를 지웠습니다.");
+        assertThat(number("SELECT count(*) FROM daily_vote_candidates WHERE id = ?", id)).isEqualTo(1);
+        assertThat(photos()).isZero();
+        assertThat(store.find(file)).isEmpty();
+        assertThat(status(PAGE + "/photos/" + photo)).isEqualTo(404);
+    }
 }

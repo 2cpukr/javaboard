@@ -10,6 +10,8 @@ import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteRepository;
 import com.javaboard.service.system.JobLabel;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -157,8 +159,9 @@ public class DailyVotePicker {
         }
     }
 
-    /** Deletes who chose what in votes that are over, their photos, and candidates no longer needed. */
-    void purge() {
+    /** Deletes who chose what in votes that are over, their photos, and candidates no longer needed; also at startup, for a server that was down at midnight. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void purge() {
         transactions.executeWithoutResult(status -> {
             // Nothing runs just after midnight, before the next one is hung: all are over then.
             var hung = running();

@@ -8,7 +8,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 /**
- * The one photo of a daily vote ({@code daily_vote_photos}, V173): of a member's candidate, also while that is hung, or of
+ * The one photo of a daily vote ({@code daily_vote_photos}, V174): of a member's candidate, also while that is hung, or of
  * a vote whose question came from the stock. It goes with the candidate, or once the vote is over.
  */
 @Entity

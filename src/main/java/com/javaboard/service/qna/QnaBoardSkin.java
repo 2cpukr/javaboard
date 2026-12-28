@@ -4,6 +4,7 @@ import com.javaboard.service.board.skin.BoardSkin;
 import com.javaboard.service.board.skin.SkinField;
 import com.javaboard.service.board.skin.SkinOption;
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleExtras;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
@@ -182,7 +183,11 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     public static long reward(ArticleHead article) {
-        return article.getExtras().get(REWARD) instanceof Long reward ? reward : 0;
+        return reward(article.getExtras());
+    }
+
+    static long reward(ArticleExtras extras) {
+        return extras.get(REWARD) instanceof Long reward ? reward : 0;
     }
 
     public static Long chosen(ArticleHead article) {

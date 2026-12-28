@@ -1,11 +1,14 @@
 package com.javaboard.controller.minigame.vote;
 
+import com.javaboard.service.minigame.vote.DailyVotePicker;
 import com.javaboard.service.minigame.vote.DailyVoteSettings;
 import com.javaboard.service.posting.NewMemberSettings;
 import com.javaboard.support.TextOrder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -365,6 +368,61 @@ class DailyVoteTest extends DailyVoteWebTest {
         jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(7)));
         assertThat(report("vote-one", past)).contains("이미 걸렸거나 없어진 후보");
         assertThat(points("vote-one")).isEqualTo(100);
+    }
+
+    /** Design review PR 810, D07: a new start for the text, not for its reports. */
+    @Test
+    void aCandidateIsReplacedAtOnceUnlessItWasReported() throws Exception {
+        var author = member("vote-author");
+        add(author, "공랭", "수냉");
+        assertThat(send(author, PAGE + "/candidates/" + candidate("공랭") + "/delete", Map.of())).contains("후보를 지웠습니다.");
+        assertThat(add(author, "공랭", "수랭")).as("a slip of the pen put right").contains("공랭 vs 수랭");
+
+        long id = candidate("공랭");
+        give("vote-one", 100);
+        report("vote-one", id);
+        assertThat(send(author, PAGE + "/candidates/" + id + "/delete", Map.of())).contains("후보를 지웠습니다.")
+                .doesNotContain("공랭 vs 수랭", "신고받");
+        assertThat(points("vote-one")).as("paid back").isEqualTo(100);
+        assertThat(add(author, "공랭", "수랭")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
+        jdbcTemplate.update("UPDATE daily_vote_candidates SET created_at = ?, closed_at = ?",
+                java.sql.Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)), java.sql.Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)));
+        assertThat(add(author, "산", "바다")).contains("산 vs 바다");
+        picker.purge();
+        assertThat(number("SELECT count(*) FROM daily_vote_candidates")).as("the deleted one goes after its week").isEqualTo(1);
+    }
+
+    /** One whose reports an administrator found nothing in was not reported, as far as this goes. */
+    @Test
+    void aCandidateWhoseReportsAreOverIsReplacedAtOnce() throws Exception {
+        makeAdmin();
+        var author = member("vote-author");
+        add(author, "공랭", "수랭");
+        long id = candidate("공랭");
+        give("vote-one", 100);
+        report("vote-one", id);
+        handle(reported(id), "NO_ACTION");
+        send(author, PAGE + "/candidates/" + id + "/delete", Map.of());
+        assertThat(add(author, "산", "바다")).contains("산 vs 바다");
+    }
+
+    /** Down at midnight, on again in the morning: the choices of a vote that is over go then, not the next midnight. */
+    @Test
+    void whatMidnightWouldHaveDeletedIsDeletedWhenTheServerStarts() throws Exception {
+        vote(member("vote-one"), "A");
+        picker.purge();
+        assertThat(number("SELECT count(*) FROM daily_vote_ballots")).as("still hung").isEqualTo(1);
+        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(7)));
+        set(DailyVoteSettings.ENABLED_KEY, "false");
+        try {
+            assertThat(DailyVotePicker.class.getMethod("purge").getAnnotation(EventListener.class).value())
+                    .containsExactly(ApplicationReadyEvent.class);
+            picker.purge();
+            assertThat(number("SELECT count(*) FROM daily_vote_ballots")).isZero();
+            assertThat(number("SELECT sum(votes_a) FROM daily_votes")).isEqualTo(1);
+        } finally {
+            set(DailyVoteSettings.ENABLED_KEY, "true");
+        }
     }
 
     @Test

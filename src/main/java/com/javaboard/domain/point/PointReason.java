@@ -57,6 +57,14 @@ public enum PointReason {
         return refType;
     }
 
+    /**
+     * Whether a once-only change for it is for a day, not to come again once the day is over: its {@code point_once} rows
+     * only tell on which days the member was here, and go with the history of those days ({@code PointRetention}).
+     */
+    public boolean daily() {
+        return this == LOGIN || this == DAILY_VOTE;
+    }
+
     /** The reason stored in a row, or empty for one this version does not know. */
     public static java.util.Optional<PointReason> of(String name) {
         for (var reason : values()) {

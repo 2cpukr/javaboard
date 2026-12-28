@@ -57,6 +57,7 @@
 
                 <!--/* One form, so one token: its address folds, and 가기 sends it to its own. */-->
                 <form th:if="${sutda.waiting()}" th:action="@{/games/sutda/fold}" method="post" class="sutda-choice">
+                    <input type="hidden" name="round" th:value="${sutda.round()}">
                     <button type="submit" class="sutda-button sutda-fold">죽기</button>
                     <button type="submit" th:formaction="@{/games/sutda/go}" class="sutda-button sutda-go"
                             th:text="|가기 (${#numbers.formatInteger(sutda.bet(), 1, 'COMMA')}점 더)|">가기 (200점 더)</button>

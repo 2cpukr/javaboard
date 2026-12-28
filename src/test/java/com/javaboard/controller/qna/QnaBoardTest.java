@@ -423,4 +423,76 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT SUM(delta_points) FROM point_histories WHERE ref_action = 'QNA_HOLD' "
                 + "AND ref_id = ?", Long.class, String.valueOf(moved))).isEqualTo(-100L);
     }
+
+    /** The question and its entries are as two years later: the month of the entries dropped (design review PR 810, N1). */
+    private void agedPastTheLedger(long... questions) {
+        var old = java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(800)));
+        for (long id : questions) {
+            jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?", old, id);
+            assertThat(jdbcTemplate.update("DELETE FROM point_histories WHERE ref_action = 'QNA_HOLD' AND ref_id = ?",
+                    String.valueOf(id))).isPositive();
+        }
+    }
+
+    @Test
+    void aRewardIsStillHeldWhenItsEntriesArePastTheRetentionPeriod() throws Exception {
+        var asker = member("qna-asker");
+        var helper = member("qna-helper");
+        var manager = member("qna-manager");
+        balance("qna-asker", 1000);
+        long answered = ask(asker, qna, "오래된 답변 질문", "100");
+        long helped = answer(helper, answered, "오래된 답변");
+        long open = ask(asker, qna, "오래된 빈 질문", "200");
+        long deleted = ask(asker, qna, "지울 오래된 질문", "50");
+        long moving = ask(asker, qna, "옮길 오래된 질문", "30");
+        agedPastTheLedger(answered, open, deleted, moving);
+        balance("qna-asker", 1000);
+        balance("qna-helper", 0);
+
+        var post = "/boards/qna_board/" + answered;
+        assertThat(location(submitForm(asker, post + "/edit", post + "/edit", question("고친 오래된 질문", "100")))).isEqualTo(post);
+        assertThat(submitForm(asker, post + "/edit", post + "/edit", question("고친 오래된 질문", "90")).body())
+                .contains("답변이 달린 질문은 포인트를 바꿀 수 없습니다.");
+        choose(asker, answered, helped);
+        assertThat(balance("qna-helper")).as("the reward less the fee").isEqualTo(90);
+        assertThat(location(submitForm(asker, post + "/edit", post + "/edit", question("채택 뒤 고친 질문", "100")))).isEqualTo(post);
+        assertThat(balance("qna-asker")).isEqualTo(1000);
+
+        // Unanswered: only the difference is taken, then all of it comes back, once.
+        post = "/boards/qna_board/" + open;
+        submitForm(asker, post + "/edit", post + "/edit", question("오래된 빈 질문", "250"));
+        assertThat(balance("qna-asker")).isEqualTo(950);
+        assertThat(refunds.refundDue()).isEqualTo(3);
+        assertThat(balance("qna-asker")).isEqualTo(950 + 250 + 50 + 30);
+        assertThat(refunds.refundDue()).isZero();
+
+        // Put up again after the refund.
+        for (long id : new long[]{deleted, moving}) {
+            post = "/boards/qna_board/" + id;
+            submitForm(asker, post + "/edit", post + "/edit", question("다시 건 질문", "40"));
+        }
+        assertThat(balance("qna-asker")).isEqualTo(1200);
+        agedPastTheLedger(deleted, moving);
+        post = "/boards/qna_board/" + deleted;
+        submitForm(asker, post, post + "/delete", Map.of());
+        assertThat(balance("qna-asker")).isEqualTo(1240);
+        post = "/boards/qna_board/" + moving + "/copy";
+        long moved = postId(submitForm(manager, post, post, Map.of("target", other.getCode(), "move", "true")));
+        assertThat(balance("qna-asker")).as("held by the moved question").isEqualTo(1240);
+        assertThat(stored(moved)).containsEntry("EXTRA_NUM_1", 40L);
+    }
+
+    /** The column holds a price, say, from the skin the board had before: nobody put it up, so nobody is paid it. */
+    @Test
+    void anotherSkinsNumberOnAnOldPostIsNoReward() throws Exception {
+        var asker = member("qna-asker");
+        long id = ask(asker, qna, "예전 장터 글", "");
+        long helped = answer(member("qna-helper"), id, "답변");
+        jdbcTemplate.update("UPDATE articles SET created_at = ?, extra_num_1 = 5000 WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(800))), id);
+        balance("qna-helper", 0);
+        choose(asker, id, helped);
+        assertThat(stored(id)).containsEntry("EXTRA_NUM_2", helped);
+        assertThat(balance("qna-helper")).isZero();
+    }
 }
