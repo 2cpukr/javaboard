@@ -9,7 +9,7 @@
 - 달팽이 경주 앱 API: `GET /api/v1/games/snail`(규칙 `snails`·`minBet`·`maxBet`·`firstTimes`·`secondTimes`·`thirdTimes`(배수는 2.5처럼 소수일 수 있음)·`dailyPlays`·`pointsOn`, 오늘 남은 판 `left`(비회원 null), 꺼지면 404, 누구나), `POST /api/v1/games/snail {snail, bet}`(회원, 결과 `pick`·`bet`·`order`(1등부터)·`place`·`payout`·`balance`·`left`; 오류는 웹과 같은 404·409·400·403 문구). 앱은 받은 순위대로 달리는 모습만 보입니다.
 - 섯다(`/games/sutda`, 웹에만, 사용자 결정 2026-12-28; `service/minigame/sutda`: `SutdaGame`·`SutdaDeck`·`SutdaSettings`, 족보 `dto/minigame/SutdaHand`, `SutdaController`, `templates/games/sutda.html`, `site-ui/sutda.css`·`sutda.js`, 화투 그림 `site-ui/hwatu.svg`): 컴퓨터와 겨룹니다.
   - 패 받기(`POST /games/sutda`): `min_bet`~`max_bet`(기본 200~1000)점을 빼고 서버가 스무 장에서 네 장을 돌려(`SecureRandom`) `sutda_rounds`(V170, 회원마다 한 판)에 둡니다. 건 포인트의 두 배가 없으면 403(가기까지 할 수 있어야 함), 고르지 않은 판이 있으면 409.
-  - 가기(`/games/sutda/go`): 같은 포인트를 한 번 더 걸고 겨룹니다. 이기면 건 것 모두 × `win_times`(기본 1.8, 1점 아래는 버림), 비기면 그대로, 지면 0. 죽기(`/games/sutda/fold`): 처음 건 것만 잃음. 판은 잠그고 지우므로 두 번 눌러도 한 번만 셈합니다(409 "이미 끝난 판입니다.").
+  - 가기(`/games/sutda/go`): 같은 포인트를 한 번 더 걸고 겨룹니다. 이기면 건 것 모두 × `win_times`(기본 1.8, 1점 아래는 버림), 비기면 그대로, 지면 0. 죽기(`/games/sutda/fold`): 처음 건 것만 잃음. 판은 잠그고 지우므로 두 번 눌러도 한 번만 셈합니다(409 "이미 끝난 판입니다."). 화면이 본 판(`round`, `SutdaRound.key()`)을 함께 보내, 다른 탭에서 새 판을 받은 뒤 예전 화면의 버튼을 눌러도 새 판은 그대로입니다.
   - 컴퓨터의 패는 판이 끝나기 전에는 화면에 보내지 않습니다(`SutdaPage`에 없음, `SutdaGameTest`). 고르지 않은 판은 다음 날까지 이어서 할 수 있고, 그 뒤에는 매일 00:09에 지워 죽은 것으로 칩니다.
   - 배수 1.8이면 가장 잘해도 100점에 평균 95점쯤 돌려받고, 1.9부터는 포인트가 늘어납니다(`SutdaHandTest`가 모든 패를 셈). 땡잡이·암행어사·구사는 없습니다. 하루 `daily_plays`판(기본 20).
   - 화면(사용자 결정 2026-12-28): 판은 사이트의 옅은 바탕, 글자는 모두 한 크기, 판 아래 왼쪽에 남은 판과 내 포인트, 오른쪽 끝에 입력 칸과 버튼(휴대폰은 두 줄). 이긴 쪽은 진한 테두리와 채운 족보 이름, 진 쪽 패는 옅게.
