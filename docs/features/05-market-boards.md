@@ -1,17 +1,21 @@
 # 중고장터 게시판 (중고장터 boards)
 
 - 스킨 `market`, `service/market/{MarketBoardSkin, MarketStatus, MarketTrades}`, `MarketController`, `board/skins/market.html`(글 머리 아래 `BoardSkin.postFragment`, 목록은 기본).
-- 거래 상태는 글의 `extra_1`(비면 판매중, 보류 `HOLD`, 완료 `SOLD`, 미판매 `UNSOLD`; 폼으로는 정하지 않음), 제목 뒤에 보입니다(`rowBadges`, 판매중 제외).
-- 글쓴이나 게시판 관리자가 글 화면에서 바꿉니다(`POST /boards/<code>/<id>/market-status` `status`; 다른 사람 403, 다른 스킨 404). 보류는 공개 그대로이고 판매중으로 되돌립니다. 완료·미판매는 거래를 끝내 되돌릴 수 없습니다(확인 뒤, 이후 변경은 409 "거래가 끝난 글은 상태를 바꿀 수 없습니다.", 버튼 위에 표시).
-- 끝나면 글이 비밀이 되어 글쓴이, 게시판 관리자, 그 글에 댓글을 단 회원(열려 있을 때만 댓글 가능)만 봅니다(`BoardSkin.showsSecretTo`, `SecretReaders`; 이미지·파일·댓글·추천도). 포인트가 켜져 있고 게시판 글쓰기 포인트가 음수이면 쓴 포인트의 일정 비율(스킨 설정 마감 환급 비율(%) `refundPercent`, 0~100, 기본 50, 내림)을 글마다 한 번 돌려줍니다(`MARKET_REFUND`). 감사 `MARKET_STATUS_CHANGE`(게시판 로그, `from=`, `status=`, `refund=`).
-- 끝난 거래는 고쳐도 비밀로 남습니다(작성자 선택 게시판이어도). 글쓴이가 지우면 환급을 회수합니다(지우기는 원래 쓰기 비용을 돌려줌). 가격 칸은 없습니다(한 글에 여러 물건).
-- 다시 올리기(사용자 결정 2026-12-26, `MarketRelistController` `/boards/<code>/<id>/relist`, `MarketRelisting`): 글쓴이가 끝난 글의 제목·내용·사진·첨부·카테고리로 채운 글쓰기 화면에서 새 글을 올립니다. 새 글과 똑같이 셉니다(하루 한도, 알림, 감사). 옛 글은 끝난 채로 남고, 올린 새 글 번호를 `extra_2`에 적습니다.
+- 거래 상태는 글의 `extra_1`(비면 판매중, 보류 `HOLD`, 완료 `SOLD`, 미판매 `UNSOLD`, 판매 중에 다시 올려서 닫힌 다시 올림 `RELISTED`; 폼으로는 정하지 않음), 제목 뒤에 보입니다(`rowBadges`, 판매중 제외).
+- 글쓴이나 게시판 관리자가 글 화면에서 바꿉니다(`POST /boards/<code>/<id>/market-status` `status`; 다른 사람 403, 다른 스킨 404). 보류는 공개 그대로이고 판매중으로 되돌립니다. 완료·미판매는 거래를 끝냅니다(확인 뒤). 끝난 글은 판매중으로만 되돌릴 수 있고(사용자 결정 2026-12-28, 거래가 깨졌을 때) 다른 변경은 409입니다(버튼 위에 표시). 되돌리면 비밀이 풀립니다(처음부터 비밀로 쓴 글은 그대로 비밀, `extra_3`). 새 글로 다시 올린 글과 `RELISTED`는 되돌릴 수 없습니다.
+- 끝나면 글이 비밀이 되어 글쓴이, 게시판 관리자, 그 글에 댓글을 단 회원(열려 있을 때만 댓글 가능)만 봅니다(`BoardSkin.showsSecretTo`, `SecretReaders`; 이미지·파일·댓글·추천도). 감사 `MARKET_STATUS_CHANGE`(게시판 로그, `from=`, `status=`).
+- 쓴 포인트는 돌려주지 않습니다(사용자 결정 2026-12-28: 마감 환급과 그 설정을 없앰, 글을 지워도 돌려주지 않음, [포인트](07-points.md)). 끝내고 다시 올리거나 지우고 새로 써서 싸게 끌어올리지 못하게 합니다. 그 전에 받은 환급(`MARKET_REFUND`)은 되돌리거나 글쓴이가 지우면 회수합니다.
+- 끝난 거래는 고쳐도 비밀로 남습니다(작성자 선택 게시판이어도). 가격 칸은 없습니다(한 글에 여러 물건).
+- 다시 올리기(사용자 결정 2026-12-26, `MarketRelistController` `/boards/<code>/<id>/relist`, `MarketRelisting`): 글쓴이가 지난 글의 제목·내용·사진·첨부·카테고리로 채운 글쓰기 화면에서 새 글을 올립니다. 새 글과 똑같이 셉니다(하루 한도, 알림, 감사). 올린 새 글 번호를 옛 글의 `extra_2`에 적습니다.
+  - 누가 언제(`MarketRelists.Rule`, 사용자 결정 2026-12-28): 스킨 설정 다시 올릴 수 있는 회원그룹 `relistGroup`(회원그룹 id, 기본 0)이 0이면 모든 회원이 끝난 글만, 그룹을 고르면 그 그룹(활성)의 회원만, 판매중·보류인 글도 올릴 수 있습니다. 그룹이 아닌 회원은 403.
+  - 판매중·보류인 글은 새 글이 저장될 때 같은 트랜잭션에서 `RELISTED`로 닫혀 비밀글이 됩니다(`MarketTrades.relisted`). 팔린 것이 아니라서 완료한 거래로 세지 않고 "거래를 마쳤습니다" 알림도 없습니다. 감사는 `MARKET_STATUS_CHANGE`.
+  - 닫힌 글을 볼 수 있는 사람(댓글을 단 회원 포함)에게는 "다시 올린 글 보기"가 보입니다. 여러 번 올렸으면 가장 새 글로 갑니다(30번까지 따라감).
   - 지난 글 하나는 한 번만(`MarketRelists`; 새 글을 지우면 다시 할 수 있음). 옛 글의 행을 잠가 두 번 눌러도 하나만 올라갑니다. 아직 안 되면 409와 까닭.
   - 포인트는 스킨 설정 재등록 포인트(새 글의 %) `relistPercent`(0~1000, 기본 100)로 새 글 포인트의 그만큼(`MarketRelistPoints`, `WritePointRule`), 재등록 간격(일) `relistDays`(0~365, 기본 0)는 글을 쓴 때부터. 화면 위에 "올리면 N점을 씁니다."
   - 사진과 첨부는 새 글의 사본입니다(`AttachmentService`, `EditorContentService`). 옛 글을 지워도 새 글에 남습니다.
 - 판매중만: 목록 위 게시판 이름 줄의 단추(`BoardSkin.states`의 첫 상태, `?state=selling`; 사진 글만과 함께 쓸 수 있고 공지 줄은 빠짐). 색인 `idx_articles_state`(V158).
-- 끝난 글을 못 보는 사람이 목록에서 누르면 그 자리의 토스트로, 주소로 열면 화면으로 "거래가 끝난 글입니다. (완료)"를 보이고, 화면에는 그 게시판 목록으로 가는 단추가 있습니다(`BoardSkin.endedNotice`, `EndedPostException`; 응답은 다른 비밀글과 같은 403).
-- 거래가 끝나면 그 글에 댓글을 단 회원에게 한 번씩 알림(`TradeClosedEvent` → `TradeClosedNotifications`, `TRADE_CLOSED`, 요약은 완료·미판매).
+- 끝난 글을 못 보는 사람이 목록에서 누르면 그 자리의 토스트로, 주소로 열면 화면으로 "거래가 끝난 글입니다. (완료)"(다시 올려서 닫힌 글은 "다시 올려서 닫힌 글입니다.")를 보이고, 화면에는 그 게시판 목록으로 가는 단추가 있습니다(`BoardSkin.endedNotice`, `EndedPostException`; 응답은 다른 비밀글과 같은 403).
+- 거래가 끝나면 그 글에 댓글을 단 회원에게 한 번씩 알림(`TradeClosedEvent` → `TradeClosedNotifications`, `TRADE_CLOSED`, 요약은 완료·미판매; 되돌렸다 다시 끝내도 또 알리지 않음).
 - 글 화면의 "이 판매자가 완료한 거래 N건"은 이 게시판에서 그 회원이 완료로 바꾼 글 수입니다(지운 글은 빠짐). 판매자가 스스로 누르는 값이라 거래를 증명하지는 않습니다.
 - 글에서 이름을 눌러 쓰는 쪽지는 글 제목으로 시작합니다(`BoardSkin.messagesNamePost`).
 - 글쓴이와 댓글 단 회원은 닉네임 아이콘이 있어도 닉네임을 함께 보입니다(`BoardSkin.namesBesideIcons`, [닉네임 아이콘](02-member-icon.md)).

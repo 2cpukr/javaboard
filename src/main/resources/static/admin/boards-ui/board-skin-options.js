@@ -1,11 +1,12 @@
 "use strict";
 
 // A board's skin settings (the 스킨 설정 button on admin/boards.html, for skins that declare settings): read, one
-// number box per setting in #skin-options-dialog, saved.
+// number box (or a list, for a setting picked from choices) per setting in #skin-options-dialog, saved.
 (() => {
     const request = window.adminApi.client("../api/admin/boards");
     const fieldList = document.querySelector("#skin-options-fields");
     const template = document.querySelector("#skin-option-template");
+    const choiceTemplate = document.querySelector("#skin-option-choice-template");
     const labels = {};
     window.adminDialogs.loaded({
         buttons: ".edit-skin-options",
@@ -17,12 +18,20 @@
         fill(fields, view, name) {
             fieldList.replaceChildren();
             for (const option of view.options) {
-                const item = template.content.cloneNode(true);
+                const picked = option.choices.length > 0;
+                const item = (picked ? choiceTemplate : template).content.cloneNode(true);
                 item.querySelector(".skin-option-label").textContent = option.label;
-                const input = item.querySelector("input");
+                const input = item.querySelector("input, select");
                 input.name = option.name;
-                input.min = option.min;
-                input.max = option.max;
+                if (picked) {
+                    input.append(...option.choices.map(choice => new Option(choice.label, choice.value)));
+                    const note = item.querySelector(".skin-option-note");
+                    note.textContent = option.note ?? "";
+                    note.hidden = !option.note;
+                } else {
+                    input.min = option.min;
+                    input.max = option.max;
+                }
                 input.value = option.value;
                 labels[option.name] = option.label;
                 fieldList.append(item);
@@ -31,7 +40,7 @@
         },
         save(id) {
             const values = {};
-            for (const input of fieldList.querySelectorAll("input")) {
+            for (const input of fieldList.querySelectorAll("input, select")) {
                 values[input.name] = input.value === "" ? null : Number(input.value);
             }
             return request(`${id}/skin-options`, { method: "PUT", json: { values } });

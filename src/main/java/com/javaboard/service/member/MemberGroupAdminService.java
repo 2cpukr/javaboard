@@ -110,7 +110,7 @@ public class MemberGroupAdminService {
                     "소속 회원이 있는 그룹은 삭제할 수 없습니다. 회원에게서 그룹을 먼저 빼거나 비활성으로 바꾸세요.");
         }
         // What names the group by code (e.g. permission rules) goes with it; codes can be registered again later.
-        events.publishEvent(new MemberGroupDeletedEvent(group.getCode()));
+        events.publishEvent(new MemberGroupDeletedEvent(groupId, group.getCode()));
         groupRepository.delete(group);
         auditRecorder.recordAdminAction(AuditAction.GROUP_DELETE, String.valueOf(groupId));
     }

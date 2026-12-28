@@ -24,8 +24,8 @@ import java.util.OptionalInt;
  * earns nothing, though a negative score is still charged), reading a post once per member (a negative score refused to visitors and
  * to members who cannot pay; the author, board managers and administrators read free, as does a reader who sees the
  * post covered), and authors deleting their own
- * post or comment: what writing gave is taken back (with their own comments under a deleted post) and the deletion's
- * score applies. A {@link WritePointRule} may set another score for writing some posts. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
+ * post or comment: what writing gave is taken back (with their own comments under a deleted post), what it cost is not
+ * given back (user decision 2026-12-28), and the deletion's score applies. A {@link WritePointRule} may set another score for writing some posts. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
  */
 @Component
 public class BoardPointListener implements OpeningCharge {
@@ -106,9 +106,9 @@ public class BoardPointListener implements OpeningCharge {
             return;
         }
         var articleId = String.valueOf(event.articleId());
-        ledger.takeBack(event.memberId(), PointReason.ARTICLE_WRITE, articleId, event.boardId());
+        ledger.takeBackGiven(event.memberId(), PointReason.ARTICLE_WRITE, articleId, event.boardId());
         for (var commentId : comments.idsWrittenBy(event.boardId(), event.articleId(), event.memberId())) {
-            ledger.takeBack(event.memberId(), PointReason.COMMENT_WRITE, String.valueOf(commentId), event.boardId());
+            ledger.takeBackGiven(event.memberId(), PointReason.COMMENT_WRITE, String.valueOf(commentId), event.boardId());
         }
         rulesOf(event.boardId()).ifPresent(rules -> ledger.apply(PointChange.once(event.memberId(),
                 rules.articleDelete(), PointReason.ARTICLE_DELETE, articleId, event.boardId())));
@@ -120,7 +120,7 @@ public class BoardPointListener implements OpeningCharge {
             return;
         }
         var commentId = String.valueOf(event.commentId());
-        ledger.takeBack(event.authorId(), PointReason.COMMENT_WRITE, commentId, event.boardId());
+        ledger.takeBackGiven(event.authorId(), PointReason.COMMENT_WRITE, commentId, event.boardId());
         rulesOf(event.boardId()).ifPresent(rules -> ledger.apply(PointChange.once(event.authorId(),
                 rules.commentDelete(), PointReason.COMMENT_DELETE, commentId, event.boardId())));
     }

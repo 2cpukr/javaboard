@@ -9,9 +9,13 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.ContentFormat;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.board.ImagePosition;
+import com.javaboard.domain.member.UserGroup;
+import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.domain.point.BoardPointSettings;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.member.UserGroupMemberRepository;
+import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.market.MarketBoardSkin;
 import org.junit.jupiter.api.AfterEach;
@@ -39,16 +43,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MarketSellerTest extends BoardWebTest {
 
     private static final String LIST = "/boards/mks_market";
+    private static final String ADMIN = "mks-admin";
 
     @Autowired
     private BoardPointSettingsRepository boardPointSettings;
+
+    @Autowired
+    private UserGroupRepository userGroups;
+
+    @Autowired
+    private UserGroupMemberRepository memberships;
 
     private Board market;
 
     @BeforeAll
     void seed() {
         members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-iconed", "그림판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
-                "mks-other", "단골구경꾼", "mks-manager", "단골지기"));
+                "mks-other", "단골구경꾼", "mks-manager", "단골지기", "mks-dealer", "단골업자"));
+        menuAdmin(ADMIN, PASSWORD);
         market = boardRepository.save(new Board(openGroup("mks_group", "단골 그룹"), "mks_market", new BoardSettings("단골장터",
                 null, 20, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(true, 2, 100, "txt", false, ImagePosition.BOTTOM, 800, false),
@@ -170,10 +182,83 @@ class MarketSellerTest extends BoardWebTest {
         long again = postId(submitForm(seller, relist(old), relist(old), fields("모니터 또 팝니다", "24인치 두 대", false)));
         assertThat(balance("mks-seller")).isEqualTo(before - 30);
         status(seller, again, "SOLD");
-        assertThat(balance("mks-seller")).as("half of what it cost").isEqualTo(before - 15);
+        assertThat(balance("mks-seller")).as("nothing comes back").isEqualTo(before - 30);
 
         options("relistPercent=0");
         assertThat(page(seller, relist(again))).contains("고칠 것만 고쳐 올리세요.").doesNotContain("점을 씁니다");
+    }
+
+    @Test
+    void theBoardsGroupAlonePutsUpAgainAndAPostOnSaleClosesWithIt() throws Exception {
+        var sellers = userGroups.save(new UserGroup("MKS_SELLERS", "단골 판매자들", null));
+        long group = sellers.getId();
+        memberships.save(new UserGroupMember(userRepository.findById(Long.valueOf(userId("mks-dealer"))).orElseThrow(), sellers));
+        options("relistGroup=" + group);
+        var dealer = member("mks-dealer");
+        var other = member("mks-seller");
+        long theirs = write(other, market, "보통 회원의 글", "내용");
+        status(other, theirs, "SOLD");
+        assertThat(page(other, post(theirs))).doesNotContain(relist(theirs));
+        assertThat(page(other, "/my/articles?board=" + market.getId())).doesNotContain(relist(theirs));
+        assertThat(get(other, relist(theirs)).statusCode()).as("not in the group").isEqualTo(403);
+
+        long first = write(dealer, market, "판매중인 공유기", "다섯 대");
+        var buyer = member("mks-buyer");
+        comment(buyer, first);
+        assertThat(page(dealer, post(first))).contains(relist(first), "market-sold");
+        assertThat(page(dealer, "/my/articles?board=" + market.getId())).contains(relist(first));
+        assertThat(page(dealer, relist(first))).contains("올리면 지난 글은 비밀글이 되어", "올리면 100점을 씁니다.");
+        long before = balance("mks-dealer");
+        long second = postId(submitForm(dealer, relist(first), relist(first), fields("판매중인 공유기", "네 대", false)));
+        assertThat(balance("mks-dealer")).as("paid, nothing back").isEqualTo(before - 100);
+        assertThat(lastAudit("MARKET_STATUS_CHANGE")).extractingByKey("DETAIL").asString()
+                .endsWith("from=SELLING, status=RELISTED");
+        assertThat(told(first)).as("nothing was sold").isEmpty();
+
+        assertThat(page(buyer, post(first))).contains("다섯 대", "다시 올림", "다시 올린 글 보기", post(second));
+        var refused = get(member("mks-other"), post(first));
+        assertThat(refused.statusCode()).isEqualTo(403);
+        assertThat(refused.body()).contains("다시 올려서 닫힌 글입니다.").doesNotContain("다섯 대");
+        assertThat(page(member("mks-other"), LIST + "?state=selling")).contains(post(second)).doesNotContain(post(first) + "\"");
+        assertThat(page(dealer, post(first))).doesNotContain("market-reopen", relist(first));
+        assertThat(submitForm(dealer, post(first), post(first) + "/market-status", Map.of("status", "SELLING")).statusCode())
+                .isEqualTo(302);
+        assertThat(jdbcTemplate.queryForObject("SELECT extra_1 FROM articles WHERE id = ?", String.class, first))
+                .as("not back beside the new one").isEqualTo("RELISTED");
+        assertThat(get(dealer, relist(first)).statusCode()).as("once").isEqualTo(409);
+
+        long third = postId(submitForm(dealer, relist(second), relist(second), fields("판매중인 공유기", "세 대", false)));
+        assertThat(page(buyer, post(first))).as("the newest one").contains(post(third)).doesNotContain(post(second) + "\"");
+    }
+
+    @Test
+    void theGroupIsPickedInTheSkinSettingsAndThenIsNotDeleted() throws Exception {
+        var path = "/api/admin/boards/" + market.getId() + "/skin-options";
+        long group = userGroups.save(new UserGroup("MKS_PICKED", "고른 그룹", null)).getId();
+        assertThat(sendJson("GET", path, ADMIN, PASSWORD, "").body())
+                .contains("모든 회원 (끝난 글만)", "고른 그룹", "\"value\":" + group).doesNotContain("refundPercent");
+        var values = "{\"values\":{\"relistPercent\":100,\"relistDays\":0,\"relistGroup\":%d}}";
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, values.formatted(999_999)).body())
+                .contains("다시 올릴 수 있는 회원그룹을(를) 고르세요.");
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, values.formatted(group)).statusCode()).isEqualTo(200);
+        var groupPath = "/api/admin/member-groups/" + group;
+        var refused = sendJson("DELETE", groupPath, ADMIN, PASSWORD, "");
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("단골장터", "그 설정을 먼저 바꾸세요.");
+        assertThat(sendJson("PUT", path, ADMIN, PASSWORD, values.formatted(0)).statusCode()).isEqualTo(200);
+        assertThat(sendJson("DELETE", groupPath, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void aSoldPostPutUpAgainDoesNotGoBackOnSale() throws Exception {
+        var seller = member("mks-seller");
+        long old = write(seller, market, "팔린 스위치", "한 대");
+        status(seller, old, "SOLD");
+        assertThat(page(seller, post(old))).contains("market-reopen");
+        long again = postId(submitForm(seller, relist(old), relist(old), fields("스위치 또", "한 대", false)));
+        assertThat(page(seller, post(old))).doesNotContain("market-reopen");
+        assertThat(page(seller, location(submitForm(seller, post(old), post(old) + "/market-status", Map.of("status", "SELLING")))))
+                .contains("다시 올린 글이 있어 판매중으로 바꿀 수 없습니다.", post(again));
     }
 
     @Test

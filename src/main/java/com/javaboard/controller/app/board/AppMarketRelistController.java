@@ -29,7 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-/** 다시 올리기 of a closed 중고장터 post in the app, as the web's form page does it ({@link MarketRelisting}). */
+/** 다시 올리기 of a 중고장터 post in the app, as the web's form page does it ({@link MarketRelisting}). */
 @RestController
 @RequestMapping(value = AppMarketRelistController.PATH, produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "App - Board skins")
@@ -65,7 +65,7 @@ public class AppMarketRelistController {
         var board = writable(code, authentication);
         waits.requirePostOpen(access.permissions(authentication, board));
         relisting.form(board, id, principal.getUserId());
-        return new RelistNote(relisting.note(board));
+        return new RelistNote(relisting.note(board, id));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
