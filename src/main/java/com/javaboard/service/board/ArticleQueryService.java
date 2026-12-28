@@ -86,7 +86,7 @@ public class ArticleQueryService {
         }
         if (viewerId == null && !moderator) {
             // The same for every visitor: kept a few seconds (VisitorCache).
-            return visitorCache.get("list", () -> read(board, page, search, null, false, false), board.getId(), page,
+            return visitorCache.get("list", () -> skinFields.forVisitors(board, read(board, page, search, null, false, false)), board.getId(), page,
                     String.valueOf(search.category()), search.photos(), String.valueOf(search.stateKey()));
         }
         return read(board, page, search, viewerId, moderator, false);
@@ -149,14 +149,16 @@ public class ArticleQueryService {
 
     private ArticleListView view(Board board, List<ArticleSummary> notices, Page<ArticleSummary> result, Long viewerId,
                                  ArticleSearch search) {
-        var shown = new Shown(Stream.concat(notices.stream(), result.getContent().stream()).toList(), viewerId);
+        var posts = Stream.concat(notices.stream(), result.getContent().stream()).toList();
+        var shown = new Shown(posts, viewerId);
         long first = result.getTotalElements() - result.getPageable().getOffset();
         var rows = new ArrayList<ArticleRow>();
         for (int i = 0; i < result.getContent().size(); i++) {
             rows.add(row(result.getContent().get(i), first - i, shown, board.getNewMark()));
         }
         return new ArticleListView(notices.stream().map(article -> row(article, null, shown, board.getNewMark())).toList(), List.copyOf(rows),
-                result.getTotalElements(), false, 0, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()), search);
+                result.getTotalElements(), false, 0, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()), search,
+                skinFields.badges(board, posts), null);
     }
 
     /** The post with this id on this board; 404 when it is on another board or gone. */

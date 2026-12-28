@@ -46,7 +46,18 @@ class GalleryBoardSkin implements BoardSkin {
 
     @Override
     public Map<Long, String> pictures(Board board, ArticleListView list, BoardPermissions permissions) {
-        return permissions.read()
-                ? thumbnails.of(board, list.rows().stream().filter(row -> !row.secret()).map(ArticleRow::id).toList()) : Map.of();
+        if (!permissions.read()) {
+            return Map.of();
+        }
+        return list.pictures() != null ? list.pictures() : pictures(board, list);
+    }
+
+    @Override
+    public ArticleListView forVisitors(Board board, ArticleListView list) {
+        return list.withPictures(pictures(board, list));
+    }
+
+    private Map<Long, String> pictures(Board board, ArticleListView list) {
+        return thumbnails.of(board, list.rows().stream().filter(row -> !row.secret()).map(ArticleRow::id).toList());
     }
 }
