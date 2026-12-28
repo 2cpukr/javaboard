@@ -14,6 +14,7 @@
 1. 테스트용 PostgreSQL과 javaboard를 INSTALL.md대로 띄웁니다. 운영 DB를 쓰지 마세요.
 2. 쿼리별 시간을 보려면 PostgreSQL에 `pg_stat_statements`를 켭니다(선택):
    `postgresql.conf`에 `shared_preload_libraries = 'pg_stat_statements'`, 다시 시작 뒤 `CREATE EXTENSION pg_stat_statements;`.
+   `pg_stat_statements.track_planning = on`도 켭니다. 기본값에서는 실행 계획을 세우는 시간이 보이지 않는데, 게시판(파티션)이 많으면 실행보다 오래 걸릴 수 있습니다.
    느린 쿼리 로그는 `ALTER SYSTEM SET log_min_duration_statement = 300; SELECT pg_reload_conf();`.
 3. k6를 설치합니다: https://grafana.com/docs/k6/latest/set-up/install-k6/ (또는 Go가 있으면 `go install go.k6.io/k6@latest`).
    사용 통계 전송을 끄려면 `K6_NO_USAGE_REPORT=true`.
@@ -65,6 +66,7 @@ k6, 앱, DB가 한 컴퓨터에 있으면 서로 CPU를 나눠 쓰므로, 가능
 
 ## 4. 결과 읽기
 
+- 테스트 게시판은 3개라 게시판 수에 따라 느려지는 것은 보이지 않습니다. 목록·검색·최근 게시글을 고쳤으면 게시판을 40개 이상 두고도 재 봅니다.
 - k6 요약의 `http_reqs`(초당 요청), `http_req_failed`(실패율), `http_req_duration{name:list|view|search|comment|write}`의 p95(95%가 이 안에 끝남)를 봅니다.
 - 느려지는 곳은 DB 쿼리부터 봅니다:
   ```sql

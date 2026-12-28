@@ -60,11 +60,7 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     @Query("select a.id from ArticleSummary a where a.board = :board order by a.threadNo, a.replyPath")
     List<Long> findPlainListIds(Board board, Pageable page);
 
-    /** The posts with these ids, in no particular order. */
-    @Query("select a from ArticleSummary a where a.id in :ids")
-    List<ArticleSummary> findByIds(Collection<Long> ids);
-
-    /** {@link #findByIds} on one board (partition), with the board. */
+    /** The posts with these ids on one board (partition), with the board, in no particular order. */
     @Query("select a from ArticleSummary a join fetch a.board where a.board.id = :boardId and a.id in :ids")
     List<ArticleSummary> findOnBoard(@Param("boardId") Long boardId, @Param("ids") Collection<Long> ids);
 

@@ -7,11 +7,8 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
-import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.RewardBox;
 import com.javaboard.dto.board.RowBadge;
-import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.point.PointSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -45,14 +42,9 @@ public class QnaBoardSkin implements BoardSkin {
     private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD).counted("P");
 
     private final PointSettings points;
-    private final ArticleRepository articles;
-    private final ArticleSummaryRepository summaries;
 
-    public QnaBoardSkin(PointSettings points, ArticleRepository articles,
-            ArticleSummaryRepository summaries) {
-        this.summaries = summaries;
+    public QnaBoardSkin(PointSettings points) {
         this.points = points;
-        this.articles = articles;
     }
 
     /** A question's state on its page, for the comments' 채택 buttons and mark. */
@@ -126,11 +118,11 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     @Override
-    public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
+    public Map<Long, RowBadge> badges(Board board, List<? extends ArticleHead> posts) {
         var badges = new HashMap<Long, RowBadge>();
         int fee = feePercent(board);
         boolean pointsOn = points.enabled();
-        for (var article : summaries.findAllById(list.ids())) {
+        for (var article : posts) {
             badge(article, fee, pointsOn).ifPresent(badge -> badges.put(article.getId(), badge));
         }
         return badges;

@@ -7,12 +7,10 @@ import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.point.PointReason;
-import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.PostState;
 import com.javaboard.dto.board.PostStateBadge;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
-import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.point.PointSettings;
@@ -50,18 +48,16 @@ public class MarketBoardSkin implements BoardSkin {
             new PostState("hold", MarketStatus.HOLD.label(), STATUS, Set.of(MarketStatus.HOLD.name()), false),
             new PostState("closed", "끝남", STATUS, Set.of(MarketStatus.SOLD.name(), MarketStatus.UNSOLD.name()), false));
 
-    private final ArticleRepository articles;
     private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
     private final PointLedger ledger;
     private final PointSettings points;
     private final MarketRelists relists;
 
-    public MarketBoardSkin(ArticleRepository articles, ArticleCommentRepository comments, PointLedger ledger,
+    public MarketBoardSkin(ArticleCommentRepository comments, PointLedger ledger,
                            PointSettings points, ArticleSummaryRepository summaries, MarketRelists relists) {
         this.relists = relists;
         this.summaries = summaries;
-        this.articles = articles;
         this.comments = comments;
         this.ledger = ledger;
         this.points = points;
@@ -104,9 +100,9 @@ public class MarketBoardSkin implements BoardSkin {
     }
 
     @Override
-    public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
+    public Map<Long, RowBadge> badges(Board board, List<? extends ArticleHead> posts) {
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : summaries.findAllById(list.ids())) {
+        for (var article : posts) {
             var status = status(article);
             if (status != MarketStatus.SELLING) {
                 badges.put(article.getId(), new RowBadge(status.label(), status.closed()));
