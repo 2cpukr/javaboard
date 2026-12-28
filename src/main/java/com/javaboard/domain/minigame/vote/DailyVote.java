@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * A day's vote and its counts ({@code daily_votes}, V170; the day in the storage time zone). It comes from a member's
+ * A day's vote and its counts ({@code daily_votes}, V171; the day in the storage time zone). It comes from a member's
  * candidate or from the questions kept in stock. Who voted is not here (see {@link DailyVoteBallot}).
  */
 @Entity
