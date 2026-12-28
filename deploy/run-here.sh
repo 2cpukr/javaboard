@@ -127,8 +127,8 @@ backup() {
     dump=$run/backup/$database-$(date +%Y%m%d-%H%M%S).dump
     if PGPASSWORD=$(setting SPRING_DATASOURCE_PASSWORD) pg_dump -w -Fc -h "${where%% *}" -p "${db_port:-5432}" \
             -U "$(setting SPRING_DATASOURCE_USERNAME)" -d "$database" -f "$dump.new" && pg_restore --list "$dump.new" > /dev/null && mv "$dump.new" "$dump"; then
-        # Backups hold members that have left since, so not longer than the privacy policy says.
-        find "$run/backup" -type f -name '*.dump' -mtime +30 -exec rm -f {} +
+        # Backups hold members that have left since, so not longer than the privacy policy says (30 days).
+        find "$run/backup" -type f -name '*.dump' -mmin +43000 -exec rm -f {} +
         say "백업: $dump"
     else
         rm -f "$dump.new"

@@ -4,20 +4,36 @@ import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Withdrawals and purges noted outside the database and done again when a restored database lost them (design review
@@ -45,6 +61,7 @@ class MemberLedgerTest extends WebIntegrationTest {
     @Autowired
     private TransactionTemplate transactionTemplate;
 
+    private final AdminAlerts alerts = mock(AdminAlerts.class);
     private Path file;
     private MemberLedger ledger;
     private MemberLedgerReplay replay;
@@ -53,8 +70,8 @@ class MemberLedgerTest extends WebIntegrationTest {
     void ownLedger() throws Exception {
         file = Files.createTempFile("javaboard-ledger-test", ".tsv");
         Files.delete(file);
-        ledger = new MemberLedger(file, 30);
-        replay = new MemberLedgerReplay(ledger, purges, autoPurge, transaction, users);
+        ledger = new MemberLedger(file, 30, alerts);
+        replay = new MemberLedgerReplay(ledger, purges, autoPurge, transaction, users, alerts);
     }
 
     private long member(String username) {
@@ -94,10 +111,10 @@ class MemberLedgerTest extends WebIntegrationTest {
 
         // A database restored from before the withdrawal.
         jdbcTemplate.update("UPDATE users SET status = 'ACTIVE', withdrawn_at = NULL WHERE id = ?", id);
-        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(replay.replay().redone()).isEqualTo(1);
         assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
         assertThat(reload(id).getWithdrawnAt()).isEqualTo(at);
-        assertThat(replay.replay()).as("nothing left to do").isZero();
+        assertThat(replay.replay().redone()).as("nothing left to do").isZero();
     }
 
     @Test
@@ -112,7 +129,7 @@ class MemberLedgerTest extends WebIntegrationTest {
 
         jdbcTemplate.update("UPDATE users SET status = 'ACTIVE', withdrawn_at = NULL, purged_at = NULL, "
                 + "username = 'ledger-purged' WHERE id = ?", id);
-        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(replay.replay().redone()).isEqualTo(1);
         var user = reload(id);
         assertThat(user.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
         assertThat(user.getPurgedAt()).isNotNull();
@@ -134,14 +151,14 @@ class MemberLedgerTest extends WebIntegrationTest {
         assertThat(ledger.entries()).filteredOn(entry -> entry.memberId() == id)
                 .extracting(MemberLedger.Entry::kind).containsExactly(MemberLedger.Kind.WITHDRAWN, MemberLedger.Kind.RESTORED);
 
-        assertThat(replay.replay()).isZero();
+        assertThat(replay.replay().redone()).isZero();
         assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.ACTIVE);
 
         // Withdrawn again after the restore: that counts.
         withdraw(id, Instant.now().truncatedTo(ChronoUnit.SECONDS));
         ledger.append(serverLedger.entries().stream().filter(entry -> entry.memberId() == id).toList().getLast());
         jdbcTemplate.update("UPDATE users SET status = 'ACTIVE', withdrawn_at = NULL WHERE id = ?", id);
-        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(replay.replay().redone()).isEqualTo(1);
         assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
     }
 
@@ -154,13 +171,13 @@ class MemberLedgerTest extends WebIntegrationTest {
         ledger.append(new MemberLedger.Entry(now.minus(Duration.ofDays(2)), afterWithdrawal, MemberLedger.Kind.WITHDRAWN));
         ledger.append(new MemberLedger.Entry(now.minus(Duration.ofDays(2)), afterPurge, MemberLedger.Kind.PURGED));
 
-        assertThat(replay.replay()).isZero();
+        assertThat(replay.replay().redone()).isZero();
         assertThat(reload(afterWithdrawal).getStatus()).isEqualTo(MemberStatus.ACTIVE);
         assertThat(reload(afterPurge).getPurgedAt()).isNull();
 
         // The new member's own withdrawal, lost by another restore, counts although the number was purged before.
         ledger.append(new MemberLedger.Entry(now.minus(Duration.ofMinutes(5)), afterPurge, MemberLedger.Kind.WITHDRAWN));
-        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(replay.replay().redone()).isEqualTo(1);
         assertThat(reload(afterPurge).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
         assertThat(reload(afterPurge).getPurgedAt()).isNull();
     }
@@ -171,7 +188,7 @@ class MemberLedgerTest extends WebIntegrationTest {
         var second = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS);
         long id = member("ledger-quick", second.plusMillis(700));
         ledger.append(new MemberLedger.Entry(second, id, MemberLedger.Kind.WITHDRAWN));
-        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(replay.replay().redone()).isEqualTo(1);
         assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
     }
 
@@ -183,5 +200,73 @@ class MemberLedgerTest extends WebIntegrationTest {
         assertThat(Files.readString(file)).doesNotContain("999999");
         // Only the member's number, which and when.
         assertThat(Files.readAllLines(file)).allMatch(line -> line.matches("\\d+\t\\d+\t(WITHDRAWN|PURGED|RESTORED)"));
+    }
+
+    /** A line spoiled on the disk costs itself only, now and at the daily cleaning, and administrators hear of it. */
+    @Test
+    void aBrokenLineLeavesTheOthers(@TempDir Path folder) throws Exception {
+        var broken = folder.resolve("ledger.tsv");
+        var kept = new MemberLedger.Entry(Instant.now().truncatedTo(ChronoUnit.SECONDS), 999_998, MemberLedger.Kind.PURGED);
+        Files.writeString(broken, kept.line() + "\n");
+        Files.write(broken, new byte[]{(byte) 0xff, 0, '\n'}, StandardOpenOption.APPEND);
+        var told = mock(AdminAlerts.class);
+        var own = new MemberLedger(broken, 30, told);
+        var ownReplay = new MemberLedgerReplay(own, purges, autoPurge, transaction, users, told);
+
+        assertThat(own.entries()).containsExactly(kept);
+        assertThat(ownReplay.replay()).isEqualTo(new MemberLedgerReplay.Result(0, 0, 0, 1));
+        ownReplay.prune();
+        assertThat(Files.readAllLines(broken)).containsExactly(kept.line());
+        verify(told).raise(eq(MemberLedger.ALERT_KIND), eq("lines"), anyString(), contains("1줄"));
+        assertThat(folder).isDirectoryContaining(path -> path.equals(broken)).isDirectoryNotContaining(path -> !path.equals(broken));
+    }
+
+    /** A ledger that cannot be read is neither taken for an empty one nor emptied. */
+    @Test
+    void aLedgerThatCannotBeReadIsToldAndLeftAlone(@TempDir Path folder) throws Exception {
+        // A folder in the file's place: reading and writing fail, also for root.
+        var unreadable = Files.createDirectory(folder.resolve("ledger.tsv"));
+        var told = mock(AdminAlerts.class);
+        var own = new MemberLedger(unreadable, 30, told);
+        var ownReplay = new MemberLedgerReplay(own, purges, mock(MemberAutoPurge.class), transaction, users, told);
+
+        ownReplay.onStart();
+        verify(told).raise(eq(MemberLedger.ALERT_KIND), eq("read"), anyString(), anyString());
+        assertThatThrownBy(ownReplay::prune).as("the job fails, which is told").isInstanceOf(UncheckedIOException.class);
+        assertThat(unreadable).isDirectory();
+
+        own.append(new MemberLedger.Entry(Instant.now(), 999_997, MemberLedger.Kind.WITHDRAWN));
+        verify(told).raise(eq(MemberLedger.ALERT_KIND), eq("write"), anyString(), argThat(
+                message -> !message.contains("999997")));
+    }
+
+    /** One member that fails does not stop the next; administrators are told how many, and the next start tries again. */
+    @Test
+    void aMemberThatFailsIsCountedAndTriedAgain(@TempDir Path folder) {
+        long failing = member("ledger-fails");
+        long fine = member("ledger-fine");
+        var at = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS);
+        var told = mock(AdminAlerts.class);
+        var own = new MemberLedger(folder.resolve("ledger.tsv"), 30, told);
+        own.append(new MemberLedger.Entry(at, failing, MemberLedger.Kind.WITHDRAWN));
+        own.append(new MemberLedger.Entry(at, fine, MemberLedger.Kind.WITHDRAWN));
+        var halfBroken = mock(MemberPurgeService.class);
+        when(halfBroken.redo(anyLong(), any(), anyBoolean())).thenAnswer(call -> {
+            if (call.getArgument(0, Long.class) == failing) {
+                throw new IllegalStateException("test");
+            }
+            return purges.redo(call.getArgument(0), call.getArgument(1), call.getArgument(2));
+        });
+
+        new MemberLedgerReplay(own, halfBroken, mock(MemberAutoPurge.class), transaction, users, told).onStart();
+        verify(told).raise(eq(MemberLedger.ALERT_KIND), eq("redo"), anyString(), contains("1명"));
+        assertThat(reload(failing).getStatus()).isEqualTo(MemberStatus.ACTIVE);
+        assertThat(reload(fine).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+
+        var next = mock(AdminAlerts.class);
+        var again = new MemberLedgerReplay(own, purges, mock(MemberAutoPurge.class), transaction, users, next);
+        assertThat(again.replay()).isEqualTo(new MemberLedgerReplay.Result(2, 1, 0, 0));
+        assertThat(reload(failing).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+        verify(next, never()).raise(anyString(), anyString(), anyString(), anyString());
     }
 }

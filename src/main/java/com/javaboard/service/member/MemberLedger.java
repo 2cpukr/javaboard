@@ -2,6 +2,7 @@ package com.javaboard.service.member;
 
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.service.system.AdminAlerts;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.event.spi.EventType;
@@ -17,9 +18,11 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
@@ -64,59 +67,89 @@ public class MemberLedger {
         }
     }
 
+    /** The file as read: the entries still kept, how many lines could not be read and how many are too old. */
+    public record Lines(List<Entry> entries, int unreadable, int old) {
+    }
+
+    /** The kind of the admin alert when noting, reading or doing again went wrong. */
+    static final String ALERT_KIND = "MEMBER_LEDGER";
     private static final Logger log = LoggerFactory.getLogger(MemberLedger.class);
 
     private final Path file;
     private final Duration keep;
+    private final AdminAlerts alerts;
 
     @Autowired
     public MemberLedger(EntityManagerFactory entityManagerFactory,
                         @Value("${javaboard.member.ledger-file:./member-ledger.tsv}") Path file,
-                        @Value("${javaboard.member.ledger-days:30}") int days) {
-        this(file, days);
+                        @Value("${javaboard.member.ledger-days:30}") int days,
+                        AdminAlerts alerts) {
+        this(file, days, alerts);
         entityManagerFactory.unwrap(SessionFactoryImplementor.class).getEventListenerRegistry()
                 .appendListeners(EventType.POST_UPDATE, new Listener());
     }
 
     /** A ledger that only reads and writes its file (Hibernate does not tell it about members). */
-    MemberLedger(Path file, int days) {
+    MemberLedger(Path file, int days, AdminAlerts alerts) {
         this.file = file;
         this.keep = Duration.ofDays(days);
+        this.alerts = alerts;
     }
 
-    /** The lines still kept, oldest first; unreadable lines are passed over. */
-    public synchronized List<Entry> entries() {
-        if (!Files.exists(file)) {
-            return List.of();
-        }
+    /** The lines still kept, oldest first; {@link UncheckedIOException} when the file is there but cannot be read. */
+    public List<Entry> entries() {
+        return read().entries();
+    }
+
+    /** What the file holds; {@link UncheckedIOException} when it is there but cannot be read. */
+    public synchronized Lines read() {
         try {
+            if (!Files.exists(file)) {
+                return new Lines(List.of(), 0, 0);
+            }
             var since = Instant.now().minus(keep);
             var entries = new ArrayList<Entry>();
-            for (var line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            int unreadable = 0;
+            int old = 0;
+            // The lines are ASCII; read byte by byte, so that a broken one spoils only itself.
+            for (var line : Files.readAllLines(file, StandardCharsets.ISO_8859_1)) {
                 var entry = Entry.parse(line);
-                if (entry != null && !entry.at().isBefore(since)) {
+                if (entry == null) {
+                    unreadable++;
+                } else if (entry.at().isBefore(since)) {
+                    old++;
+                } else {
                     entries.add(entry);
                 }
             }
-            return entries;
+            return new Lines(entries, unreadable, old);
         } catch (IOException e) {
-            log.warn("Could not read the member ledger {}: {}", file, e.getClass().getName());
-            return List.of();
+            throw new UncheckedIOException("Could not read the member ledger", e);
         }
     }
 
-    /** Drops the lines older than the backups; returns how many stay. */
-    public synchronized int prune() {
-        var kept = entries();
-        if (!Files.exists(file)) {
-            return 0;
+    /**
+     * Drops the lines older than the backups, and the unreadable ones; returns what the file held. The file is written
+     * beside and put in place whole. When it cannot be read or written it stays as it is ({@link UncheckedIOException}).
+     */
+    public synchronized Lines prune() {
+        var lines = read();
+        if (lines.unreadable() == 0 && lines.old() == 0) {
+            return lines;
         }
         try {
-            Files.write(file, kept.stream().map(Entry::line).toList(), StandardCharsets.UTF_8);
+            var target = file.toRealPath();
+            var next = target.resolveSibling(target.getFileName() + ".new");
+            try {
+                Files.write(next, lines.entries().stream().map(Entry::line).toList(), StandardCharsets.ISO_8859_1);
+                Files.move(next, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(next);
+            }
         } catch (IOException e) {
-            log.warn("Could not prune the member ledger {}: {}", file, e.getClass().getName());
+            throw new UncheckedIOException("Could not prune the member ledger", e);
         }
-        return kept.size();
+        return lines;
     }
 
     synchronized void append(Entry entry) {
@@ -124,11 +157,14 @@ public class MemberLedger {
             if (file.getParent() != null) {
                 Files.createDirectories(file.getParent());
             }
-            Files.writeString(file, entry.line() + "\n", StandardCharsets.UTF_8,
+            Files.writeString(file, entry.line() + "\n", StandardCharsets.ISO_8859_1,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             // The withdrawal itself is done; only a restore could miss it.
             log.warn("Could not note member {} in the member ledger {}: {}", entry.memberId(), file, e.getClass().getName());
+            alerts.raise(ALERT_KIND, "write", "탈퇴·파기 기록을 쓰지 못함", "탈퇴·완전 삭제·복구는 끝났지만 기록 파일에 적지 못했습니다. "
+                    + "이대로 DB를 백업에서 되살리면 그 회원은 자동으로 다시 처리되지 않습니다. JAVABOARD_MEMBER_LEDGER_FILE이 가리키는 "
+                    + "파일의 권한과 디스크 공간을 확인하세요. 회원 번호는 서버 로그에 있습니다.");
         }
     }
 
