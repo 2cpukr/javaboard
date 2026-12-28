@@ -6,7 +6,8 @@ package com.javaboard.dto.board;
  *
  * @param name  what the points are called (e.g. "채택 포인트"); only read out
  * @param words before the points while open (e.g. "채택 되면"), or {@code null} for the points alone
+ * @param note  after the points (e.g. "12일 남음"), or {@code null}
  * @param done  drawn as finished (grey) rather than open (amber)
  */
-public record RewardBox(String name, String words, long points, boolean done) {
+public record RewardBox(String name, String words, long points, String note, boolean done) {
 }

@@ -10,6 +10,7 @@ import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.skin.SkinFieldsSavedEvent;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -19,8 +20,10 @@ import java.util.List;
 
 /**
  * A Q&A question's reward in the post's transaction (a refusal undoes the post): held from the author when the
- * question is posted or its reward changed while no one else answered ({@link PointReason#QNA_HOLD}, refused next to
- * the field when the author cannot pay), given back when an unchosen question is deleted, carried along when a board
+ * question is posted or its reward changed while no one else answered (what it is lowered by comes back whole, user
+ * decision 2026-12-28; {@link PointReason#QNA_HOLD}, refused next to
+ * the field when the author cannot pay), given back when an unchosen question is deleted (the board's
+ * {@link QnaBoardSkin#REFUND_PERCENT} of it, also when a board manager deletes it: user decision 2026-12-28), carried along when a board
  * manager moves the question and left out of a copy (which holds nothing). The author cannot delete a question with a
  * chosen answer, nor its author the chosen answer; a board manager can, and nothing comes back (it was paid).
  */
@@ -30,8 +33,10 @@ public class QnaRewards {
     private final QnaHolds holds;
     private final CommentQueryService comments;
     private final EntityManager entityManager;
+    private final QnaBoardSkin skin;
 
-    public QnaRewards(QnaHolds holds, CommentQueryService comments, EntityManager entityManager) {
+    public QnaRewards(QnaBoardSkin skin, QnaHolds holds, CommentQueryService comments, EntityManager entityManager) {
+        this.skin = skin;
         this.holds = holds;
         this.comments = comments;
         this.entityManager = entityManager;
@@ -50,6 +55,9 @@ public class QnaRewards {
         }
         if (QnaBoardSkin.chosen(article) != null || comments.answered(article.getBoard().getId(), List.of(article.getId())).contains(article.getId())) {
             throw refused("답변이 달린 질문은 포인트를 바꿀 수 없습니다.");
+        }
+        if (reward > held && QnaBoardSkin.over(article, skin.paidDays(article.getBoard()))) {
+            throw refused("채택 포인트를 주는 기간이 지난 질문입니다.");
         }
         try {
             holds.change(article, reward - held, event.board().getId(), true);
@@ -70,7 +78,11 @@ public class QnaRewards {
             throw new BusinessException(HttpStatus.CONFLICT, "답변을 채택한 질문은 삭제할 수 없습니다.");
         }
         if (!chosen) {
-            holds.release(article, event.boardId());
+            boolean part = isQna(article);
+            if (part) {
+                entityManager.lock(article, LockModeType.PESSIMISTIC_WRITE); // deleted twice at once: given back once
+            }
+            holds.release(article, event.boardId(), part ? skin.refundPercent(article.getBoard()) : 100);
         }
     }
 
