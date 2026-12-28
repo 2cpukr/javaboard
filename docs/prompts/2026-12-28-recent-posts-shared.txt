@@ -1,0 +1,23 @@
+ㅇㅇ. 07을 제외하고 개선을 진행해줘. (설계 검토 docs/review/2026-12-28-board-search-performance.md의 두 번째 작업, N1과 R06)
+
+사용자 결정:
+- 교차 검토 결론대로 고침: "최근 게시글"은 읽을 수 있는 게시판이 같은 회원끼리 읽은 글을 몇 초 함께 쓰고, 쪽 수는 메모리의 글 수로 셈.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- /recent와 앱의 최근 게시글: 회원이 연 쪽을 볼 수 있는 게시판이 같은 회원끼리 5초(사이트 설정 traffic.visitor_cache_seconds, 0이면 안 함) 함께 씀. 바쁠 때도 더 늘리지 않음.
+- 글을 쓰거나 고치거나 지우면 바로 새로 읽으므로 자기가 쓴 글이 곧바로 보임. 댓글 수와 조회수만 몇 초 늦을 수 있음. 서버가 여러 대면 다른 서버의 새 글도 그만큼 늦음.
+- "내 글" 표시는 꺼낸 뒤에 보는 사람에 맞춰 붙임. 회원에 관한 값은 기억하지 않음.
+- 쪽 수: 게시판별 글 수(BoardPostCounts)를 더해 1,000에서 멈춤. 모르는 게시판만 DB에서 한 번에 세고 기억함. 글 수가 실제보다 많아 마지막 쪽이 비면 다시 셈.
+- DB·설정·화면 모양 변경 없음.
+
+잰 값(게시판 100개, 글 138,500개, PostgreSQL 16, 회원, 요청 하나씩): 첫 쪽 52ms → 16ms, 30쪽 55ms → 16ms. 기억한 것이 없어 새로 읽을 때는 45ms 안팎.
+
+재사용: RecentCache, SharedReads, BusyTimes, BoardPostCounts.
+공통으로 더한 것: RecentPages, BoardPostCounts.together, BusyTimes.memberCopyAge.
+함께 고친 문서: docs/features/05-recent-and-read-posts.md, docs/common-code/board.md, docs/review.
+
+확인한 테스트: RecentPagesQueriesTest, RecentPostsLastPageTest, RecentPostsTest, BoardPostCountsTest, HomeQueriesTest, AppArticleListFieldsTest, MemberBlockTest, ListColumnsTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 새 글·수정·삭제가 바로 보이는지, 쪽 수 경계 검사를 더함 / 성능 기억한 쪽의 글 조회 0회 검사를 더함 / 화면 없음 / 보안 볼 수 있는 게시판이 다른 회원의 글이 섞이지 않는지 검사를 더함 / 데이터 없음.
+
+남은 일: R03·R04·R05(사이트 검색)는 다음 PR.

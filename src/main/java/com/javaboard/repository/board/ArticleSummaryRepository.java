@@ -82,9 +82,12 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
             + "order by a.createdAt desc, a.id desc")
     List<ArticleSummary> findNewest(Collection<Long> boardIds, Pageable page);
 
-    /** The ids of posts of these boards in no particular order: as many as {@code most} is enough to count up to it. */
-    @Query("select a.id from ArticleSummary a where a.board.id in :boardIds")
-    List<Long> findSomeIds(Collection<Long> boardIds, Limit most);
+    /**
+     * The board id of each post of these boards, in no particular order: as many as {@code most} is enough to count up to
+     * it, and with fewer they are every board's whole count ({@code BoardPostCounts.together}).
+     */
+    @Query("select a.board.id from ArticleSummary a where a.board.id in :boardIds")
+    List<Long> findBoardOfPosts(Collection<Long> boardIds, Limit most);
 
     /**
      * Question {@code a} waits for no answer: someone other than its author commented on it ({@code c}; anyone, on a

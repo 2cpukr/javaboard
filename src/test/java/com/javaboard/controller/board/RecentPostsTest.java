@@ -8,6 +8,7 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.service.board.BoardPostCounts;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Map;
 
@@ -29,6 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class RecentPostsTest extends BoardWebTest {
+
+    @Autowired
+    private BoardPostCounts counts;
 
     private Board voting;
     private Board plain;
@@ -91,6 +96,7 @@ class RecentPostsTest extends BoardWebTest {
                 post.startThread();
             }
         });
+        counts.forget(plain.getId()); // written past the events that keep the count
         var reader = member("rcp-reader");
         var first = page(reader, "/recent");
         assertThat(count(first, "class=\"article-row\"")).isEqualTo(20);
