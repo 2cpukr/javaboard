@@ -14,16 +14,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * The text served at {@code /ads.txt} (setting {@value #KEY}, changed on the settings screen): which advertising
- * accounts may sell this site's ad space, as AdSense gives it to the site's owner. Empty: the address has no page.
- * A line an advertising system could not read is refused, since the ads would stop without a word on this site.
+ * The texts served at {@code /ads.txt} (setting {@value #KEY}) and {@code /app-ads.txt} ({@value #APP_KEY}), changed on
+ * the settings screen: which advertising accounts may sell the ad space of this site and of its app, as AdSense and
+ * AdMob give them to the owner. Empty: the address has no page. A line an advertising system could not read is refused,
+ * since the ads would stop without a word on this site.
  */
 @Component
 public class AdsTxt implements SiteSettingDefinitions {
 
     public static final String KEY = "banner.ads_txt";
+    public static final String APP_KEY = "banner.app_ads_txt";
     static final int MAX_LENGTH = 10_000;
-    static final String INVALID = ("ads.txt는 한 줄에 하나씩 \"google.com, pub-숫자, DIRECT, f08c47fec0942fa0\" 모양으로 넣으세요. "
+    static final String INVALID = ("한 줄에 하나씩 \"google.com, pub-숫자, DIRECT, f08c47fec0942fa0\" 모양으로 넣으세요. "
             + "게시자 ID는 ca- 없이 pub-로 시작합니다(%,d자까지).").formatted(MAX_LENGTH);
     /** A seller (advertising system, account, DIRECT or RESELLER, the system's id), a variable, a comment or nothing. */
     private static final Pattern LINE = Pattern.compile(
@@ -31,10 +33,12 @@ public class AdsTxt implements SiteSettingDefinitions {
                     + "|(?:CONTACT|SUBDOMAIN|OWNERDOMAIN|MANAGERDOMAIN|INVENTORYPARTNERDOMAIN)\\s*=[^#<>]+)?\\s*(?:#.*)?",
             Pattern.CASE_INSENSITIVE);
 
-    private final CachedSetting<String> text;
+    private final CachedSetting<String> site;
+    private final CachedSetting<String> app;
 
     public AdsTxt(SettingCache cache) {
-        this.text = cache.of(KEY, AdsTxt::normalize, "");
+        this.site = cache.of(KEY, AdsTxt::normalize, "");
+        this.app = cache.of(APP_KEY, AdsTxt::normalize, "");
     }
 
     /** Lines without spaces around them; empty when one is not a line of ads.txt or the text is too long. */
@@ -54,12 +58,22 @@ public class AdsTxt implements SiteSettingDefinitions {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
                 "/ads.txt 내용. 이 사이트의 광고를 팔 수 있는 광고 계정을 알리는 글로, 애드센스가 준 한 줄을 그대로 붙여 넣음"
                         + "(예: google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0). 비우면 /ads.txt가 없음",
-                AdsTxt::normalize, INVALID));
+                AdsTxt::normalize, INVALID),
+                new SiteSettingDefinition(APP_KEY, "STRING", "",
+                        "/app-ads.txt 내용. 이 사이트 앱의 광고를 팔 수 있는 광고 계정을 알리는 글로, 애드몹이 준 한 줄을 그대로 붙여 넣음"
+                                + "(모양은 banner.ads_txt와 같음). 비우면 /app-ads.txt가 없음",
+                        AdsTxt::normalize, INVALID));
     }
 
     /** What {@code /ads.txt} says, or an empty string when the site has none. */
     @Transactional(readOnly = true)
-    public String text() {
-        return text.get();
+    public String site() {
+        return site.get();
+    }
+
+    /** What {@code /app-ads.txt} says, or an empty string when the site has none. */
+    @Transactional(readOnly = true)
+    public String app() {
+        return app.get();
     }
 }

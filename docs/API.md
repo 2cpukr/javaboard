@@ -652,4 +652,6 @@
 | `POST /oauth/register` | AI 앱 등록 | 누구나 |
 | `POST /oauth/token` | AI 앱 토큰 받기 | 누구나 |
 | `GET /ads.txt` | 광고 판매자 안내(비어 있으면 404) | 누구나 |
+| `GET /app-ads.txt` | 앱 광고 판매자 안내(비어 있으면 404) | 누구나 |
+| `GET /llms.txt` | AI에게 하는 사이트 소개(비어 있으면 404) | 누구나 |
 | `GET /robots.txt` | 검색 로봇 안내 | 누구나 |

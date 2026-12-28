@@ -11,14 +11,15 @@ import java.net.http.HttpResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** /ads.txt says what an administrator saved on the settings screen, to anyone; without a text there is no such page. */
+/** /ads.txt and /app-ads.txt say what an administrator saved on the settings screen, each its own, to anyone; without a text there is
+ * no such page. */
 class AdsTxtTest extends AdminWebTestSupport {
 
     private static final String LINE = "google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0";
 
     @BeforeAll
     void keepSettings() {
-        siteSettings().keep(AdsTxt.KEY);
+        siteSettings().keep(AdsTxt.KEY, AdsTxt.APP_KEY);
         siteSettings().keep(UserAgentRules.RULES_KEY);
     }
 
@@ -27,7 +28,11 @@ class AdsTxtTest extends AdminWebTestSupport {
     }
 
     private HttpResponse<String> visit(String userAgent) throws Exception {
-        return send(htmlRequest("/ads.txt").setHeader(HttpHeaders.USER_AGENT, userAgent).GET());
+        return visit("/ads.txt", userAgent);
+    }
+
+    private HttpResponse<String> visit(String path, String userAgent) throws Exception {
+        return send(htmlRequest(path).setHeader(HttpHeaders.USER_AGENT, userAgent).GET());
     }
 
     @Test
@@ -49,10 +54,23 @@ class AdsTxtTest extends AdminWebTestSupport {
     }
 
     @Test
+    void theAppsLinesAreTheirOwn() throws Exception {
+        assertThat(save(AdsTxt.KEY, LINE).statusCode()).isEqualTo(200);
+        assertThat(save(AdsTxt.APP_KEY, "").statusCode()).isEqualTo(200);
+        assertThat(visit("/app-ads.txt", "Mozilla/5.0 Firefox/133.0").statusCode()).isEqualTo(404);
+        var line = LINE.replace("0000,", "0001,");
+        assertThat(save(AdsTxt.APP_KEY, line).statusCode()).isEqualTo(200);
+        assertThat(visit("/app-ads.txt", "Mozilla/5.0 Firefox/133.0").body()).isEqualTo(line + "\n");
+        assertThat(visit("/ads.txt", "Mozilla/5.0 Firefox/133.0").body()).isEqualTo(LINE + "\n");
+        assertThat(save(AdsTxt.APP_KEY, "<script>").statusCode()).isEqualTo(400);
+    }
+
+    @Test
     void aBlockedUserAgentStillReadsIt() throws Exception {
         assertThat(save(AdsTxt.KEY, LINE).statusCode()).isEqualTo(200);
         assertThat(save(UserAgentRules.RULES_KEY, "adstxt-reader").statusCode()).isEqualTo(200);
         assertThat(send(htmlRequest("/").setHeader(HttpHeaders.USER_AGENT, "AdsTxt-Reader/1.0").GET()).statusCode()).isEqualTo(403);
         assertThat(visit("AdsTxt-Reader/1.0").statusCode()).isEqualTo(200);
+        assertThat(visit("/app-ads.txt", "AdsTxt-Reader/1.0").statusCode()).isNotEqualTo(403);
     }
 }

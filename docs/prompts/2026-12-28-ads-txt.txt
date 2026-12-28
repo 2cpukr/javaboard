@@ -1,6 +1,9 @@
 광고는 연동할거야. 계정이 있으니
 (ads.txt가 빠져 있음을 알리고 두 방법을 물음: 1 관리자 설정에 칸 만들기, 2 nginx에 파일 두기)
 1번으로 해주고, 관리자 설정에 넣어줘
+app-ads.txt -> 만들어줘. 앱에도 구글 광고 넣을 수 있어
+llm.txt 만들어줘
+네이버 서치어드바이저 소유 확인 -> 이것도 넣을 수 있게 해줘
 
 사용자 결정:
 - ads.txt는 관리자 설정에 붙여 넣는다(nginx에 파일을 두지 않음).
@@ -9,9 +12,13 @@
 
 - 사이트 설정 "배너" 그룹에 banner.ads_txt를 더하고(service/banner/AdsTxt), GET /ads.txt(controller/banner/AdsTxtController)가 그 글을 누구에게나 보여 줌. 처음에는 빈 값이고, 비어 있으면 404.
 - 광고 시스템이 읽을 수 없는 줄(ca-pub-로 시작하는 ID, 붙여 넣은 광고 코드 등)은 이유를 알리고 저장하지 않음.
-- User-Agent 차단 규칙이 있어도 /ads.txt는 robots.txt처럼 막지 않음.
+- 앱 광고용 GET /app-ads.txt도 banner.app_ads_txt로 똑같이. 앱에 광고를 띄우는 일은 넣지 않음.
+- GET /llms.txt(널리 쓰는 이름은 llm.txt가 아니라 llms.txt): 설정 seo.llms_txt. 사이트 이름·설명과 비회원이 볼 수 있고 AI에 열어 둔 게시판 목록이 저절로 채워짐. 비우면 404, 막은 AI 로봇에게는 403.
+- 네이버 서치어드바이저와 구글 서치 콘솔 소유 확인: seo.naver_verification, seo.google_verification에 받은 태그를 붙이면 코드만 골라 저장하고 첫 화면의 머리에만 넣음(service/settings/SiteOwnership).
+- User-Agent 차단 규칙이 있어도 /ads.txt와 /app-ads.txt는 robots.txt처럼 막지 않음.
 - 화면은 있는 설정 창을 그대로 씀.
 
-함께 고친 문서: README.md, docs/API.md, docs/features/04-banners.md, docs/features/04-bot-block.md, manual/banners.md, manual/site.md.
-테스트: AdsTxtLinesTest, AdsTxtTest를 더하고 SiteSettingLayoutTest, 방문자 주소 목록(VisitorAccessTestSupport)을 고침.
-확인하지 못한 것: 실제 애드센스 계정에서 ads.txt 상태가 "승인됨"이 되는지.
+함께 고친 문서: README.md, docs/API.md, manual/blocks.md, INSTALL.md, docs/features/04-banners.md, docs/features/04-bot-block.md, manual/banners.md, manual/site.md.
+테스트: AdsTxtLinesTest, AdsTxtTest, LlmsTxtLinesTest, LlmsTxtSecurityTest, SiteOwnershipCodeTest를 더하고 SiteHeadTest, SiteSettingLayoutTest, 방문자 주소 목록(VisitorAccessTestSupport)을 고침.
+CI에서 순서에 따라 실패한 MemberIconTest: AppArticleListFieldsTest가 닉네임 아이콘을 남기던 것이라 끝나면 지우게 함.
+확인하지 못한 것: 실제 애드센스 계정에서 ads.txt 상태가 "승인됨"이 되는지, 실제 네이버·구글의 소유 확인.
