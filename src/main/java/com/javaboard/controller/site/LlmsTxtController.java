@@ -1,7 +1,7 @@
 package com.javaboard.controller.site;
 
 import com.javaboard.security.SitePublicPages;
-import com.javaboard.service.block.LlmsTxt;
+import com.javaboard.service.mcp.LlmsTxt;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

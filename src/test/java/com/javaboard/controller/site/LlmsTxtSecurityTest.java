@@ -5,7 +5,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.service.block.LlmsTxt;
+import com.javaboard.service.mcp.LlmsTxt;
 import com.javaboard.service.block.UserAgentRules;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.settings.GeneralSiteSettings;

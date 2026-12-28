@@ -1,8 +1,8 @@
-package com.javaboard.service.block;
+package com.javaboard.service.mcp;
 
 import com.javaboard.dto.board.BoardMenu;
+import com.javaboard.service.block.RobotsTxt;
 import com.javaboard.service.mail.SiteAddress;
-import com.javaboard.service.mcp.McpBoards;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.GeneralSiteSettings;
 import com.javaboard.service.settings.SettingCache;

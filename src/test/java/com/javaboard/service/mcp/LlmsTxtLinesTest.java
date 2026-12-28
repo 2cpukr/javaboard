@@ -1,5 +1,6 @@
-package com.javaboard.service.block;
+package com.javaboard.service.mcp;
 
+import com.javaboard.service.block.RobotsTxt;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
