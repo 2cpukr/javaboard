@@ -17,3 +17,4 @@ sitemap.xml도 만들자. 나는 실제 파일을 만들어야 하는 줄 알았
 테스트: SitemapTest, SitemapCacheTest(새 테스트), RobotsTxtDefaultTest, BotBlockTest, VisitorAccess 테스트 PASS. 전체는 PR의 검사가 돌림.
 분류마다: 기능 형식과 주소, 없는 묶음 404 / 성능 읽는 횟수를 세는 테스트, 40만 개로 잼 / 화면 봇 차단 설명 한 문장 / 보안 비회원에게 막힌 글마다 목록에 없음을 확인, 요청 주소를 XML에 안전하게 씀 / 데이터 저장하는 것 없음.
 확인하지 못한 것: 실제 Google Search Console·네이버 서치어드바이저 제출.
+- 기능 검사가 메모리 부족(Java heap)으로 한 번 실패: 테스트 프로세스 하나가 1,125MB까지 쓰는데 한도가 1GB였음. build.gradle의 테스트 maxHeapSize를 1536m으로 올림(기능 테스트 1,488개 통과).

@@ -169,8 +169,9 @@ tasks.named('jar') {
 tasks.named('test') {
     useJUnitPlatform()
     // Each cached Spring test context keeps an in-memory database and a web server; Gradle's default 512MB test heap
-    // ran out with the contexts of the whole suite (see also src/test/resources/spring.properties).
-    maxHeapSize = '1g'
+    // ran out with the contexts of the whole suite (see also src/test/resources/spring.properties), and so did 1GB
+    // once the feature tests had grown.
+    maxHeapSize = '1536m'
     // The JDK's shared class archive does not go with Mockito's agent; the JVM said so in every run.
     jvmArgs '-Xshare:off'
     // The opt-in tests depend on these variables, so a change must not reuse an earlier, cached result.
