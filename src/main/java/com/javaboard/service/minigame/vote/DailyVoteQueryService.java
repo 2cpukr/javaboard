@@ -75,7 +75,7 @@ public class DailyVoteQueryService {
     }
 
     /**
-     * For a viewer ({@code userId} null for visitors, {@code administrator}: reports for free, {@link DailyVoteMarks#report});
+     * For a viewer ({@code userId} null for visitors, {@code administrator}: takes down at once, {@link DailyVoteMarks#report});
      * {@code morePast}: the long list of past votes. 404 while it is off.
      */
     public View view(Long userId, boolean administrator, int page, boolean morePast) {
@@ -96,17 +96,17 @@ public class DailyVoteQueryService {
         var authors = names.authors(ids);
         Function<DailyVote, String> author = vote -> Optional.ofNullable(vote.getCandidateId()).map(hung::get)
                 .map(id -> Author.of(authors, id).name()).orElse(null);
-        return new View(new DailyVotePage(today(userId, today, hung.get(today.getCandidateId()), author.apply(today)),
+        return new View(new DailyVotePage(today(userId, administrator, today, hung.get(today.getCandidateId()), author.apply(today)),
                 rows(userId, rows, authors), past.stream().limit(shown).map(vote -> past(vote, author.apply(vote))).toList(),
                 !morePast && past.size() > shown, Stream.concat(rules().stream(), limits().stream()).toList(),
-                administrator ? 0 : points.forReporting()),
+                administrator, administrator ? 0 : points.forReporting(), settings.reportDays()),
                 PageNavigation.of(rows.getNumber() + 1, rows.getTotalPages()));
     }
 
-    private DailyVotePage.Today today(Long userId, DailyVote vote, Long authorId, String author) {
+    private DailyVotePage.Today today(Long userId, boolean administrator, DailyVote vote, Long authorId, String author) {
         VoteChoice mine = userId == null ? null
                 : ballots.findByVoteIdAndUserId(vote.getId(), userId).map(DailyVoteBallot::getChoice).orElse(null);
-        Long reportable = userId == null || authorId == null || authorId.equals(userId) ? null : vote.getCandidateId();
+        Long reportable = userId == null || authorId == null || authorId.equals(userId) && !administrator ? null : vote.getCandidateId();
         return new DailyVotePage.Today(vote.getId(), day(vote.getVoteDate()), vote.getChoiceA(), vote.getChoiceB(),
                 vote.getVotesA(), vote.getVotesB(), mine, author, reportable);
     }
@@ -164,7 +164,7 @@ public class DailyVoteQueryService {
         }
         lines.add("신고가 모인 후보는 저절로 내려갑니다.");
         if (points.forReporting() > 0) {
-            lines.add("신고하면 " + points.forReporting() + "점을 내고, 그 후보가 내려가면 돌려받습니다.");
+            lines.add("신고하면 " + points.forReporting() + "점을 내고, " + settings.reportDays() + "일 안에 그 후보가 내려가면 돌려받습니다.");
         }
         if (points.forPicked() > 0 || points.forRecommending() > 0) {
             lines.add("선택된 vs가 그날 신고로 내려가면, 그 vs로 받은 포인트는 회수됩니다.");

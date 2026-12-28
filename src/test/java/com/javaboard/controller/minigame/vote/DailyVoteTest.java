@@ -1,6 +1,10 @@
 package com.javaboard.controller.minigame.vote;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.minigame.vote.DailyVotePicker;
 import com.javaboard.service.minigame.vote.DailyVoteSettings;
 import com.javaboard.service.posting.NewMemberSettings;
@@ -32,6 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DailyVoteTest extends BoardWebTest {
 
     private static final String PAGE = "/games/vote";
+
+    @Autowired
+    private AdminUserRepository adminUserRepository;
 
     @Autowired
     private DailyVotePicker picker;
@@ -321,8 +328,8 @@ class DailyVoteTest extends BoardWebTest {
         assertThat(number("SELECT reports FROM daily_vote_candidates WHERE id = ?", id)).as("not reported").isZero();
         give("vote-four", 150);
         give("vote-one", 150);
-        assertThat(page(member("vote-four"), PAGE)).contains("오늘의 한 표를 신고할까요? 100점을 내고, 신고가 모여 내려가면 돌려받습니다.",
-                "신고하면 100점을 내고, 그 후보가 내려가면 돌려받습니다.");
+        assertThat(page(member("vote-four"), PAGE)).contains("오늘의 한 표를 신고할까요? 100점을 내고, 7일 안에 내려가면 돌려받습니다.",
+                "신고하면 100점을 내고, 7일 안에 그 후보가 내려가면 돌려받습니다.");
         report("vote-four", id);
         assertThat(points("vote-four")).isEqualTo(50);
         report("vote-one", id);
@@ -334,6 +341,46 @@ class DailyVoteTest extends BoardWebTest {
         assertThat(points("vote-author")).isZero();
         assertThat(points("vote-two")).isZero();
         assertThat(points("vote-three")).isZero();
+    }
+
+    @Test
+    void aReportCountsForItsDaysOnly() throws Exception {
+        add(member("vote-author"), "공랭", "수랭");
+        long id = candidate("공랭");
+        for (var member : new String[]{"vote-one", "vote-two", "vote-three", "vote-four"}) {
+            give(member, 100);
+        }
+        report("vote-one", id);
+        jdbcTemplate.update("UPDATE daily_vote_marks SET created_at = ?", java.sql.Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)));
+        report("vote-two", id);
+        assertThat(report("vote-three", id)).as("the first is over").contains("신고했습니다.");
+        assertThat(report("vote-one", id)).as("not a second time").contains("이미 신고했습니다.");
+        assertThat(report("vote-four", id)).contains("후보를 내렸습니다.");
+        assertThat(points("vote-one")).as("too late for its own").isZero();
+        assertThat(points("vote-two")).isEqualTo(100);
+        assertThat(points("vote-three")).isEqualTo(100);
+    }
+
+    @Test
+    void anAdministratorOfReportsTakesACandidateDownAtOnce() throws Exception {
+        grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
+                new User("vote-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        var admin = browser();
+        login(admin, "vote-admin", PASSWORD);
+        add(member("vote-author"), "공랭", "수랭");
+        long id = candidate("공랭");
+        give("vote-one", 100);
+        report("vote-one", id);
+        assertThat(page(admin, PAGE)).contains("data-confirm=\"이 후보를 내릴까요?\"", ">내리기</button>").doesNotContain(">신고</button>");
+        assertThat(page(member("vote-two"), PAGE)).contains(">신고</button>").doesNotContain(">내리기</button>");
+
+        jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3");
+        jdbcTemplate.update("DELETE FROM daily_votes");
+        assertThat(page(admin, PAGE)).contains("오늘의 한 표를 내릴까요? 다른 질문으로 바뀝니다.");
+        assertThat(send(admin, PAGE + "/candidates/" + id + "/report", Map.of())).contains("후보를 내렸습니다.")
+                .doesNotContain(">공랭<", ">내리기</button>");
+        assertThat(points("vote-one")).isEqualTo(100);
+        assertThat(lastAudit("DAILY_VOTE_ADMIN_REMOVE")).containsEntry("target_id", String.valueOf(id));
     }
 
     @Test

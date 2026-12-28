@@ -28,6 +28,11 @@ public interface DailyVoteMarkRepository extends JpaRepository<DailyVoteMark, Lo
     @Query("select m.userId from DailyVoteMark m where m.candidateId = :candidate and m.kind = :kind order by m.id")
     List<Long> usersOf(@Param("candidate") Long candidate, @Param("kind") Kind kind, Limit limit);
 
+    /** Who reported the candidate since then: older reports are over. */
+    @Query("select m.userId from DailyVoteMark m where m.candidateId = :candidate and m.kind = com.javaboard.domain.minigame.vote.DailyVoteMark.Kind.REPORT "
+            + "and m.createdAt >= :since")
+    List<Long> reportersOf(@Param("candidate") Long candidate, @Param("since") Instant since);
+
     @Modifying(flushAutomatically = true)
     @Query("delete from DailyVoteMark m where m.candidateId = :candidate and m.kind in :kinds")
     int deleteOf(@Param("candidate") Long candidate, @Param("kinds") Collection<Kind> kinds);

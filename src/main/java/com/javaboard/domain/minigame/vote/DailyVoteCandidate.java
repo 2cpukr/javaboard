@@ -73,8 +73,9 @@ public class DailyVoteCandidate {
     }
 
     /** Counts one more report; returns how many there are now. */
-    public int reported() {
-        return ++reports;
+    /** One more report, whether or not the earlier ones still count. */
+    public void reported() {
+        reports++;
     }
 
     public void close(Status result) {

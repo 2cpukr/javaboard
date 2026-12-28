@@ -21,9 +21,9 @@
                 <span id="vote-by" data-part class="vote-author vote-total" th:text="${today.author()}">닉네임</span>
                 <span id="vote-total" data-part class="vote-end">
                     <form th:if="${today.candidateId() != null}" th:action="@{/games/vote/candidates/{id}/report(id=${today.candidateId()})}"
-                          method="post" data-in-parts th:data-confirm="${vote.askReport('오늘의 한 표를')}">
+                          method="post" data-in-parts th:data-confirm="${vote.askReport(true)}">
                         <input type="hidden" name="page" th:value="${nav.current}">
-                        <button type="submit" class="vote-small" aria-label="오늘의 한 표 신고">신고</button>
+                        <button type="submit" class="vote-small" th:aria-label="|오늘의 한 표 ${vote.report()}|" th:text="${vote.report()}">신고</button>
                     </form>
                     <span th:if="${done}" class="vote-total" th:text="|${today.total()}명|">128명</span>
                 </span>
@@ -90,9 +90,9 @@
                                 <button type="submit" class="vote-small" th:aria-label="|${words} 삭제|">삭제</button>
                             </form>
                             <form th:if="${siteMember != null and !row.mine()}" th:action="@{/games/vote/candidates/{id}/report(id=${row.id()})}"
-                                  method="post" data-in-parts th:data-confirm="${vote.askReport('이 후보를')}">
+                                  method="post" data-in-parts th:data-confirm="${vote.askReport(false)}">
                                 <input type="hidden" name="page" th:value="${nav.current}">
-                                <button type="submit" class="vote-small" th:aria-label="|${words} 신고|">신고</button>
+                                <button type="submit" class="vote-small" th:aria-label="|${words} ${vote.report()}|" th:text="${vote.report()}">신고</button>
                             </form>
                         </div>
                     </div>
