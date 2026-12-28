@@ -142,7 +142,7 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
 
     /**
      * Opens the menu on a phone, where the sidebar's sign-in or profile card, the shortcut icons and 사이트 정보 are
-     * folded into it (the 메뉴 button in the header); does nothing on a wide screen, where they are always shown.
+     * folded into it (게시판 on the bar at the bottom); does nothing on a wide screen, where they are always shown.
      */
     protected void openPhoneMenu() {
         var toggle = page.locator("#board-menu-toggle");

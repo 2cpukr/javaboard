@@ -124,17 +124,19 @@ class HomePageWebTest extends WebIntegrationTest {
     }
 
     @Test
-    void visitorsHaveOnlyThePhonesSignInIconInTheHeaderBesidesTheLoginCard() throws Exception {
+    void visitorsHaveOnlyTheLogoInTheHeaderAndTheBarOfAPhoneLeadsToSigningIn() throws Exception {
         var html = get(browser(), "/").body();
         var header = html.substring(html.indexOf("id=\"site-header\""), html.indexOf("</header>"));
-        // The header's only sign-in link is the icon phones get (fragments/header-actions, hidden on wide screens).
-        assertThat(header).containsOnlyOnce("href=\"/login\"").containsPattern(
-                "<div id=\"site-header-actions\" class=\"header-actions\">\\s*<a href=\"/login\" title=\"로그인\" class=\"header-icon\">")
-                .doesNotContain("href=\"/register\"", "회원가입", "class=\"message-link", "href=\"/notifications\"");
-        // Besides it only the logo, which leads home: no menu items.
         assertThat(header).containsOnlyOnce("href=\"/\"").contains("Javaboard")
-                .doesNotContain(">홈<", "게시판", "id=\"menu-toggle\"", "id=\"mobile-menu\"");
+                .doesNotContain("href=\"/login\"", "href=\"/register\"", "회원가입", ">홈<", "게시판", "id=\"menu-toggle\"", "id=\"mobile-menu\"");
+        assertThat(phoneBar(html)).satisfies(inOrder("href=\"/\" aria-current=\"page\"", "href=\"/login\""))
+                .doesNotContain("message-link", "notification-link", "href=\"/my\"");
         assertThat(html).containsOnlyOnce("href=\"/register\"").doesNotContain("더 안전하고 편리하게");
+    }
+
+    /** The bar at the bottom of a phone (fragments/phone-bar). */
+    private static String phoneBar(String html) {
+        return html.substring(html.indexOf("id=\"phone-bar\""), html.indexOf("</nav>", html.indexOf("id=\"phone-bar\"")));
     }
 
     @Test
@@ -145,11 +147,12 @@ class HomePageWebTest extends WebIntegrationTest {
         assertThat(html).contains("id=\"profile-card\"", "홈회원", "home-member", "홈활성그룹", "href=\"/my\"",
                 "action=\"/logout\"").doesNotContain("id=\"login-card\"", "홈비활성그룹", "href=\"/admin/dashboard\"",
                 "profile-admin");
-        // The account links are only on the sidebar card; the header repeats just 쪽지 and 알림 as icons for phones.
+        // The account links are only on the sidebar card; the bar of a phone has them in the order of the app's.
         var header = html.substring(html.indexOf("id=\"site-header\""), html.indexOf("</header>"));
         assertThat(header).doesNotContain("id=\"menu-toggle\"", "id=\"mobile-menu\"", "href=\"/my\"",
                 "action=\"/logout\"", "href=\"/login\"", ">홈<", "게시판");
-        assertThat(header).satisfies(inOrder("id=\"site-header-actions\"", "href=\"/messages", "href=\"/notifications\""));
+        assertThat(phoneBar(html)).satisfies(inOrder("href=\"/\"", "href=\"/notifications\"", "href=\"/messages", "href=\"/my\""))
+                .doesNotContain("href=\"/login\"");
     }
 
     @Test

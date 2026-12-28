@@ -51,7 +51,8 @@
                 <span class="mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
                       th:classappend="${item.read()} ? 'bg-slate-100 text-slate-500' : (${item.type() == 'NOTICE'} ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white')" th:text="${item.label()}">댓글</span>
                 <a th:href="@{/notifications/{id}/open(id=${item.id()})}" class="notification-open min-w-0 flex-1"
-                   th:attr="data-popup=${item.messageWindow()} ? '' : null, target=${item.messageWindow()} ? '_blank' : null, rel=${item.messageWindow()} ? 'opener' : null">
+                   th:with="window=${item.messageWindow() and !@phoneRequest.phone()}"
+                   th:attr="data-popup=${window ? 'messages' : null},target=${window ? '_blank' : null},rel=${window ? 'opener' : null}">
                     <span class="block break-all text-sm text-slate-800" th:classappend="${item.read()} ? '' : 'font-semibold'">
                         <span class="notification-actor" th:text="${item.actor()}">회원</span><span th:text="${item.sentence()}">님이 내 글에 댓글을 남겼습니다.</span>
                         <span th:unless="${item.read()}" class="sr-only">(안 읽음)</span></span>

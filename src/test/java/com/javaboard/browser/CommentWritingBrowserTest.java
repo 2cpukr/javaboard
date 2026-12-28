@@ -299,7 +299,6 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         double height = page.viewportSize().height;
         var box = comment(reply).boundingBox();
         assertThat(box.y + box.height / 2).as("in the middle of the screen").isCloseTo(height / 2, within(2.0));
-        screenshot("comment-arrived-" + screen);
 
         // A picture above it that comes late does not push it out of sight. Nor does it bring back a reader who has left by
         // the browser's own button to the top (no touch or key the page knows of), a while ago or at that moment.
@@ -323,6 +322,8 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(comment(last)).isInViewport(WHOLE);
         // Replies have no background of their own, so the tint tells the one come to.
         assertThat(comment(reply)).hasCSS("background-color", "rgba(0, 0, 0, 0)");
+        // Not before: a picture of the whole page leaves a phone's page, with its bar at the foot, scrolled to the end.
+        screenshot("comment-arrived-" + screen);
 
         // A comment just written or changed is come to the same way; loading again stays where the reader is.
         comment(answered).locator(".comment-edit-button").click();

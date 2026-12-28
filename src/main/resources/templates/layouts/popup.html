@@ -2,7 +2,8 @@
 <html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(title, assets, current, content)">
 <!--/* The message window (opened by site-ui/common.js from the ✉ links, or as a tab when popups are blocked or on
-       phones): a small title bar with the boxes' tabs and the page's <main>; no site header, sidebar or footer.
+       phones from a member's name): a small title bar with the boxes' tabs and the page's <main>; no site header, sidebar
+       or footer. A phone, which has no windows, gets the bar at the bottom like every other page.
        data-unread-count and data-unread-notifications let the window update the ✉ and 알림 badges of the page that opened it. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="'쪽지 | ' + ${@generalSiteSettings.title()}">쪽지 | Javaboard</title>
@@ -24,5 +25,6 @@
 <div class="mx-auto w-full max-w-3xl px-4 pb-4">
     <main id="content" th:replace="${content}"></main>
 </div>
+<th:block th:if="${@phoneRequest.phone()}"><nav th:replace="~{fragments/phone-bar :: bar(false)}"></nav></th:block>
 </body>
 </html>

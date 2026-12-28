@@ -24,8 +24,8 @@
   - 왼쪽 메뉴는 밝은 바탕(`bg-white`, 고른 메뉴 `bg-indigo-50 text-indigo-700`)이고, 어두운 바탕(로그인 화면 `admin-ink-bg`, 오류 스택 `admin-ink`)은 테마의 중립색(`--jb-ink`, 기본 daisyUI neutral)이라 밝은·어두운 테마 모두에서 어둡습니다.
   - 사이트 저장소의 `custom.css`는 관리자 화면에 읽히지 않고, 테마 선택자(`[data-theme="..."]`, `:root`)만 있는 규칙의 변수 선언만 뽑아 `/site-ui/admin-theme.css`로 보냅니다(`AdminThemeVariables`, `AdminThemeController`, 누구나 읽음, `url(` 값 제외; `AdminThemeVariablesTest`, `AdminThemeTest`).
 - 휴대폰(1024px 미만, 사용자 결정 2026-12-20 "화면마다 필요한 것만"): 쪽이 머리글 바로 아래 본문으로 시작합니다.
-  - 머리글 오른쪽에 아이콘(`fragments/header-actions :: actions`, 넓은 화면에서는 숨김) — 비회원은 로그인, 회원은 쪽지·알림(안 읽은 수 뱃지), 그리고 메뉴 버튼(`#board-menu-toggle`, 열 메뉴가 없으면 없음).
-  - 사이드바의 로그인·프로필 카드, 바로가기 아이콘, "사이트 정보"(`sidebar-parts :: siteInfo`)는 메뉴와 함께 접혀 있다가 메뉴 버튼으로 열리고, 연 동안에는 본문을 숨겨 메뉴만 보입니다(`site.css`의 `:has(#board-menu.hidden)`, 스크립트는 `common.js`가 `#board-menu`의 `hidden`만 바꿈).
+  - 머리글에는 로고(와 검색)만 있고, 쪽지·알림·게시판·마이페이지(비회원은 로그인)는 화면 아래의 막대에 있음(`fragments/phone-bar`, 02-site-pages.md). 레이아웃이 그리므로 사이트가 `header.html`을 바꿔도 나옴.
+  - 사이드바의 로그인·프로필 카드, 바로가기 아이콘, "사이트 정보"(`sidebar-parts :: siteInfo`)는 메뉴와 함께 접혀 있다가 막대의 "게시판"으로 열리고, 연 동안에는 본문을 숨겨 메뉴만 보입니다(`site.css`의 `:has(#board-menu.hidden)`, 스크립트는 `common.js`가 `#board-menu`의 `hidden`만 바꿈).
   - 메뉴 안 프로필 카드는 이름 줄(오른쪽 끝에 포인트 숫자)과 "마이페이지"·"로그아웃"(글자 보임)만(쪽지·알림 아이콘과 회원그룹 빠짐), 접속 통계·사이드바 배너는 넓은 화면에서만.
   - 휴대폰 요청(`PhoneRequest`)의 쪽에는 바닥글이 없고, "사이트 정보"를 누르면 바닥글 내용(관리자 바닥글 설정 그대로)을 `/site-footer`에서 받아 메뉴 안에서 아래로 펼칩니다.
   - 게시판 탭 줄이 있는 화면은 그 위의 게시판 이름 줄을 감춥니다(탭에 있음).

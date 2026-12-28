@@ -255,8 +255,8 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#menu-toggle")).hasCount(0);
         assertThat(page.locator("#site-header a:visible")).hasCount(1);
         assertThat(page.locator("#site-header a[href='/']")).containsText("javaboard", new com.microsoft.playwright.assertions.LocatorAssertions.ContainsTextOptions().setIgnoreCase(true));
-        // On a wide screen visitors sign in and sign up from the sidebar login card, not from the header (its icons are for phones).
-        assertThat(page.locator("#site-header-actions")).isHidden();
+        // On a wide screen visitors sign in and sign up from the sidebar login card, not from the bar of a phone.
+        assertThat(page.locator("#phone-bar")).isHidden();
         assertThat(page.locator("#login-card a[href='/register']")).isVisible();
         assertThat(page.locator("#site-footer")).isVisible();
     }

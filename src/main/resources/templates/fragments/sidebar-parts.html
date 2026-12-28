@@ -50,22 +50,16 @@
 <!--/* The menu (#board-menu): the one the administrator arranged (site setting site.menu, SiteMenu: board codes and
        "name | link" entries in order, under "# group" titles), otherwise every board the visitor may read, by group.
        Boards the visitor may not read are left out either way. Wide screens always show it; on phones it starts
-       folded (no jump while the page loads) and the 메뉴 button opens it (site-ui/common.js shows the button and
+       folded (no jump while the page loads) and 게시판 on the bar at the bottom (fragments/phone-bar) opens it (site-ui/common.js shows the button and
        switches aria-expanded; without the script phones simply do not get the menu, as before). Nothing is shown when
        there is nothing to list, also when the arranged menu has nothing this visitor may see (no fallback to the boards).
        On a board's pages (model "board") that board's entry is marked (aria-current, highlighted). Whoever manages a board
        sees next to its name how much waits there (BoardTodos: open reports, questions without an answer). */-->
-<th:block th:fragment="menu" th:with="arranged=${@siteMenu.groups(siteBoards)}">
-<th:block th:if="${arranged != null ? !#lists.isEmpty(arranged) : !#lists.isEmpty(siteBoards)}">
-<button type="button" id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden
-        class="w-full rounded-2xl bg-white px-5 py-3 text-left text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 lg:hidden">메뉴</button>
-<th:block th:replace="~{fragments/sidebar-parts :: menuNav}"></th:block>
-</th:block>
-</th:block>
+<th:block th:fragment="menu"><th:block th:replace="~{fragments/sidebar-parts :: menuNav}"></th:block></th:block>
 
-<!--/* The menu without its 메뉴 button, for a site that puts its own button elsewhere (for example an icon in its
-       header): any <button id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden> on the
-       page opens and closes it (site-ui/common.js). Use this in place of "menu", not with it. */-->
+<!--/* The same menu ("menu" once had a 메뉴 button of its own; both names stay for the sites that use them). Any
+       <button id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden> on the page opens and
+       closes it (site-ui/common.js). */-->
 <th:block th:fragment="menuNav" th:with="arranged=${@siteMenu.groups(siteBoards)}">
 <nav th:if="${arranged != null and !#lists.isEmpty(arranged)}" th:with="todos=${@boardTodos.mine()}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
     <div th:each="group, state : ${arranged}" th:classappend="${!state.first} ? 'mt-4'">
