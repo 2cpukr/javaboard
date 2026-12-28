@@ -317,7 +317,7 @@ class QnaBoardTest extends BoardWebTest {
         long id = ask(asker, qna, "답 없는 질문", "60");
         assertThat(balance("qna-asker")).isEqualTo(40);
         // The list's own column, all of it, as on the question's page; not among the title's marks.
-        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge row-reward\"", "aria-label=\"60포인트\"", ">60<span class=\"md:hidden\">P</span></span>").doesNotContain("54<", "54포인트");
+        assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge row-reward\"", "aria-label=\"60포인트\"", ">60<span class=\"md:hidden\">P</span></span>").doesNotContain(">54<", "54포인트");
         points(false);
         assertThat(page(asker, "/boards/qna_board")).contains(">채택</span>").doesNotContain("60포인트");
         points(true);

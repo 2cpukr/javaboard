@@ -13,7 +13,9 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.DailyVisitors;
 import com.javaboard.support.WebIntegrationTest;
+import com.javaboard.service.visitor.AppPlatform;
 import com.javaboard.service.visitor.PreviewRequest;
+import com.javaboard.service.visitor.SeenToday;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,17 +24,22 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Daily visitors: each guest browser or member counts once a day on site pages (robots and admin pages never), only
+ * Daily visitors: each guest browser, phone with the app or member counts once a day on site pages and in the app (robots and admin pages never), only
  * hashed keys are stored, administrators read the statistics on /admin/visit-stats and may show today's and this
  * month's numbers in the site sidebar, and the per-visitor rows go after {@code LOG_RETENTION_DAYS}.
  */
@@ -189,6 +196,72 @@ class VisitStatsTest extends WebIntegrationTest {
         assertThat(get(admin, "/admin/dashboard").statusCode()).isEqualTo(200);
         assertThat(get(admin, "/admin/visit-stats").statusCode()).isEqualTo(200);
         assertThat(todayCounts()).isEqualTo(beforeAdmin);
+    }
+
+    private HttpResponse<String> app(String method, String path, String token, String platform) throws Exception {
+        var request = request(path).setHeader(HttpHeaders.USER_AGENT, "Dart/3.10 (dart:io)");
+        if (token != null) {
+            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        }
+        if (platform != null) {
+            request.header(AppPlatform.HEADER, platform);
+        }
+        return HttpClient.newHttpClient().send(request.method(method, HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void aMemberUsingBothTheSiteAndTheAppCountsOnce() throws Exception {
+        members().member("visits-both", PASSWORD, "둘다쓰는회원");
+        members().member("visits-app", PASSWORD, "앱만쓰는회원");
+        var web = browser();
+        loginMember(web, "visits-both", PASSWORD);
+        var both = appToken("visits-both", PASSWORD);
+        var appOnly = appToken("visits-app", PASSWORD);
+        var before = todayCounts();
+
+        assertThat(app("GET", "/api/v1/home", both, "ios").statusCode()).isEqualTo(200);
+        homeAs(web, newBrowser());
+        assertThat(app("GET", "/api/v1/home", both, "android").statusCode()).isEqualTo(200);
+        assertThat(todayCounts()).containsExactly(before[0] + 1, before[1] + 1);
+
+        assertThat(app("GET", "/api/v1/me/unread", appOnly, "android").statusCode()).isEqualTo(200);
+        assertThat(todayCounts()).as("a member counts with any request").containsExactly(before[0] + 2, before[1] + 2);
+    }
+
+    @Test
+    void aGuestOfTheAppCountsByOpeningAScreen() throws Exception {
+        jdbcTemplate.update("DELETE FROM visit_logs WHERE user_id IS NULL");
+        ReflectionTestUtils.setField(dailyVisitors, "counted", new SeenToday(1000));
+        var before = todayCounts();
+        // What a member's app asks without saying who it is: its settings, a new token.
+        app("GET", "/api/v1/app", null, "ios");
+        app("POST", "/api/v1/auth/refresh", null, "ios");
+        assertThat(todayCounts()).isEqualTo(before);
+
+        app("GET", "/api/v1/home", null, "ios");
+        app("GET", "/api/v1/home", null, "ios");
+        app("GET", "/api/v1/home", null, "android");
+        app("GET", "/api/v1/home", null, null); // not the app
+        assertThat(todayCounts()).containsExactly(before[0] + 2, before[1]);
+    }
+
+    /** The app asks for several things at once when it starts. */
+    @Test
+    void requestsInParallelCountOneVisitorOnce() throws Exception {
+        members().member("visits-many", PASSWORD, "한꺼번에회원");
+        var token = appToken("visits-many", PASSWORD);
+        var before = todayCounts();
+        try (var pool = Executors.newFixedThreadPool(6)) {
+            var answers = new ArrayList<Future<HttpResponse<String>>>();
+            for (int i = 0; i < 6; i++) {
+                answers.add(pool.submit(() -> app("GET", "/api/v1/home", token, "ios")));
+            }
+            for (var answer : answers) {
+                assertThat(answer.get().statusCode()).isEqualTo(200);
+            }
+        }
+        assertThat(todayCounts()).containsExactly(before[0] + 1, before[1] + 1);
     }
 
     @Test

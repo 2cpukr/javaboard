@@ -15,7 +15,7 @@
 - 앱 API: GET /api/v1/me/push/groups, PUT /api/v1/me/push/groups/{id}.
 - 표 notification_group_offs(V167): 끈 종류만 한 줄씩. 탈퇴 회원의 정보를 지울 때 함께 지움.
 
-함께 고친 문서: docs/API.md, docs/features/04-notifications.md, docs/features/11-member-app-api.md, README.md(버전).
+함께 고친 문서: docs/API.md, docs/DB_DESIGN.md, docs/features/04-notifications.md, docs/features/11-member-app-api.md, README.md(버전).
 
 새 테스트: NotificationGroupTest, NotificationTest·AppPushTest에 종류 고르기. 전체는 PR의 검사가 돌림.
 분류마다: 기능 종류 고르기 테스트를 더함 / 성능 로그인 뒤 첫 화면에서만 한 번 더 세고 끈 푸시는 보낼 함에 넣지 않음 / 화면 휴대폰은 설명을 물음표 뒤에 / 보안 AI 앱 알림은 끌 수 없게 함 / 데이터 먼저 열어 둔 화면이 그사이 바꾼 종류를 되돌리지 않음.

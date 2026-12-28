@@ -1,12 +1,15 @@
 package com.javaboard.service.presence;
 
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.servlet.HandlerMapping;
+
 import java.util.Map;
 
 /**
  * The name of the member app's screen by the mapping pattern of the request that fills it, in the same words as
  * {@link SiteScreens}. Only requests made by opening a screen are listed; the rest say nothing about where someone is.
  */
-final class AppScreens {
+public final class AppScreens {
 
     private static final Map<String, String> SCREENS = Map.ofEntries(
             Map.entry("/api/v1/home", "첫 화면"),
@@ -33,8 +36,9 @@ final class AppScreens {
     private AppScreens() {
     }
 
-    /** {@code null} for a request that opens no screen. */
-    static String name(String pattern) {
-        return SCREENS.get(pattern);
+    /** The screen this request opens; {@code null} when it opens none (a count, an image, sending something). */
+    public static String opened(HttpServletRequest request) {
+        return "GET".equals(request.getMethod())
+                ? SCREENS.get(String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE))) : null;
     }
 }
