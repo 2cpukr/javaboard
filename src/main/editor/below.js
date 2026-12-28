@@ -48,11 +48,11 @@ export const WriteBelow = Extension.create({
                     compositionstart(view) {
                         const { selection } = view.state;
                         const picture = blockSelected(view.state) && view.nodeDOM(selection.from);
-                        if (!writeBelow(view)) return false;
-                        // Right before another picture the browser would lose its place in the new line and leave the first
-                        // letter behind. Marks of its own, though none, make ProseMirror hold the empty line open for it,
+                        if (!writeBelow(view) && !isBlank(selection.$from.parent)) return false;
+                        // On an empty line next to a picture the browser would lose its place and leave the first letter
+                        // behind. Marks of its own, though none, make ProseMirror hold the empty line open for it,
                         // and the picture keeps its line for words (picture-view.js) until the letter is there.
-                        view.dispatch(view.state.tr.setStoredMarks([]));
+                        view.dispatch(view.state.tr.setStoredMarks(view.state.storedMarks || []));
                         if (picture) picture.classList.add(HELD);
                         return false;
                     },

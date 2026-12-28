@@ -45,7 +45,7 @@
                 turnImage: form.turnsImages ? (id, quarters) => tell('turnImage', { id: Number(id), quarters }) : null,
                 readVideo: form.readsVideos ? (address) => tell('readVideo', { address }) : null,
             });
-            tell('opened', { doc: JSON.stringify(started.editor.getJSON()) });
+            tell('opened', { doc: JSON.stringify(started.documentNow()) });
         },
         /** Puts an uploaded picture at the cursor. */
         insertImage(id, fileName, address) {
@@ -73,9 +73,9 @@
         send() {
             started.syncText();
             exporting = true;
-            const html = started.editor.getHTML();
+            const html = started.htmlNow();
             exporting = false;
-            tell('value', { doc: JSON.stringify(started.editor.getJSON()), text: box.closest('form').querySelector('textarea[name=content]').value, html });
+            tell('value', { doc: JSON.stringify(started.documentNow()), text: box.closest('form').querySelector('textarea[name=content]').value, html });
         },
     };
     tell('ready');

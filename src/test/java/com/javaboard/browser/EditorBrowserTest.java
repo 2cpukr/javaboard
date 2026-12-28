@@ -544,7 +544,7 @@ class EditorBrowserTest extends BrowserTestSupport {
         // This app did not say that it can turn pictures; the page sizes, moves and deletes them by itself.
         surface.locator("img").last().click();
         var photoTools = page.locator(".rich-table-tools[aria-label='사진'] button:visible");
-        assertThat(photoTools).hasCount(7);
+        assertThat(photoTools).hasCount(8);
         assertThat(photoTools.first()).hasAttribute("aria-label", "작게 (글 폭의 40%)");
         assertThat(photoTools.nth(4)).hasAttribute("aria-label", "사진을 위로 옮기기");
         photoTools.first().click();
