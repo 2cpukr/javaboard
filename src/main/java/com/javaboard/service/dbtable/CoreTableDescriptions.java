@@ -62,6 +62,7 @@ class CoreTableDescriptions implements TableDescriptions {
             message_blocks=회원이 차단한 회원
             notifications=알림
             notification_channel_settings=알림 받는 방법
+            notification_group_offs=회원이 끈 알림 종류
             marketing_campaigns=마케팅·공지 발송
             marketing_failures=발송하지 못한 회원
             outbox_jobs=메일·푸시 보내기 대기

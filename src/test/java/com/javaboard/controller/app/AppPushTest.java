@@ -12,6 +12,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -100,6 +101,22 @@ class AppPushTest extends BoardWebTest {
         Thread.sleep(500);
         assertThat(FCM.messages).hasSize(quiet);
         assertThat(appCall("PUT", "/api/v1/me/push", writer, "{\"enabled\":true}").statusCode()).isEqualTo(204);
+
+        // One kind off: that kind is not pushed. What cannot be chosen is refused.
+        assertThat(appCall("PUT", "/api/v1/me/push/groups/COMMENTS", writer, "{\"enabled\":false}").statusCode()).isEqualTo(204);
+        assertThat((List<Boolean>) JsonPath.read(appCall("GET", "/api/v1/me/push/groups", writer, null).body(),
+                "$[?(@.id == 'COMMENTS')].on")).containsExactly(false);
+        comment(id);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs WHERE payload LIKE CONCAT('%:', ?)",
+                Integer.class, userId("apppush-writer"))).isZero();
+        assertThat(FCM.messages).hasSize(quiet);
+        for (var fixed : List.of("AI_APPS", "POINTS", "COLLECTIONS", "NOTHING")) {
+            assertThat(appCall("PUT", "/api/v1/me/push/groups/" + fixed, writer, "{\"enabled\":false}").statusCode()).as(fixed).isEqualTo(400);
+        }
+        assertThat(appCall("PUT", "/api/v1/me/push/groups/COMMENTS", writer, "{\"enabled\":true}").statusCode()).isEqualTo(204);
+        comment(id);
+        waitForMessages(quiet + 1);
+        assertThat(FCM.messages).hasSize(quiet + 1);
 
         // Signing out takes the device's token with it.
         assertThat(appCall("POST", "/api/v1/auth/logout", writer, null).statusCode()).isEqualTo(204);

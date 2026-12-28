@@ -9,6 +9,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.app.AppSessionRepository;
 import com.javaboard.service.notification.NotificationChannelService;
 import com.javaboard.service.notification.NotificationCreatedEvent;
+import com.javaboard.service.notification.NotificationGroupService;
 import com.javaboard.service.notification.NotificationQueryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +26,7 @@ import java.util.List;
 /**
  * App push: each app sign-in (device) may register its push token, and every new notification is pushed to the
  * member's devices after it is saved, unless the member switched app push off (the {@code APP_PUSH} notification
- * channel, also on the web's notification settings). Which notifications exist is the web's rule; push only tells
+ * channel, also on the web's notification settings) or that kind ({@link NotificationGroupService}). Which notifications exist is the web's rule; push only tells
  * about them. A push is queued with the notification ({@link OutboxQueue}) and sent by {@link PushOutboxHandler} after
  * the commit, so a post never waits for it and a push that failed everywhere is tried again.
  */
@@ -37,16 +38,18 @@ public class AppPushService {
 
     private final AppSessionRepository sessions;
     private final NotificationChannelService channels;
+    private final NotificationGroupService groups;
     private final NotificationQueryService notifications;
     private final AppPushSender sender;
     private final OutboxQueue outbox;
     private final TransactionTemplate transactions;
 
-    public AppPushService(AppSessionRepository sessions, NotificationChannelService channels,
+    public AppPushService(AppSessionRepository sessions, NotificationChannelService channels, NotificationGroupService groups,
                           NotificationQueryService notifications, AppPushSender sender, OutboxQueue outbox,
                           TransactionTemplate transactions) {
         this.sessions = sessions;
         this.channels = channels;
+        this.groups = groups;
         this.notifications = notifications;
         this.sender = sender;
         this.outbox = outbox;
@@ -77,10 +80,14 @@ public class AppPushService {
         channels.set(userId, NotificationChannel.APP_PUSH, enabled);
     }
 
-    /** Queues the push with the notification (sent once it is committed); a member without a device has nothing to queue. */
+    /**
+     * Queues the push with the notification (sent once it is committed); a member without a device, or who switched
+     * this kind off, has nothing to queue.
+     */
     @EventListener
     public void onNotificationCreated(NotificationCreatedEvent event) {
-        if (sender.configured() && sessions.existsByUserIdAndPushTokenIsNotNull(event.userId())) {
+        if (sender.configured() && sessions.existsByUserIdAndPushTokenIsNotNull(event.userId())
+                && groups.announces(event.userId(), event.type())) {
             outbox.add(PushOutboxHandler.KIND, event.notificationId() + ":" + event.userId());
         }
     }
