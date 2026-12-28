@@ -107,6 +107,11 @@ javaboard:
     visitor-cache: false
     # Tests write short sample titles and comments; MinimumLengthTest sets the minimums.
     minimum-lengths-on-by-default: false
+  # The sitemap shows at once what a test wrote.
+  sitemap:
+    boards-kept: 0s
+    new-posts-kept: 0s
+    old-posts-kept: 0s
   # The nickname change wait and the sign-up limits are set and read at once; tests sign up many members from one address.
   member:
     settings-cache-ttl: 0s

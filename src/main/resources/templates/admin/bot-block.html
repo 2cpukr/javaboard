@@ -46,7 +46,7 @@
                 </div>
                 <div class="flex flex-col gap-2">
                     <label for="robots-txt" class="text-sm font-semibold text-slate-900">robots.txt</label>
-                    <p id="robots-txt-help" class="text-xs leading-5 text-slate-500">/robots.txt로 보이는 내용입니다. 규칙을 지키는 검색 로봇에게 들어오지 말 곳을 알려 줍니다(지키지 않는 봇은 왼쪽 목록으로 막으세요).</p>
+                    <p id="robots-txt-help" class="text-xs leading-5 text-slate-500">/robots.txt로 보이는 내용입니다. 규칙을 지키는 검색 로봇에게 들어오지 말 곳을 알려 줍니다(지키지 않는 봇은 왼쪽 목록으로 막으세요). 사이트맵 주소(Sitemap: 줄)는 맨 아래에 저절로 붙습니다.</p>
                     <textarea id="robots-txt" name="robotsTxt" rows="14" th:text="${botBlock.robotsTxt()}" data-label="robots.txt"
                               aria-describedby="robots-txt-help" spellcheck="false"
                               class="block w-full resize-y rounded-md border border-slate-300 px-3 py-2 font-mono text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>

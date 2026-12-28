@@ -14,8 +14,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Board points, in the board's transaction (a refusal undoes the action): writing a post or a comment (refused when
@@ -77,6 +80,13 @@ public class BoardPointListener implements OpeningCharge {
         return active(boardId).filter(rules -> rules.read() < 0)
                 .filter(rules -> !ledger.had(readerId, PointReason.ARTICLE_READ, String.valueOf(articleId)))
                 .map(rules -> -(long) rules.read()).orElse(0L);
+    }
+
+    @Override
+    public Set<Long> closedToVisitors() {
+        return !settings.enabled() ? Set.of() : boards.allRules().entrySet().stream()
+                .filter(rules -> rules.getValue().enabled() && rules.getValue().read() < 0)
+                .map(Map.Entry::getKey).collect(Collectors.toSet());
     }
 
     @EventListener

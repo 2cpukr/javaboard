@@ -100,7 +100,7 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 | 큰 클래스·공통화 | 별도 리뷰, 항목별 결정 대기([다음 진행 작업](prompts/README.md)) |
 | 과잉 설계·불필요한 기능 | #318~#321, 2cpu-custom #46 머지 |
 | 접근성 | 초점 표시·휴대폰 머리글만 고침(2cpu-custom #44), 나머지는 하지 않기로 결정 |
-| 검색 노출 | 검색 결과 noindex(#312). sitemap·목록 미리보기·구조화 데이터는 하지 않기로 결정 |
+| 검색 노출 | 검색 결과 noindex(#312), 사이트맵(`docs/features/04-sitemap.md`). 구조화 데이터는 하지 않기로 결정 |
 | 다국어 | 하지 않기로 결정. 시간대·숫자 지역은 `ServerTimeZoneUsageTest`·`ServerLocaleUsageTest`와 설계 검토 06 |
 | 데이터 정합성·동시성 | 두 차례 검증과 수정(#315·#316, javaboard-flutter #11), 테스트 있음. 남은 빈칸은 주제 15 |
 | 홈·게시판 성능 | 설계 검토 03, #147(깊은 쪽), `*QueriesTest`, `scripts/loadtest` |

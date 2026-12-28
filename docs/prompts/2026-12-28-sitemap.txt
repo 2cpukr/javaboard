@@ -1,0 +1,20 @@
+sitemap.xml도 만들자. 나는 실제 파일을 만들어야 하는 줄 알았어
+ㅇㅇ. 비회원이 보는 것만 넣으면 됨
+
+사용자 결정:
+- 2026-12-20의 "글이 많으면 부하가 커져서 안 만듦"을 바꿔 만듦. 비회원이 볼 수 있는 글만 넣음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 디스크에 파일을 만들지 않고 요청이 올 때 만들어 보냄. /sitemap.xml은 목록이고, 글은 번호 1만 개씩 /sitemap-posts-<n>.xml로 나눔. 첫 화면과 게시판은 /sitemap-boards.xml.
+- 번호가 다 찬 묶음은 하루, 새 글이 들어가는 마지막 묶음은 한 시간 기억함. 게시판이나 권한이 바뀌면 1분 안에 새로 읽음.
+- 뺀 글: 비밀글(끝난 장터 글 포함), 회원 전용·닫힌 게시판, 본인 글만 보는 게시판, 한줄 게시판, 읽을 때 포인트를 내는 게시판, 마감된 구인 글.
+- robots.txt 맨 아래에 Sitemap 줄이 저절로 붙음. 저장된 내용은 바꾸지 않고, 직접 적은 Sitemap 줄이 있으면 그것만 나감. 봇 차단 화면의 설명에 한 문장 더함.
+- 잰 값(PostgreSQL 16, 글 40만 개, 게시판 40개): 묶음 하나를 처음 만들 때 쿼리 1번(DB 8ms), 응답까지 약 50ms. 기억한 뒤 쿼리 0번, 약 10ms. 묶음 40개 모두 처음 읽기 1.7초, 다시 읽기 0.4초. 목록은 글을 읽지 않음.
+
+함께 고친 문서: docs/features/04-sitemap.md(새 파일), docs/FEATURES.md, docs/API.md, docs/features/04-bot-block.md, docs/common-code/board.md, docs/TEST_SCENARIOS.md, manual/blocks.md, FAQ.md, INSTALL.md, README.md.
+
+테스트: SitemapTest, SitemapCacheTest(새 테스트), RobotsTxtDefaultTest, BotBlockTest, VisitorAccess 테스트 PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 형식과 주소, 없는 묶음 404 / 성능 읽는 횟수를 세는 테스트, 40만 개로 잼 / 화면 봇 차단 설명 한 문장 / 보안 비회원에게 막힌 글마다 목록에 없음을 확인, 요청 주소를 XML에 안전하게 씀 / 데이터 저장하는 것 없음.
+확인하지 못한 것: 실제 Google Search Console·네이버 서치어드바이저 제출.
+- 기능 검사가 메모리 부족(Java heap)으로 한 번 실패: 테스트 프로세스 하나가 1,125MB까지 쓰는데 한도가 1GB였음. build.gradle의 테스트 maxHeapSize를 1536m으로 올림(기능 테스트 1,488개 통과).
