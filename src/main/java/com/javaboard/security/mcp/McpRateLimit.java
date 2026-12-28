@@ -32,7 +32,7 @@ public class McpRateLimit implements SiteSettingDefinitions, AppliedLimits {
     public static final String WRITE_KEY = "mcp.member_write_rate_limits";
     public static final String BLOCK_KEY = "mcp.rate_block_minutes";
     public static final String DEFAULT_GUEST = "1분 30\n1시간 300\n1일 1000";
-    public static final String DEFAULT_MEMBER = "1분 60\n1시간 1000";
+    public static final String DEFAULT_MEMBER = "1분 60\n1시간 1000\n1일 5000";
     public static final String DEFAULT_WRITE = "1분 2\n1시간 10\n1일 30";
     static final int DEFAULT_BLOCK_MINUTES = 10;
 
@@ -73,7 +73,7 @@ public class McpRateLimit implements SiteSettingDefinitions, AppliedLimits {
                 RateLimiter.rulesSetting(WRITE_KEY, defaultWrite,
                         "회원 MCP 쓰기 한도: AI 앱이 회원 한 명의 이름으로 올리는 새 글과 댓글을 합한 수(한 줄에 '기간 개수', 예: 1시간 10). 넘으면 쓰기만 막힘. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
-                        "MCP 호출 한도를 넘으면 막는 시간(분, 0~1440): 그동안 그 IP(또는 회원)의 MCP 호출을 모두 거절. 0이면 넘은 기간이 끝날 때까지만"));
+                        "MCP 호출 한도를 넘으면 막는 시간(분, 0~1440): 그동안 그 IP(또는 회원)의 MCP 호출을 모두 거절. 넘은 기간(예: 1일)이 더 남았으면 그 끝까지 거절하고, 0이면 그 끝까지만"));
     }
 
     @Override

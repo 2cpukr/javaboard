@@ -31,7 +31,7 @@ import java.util.Set;
  * group "앱"), so an app driven by a script cannot flood the server: {@link #ALL_KEY} counts every request,
  * {@link #WRITE_KEY} only the ones that change something (POST, PUT, PATCH, DELETE); each is "기간 개수" rules, one per
  * line (e.g. "1분 120"), empty for no limit. Going over refuses every request of that member or address for
- * {@link #BLOCK_KEY} minutes (0: only until the window that went over ends) with 429, {@code Retry-After} and
+ * {@link #BLOCK_KEY} minutes, and until the window that went over ends when that is later, with 429, {@code Retry-After} and
  * {@code retryAfterSeconds}. Signed-in members are counted by account, not address, since many phones share one
  * mobile network address. Counted in memory per server instance, like the sign-in limits. The app information
  * ({@link AppGate#INFO}) is not counted. Tests start without limits ({@code javaboard.app.default-rate-limits=false}).
@@ -42,7 +42,7 @@ public class AppRateLimit implements SiteSettingDefinitions, AppliedLimits {
     public static final String ALL_KEY = "app.rate_limits";
     public static final String WRITE_KEY = "app.write_rate_limits";
     public static final String BLOCK_KEY = "app.rate_block_minutes";
-    public static final String DEFAULT_ALL = "1분 120\n1시간 3000";
+    public static final String DEFAULT_ALL = "1분 120\n1시간 3000\n1일 10000";
     public static final String DEFAULT_WRITE = "1분 20\n1시간 300";
     static final int DEFAULT_BLOCK_MINUTES = 5;
 
@@ -82,10 +82,10 @@ public class AppRateLimit implements SiteSettingDefinitions, AppliedLimits {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                RateLimiter.rulesSetting(ALL_KEY, defaultAll, "앱 스로틀링(한 줄에 '기간 개수', 예: 1분 120): 로그인한 회원은 계정마다, 아니면 IP마다 모든 앱 요청을 셉니다. 비우면 제한 없음"),
+                RateLimiter.rulesSetting(ALL_KEY, defaultAll, "앱 스로틀링(한 줄에 '기간 개수', 예: 1분 120, 1일 10000): 로그인한 회원은 계정마다, 아니면 IP마다 모든 앱 요청을 셉니다. 비우면 제한 없음"),
                 RateLimiter.rulesSetting(WRITE_KEY, defaultWrite, "앱 쓰기 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 글·댓글·쪽지·추천·가입처럼 무언가 바꾸는 요청만 셉니다. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
-                        "앱 스로틀링 조건을 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 모든 앱 요청을 거절합니다. 0이면 넘은 기간이 끝날 때까지만"));
+                        "앱 스로틀링 조건을 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 모든 앱 요청을 거절합니다. 넘은 기간(예: 1일)이 더 남았으면 그 끝까지 거절하고, 0이면 그 끝까지만"));
     }
 
     @Override

@@ -14,6 +14,9 @@ final class RateLimitAlertText {
     /** From this many times within a day on, blocking the address is worth a look. */
     static final int REPEATED = 3;
 
+    /** Held off this long, a client went over a limit of a day or so: it may be collecting the site's posts. */
+    private static final Duration LONG = Duration.ofHours(1);
+
     private RateLimitAlertText() {
     }
 
@@ -30,9 +33,19 @@ final class RateLimitAlertText {
         if (block.isZero()) {
             return who + "가 있습니다";
         }
-        // The rest of a window that ends within the minute is no round number worth telling.
-        var time = block.toSeconds() % 60 == 0 ? DurationText.format(block) + " 동안" : "잠시";
+        var time = length(block);
         return area == RateLimitArea.SIGN_IN ? who + "의 로그인을 " + time + " 막았습니다" : who + "를 " + time + " 막았습니다";
+    }
+
+    /** Block minutes as they are; the rest of a window is no round number, so about how long ("잠시" within a minute). */
+    private static String length(Duration block) {
+        if (block.toMillis() % 60_000 == 0) {
+            return DurationText.format(block) + " 동안";
+        }
+        if (block.toMinutes() < 1) {
+            return "잠시";
+        }
+        return "약 " + (block.compareTo(LONG) < 0 ? block.toMinutes() + "분" : block.toHours() + "시간") + " 동안";
     }
 
     /**
@@ -51,6 +64,9 @@ final class RateLimitAlertText {
         }
         if (block.isZero()) {
             return text.append("막지 않고 기록만 했습니다.").toString();
+        }
+        if (block.compareTo(LONG) >= 0 && (area == RateLimitArea.WEB || area == RateLimitArea.APP || area == RateLimitArea.MCP)) {
+            return text.append("저절로 풀립니다. 글을 긁어 가는 프로그램일 수 있으니 무엇을 열었는지 살펴보세요.").toString();
         }
         return text.append(area == RateLimitArea.SECURITY_LOG || area == RateLimitArea.SIGN_IN
                 ? "저절로 풀립니다. 회원이 못 들어온다고 하면 그 회사·학교의 IP일 수 있습니다."

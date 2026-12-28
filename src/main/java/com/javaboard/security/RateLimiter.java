@@ -24,8 +24,8 @@ import java.util.stream.Collectors;
 
 /**
  * Request limits read from site settings: each {@link Limit} is "기간 개수" rules, one per line (e.g. "1분 120"), empty
- * for no limit; going over any of them refuses the client for the minutes of the block setting (0: only until the
- * window that went over ends). Counted in memory per server instance, with a cap on the clients tracked. Used by the
+ * for no limit; going over any of them refuses the client for the minutes of the block setting, and until the window that
+ * went over ends when that is later ("1일 10000": for the rest of that day), told of once. Counted in memory per server instance, with a cap on the clients tracked. Used by the
  * member app ({@code AppRateLimit}) and the MCP connector ({@code McpRateLimit}), each with its own settings.
  */
 public final class RateLimiter {
@@ -47,22 +47,18 @@ public final class RateLimiter {
             return RateRule.texts(rules.get(), "번");
         }
 
-        /** Counts the request; how long until the client may try again when it went over. */
-        private Optional<Refusal> count(String client) {
+        /** Counts the request; how long until the client is under the limit again when it went over. */
+        private Optional<Duration> count(String client) {
             var active = rules.get();
             counters.keySet().retainAll(active.stream().map(RateRule::window).collect(Collectors.toSet()));
             Duration wait = null;
-            boolean started = false;
             for (var rule : active) {
                 var counter = counters.computeIfAbsent(rule.window(), window -> new WindowedCounter(window, MAX_TRACKED, clock));
-                long count = counter.increment(client);
-                if (count > rule.max()) {
-                    started |= count == rule.max() + 1;
-                    var remaining = counter.remaining(client);
-                    wait = wait == null || remaining.compareTo(wait) > 0 ? remaining : wait;
+                if (counter.increment(client) > rule.max()) {
+                    wait = longer(wait, counter.remaining(client));
                 }
             }
-            return wait == null ? Optional.empty() : Optional.of(new Refusal(wait, started));
+            return Optional.ofNullable(wait);
         }
 
         /** How long the client is over a rule of this limit, without counting. */
@@ -71,8 +67,7 @@ public final class RateLimiter {
             for (var rule : rules.get()) {
                 var counter = counters.get(rule.window());
                 if (counter != null && counter.count(client) > rule.max()) {
-                    var remaining = counter.remaining(client);
-                    wait = wait == null || remaining.compareTo(wait) > 0 ? remaining : wait;
+                    wait = longer(wait, counter.remaining(client));
                 }
             }
             return Optional.ofNullable(wait);
@@ -83,8 +78,15 @@ public final class RateLimiter {
     private final Clock clock;
     private final List<Limit> limits = new ArrayList<>();
     private final CachedSetting<Integer> blockMinutes;
-    /** Clients refused until the time given. */
-    private final ConcurrentHashMap<String, Instant> blocked = new ConcurrentHashMap<>();
+    /** Clients that went over and are refused since. */
+    private final ConcurrentHashMap<String, Block> blocked = new ConcurrentHashMap<>();
+
+    /**
+     * Refused without counting until {@code recheck} (the block minutes); from then on the limits are asked again, so a
+     * limit an administrator raised lets the client in although {@code until}, the end it was told, is later.
+     */
+    private record Block(Instant recheck, Instant until) {
+    }
 
     public RateLimiter(SettingCache cache, String blockKey, int defaultBlockMinutes, Clock clock) {
         this.cache = cache;
@@ -102,7 +104,8 @@ public final class RateLimiter {
     /** What going over does to {@code requests} ("사이트 요청"), as administrators read it. */
     public String outcome(String requests) {
         int minutes = blockMinutes.get();
-        return minutes == 0 ? "그 기간이 지날 때까지 " + requests + " 거절" : minutes + "분 동안 " + requests + " 거절";
+        return minutes == 0 ? "그 기간이 지날 때까지 " + requests + " 거절"
+                : minutes + "분 동안 " + requests + " 거절(넘은 기간이 더 남았으면 그 끝까지)";
     }
 
     /** The setting of a limit's rules. */
@@ -122,7 +125,7 @@ public final class RateLimiter {
 
     /**
      * A refused request: how long the client must wait, and whether this request is the one that went over a limit
-     * (the first over it in that window) rather than one refused after it, so going over is recorded once.
+     * rather than one refused after it, so going over is recorded once.
      */
     public record Refusal(Duration retryAfter, boolean started) {
     }
@@ -135,66 +138,57 @@ public final class RateLimiter {
     /** Like {@link #check}, saying also whether this request went over ({@link Refusal#started()}). */
     public Optional<Refusal> refusal(String client, List<Limit> counted) {
         var now = clock.instant();
-        var until = blocked.get(client);
-        if (until != null) {
-            if (now.isBefore(until)) {
-                return Optional.of(new Refusal(Duration.between(now, until), false));
-            }
-            blocked.remove(client, until);
+        var block = blocked.get(client);
+        if (block != null && now.isBefore(block.recheck())) {
+            return Optional.of(new Refusal(Duration.between(now, block.until()), false));
         }
         Duration over = null;
-        boolean started = false;
         for (var limit : counted) {
-            var refused = limit.count(client);
-            if (refused.isPresent()) {
-                started |= refused.get().started();
-                over = over == null || refused.get().retryAfter().compareTo(over) > 0 ? refused.get().retryAfter() : over;
-            }
+            over = longer(over, limit.count(client).orElse(null));
         }
-        if (over == null) {
-            return Optional.empty();
+        if (over != null) {
+            return Optional.of(refuse(client, now, over));
         }
-        int minutes = blockMinutes.get();
-        if (minutes == 0) {
-            return Optional.of(new Refusal(over, started));
+        if (block != null) {
+            blocked.remove(client, block);
         }
-        var block = Duration.ofMinutes(minutes);
-        return Optional.of(new Refusal(block, block(client, now, block)));
+        return Optional.empty();
     }
 
     /**
-     * Refuses the client for {@code block} from now, unless it is refused already. True for the one request that started
-     * it: of several requests at the same moment that all went over, only one does, so going over is recorded once.
+     * Refuses the client, over a limit for {@code over} more, from now on. It started with this request unless the client
+     * is refused already: of several requests at the same moment that all went over, only one starts it.
      */
-    private boolean block(String client, Instant now, Duration block) {
+    private Refusal refuse(String client, Instant now, Duration over) {
         if (blocked.size() >= MAX_TRACKED) {
-            blocked.values().removeIf(time -> !now.isBefore(time));
+            blocked.values().removeIf(block -> !now.isBefore(block.until()));
         }
-        var until = now.plus(block);
+        var minutes = Duration.ofMinutes(blockMinutes.get());
         var started = new boolean[1];
-        blocked.compute(client, (key, current) -> {
-            started[0] = current == null || !now.isBefore(current);
-            return started[0] ? until : current;
+        var block = blocked.compute(client, (key, current) -> {
+            started[0] = current == null || !now.isBefore(current.until());
+            if (started[0]) {
+                return new Block(now.plus(minutes), now.plus(longer(over, minutes)));
+            }
+            var end = now.plus(over);
+            return new Block(current.recheck(), end.isAfter(current.until()) ? end : current.until());
         });
-        return started[0];
+        return new Refusal(Duration.between(now, block.until()), started[0]);
+    }
+
+    /** The longer of the two, {@code null} being none. */
+    private static Duration longer(Duration one, Duration other) {
+        return one == null || other != null && other.compareTo(one) > 0 ? other : one;
     }
 
     /**
      * Counts something the client did that is not refused by itself (e.g. a request that ended in 404); how long the client is
      * refused from now when this one took it over the limit, so it is recorded once. From then on {@link #struckOut} refuses the client:
-     * for the block minutes, or until the window that went over ends when those are 0.
+     * until the window that went over ends, {@link #refusal} for the block minutes.
      */
     public Optional<Duration> strike(String client, Limit limit) {
-        var over = limit.count(client);
-        if (over.isEmpty()) {
-            return Optional.empty();
-        }
-        int minutes = blockMinutes.get();
-        if (minutes == 0) {
-            return over.filter(Refusal::started).map(Refusal::retryAfter);
-        }
-        var block = Duration.ofMinutes(minutes);
-        return block(client, clock.instant(), block) ? Optional.of(block) : Optional.empty();
+        return limit.count(client).map(over -> refuse(client, clock.instant(), over))
+                .filter(Refusal::started).map(Refusal::retryAfter);
     }
 
     /** How long the client must still wait after going over a {@link #strike} limit, without counting anything. */
