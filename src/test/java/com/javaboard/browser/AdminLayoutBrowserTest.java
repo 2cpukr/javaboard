@@ -141,7 +141,7 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/members");
         var menu = page.locator("#admin-menu");
         var mail = menu.locator("a[href='/admin/mail']");
-        var group = menu.locator(".nav-group button").filter(new com.microsoft.playwright.Locator.FilterOptions().setHasText("사이트")).first();
+        var group = menu.locator(".nav-group button[aria-expanded]").filter(new com.microsoft.playwright.Locator.FilterOptions().setHasText("사이트")).first();
         assertThat(menu.locator("a.active")).isInViewport();
         assertThat(mail).isHidden();
         group.click();
@@ -234,6 +234,40 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         var before = button.boundingBox().y;
         button.click();
         assertThat(button.boundingBox().y).as(name + " at " + width).isCloseTo(before, within(1.0));
+    }
+
+    @Test
+    void aPinnedGroupStaysOpenAlsoInAnotherBrowserTab() {
+        page.setViewportSize(1280, 700);
+        page.navigate("/admin/members");
+        var pin = page.getByLabel("차단 그룹 늘 펼치기");
+        var inside = page.locator("#admin-menu a[href='/admin/ip-blocks']");
+        assertThat(inside).isHidden();
+        pin.click();
+        assertThat(pin).hasAttribute("aria-pressed", "true");
+        assertThat(inside).isVisible();
+        screenshot("admin-menu-pinned");
+        // Closed here, open again on the next page.
+        menuGroup("차단").click();
+        assertThat(inside).isHidden();
+        var other = context.newPage();
+        other.navigate("/admin/dashboard");
+        assertThat(other.locator("#admin-menu a[href='/admin/ip-blocks']")).isVisible();
+        other.getByLabel("차단 그룹 늘 펼치기").click();
+        assertThat(other.getByLabel("차단 그룹 늘 펼치기")).hasAttribute("aria-pressed", "false");
+        assertThat(other.locator("#admin-menu a[href='/admin/ip-blocks']")).isVisible();
+        other.close();
+
+        page.setViewportSize(360, 740);
+        page.navigate("/admin/members");
+        page.locator("#admin-menu-toggle").click();
+        assertThat(pin).hasAttribute("aria-pressed", "false");
+        pin.click();
+        assertThat(pin).hasAttribute("aria-pressed", "true");
+        assertThat(inside).isVisible();
+        screenshot("admin-menu-pinned-phone");
+        pin.click();
+        assertThat(pin).hasAttribute("aria-pressed", "false");
     }
 
     @Test

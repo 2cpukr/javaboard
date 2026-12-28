@@ -108,7 +108,7 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
     protected void openFromMenu(String key) {
         var menu = page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/" + key + "']");
         if (!menu.isVisible()) {
-            page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:has(~ li a[href='/admin/" + key + "']) button").last().click();
+            page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:has(~ li a[href='/admin/" + key + "']) button[aria-expanded]").last().click();
         }
         menu.click();
     }

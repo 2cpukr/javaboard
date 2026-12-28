@@ -224,6 +224,37 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(entry(few, "settings")).doesNotContain("hidden");
     }
 
+    /** The pin of a group: open on every page of the administrator who pinned it. */
+    @Test
+    void aPinnedGroupIsOpenOnEveryPageOfThatAdministratorOnly() throws Exception {
+        Long group = createGroup("배치 압정");
+        assertThat(place("search-stats", "{\"groupId\":" + group + "}")).isEqualTo(204);
+        assertThat(entry(page("layout-super", "/admin/dashboard"), "search-stats")).contains("hidden");
+        assertThat(pin("layout-super", group, true)).isEqualTo(204);
+        assertThat(pin("layout-super", group, true)).as("the same again").isEqualTo(204);
+        assertThat(entry(page("layout-super", "/admin/dashboard"), "search-stats")).doesNotContain("hidden");
+        assertThat(entry(page("layout-super", "/admin/members"), "search-stats")).doesNotContain("hidden");
+        assertThat(sidebar("layout-super")).contains("data-pin=\"" + group + "\"");
+
+        // Every administrator has their own.
+        assertThat(pin("layout-reader", group, true)).isEqualTo(204);
+        assertThat(pin("layout-super", group, false)).isEqualTo(204);
+        assertThat(entry(page("layout-super", "/admin/dashboard"), "search-stats")).contains("hidden");
+        assertThat(pinsOf(group)).isEqualTo(1);
+
+        assertThat(pin("layout-super", 999_999L, true)).isEqualTo(404);
+        assertThat(pin("layout-reader", group, false)).isEqualTo(204);
+        assertThat(pinsOf(group)).isZero();
+    }
+
+    private int pin(String username, Long group, boolean pinned) throws Exception {
+        return sendJson("PUT", "/api/admin/menu-pins/" + group, username, PASSWORD, "{\"pinned\":" + pinned + "}").statusCode();
+    }
+
+    private int pinsOf(Long group) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_menu_pins WHERE group_id = ?", Integer.class, group);
+    }
+
     /** The opening tag of a menu's line in the sidebar. */
     private static String entry(String html, String key) {
         var sidebar = menuOf(html);
