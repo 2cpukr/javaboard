@@ -428,7 +428,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
     void thePolicyTextIsSavedAsADraftPublishedAndShownOnThePublicPageWithItsLineBreaks() {
         try {
             page.navigate("/admin/dashboard");
-            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/policies']").click();
+            openFromMenu("policies");
             page.waitForURL("**/admin/policies");
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/policies']")).hasAttribute("aria-current", "page");
             assertThat(page.locator("#policy-terms-updated")).hasText("아직 게시되지 않음");

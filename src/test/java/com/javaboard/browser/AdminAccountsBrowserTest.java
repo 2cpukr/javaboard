@@ -182,10 +182,7 @@ class AdminAccountsBrowserTest extends AdminBrowserTestSupport {
             menuAction(".menu-row[data-key='search-stats']", "브라우저 메뉴");
             expectNotice("메뉴 '검색어 통계'을(를) '브라우저 메뉴'(으)로 옮겼습니다.");
             assertThat(page.locator("section[data-group-name='브라우저 메뉴'] .menu-row[data-key='search-stats']")).isVisible();
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:not(.help-group)").last()).hasText("브라우저 메뉴");
-            // Group headings stay readable on the light sidebar (slate-500 on the page colour; the exact colour is the theme's).
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:not(.help-group)").last())
-                    .hasClass(java.util.regex.Pattern.compile("\\btext-slate-500\\b"));
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:not(.help-group) .group-name").last()).hasText("브라우저 메뉴");
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] li:not(.help-link) > a").last()).hasAttribute("href", "/admin/search-stats");
 
             menuAction("section[data-group-name='브라우저 메뉴'] .menu-card-head", "앞으로");

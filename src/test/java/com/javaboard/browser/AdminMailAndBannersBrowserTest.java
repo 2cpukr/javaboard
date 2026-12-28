@@ -70,7 +70,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
     void theMailServerIsSavedTestedAndVerificationSwitchedOn() {
         try {
             page.navigate("/admin/dashboard");
-            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/mail']").click();
+            openFromMenu("mail");
             page.waitForURL("**/admin/mail");
             assertThat(page.locator("#mail-state")).hasText("발송 안 됨");
             var verification = page.locator("#verification-form");

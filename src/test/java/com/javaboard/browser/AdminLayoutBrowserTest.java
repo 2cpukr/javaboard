@@ -133,6 +133,62 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         assertThat(scrolled).as("dialogs long enough to scroll").isGreaterThan(5);
     }
 
+    /** A long menu: the groups fold, and a name finds a menu whichever group it is in. */
+    @Test
+    void aFoldedGroupOpensWithAPressAndMenusAreFoundByName() {
+        page.setViewportSize(1280, 800);
+        page.navigate("/admin/members");
+        var menu = page.locator("#admin-menu");
+        var mail = menu.locator("a[href='/admin/mail']");
+        var group = menu.locator(".nav-group button").filter(new com.microsoft.playwright.Locator.FilterOptions().setHasText("사이트")).first();
+        assertThat(menu.locator("a.active")).isInViewport();
+        assertThat(mail).isHidden();
+        group.click();
+        assertThat(group).hasAttribute("aria-expanded", "true");
+        assertThat(mail).isVisible();
+        group.click();
+        assertThat(mail).isHidden();
+        // The last group opens below the edge: its menus come into sight by themselves.
+        menu.locator(".nav-group:not(.help-group) button").last().click();
+        assertThat(menu.locator("li:not(.help-link) > a").last()).isInViewport();
+
+        // Every heading is a group's.
+        assertThat(menu.locator(".group-name:text-is('')")).hasCount(0);
+
+        var search = page.locator("#admin-menu-search");
+        search.fill("메일");
+        assertThat(menu.locator("li.found > a")).hasCount(3);
+        assertThat(mail).containsText("사이트");
+        assertThat(menu.locator("a.active")).isHidden();
+        screenshot("admin-menu-found");
+        search.fill("약관방침");
+        assertThat(menu.locator("li.found > a")).hasAttribute("href", "/admin/policies");
+        search.fill("메뉴 관리");
+        assertThat(menu.locator("li.found > a[href='/admin/menus']")).isVisible();
+        search.fill("없는메뉴");
+        assertThat(page.locator("#admin-menu-none")).hasText("찾는 메뉴가 없습니다.");
+        search.press("Escape");
+        assertThat(search).hasValue("");
+        assertThat(page.locator("#admin-menu-none")).hasText("");
+        assertThat(menu.locator("a.active")).isVisible();
+        assertThat(mail).isHidden();
+        assertThat(menu.locator("a[href='/admin/menus']")).isHidden();
+        search.fill("메일 설정");
+        search.press("Enter");
+        page.waitForURL("**/admin/mail");
+        assertThat(mail).isInViewport();
+        screenshot("admin-menu-folded");
+
+        page.setViewportSize(390, 800);
+        page.locator("#admin-menu-toggle").click();
+        search.fill("배너");
+        screenshot("admin-phone-menu-found");
+        search.press("Escape");
+        assertThat(menu).isVisible();
+        search.press("Escape");
+        assertThat(menu).isHidden();
+    }
+
     @Test
     void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
         page.setViewportSize(390, 800);
@@ -271,10 +327,10 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
     @Test
     void theDbPartitionAndSystemStatusScreensOpenFromTheMenu() {
         page.navigate("/admin/dashboard");
-        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/partitions']").click();
+        openFromMenu("partitions");
         page.waitForURL("**/admin/partitions");
         assertThat(page.locator(".partition-empty")).isVisible();
-        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/system-status']").click();
+        openFromMenu("system-status");
         page.waitForURL("**/admin/system-status");
         assertThat(page.locator(".status-queue").first()).isVisible();
         assertThat(page.locator(".status-job").first()).isVisible();

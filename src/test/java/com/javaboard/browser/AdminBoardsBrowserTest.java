@@ -602,7 +602,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("게시판 '인기 브라우저'을(를) 수정했습니다.");
         assertThat(page.locator("tr.board-row:has-text('popular_browser') .popular-setting")).hasText("인기글 · 조회 100");
 
-        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/popular-articles']").click();
+        openFromMenu("popular-articles");
         page.waitForURL("**/admin/popular-articles");
         var row = page.locator("tr.popular-row:has-text('브라우저 인기글')");
         assertThat(row.locator(".popular-reason")).hasText("조회");
@@ -622,7 +622,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
     void reportReasonsAreSavedAndShownAsStored() {
         try {
             page.navigate("/admin/dashboard");
-            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/reports']").click();
+            openFromMenu("reports");
             page.waitForURL("**/admin/reports");
             // The reports come before the settings of what members pick from.
             assertThat(page.locator("main section[aria-labelledby='list-title'] ~ #reasons-form")).hasCount(1);
