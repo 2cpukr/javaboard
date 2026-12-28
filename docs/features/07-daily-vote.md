@@ -1,0 +1,19 @@
+# 오늘의 한 표 (Daily vote)
+
+하루에 하나, "A vs B" 둘 중 하나를 고르는 투표입니다. 질문은 회원이 올리고 추천으로 정해져, 관리자가 할 일이 없습니다(사용자 결정 2026-12-28).
+
+- 화면 `/games/vote`(`DailyVoteController`, `templates/games/vote.html`, `src/main/tailwind/daily-vote.css`): 오늘의 둘, 다음 후보(추천 많은 순, 10개씩), 지난 한 표(5개, 더보기 30개). 누구나 보고, 하는 것은 로그인한 회원입니다. 미니 게임 틀(`MiniGame`·`MiniGameSettings`)에 붙고, 순서(`order()`)가 0보다 작아 바로가기 아이콘이 출석체크 왼쪽에 섭니다. 설명은 물음표 뒤에 있습니다.
+- 추천·투표·신고·삭제는 누른 자리에서 보내고 바뀐 부분만 바꿉니다(`swap-parts.js`). 한 일과 거절된 까닭은 토스트(`voteNotice`).
+- 투표(`DailyVoting`): 하루 한 번, 바꿀 수 없음. 결과는 고른 뒤에만 보입니다. 누른 화면의 투표 번호를 함께 보내, 그사이 날이나 질문이 바뀌었으면 세지 않고 알립니다(409).
+- 매일 걸기(`DailyVotePicker`, 저장 시간대 00:00:01, 서버가 꺼져 있었으면 처음 연 사람이 걸게 함, 날짜 UNIQUE라 한 번만):
+  1. 추천을 `min_recommends`개 이상 받은 후보 중 가장 많은 것(같으면 먼저 올린 것)
+  2. 없으면 쌓아 둔 질문의 다음 것(`DailyVoteStock`, `resources/minigame/daily-vote-questions.txt` 100개). 사이트는 `javaboard.daily-vote.questions`에 자기 파일(예: `classpath:minigame/my-questions.txt`, 한 줄에 `A | B`)을 적음
+  3. 쌓아 둔 것을 다 쓰면 1년 전 오늘의 투표, 그것도 없으면 쌓아 둔 것을 처음부터
+- 후보(`DailyVoteCandidates`·`DailyVoteText`): 한쪽 15자까지, 링크와 금지어 거절, 같은 후보가 기다리고 있으면 거절. 회원마다 7일에 하나, 기다리는 동안 올린 사람이 지울 수 있음. 30일 동안 걸리지 못하면 지워집니다. 새 회원(`posting.new_member_days`)은 후보·추천·신고를 할 수 없고 투표만 합니다.
+- 추천(`DailyVoteMarks`): 하루 `daily_recommends`번, 다시 누르면 취소, 자기 후보는 안 됨.
+- 신고: `reports`번이면 저절로 내려갑니다. 이미 오늘 걸린 것이면 쌓아 둔 질문으로 바뀌고 그때까지의 표는 지워집니다(다시 고를 수 있지만 포인트는 하루 한 번). 누가 신고할 수 있는지는 신고 정책(`ReportLimits`)을 따르고, 신고 관리 메뉴를 다룰 수 있는 관리자가 누르면 바로 내려갑니다(감사 로그 `DAILY_VOTE_ADMIN_REMOVE`).
+- 포인트(`DailyVotePoints`, 사유 `DAILY_VOTE`, 대상 `날짜:vote|pick|recommend`, 하루 한 번씩만): 투표 2, 걸린 후보를 올린 회원 100, 그 후보를 먼저 추천한 5명 10. 포인트가 꺼져 있으면 포인트 없이 돌아갑니다. 포인트 정책 화면에 규칙이 나옵니다(`DailyVotePointPolicy`).
+- 설정(관리자 "미니 게임", 기본 꺼짐): `minigame.vote.enabled`, `vote_points`, `pick_points`, `recommend_points`, `recommenders`, `min_recommends`, `daily_recommends`, `reports`.
+- 표(V171): `daily_votes`(그날의 투표와 표 수), `daily_vote_candidates`(후보), `daily_vote_marks`(추천·신고), `daily_vote_ballots`(오늘 누가 무엇을 골랐는지).
+- 개인정보: 누가 무엇을 골랐는지는 날이 바뀌면 지우고 표 수만 남깁니다. 추천한 회원은 후보가 걸리면, 걸리거나 내려간 후보는 7일 뒤에 지웁니다. 회원을 완전히 지우면 `DailyVoteMemberCleaner`가 함께 지웁니다. 금지어의 "저장된 것에서 찾기"에 후보도 들어갑니다(`DailyVoteWordScan`).
+- 앱에는 아직 화면이 없습니다(`inApp()` false).

@@ -32,7 +32,7 @@ public interface MiniGame {
         return true;
     }
 
-    /** Its place on the games page and among the shortcuts (smaller first). */
+    /** Its place on the games page and among the shortcuts (smaller first); below 0 it stands before the attendance check. */
     default int order() {
         return 0;
     }

@@ -47,12 +47,6 @@ public class OneLineBoardSkin implements BoardSkin {
         return false;
     }
 
-    /** Dropping in to leave a line is a habit like the attendance check, so the board stands beside it. */
-    @Override
-    public String shortcutIcon() {
-        return "board/skins/oneline :: icon";
-    }
-
     @Override
     public String suggestedSettings() {
         return "contentEditor=TEXT secretMode=OFF listScope=ALL pageRows=30 useAttachment=false usePoll=false "

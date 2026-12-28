@@ -1,0 +1,98 @@
+package com.javaboard.domain.minigame.vote;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+
+/**
+ * A member's idea for a coming daily vote ({@code daily_vote_candidates}, V171). One that was picked or taken down stays
+ * a week for the limit of one a week, and is then deleted ({@code DailyVotePicker.purge}).
+ */
+@Entity
+@Table(name = "daily_vote_candidates")
+public class DailyVoteCandidate {
+
+    /** Waiting to be picked, hung as a day's vote, or taken down after reports. */
+    public enum Status {
+        WAITING, PICKED, REMOVED
+    }
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "author_id", nullable = false)
+    private Long authorId;
+
+    @Column(name = "choice_a", nullable = false, length = 30)
+    private String choiceA;
+
+    @Column(name = "choice_b", nullable = false, length = 30)
+    private String choiceB;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Status status = Status.WAITING;
+
+    @Column(nullable = false)
+    private int recommends;
+
+    @Column(nullable = false)
+    private int reports;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    protected DailyVoteCandidate() {
+    }
+
+    public DailyVoteCandidate(Long authorId, String choiceA, String choiceB) {
+        this.authorId = authorId;
+        this.choiceA = choiceA;
+        this.choiceB = choiceB;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = Instant.now();
+    }
+
+    public void recommended(int change) {
+        recommends = Math.max(0, recommends + change);
+    }
+
+    /** Counts one more report; returns how many there are now. */
+    public int reported() {
+        return ++reports;
+    }
+
+    public void close(Status result) {
+        status = result;
+        closedAt = Instant.now();
+    }
+
+    public boolean isWaiting() { return status == Status.WAITING; }
+
+    public Long getId() { return id; }
+
+    public Long getAuthorId() { return authorId; }
+
+    public String getChoiceA() { return choiceA; }
+
+    public String getChoiceB() { return choiceB; }
+
+    public Status getStatus() { return status; }
+
+    public int getRecommends() { return recommends; }
+}

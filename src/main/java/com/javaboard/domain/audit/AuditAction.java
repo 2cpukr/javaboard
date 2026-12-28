@@ -118,6 +118,10 @@ public enum AuditAction implements AuditActionType {
     ATTENDANCE_DELETE(AuditLogKind.MEMBER, "POST", "/attendance/{id}/delete", "ATTENDANCE"),
     /** An administrator deleted someone's attendance greeting (the points stay). */
     ATTENDANCE_ADMIN_DELETE("DELETE", "/api/admin/attendance/{id}", "ATTENDANCE"),
+    /** A member deleted their own candidate for the daily vote while it waited. */
+    DAILY_VOTE_DELETE(AuditLogKind.MEMBER, "POST", "/games/vote/candidates/{id}/delete", "DAILY_VOTE"),
+    /** An administrator took a member's daily vote candidate down. */
+    DAILY_VOTE_ADMIN_REMOVE("POST", "/games/vote/candidates/{id}/report", "DAILY_VOTE"),
     /**
      * SNS sign-up and links (detail: {@code provider=<id>}). Both finish where the provider sends the browser back, or
      * on the page that asks what was missing (sign-up details, or the existing account's password).

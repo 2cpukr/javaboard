@@ -1,0 +1,32 @@
+package com.javaboard.repository.minigame.vote;
+
+import com.javaboard.domain.minigame.vote.DailyVote;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+public interface DailyVoteRepository extends JpaRepository<DailyVote, Long> {
+
+    Optional<DailyVote> findByVoteDate(LocalDate day);
+
+    /** Past votes, the latest first. */
+    List<DailyVote> findByVoteDateBeforeOrderByVoteDateDesc(LocalDate day, Limit limit);
+
+    /** The last question taken from the stock. */
+    @Query("select max(v.stockNo) from DailyVote v")
+    Optional<Integer> lastStockNo();
+
+    @Modifying
+    @Query("update DailyVote v set v.votesA = v.votesA + 1 where v.id = :id")
+    int countA(@Param("id") Long id);
+
+    @Modifying
+    @Query("update DailyVote v set v.votesB = v.votesB + 1 where v.id = :id")
+    int countB(@Param("id") Long id);
+}
