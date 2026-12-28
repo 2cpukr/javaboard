@@ -17,6 +17,7 @@ import com.javaboard.service.board.ArticleListPage;
 import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.board.ArticleViews;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.OwnPosts;
 import com.javaboard.service.post.PostPanels;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.post.PostReader;
@@ -55,9 +56,10 @@ public class BoardReadController {
     private final PostShares shares;
     private final BoardListModel lists;
     private final ArticleListPage listPage;
+    private final OwnPosts ownPosts;
 
     public BoardReadController(BoardAccess access, PostReader posts, PostPanels panels, ShownNotifications notifications,
-                               BoardSkins skins, PostShares shares, BoardListModel lists, ArticleListPage listPage) {
+                               BoardSkins skins, PostShares shares, BoardListModel lists, ArticleListPage listPage, OwnPosts ownPosts) {
         this.access = access;
         this.posts = posts;
         this.panels = panels;
@@ -66,6 +68,7 @@ public class BoardReadController {
         this.shares = shares;
         this.lists = lists;
         this.listPage = listPage;
+        this.ownPosts = ownPosts;
     }
 
     @AnalyticsPage
@@ -169,6 +172,7 @@ public class BoardReadController {
         model.addAttribute("commentLinks", new CommentPageLinks(search, Math.max(page, 1)));
         model.addAttribute("votes", shown.votes());
         model.addAttribute("scrapped", shown.scrapped());
+        model.addAttribute("own", ownPosts.of(board, opened.post().head(), viewerId, permissions));
         model.addAttribute("canLock", viewerId != null && permissions.moderate());
         model.addAttribute("canCopy", permissions.manage() && !access.managedBeside(authentication, board).isEmpty());
         model.addAttribute("noticeScopes", access.noticeScopes(authentication, board));

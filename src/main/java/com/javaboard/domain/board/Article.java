@@ -57,6 +57,11 @@ public class Article implements ArticleHead {
     @Column(name = "is_secret", nullable = false)
     private Boolean secret = false;
 
+    /** Its author made it secret on a board that keeps such posts open to who commented on them (V178). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "secret_shared", nullable = false)
+    private Boolean secretShared = false;
+
     @Column(nullable = false, length = 200)
     private String title;
 
@@ -144,6 +149,7 @@ public class Article implements ArticleHead {
         article.recommendCount = source.recommendCount;
         article.disrecommendCount = source.disrecommendCount;
         article.secret = source.secret;
+        article.secretShared = source.secretShared;
         article.photo = source.photo;
         article.mcpClientId = source.mcpClientId;
         article.extras = source.board.getSkin().equals(board.getSkin()) ? source.getExtras() : ArticleExtras.empty();
@@ -252,6 +258,20 @@ public class Article implements ArticleHead {
     /** Makes the post secret or not (its author on a board that lets them choose, or a board manager). */
     public void markSecret(boolean secret) {
         this.secret = secret;
+        this.secretShared = secret && isSecretShared();
+    }
+
+    @Override public boolean isSecretShared() { return Boolean.TRUE.equals(secretShared); }
+
+    /**
+     * Its author's choice: a post made secret now stays open to who commented on it where {@code shared}
+     * ({@link Board#sharesSecretPosts()}); one that was secret already keeps who sees it.
+     */
+    public void chooseSecret(boolean secret, boolean shared) {
+        if (secret && !isSecret()) {
+            this.secretShared = shared;
+        }
+        markSecret(secret);
     }
     public String getTitle() { return title; }
     public String getContent() { return content; }

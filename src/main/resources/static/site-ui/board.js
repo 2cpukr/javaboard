@@ -40,6 +40,11 @@ function newReplyForm(button) {
     return form;
 }
 
+// What cannot be done now (수정 on a post others answered) says why where it is pressed.
+for (const button of document.querySelectorAll("button[data-refused]")) {
+    button.addEventListener("click", () => window.javaboardToast?.(button.dataset.refused, button));
+}
+
 for (const button of document.querySelectorAll("button[data-toggle]")) {
     let target = document.getElementById(button.dataset.toggle);
     const made = Boolean(target);

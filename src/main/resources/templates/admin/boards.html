@@ -117,7 +117,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-secret-comments-shared=${board.secretCommentsShared},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-secret-posts-shared=${board.secretPostsShared},data-secret-comments-shared=${board.secretCommentsShared},data-lock-answered-posts=${board.lockAnsweredPosts},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-photo-filter=${board.photoFilter},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-use-collection=${board.useCollection},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${board.id},data-name=${board.name}"
@@ -328,7 +328,15 @@
                             <label th:replace="~{fragments/form :: adminRadio('secretMode', 'OPTIONAL', '작성자 선택', false)}"></label>
                             <label th:replace="~{fragments/form :: adminRadio('secretMode', 'ALWAYS', '항상 비밀글', false)}"></label>
                         </div>
-                        <span class="mt-1 block text-xs text-slate-500">비밀글은 글쓴이와 관리자, 게시판 관리자만 봅니다. 게시판 관리자는 설정과 관계없이 비밀로 바꿀 수 있습니다.</span>
+                        <span class="mt-1 block text-xs text-slate-500">게시판 관리자는 설정과 관계없이 비밀로 바꿀 수 있습니다.</span>
+                    </fieldset>
+                    <fieldset class="text-sm sm:col-span-2">
+                        <legend class="font-medium text-slate-700">비밀글을 볼 수 있는 사람</legend>
+                        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            <label th:replace="~{fragments/form :: adminRadio('secretPostsShared', 'false', '글쓴이와 관리자만', true)}"></label>
+                            <label th:replace="~{fragments/form :: adminRadio('secretPostsShared', 'true', '댓글 단 회원도', false)}"></label>
+                        </div>
+                        <span class="mt-1 block text-xs text-slate-500">글쓴이가 비밀글로 바꾼 글을, 그 글에 댓글을 단 회원은 계속 봅니다(관리자가 비밀로 바꾼 글은 제외). 설정을 바꾼 뒤에 비밀글이 되는 글부터 적용됩니다.</span>
                     </fieldset>
                     <fieldset class="text-sm sm:col-span-2">
                         <legend class="font-medium text-slate-700">비밀 댓글을 볼 수 있는 사람</legend>
@@ -358,6 +366,11 @@
                             </label>
                         </div>
                     </fieldset>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="lockAnsweredPosts" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">댓글이 달리면 수정 막기</span>
+                            <span class="block text-xs text-slate-500">다른 회원의 댓글이나 답글이 달린 글은 글쓴이가 고칠 수 없습니다. 비밀글이 "작성자 선택"이면 비밀글로 바꾸는 것은 할 수 있습니다. 게시판 관리자는 자기 글을 고칠 수 있습니다.</span></span>
+                    </label>
                     <label class="flex items-start gap-2 text-sm sm:col-span-2">
                         <input type="checkbox" name="usePoll" class="admin-checkbox mt-0.5">
                         <span><span class="font-medium text-slate-700">투표 사용</span>

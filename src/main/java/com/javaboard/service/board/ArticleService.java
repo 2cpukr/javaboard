@@ -95,14 +95,30 @@ public class ArticleService {
 
     /**
      * Refuses an edit by anyone but the author, and on a 1:1 문의 board (own posts only) once the question is answered
-     * (someone else commented), so the answer keeps matching the question.
+     * (someone else commented), so the answer keeps matching the question. A board may ask the same of every post once
+     * someone else commented or replied ({@link Board#locksAnsweredPosts()}); not of its managers.
      */
     @Transactional(readOnly = true)
-    public void requireEditable(Board board, ArticleHead article, Long editorId) {
+    public void requireEditable(Board board, ArticleHead article, Long editorId, boolean manager) {
         BoardAccess.require(article.isWrittenBy(editorId), "직접 쓴 글만 수정할 수 있습니다.");
-        if (board.getListScope() == ListScope.OWN && comments.countLiveByOthers(board.getId(), article.getId(), editorId) > 0) {
-            throw new BusinessException(HttpStatus.CONFLICT, "답변이 달린 문의는 수정할 수 없습니다.");
+        var refusal = editRefusal(board, article, editorId, manager);
+        if (refusal != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, refusal);
         }
+    }
+
+    /** Why its author may not edit the post now, {@code null} when they may. */
+    @Transactional(readOnly = true)
+    public String editRefusal(Board board, ArticleHead article, Long authorId, boolean manager) {
+        boolean inquiry = board.getListScope() == ListScope.OWN;
+        if (!inquiry && (manager || !board.locksAnsweredPosts())) {
+            return null;
+        }
+        if (comments.countLiveByOthers(board.getId(), article.getId(), authorId) > 0) {
+            return inquiry ? "답변이 달린 문의는 수정할 수 없습니다." : "댓글이 달린 글은 수정할 수 없습니다.";
+        }
+        return !inquiry && articles.hasRepliesByOthers(board.getId(), article.getThreadNo(), article.getReplyPath(),
+                article.getId(), authorId) ? "답글이 달린 글은 수정할 수 없습니다." : null;
     }
 
     /**
@@ -112,10 +128,10 @@ public class ArticleService {
     @Transactional
     public void edit(Board board, Long id, Long editorId, ArticleForm form, BoardPermissions permissions) {
         var article = query.lock(board, id);
-        requireEditable(board, article, editorId);
+        requireEditable(board, article, editorId, permissions.manage());
         form.fillUnsaid(article.isNotice(), article.isSecret());
         article.edit(form.getTitle(), form.getContent());
-        article.markSecret(board.getSecretMode().edited(article.isSecret(), form.isSecret()));
+        article.chooseSecret(board.getSecretMode().edited(article.isSecret(), form.isSecret()), board.sharesSecretPosts());
         if (permissions.manage()) {
             article.markNotice(form.isNotice());
         }
@@ -216,16 +232,16 @@ public class ArticleService {
     }
 
     /**
-     * A board manager or an administrator ({@code moderator}) makes someone's post secret or not, whatever the board's
-     * setting (e.g. to hide it); not an edit, so the post's change time stays.
+     * Makes a post secret or not, whatever the board's setting (e.g. a moderator hides it); not an edit, so the post's
+     * change time stays. {@code shared}: who commented on it still sees it (its author made it secret, {@link OwnPosts});
+     * one locked by a moderator is closed to them too.
      */
     @Transactional
-    public void markSecret(Board board, Long id, Long moderatorId, boolean secret, boolean moderator) {
-        BoardAccess.require(moderator, "게시판 관리자만 비밀글로 바꿀 수 있습니다.");
-        query.head(board, id);
-        articles.markSecret(board.getId(), id, secret);
+    void markSecret(Board board, Long id, Long memberId, boolean secret, boolean shared, boolean allowed) {
+        BoardAccess.require(allowed, "게시판 관리자만 비밀글로 바꿀 수 있습니다.");
+        articles.markSecret(board.getId(), id, secret, secret && shared);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
-        auditRecorder.recordBoardAction(AuditAction.ARTICLE_SECRET, member(moderatorId), board.getId(), id,
+        auditRecorder.recordBoardAction(AuditAction.ARTICLE_SECRET, member(memberId), board.getId(), id,
                 "board=" + board.getCode() + ", secret=" + secret);
     }
 

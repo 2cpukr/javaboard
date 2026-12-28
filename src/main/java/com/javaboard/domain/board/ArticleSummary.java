@@ -52,6 +52,9 @@ public class ArticleSummary implements ArticleHead {
     @Column(name = "is_secret", nullable = false, insertable = false, updatable = false)
     private Boolean secret;
 
+    @Column(name = "secret_shared", nullable = false, insertable = false, updatable = false)
+    private Boolean secretShared;
+
     @Column(nullable = false, length = 200, insertable = false, updatable = false)
     private String title;
 
@@ -103,6 +106,7 @@ public class ArticleSummary implements ArticleHead {
     public Instant getNoticeEndsAt() { return noticeEndsAt; }
     public Long getNoticeById() { return noticeById; }
     @Override public boolean isSecret() { return Boolean.TRUE.equals(secret); }
+    @Override public boolean isSecretShared() { return Boolean.TRUE.equals(secretShared); }
     @Override public String getTitle() { return title; }
     @Override public ArticleExtras getExtras() { return extras == null ? ArticleExtras.empty() : extras; }
     @Override public Long getCategoryId() { return categoryId; }

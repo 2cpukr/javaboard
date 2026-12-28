@@ -57,7 +57,7 @@ public class AppEditorController {
         }
         var board = skins.requirePostForm(access.openReadable(code, authentication));
         var post = articles.find(board, article);
-        service.requireEditable(board, post, principal.getUserId());
+        service.requireEditable(board, post, principal.getUserId(), access.permissions(authentication, board).manage());
         return AppEditorView.of(editor.form(board, article, new ArticleForm(post.getTitle(), post.getContent(), false)));
     }
 }

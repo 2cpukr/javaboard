@@ -5,6 +5,7 @@ import com.javaboard.dto.app.AppArticleView;
 import com.javaboard.dto.app.AppWait;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.service.board.ArticleReading;
+import com.javaboard.service.board.OwnPosts;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.PostNotice;
 import com.javaboard.service.board.skin.BoardSkins;
@@ -31,9 +32,11 @@ public class AppArticleViewer {
     private final BoardSkins skins;
     private final PostingLimits limits;
     private final AppAnalytics analytics;
+    private final OwnPosts ownPosts;
 
     public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins, PostingLimits limits,
-                            AppAnalytics analytics) {
+                            AppAnalytics analytics, OwnPosts ownPosts) {
+        this.ownPosts = ownPosts;
         this.analytics = analytics;
         this.limits = limits;
         this.skins = skins;
@@ -65,7 +68,8 @@ public class AppArticleViewer {
                 "/api/v1/boards/" + board.getCode() + "/" + id, null, 1);
         return new AppArticleView(article, permissions, shown.comments(), shown.attachments(), shown.votes(),
                 shown.scrapped(), shown.poll(), shown.giveaway(), skinState(board, opened, viewerId),
-                PostNotice.of(board), commentWait(viewerId, permissions), analytics.title(board, article));
+                PostNotice.of(board), commentWait(viewerId, permissions), analytics.title(board, article),
+                ownPosts.of(board, opened.post().head(), viewerId, permissions));
     }
 
     private AppWait commentWait(Long viewerId, BoardPermissions permissions) {

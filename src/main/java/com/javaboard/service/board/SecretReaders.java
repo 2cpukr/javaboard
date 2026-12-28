@@ -6,6 +6,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.common.SearchWords;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.common.TextMatch;
 import com.javaboard.service.board.skin.BoardSkins;
@@ -19,7 +20,8 @@ import java.util.List;
  * Who opens a post's content: everyone unless it is secret ({@link SecretAccess}), its board shows members only their
  * own posts ({@link ListScope#OWN}) or its skin closed it ({@code BoardSkin.closedNotice}, e.g. a job past its
  * deadline); then its author, administrators, the board's managers and whoever the skin also shows it to
- * ({@code BoardSkin.showsSecretTo}, e.g. those who commented).
+ * ({@code BoardSkin.showsSecretTo}, e.g. those who commented). A post its author made secret on a board that shares such
+ * posts (게시판 설정 "비밀글을 볼 수 있는 사람") also stays open to who commented on it.
  */
 @Component
 public class SecretReaders {
@@ -28,8 +30,10 @@ public class SecretReaders {
 
     private final BoardSkins skins;
     private final ArticleSummaryRepository summaries;
+    private final ArticleCommentRepository comments;
 
-    public SecretReaders(BoardSkins skins, ArticleSummaryRepository summaries) {
+    public SecretReaders(BoardSkins skins, ArticleSummaryRepository summaries, ArticleCommentRepository comments) {
+        this.comments = comments;
         this.skins = skins;
         this.summaries = summaries;
     }
@@ -88,7 +92,7 @@ public class SecretReaders {
         }
         var skin = skins.of(board.getSkin());
         var notice = article.isSecret() ? null : skin.closedNotice(article);
-        if (!article.isSecret() && notice == null || viewerId != null && skin.showsSecretTo(article, viewerId)) {
+        if (!article.isSecret() && notice == null || viewerId != null && (skin.showsSecretTo(article, viewerId) || commented(board, article, viewerId))) {
             return null;
         }
         if (notice != null) {
@@ -96,6 +100,11 @@ public class SecretReaders {
         }
         var ended = skin.endedNotice(article);
         return ended == null ? new SecretPostException() : new EndedPostException(ended);
+    }
+
+    /** Only who saw the post could comment on it, so they did before it was made secret. */
+    private boolean commented(Board board, ArticleHead article, Long viewerId) {
+        return article.isSecret() && article.isSecretShared() && comments.hasCommented(board.getId(), article.getId(), viewerId);
     }
 
     /**

@@ -131,7 +131,7 @@ public class ArticleNoticeAdminService {
     public boolean markSecret(Long boardId, Long articleId, boolean secret) {
         var board = find(boardId);
         query.head(board, articleId);
-        articles.markSecret(boardId, articleId, secret);
+        articles.markSecret(boardId, articleId, secret, false);
         events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));
         auditRecorder.recordAdminAction(AuditAction.BOARD_SECRET_UPDATE, String.valueOf(articleId),
                 "board=" + board.getCode() + ", secret=" + secret);

@@ -9,6 +9,7 @@ import com.javaboard.dto.board.PostNotice;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.BoardCategories;
+import com.javaboard.service.board.OwnPosts;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.editor.EditorContentService;
 import org.springframework.stereotype.Component;
@@ -70,6 +71,9 @@ class PostFormPage {
         model.addAttribute("articleId", id);
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", form);
+        }
+        if (board.sharesSecretPosts() && !model.containsAttribute("secretReaders")) {
+            model.addAttribute("secretReaders", OwnPosts.AUTHOR_ONLY); // nobody commented on a new post
         }
         model.addAttribute("canNotice", permissions.manage() && firstPost);
         var source = mode.fromPost() ? id : null;

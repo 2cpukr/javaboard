@@ -1,0 +1,26 @@
+견적요청을 올리면 사람들이 비밀글로 물어보고, 그것에 비밀글로 답 해주는거. 그게 견적게시판의 기본이었어
+개인이 자기글을 비밀글로 만들 수 있지?
+장터게시판의 규칙을 다른 게시판에서도 가능하게 해주는 방법 없어?
+(여러 방법 가운데 "게시판 설정으로 꺼내기"를 고름)
+수정도 멋하게 하는 설정을 넣어줘. 게시판 설정에
+(수정이 막혀도 비밀글로 바꾸기는 되게 할지) ㅇㅇ 다 끝나면 비밀글로 만들고, 당사자들만 공유
+(시안: 게시판 설정, 휴대폰의 글쓴이와 댓글 단 회원, PC, 앱)
+
+사용자 결정:
+- 비밀이 된 글을 댓글 단 회원은 계속 보는 장터의 규칙을 게시판 설정으로. 댓글이 달리면 수정을 막는 설정도. 둘 다 기본은 꺼짐.
+- 수정이 막힌 글도 글쓴이가 비밀글로 바꿀 수 있음.
+- 시안대로 만듦("시안대로 만들기"). 앱도 맞춤.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 게시판 수정 "글쓰기" 탭에 "비밀글을 볼 수 있는 사람"(글쓴이와 관리자만 / 댓글 단 회원도)과 "댓글이 달리면 수정 막기".
+- 비밀이 될 때 적어 두므로 켜기 전에 비밀이 된 글은 드러나지 않음. 관리자가 잠근 글은 댓글 단 회원에게도 닫힘.
+- 다른 회원의 댓글이나 답글이 달리면 수정이 막히고, "수정"을 누르면 까닭이 나옴. 게시판 관리자는 자기 글을 고칠 수 있음.
+- 수정이 막힌 글에는 글쓴이에게 "비밀글로"/"비밀글 해제"가 나옴(수정으로 치지 않음). 끝난 거래와 마감한 글은 안 됨.
+
+변경 파일: V178__Secret_post_commenters_and_edit_lock.sql, Board·Article, SecretReaders, ArticleService, OwnPosts·OwnPost(새 파일), BoardAdminService와 게시판 DTO, 웹·앱 컨트롤러, admin/boards.html·boards.js, board/view.html·write.html, site-ui/board.js·site.css.
+함께 고친 문서: docs/features/05-secret-posts.md·11-member-app-api.md, docs/common-code/board.md, docs/API.md, docs/DB_DESIGN.md, manual/boards.md, README.md(버전).
+사이트에서 board/view.html·write.html을 복사해 쓰면: view.html의 `own`(own-secret-button, edit-link의 data-refused), write.html의 `secretReaders`(secret-note)를 옮겨야 화면에 나옴(옮기지 않아도 서버의 규칙은 같음).
+
+테스트: AnsweredPostTest(새 테스트), SecretArticleTest, SecretCommentSharingTest, BoardAdminTest, 장터·1:1 문의 테스트, FlywayMigrationTest, 화면 규칙 테스트, AdminBoardsBrowserTest PASS. PostgreSQL 16에서 켜서 PC·휴대폰 폭으로 눌러 봄. 전체는 PR의 검사가 돌림.
+분류마다: 기능 잠금·답글·관리자·끝난 거래·앱 테스트를 더함 / 성능 댓글이 있는지 묻는 쿼리는 설정을 켠 게시판에서만 / 화면 PC와 휴대폰 폭에서 확인 / 보안 댓글을 달지 않은 회원과 방문자, 켜기 전 비밀글, 관리자가 잠근 글이 닫힌 것을 확인 / 데이터 칸 셋을 더함, 있던 글과 게시판은 그대로.

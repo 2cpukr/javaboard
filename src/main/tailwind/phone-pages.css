@@ -35,6 +35,10 @@
     .post-form .attachment-count { color: inherit; }
     .post-foot > .title-marks { min-height: 2.75rem; padding: 0; }
     .post-foot > .title-marks > .faint-choice { height: 2.75rem; font-size: var(--jb-text-size); color: var(--jb-slate-500); }
+    /* Over the line it is asked in, which stands at the bottom of the screen; its button may be anywhere in that line. */
+    .post-foot > .title-marks { position: relative; }
+    .post-foot > .title-marks > .press-note { top: auto; bottom: calc(100% + 0.25rem); right: auto; left: 0; max-width: min(20rem, 100vw - 8rem); }
+    .post-foot > .title-marks > .press-note::before { content: none; }
     .post-foot .attachment-rows { order: 1; flex-basis: 100%; padding-bottom: 0.625rem; }
     /* The count stands at the end of that last line, unless something is said between them. */
     .post-form .text-box.field-box { overflow: visible; }

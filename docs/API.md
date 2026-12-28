@@ -98,6 +98,7 @@
 | `POST /api/v1/boards/{code}/articles/{id}/report` | 글 신고 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/scrap` | 스크랩 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/scrap` | 스크랩 취소 | 로그인 |
+| `PUT /api/v1/boards/{code}/articles/{id}/secret` | 내 글 비밀글로 바꾸기·해제 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 정하기 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 취소 | 로그인 |
 | `GET /api/v1/boards/{code}/contact` | 상담 문의 폼 정보 | 로그인 |
