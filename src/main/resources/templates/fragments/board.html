@@ -180,12 +180,19 @@
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
     <!--/* 비밀글 as on the write page: over the start of the button (on a phone over the right end of the box), in the line of "댓글 0" when no comment comes between
            (.comment-marks in site.css; user decision 2026-12-27). Before the text, so Tab goes from the text to the button. */-->
-    <div th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}" class="comment-marks">
-        <label class="comment-secret-choice faint-choice">
-            <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer faint-check">비밀글
-            <span class="comment-secret-note order-first hidden text-faint peer-checked:inline">나와 관리자만 봅니다</span>
+    <th:block th:if="${#strings.endsWith(action, '/comments') and board.secretMode.name() != 'OFF' and board.listScope.name() == 'ALL'}"
+              th:with="readers=${@secretCommentNote.readers(board, article.mine, parentId != null and parentId != 0 ? comment : null)}">
+    <div th:if="${board.secretMode.authorChooses()}" class="comment-marks">
+        <label class="comment-secret-choice faint-choice min-w-0">
+            <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer faint-check"><span class="shrink-0">비밀글</span>
+            <span class="comment-secret-note order-first hidden min-w-0 truncate text-faint peer-checked:inline" th:text="${readers}">나와 관리자만 봅니다</span>
         </label>
     </div>
+    <!--/* Where every comment is secret there is nothing to choose: only who else reads it, once the board shares them. */-->
+    <p th:if="${!board.secretMode.authorChooses() and board.secretCommentsShared}" class="comment-marks">
+        <span class="faint-choice min-w-0"><span class="comment-secret-note min-w-0 truncate" th:text="${readers}">나와 글쓴이, 관리자만 봅니다</span></span>
+    </p>
+    </th:block>
     <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
         <!--/* The text and its count are one box, the count in its corner (.comment-box in site.css). */-->
         <div class="comment-box field-box rounded-lg sm:flex-1" th:with="commentMax=${@commentContentLimit.maxLength()}">
