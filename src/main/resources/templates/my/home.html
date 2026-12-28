@@ -11,6 +11,8 @@
 <main id="content" class="my-page">
     <h1 class="sr-only">마이페이지</h1>
     <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
+    <!--/* A phone has no profile card, where 로그아웃 is on a wide screen: at the end of the line of the page's name. */-->
+    <form th:action="@{/logout}" method="post" class="page-side"><button type="submit" class="page-act">로그아웃</button></form>
     <th:block th:replace="~{fragments/my :: emailNotice(true)}"></th:block>
     <div class="my-boxes grid grid-cols-1 gap-4 md:grid-cols-2">
         <section th:replace="~{fragments/my :: box('articles', '내 글', ${newest.articles()}, '쓴 글이 없습니다.')}"></section>
@@ -19,6 +21,8 @@
         <section id="my-info" class="board-widget rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200" aria-labelledby="my-info-title">
             <h2 th:replace="~{fragments/my :: boxName('info', '내 정보', '/my/profile')}"></h2>
             <a id="my-account-link" th:href="@{/my/profile}" class="my-who"><th:block th:replace="~{fragments/my :: who}"></th:block></a>
+            <a th:if="${memberPoints != null}" th:href="@{/my/points}" class="my-who-points" title="포인트" th:with="number=${#numbers.formatInteger(memberPoints, 1, 'COMMA')}"
+               th:aria-label="|포인트 ${number}점|" th:text="${number}">0</a>
             <ul class="space-y-0.5 text-sm">
                 <li th:each="line : ${lines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></li>
             </ul>

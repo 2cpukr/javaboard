@@ -34,11 +34,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * A board's list on a phone and an upright tablet in headless Chromium (user decisions 2026-12-25 and 27): on a phone
- * the rows look like the home page's newest posts, on a tablet all are as high as the next, and what stands after a title is never cut off with it; the head is one line of the count
- * and icons, with which the description unfolds, the notices are hidden and only the posts with a picture show; the page
- * links and a post's buttons take one line; "목록" comes back to the post that was read. A wide screen keeps its words and
- * its notices. Usernames start with "browser-phone-".
+ * A board's list on a phone and an upright tablet in headless Chromium (user decisions 2026-12-25, 27 and 28): on a phone
+ * the rows look like the home page's newest posts with the count of comments at their end, on a tablet all are as high as
+ * the next, and what stands after a title is never cut off with it; the head is one line of the name, the count, 검색 and
+ * 글쓰기, and with the search the description unfolds, the notices are hidden and only the posts with a picture show; the
+ * page links and a post's buttons take one line; "목록" comes back to the post that was read. A wide screen keeps its
+ * words and its notices. Usernames start with "browser-phone-".
  */
 @BrowserTest
 class PhoneBoardListBrowserTest extends BrowserTestSupport {
@@ -181,22 +182,29 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             var rows = (List<Map<String, Object>>) page.evaluate("""
                     () => [...document.querySelectorAll(".article-row")].map(row => {
                         const line = row.querySelector(".title-line"), room = line.getBoundingClientRect();
-                        const marks = [...row.querySelectorAll(".comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
+                        const phone = innerWidth < 768;
+                        const marks = [...row.querySelectorAll(phone ? ".comment-mark" : ".comment-mark, .fresh-mark")]
+                            .map(mark => mark.getBoundingClientRect()).filter(mark => mark.width > 0);
+                        const end = phone ? row.getBoundingClientRect().right : room.right + 1;
                         return {
-                            card: row.matches(".gallery-card"), title: row.querySelector(".post-title").textContent,
+                            notice: row.matches(".notice-row"), card: row.matches(".gallery-card"), title: row.querySelector(".post-title").textContent,
                             height: (row.querySelector(".gallery-text") ?? row.firstElementChild).getBoundingClientRect().height,
                             marks: marks.length,
-                            seen: marks.every(mark => mark.width > 0 && mark.bottom <= room.bottom + 1 && mark.right <= room.right + 1)
+                            seen: marks.every(mark => mark.bottom <= room.bottom + 1 && mark.right <= end)
                         };
                     })""");
-            // The cards of a picture board, and every row on a tablet; a phone's are as high as their titles need.
+            // The cards of a picture board, and every row on a tablet; a phone's are as high as their titles need, a notice a line.
             for (var card : width < 768 ? List.of(true) : List.of(false, true)) {
                 var heights = rows.stream().filter(row -> row.get("card").equals(card))
                         .map(row -> ((Number) row.get("height")).doubleValue()).toList();
                 assertThat(heights).as(name).allSatisfy(height -> assertThat(height).isCloseTo(heights.getFirst(), within(0.6)));
             }
             assertThat(rows).as(name).filteredOn(row -> row.get("title").toString().startsWith("표시") && !row.get("marks").equals(0))
-                    .isNotEmpty().allSatisfy(row -> assertThat(row).containsEntry("marks", 2).containsEntry("seen", true));
+                    .isNotEmpty().allSatisfy(row -> assertThat(row).containsEntry("marks", width < 768 ? 1 : 2).containsEntry("seen", true));
+            if (width < 768) {
+                assertThat(rows).as(name).filteredOn(row -> row.get("notice").equals(true))
+                        .allSatisfy(row -> assertThat(((Number) row.get("height")).doubleValue()).isLessThan(40));
+            }
             // Cut or not, the whole title is there to be read out.
             assertThat(rows).as(name).extracting(row -> row.get("title").toString()).anyMatch(title -> title.endsWith(LONG));
         }
@@ -215,7 +223,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                         title: title.fontSize, small: facts.fontSize, faint: facts.color};
                 })[0]""";
         page.navigate("/");
-        var newest = (Map<String, Object>) page.locator("#recent-posts li + li").evaluateAll(look);
+        var newest = (Map<String, Object>) page.locator("#phone-posts li + li, #recent-posts li + li").evaluateAll(look);
         assertThat(newest).containsEntry("line", "0px").containsEntry("small", "12px");
         for (var list : List.of(TALK, "/recent")) {
             page.navigate(list);
@@ -223,10 +231,10 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         }
     }
 
-    /** Wherever the line ends: an emoji is two letters to a script, and half of one shows as a broken sign. */
+    /** Wherever an upright tablet's line ends: an emoji is two letters to a script, and half of one shows as a broken sign. */
     @Test
     void aTitleIsNeverCutInTheMiddleOfAnEmoji() {
-        openPhone(360);
+        openPhone(820);
         page.navigate(TALK);
         assertThat((List<?>) page.evaluate("""
                 () => {
@@ -242,42 +250,55 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                 }""")).hasSize(40).allMatch(Boolean.TRUE::equals);
     }
 
+    /** User decision 2026-12-28: the name, the count, 검색 and 글쓰기; what narrows the list comes with the search and stays while it is on. */
     @ParameterizedTest
-    @ValueSource(ints = {320, 360, 412})
-    void theHeadIsOneLineOfTheCountAndIcons(int width) {
+    @ValueSource(ints = {320, 360, 412, 820})
+    void theHeadIsOneLineAndTheRestComesWithTheSearch(int width) {
         openPhone(width);
         signInAs(READER, PASSWORD);
         page.navigate(TALK);
         var head = page.locator(".board-list-box > header");
-        var ask = head.locator(".board-about-button");
-        var photos = head.locator(".photo-filter:visible");
-        var write = head.locator(".write-link:visible");
-        assertThat(ask).hasAccessibleName("게시판 설명");
-        assertThat(horn()).hasAccessibleName("공지 숨기기");
-        assertThat(photos).hasAccessibleName("사진 글만");
+        var search = head.locator(".search-open");
+        var write = head.locator(".write-link");
+        assertThat(search).hasAccessibleName("검색");
         assertThat(write).hasAccessibleName("글쓰기");
-        for (var icon : List.of(ask, horn(), photos, write)) {
+        expectOneLine("name, count and icons " + width, head.locator("#board-title > a, .board-total, .search-open, .write-link"));
+        for (var icon : List.of(search, write)) {
             var box = icon.boundingBox();
             assertThat(Math.min(box.width, box.height)).as("room for a finger").isGreaterThanOrEqualTo(40);
-            assertThat(middle(icon)).as("one line").isCloseTo(middle(page.locator(".board-total")), within(2.0));
         }
+        var folded = List.of(head.locator(".board-about-button"), horn(), head.locator(".photo-filter"));
+        folded.forEach(each -> assertThat(each).isHidden());
         expectNoSidewaysScroll("list head " + width);
+        screenshot("phone-list-head-" + width);
+
+        search.click();
+        assertThat(head.locator("#search-query")).isFocused();
+        folded.forEach(each -> assertThat(each).isVisible());
+        assertThat(folded.get(0)).hasText("게시판 설명");
+        assertThat(folded.get(1)).hasText("공지 숨기기");
+        assertThat(folded.get(2)).hasText("사진 글만");
+        expectOneLine("what narrows the list " + width, head.locator(".board-about-button, .notice-toggle, .photo-filter"));
+        expectNoSidewaysScroll("list head with the search " + width);
+        screenshot("phone-list-search-" + width);
 
         // The description, folded until it is asked for.
         var about = page.locator("#board-about");
         assertThat(about).isHidden();
-        ask.click();
+        folded.get(0).click();
         assertThat(about).isVisible();
-        assertThat(ask).hasAttribute("aria-expanded", "true");
-        screenshot("phone-list-head-" + width);
-        ask.click();
+        assertThat(folded.get(0)).hasAttribute("aria-expanded", "true");
+        folded.get(0).click();
         assertThat(about).isHidden();
 
-        // "사진 글만", and once more for all posts.
+        // "사진 글만" is seen as long as it is on, and pressed once more it gives all posts.
+        var photos = folded.get(2);
         photos.click();
         page.waitForURL("**" + TALK + "?photos=true");
         assertThat(page.locator(".article-row")).hasCount(1);
+        assertThat(photos).isVisible();
         assertThat(photos).hasAttribute("aria-current", "true");
+        assertThat(horn()).isHidden();
         photos.click();
         page.waitForURL("**" + TALK);
 
@@ -285,29 +306,17 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         page.waitForURL("**" + TALK + "/write");
     }
 
-    /**
-     * Without tabs over the list the board's name is on that line too (user decision 2026-12-27), the search opens in place of
-     * it all, and the name and the box are where a post's page has them. What was found has a line of its own.
-     */
+    /** The name is where a post's page has it, and what was found has a line of its own under it. */
     @ParameterizedTest
     @ValueSource(ints = {360, 412, 820})
-    void theBoardsNameStandsOnTheLineOfTheCountAndIcons(int width) {
+    void theBoardsNameStaysWhereItIsFromTheListToAPost(int width) {
         openPhone(width);
         signInAs(READER, PASSWORD);
         page.navigate("/boards/bpl_alone");
         var head = page.locator(".board-list-box > header");
         var name = head.locator("#board-title > a");
-        expectOneLine("name, count and icons " + width, head.locator("#board-title > a, .board-total, .list-tool"));
-        assertThat(head.locator(".list-tool:visible")).hasCount(5);
-        expectNoSidewaysScroll("list head with a name " + width);
-        screenshot("phone-list-name-" + width);
-        var box = page.locator(".board-list-paper");
         double nameMiddle = middle(name);
-        double boxTop = box.boundingBox().y;
-
         head.locator(".search-open").click();
-        assertThat(name).isHidden();
-        assertThat(box.boundingBox().y).as("the list stays").isCloseTo(boxTop, within(0.5));
         head.locator("#search-query").fill("이야기");
         page.keyboard().press("Enter");
         var found = head.locator(".search-result");
@@ -318,7 +327,11 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         page.locator(".article-row a").first().click();
         page.waitForURL("**/boards/bpl_alone/*");
         assertThat(middle(page.locator(".board-name-link"))).as("the name").isCloseTo(nameMiddle, within(1.5));
-        assertThat(page.locator("#content > article").boundingBox().y).as("the box").isCloseTo(boxTop, within(1.5));
+        // 목록 at the end of that line goes back to what was found.
+        var back = page.locator(".page-side a");
+        assertThat(middle(back)).as("목록 on the line of the name").isCloseTo(nameMiddle, within(2.0));
+        back.click();
+        page.waitForURL("**/boards/bpl_alone?*q=*");
     }
 
     /** User decision 2026-12-27: the author, the date and the views stand apart without a dot between them. */
@@ -337,6 +350,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         page.navigate(TALK);
         assertThat(notices()).hasCount(3);
         assertThat(horn()).hasAttribute("aria-pressed", "false");
+        page.locator(".search-open").click();
         horn().click();
         assertThat(notices()).hasCount(0);
         assertThat(horn()).hasAttribute("aria-pressed", "true");
@@ -357,6 +371,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             assertThat(notices()).hasCount(1);
             assertThat(notices()).containsText("새로 올린 공지");
             assertThat(horn()).hasAttribute("aria-pressed", "false");
+            page.locator(".search-open").click();
             horn().click();
             assertThat(notices()).hasCount(0);
 
@@ -444,7 +459,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         var post = TALK + "/" + posts.get(3);
         page.locator("#post-" + posts.get(3) + " a").first().click();
         page.waitForURL("**" + post);
-        page.locator(".list-button").first().click();
+        page.locator("a:text-is('목록'):visible").first().click();
         page.waitForURL("**" + TALK + "#post-" + posts.get(3));
         page.waitForFunction("() => window.scrollY > 0");
         assertThat(middle(page.locator("#post-" + posts.get(3)))).as("in the middle of the screen").isBetween(740 * 0.3, 740 * 0.7);
@@ -468,7 +483,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                 () => {
                     const at = selector => document.querySelector(selector).getBoundingClientRect();
                     const box = at("#content > article"), title = at("#article-title"), by = at("#content > article > header dl"),
-                        text = at(".article-content"), buttons = at(".post-actions"), comments = at("#comments");
+                        text = at(".article-content"), buttons = at(".post-end"), comments = at("#comments");
                     const inText = document.createRange();
                     inText.selectNodeContents(document.querySelector(".article-content"));
                     return [box.top - at("#content > .board-name-link").bottom, title.top - box.top, by.top - title.bottom,
@@ -477,7 +492,6 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                         parseFloat(getComputedStyle(document.querySelector("#comments-title")).paddingTop)]
                         .map(room => room < 20).join(" ");
                 }""")).as("room between the parts").doesNotContain("false");
-        assertThat(page.locator(".post-share button").first().boundingBox().height).as("still easy to press").isGreaterThanOrEqualTo(32);
         // Under the title one line in the one faint tone (user decision 2026-12-27); after a name as long as this one it goes on below.
         expectOneLine("the date and the views", page.locator("#content > article > header dl > div:visible:not(:first-child)"));
         var faint = page.locator("#comments-title").evaluate("title => getComputedStyle(title).color");
@@ -485,25 +499,31 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         screenshot("phone-post-close");
     }
 
+    /** User decision 2026-12-28: 추천 and 스크랩, and the rest behind "…" on the next line. */
     @Test
-    void theButtonsUnderAPostTakeOneLine() {
+    void theRarerButtonsUnderAPostAreBehindTheDots() {
         openPhone(360);
         signInAs(READER, PASSWORD);
         page.navigate(TALK + "/" + posts.getFirst());
-        // Icons alone, without a border; "목록" is at both ends (user decisions 2026-12-26).
-        var buttons = page.locator(".post-actions :is(a, button)");
-        expectOneLine("post buttons", buttons);
-        assertThat(buttons.first()).hasAccessibleName("목록");
-        assertThat(buttons.last()).hasAccessibleName("목록");
-        for (var button : buttons.all()) {
-            assertThat(button.locator("svg")).isVisible();
-            assertThat(button).hasCSS("border-top-width", "0px");
-            assertThat(button.boundingBox().width).isEqualTo(32);
-        }
+        var more = page.locator(".post-actions > .more-button");
+        var rest = List.of(page.locator(".post-actions .report-link"), page.locator(".post-actions .reply-link"));
+        assertThat(more).hasAccessibleName("더보기");
         assertThat(page.locator(".scrap-button")).hasAccessibleName("스크랩");
-        assertThat(page.locator(".post-actions .report-link")).isVisible();
-        assertThat(page.locator(".post-actions .reply-link")).isVisible();
+        expectOneLine("post buttons", page.locator(".post-end :is(a, button):visible"));
+        rest.forEach(each -> assertThat(each).isHidden());
+        assertThat(page.locator(".post-actions .list-button:visible")).hasCount(0);
+        more.click();
+        assertThat(more).hasAttribute("aria-expanded", "true");
+        for (var button : rest) {
+            assertThat(button).isVisible();
+            assertThat(button).hasCSS("border-top-width", "0px");
+            assertThat(button.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(40);
+            assertThat(middle(button)).as("under the first line").isGreaterThan(middle(more) + 20);
+        }
         expectNoSidewaysScroll("post buttons");
+        screenshot("phone-post-buttons");
+        more.click();
+        rest.forEach(each -> assertThat(each).isHidden());
     }
 
     /** The box with the words is open again, at the top of the list, and the reason right under it. */
@@ -526,13 +546,14 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#search-query")).hasValue("글");
         assertThat(page.locator(".search-open")).isHidden();
         var box = page.locator(".board-search").boundingBox();
-        assertThat(reason.boundingBox().y).as("right under the box").isBetween(box.y + box.height - 1, box.y + box.height + 24);
+        // A phone has what narrows the list between them, on one line.
+        assertThat(reason.boundingBox().y).as("right under the box").isBetween(box.y + box.height - 1, box.y + box.height + (screen.equals("phone") ? 50 : 24));
         expectNoSidewaysScroll("refused search " + screen);
         screenshot("refused-search-" + screen);
     }
 
     @ParameterizedTest
-    @CsvSource({"320, 90", "390, 160", "820, 400"})
+    @CsvSource({"320, 65", "390, 135", "820, 400"})
     void theSearchFieldHasRoom(int width, int room) {
         openPhone(width);
         page.navigate(TALK);

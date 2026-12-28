@@ -149,13 +149,12 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("가입하기")).click();
         page.waitForURL("**/");
 
-        assertThat(page.locator("#profile-card")).containsText("브라우저회원");
-        openPhoneMenu();
-        page.locator("#profile-card a[href='/my']").click();
+        page.locator("#phone-bar a[href='/my']").click();
         page.waitForURL("**/my");
-        // The words that lead to the member's pages are in one line, also on a small phone.
+        assertThat(page.locator("#my-info .my-who-name")).hasText("브라우저회원");
+        // The words that lead to the member's pages are in one line under the page's name, also on a small phone.
         assertThat(page.locator("#my-home-link")).hasAttribute("aria-current", "page");
-        double firstTop = page.locator("#my-home-link").boundingBox().y;
+        double firstTop = page.locator("#my-articles-link").boundingBox().y;
         for (var word : List.of("articles", "comments", "scraps", "info")) {
             assertThat(page.locator("#my-" + word + "-link")).isVisible();
             assertThat(page.locator("#my-" + word + "-link").boundingBox().y).as(word).isCloseTo(firstTop, within(1.0));

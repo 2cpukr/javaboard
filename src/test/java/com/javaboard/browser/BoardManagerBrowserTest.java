@@ -273,6 +273,7 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         page.locator("a:has-text('신고된 글 2')").first().click();
         page.waitForURL(Pattern.compile(".*/boards/" + from + "/[0-9]+.*"));
         var post = page.url();
+        openMore();
         var button = page.locator(".copy-link");
         var box = page.locator(".ask-box");
 

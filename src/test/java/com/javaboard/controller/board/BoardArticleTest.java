@@ -189,7 +189,7 @@ class BoardArticleTest extends BoardWebTest {
 
         assertThat(page(writer, "/boards/art_free/" + id)).contains("class=\"edit-link", "class=\"delete-button")
                 .as("삭제 is the first of the buttons on the right")
-                .satisfies(inOrder(">목록</span></a>", "class=\"delete-button", "class=\"reply-link", "class=\"edit-link", ">글쓰기</span></a>"));
+                .satisfies(inOrder("class=\"list-button", "class=\"delete-button", "class=\"reply-link", "class=\"edit-link", ">글쓰기</a>"));
         var edit = "/boards/art_free/" + id + "/edit";
         assertThat(page(writer, edit)).contains("value=\"첫 글\"", "글 수정");
         assertThat(location(submitForm(writer, edit, edit, fields("고친 글", "고친 내용", false)))).endsWith("/" + id);
@@ -258,7 +258,7 @@ class BoardArticleTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE articles SET updated_at = DATEADD('MINUTE', 10, created_at) WHERE id = ?", ignored);
         assertThat(page(writer, view)).as("an edit shows for a while, with its day")
                 .containsPattern("<div class=\"flex gap-1 text-mark\"><dt>수정<span class=\"sm:hidden\">됨</span></dt><dd class=\"max-sm:hidden\">\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?</dd>")
-                .containsPattern("작성일</dt><dd>\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?</dd>");
+                .containsPattern("작성일</dt><dd>(<span class=\"this-year\">\\d{4}-</span>|\\d{4}-)\\d{2}-\\d{2}( \\d{2}:\\d{2})?</dd>");
         jdbcTemplate.update("UPDATE articles SET created_at = DATE_TRUNC('MINUTE', created_at), "
                 + "updated_at = DATEADD('SECOND', 40, DATE_TRUNC('MINUTE', created_at)) WHERE id = ?", ignored);
         assertThat(page(writer, view)).as("within the minute it was written: not on a phone")
@@ -266,7 +266,7 @@ class BoardArticleTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('DAY', -40, created_at), "
                 + "updated_at = DATEADD('DAY', -40, updated_at) WHERE id = ?", ignored);
         assertThat(page(writer, view)).as("not after board.edited_mark_days (3)").doesNotContain("<dt>수정")
-                .as("only the day, as in the list").containsPattern("작성일</dt><dd>\\d{4}-\\d{2}-\\d{2}</dd>");
+                .as("only the day, as in the list").containsPattern("작성일</dt><dd>(<span class=\"this-year\">\\d{4}-</span>|\\d{4}-)\\d{2}-\\d{2}</dd>");
         assertThat(lastAudit("ARTICLE_NOTICE").get("detail").toString()).contains("notice=true");
         assertThat(location(submitForm(manager, view, view + "/notice", Map.of("notice", "false")))).isEqualTo(view);
 

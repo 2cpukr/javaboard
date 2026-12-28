@@ -151,8 +151,8 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
     }
 
     /**
-     * User decision 2026-12-27: in a half box the titles need the room, so {@code recent} leaves the authors out and {@code recent2},
-     * for a wide box, shows them. Under the titles of a phone they stand in both.
+     * User decisions 2026-12-27 and 28: in a half box the titles need the room, so {@code recent} leaves the authors out and {@code recent2},
+     * for a wide box, shows them. On a phone neither does.
      */
     @Test
     void theNewestPostsOfAHalfBoxLeaveTheAuthorsOut() {
@@ -182,9 +182,9 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
 
             openPage(new Browser.NewContextOptions().setViewportSize(390, 800));
             page.navigate("/");
-            for (var list : new String[]{"recent2", "recent"}) {
-                assertThat(row("[data-list=" + list + "]").locator(".row-author")).containsText("첫화면글쓴이");
-                assertThat(row("[data-list=" + list + "]").locator(".row-author")).isVisible();
+            for (var list : new String[]{"recent2", "recent"}) { // The board and the day under the title in both.
+                assertThat(row("[data-list=" + list + "]").locator(".row-board")).isVisible();
+                assertThat(row("[data-list=" + list + "]").locator(".row-name")).isHidden();
             }
             expectNoSidewaysScroll("home-recent-forms-mobile");
         } finally {
@@ -219,6 +219,34 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
             page.navigate("/");
             assertThat(widthOf(0)).as("one column on a phone").isCloseTo(widthOf(2), within(1.0));
             expectNoSidewaysScroll("home-rows-mobile");
+        } finally {
+            siteSettings().set(HomeLayout.ROWS, "");
+        }
+    }
+
+    /** User decision 2026-12-28: a phone's home page is one list of the newest posts, whatever boxes a wide screen has. */
+    @Test
+    void aPhonesHomePageIsOneListOfTheNewestPosts() {
+        siteSettings().set(HomeLayout.ROWS, "hgap_left | hgap_right\nrecent 5");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                    .setUserAgent("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"));
+            page.navigate("/");
+            assertThat(page.locator("#content .board-widget, #home-columns")).hasCount(0);
+            var row = row("#phone-posts");
+            assertThat(row.locator(".row-board")).hasText("간격 left");
+            assertThat(row.locator(".row-when")).isVisible();
+            assertThat(row.locator(".row-name")).isHidden();
+            assertThat(middle(row.locator(".row-author"))).as("under the title").isGreaterThan(middle(row.locator(".post-title")) + 10);
+            expectNoSidewaysScroll("home-one-list");
+            screenshot("home-one-list");
+
+            // A page without the newest posts shows what the administrator placed.
+            siteSettings().set(HomeLayout.ROWS, "hgap_left | hgap_right");
+            page.navigate("/");
+            assertThat(page.locator("#phone-posts")).hasCount(0);
+            assertThat(page.locator("#home-columns .board-widget")).hasCount(2);
+            expectNoSidewaysScroll("home-boxes-on-a-phone");
         } finally {
             siteSettings().set(HomeLayout.ROWS, "");
         }

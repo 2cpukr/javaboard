@@ -5,7 +5,7 @@
 // leaves out its "N"; the post itself puts "N" on just those comments and says how many at its head ("새 댓글 3"), a link
 // to the first of them, from where a button leads on to the others ("새 댓글 1/3"). A post opened for the first time keeps
 // the site's own marks (the comments of the last hours).
-// What stands after a list's title stays in sight on a phone when the title is too long for its lines.
+// What stands after a list's title stays in sight on an upright tablet when the title is too long for its lines.
 (() => {
     const READ = "javaboard-read-";     // localStorage (partOf): [post, comments, last comment], of every post ever read
     const VISITS = "javaboard-visits";  // sessionStorage: [post, last comment seen before this visit, comments since]
@@ -99,16 +99,17 @@
     }
 
     /**
-     * On a phone a title too long for its lines is cut by the browser (.title-line in site.css), and its marks with it. Those
-     * with marks are cut here instead, so much sooner that the marks fit. Halves its way to where: each round writes them all
-     * before it reads them all, so that the page is laid out once a round. May run again.
+     * On an upright tablet a title too long for its lines is cut by the browser (.title-line in site.css), and its marks with
+     * it (a phone has them at the end of the row: phone-sheet.css). Those with marks are cut here instead, so much sooner that
+     * the marks fit. Halves its way to where: each round writes them all before it reads them all, so that the page is laid
+     * out once a round. May run again.
      */
     function fitTitles() {
         for (const title of document.querySelectorAll(".post-title.is-cut")) {
             title.textContent = title.textContent;
             title.classList.remove("is-cut");
         }
-        if (!window.matchMedia("(max-width: 1023px)").matches) {
+        if (!window.matchMedia("(min-width: 768px) and (max-width: 1023px)").matches) {
             return;
         }
         const tooLong = line => line.scrollHeight > line.clientHeight + 1;

@@ -27,7 +27,7 @@
     <dl class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-faint sm:gap-x-4 sm:text-slate-500">
         <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
             th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${messageMenu and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone}, ${article.authorLevel})}"></th:block></dd></div>
-        <div class="flex gap-1 text-mark"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00</dd></div>
+        <div class="flex gap-1 text-mark"><dt class="sr-only">작성일</dt><dd><th:block th:replace="~{fragments/post :: when(${article.writtenAt})}">2026-01-01 00:00</th:block></dd></div>
         <div class="flex gap-1 text-mark"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
         <div th:if="${article.editedAt}" class="flex gap-1 text-mark" th:classappend="${article.editedAtOnce} ? 'max-sm:hidden'"><dt>수정<span class="sm:hidden">됨</span></dt><dd class="max-sm:hidden" th:text="${article.editedAt}">2026-01-01 00:00</dd></div>
         <!--/* The comments written since this browser's reader last opened the post, a link to the first of them
@@ -38,6 +38,11 @@
     <div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
     </div>
 </header>
+
+<!--/* When it was written ("2026-12-28 10:00"); a phone leaves out this year's year (.this-year), as in the lists. */-->
+<th:block th:fragment="when(time)" th:with="year=${#strings.substring(@displayTime.today(), 0, 5)}"><span class="this-year"
+        th:if="${#strings.startsWith(time, year)}" th:text="${year}">2026-</span><th:block
+        th:text="${#strings.startsWith(time, year)} ? ${#strings.substring(time, 5)} : ${time}">01-01 00:00</th:block></th:block>
 
 <!--/* The text with its pictures, the board's notice and the attached files. */-->
 <th:block th:fragment="text">

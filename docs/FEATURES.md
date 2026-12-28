@@ -38,6 +38,7 @@
 - [옮겨 온 비밀번호 (Migrated passwords)](features/02-migrated-passwords.md)
 - [관리자 OTP (Administrator OTP)](features/02-administrator-otp.md)
 - [사이트 화면 (Site pages)](features/02-site-pages.md)
+- [휴대폰 화면 (Phone pages)](features/02-phone-pages.md)
 - [내 정보와 탈퇴](features/02-my-account.md)
 - [회원 공개 ID와 회원 메뉴 (Member public ids)](features/02-member-public-ids.md)
 - [회원 프로필 (Member bio)](features/02-member-bio.md)

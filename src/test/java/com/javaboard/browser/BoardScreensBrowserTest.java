@@ -175,24 +175,26 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("#article-title").boundingBox().x).as("the title").isCloseTo(postName.x, within(0.5));
         }
 
+        openMore();
         page.locator(".reply-link").click();
         page.locator("#article-body").fill("답글 내용");
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL("**/boards/brw_" + screen + "/*");
         assertThat(page.locator("#article-title")).containsText("답글");
         screenshot(screen + "-board-view");
-        // 삭제 is the first of the buttons on the right, beside the next one.
+        openMore();
+        // 삭제 is the first of the buttons on the right (on a phone of those behind "…"), beside the next one.
         var delete = page.locator(".delete-button").boundingBox();
         var reply = page.locator(".reply-link").boundingBox();
         assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
-        // A phone's icons stand edge to edge, each with its room to press around it.
         assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제")
-                .isBetween(screen.equals("mobile") ? 0.0 : 4.0, screen.equals("mobile") ? 0.5 : 12.0);
+                .isBetween(4.0, screen.equals("mobile") ? 20.5 : 12.0);
         // Under the comments only "목록" is left, without a box around it, its right edge in line with the buttons above.
         var last = page.locator("#content > :last-child");
         assertThat(last.locator("a")).hasText("목록");
         assertThat(last).hasCSS("background-color", "rgba(0, 0, 0, 0)");
         assertThat(last).hasCSS("box-shadow", "none");
+        page.locator("#comment-form-content").focus(); // A phone's box is one line without its button until then.
         var list = last.locator("a").boundingBox();
         var send = page.locator("#comment-form button[type=submit]").boundingBox();
         assertThat(list.x + list.width).as("the right edge").isCloseTo(send.x + send.width, within(1.0));
@@ -233,6 +235,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator(".comment-reply .comment-reply-button").click();
         assertThat(page.locator(".comment-reply form[id^='reply-form-'] textarea"))
                 .hasValue(java.util.regex.Pattern.compile("^@.+ $"));
+        openMore(page.locator(".comment-reply"));
         page.locator(".comment-reply .comment-delete-button").click();
         agree();
         assertThat(page.locator(".comment-reply")).hasCount(0);
@@ -249,6 +252,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
         // Deleting asks first and lands back on the list.
         rows.nth(1).locator("a").click();
+        openMore();
         page.locator(".delete-button").click();
         agree();
         page.waitForURL("**/boards/brw_" + screen + "?deleted");
@@ -275,6 +279,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#votes .vote-up-count")).hasText("0");
         assertThat(page.locator("#votes .vote-down-count")).hasText("1");
         // The same member reports the post with a reason and a note, and cannot report it twice.
+        openMore();
         page.locator("main a.report-link").click();
         page.waitForURL("**/report");
         page.locator("label:has-text('스팸·광고') input[type=radio]").check();
@@ -283,6 +288,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll(screen + "-board-report");
         page.locator("main form button[type=submit]").click();
         assertThat(page.locator(".report-message")).hasText("신고했습니다. 관리자가 확인합니다.");
+        openMore();
         page.locator("main a.report-link").click();
         assertThat(page.locator("#report-done")).containsText("이미 신고한 게시글입니다.");
 
@@ -326,7 +332,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         // The name stands above the box, as a board's does; the counts are on the tabs, in one row with the buttons, hundreds on a narrow phone too.
         var name = page.locator("#notifications-title").boundingBox();
         var row = page.locator(".notification-head").boundingBox();
-        assertThat(name.y + name.height).as("the name above the box").isLessThan(row.y);
+        assertThat(name.y + name.height).as("the name above the box").isLessThanOrEqualTo(row.y);
         assertThat(page.locator(".notification-filter-all")).hasText("전체 1");
         page.locator(".notification-total, .notification-filter-unread > span").evaluateAll("all => all.forEach(count => { count.textContent = '128'; })");
         assertThat(page.locator(".notification-head").boundingBox().height).as("still one row").isEqualTo(row.height);
@@ -370,6 +376,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var address = page.url();
         var windows = new ArrayList<String>();
         page.onDialog(dialog -> windows.add(dialog.message()));
+        openMore();
         var button = page.locator(".delete-button");
         var box = page.locator(".ask-box");
 
@@ -758,7 +765,8 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
     /**
      * What a search found stands where the description and the count do, so the list stays in its place, with a long word (cut
-     * short), with a long description and beside "사진 글만" too; the line never runs into the buttons beside it.
+     * short), with a long description and beside "사진 글만" too; the line never runs into the buttons beside it. On a phone
+     * the opened search is a part of the page and pushes the list down (user decision 2026-12-28).
      */
     @ParameterizedTest
     @ValueSource(strings = {"brw_find", "brw_photos", "brw_told", "brw_shown"})
@@ -772,9 +780,12 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/boards/" + board + "/*");
 
         for (int width : new int[]{360, 390, 1280}) {
+            boolean phone = width < 768;
             page.setViewportSize(width, 900);
             page.navigate("/boards/" + board);
-            assertThat(page.locator(".board-total")).hasText("전체 글 1");
+            if (!phone) {
+                assertThat(page.locator(".board-total")).hasText("전체 글 1");
+            }
             var place = page.locator(".article-row").first().boundingBox().y;
             for (var query : new String[]{"메모리를", words}) {
                 page.navigate("/boards/" + board);
@@ -782,19 +793,28 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
                 page.locator(".search-open").click();
                 assertThat(page.locator("#search-query")).isFocused();
                 var opened = board + " " + width + " opened";
-                assertThat(page.locator(".article-row").first().boundingBox().y).as(opened).isCloseTo(place, within(0.5));
+                var row = page.locator(".article-row").first().boundingBox();
+                if (phone) {
+                    var search = page.locator("#search-fold").boundingBox();
+                    assertThat(row.y).as(opened).isGreaterThanOrEqualTo(search.y + search.height);
+                } else {
+                    assertThat(row.y).as(opened).isCloseTo(place, within(0.5));
+                }
                 expectNoSidewaysScroll(board + "-search-opened-" + width);
                 page.locator("#search-query").fill(query);
                 page.keyboard().press("Enter");
                 var found = page.locator(".board-list-box > header .search-result");
                 assertThat(found).containsText("검색 결과 1");
                 var name = board + " " + width + " " + query;
-                assertThat(page.locator(".article-row").first().boundingBox().y).as(name).isCloseTo(place, within(0.5));
+                if (!phone) {
+                    assertThat(page.locator(".article-row").first().boundingBox().y).as(name).isCloseTo(place, within(0.5));
+                }
                 var link = found.locator("a").boundingBox();
                 var count = found.locator("> span").first().boundingBox();
-                var beside = page.locator(".board-list-box > header :is(.photo-filter, .search-open, .write-link):visible").first().boundingBox();
                 assertThat(page.locator(".board-total:visible")).hasCount(0);
-                assertThat(Math.max(link.x + link.width, count.x + count.width)).as(name).isLessThanOrEqualTo(beside.x);
+                double beside = phone ? width // A phone has it in a line of its own.
+                        : page.locator(".board-list-box > header :is(.photo-filter, .search-open, .write-link):visible").first().boundingBox().x;
+                assertThat(Math.max(link.x + link.width, count.x + count.width)).as(name).isLessThanOrEqualTo(beside);
                 assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();
                 expectNoSidewaysScroll(board + "-search-" + width);
             }

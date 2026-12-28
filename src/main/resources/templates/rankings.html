@@ -13,9 +13,9 @@
 <main id="content">
     <section class="ranking-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <div class="ranking-head border-b border-slate-200">
-            <h1 class="box-title">회원순위</h1>
+            <h1 class="page-name box-title">회원순위</h1>
             <span th:if="${ranking.from() != null}" id="ranking-dates" class="ranking-days" th:text="${ranking.dates()}">12월 7일 ~ 12월 13일</span>
-            <nav class="ranking-periods" aria-label="기간">
+            <nav class="ranking-periods at-name" aria-label="기간">
                 <a th:each="tab : ${ {{'week','지난주'}, {'month','지난달'}} }" th:id="|ranking-${tab[0]}|"
                    th:href="@{/rankings(period=${tab[0]})}" th:text="${tab[1]}"
                    th:aria-current="${ranking.period() == tab[0]} ? 'page'">지난주</a>

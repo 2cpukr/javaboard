@@ -62,6 +62,7 @@
        closes it (site-ui/common.js). */-->
 <th:block th:fragment="menuNav" th:with="arranged=${@siteMenu.groups(siteBoards)}">
 <nav th:if="${arranged != null and !#lists.isEmpty(arranged)}" th:with="todos=${@boardTodos.mine()}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
+    <h2 th:replace="~{fragments/sidebar-parts :: menuName}"></h2>
     <div th:each="group, state : ${arranged}" th:classappend="${!state.first} ? 'mt-4'">
         <p th:if="${group.name() != null}" class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.name()}">그룹</p>
         <ul class="space-y-0.5" th:classappend="${group.name() != null} ? 'mt-1.5'">
@@ -78,6 +79,7 @@
 </nav>
 <nav th:if="${arranged == null and !#lists.isEmpty(siteBoards)}" th:with="todos=${@boardTodos.mine()}" id="board-menu" aria-label="게시판"
      class="hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
+    <h2 th:replace="~{fragments/sidebar-parts :: menuName}"></h2>
     <div th:each="group, state : ${siteBoards}" th:classappend="${!state.first} ? 'mt-4'">
         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.groupName}">그룹</p>
         <ul class="mt-1.5 space-y-0.5">
@@ -93,6 +95,9 @@
     </div>
 </nav>
 </th:block>
+
+<!--/* The open menu is a page of its own on a phone, with its name over it like every page there (phone-sheet.css). */-->
+<h2 th:fragment="menuName" class="menu-name">게시판</h2>
 
 <!--/* A board's name in the menu with how much waits there at the end of its line (menuNav). */-->
 <span th:fragment="waiting(name, count)" class="flex items-center justify-between gap-2"><span class="min-w-0" th:text="${name}">게시판</span>

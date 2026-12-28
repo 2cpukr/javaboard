@@ -12,7 +12,7 @@
        (hidden until then). */-->
 <main id="content" class="space-y-4">
     <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-title">
-        <h1 id="snail-title" class="box-title">달팽이 경주</h1>
+        <h1 id="snail-title" class="page-name box-title">달팽이 경주</h1>
 
         <ol id="snail-track" class="mt-4 space-y-2" th:attr="data-order=${race != null ? race.orderText() : null}">
             <li th:each="number : ${snail.numbers()}" class="snail-lane flex items-center gap-2" th:attr="data-snail=${number}">

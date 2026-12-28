@@ -230,7 +230,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
     @ParameterizedTest(name = "{0}")
     @CsvSource({"phone, 360, 740", "tablet, 768, 1024"})
     @SuppressWarnings("unchecked")
-    void aLongTitleGoesOnToTheNextLineWithItsLockBesideTheFirstWordAndItsMarksBesideTheLast(String screen, int width, int height) {
+    void aLongTitleGoesOnToTheNextLineWithItsLockBesideTheFirstWordAndItsMarksClearOfIt(String screen, int width, int height) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height).setIsMobile(true).setHasTouch(true));
         page.navigate("/boards/brr_titles");
         screenshot("reading-long-titles-" + screen);
@@ -241,10 +241,13 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                     const words = [...row.querySelector(".post-title").getClientRects()];
                     const first = words[0], last = words.at(-1), lock = row.querySelector(".secret-mark").getBoundingClientRect();
                     const marks = [...row.querySelectorAll(".comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
+                    // On a phone the count stands at the end of the first line, clear of every word, and there is no N.
+                    const phone = innerWidth < 768, count = marks[0];
                     return {
                         title: line.textContent, lines: words.length, cut: line.scrollHeight > line.clientHeight + 1,
                         beside: marks.length === 2 && lock.top < first.bottom && lock.bottom > first.top && lock.right <= first.left + 1
-                            && marks.every(mark => mark.top < last.bottom && mark.bottom > last.top && mark.left > last.left)
+                            && (phone ? marks[1].width === 0 && count.top < first.bottom && words.every(word => word.right <= count.left)
+                                : marks.every(mark => mark.top < last.bottom && mark.bottom > last.top && mark.left > last.left))
                     };
                 })""");
         assertThat(rows).hasSize(14).allSatisfy(row -> assertThat(row).containsEntry("cut", false).containsEntry("beside", true))
@@ -253,7 +256,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
 
     /** User decision 2026-12-25: the comment count and the "N" are one size and one height, small, thin and high after the title. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"desktop, 1280, 800", "phone, 360, 740"})
+    @CsvSource({"desktop, 1280, 800", "tablet, 820, 1100"})
     void theMarksAfterATitleAreOneSizeAndOneHeightSmallAndHigh(String screen, int width, int height) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
         page.navigate("/boards/brr_titles");
@@ -348,7 +351,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         assertThat(button.locator("svg")).isHidden();
         var plain = (String) button.evaluate("element => getComputedStyle(element).backgroundColor");
         // "목록" is at both ends of the line.
-        var ends = page.locator(".post-actions :is(a, button)");
+        var ends = page.locator(".post-actions :is(a, button):visible");
         assertThat(ends.first()).hasText("목록");
         assertThat(ends.last()).hasText("목록");
         assertThat(ends.last()).isVisible();

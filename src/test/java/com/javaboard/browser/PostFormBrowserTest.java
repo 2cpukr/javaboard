@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * The form a post is written in: one line under the text with the files' button and the form's own, the board's notice
@@ -49,10 +50,9 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
      * with the text is said under it.
      */
     @ParameterizedTest
-    @CsvSource({"brf_files_rich, 1215, 640", "brf_files_text, 1215, 640", "brf_files_rich, 360, 740", "brf_files_text, 360, 740"})
+    @CsvSource({"brf_files_rich, 1215, 640", "brf_files_text, 1215, 640"})
     void oneLineStandsUnderTheText(String board, int width, int height) {
-        boolean phone = width < 640;
-        open(phone ? "mobile" : "desktop", phone ? "browser-form-mobile" : "browser-form-desktop");
+        open("desktop", "browser-form-desktop");
         page.setViewportSize(width, height);
         page.navigate("/boards/" + board + "/write");
         var editor = page.locator(board.equals("brf_files_rich") ? ".rich-editor.rich-ready" : "#article-body");
@@ -76,9 +76,7 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         var send = page.locator(".post-send button").boundingBox();
         org.assertj.core.api.Assertions.assertThat(card.y + card.height - text.y - text.height)
                 .as("nothing else is under the text: the line, its gap and the card's edge").isLessThan(send.height + 40);
-        if (!phone) {
-            org.assertj.core.api.Assertions.assertThat(send.y + send.height).as("in sight").isLessThan(height);
-        }
+        org.assertj.core.api.Assertions.assertThat(send.y + send.height).as("in sight").isLessThan(height);
 
         page.locator("#article-files").setInputFiles(new FilePayload[]{
                 new FilePayload("보드.png", "image/png", TestPictures.png(60, 40)),
@@ -103,6 +101,49 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         screenshot("post-form-" + board + "-" + width + "-refused");
     }
 
+    /**
+     * A phone has 취소 and 글쓰기 at the end of the line of the board's name, and at the foot of its screen one line with the
+     * files' button at its start and the count (user decision 2026-12-28); chosen files stand under it.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"brf_files_rich", "brf_files_text"})
+    void aPhoneSendsFromTheLineOfTheNameAndHasOneLineUnderTheText(String board) {
+        open("mobile", "browser-form-mobile");
+        page.navigate("/boards/" + board + "/write");
+        assertThat(page.locator(board.equals("brf_files_rich") ? ".rich-editor.rich-ready" : "#article-body")).isVisible();
+        var name = middle(".board-name-link");
+        for (var button : List.of(".post-send a", ".post-send button")) {
+            org.assertj.core.api.Assertions.assertThat(middle(button)).as(button + " on the line of the name").isCloseTo(name, within(2.0));
+            org.assertj.core.api.Assertions.assertThat(place(button)[3]).as("room for a finger").isGreaterThanOrEqualTo(40);
+        }
+        var foot = middle(".attachment-add");
+        org.assertj.core.api.Assertions.assertThat(middle(".char-count[data-char-count-for=article-body]")).as("one line").isCloseTo(foot, within(3.0));
+        org.assertj.core.api.Assertions.assertThat(((Number) page.evaluate("document.querySelector('#content').getBoundingClientRect().bottom")).doubleValue() - foot)
+                .as("the last line of the page, which the text fills").isLessThan(60);
+        org.assertj.core.api.Assertions.assertThat(foot).isGreaterThan(740 * 0.75);
+        var places = List.of(".attachment-add", ".post-send button").stream().map(this::place).toList();
+
+        page.locator("#article-files").setInputFiles(new FilePayload[]{
+                new FilePayload("보드.png", "image/png", TestPictures.png(60, 40)),
+                new FilePayload("2026년 거래 전 확인할 것과 판매자 정보 정리 최종본.pdf", "application/pdf", new byte[]{1})});
+        assertThat(page.locator(".attachment-new")).hasCount(2);
+        org.assertj.core.api.Assertions.assertThat(List.of(".attachment-add", ".post-send button").stream().map(this::place).toList())
+                .as("nothing moved").usingRecursiveComparison().isEqualTo(places);
+        expectNoSidewaysScroll(board + " on a phone");
+        screenshot("post-form-" + board + "-phone");
+
+        page.locator("#title").fill("본문 없이 보내기");
+        submit().click();
+        assertThat(page.locator("#content-error")).hasText("내용을 입력하세요.");
+        assertThat(page.locator(".attachment-new")).hasCount(2);
+        screenshot("post-form-" + board + "-phone-refused");
+    }
+
+    private double middle(String part) {
+        var box = page.locator(part).boundingBox();
+        return box.y + box.height / 2;
+    }
+
     /** The card is the only box (user decision 2026-12-27): its parts reach its edges without one of their own, their names stand
      *  in them while they are empty, and the line under what is written in shows where the cursor is. */
     @ParameterizedTest
@@ -114,10 +155,11 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         assertThat(text).isVisible();
         page.evaluate("document.activeElement.blur()");
         var card = page.locator("main section").boundingBox();
+        double edge = screen.equals("mobile") ? 16 : 0; // A phone has no card: the lines are as wide as the text.
         for (var part : List.of(".title-row", ".text-box", ".post-foot")) {
             var box = page.locator(part).boundingBox();
-            org.assertj.core.api.Assertions.assertThat(box.x - card.x).as("%s from the card's left edge", part).isBetween(0.0, 1.5);
-            org.assertj.core.api.Assertions.assertThat(card.width - box.width).as("%s to its right edge", part).isBetween(0.0, 3.0);
+            org.assertj.core.api.Assertions.assertThat(box.x - card.x).as("%s from the card's left edge", part).isBetween(0.0, edge + 1.5);
+            org.assertj.core.api.Assertions.assertThat(card.width - box.width).as("%s to its right edge", part).isBetween(0.0, 2 * edge + 3);
         }
         for (var part : List.of("#title", board.equals("brf_rich") ? ".rich-editor" : "#article-body", ".text-box")) {
             assertThat(page.locator(part)).hasCSS("border-left-width", "0px");

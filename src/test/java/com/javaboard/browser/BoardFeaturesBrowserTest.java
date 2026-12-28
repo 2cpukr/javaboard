@@ -175,7 +175,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             // The post has its own address; 목록 on it goes back to the category.
             page.locator("a:has-text('랙 서버 소음')").first().click();
             page.waitForURL("**/boards/brf_category/*");
-            page.locator("a:text-is('목록')").first().click();
+            page.locator("a:text-is('목록'):visible").first().click();
             page.waitForURL("**/boards/brf_category?category=*");
             page.locator(".board-categories a:text-is('전체')").click();
             assertThat(page.locator(".post-category")).hasCount(2);
@@ -191,7 +191,10 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         for (var phone : new boolean[]{false, true}) {
             open(null, phone);
             page.navigate("/boards/brf_photo");
-            // On a phone its picture alone.
+            if (phone) { // Folded away with the search until it is on.
+                assertThat(page.locator(".photo-filter:visible")).hasCount(0);
+                page.locator(".search-open").click();
+            }
             var button = page.locator(".photo-filter:visible");
             assertThat(button).hasAccessibleName("사진 글만");
             assertThat(page.locator(".board-total")).hasText("전체 글 2");
@@ -205,7 +208,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             // 목록 on a post goes back to it, on a phone at that post.
             page.locator("a:has-text('조립 사진 글')").first().click();
             page.waitForURL("**/boards/brf_photo/*");
-            page.locator("a:text-is('목록')").first().click();
+            page.locator("a:text-is('목록'):visible").first().click();
             page.waitForURL("**/boards/brf_photo?photos=true" + (phone ? "#post-*" : ""));
             button.click();
             assertThat(page.locator(".board-total")).hasText("전체 글 2");
@@ -350,6 +353,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         open("browser-feat-writer", true);
         var post = write("brf_poll", "휴대폰 투표", false);
         var window = page.locator("dialog.form-window");
+        openMore();
         page.locator(".poll-new-link").click();
         window.locator("#title").fill("어디서 볼까요?");
         window.locator("input[name=options]").nth(0).fill("서울");
@@ -658,6 +662,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         for (boolean phone : new boolean[]{true, false}) {
             open("browser-feat-writer", phone);
             var post = write("brf_media", "지울 글", false);
+            openMore();
             page.locator(".delete-button").click();
             agree();
             page.waitForURL("**/boards/brf_media?deleted");
