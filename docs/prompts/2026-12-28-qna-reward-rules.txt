@@ -1,0 +1,35 @@
+그러면 어느기간 지난 질문을 채택해도 포인트 안주는거 설정에 넣어줘
+(댓글 없는 질문을 30일 뒤 돌려주는 규칙을 두고)
+댓글이 없다고 포인트를 덜려주는 것은 절대 안되ㅡ 질문 잘하는 것도 기술이야
+(글쓴이가 직접 지울 때도 돌려주지 않게 할지 묻자)
+ㅇㅇ 수수료 제외하고 돌려줘
+얼마나 돌려줄지 설정에 넣어줘
+(포인트를 줄인 뒤 지우기, 관리자가 지울 때를 묻자)
+1번은 그냥 두자. 너무 복잡해.
+2번은 관리자 삭제는 이유가 있는거 포인트 본인 삭제 만큼 돌려주자.
+
+사용자 결정:
+- 기간이 지난 질문은 채택해도 포인트를 주지 않는다(설정, 기본 365일).
+- 댓글이 없다고 저절로 돌려주지 않는다.
+- 질문이 삭제되면 돌려주는 비율은 설정(기본 90%), 관리자가 지울 때도 같다.
+- 채택 포인트를 줄이면 줄인 만큼은 지금대로 모두 돌려준다.
+- 글 제목 옆에 포인트를 주는 마지막 날을 늘 보인다(시안 A안).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- Q&A 스킨 설정에 채택 포인트 기간(paidDays, 0이면 제한 없음)과 질문 삭제 시 돌려주는 비율(refundPercent)을 더하고 refundDays는 없앰. 이미 있는 게시판에도 처음 값이 바로 적용됨.
+- 기간이 지나 채택하면 채택만 되고 포인트는 질문자에게도 돌아가지 않음. 지난 질문에는 포인트를 더 걸 수 없음.
+- 안내: 글쓰기 설명, 글 제목 옆 상자("채택 되면 300P 2027-12-28까지", 지나면 "300P 기간 지남"), 채택·삭제 확인 창, 포인트 정책 화면.
+- 매일 돌던 QnaRefunds와 javaboard.qna.refund-cron을 없앰.
+- 앱 API: 글 보기의 skin.question에 note, overReward, chooseNote, skin에 deletionNote를 더함(있던 값은 그대로).
+- 사이트 템플릿: board/view.html(삭제 확인 말), board/skins/qna-answer.html(채택 확인 말), fragments/post.html(상자의 날짜)을 custom에 복사해 쓰면 옮길 것.
+
+재사용한 공통 코드: SkinOption, PointLedger, DisplayTime, PointPolicySection.
+새 공통 코드: BoardSkin.DELETION_NOTE.
+
+변경 파일: service/qna(QnaBoardSkin, QnaAnswerService, QnaHolds, QnaRewards, QnaPointPolicy, QnaRefunds 삭제), BoardSkin, RewardBox, AppArticleView, 위 템플릿 셋.
+함께 고친 문서: docs/features(05-qna-boards, 05-copy-and-move, 07-points), manual/boards.md, README.md.
+
+테스트: QnaBoardTest, QnaPointPolicyTest, AppSkinActionTest, PostCollectionTest, BoardCopyTest, ServerTimeZoneUsageTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 기간·비율·동시 삭제 검사 더함 / 성능 글쓴이가 채택 전 질문을 볼 때만 쿼리 하나 늘고 매일 돌던 작업 하나 없어짐 / 화면 컴퓨터·휴대폰 사진으로 확인 / 보안 없음 / 데이터 같은 질문을 동시에 지워도 한 번만 돌려주는 검사 더함.
+남은 일: 없음.

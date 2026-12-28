@@ -9,8 +9,8 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.javaboard.service.qna.QnaRefunds;
 import com.javaboard.service.qna.QnaBoardSkin;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -30,14 +31,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Q&A boards (skin "qna"): administrators set the board's fee and reward limits (스킨 설정); while points are on the
  * asker puts up a reward held from their points (changed only while unanswered), chooses one other member's answer
- * once, and its author gets the reward less the fee; the chosen answer and question stay, an unanswered question gives
- * the reward back when deleted, a copy holds nothing and a move takes the reward along. Usernames start with "qna-".
+ * once, and its author gets the reward less the fee, unless the board's time for it is over; the chosen answer and question
+ * stay, an unanswered question gives the board's share of the reward back when deleted, a copy holds nothing and a move takes
+ * the reward along. Usernames start with "qna-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class QnaBoardTest extends BoardWebTest {
 
     private static final String ADMIN = "qna-admin";
     private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
+
+    @Autowired
+    private DisplayTime displayTime;
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -65,50 +70,117 @@ class QnaBoardTest extends BoardWebTest {
         points(true);
     }
 
-    @Autowired
-    private QnaRefunds refunds;
+    /** Asking well is worth points too: nobody answering gives nothing back (user decision 2026-12-28). */
+    @Test
+    void anOldQuestionPaysNobody() throws Exception {
+        var asker = member("qna-asker");
+        var helper = member("qna-helper");
+        balance("qna-asker", 1000);
+        balance("qna-helper", 0);
+        long id = ask(asker, qna, "오래 둔 질문", "300");
+        long helped = answer(helper, id, "답변");
+        var post = "/boards/qna_board/" + id;
+
+        for (int days : new int[]{0, 364}) {
+            askedDaysAgo(id, days);
+            var last = LocalDate.parse(displayTime.today()).plusDays(365 - days) + "까지";
+            assertThat(page(helper, post)).satisfies(inOrder("aria-label=\"채택 포인트 300, " + last + "\"", "채택 되면", ">300P</b>", ">" + last + "</span>"));
+        }
+        askedDaysAgo(id, 366);
+        assertThat(page(helper, post)).satisfies(inOrder("class=\"reward-box is-done\"", ">300P</b>", ">기간 지남</span>"))
+                .doesNotContain("채택 되면");
+        assertThat(page(asker, post)).contains("이 답변을 채택할까요? 되돌릴 수 없습니다. 질문한 지 365일이 지나 채택해도 포인트는 지급되지 않습니다.");
+        assertThat(page(helper, "/boards/qna_board")).contains("오래 둔 질문").doesNotContain("aria-label=\"300포인트\"");
+
+        choose(asker, id, helped);
+        assertThat(balance("qna-helper")).isZero();
+        assertThat(balance("qna-asker")).as("nor back to the asker, who could wait for it").isEqualTo(700);
+        assertThat(stored(id)).containsEntry("EXTRA_NUM_1", null).containsEntry("EXTRA_NUM_2", helped);
+        assertThat(lastAudit("QNA_ANSWER_CHOOSE")).extractingByKey("DETAIL").asString().endsWith("reward=300, paid=0");
+        assertThat(page(helper, post)).contains("qna-stamp").doesNotContain("reward-box");
+        assertThat(location(submitForm(asker, post + "/edit", post + "/edit", question("고친 오래 둔 질문", "")))).isEqualTo(post);
+    }
 
     @Test
-    void aRewardComesBackOnlyWhenNobodyCommentedInThirtyDays() throws Exception {
+    void theBoardSaysHowLongAnAnswerIsPaid() throws Exception {
         var asker = member("qna-asker");
+        var helper = member("qna-helper");
         balance("qna-asker", 1000);
-        long untouched = ask(asker, qna, "아무도 안 본 질문", "100");
-        long answered = ask(asker, qna, "답만 달린 질문", "200");
-        long ownComment = ask(asker, qna, "내 댓글만 단 질문", "50");
-        long recent = ask(asker, qna, "새 질문", "40");
-        long gone = ask(asker, qna, "지워진 댓글 질문", "30");
-        answer(member("qna-helper"), answered, "답변 하나");
-        answer(asker, ownComment, "덧붙임");
-        long removed = answer(member("qna-helper"), gone, "지울 답변");
-        jdbcTemplate.update("UPDATE article_comments SET is_deleted = TRUE WHERE id = ?", removed);
-        assertThat(balance("qna-asker")).isEqualTo(580);
-        var old = java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31)));
-        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id IN (?, ?, ?, ?)", old, untouched, answered,
-                ownComment, gone);
-
-        assertThat(refunds.refundDue()).isEqualTo(2);
-        assertThat(balance("qna-asker")).as("100 + 30 back; any live comment keeps the reward").isEqualTo(710);
-        assertThat(stored(untouched)).containsEntry("EXTRA_NUM_1", null);
-        assertThat(stored(gone)).containsEntry("EXTRA_NUM_1", null);
-        assertThat(stored(answered)).containsEntry("EXTRA_NUM_1", 200L);
-        assertThat(stored(ownComment)).containsEntry("EXTRA_NUM_1", 50L);
-        assertThat(stored(recent)).containsEntry("EXTRA_NUM_1", 40L);
-        assertThat(refunds.refundDue()).as("once only").isZero();
-        assertThat(balance("qna-asker")).isEqualTo(710);
-
-        // The board's setting: more days keep it, 0 never gives back.
-        long longer = ask(asker, qna, "기다리는 질문", "20");
-        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?", old, longer);
-        jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", "refundDays=60", qna.getId());
+        balance("qna-helper", 0);
+        long limited = ask(asker, qna, "사흘짜리 질문", "100");
+        long unlimited = ask(asker, qna, "끝없는 질문", "100");
+        long late = answer(helper, limited, "늦은 답변");
+        long never = answer(helper, unlimited, "언제든 답변");
+        askedDaysAgo(limited, 4);
+        askedDaysAgo(unlimited, 700);
         try {
-            assertThat(refunds.refundDue()).isZero();
-            jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", "refundDays=0", qna.getId());
-            assertThat(refunds.refundDue()).isZero();
-            jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", "refundDays=30", qna.getId());
-            assertThat(refunds.refundDue()).isEqualTo(1);
+            jdbcTemplate.update("UPDATE boards SET skin_options = 'paidDays=3' WHERE id = ?", qna.getId());
+            choose(asker, limited, late);
+            assertThat(balance("qna-helper")).isZero();
+            jdbcTemplate.update("UPDATE boards SET skin_options = 'paidDays=0' WHERE id = ?", qna.getId());
+            assertThat(page(asker, write(qna))).contains("수수료 10%를 뺀 포인트를 드립니다.").doesNotContain("지나 채택하면");
+            assertThat(page(asker, "/boards/qna_board/" + unlimited)).contains("채택 되면").doesNotContain("reward-note");
+            choose(asker, unlimited, never);
+            assertThat(balance("qna-helper")).isEqualTo(90);
         } finally {
             jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", qna.getId());
         }
+    }
+
+    /** The board's share, 90% until set, also when a manager deletes the question (user decision 2026-12-28). */
+    @Test
+    void deletingAQuestionGivesTheBoardsShareBack() throws Exception {
+        var asker = member("qna-asker");
+        balance("qna-asker", 1000);
+        var post = "/boards/qna_board/" + ask(asker, qna, "지울 질문", "105");
+        assertThat(page(asker, post)).contains("이 글을 삭제할까요? 되돌릴 수 없습니다. 채택 포인트 105점 중 94점을 돌려받습니다.");
+        var manager = member("qna-manager");
+        assertThat(page(manager, post)).contains("이 글을 삭제할까요? 되돌릴 수 없습니다.\"").doesNotContain("돌려받습니다");
+        submitForm(asker, post, post + "/delete", Map.of());
+        assertThat(balance("qna-asker")).isEqualTo(989);
+        var managed = "/boards/qna_board/" + ask(asker, qna, "관리자가 지울 질문", "100");
+        submitForm(manager, managed, managed + "/delete", Map.of());
+        assertThat(balance("qna-asker")).isEqualTo(979);
+        try {
+            jdbcTemplate.update("UPDATE boards SET skin_options = 'refundPercent=0' WHERE id = ?", qna.getId());
+            var gone = "/boards/qna_board/" + ask(asker, qna, "못 돌려받는 질문", "100");
+            assertThat(page(asker, gone)).contains("채택 포인트 100점은 돌려받지 못합니다.");
+            submitForm(asker, gone, gone + "/delete", Map.of());
+            assertThat(balance("qna-asker")).isEqualTo(879);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", qna.getId());
+        }
+    }
+
+    @Test
+    void aQuestionDeletedTwiceAtOnceGivesBackOnce() throws Exception {
+        var browsers = List.of(member("qna-asker"), member("qna-asker"), member("qna-asker"));
+        balance("qna-asker", 1000);
+        var post = "/boards/qna_board/" + ask(browsers.get(0), qna, "두 번 지운 질문", "100");
+        InParallel.run(browsers.size(), n -> submitForm(browsers.get(n), "/boards/qna_board/write", post + "/delete", Map.of()));
+        assertThat(balance("qna-asker")).isEqualTo(990);
+    }
+
+    /** What it is lowered by comes back whole (user decision 2026-12-28); on a question past its time nobody would be paid more. */
+    @Test
+    void aRewardIsLoweredFreelyAndNotRaisedOnAnOldQuestion() throws Exception {
+        var asker = member("qna-asker");
+        balance("qna-asker", 1000);
+        long id = ask(asker, qna, "포인트를 바꾸는 질문", "100");
+        var edit = "/boards/qna_board/" + id + "/edit";
+        submitForm(asker, edit, edit, question("포인트를 바꾸는 질문", "50"));
+        assertThat(balance("qna-asker")).isEqualTo(950);
+        submitForm(asker, edit, edit, question("포인트를 바꾸는 질문", "150"));
+        assertThat(balance("qna-asker")).isEqualTo(850);
+        askedDaysAgo(id, 366);
+        assertThat(submitForm(asker, edit, edit, question("포인트를 바꾸는 질문", "200")).body())
+                .contains("채택 포인트를 주는 기간이 지난 질문입니다.");
+        assertThat(balance("qna-asker")).isEqualTo(850);
+    }
+
+    private void askedDaysAgo(long id, int days) {
+        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?", java.sql.Timestamp.from(
+                java.time.Instant.now().minus(java.time.Duration.ofDays(days))), id);
     }
 
     @Test
@@ -126,10 +198,7 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(page(asker, path)).contains("안내 댓글은 채택할 수 없습니다.");
         submitForm(asker, path + "/edit", path + "/edit", question("옮겨진 질문", "300"));
         assertThat(stored(moved)).as("still unanswered: the reward may change").containsEntry("EXTRA_NUM_1", 300L);
-        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?",
-                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31))), moved);
-        assertThat(refunds.refundDue()).as("nobody commented").isEqualTo(1);
-        assertThat(balance("qna-asker")).isEqualTo(1000);
+        assertThat(balance("qna-asker")).isEqualTo(700);
     }
 
     @AfterEach
@@ -201,23 +270,23 @@ class QnaBoardTest extends BoardWebTest {
         var found = skinOptions("GET", options, "");
         assertThat(found.statusCode()).isEqualTo(200);
         assertThat(found.body()).contains("\"skin\":\"qna\"", "\"name\":\"feePercent\"", "\"value\":10",
-                "\"name\":\"maxReward\"", "\"value\":10000", "\"name\":\"refundDays\"", "\"value\":30");
-        var saved = skinOptions("PUT", options, "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"refundDays\":45}}");
+                "\"name\":\"maxReward\"", "\"value\":10000", "\"name\":\"paidDays\"", "\"value\":365", "\"name\":\"refundPercent\"", "\"value\":90");
+        var saved = skinOptions("PUT", options, "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"paidDays\":180,\"refundPercent\":80}}");
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
         assertThat(jdbcTemplate.queryForObject("SELECT skin_options FROM boards WHERE id = ?", String.class, options.getId()))
-                .isEqualTo("feePercent=20\nminReward=100\nmaxReward=5000\nrefundDays=45");
+                .isEqualTo("feePercent=20\nminReward=100\nmaxReward=5000\npaidDays=180\nrefundPercent=80");
         assertThat(lastAudit("BOARD_SKIN_OPTIONS_UPDATE")).containsEntry("TARGET_ID", String.valueOf(options.getId()))
-                .extractingByKey("DETAIL").asString().endsWith("skin=qna, feePercent=20, minReward=100, maxReward=5000, refundDays=45");
+                .extractingByKey("DETAIL").asString().endsWith("skin=qna, feePercent=20, minReward=100, maxReward=5000, paidDays=180, refundPercent=80");
 
-        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":101,\"minReward\":100,\"maxReward\":5000,\"refundDays\":30}}")
+        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":101,\"minReward\":100,\"maxReward\":5000,\"paidDays\":365,\"refundPercent\":90}}")
                 .statusCode()).isEqualTo(400);
-        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":5,\"minReward\":100,\"maxReward\":5000,\"refundDays\":30,\"x\":1}}")
+        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":5,\"minReward\":100,\"maxReward\":5000,\"paidDays\":365,\"refundPercent\":90,\"x\":1}}")
                 .statusCode()).isEqualTo(400);
         assertThat(skinOptions("GET", boardRepository.findByCode("qna_plain").orElseThrow(), "").statusCode()).isEqualTo(409);
 
         var asker = member("qna-asker");
         assertThat(page(asker, write(options))).contains("id=\"extra-reward\"", "placeholder=\"채택 포인트\"", "class=\"skin-field-unit\" aria-hidden=\"true\">P</span>",
-                "수수료 20%를 뺀 포인트를 드립니다.\n댓글이 달리면 바꾸거나 돌려받을 수 없습니다.");
+                "수수료 20%를 뺀 포인트를 드립니다.\n질문한 지 180일이 지나 채택하면 드리지 않습니다.\n댓글이 달리면 바꿀 수 없고, 그 전에 지우면 80%를 돌려받습니다.");
         var refused = submitForm(asker, write(options), write(options), question("적은 포인트", "50"));
         assertThat(refused.body()).contains("채택 포인트 칸에는 100 이상 5,000 이하의 숫자를 입력하세요.");
     }
@@ -229,9 +298,9 @@ class QnaBoardTest extends BoardWebTest {
         var helper = member("qna-helper");
         balance("qna-asker", 1000);
         balance("qna-helper", 0);
-        long id = ask(asker, qna, "자바 질문", "300");
-        assertThat(balance("qna-asker")).isEqualTo(700);
-        assertThat(stored(id)).containsEntry("EXTRA_NUM_1", 300L).containsEntry("EXTRA_NUM_2", null);
+        long id = ask(asker, qna, "자바 질문", "100");
+        assertThat(balance("qna-asker")).isEqualTo(900);
+        assertThat(stored(id)).containsEntry("EXTRA_NUM_1", 100L).containsEntry("EXTRA_NUM_2", null);
 
         var edit = "/boards/qna_board/" + id + "/edit";
         assertThat(location(submitForm(asker, edit, edit, question("자바 질문", "200")))).isEqualTo("/boards/qna_board/" + id);
@@ -239,7 +308,7 @@ class QnaBoardTest extends BoardWebTest {
 
         // What the asker put up, at the title, not on a line of its own; what is left after the fee is nowhere to be read.
         assertThat(page(helper, "/boards/qna_board/" + id)).satisfies(inOrder("class=\"reward-box\"",
-                "aria-label=\"채택 포인트 200\"", ">채택 되면</span>", ">200P</b>", "id=\"article-title\"")).doesNotContain("skin-values", "180P", "180점", "수수료");
+                "aria-label=\"채택 포인트 200, ", ">채택 되면</span>", ">200P</b>", "까지</span>", "id=\"article-title\"")).doesNotContain("skin-values", "180P", "180점", "수수료");
 
         long helped = answer(helper, id, "이렇게 하세요");
         long own = answer(asker, id, "고맙습니다");
@@ -292,7 +361,8 @@ class QnaBoardTest extends BoardWebTest {
     @Test
     void thePointPolicySaysTheFeeAndWhy() throws Exception {
         assertThat(page(member("qna-asker"), "/legal/points")).satisfies(inOrder("id=\"point-policy-qna\"", "Q&amp;A 채택 포인트는", "수수료 ",
-                "를 빼고 지급합니다. 회원끼리 포인트를 임의로 옮기는 것을 막기 위한 것입니다."));
+                "를 빼고 지급합니다. 회원끼리 포인트를 임의로 옮기는 것을 막기 위한 것입니다.",
+                "지나 채택된 답변에는", "채택 전에 질문이 삭제되면"));
     }
 
     @Test
@@ -317,7 +387,7 @@ class QnaBoardTest extends BoardWebTest {
         points(true);
         var post = "/boards/qna_board/" + id;
         assertThat(location(submitForm(asker, post, post + "/delete", Map.of()))).isEqualTo("/boards/qna_board?deleted");
-        assertThat(balance("qna-asker")).isEqualTo(100);
+        assertThat(balance("qna-asker")).as("90% of 60 back").isEqualTo(94);
     }
 
     /** An answer is a comment: a reply post could be neither chosen nor paid, whatever the board's rules allow. */
@@ -335,21 +405,18 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE title = ?", Long.class, "Re: 답글 없는 질문")).isZero();
     }
 
-    /** Neither choosing nor giving a reward back edits the question: its time stays, and it is not marked 수정. */
+    /** Choosing does not edit the question: its time stays, and it is not marked 수정. */
     @Test
-    void choosingAndGivingBackAreNoEdits() throws Exception {
+    void choosingIsNoEdit() throws Exception {
         var asker = member("qna-asker");
         balance("qna-asker", 500);
         long chosen = ask(asker, qna, "고치지 않은 질문", "100");
-        long untouched = ask(asker, qna, "답 없이 지난 질문", "100");
         var old = java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31)));
-        jdbcTemplate.update("UPDATE articles SET created_at = ?, updated_at = ? WHERE id IN (?, ?)", old, old, chosen, untouched);
+        jdbcTemplate.update("UPDATE articles SET created_at = ?, updated_at = ? WHERE id = ?", old, old, chosen);
         choose(asker, chosen, answer(member("qna-helper"), chosen, "답변"));
-        assertThat(refunds.refundDue()).isEqualTo(1);
         assertThat(stored(chosen).get("EXTRA_NUM_2")).isNotNull();
-        assertThat(stored(untouched)).containsEntry("EXTRA_NUM_1", null);
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id IN (?, ?) AND updated_at = created_at",
-                Long.class, chosen, untouched)).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id = ? AND updated_at = created_at",
+                Long.class, chosen)).isEqualTo(1);
     }
 
     /** The answer under the question comes from whichever comment page it is on, and shows no more than the comment does. */
@@ -446,6 +513,8 @@ class QnaBoardTest extends BoardWebTest {
         long deleted = ask(asker, qna, "지울 오래된 질문", "50");
         long moving = ask(asker, qna, "옮길 오래된 질문", "30");
         agedPastTheLedger(answered, open, deleted, moving);
+        jdbcTemplate.update("UPDATE boards SET skin_options = 'paidDays=0' WHERE id = ?", qna.getId());
+        try {
         balance("qna-asker", 1000);
         balance("qna-helper", 0);
 
@@ -458,28 +527,20 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(location(submitForm(asker, post + "/edit", post + "/edit", question("채택 뒤 고친 질문", "100")))).isEqualTo(post);
         assertThat(balance("qna-asker")).isEqualTo(1000);
 
-        // Unanswered: only the difference is taken, then all of it comes back, once.
+        // Unanswered: only the difference is taken.
         post = "/boards/qna_board/" + open;
         submitForm(asker, post + "/edit", post + "/edit", question("오래된 빈 질문", "250"));
         assertThat(balance("qna-asker")).isEqualTo(950);
-        assertThat(refunds.refundDue()).isEqualTo(3);
-        assertThat(balance("qna-asker")).isEqualTo(950 + 250 + 50 + 30);
-        assertThat(refunds.refundDue()).isZero();
-
-        // Put up again after the refund.
-        for (long id : new long[]{deleted, moving}) {
-            post = "/boards/qna_board/" + id;
-            submitForm(asker, post + "/edit", post + "/edit", question("다시 건 질문", "40"));
-        }
-        assertThat(balance("qna-asker")).isEqualTo(1200);
-        agedPastTheLedger(deleted, moving);
         post = "/boards/qna_board/" + deleted;
         submitForm(asker, post, post + "/delete", Map.of());
-        assertThat(balance("qna-asker")).isEqualTo(1240);
+        assertThat(balance("qna-asker")).as("90% of 50").isEqualTo(995);
         post = "/boards/qna_board/" + moving + "/copy";
         long moved = postId(submitForm(manager, post, post, Map.of("target", other.getCode(), "move", "true")));
-        assertThat(balance("qna-asker")).as("held by the moved question").isEqualTo(1240);
-        assertThat(stored(moved)).containsEntry("EXTRA_NUM_1", 40L);
+        assertThat(balance("qna-asker")).as("held by the moved question").isEqualTo(995);
+        assertThat(stored(moved)).containsEntry("EXTRA_NUM_1", 30L);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", qna.getId());
+        }
     }
 
     /** The column holds a price, say, from the skin the board had before: nobody put it up, so nobody is paid it. */

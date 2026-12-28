@@ -33,8 +33,11 @@ class QnaHolds {
         this.ledger = ledger;
     }
 
-    /** What the question holds while {@code extras} are its values. */
+    /** What the question holds while {@code extras} are its values; a chosen one's reward is only what is written on it. */
     long held(Article article, ArticleExtras extras) {
+        if (QnaBoardSkin.chosen(article) != null) {
+            return QnaBoardSkin.reward(extras);
+        }
         var authorId = authorId(article);
         if (authorId == null) {
             return 0;
@@ -56,11 +59,16 @@ class QnaHolds {
 
     /** Gives back all that the question holds; returns how much that was. */
     long release(Article article, Long boardId) {
+        return release(article, boardId, 100);
+    }
+
+    /** Gives back that much of what the question holds (the rest is gone); call it once, under the post's lock. */
+    long release(Article article, Long boardId, int percent) {
         var authorId = authorId(article);
         if (authorId == null) {
             return 0;
         }
-        if (!outlivesLedger(article)) {
+        if (percent == 100 && !outlivesLedger(article)) {
             return ledger.takeBack(authorId, PointReason.QNA_HOLD, refId(article), boardId)
                     .map(PointHistory::getDeltaPoints).orElse(0L);
         }
@@ -69,8 +77,9 @@ class QnaHolds {
         var cleared = new HashMap<ExtraColumn, Object>();
         cleared.put(QnaBoardSkin.REWARD, null);
         article.noteExtras(article.getExtras().with(cleared));
-        return ledger.apply(new PointChange(authorId, PointEntryType.CANCEL, held, PointReason.QNA_HOLD, refId(article),
-                boardId, PointReason.QNA_HOLD.label() + " 회수", false, false)).map(PointHistory::getDeltaPoints).orElse(0L);
+        return ledger.apply(new PointChange(authorId, PointEntryType.CANCEL, QnaBoardSkin.share(held, percent),
+                PointReason.QNA_HOLD, refId(article), boardId, PointReason.QNA_HOLD.label() + " 회수"
+                + (percent < 100 ? " (" + percent + "%)" : ""), false, false)).map(PointHistory::getDeltaPoints).orElse(0L);
     }
 
     private boolean outlivesLedger(Article article) {

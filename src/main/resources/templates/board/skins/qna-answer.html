@@ -12,7 +12,7 @@
 <th:block th:fragment="action">
 <form th:if="${question.asker() and question.chosenId() == null and !comment.mine and !comment.hidden and !comment.note and comment.author != T(com.javaboard.service.member.MemberDisplayNames).GONE}"
       th:action="${postUrl + '/answer'}" method="post" class="flex"
-      data-confirm="이 답변을 채택할까요? 되돌릴 수 없습니다.">
+      th:data-confirm="|이 답변을 채택할까요? 되돌릴 수 없습니다.${question.chooseNote() != null ? ' ' + question.chooseNote() : ''}|">
     <input type="hidden" name="commentId" th:value="${comment.id}">
     <button type="submit" title="이 답변 채택" class="qna-choose-button">채택</button>
 </form>
