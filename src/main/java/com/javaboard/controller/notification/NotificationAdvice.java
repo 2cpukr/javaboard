@@ -4,6 +4,7 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.notification.NotificationChannel;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.notification.NotificationChannelService;
+import com.javaboard.service.notification.NotificationGroupService;
 import com.javaboard.service.notification.NotificationQueryService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
@@ -13,8 +14,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
  * For signed-in members on site pages: the unread notification count ({@code unreadNotifications}, shown in the
- * sidebar card and on the member page) and, on the first page they open after signing in, {@code loginAlert} (the
- * unread count) when they have unread notifications and keep the login alert on. Visitors and administrators get
+ * sidebar card and on the member page) and, on the first page they open after signing in, {@code loginAlert} (how
+ * many unread ones are of the kinds they want to be told about) when there are any and they keep the login alert on. Visitors and administrators get
  * neither. The alert is offered once per session; the message window and the notifications page do not use it up.
  */
 @ControllerAdvice(annotations = SitePage.class)
@@ -24,10 +25,13 @@ public class NotificationAdvice {
 
     private final NotificationQueryService queries;
     private final NotificationChannelService channels;
+    private final NotificationGroupService groups;
 
-    public NotificationAdvice(NotificationQueryService queries, NotificationChannelService channels) {
+    public NotificationAdvice(NotificationQueryService queries, NotificationChannelService channels,
+                              NotificationGroupService groups) {
         this.queries = queries;
         this.channels = channels;
+        this.groups = groups;
     }
 
     @ModelAttribute
@@ -41,7 +45,8 @@ public class NotificationAdvice {
         if (offersAlert(request)) {
             request.getSession().setAttribute(ALERT_OFFERED, Boolean.TRUE);
             if (unread > 0 && channels.isOn(principal.getUserId(), NotificationChannel.LOGIN_ALERT)) {
-                model.addAttribute("loginAlert", unread);
+                long announced = groups.unreadAnnounced(principal.getUserId());
+                model.addAttribute("loginAlert", announced > 0 ? announced : null);
             }
         }
     }

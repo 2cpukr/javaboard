@@ -1,6 +1,7 @@
 package com.javaboard.service.app;
 
 import com.javaboard.service.visitor.AppPlatform;
+import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.message.BlockLimits;
 import com.javaboard.service.point.gift.PointGiftSettings;
@@ -105,10 +106,12 @@ public class AppSettings implements SiteSettingDefinitions {
     private final AttendanceSettings attendance;
     private final PointGiftSettings pointGift;
     private final BlockLimits blocks;
+    private final SiteAnalytics analytics;
 
     public AppSettings(SettingCache cache, MailSettings mail, PasswordRevealSetting passwordReveal,
                        MiniGames miniGames, AttendanceSettings attendance, PointGiftSettings pointGift,
-                       BlockLimits blocks) {
+                       BlockLimits blocks, SiteAnalytics analytics) {
+        this.analytics = analytics;
         this.mail = mail;
         this.passwordReveal = passwordReveal;
         this.miniGames = miniGames;
@@ -214,7 +217,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),
-                miniGames.anyEnabled(), attendance.enabled(), pointGift.open(), blocks.enabled());
+                miniGames.anyEnabled(), attendance.enabled(), pointGift.open(), blocks.enabled(), analytics.app());
     }
 
     /** An Android application id, or blank for none. */

@@ -33,5 +33,8 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                              @Schema(description = "게시판 안내문(쓰지 않으면 null): 글 위(top)·아래(bottom)에 보일지와 글자 조각 parts[{text, href}], "
                                      + "href가 있으면 링크")
                              PostNotice postNotice,
-                             @Schema(description = "내가 아직 댓글을 쓸 수 없으면 까닭과 언제부터인지(쓸 수 있으면 null)") AppWait commentWait) {
+                             @Schema(description = "내가 아직 댓글을 쓸 수 없으면 까닭과 언제부터인지(쓸 수 있으면 null)") AppWait commentWait,
+                             @Schema(description = "구글 애널리틱스에 보낼 화면 이름: 글 제목, 사이트가 제목을 보내지 않으면 게시판 이름. "
+                                     + "없으면(비밀글, 내 문의, 앱의 애널리틱스를 끔) 이 화면을 보내지 않음")
+                             String analyticsTitle) {
 }

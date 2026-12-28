@@ -81,5 +81,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("delete from Notification n where n.id in :ids")
     int deleteByIds(@Param("ids") Collection<Long> ids);
 
+    long countByUserIdAndReadAtIsNullAndTypeIn(Long userId, Collection<NotificationType> types);
+
     boolean existsByUserIdAndTypeAndTargetIdAndSummary(Long userId, NotificationType type, Long targetId, String summary);
 }

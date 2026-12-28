@@ -30,8 +30,11 @@ public class AppArticleViewer {
     private final PostPanels panels;
     private final BoardSkins skins;
     private final PostingLimits limits;
+    private final AppAnalytics analytics;
 
-    public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins, PostingLimits limits) {
+    public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins, PostingLimits limits,
+                            AppAnalytics analytics) {
+        this.analytics = analytics;
         this.limits = limits;
         this.skins = skins;
         this.posts = posts;
@@ -62,7 +65,7 @@ public class AppArticleViewer {
                 "/api/v1/boards/" + board.getCode() + "/" + id, null, 1);
         return new AppArticleView(article, permissions, shown.comments(), shown.attachments(), shown.votes(),
                 shown.scrapped(), shown.poll(), shown.giveaway(), skinState(board, opened, viewerId),
-                PostNotice.of(board), commentWait(viewerId, permissions));
+                PostNotice.of(board), commentWait(viewerId, permissions), analytics.title(board, article));
     }
 
     private AppWait commentWait(Long viewerId, BoardPermissions permissions) {
