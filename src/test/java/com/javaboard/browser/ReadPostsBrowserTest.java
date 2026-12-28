@@ -291,7 +291,8 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         page.locator("[data-new-comments]:visible a:text-is('새 댓글 3')").click();
         var button = page.locator("[data-next-new]");
         var first = button.boundingBox();
-        assertThat(first.y + first.height).as("at the foot of the screen").isBetween(710.0, 740.0);
+        assertThat(first.y + first.height).as("at the foot of the screen, over the bar")
+                .isCloseTo(page.locator("#phone-bar").boundingBox().y - 15, within(2.0));
         assertThat(first.x + first.width).as("inside the page").isLessThanOrEqualTo(360);
         screenshot("new-comments-phone");
         button.click();

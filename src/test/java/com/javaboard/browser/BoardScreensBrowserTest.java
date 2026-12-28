@@ -397,7 +397,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.mouse().click(5, 5);
         assertThat(box).hasCount(0);
 
-        button.evaluate("b => window.scrollBy(0, b.getBoundingClientRect().bottom - innerHeight + 10)");
+        // At the foot of the window, on a phone over the bar there.
+        button.evaluate("b => window.scrollBy(0, b.getBoundingClientRect().bottom - innerHeight + 10"
+                + " + document.getElementById('phone-bar').offsetHeight)");
         button.click();
         at = button.boundingBox();
         assertThat(box.boundingBox().y + box.boundingBox().height).as("above the button").isBetween(at.y - 16, at.y);
