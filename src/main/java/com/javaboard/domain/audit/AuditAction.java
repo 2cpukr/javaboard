@@ -122,6 +122,10 @@ public enum AuditAction implements AuditActionType {
     DAILY_VOTE_DELETE(AuditLogKind.MEMBER, "POST", "/games/vote/candidates/{id}/delete", "DAILY_VOTE"),
     /** An administrator took a member's daily vote candidate down. */
     DAILY_VOTE_ADMIN_REMOVE("POST", "/games/vote/candidates/{id}/report", "DAILY_VOTE"),
+    /** An administrator put a photo on a candidate or on the vote of now ({@code candidate=<id>}, {@code vote=<id>}). */
+    DAILY_VOTE_ADMIN_PHOTO("POST", "/games/vote/photos", "DAILY_VOTE"),
+    /** An administrator took only the photo down. */
+    DAILY_VOTE_ADMIN_PHOTO_REMOVE("POST", "/games/vote/photos/{id}/remove", "DAILY_VOTE"),
     /**
      * SNS sign-up and links (detail: {@code provider=<id>}). Both finish where the provider sends the browser back, or
      * on the page that asks what was missing (sign-up details, or the existing account's password).

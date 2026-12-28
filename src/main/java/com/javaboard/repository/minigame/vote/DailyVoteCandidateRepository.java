@@ -37,10 +37,11 @@ public interface DailyVoteCandidateRepository extends JpaRepository<DailyVoteCan
 
     boolean existsByAuthorIdAndCreatedAtAfter(Long authorId, Instant after);
 
-    /** Whether the same two (either way round, letters in any case) already wait. */
-    @Query("select count(c) > 0 from DailyVoteCandidate c where c.status = :status and "
+    /** Whether the same two (either way round, letters in any case) already wait, not counting {@code but}. */
+    @Query("select count(c) > 0 from DailyVoteCandidate c where c.status = :status and c.id <> :but and "
             + "((lower(c.choiceA) = :a and lower(c.choiceB) = :b) or (lower(c.choiceA) = :b and lower(c.choiceB) = :a))")
-    boolean existsSame(@Param("status") Status status, @Param("a") String a, @Param("b") String b);
+    boolean existsSame(@Param("status") Status status, @Param("a") String a, @Param("b") String b,
+                       @Param("but") Long but);
 
     @Query("select new com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository$CandidateText(c.id, c.choiceA, "
             + "c.choiceB, p.nickname, c.createdAt) from DailyVoteCandidate c join UserProfile p on p.userId = c.authorId "

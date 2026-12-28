@@ -1,23 +1,16 @@
 package com.javaboard.controller.minigame.vote;
 
-import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.minigame.vote.DailyVotePicker;
 import com.javaboard.service.minigame.vote.DailyVoteSettings;
 import com.javaboard.service.posting.NewMemberSettings;
 import com.javaboard.support.TextOrder;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 
-import java.net.http.HttpClient;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Map;
@@ -31,87 +24,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * limits, the pick at midnight and what it pays, and candidates taken down by reports. Usernames start with "vote-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class DailyVoteTest extends BoardWebTest {
-
-    private static final String PAGE = "/games/vote";
-
-    @Autowired
-    private DailyVotePicker picker;
+class DailyVoteTest extends DailyVoteWebTest {
 
     @BeforeAll
     void seed() {
         members(Map.of("vote-author", "한표올린이", "vote-one", "한표하나", "vote-two", "한표둘", "vote-three", "한표셋",
                 "vote-four", "한표넷"));
-        set("point.enabled", "true");
-        set("point.login", "0");
-        set(DailyVoteSettings.ENABLED_KEY, "true");
-    }
-
-    @AfterAll
-    void off() {
-        clear();
-        set(DailyVoteSettings.ENABLED_KEY, "false");
-        set("point.enabled", "false");
-    }
-
-    @BeforeEach
-    void clear() {
-        // The schema the tests build has no ON DELETE CASCADE.
-        jdbcTemplate.update("DELETE FROM daily_vote_ballots");
-        jdbcTemplate.update("DELETE FROM daily_vote_marks");
-        jdbcTemplate.update("DELETE FROM board_reports WHERE target_type = 'VOTE'");
-        jdbcTemplate.update("DELETE FROM daily_votes");
-        jdbcTemplate.update("DELETE FROM daily_vote_candidates");
-        jdbcTemplate.update("DELETE FROM point_once WHERE ref_type = 'DAILY_VOTE'");
-        jdbcTemplate.update("DELETE FROM point_histories WHERE ref_type = 'DAILY_VOTE'");
-        jdbcTemplate.update("UPDATE users SET points = 0 WHERE username LIKE 'vote-%'");
-    }
-
-    private void set(String key, String value) {
-        siteSettings().set(key, value);
-    }
-
-    private long id(String username) {
-        return jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
-    }
-
-    private long points(String username) {
-        return jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = ?", Long.class, username);
-    }
-
-    private long number(String sql, Object... values) {
-        return jdbcTemplate.queryForObject(sql, Long.class, values);
-    }
-
-    /** Presses something on the page; what the page then says. */
-    private String send(HttpClient client, String path, Map<String, ?> values) throws Exception {
-        var answer = submitForm(client, PAGE, path, values);
-        return answer.statusCode() == 302 ? page(client, location(answer)) : answer.body();
-    }
-
-    private String add(HttpClient client, String a, String b) throws Exception {
-        return send(client, PAGE + "/candidates", Map.of("choiceA", a, "choiceB", b));
-    }
-
-    private long candidate(String a) {
-        return number("SELECT id FROM daily_vote_candidates WHERE choice_a = ?", a);
-    }
-
-    private String recommend(String member, long candidate, boolean on) throws Exception {
-        return send(member(member), PAGE + "/candidates/" + candidate + "/recommend", Map.of("on", on));
-    }
-
-    private String report(String member, long candidate) throws Exception {
-        return send(member(member), PAGE + "/candidates/" + candidate + "/report", Map.of());
-    }
-
-    private String vote(HttpClient client, String choice) throws Exception {
-        page(client, PAGE);
-        return send(client, PAGE, Map.of("vote", number("SELECT max(id) FROM daily_votes"), "choice", choice));
-    }
-
-    private LocalDate today() {
-        return LocalDate.now(ZoneId.of("Asia/Seoul"));
+        open();
     }
 
     @Test
@@ -185,8 +104,8 @@ class DailyVoteTest extends BoardWebTest {
         set(NewMemberSettings.DAYS_KEY, "7");
         try {
             assertThat(add(member("vote-one"), "공랭", "수랭")).contains("가입하고 7일이 지나면 할 수 있습니다.");
-            jdbcTemplate.update("INSERT INTO daily_vote_candidates (author_id, choice_a, choice_b, status, recommends, reports, created_at) "
-                    + "VALUES (?, '산', '바다', 'WAITING', 0, 0, ?)", id("vote-author"), java.sql.Timestamp.from(Instant.now()));
+            jdbcTemplate.update("INSERT INTO daily_vote_candidates (author_id, choice_a, choice_b, status, recommends, reports, edits, created_at) "
+                    + "VALUES (?, '산', '바다', 'WAITING', 0, 0, 0, ?)", id("vote-author"), java.sql.Timestamp.from(Instant.now()));
             assertThat(recommend("vote-one", candidate("산"), true)).contains("가입하고 7일이 지나면 할 수 있습니다.");
             assertThat(vote(member("vote-one"), "A")).contains("vote-result");
         } finally {
@@ -240,7 +159,7 @@ class DailyVoteTest extends BoardWebTest {
         try {
             assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder("투표 방법", "vs 1개에 한번 선택하면 2점을 받습니다.",
                     "추천을 10개 이상 받은 후보가 추천이 많거나 오래된 순서로 7일마다 밤 12시에 변경됩니다.",
-                    "내가 올린 vs가 선택되면, 100포인트를 받습니다.", "선택된 vs를 추천한 선착순 5명은 10점을 받습니다.",
+                    "내가 올린 vs가 선택되면, 100포인트를 받습니다.", "사진까지 올렸으면 150포인트를 받습니다.", "선택된 vs를 추천한 선착순 5명은 10점, 나머지는 2점을 받습니다.",
                     "추천은 하루에 4번까지", "가입하고 5일이 지나면"));
         } finally {
             set(DailyVoteSettings.MIN_RECOMMENDS_KEY, "3");
@@ -270,7 +189,7 @@ class DailyVoteTest extends BoardWebTest {
             assertThat(points("vote-author")).isEqualTo(100);
             assertThat(points("vote-three")).as("first two only").isEqualTo(10);
             assertThat(points("vote-one")).isEqualTo(10);
-            assertThat(points("vote-two")).isZero();
+            assertThat(points("vote-two")).as("the others too").isEqualTo(2);
             jdbcTemplate.update("UPDATE daily_vote_candidates SET closed_at = ?", java.sql.Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)));
             picker.nightly();
             assertThat(number("SELECT count(*) FROM daily_vote_marks WHERE candidate_id = ?", id)).as("its day over").isZero();
@@ -280,10 +199,6 @@ class DailyVoteTest extends BoardWebTest {
         } finally {
             set(DailyVoteSettings.RECOMMENDERS_KEY, "5");
         }
-    }
-
-    private void give(String username, int points) {
-        jdbcTemplate.update("UPDATE users SET points = ? WHERE username = ?", points, username);
     }
 
     @Test
@@ -376,13 +291,6 @@ class DailyVoteTest extends BoardWebTest {
                 .doesNotContain(">공랭<", ">내리기</button>");
         assertThat(points("vote-one")).isEqualTo(100);
         assertThat(lastAudit("DAILY_VOTE_ADMIN_REMOVE")).containsEntry("target_id", String.valueOf(id));
-    }
-
-    /** Accounts stay from one test to the next. */
-    private void makeAdmin() {
-        if (number("SELECT count(*) FROM users WHERE username = 'vote-admin'") == 0) {
-            menuAdmin("vote-admin", PASSWORD);
-        }
     }
 
     private long reported(long candidate) {

@@ -3,13 +3,17 @@ package com.javaboard.browser;
 import com.javaboard.service.minigame.vote.DailyVoteSettings;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
+import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.options.FilePayload;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -25,7 +29,7 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
 
     @BeforeAll
     void seed() throws Exception {
-        members().members(PASSWORD, Map.of("brv-author", "후보올린회원", "brv-390", "폰투표회원", "brv-1280", "PC투표회원"));
+        members().members(PASSWORD, Map.of("brv-author", "후보올린회원", "brv-390", "폰투표회원", "brv-1280", "PC투표회원", "brv-photo", "사진투표회원"));
         siteSettings().set(DailyVoteSettings.ENABLED_KEY, "true");
         var author = browser();
         loginMember(author, "brv-author", PASSWORD);
@@ -36,6 +40,7 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
     void off() {
         siteSettings().set(DailyVoteSettings.ENABLED_KEY, "false");
         jdbcTemplate.update("DELETE FROM daily_vote_ballots");
+        jdbcTemplate.update("DELETE FROM daily_vote_photos");
         jdbcTemplate.update("DELETE FROM daily_vote_marks");
         jdbcTemplate.update("DELETE FROM daily_votes");
         jdbcTemplate.update("DELETE FROM daily_vote_candidates");
@@ -88,5 +93,39 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-toast")).containsText("신고했습니다.");
         up.click();
         assertThat(up).hasAttribute("aria-pressed", "false");
+    }
+
+    @Test
+    void putsUpAPhotoAndTakesItAwayWhenChangingTheCandidate() throws Exception {
+        openPage(new Browser.NewContextOptions().setViewportSize(390, 844));
+        signInAs("brv-photo", PASSWORD);
+        page.navigate("/games/vote");
+        page.locator("#choiceA").fill("큰 화면");
+        page.locator("#choiceB").fill("큰 화면");
+        var add = page.locator(".vote-photo-add");
+        add.locator("input").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
+        assertThat(add).hasClass(Pattern.compile("has-photo"));
+        page.locator(".vote-new-row button[type=submit]").click();
+        assertThat(page.locator(".vote-error")).containsText("서로 다른 둘을");
+        assertThat(add).hasClass(Pattern.compile("has-photo"));
+        page.locator("#choiceB").fill("두 화면");
+        page.locator(".vote-new-row button[type=submit]").click();
+
+        var row = page.locator(".vote-row:has-text('큰 화면')");
+        assertThat(row.locator(".vote-thumb img")).isVisible();
+        expectNoSidewaysScroll("daily-vote-photo");
+        // Its script has seen the picture once it has loaded.
+        row.locator(".vote-thumb[data-href]").click();
+        assertThat(page.locator("dialog.photo-window[open]")).isVisible();
+        page.keyboard().press("Escape");
+
+        row.locator("a.vote-small").click();
+        assertThat(page.locator("#choiceB")).hasValue("두 화면");
+        assertThat(add).hasClass(Pattern.compile("has-photo"));
+        add.click();
+        assertThat(add).not().hasClass(Pattern.compile("has-photo"));
+        page.locator(".vote-new-row button[type=submit]").click();
+        assertThat(page.locator(".site-toast")).containsText("후보를 고쳤습니다.");
+        assertThat(row.locator(".vote-thumb")).hasCount(0);
     }
 }
