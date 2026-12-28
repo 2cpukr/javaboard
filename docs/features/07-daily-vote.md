@@ -2,7 +2,7 @@
 
 하루에 하나, "A vs B" 둘 중 하나를 고르는 투표입니다. 질문은 회원이 올리고 추천으로 정해져, 관리자가 할 일이 없습니다(사용자 결정 2026-12-28).
 
-- 화면 `/games/vote`(`DailyVoteController`, `templates/games/vote.html`, `src/main/tailwind/daily-vote.css`): 오늘의 둘, 다음 후보(추천 많은 순, 10개씩), 지난 한 표(5개, 더보기 30개). 누구나 보고, 하는 것은 로그인한 회원입니다. 미니 게임 틀(`MiniGame`·`MiniGameSettings`)에 붙고, 순서(`order()`)가 0보다 작아 바로가기 아이콘이 출석체크 왼쪽에 섭니다. 설명은 물음표 뒤에 있습니다.
+- 화면 `/games/vote`(`DailyVoteController`, `templates/games/vote.html`, `src/main/tailwind/daily-vote.css`): 오늘의 둘, 다음 후보(추천 많은 순, 10개씩), 지난 한 표(5개, 더보기 30개). 누구나 보고, 하는 것은 로그인한 회원입니다. 미니 게임 틀(`MiniGame`·`MiniGameSettings`)에 붙고, 순서(`order()`)가 0보다 작아 바로가기 아이콘이 출석체크 왼쪽에 섭니다. 규칙은 PC에서는 두 상자 아래 "투표 방법"에 늘 보이고, 휴대폰에서는 물음표 뒤에 있습니다(숫자는 설정값, 문구는 사용자 결정). 신고 몇 번에 내려가는지는 일부러 노리지 못하게 적지 않습니다.
 - 추천·투표·신고·삭제는 누른 자리에서 보내고 바뀐 부분만 바꿉니다(`swap-parts.js`). 한 일과 거절된 까닭은 토스트(`voteNotice`).
 - 투표(`DailyVoting`): 하루 한 번, 바꿀 수 없음. 결과는 고른 뒤에만 보입니다. 누른 화면의 투표 번호를 함께 보내, 그사이 날이나 질문이 바뀌었으면 세지 않고 알립니다(409).
 - 매일 걸기(`DailyVotePicker`, 저장 시간대 00:00:01, 서버가 꺼져 있었으면 처음 연 사람이 걸게 함, 날짜 UNIQUE라 한 번만):

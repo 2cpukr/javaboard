@@ -13,6 +13,7 @@ import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteRepository;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.posting.NewMemberSettings;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** What the daily vote page shows. Not in a transaction: the first reader of a day may hang its vote in one of its own. */
 @Service
@@ -43,10 +45,12 @@ public class DailyVoteQueryService {
     private final DailyVoteMarkRepository marks;
     private final DailyVoteBallotRepository ballots;
     private final MemberDisplayNames names;
+    private final NewMemberSettings newMembers;
 
     public DailyVoteQueryService(DailyVoteGame game, DailyVoteSettings settings, DailyVotePicker picker,
                                  DailyVotePoints points, DailyVoteRepository votes, DailyVoteCandidateRepository candidates,
-                                 DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, MemberDisplayNames names) {
+                                 DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, MemberDisplayNames names,
+                                 NewMemberSettings newMembers) {
         this.game = game;
         this.settings = settings;
         this.picker = picker;
@@ -56,6 +60,7 @@ public class DailyVoteQueryService {
         this.marks = marks;
         this.ballots = ballots;
         this.names = names;
+        this.newMembers = newMembers;
     }
 
     /** The page with its candidates' page links. */
@@ -72,7 +77,8 @@ public class DailyVoteQueryService {
         // One more than shown, to know whether there are more.
         var past = votes.findByVoteDateBeforeOrderByVoteDateDesc(today.getVoteDate(), Limit.of(shown + 1));
         return new View(new DailyVotePage(today(userId, today), rows(userId, rows),
-                past.stream().limit(shown).map(DailyVoteQueryService::past).toList(), !morePast && past.size() > shown, rules()),
+                past.stream().limit(shown).map(DailyVoteQueryService::past).toList(), !morePast && past.size() > shown,
+                Stream.concat(rules().stream(), limits().stream()).toList()),
                 PageNavigation.of(rows.getNumber() + 1, rows.getTotalPages()));
     }
 
@@ -114,17 +120,30 @@ public class DailyVoteQueryService {
         return date.getMonthValue() + "월 " + date.getDayOfMonth() + "일";
     }
 
-    /** The rules in sentences, for the page's question mark and the point policy page. */
+    /** How a vote goes and what it pays, in sentences, for the page and the point policy page. */
     List<String> rules() {
         var lines = new ArrayList<String>();
-        lines.add(points.forVoting() > 0 ? "하루에 한 번 고르면 " + points.forVoting() + "점을 받아요." : "하루에 한 번 고를 수 있어요.");
-        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 후보가 추천이 많은 순서로 매일 밤 12시에 하나씩 걸려요.");
+        lines.add(points.forVoting() > 0 ? "하루에 한번 선택하면 " + points.forVoting() + "점을 받습니다."
+                : "하루에 한번 선택할 수 있습니다.");
+        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 후보가 추천이 많거나 오래된 순서로 매일 밤 12시에 변경됩니다.");
         if (points.forPicked() > 0) {
-            lines.add("내 후보가 걸리면 " + points.forPicked() + "점을 받아요.");
+            lines.add("내가 올린 vs가 선택되면, " + points.forPicked() + "포인트를 받습니다.");
         }
         if (points.forRecommending() > 0) {
-            lines.add("걸린 후보를 먼저 추천한 " + settings.recommenders() + "명은 " + points.forRecommending() + "점을 받아요.");
+            lines.add("선택된 vs를 추천한 선착순 " + settings.recommenders() + "명은 " + points.forRecommending() + "점을 받습니다.");
         }
+        return lines;
+    }
+
+    /** What a member may do with candidates, in sentences. How many reports take one down is not told, so nobody aims for it. */
+    private List<String> limits() {
+        var lines = new ArrayList<String>();
+        lines.add("후보는 " + DailyVoteCandidates.BETWEEN.toDays() + "일에 하나만 올릴 수 있습니다.");
+        lines.add("추천은 하루에 " + settings.dailyRecommends() + "번까지 할 수 있습니다.");
+        if (newMembers.days() > 0) {
+            lines.add("가입하고 " + newMembers.days() + "일이 지나면 후보를 올리고 추천할 수 있습니다.");
+        }
+        lines.add("신고가 모인 후보는 저절로 내려갑니다.");
         return lines;
     }
 }

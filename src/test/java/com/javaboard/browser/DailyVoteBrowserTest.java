@@ -47,21 +47,32 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
         signInAs("brv-" + width, PASSWORD);
         page.navigate("/games/vote");
+        // Wide: the rules in sight under the boxes, no question mark. A phone: behind it.
+        boolean phone = width < 1024;
         var rules = page.locator(".vote-rules:visible");
+        var ask = page.locator(".vote-ask:visible");
+        assertThat(page.locator(".vote-rules-box:visible")).hasCount(phone ? 0 : 1);
+        assertThat(ask).hasCount(phone ? 1 : 0);
         assertThat(rules).hasCount(0);
-        page.locator(".vote-ask:visible").click();
-        assertThat(rules).containsText("하루에 한 번");
-        page.keyboard().press("Escape");
-        assertThat(rules).hasCount(0);
+        if (phone) {
+            ask.click();
+            assertThat(rules).containsText("하루에 한번 선택하면");
+            page.keyboard().press("Escape");
+            assertThat(rules).hasCount(0);
+        } else {
+            assertThat(page.locator(".vote-rules-box")).containsText("하루에 한번 선택하면");
+        }
 
         page.locator("#choiceA").fill("쓰던 말");
         page.locator(".vote-pick").first().click();
         assertThat(page.locator(".vote-result.is-mine")).hasCount(1);
         assertThat(page.locator("#choiceA")).hasValue("쓰던 말");
-        // The question mark still works beside the replaced part.
-        page.locator(".vote-ask:visible").click();
-        assertThat(rules).hasCount(1);
-        page.keyboard().press("Escape");
+        if (phone) {
+            // The question mark still works beside the replaced part.
+            ask.click();
+            assertThat(rules).hasCount(1);
+            page.keyboard().press("Escape");
+        }
 
         var up = page.locator(".vote-row:has-text('종이 지도') .vote-up");
         up.click();

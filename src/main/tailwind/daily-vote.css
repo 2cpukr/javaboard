@@ -64,9 +64,11 @@
 .vote-past-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding-block: 0.375rem; }
 .vote-winner { font-weight: 700; }
 
-/* The rules behind the question mark, the look of .ask-box. */
-.vote-rules-wide { display: flex; }
-@media (max-width: 1023px) { .vote-rules-wide { display: none; } }
+/* The rules: under the two boxes on a wide screen, on a phone behind the question mark (the look of .ask-box). */
+.vote-rules-box { display: none; }
+@media (min-width: 1024px) {
+    .vote-rules-box { display: block; grid-column: 1 / -1; word-break: keep-all; }
+}
 .vote-ask.list-tool { width: 2rem; height: 2rem; margin-block: -0.375rem; }
 .vote-rules { position: absolute; z-index: 20; top: 100%; left: 0; width: max-content; max-width: min(24rem, 100%); padding: 0.75rem; border: 1px solid var(--jb-slate-300);
     border-radius: 0.5rem; background-color: var(--jb-page); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2); font-weight: 400; line-height: 1.5; word-break: keep-all;

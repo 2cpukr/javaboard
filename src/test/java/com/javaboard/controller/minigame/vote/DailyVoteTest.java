@@ -203,12 +203,45 @@ class DailyVoteTest extends BoardWebTest {
         assertThat(number("SELECT recommends FROM daily_vote_candidates WHERE id = ?", second)).isEqualTo(1);
         set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "1");
         try {
-            assertThat(recommend("vote-one", first, true)).contains("추천은 하루에 1번까지 할 수 있습니다.");
+            assertThat(recommend("vote-one", first, true)).contains("data-toast>추천은 하루에 1번까지 할 수 있습니다.");
             recommend("vote-one", second, false);
             assertThat(number("SELECT recommends FROM daily_vote_candidates WHERE id = ?", second)).isZero();
-            assertThat(recommend("vote-one", first, true)).doesNotContain("하루에 1번까지");
+            assertThat(recommend("vote-one", first, true)).doesNotContain("data-toast>");
         } finally {
             set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "3");
+        }
+    }
+
+    @Test
+    void theOlderOfTwoWithAsManyRecommendsComesFirst() throws Exception {
+        set(DailyVoteSettings.MIN_RECOMMENDS_KEY, "1");
+        try {
+            add(member("vote-author"), "공랭", "수랭");
+            add(member("vote-two"), "산", "바다");
+            recommend("vote-one", candidate("산"), true);
+            assertThat(recommend("vote-one", candidate("공랭"), true)).satisfies(TextOrder.inOrder("공랭 vs 수랭", "산 vs 바다"));
+            jdbcTemplate.update("DELETE FROM daily_votes");
+            picker.nightly();
+            assertThat(number("SELECT count(*) FROM daily_votes WHERE candidate_id = ?", candidate("공랭"))).isEqualTo(1);
+        } finally {
+            set(DailyVoteSettings.MIN_RECOMMENDS_KEY, "3");
+        }
+    }
+
+    @Test
+    void theRulesTellTheSettingsOfTheSite() throws Exception {
+        set(DailyVoteSettings.MIN_RECOMMENDS_KEY, "10");
+        set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "4");
+        set(NewMemberSettings.DAYS_KEY, "5");
+        try {
+            assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder("투표 방법", "하루에 한번 선택하면 2점을 받습니다.",
+                    "추천을 10개 이상 받은 후보가 추천이 많거나 오래된 순서로 매일 밤 12시에 변경됩니다.",
+                    "내가 올린 vs가 선택되면, 100포인트를 받습니다.", "선택된 vs를 추천한 선착순 5명은 10점을 받습니다.",
+                    "추천은 하루에 4번까지", "가입하고 5일이 지나면"));
+        } finally {
+            set(DailyVoteSettings.MIN_RECOMMENDS_KEY, "3");
+            set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "3");
+            set(NewMemberSettings.DAYS_KEY, "0");
         }
     }
 
