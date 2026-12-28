@@ -818,9 +818,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         var top = form.locator("input[name=positionTop]");
         var across = form.locator("input[name=offsetX]");
         var place = page.locator("#popup-place");
-        var home = page.frameLocator("#popup-preview-screen iframe:last-child").locator("#site-header");
-        assertThat(home).isVisible();
-        assertThat(home).hasAttribute("inert", "");
+        var home = page.frameLocator("#popup-preview-screen iframe:last-child");
+        assertThat(home.locator("#site-header")).isVisible();
+        assertThat(home.locator("#site-top")).hasAttribute("inert", "");
 
         page.locator("#popup-enlarge").click();
         assertThat(page.locator("#popup-large #popup-preview")).isVisible();

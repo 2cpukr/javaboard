@@ -103,7 +103,7 @@
     :is(.row-board, .row-votes) { word-spacing: 0; }
     :is(.row-author, .recent-box) .row-name { display: none; }
     .row-badge { font-size: var(--jb-mark-size); }
-    .article-row > :is(.with-badge, .with-state) > .row-badge { margin-right: -2rem; }
+    .article-row > :is(.with-badge, .with-state) > .row-badge { margin-right: -2.25rem; }
 
     /* Notices: a line each, with their name before them. */
     #content .notice-row { background: none; }
