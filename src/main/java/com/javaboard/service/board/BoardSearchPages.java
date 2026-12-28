@@ -9,6 +9,7 @@ import com.javaboard.repository.board.ArticleSearchRepository;
 import com.javaboard.repository.board.ArticleSearchRepository.PageOrder;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.ArticleTextMatch;
+import com.javaboard.repository.board.FoundPost;
 import com.javaboard.repository.board.PostSearch;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentTextChangedEvent;
@@ -147,7 +148,8 @@ class BoardSearchPages {
                 if (search == null) {
                     return Optional.empty();
                 }
-                posts = Optional.of(articles.page(search, PageOrder.LIST, more ? Long.MAX_VALUE : total, (page - 1) * size, size));
+                posts = Optional.of(articles.page(search, PageOrder.LIST, more ? Long.MAX_VALUE : total, (page - 1) * size, size)
+                        .stream().map(FoundPost::id).toList());
                 keep(pages, pageKey, posts.get(), readAt);
             }
             return Optional.of(new Matched(posts.get(), total, more, SearchCountLimit.stoppedAt(total, more, max), page, last));

@@ -1,9 +1,10 @@
 package com.javaboard.service.search;
 
 
-import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.search.Highlight;
 import com.javaboard.dto.search.SiteSearch;
 import com.javaboard.dto.search.SiteSearchView;
@@ -93,21 +94,22 @@ public class SiteSearchService {
         long total = tabs.stream().mapToLong(SiteSearchView.Tab::count).sum();
         boolean capped = tabs.stream().anyMatch(SiteSearchView.Tab::capped);
         var shown = search.onBoard(matched.board());
-        var found = articles.findAllInOrder(matched.posts())
-                .stream().filter(article -> stillShown(article, readable, viewerId, staff)).toList();
+        var found = articles.read(matched.posts()).stream()
+                .filter(kept -> stillShown(kept.post(), readable, viewerId, staff)).toList();
 
-        var authors = names.authors(found.stream().map(Article::getAuthorId).toList());
+        var authors = names.authors(found.stream().map(kept -> kept.post().getAuthorId()).toList());
         var blocked = blockedMembers.keysOf(principal == null ? null : principal.getUserId());
         var results = new ArrayList<SiteSearchView.Result>();
-        for (var article : found) {
+        for (var kept : found) {
+            var article = kept.post();
             var item = readable.get(article.getBoard().getId());
             var author = MemberDisplayNames.Author.of(authors, article.getAuthorId());
-            boolean inText = SearchHighlighter.contains(article.getTitle(), words)
-                    || SearchHighlighter.contains(article.getContent(), words);
+            boolean inContent = SearchHighlighter.contains(kept.text(), words);
+            boolean inText = inContent || SearchHighlighter.contains(article.getTitle(), words);
             boolean covered = BlockedMembers.hides(blocked, author.key());
             // A post closed to the viewer (a 구인 post past its date) shows no part of its text.
             var snippet = covered ? COVERED : secretReaders.sees(article.getBoard(), article, viewerId, staff)
-                    ? SearchHighlighter.snippet(article.getContent(), words) : List.<Highlight>of();
+                    ? snippet(kept.text(), words, inContent) : List.<Highlight>of();
             // The title stays, unless it is the whole post (한줄).
             boolean coveredTitle = covered && !skins.of(article.getBoard().getSkin()).postPages();
             results.add(new SiteSearchView.Result(article.getId(), item.code(), item.name(),
@@ -120,17 +122,21 @@ public class SiteSearchService {
         return new SiteSearchView(shown, total, capped, matched.stoppedAt(), tabs, List.copyOf(results), PageNavigation.of(matched.page(), matched.pages()));
     }
 
+    private static List<Highlight> snippet(String text, SearchWords words, boolean found) {
+        return found ? SearchHighlighter.snippet(text, words) : SearchHighlighter.beginning(text);
+    }
+
     /**
-     * A kept page may name a post changed since: moved to a board the viewer cannot read, or made secret. Checked again
-     * like the query does, so it never shows.
+     * A kept page may name a post changed since, e.g. made secret, or on a board the viewer can no longer read. Checked
+     * again like the query does, so it never shows.
      */
-    private static boolean stillShown(Article article, Map<Long, BoardMenu.Item> readable, Long viewerId, boolean staff) {
+    private static boolean stillShown(ArticleSummary article, Map<Long, BoardMenu.Item> readable, Long viewerId, boolean staff) {
         var item = readable.get(article.getBoard().getId());
         if (item == null) {
             return false;
         }
         // The secret rule is SecretAccess's; a 1:1 문의 board (not everyPost) shows only one's own posts.
         boolean own = viewerId != null && article.isWrittenBy(viewerId);
-        return SecretAccess.sees(article, viewerId, staff) && (staff || own || item.everyPost());
+        return SecretAccess.sees(article.isSecret(), article.getAuthorId(), viewerId, staff) && (staff || own || item.everyPost());
     }
 }

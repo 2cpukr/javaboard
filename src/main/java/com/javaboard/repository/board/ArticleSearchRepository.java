@@ -1,6 +1,7 @@
 package com.javaboard.repository.board;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.common.SearchWords;
 import jakarta.persistence.EntityManager;
@@ -97,6 +98,14 @@ public class ArticleSearchRepository {
      * that"; 0 counts all of them.
      */
     public long count(PostSearch search, int limit) {
+        return count(search, limit, false);
+    }
+
+    /**
+     * {@link #count(PostSearch, int)}, at once with the comments when the boards searched have so {@code few} posts that
+     * those alone cannot go past the limit. It only tells which way is quicker: the count is the same.
+     */
+    public long count(PostSearch search, int limit, boolean few) {
         if (search.found() != null) {
             int found = search.found().size();
             return limit > 0 ? Math.min(found, limit + 1) : found;
@@ -106,13 +115,18 @@ public class ArticleSearchRepository {
             return count(where);
         }
         // With comments every comment that has the word is read before the first post is known: often the posts are enough.
-        if (search.field() == ArticleSearch.Field.ALL) {
+        if (search.field() == ArticleSearch.Field.ALL && !few) {
             long inPosts = countUpTo(search.indexed(ArticleSearch.Field.TITLE_CONTENT), limit);
             if (inPosts > limit) {
                 return inPosts;
             }
         }
         return countUpTo(where, limit);
+    }
+
+    /** How many posts the board has, counting only up to {@code limit + 1}. */
+    public long posts(Long boardId, int limit) {
+        return countUpTo((root, query, cb) -> cb.equal(root.get("board").get("id"), boardId), limit);
     }
 
     /** Board id → number of posts matching, every match counted. */
@@ -226,13 +240,13 @@ public class ArticleSearchRepository {
         return entityManager.createQuery(query).getResultList();
     }
 
-    /** The ids of one page of the matches in this order. {@code matching}: how many there are, as far as known. */
-    public List<Long> page(PostSearch search, PageOrder order, long matching, int offset, int limit) {
+    /** One page of the matches in this order. {@code matching}: how many there are, as far as known. */
+    public List<FoundPost> page(PostSearch search, PageOrder order, long matching, int offset, int limit) {
         return page(search, order, matching, search.indexed(search.field()),
                 search.byAuthor() ? null : search.reading(search.field()), offset, limit);
     }
 
-    private List<Long> page(PostSearch search, PageOrder order, long matching, Specification<Article> indexed,
+    private List<FoundPost> page(PostSearch search, PageOrder order, long matching, Specification<Article> indexed,
                             Specification<Article> reading, int offset, int limit) {
         if (matching > MANY && reading != null && search.found() == null) {
             var found = amongFirst(search, order, reading, offset, limit);
@@ -247,7 +261,7 @@ public class ArticleSearchRepository {
      * The page, when it can be told from the first posts of the order alone: read one after another, it is full before
      * they end, or they are all there is.
      */
-    private Optional<List<Long>> amongFirst(PostSearch search, PageOrder order, Specification<Article> reading, int offset, int limit) {
+    private Optional<List<FoundPost>> amongFirst(PostSearch search, PageOrder order, Specification<Article> reading, int offset, int limit) {
         var last = keyAt(search, order, readFirst + READ_PER_POST * (offset + limit));
         var found = ids(last == null ? reading : reading.and((root, query, cb) -> order.upTo(last, root, cb)),
                 NOT_SCORED, order, offset, limit);
@@ -264,7 +278,7 @@ public class ArticleSearchRepository {
     }
 
     /**
-     * The ids of one page in relevance order: each word in the title counts {@value #TITLE_WEIGHT}, in the content
+     * One page in relevance order: each word in the title counts {@value #TITLE_WEIGHT}, in the content
      * {@value #CONTENT_WEIGHT}, then newest.
      * <p>
      * With one or two words, posts that have all of them in the title score more than any other, so those are asked for
@@ -275,7 +289,7 @@ public class ArticleSearchRepository {
      * @param matching how many posts match in all, so nothing more is looked for when every one is found
      *                 ({@link Long#MAX_VALUE} when not known)
      */
-    public List<Long> relevant(PostSearch search, long matching, int offset, int limit) {
+    public List<FoundPost> relevant(PostSearch search, long matching, int offset, int limit) {
         int words = search.words().words().size();
         boolean shortWords = !search.shortWords().isEmpty();
         if (words > 2 && !shortWords || matching <= MANY || search.found() != null) {
@@ -307,7 +321,7 @@ public class ArticleSearchRepository {
         return found;
     }
 
-    private static boolean done(List<Long> found, long matching, int offset, int limit) {
+    private static boolean done(List<FoundPost> found, long matching, int offset, int limit) {
         return found.size() == limit || offset + found.size() >= matching;
     }
 
@@ -318,14 +332,15 @@ public class ArticleSearchRepository {
     }
 
     /**
-     * The ids of one page, ordered by the score of the words (none: not scored), then by {@code order}. Only the ids are
+     * One page, ordered by the score of the words (none: not scored), then by {@code order}. Only the ids and boards are
      * chosen here, so the text of every match is not carried through the sort.
      */
-    private List<Long> ids(Specification<Article> where, SearchWords scored, PageOrder order, int offset, int limit) {
+    private List<FoundPost> ids(Specification<Article> where, SearchWords scored, PageOrder order, int offset, int limit) {
         var cb = entityManager.getCriteriaBuilder();
-        var query = cb.createQuery(Long.class);
+        var query = cb.createQuery(FoundPost.class);
         var root = query.from(Article.class);
-        query.select(root.get("id")).where(where.toPredicate(root, query, cb));
+        query.select(cb.construct(FoundPost.class, root.get("id"), root.get("board").get("id")))
+                .where(where.toPredicate(root, query, cb));
         var orders = new ArrayList<Order>();
         if (!scored.isEmpty()) {
             Expression<Integer> score = cb.literal(0);
@@ -359,14 +374,27 @@ public class ArticleSearchRepository {
         return entityManager.createQuery(query).setMaxResults(limit + 1).getResultList().size();
     }
 
-    /** The posts with these ids and their boards, in the order of the ids (one that no longer exists is left out). */
-    public List<Article> findAllInOrder(List<Long> ids) {
-        if (ids.isEmpty()) {
+    /** A post as lists read it, with its board, and its plain text. */
+    public record WithText(ArticleSummary post, String text) {
+    }
+
+    /**
+     * These posts with their plain text but not the editor's document, in the same order (one that no longer exists is left
+     * out).
+     */
+    public List<WithText> read(List<FoundPost> posts) {
+        if (posts.isEmpty()) {
             return List.of();
         }
-        var byId = new HashMap<Long, Article>();
-        entityManager.createQuery("select a from Article a join fetch a.board where a.id in :ids", Article.class)
-                .setParameter("ids", ids).getResultList().forEach(article -> byId.put(article.getId(), article));
-        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        var byId = new HashMap<Long, WithText>();
+        // fk(): the post's own board_id. With "a.board.id in" the condition is on the joined board, and PostgreSQL then
+        // looks for the ids in every board's partition. column(): ArticleSummary leaves the text out.
+        entityManager.createQuery("select a, column(a.content as String) from ArticleSummary a join fetch a.board "
+                        + "where fk(a.board) in :boards and a.id in :ids", Object[].class)
+                .setParameter("boards", posts.stream().map(FoundPost::boardId).distinct().toList())
+                .setParameter("ids", posts.stream().map(FoundPost::id).toList())
+                .getResultList().forEach(row -> byId.put(((ArticleSummary) row[0]).getId(),
+                        new WithText((ArticleSummary) row[0], (String) row[1])));
+        return posts.stream().map(post -> byId.get(post.id())).filter(Objects::nonNull).toList();
     }
 }
