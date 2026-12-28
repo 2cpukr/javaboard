@@ -6,8 +6,6 @@ import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.dto.notification.NotificationGroupChoice;
 import com.javaboard.repository.notification.NotificationGroupOffRepository;
 import com.javaboard.repository.notification.NotificationRepository;
-import com.javaboard.service.board.ManagedBoards;
-import com.javaboard.service.mcp.McpSettings;
 import com.javaboard.service.member.MemberLookup;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,16 +24,14 @@ public class NotificationGroupService {
     private final NotificationGroupOffRepository offs;
     private final NotificationRepository notifications;
     private final MemberLookup members;
-    private final ManagedBoards managedBoards;
-    private final McpSettings mcp;
+    private final List<NotificationGroupOffer> offers;
 
     public NotificationGroupService(NotificationGroupOffRepository offs, NotificationRepository notifications,
-                                    MemberLookup members, ManagedBoards managedBoards, McpSettings mcp) {
+                                    MemberLookup members, List<NotificationGroupOffer> offers) {
         this.offs = offs;
         this.notifications = notifications;
         this.members = members;
-        this.managedBoards = managedBoards;
-        this.mcp = mcp;
+        this.offers = offers;
     }
 
     /** What the member's settings show: the groups they can get, in declaration order. */
@@ -48,14 +44,8 @@ public class NotificationGroupService {
     }
 
     private boolean offered(NotificationGroup group, Long memberId) {
-        return switch (group) {
-            case BOARD_WORK -> {
-                var boards = managedBoards.of(memberId);
-                yield boards == null || !boards.isEmpty();
-            }
-            case AI_APPS -> mcp.memberEnabled();
-            default -> !group.silent();
-        };
+        return !group.silent() && offers.stream().filter(offer -> offer.group() == group)
+                .allMatch(offer -> offer.offeredTo(memberId));
     }
 
     /** Whether a new notification of this type is announced to the member. */

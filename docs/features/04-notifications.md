@@ -12,7 +12,7 @@
 - 새 알림 알려 주기(알림 화면 맨 아래, 사용자 결정 2026-12-27): 방법은 로그인 창(`LOGIN_ALERT`)과 앱 푸시(`APP_PUSH`), 알려 줄 종류는 두 방법에 함께 쓰는 한 벌입니다. 끈 종류도 알림 목록과 안 읽은 수에는 그대로 있습니다.
   - 종류(`NotificationGroup`, `NotificationType`마다 꼭 하나): 글과 댓글, 쪽지, 참여한 일, 사이트 소식, 게시판 관리(관리하는 게시판이 있는 회원에게만 보임), AI 앱(남이 내 계정을 쓰는지 알려 주므로 끌 수 없음, 회원이 AI 앱을 연결할 수 있는 사이트만 보임).
   - 포인트와 사이트 모음은 알림 목록에만 남고 로그인 창과 앱 푸시로 알리지 않으며, 고르는 칸도 없습니다.
-  - 처음에는 모두 켜짐. 끈 것만 `notification_group_offs`(V167)에 한 줄씩(`NotificationGroupService`). 로그인 창의 개수는 알려 줄 종류의 안 읽은 알림만 세고(로그인 뒤 첫 화면에서 한 번), 푸시는 끈 종류를 보낼 함에 넣지 않습니다.
+  - 처음에는 모두 켜짐. 끈 것만 `notification_group_offs`(V167)에 한 줄씩(`NotificationGroupService`). 로그인 창의 개수는 알려 줄 종류의 안 읽은 알림만 세고(로그인 뒤 첫 화면에서 한 번), 푸시는 끈 종류를 보낼 함에 넣지 않습니다. 일부 회원·사이트에만 있는 종류는 그 알림을 보내는 모듈이 `NotificationGroupOffer` 빈으로 보일지 답합니다(`BoardWorkOffer`, `mcp/AiAppsOffer`).
   - 웹 폼은 보인 종류(`groupsShown`)와 열 때 켜져 있던 것(`groupsBefore`)을 함께 보내 바꾼 것만 저장합니다. 휴대폰에서는 설명을 물음표 뒤에 둡니다(`pressNote`).
   - 새 알림 종류를 만들면 `NotificationGroup` 하나에도 넣습니다(`NotificationGroupTest`).
 - `/notifications`(회원만, `NotificationController`): 최신순 20개, "전체 / 안 읽음" 탭(`?filter=unread`, `NotificationFilter`; 페이지·삭제 뒤에도 유지), `GET /notifications/{id}/open`이 읽음 처리 후 이동(쪽지는 쪽지 창; 남의 것·없는 것은 `?missing`), "모두 읽음", 하나 삭제, "전체 삭제". 댓글·답글 알림은 어느 글인지 글 제목도 보입니다(댓글·대댓글은 그 댓글이 달린 글, 게시글 답글은 답한 내 글; 화면을 그릴 때 지금 제목을 찾고, 글이 없어졌으면 빼고 보임). 받는 회원이 차단한 회원이 일으킨 알림은 이름과 댓글 내용을 가립니다("04-messages" 차단). 쪽지함에서 쪽지를 열어도 그 알림은 읽음(`MessageOpenedEvent`).
