@@ -141,7 +141,7 @@ Claude Code가 0.6.56-beta의 실제 소스와 대조하고 항목마다 PR 댓�
 
 | 항목 | 결과 |
 |---|---|
-| R01 | 17개 클래스가 `siteSettings()`로 바꾸고 끝나면 처음 값으로 돌아간다. 관리자 화면으로 저장하는 값은 저장 전에 `siteSettings().keep(키)`로 기억한다. `SettingsLeakCheck`가 모든 스프링 테스트 클래스의 앞뒤를 비교해, 설정을 남기면 그 클래스를 실패시키고 설정 이름을 알려 준다(값은 적지 않음) |
+| R01 | 검토에서 찾은 17개와 새 검사가 PR에서 더 찾은 7개(마이그레이션 테스트 1개, 브라우저 테스트 6개), 모두 24개 클래스가 `siteSettings()`로 바꾸고 끝나면 처음 값으로 돌아간다. 관리자 화면으로 저장하는 값은 저장 전에 `siteSettings().keep(키)`로 기억한다. `SettingsLeakCheck`가 모든 스프링 테스트 클래스의 앞뒤를 비교해, 설정을 남기면 그 클래스를 실패시키고 설정 이름을 알려 준다(값은 적지 않음) |
 | R02 | `ArticleSearch.narrowing()` 하나를 세 목록이 쓴다. 본인 글만 보이는 게시판에서 카테고리와 사진을 함께 고른 검사를 더했다(`BoardPhotoFilterTest`) |
 | R03 | `CollectionOrder.putFirst`가 넣고, 새로 넣었는지를 알려 준다. 빠져 있던 100개 상한 검사를 더했다(`CollectionOrderTest`) |
 | R04 | `BoardAdminService`의 메서드 하나로. 만들 때와 반대 값으로 고칠 때 일곱 값을 다시 읽는다(`BoardAdminTest`) |

@@ -10,7 +10,7 @@ R02, R03, R06, R08도 진행하고 다른 것은 하지 않는 것으로 결정
 
 --- 답변, Claude Opus 5.6 (Claude Code)
 
-- R01: 설정을 바꾼 채 끝나던 테스트 클래스 17개가 처음 값으로 돌아가게 함. SQL로 바꾸던 것은 siteSettings().set·put으로, 관리자 화면으로 저장하는 것은 저장 전에 keep으로 기억. 설정을 남기는 클래스는 이제 실패하고, 어떤 설정인지 알려 줌.
+- R01: 설정을 바꾼 채 끝나던 테스트 클래스 24개(검토에서 17개, 새 검사가 PR에서 7개 더 찾음)가 처음 값으로 돌아가게 함. SQL로 바꾸던 것은 siteSettings().set·put으로, 관리자 화면으로 저장하는 것은 저장 전에 keep으로 기억. 설정을 남기는 클래스는 이제 실패하고, 어떤 설정인지 알려 줌.
 - R02: 글 목록 두 곳과 게시판 검색의 카테고리·사진·상태 조건을 ArticleSearch.narrowing() 하나로. 비밀글 제외와 본인 글 조건은 각자 그대로.
 - R03: 개인 모음과 사이트 모음의 "맨 앞에 넣기"를 CollectionOrder.putFirst 하나로. 글쓴이가 내린 글인지는 전과 같이 잠금 안에서 먼저 확인하고, 알림과 새 글 표시는 새로 넣었을 때만.
 - R04: 게시판 만들기와 고치기의 같은 여섯 줄을 서비스 안의 메서드 하나로.
@@ -22,9 +22,9 @@ R02, R03, R06, R08도 진행하고 다른 것은 하지 않는 것으로 결정
 새 공통 코드: ArticleSearch.narrowing, CollectionOrder.putFirst, VideoFrame.attrs, VideoLink.youtubePlayer, TestSettings.keep, 테스트 support/SettingsLeakCheck.
 지운 코드: 쓰는 곳이 없어진 MemberLookup.usernameOf와 UserRepository.findUsernameById.
 
-변경 파일: dto/board/ArticleSearch·VideoLink, service/board/ArticleQueryService·BoardListPages·BoardSearchPages·BoardAdminService, service/collection/CollectionOrder·CollectionItems, service/collection/site/SiteCollectionPicks·SiteCollectionAdmin, service/editor/parts/YoutubeNode·TiktokNode·VideoFrame, service/member/MemberLookup, repository/member/UserRepository, testFixtures TestSettings, 테스트 24개, gradle/test-old-helpers.txt.
+변경 파일: dto/board/ArticleSearch·VideoLink, service/board/ArticleQueryService·BoardListPages·BoardSearchPages·BoardAdminService, service/collection/CollectionOrder·CollectionItems, service/collection/site/SiteCollectionPicks·SiteCollectionAdmin, service/editor/parts/YoutubeNode·TiktokNode·VideoFrame, service/member/MemberLookup, repository/member/UserRepository, testFixtures TestSettings, 테스트 31개, gradle/test-old-helpers.txt.
 함께 고친 문서: docs/review/2026-12-28-structure-duplication.md, docs/review/README.md, docs/common-code/board.md·tests.md, docs/prompts/README.md, README.md.
 
-테스트: 새·바뀐 검사 12개 클래스(SettingsLeakCheckTest, CollectionOrderTest, RichDocumentsTest, BoardAdminTest, BoardPhotoFilterTest, SiteCollectionQueriesTest 등) PASS, 설정을 남기던 17개 클래스와 목록·검색·모음·편집기 테스트 48개 클래스 311건 PASS. 브라우저 테스트와 전체는 PR의 검사가 돌림.
+테스트: 새·바뀐 검사 12개 클래스(SettingsLeakCheckTest, CollectionOrderTest, RichDocumentsTest, BoardAdminTest, BoardPhotoFilterTest, SiteCollectionQueriesTest 등) PASS, 설정을 남기던 17개 클래스와 목록·검색·모음·편집기 테스트 48개 클래스 311건 PASS. PR의 검사가 더 찾은 브라우저 테스트 6개 클래스 105건과 실제 PostgreSQL 테스트 3개 클래스 31건, FlywayMigrationTest 10건 PASS. 전체는 PR의 검사가 돌림.
 분류마다: 기능 게시판 설정 저장·모음 100개 상한 검사 더함 / 성능 사이트 모음 관리자 목록의 SQL 수 검사 더함 / 화면 없음 / 보안 동영상 ID 경계와 본인 글 게시판의 거르기 검사 더함 / 데이터 테스트가 남기는 설정 검사 더함.
 남은 일: 없음.

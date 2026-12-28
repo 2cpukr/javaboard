@@ -5,7 +5,6 @@
 #   accounts: makes members or administrators itself instead of members() and menuAdmin()
 settings browser/AdminMailAndBannersBrowserTest.java
 settings browser/BoardScreensBrowserTest.java
-settings browser/SiteFeaturesBrowserTest.java
 settings controller/admin/member/MemberManagementTest.java
 settings controller/admin/minigame/MiniGameAdminTest.java
 settings controller/admin/ratelimit/RateLimitRecordsTest.java

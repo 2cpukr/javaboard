@@ -897,7 +897,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
 
     @Test
     void aMarketingMailingIsWrittenWithTheEditorQueuedAndCanceled() {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'policy.marketing.enabled'");
+        siteSettings().set("policy.marketing.enabled", "true");
         page.navigate("/admin/marketing/new");
         var form = page.locator("#marketing-form");
         form.locator("input[name=kind][value=MARKETING]").check();
