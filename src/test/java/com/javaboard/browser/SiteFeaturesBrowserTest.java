@@ -274,6 +274,14 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             page.locator(".sutda-fold").click();
             assertThat(page.locator(".sutda-say")).containsText("죽었어요.");
             page.waitForTimeout(2200);
+            assertThat((String) page.evaluate("""
+                    () => [...new Set([...document.querySelectorAll("#content *")].filter(part => part.offsetParent
+                        && (part.matches("input") || [...part.childNodes].some(node => node.nodeType === 3 && node.data.trim())))
+                        .map(part => getComputedStyle(part).fontSize))].join()""")).as("one text size, as on the other pages").isEqualTo("14px");
+            assertThat((Boolean) page.evaluate("""
+                    () => { const [have, bet, again] = [".sutda-have", "#bet", ".sutda-go"].map(part => document.querySelector(part).getBoundingClientRect());
+                        return have.right < bet.left && bet.right < again.left && Math.abs(bet.top - again.top) < 1; }"""))
+                    .as("what is left first, the bet and the button at the right end").isTrue();
             screenshot("sutda-desktop");
         } finally {
             set(Map.of(SutdaSettings.ENABLED_KEY, "false"));
