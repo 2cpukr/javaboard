@@ -13,10 +13,10 @@ public interface AppDailyTrafficRepository extends JpaRepository<AppDailyTraffic
 
     /** Adds to a platform's day; 0 when it has no row yet. */
     @Modifying
-    @Query("update AppDailyTraffic t set t.requestCount = t.requestCount + :requests, t.sentBytes = t.sentBytes + :bytes "
-            + "where t.statDate = :day and t.platform = :platform")
+    @Query("update AppDailyTraffic t set t.requestCount = t.requestCount + :requests, t.sentBytes = t.sentBytes + :bytes, "
+            + "t.visitorCount = t.visitorCount + :visitors where t.statDate = :day and t.platform = :platform")
     int add(@Param("day") LocalDate day, @Param("platform") String platform, @Param("requests") long requests,
-            @Param("bytes") long bytes);
+            @Param("bytes") long bytes, @Param("visitors") long visitors);
 
     List<AppDailyTraffic> findByStatDateBetween(LocalDate from, LocalDate to);
 }

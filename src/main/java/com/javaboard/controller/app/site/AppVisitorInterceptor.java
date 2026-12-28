@@ -15,7 +15,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
  * {@code VisitStatsAdvice} do for site pages.
  * The app says its platform with every request ({@link AppPlatform#HEADER}); other clients of the API do not count.
  * Costs a request no query: the shared count is written at most once a minute per person, the
- * day's row once a day.
+ * day's rows once a day.
  */
 @Component
 public class AppVisitorInterceptor implements HandlerInterceptor {
@@ -37,7 +37,7 @@ public class AppVisitorInterceptor implements HandlerInterceptor {
             var authentication = SecurityContextHolder.getContext().getAuthentication();
             liveVisitors.visitApp(request, authentication, platform);
             currentVisitors.record(request, authentication);
-            dailyVisitors.visitApp(request, authentication);
+            dailyVisitors.visitApp(request, authentication, platform);
         });
         return true;
     }

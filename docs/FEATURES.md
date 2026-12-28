@@ -67,7 +67,7 @@
 - [금지어 (Banned words)](features/04-banned-words.md)
 - [현재 접속자 (Current visitors)](features/04-current-visitors.md)
 - [일별 방문자 (Daily visitors)](features/04-daily-visitors.md)
-- [앱 트래픽 (App traffic)](features/04-app-traffic.md)
+- [앱 통계 (App statistics)](features/04-app-traffic.md)
 - [검색어 통계 (Search statistics)](features/04-search-statistics.md)
 - [IP 차단 (IP blocks)](features/04-ip-blocks.md)
 - [이메일 도메인 차단 (Email domain blocks)](features/04-email-domain-blocks.md)
