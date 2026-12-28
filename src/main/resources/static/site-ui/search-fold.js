@@ -19,6 +19,12 @@ if (searchOpen) {
     };
     searchOpen.addEventListener("click", () => showSearch(true));
     fold.querySelector(".search-close").addEventListener("click", () => showSearch(false));
+    // 검색 at the top of a phone's list (fragments/phone-top) opens and closes the board's own, at the head of the list.
+    document.querySelector(".top-search")?.addEventListener("click", event => {
+        event.preventDefault();
+        window.scrollTo({top: 0, behavior: "instant"});
+        showSearch(fold.hidden);
+    });
     fold.addEventListener("keydown", event => {
         if (event.key === "Escape") {
             event.preventDefault();

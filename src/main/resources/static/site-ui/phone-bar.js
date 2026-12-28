@@ -2,8 +2,15 @@
 
 // The bar at the bottom of a phone and an upright tablet (fragments/phone-bar.html) goes while the reader reads on and
 // comes back as soon as they pull the page up a little (user decision 2026-12-28), so a browser with a bar of its own
-// there leaves the page its room. Without this script it is always there; how it goes is site.css (is-away).
+// there leaves the page its room; the top of a list or a post (fragments/phone-top.html) goes with it. Without this script it is always there; how it goes is site.css (is-away).
 (() => {
+    // The board the reader is on is in sight in the row of names, with a part of the one before it.
+    const strip = document.getElementById("board-strip");
+    const here = strip?.querySelector("[aria-current]");
+    if (here) {
+        strip.scrollLeft = here.offsetLeft - strip.offsetLeft - 72;
+    }
+
     const bar = document.getElementById("phone-bar");
     if (!bar) {
         return;
@@ -25,6 +32,8 @@
     const place = () => Math.max(0, Math.min(window.scrollY, pageHeight() - window.innerHeight));
     let last = place();
     let height = pageHeight();
+    // The scripts after this one fold and open parts of the page.
+    window.addEventListener("load", () => { height = pageHeight(); });
 
     window.addEventListener("scroll", () => {
         const now = place();
