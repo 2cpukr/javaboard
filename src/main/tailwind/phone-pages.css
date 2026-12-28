@@ -1,0 +1,203 @@
+/* The other pages of a phone and an upright tablet, as one sheet each (phone-sheet.css): the boards, writing a post, 마이페이지,
+   쪽지, 알림 and 검색. */
+@media (max-width: 1023px) {
+    /* The boards (the menu, opened from the bar at the bottom): the shortcuts, then each group's name with its boards in two
+       columns, and 사이트 정보 last. Who is signed in is on 마이페이지. */
+    #site-sidebar:has(#board-menu:not(.hidden)) { display: flex; flex-direction: column; }
+    #site-columns #board-menu:not(.hidden) { display: contents; }
+    #site-sidebar:has(#board-menu:not(.hidden)) > * { margin-top: 0; }
+    #site-sidebar > :is(#profile-card, #login-card) { display: none; }
+    #board-menu > .menu-name { order: -2; display: flex; align-items: center; min-height: 2.75rem; font-size: var(--jb-text-size); font-weight: 700; color: var(--brand-800); }
+    #site-columns #site-sidebar > #quick-icons { order: -1; display: flex; gap: 0.5rem; margin: 0 0 0.75rem -0.6875rem; padding: 0; border: 0; }
+    #site-columns #site-sidebar > #quick-icons > .quick-icon { justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    #quick-icons > .quick-icon > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    #board-menu > div { display: grid; grid-template-columns: 3.625rem minmax(0, 1fr); margin: 0; padding: 0.375rem 0; }
+    #board-menu > div > p { font-size: var(--jb-mark-size); font-weight: 400; line-height: 2.375rem; letter-spacing: 0; text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #board-menu > div > ul { grid-column: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.75rem; margin: 0; }
+    #board-menu > div > ul > li { margin: 0; }
+    #site-sidebar #board-menu li > a { display: flex; align-items: center; min-height: 2.375rem; padding: 0; border-radius: 0; background: none; color: var(--jb-slate-900); }
+    #site-sidebar #board-menu li > a[aria-current] { background: none; font-weight: 700; color: var(--brand-800); }
+    #board-menu li > a > span { flex: 1; }
+    #site-sidebar > #site-info { margin: 0.5rem 0 0; }
+
+    /* Writing a post: the title, the tools and the text parted by lines, the rest in the last line, and the text as tall as the
+       screen lets it be. 취소 and 글쓰기 are at the end of the board's name. */
+    #content .post-form { --inset: 0rem; margin-inline: 1rem; }
+    #content .post-form .rich-toolbar { padding-inline: 0; margin-inline: -0.5rem; border: 0; background: none; }
+    #content .post-form .rich-tools { border-bottom: 1px solid var(--jb-slate-200); background: none; }
+    .post-form .rich-logo-youtube { fill: none; stroke: currentColor; stroke-width: 1.8; }
+    #content .post-form #title { font-weight: 400; }
+    .post-form .rich-input, .post-form .text-box.field-box { min-height: max(12rem, 100dvh - 14rem); }
+    .post-form .rich-input { padding-bottom: 0.75rem; }
+    .post-form .post-foot { gap: 0 1.125rem; align-items: center; padding-block: 0; }
+    #content .post-form .attachment-add { height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 400; color: var(--jb-slate-500); }
+    .post-form .attachment-add > svg { width: 1.25rem; height: 1.25rem; color: inherit; }
+    .post-form .attachment-count { color: inherit; }
+    .post-foot > .title-marks { min-height: 2.75rem; padding: 0; }
+    .post-foot > .title-marks > .faint-choice { height: 2.75rem; font-size: var(--jb-text-size); color: var(--jb-slate-500); }
+    .post-foot .attachment-rows { order: 1; flex-basis: 100%; padding-bottom: 0.625rem; }
+    /* The count stands at the end of that last line, unless something is said between them. */
+    .post-form .text-box.field-box { overflow: visible; }
+    .post-form .form-field:not(:has(> [id$="-error"])) > .text-box > .char-count { position: absolute; right: 0; bottom: -2.75rem; display: flex; align-items: center; height: 2.75rem; padding: 0; }
+
+    /* 마이페이지: its name, then the other pages in one line; who the member is and the points come first. */
+    #content.my-page { gap: 0; }
+    @media (min-width: 640px) { body:not(.message-window) #content.my-page > .my-card.rounded-2xl.ring-1 { margin-inline: -1.25rem; } } /* Their text stands 1.25rem inside there. */
+    #content > .my-tabs { flex-wrap: wrap; justify-content: space-between; gap: 0; margin: 0 0 0.5rem; padding: 0; }
+    #content > .my-tabs::before { content: ""; order: 0; flex: 1 0 100%; }
+    .my-tabs > a.page-name { flex: 0 0 auto; margin-right: 50%; }
+    .my-tabs > a.page-name::before, .my-tabs > a.page-name::after { content: none; }
+    .my-tabs > a:not(.page-name) { order: 1; min-height: 2.25rem; }
+    .my-tabs > a[aria-current]:not(.page-name) { font-weight: 700; color: var(--brand-800); }
+    #content .my-boxes { gap: 0.875rem 3.5rem; }
+    #content .my-boxes > .board-widget { padding: 0; }
+    #content .my-boxes > .board-widget > * { margin: 0; padding-inline: 1rem; }
+    #content .my-boxes > .board-widget > ul { padding-block: 0; }
+    .my-boxes > .board-widget > ul > li { margin: 0; }
+    .my-boxes > .board-widget > ul > li > a { min-height: 2.125rem; gap: 0.875rem; padding-block: 0; }
+    .my-boxes .comment-mark { display: none; }
+    #my-info { display: flex; order: -1; grid-column: 1 / -1; align-items: center; }
+    #my-info > :is(h2, ul), #my-info :is(#my-username, #my-joined) { display: none; }
+    #content #my-info > .my-who { flex: 1; min-width: 0; gap: 0.75rem; padding-block: 0.375rem; line-height: 1.25rem; }
+    #my-info .my-face > * { height: 2.25rem; }
+    #my-info .my-face-letter { width: 2.25rem; font-size: var(--jb-text-size); }
+    #my-info .my-who-name { font-weight: 400; }
+    #my-info .my-who-text > :not(.my-who-name) { font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-slate-400); }
+    #my-info > .my-who-points { display: flex; align-items: center; min-height: 2.75rem; }
+}
+/* 내 글 and 스크랩: rows like any list's; the date goes with the board under the title. */
+.activity-day { display: none; }
+@media (max-width: 767px) {
+    #content .my-rows.recent-list { --row-end: 0rem; padding-bottom: 0; }
+    .my-rows.recent-list > .activity-row { position: relative; min-height: 0; padding: 0; border: 0; }
+    .my-rows.recent-list > .activity-row:has(> .scrap-end) { --row-end: 2.25rem; }
+    .my-rows.recent-list .activity-link { padding: 0.5rem calc(var(--row-end) + 2rem) 0.5rem 0; }
+    .my-rows.recent-list .activity-link > span { flex-wrap: wrap; gap: 1px 0.625rem; }
+    .my-rows.recent-list .activity-title { flex: 1 0 100%; white-space: normal; line-height: 1.3125rem; word-break: keep-all; overflow-wrap: anywhere; }
+    .my-rows.recent-list :is(.recent-board, .activity-day) { position: static; display: block; margin: 0; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-slate-400); }
+    .my-rows.recent-list .activity-date { display: none; }
+    .my-rows.recent-list > .activity-row > .scrap-end { position: absolute; top: 0; right: 0; }
+    #content .my-list-head { min-height: 2.75rem; border: 0; padding-block: 0; }
+    #content .my-list-head .search-tabs { margin: 0 auto 0 0; padding: 0; }
+    #content .my-list-head .search-open { margin-right: -0.625rem; }
+    #content .my-point-delta { font-weight: 400; color: inherit; }
+}
+@media (max-width: 1023px) { #content .my-fact-word { color: var(--jb-slate-500); } }
+.my-who-points { display: none; font-variant-numeric: tabular-nums; color: var(--jb-slate-900); }
+
+/* 알림: what happened, then where and when in one small line, and the trash can at the row's end. What was seen is faint. */
+@media (max-width: 1023px) {
+    #content .notification-head { min-height: 2.25rem; padding: 0 1rem; border: 0; }
+    .notification-filters, #content .search-tabs { gap: 1.25rem; }
+    #content :is(.notification-filters, .search-tabs) > a { display: flex; align-items: center; gap: 0.25rem; min-height: 2.25rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-weight: 400; color: var(--jb-slate-500); }
+    #content :is(.notification-filters, .search-tabs) > a[aria-current] { font-weight: 700; color: var(--brand-800); }
+    #content .notification-unread-total { padding: 0; background: none; font-size: inherit; font-weight: inherit; color: inherit; }
+    #content .notification { gap: 0; padding: 0; background: none; border: 0; padding-inline: 1rem; }
+    #content .notification-kind, .notification-open:has(> .notification-post) > .notification-summary { display: none; }
+    .notification-open { display: flex; flex-wrap: wrap; gap: 1px 0.625rem; padding-block: 0.5rem; }
+    #content .notification-open > * { margin: 0; font-weight: 400; }
+    #content .notification-open > :not(.notification-sentence) { flex: 0 1 auto; min-width: 0; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-slate-400); }
+    #content .notification-open > .notification-time { flex: none; }
+    #content .notification-sentence { flex: 1 0 100%; line-height: 1.3125rem; word-break: keep-all; overflow-wrap: anywhere; color: var(--jb-slate-900); }
+    #content .notification-read .notification-sentence { color: var(--jb-slate-400); }
+    #content .notification > form { margin: -0.125rem -0.8125rem 0 0; }
+}
+
+/* 검색: the words, the boards they were found on, then each post with the words in bold. */
+@media (max-width: 1023px) {
+    #content section > header:has(> .site-search) { padding: 0 1rem; border: 0; }
+    #content header > .site-search { position: relative; margin: 0; }
+    #content header > .site-search > input { height: 2.625rem; padding: 0 0.75rem 0 2.5rem; border-radius: 4px; }
+    #content header > .site-search > button { position: absolute; left: 0; top: 0; width: 2.5rem; height: 2.625rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--jb-slate-500); }
+    #content .search-tabs { padding: 0.125rem 1rem; border: 0; }
+    #content .search-result { position: relative; display: flex; flex-wrap: wrap; gap: 1px 0.625rem; padding: 0.5rem 3rem 0.5rem 1rem; border: 0; }
+    #content .search-result > .search-title { flex: 1 0 100%; margin: 0; font-weight: 400; line-height: 1.3125rem; word-break: keep-all; overflow-wrap: anywhere; }
+    #content .search-result > .search-snippet { flex: 1 0 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25rem; color: var(--jb-slate-500); }
+    #content .search-result > .search-board { order: 1; font-size: var(--jb-mark-size); font-weight: 400; line-height: 1.125rem; color: var(--jb-slate-400); }
+    #content .search-result > .search-facts { order: 2; margin: 0; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-slate-400); }
+    #content .search-facts > :not(.search-date, .in-comments) { display: none; }
+    #content .search-facts > .in-comments { order: 1; padding: 0; background: none; font-weight: 400; color: inherit; }
+    #content .search-date { margin: 0; }
+    #content .search-result .comment-mark { position: absolute; top: 0.5rem; right: 1rem; font-size: var(--jb-mark-size); line-height: 1.3125rem; color: var(--jb-slate-400); }
+    #content .search-result .comment-mark > i { display: none; }
+    #content .search-mark { padding: 0; background: none; font-weight: 700; color: var(--brand-800); }
+    #content .search-results + div { border: 0; }
+}
+
+/* 쪽지, on a phone alone: the message window of a wide screen is as narrow and stays as it is. */
+@media (max-width: 1023px) {
+    .phone-window { position: relative; background-color: var(--jb-page); }
+    .phone-window #content { position: static; }
+    .phone-window > .message-top { position: static; border: 0; background: none; }
+    .phone-window > .message-top > div { height: 2.75rem; }
+    .phone-window > .message-top p { font-size: var(--jb-text-size); color: var(--brand-800); }
+    .phone-window > .message-top :is(.message-site-icon, #popup-close) { display: none; }
+    .phone-window { --side: max(1rem, 50vw - 23rem); }
+    .phone-window #content .at-name { right: var(--side); z-index: 11; } /* Over .message-top, whose line it is on. */
+
+    .phone-window .message-top > nav { gap: 1.25rem; padding: 0 1rem; }
+    .phone-window .message-tab { display: flex; align-items: center; min-height: 2.25rem; padding: 0; border: 0; font-weight: 400; color: var(--jb-slate-500); }
+    .phone-window .message-tab[aria-current] { font-weight: 700; color: var(--brand-800); }
+    .phone-window .message-tab > .message-badge:not([hidden]) { min-width: 0; margin-left: -0.125rem; padding: 0; background: none; font-size: inherit; font-weight: inherit; color: inherit; }
+    .phone-window:has(.message-write) .message-top > nav { display: none; }
+    .phone-window .message-new { position: absolute; top: 0; right: calc(var(--side) - 0.6875rem); display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; }
+    .message-new > svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .message-new > svg + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+    /* A box: the title, then who and when, and a box to tick at the end of the row. The row over the list shows for a search and
+       for what is ticked. */
+    .phone-window .search-open:not([hidden]) { position: absolute; top: 0; right: calc(var(--side) + 2.0625rem); width: 2.75rem; height: 2.75rem; margin: 0; color: var(--jb-slate-500); }
+    .phone-window .search-open > svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
+    .phone-window section > div:has(> .search-bar) { padding: 0.25rem 0; }
+    .phone-window section:not(:has(.message-check:checked)) .search-bar:not(:has(#search-fold:not([hidden]), .search-result)) > :not(.search-open) { display: none; }
+    .phone-window .search-bar:has(> .message-selected) { min-height: 0; }
+    .phone-window .search-bar > div { min-height: 2.25rem; }
+    .phone-window .message-selected { gap: 1.125rem; }
+    .phone-window #content .message-selected > button { padding: 0; border: 0; background: none; font-weight: 400; color: var(--jb-slate-500); }
+    .phone-window .message-row { align-items: flex-start; gap: 0; }
+    .phone-window .message-check { order: 1; flex: none; width: 1.0625rem; height: 1.0625rem; margin: 0.625rem 0 0 0.875rem; }
+    .phone-window .message-line { display: flex; flex-wrap: wrap; gap: 1px 0.625rem; padding-block: 0.5rem; }
+    .phone-window .message-subject-cell { order: 0; flex: 1 0 100%; }
+    .phone-window .message-title { font-weight: 400; line-height: 1.3125rem; }
+    .phone-window .message-title.text-slate-600 { color: var(--jb-slate-400); }
+    .phone-window .message-unread > [aria-hidden] { display: none; }
+    .phone-window .message-line > :not(.message-subject-cell) { order: 1; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-slate-400); }
+    .phone-window section ~ .message-ask { position: absolute; top: 2.75rem; right: var(--side); z-index: 1; }
+    .phone-window section ~ .message-ask > button:not([hidden]) { justify-content: flex-end; height: 2.25rem; margin: 0; }
+    .phone-window .message-ask > .press-note { width: min(18rem, 80vw); }
+
+    /* One message. */
+    .phone-window:has(.message-subject) .message-new { display: none; }
+    .phone-window #content article > header { padding: 0.25rem 0 0; }
+    .phone-window .message-subject { font-size: var(--jb-text-size); line-height: 1.375rem; }
+    .phone-window #content article dl { display: flex; flex-wrap: wrap; gap: 0 0.625rem; margin: 2px 0 0; font-size: var(--jb-mark-size); line-height: 1.125rem; }
+    .phone-window #content article dl > * { font-weight: 400; color: var(--jb-slate-400); }
+    .phone-window #content article dl > dt:not(:nth-of-type(3)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    .phone-window #content article dl > dt:nth-of-type(3) { margin-right: -0.375rem; }
+    .phone-window .message-content { padding: 1.125rem 0 1rem; line-height: 1.5rem; }
+    .phone-window #content article > footer { padding: 0; }
+    .phone-window #content article > footer > div { flex-direction: row-reverse; margin: 0; gap: 0 1.25rem; }
+    .phone-window #content article > footer > div :is(a, button) { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-weight: 400; color: var(--jb-slate-500); }
+    .phone-window #content article > footer > div > .message-answer { font-weight: 700; color: var(--brand-800); }
+
+    /* Writing one: as a post, parted by lines. */
+    .phone-window .message-write { row-gap: 0; padding-top: 0; }
+    .phone-window #content .message-write .form-field { grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--jb-slate-200); }
+    .phone-window #content .message-write .message-to { grid-template-columns: auto minmax(0, 1fr); align-items: center; min-height: 2.875rem; }
+    .phone-window .message-write .form-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    .phone-window #content .message-write :is(#title, #recipient-box, .message-box, textarea) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .phone-window #content .message-write #title { height: 2.875rem; padding: 0; }
+    .phone-window #recipient-box { --name-box: 2.875rem; padding: 0; }
+    .phone-window #recipient-box > input { padding-inline: 0; }
+    .phone-window .message-write ::placeholder { color: var(--jb-faint); opacity: 1; }
+    .phone-window #recipient-recent { gap: 0 0.875rem; height: 2.5rem; margin: 0; overflow: hidden; }
+    .phone-window #recipient-recent > * { padding: 0; border: 0; line-height: 2.25rem; color: var(--jb-slate-500); }
+    .phone-window #recipient-status:not(:empty) { margin: 0 0 0.375rem; }
+    .phone-window .message-write .message-text { grid-template-rows: minmax(10rem, 1fr); }
+    .phone-window #content .message-box > textarea { padding: 0.75rem 0; }
+    .phone-window .message-box-foot { padding: 0 0 0.375rem; }
+    .phone-window .message-foot { min-height: 2.75rem; gap: 0 0.5rem; padding: 0; }
+    .phone-window .message-foot > .message-ask { position: relative; }
+    .phone-window .message-foot .press-note { top: auto; bottom: 100%; right: auto; left: 0; }
+    .phone-window #content .message-photo-add { width: auto; height: 2.75rem; border: 0; background: none; }
+}

@@ -33,13 +33,14 @@
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
         <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${row.number == null} ? 'font-semibold text-slate-900' : 'text-slate-700'">
-            <th:block th:if="${row.notice and (row.number == null or list.search.active() or list.search.photos())}"><svg
-                    th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'inline-block h-5 w-5 text-indigo-600 md:hidden' : 'inline-block h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
+            <th:block th:if="${row.number == null}"><span class="notice-word">공지</span></th:block>
+            <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><svg
+                    th:replace="~{fragments/notice-mark :: icon('inline-block h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
             <span th:replace="~{fragments/board :: title(${row})}"></span>
         </span>
         <span class="row-facts truncate text-mark leading-5 text-slate-400 md:text-center md:text-sm md:text-slate-500"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block>
-            <span class="ml-1.5 md:hidden" th:text="${row.date}">날짜</span></span>
+            <span class="row-when md:hidden" th:text="${row.date}">날짜</span></span>
         <span class="text-sm md:text-center">
             <th:block th:unless="${row.notice}">
                 <span th:if="${answered.contains(row.id)}" class="answer-state answer-done row-badge is-done">답변 완료</span>

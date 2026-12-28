@@ -195,6 +195,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             comment(post.comments().getFirst()).locator("button[data-reply-to]").click();
             assertThat(toast).containsText("15초에 1개까지");
             assertThat(page.locator(".comment .comment-form textarea:visible")).hasCount(0);
+            openMore();
             page.locator("a.write-button").click();
             assertThat(toast).containsText("가입 후 1일이 지나야 글을 쓸 수 있습니다.");
             assertThat(page.url()).endsWith(post.path());
@@ -209,7 +210,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         }
     }
 
-    /** The day and the time stay in one piece: beside the name, or under it on a phone; the post's link button stays at the right. */
+    /** The day and the time stay in one piece: beside the name, or under it on a phone; on a wide screen the post's link button stays at the right. */
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void timesWithTheirDayFitTheNameLine(String screen) {
@@ -234,10 +235,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             assertThat(place.x + place.width).as("before the buttons").isLessThanOrEqualTo(buttons.x);
         }
         assertThat(place.x >= name.x + name.width || place.y >= name.y + name.height - 4).as("clear of the name").isTrue();
-        var share = page.locator(".post-share").boundingBox();
-        var facts = page.locator("header:has(#article-title) dl").boundingBox();
-        assertThat(share.x).isGreaterThanOrEqualTo(facts.x + facts.width);
-        assertThat(share.y).isLessThan(facts.y + facts.height);
+        if ("desktop".equals(screen)) { // A phone has it behind "…".
+            var share = page.locator("header .post-share").boundingBox();
+            var facts = page.locator("header:has(#article-title) dl").boundingBox();
+            assertThat(share.x).isGreaterThanOrEqualTo(facts.x + facts.width);
+            assertThat(share.y).isLessThan(facts.y + facts.height);
+        }
         assertThat((Integer) page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
                 .as("nothing runs off the side").isLessThanOrEqualTo(0);
     }
@@ -251,6 +254,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         var note = page.locator("#comment-form .comment-secret-note");
         var choice = page.locator("#comment-form .comment-secret-choice");
         assertThat(note).isHidden();
+        newComment().focus(); // Until then a phone's box is one line.
         // As small and faint as 비밀글 of the writing screen.
         assertThat(choice).hasCSS("font-size", "12px");
         assertThat(choice).containsText("비밀글");
@@ -326,6 +330,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         screenshot("comment-arrived-" + screen);
 
         // A comment just written or changed is come to the same way; loading again stays where the reader is.
+        openMore(comment(answered));
         comment(answered).locator(".comment-edit-button").click();
         comment(answered).locator("textarea").first().fill("고친 댓글입니다.");
         comment(answered).locator("form[id^='edit-form-'] button[type=submit]").click();
@@ -346,10 +351,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.navigate(post("한 상자 " + screen, 2).path());
         assertThat(page.locator("#content > article > #comments")).hasCount(1);
         var comments = page.locator("#comments");
-        assertThat(comments).hasCSS("border-top-width", "1px");
+        assertThat(comments).hasCSS("border-top-width", "desktop".equals(screen) ? "1px" : "0px");
+        assertThat((String) comments.evaluate("part => getComputedStyle(part, '::before').borderTopWidth")).as("a phone's is as wide as the text")
+                .isEqualTo("desktop".equals(screen) ? "0px" : "1px");
         assertThat(comments).hasCSS("box-shadow", "none");
         var line = top(comments);
-        var buttons = page.locator(".post-actions").boundingBox();
+        var buttons = page.locator("desktop".equals(screen) ? ".post-actions" : ".post-end").boundingBox();
         assertThat(line - (buttons.y + buttons.height)).as("room over the line")
                 // A phone's icons have 10px of their own around them.
                 .isGreaterThanOrEqualTo("desktop".equals(screen) ? 14 : 0);
@@ -375,6 +382,11 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         // The name with the level before it, where the theme shows one.
         double name = line.locator(".level-mark:visible, .comment-author").first().boundingBox().x;
         assertThat(line.locator(".comment-content").boundingBox().x).isCloseTo(name, within(1.0));
+        if (screen.equals("mobile")) {
+            assertThat(line.locator(".reply-arrow")).isHidden(); // Further in is enough on a phone.
+            assertThat(name).isGreaterThan(comment(post.comments().getFirst()).locator(".comment-content").boundingBox().x + 10);
+            return;
+        }
         assertThat(line.locator(".reply-arrow")).hasCSS("width", "22px");
         assertThat(style(line.locator(".reply-arrow"), "stroke")).as("as pale as the edge of a box")
                 .isEqualTo(style(page.locator("#comment-form .comment-box"), "border-top-color"));
@@ -393,6 +405,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
     void theEmptyCommentsTitleIsNearItsBox(String screen) {
         openAsWriter(screen);
         page.navigate(post("첫 댓글 자리 " + screen, 0).path());
+        if ("mobile".equals(screen)) { // One line until it is written in, and then as below.
+            assertThat(page.locator("#comment-form .comment-box").boundingBox().height).isLessThan(50);
+            assertThat(send()).isHidden();
+            assertThat(page.locator("#comment-form input[name=secret]")).isHidden();
+        }
+        newComment().focus();
         var title = page.locator("#comments-title .comment-count").boundingBox();
         var box = page.locator("#comment-form .comment-box").boundingBox();
         assertThat(box.y - (title.y + title.height)).as("title to box").isBetween(6.0, 14.0);
@@ -652,7 +670,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         var asked = page.locator(".ask-box");
         var next = page.locator(".comment-pages a").first();
         newComment().fill("디스크는 몇 년마다 바꾸시나요?");
-        for (var way : List.of(next, page.locator(".list-button").first())) {
+        for (var way : List.of(next, page.locator("a:text-is('목록'):visible").first())) {
             way.click();
             assertThat(asked).containsText("쓰던 댓글을 지우고 나갈까요?");
             page.locator(".ask-box-no").click();
@@ -676,6 +694,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(asked).containsText("쓰던 다른 댓글이 지워집니다. 계속할까요?");
         screenshot("comment-unsent-" + screen);
         page.locator(".ask-box-no").click();
+        openMore(comment(post.comments().get(3)));
         comment(post.comments().get(3)).locator(".comment-delete-button").click();
         assertThat(asked).containsText("되돌릴 수 없습니다. 쓰던 댓글도 지워집니다.");
         page.locator(".ask-box-no").click();
@@ -686,6 +705,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
         // Nothing written, or only opened: nothing asked, nor about a comment that is sent.
         page.navigate(post.path());
+        openMore(comment(post.comments().get(3)));
         comment(post.comments().get(3)).locator(".comment-edit-button").click();
         first.locator(".comment-reply-button").click();
         next.click();
@@ -694,7 +714,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         newComment().fill("바로 보내는 댓글입니다.");
         send().click();
         page.waitForURL("**?c=*");
-        page.locator(".list-button").first().click();
+        page.locator("a:text-is('목록'):visible").first().click();
         page.waitForURL(url -> url.contains("/boards/" + BOARD) && !url.contains(post.path()));
     }
 
@@ -714,12 +734,15 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             assertThat(mine.locator(".comment-content")).hasText(text);
             assertThat(newComment()).hasValue("");
         }
+        openMore(mine);
         mine.locator(".comment-edit-button").click();
         mine.locator("form[id^='edit-form-'] textarea").fill("고쳐 쓴 댓글입니다.");
         mine.locator("form[id^='edit-form-'] button[type=submit]").click();
         assertThat(mine.locator(".comment-content")).hasText("고쳐 쓴 댓글입니다.");
+        openMore(mine);
         mine.locator(".comment-secret-button").click();
         assertThat(mine.locator(".secret-mark")).isVisible();
+        openMore(mine);
         mine.locator(".comment-delete-button").click();
         agree();
         assertThat(page.locator(".comment")).hasCount(3);
@@ -797,6 +820,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.navigate(post.path() + "?cpage=2");
         var gone = comment(post.comments().get(60));
         var next = comment(post.comments().get(61));
+        openMore(gone);
         gone.locator(".comment-delete-button").scrollIntoViewIfNeeded();
         double place = top(gone);
         gone.locator(".comment-delete-button").click();
@@ -812,6 +836,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         var answered = comment(post.comments().get(65));
         reply(post.comments().get(65), other, "남는 답글입니다.");
         page.reload();
+        openMore(answered);
         answered.locator(".comment-delete-button").scrollIntoViewIfNeeded();
         place = top(answered);
         answered.locator(".comment-delete-button").click();
@@ -821,6 +846,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
 
         // The last one of the page: the one before it is still in sight.
         var last = comment(post.comments().get(70));
+        openMore(last);
         last.locator(".comment-delete-button").click();
         agree();
         assertThat(last).hasCount(0);

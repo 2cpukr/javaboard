@@ -246,8 +246,9 @@ class BannerSiteTest extends BannerTestSupport {
                     .as("no place for a group that is not there").doesNotContain("data-group=\"nowhere\"", "data-group=\"site_top\"");
             assertThat(preview("/", "phone")).doesNotContain("md:grid-cols-2");
 
-            assertThat(page("/", PHONE).body()).as("one column, as written").doesNotContain("md:grid-cols-2")
-                    .satisfies(inOrder("id=\"home-columns\"", "data-slot=\"HOME_COLUMN\"", "id=\"popular-posts\"", "id=\"recent-posts\""));
+            assertThat(page("/", PHONE).body()).as("one list of the newest posts and the banner")
+                    .doesNotContain("md:grid-cols-2", "id=\"home-columns\"", "id=\"popular-posts\"")
+                    .satisfies(inOrder("id=\"phone-posts\"", "data-slot=\"HOME_COLUMN\""));
 
             // A row of its own as wide as both columns, or half of one; a group with no banner now leaves no row.
             siteSettings().put(HomeLayout.ROWS, "recent\nbanner:site_column\nbanner:site_empty\nbanner:site_column2 | popular");
@@ -255,8 +256,8 @@ class BannerSiteTest extends BannerTestSupport {
             assertThat(rows.split("home-wide", -1)).as("the newest posts and one banner").hasSize(3);
             assertThat(rows).satisfies(inOrder("id=\"recent-posts\"", "home-wide", "data-item=\"" + placed + "-",
                     "md:grid-cols-2", "data-item=\"" + unplaced + "-", "id=\"popular-posts\""));
-            assertThat(page("/", PHONE).body()).as("a phone: as written").satisfies(inOrder("id=\"recent-posts\"",
-                    "data-item=\"" + placed + "-", "data-item=\"" + unplaced + "-", "id=\"popular-posts\""));
+            assertThat(page("/", PHONE).body()).as("a phone: in the order written").satisfies(inOrder("id=\"phone-posts\"",
+                    "data-item=\"" + placed + "-", "data-item=\"" + unplaced + "-")).doesNotContain("id=\"popular-posts\"");
             assertThat(preview("/", "pc")).as("a place to choose, also an empty one").contains("data-group=\"site_empty\"");
         } finally {
             siteSettings().put(HomeLayout.ROWS, "");

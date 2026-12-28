@@ -364,7 +364,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
             page.locator("#banner-preview [data-screen=phone]").click();
             assertThat(places().locator(".place-gap").first()).isVisible();
             assertThat(place).hasCount(0);
-            gap(1, "WIDE").click();
+            gap(2, "WIDE").click(); // Its page has no boxes, so without a banner there is one place, after them all.
             assertThat(place).hasText("✓ 이 그룹의 자리");
             place.click();
             assertThat(slot(group, "HOME_COLUMN:PHONE")).not().isChecked();

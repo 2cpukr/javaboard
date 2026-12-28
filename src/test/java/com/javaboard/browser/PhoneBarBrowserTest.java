@@ -150,7 +150,7 @@ class PhoneBarBrowserTest extends BrowserTestSupport {
         assertThat(toggle).hasText("게시판");
         toggle.click();
         assertThat(page.locator("#board-menu")).isVisible();
-        assertThat(page.locator("#login-card")).isInViewport();
+        assertThat(page.locator("#board-menu > .menu-name")).isInViewport();
         assertThat(scrolled()).isZero();
         expectBarAtTheBottom();
         toggle.click();
@@ -184,7 +184,7 @@ class PhoneBarBrowserTest extends BrowserTestSupport {
 
         for (var address : List.of("/boards/bpb_talk/write", "/messages/write")) {
             page.navigate(address);
-            assertThat(page.locator("form").first()).isVisible();
+            assertThat(page.locator("#content form").first()).isVisible();
             assertThat(bar()).isHidden();
             assertThat(page.locator("body")).hasCSS("padding-bottom", "0px");
         }

@@ -82,8 +82,9 @@
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
         <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${row.number == null} ? 'font-semibold text-slate-900' : 'text-slate-700'">
-            <th:block th:if="${row.notice and (row.number == null or list.search.active() or list.search.photos())}"><svg
-                    th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'inline-block h-5 w-5 text-indigo-600 md:hidden' : 'inline-block h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
+            <th:block th:if="${row.number == null}"><span class="notice-word">공지</span></th:block>
+            <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><svg
+                    th:replace="~{fragments/notice-mark :: icon('inline-block h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
             <th:block th:if="${categoryNames != null}"><th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
                     th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium leading-4 text-slate-600"
@@ -99,15 +100,15 @@
                     th:fragment="marks(row)"><!--/* A post's comment count after its title, when it has any: here and on the home page's newest posts
                            and basic widgets (there it may be home.cache_minutes late). */--><span
                           th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark"
-                          th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span
+                          th:title="|댓글 ${row.comments}개|"><i>[</i><th:block th:text="${row.comments}">1</th:block><i>]</i></span
                     ><th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block></th:block>
             </span>
             <span th:if="${badge != null and rewardColumn == null}" class="row-badge" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         </span>
         <span class="row-facts truncate text-mark leading-5 text-slate-400 md:text-center md:text-sm md:text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
             th:with="messageAbout=${messagesNamePost == true ? row.id : null}"><th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone}, ${row.authorLevel})}"></th:block></th:block>
-            <span class="md:hidden"><span class="ml-1.5" th:text="${row.date}">날짜</span> <span class="ml-1.5">조회 <span th:text="${row.views}">0</span></span><th:block
-                th:if="${voting.listed()}"> <span class="ml-1.5"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span></th:block></span></span>
+            <span class="row-when md:hidden" th:text="${row.date}">날짜</span><th:block
+                th:if="${voting.listed() and row.recommends + row.disrecommends > 0}"> <span class="md:hidden"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span></th:block></span>
         <span th:if="${badge != null and rewardColumn == null}" class="row-badge md:hidden" th:classappend="${badge.done()} ? 'is-done'" th:text="${badge.text()}">채택됨</span>
         <span class="hidden whitespace-nowrap text-center text-mark text-slate-400 md:block" th:text="${row.date}">날짜</span>
         <span class="hidden text-center text-mark tabular-nums text-slate-400 md:block" th:text="${row.views}">0</span>

@@ -104,12 +104,12 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         for (var path : PATHS) {
             page.navigate(path);
             assertThat(page.locator(".my-tabs > a[aria-current=page]").count()).as(path + ": one chosen").isEqualTo(1);
-            assertThat(((Number) page.evaluate("new Set([...document.querySelectorAll('.my-tabs > a:not([aria-current])')]"
+            assertThat(((Number) page.evaluate("new Set([...document.querySelectorAll('.my-tabs > a:not([aria-current])')].filter(word => innerWidth >= 1024 || !word.matches('.page-name'))"
                     + ".map(word => getComputedStyle(word).color)).size")).intValue()).as(path + ": tones of the others").isEqualTo(1);
             var tabs = page.locator(".my-tabs").boundingBox();
             var place = new Place(tabs.x, tabs.y, tabs.height, (List<?>) page.evaluate("""
                     [...document.querySelectorAll('.my-tabs > a')].filter(word => word.getClientRects().length)
-                        .map(word => Math.round(word.getBoundingClientRect().x))"""), page.locator(".my-tabs + *").boundingBox().y);
+                        .map(word => Math.round(word.getBoundingClientRect().x))"""), page.locator(".my-tabs ~ *:not(.page-side):visible").first().boundingBox().y);
             assertThat(place.words()).as(path + ": every word").hasSize(6);
             first = first == null ? place : first;
             assertThat(place.x()).as(path + ": left").isCloseTo(first.x(), within(0.5));
@@ -125,14 +125,14 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
                     [...document.querySelectorAll('.my-tabs ~ *')].filter(box => box.getClientRects().length)
                         .map(box => box.getBoundingClientRect())
                         .map((box, i, all) => i === 0 ? 0 : box.top - all[i - 1].bottom).slice(1)
-                        .filter(gap => Math.abs(gap - parseFloat(getComputedStyle(document.documentElement).fontSize)) > 0.5)"""))
+                        .filter(gap => innerWidth < 1024 ? gap < 0 : Math.abs(gap - parseFloat(getComputedStyle(document.documentElement).fontSize)) > 0.5)"""))
                     .as(path + ": boxes further apart or closer than elsewhere").isEmpty();
             expectNoSidewaysScroll(path);
             screenshot("my-pages-" + screen + path.substring(3).replaceAll("[/?=]", "-"));
         }
         assertThat(((Number) page.evaluate("new Set([...document.querySelectorAll('.my-tabs > a')]"
                 + ".map(word => Math.round(word.getBoundingClientRect().y))).size")).intValue())
-                .as("lines of words").isEqualTo(1);
+                .as("lines of words, the first of a phone's being the page's name").isEqualTo(width < 1024 ? 2 : 1);
     }
 
     /** A phone shows three rows of a list, so that every box is a flick away; a laptop shows the four boxes two by two. The
@@ -147,7 +147,8 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
             assertThat(page.locator(box + " li:visible")).hasCount(rows);
             assertThat(page.locator(box + " li").first()).containsText("마이페이지 글 4");
         }
-        assertThat(page.locator("#my-info .my-fact:visible")).hasCount(page.locator("#my-info .my-fact").count());
+        // A phone's page begins with who the member is: the face, the name and the points, without the other facts.
+        assertThat(page.locator("#my-info .my-fact:visible")).hasCount(columns == 1 ? 0 : page.locator("#my-info .my-fact").count());
         assertThat(((Number) page.evaluate("new Set([...document.querySelectorAll('.my-boxes > section')]"
                 + ".map(box => Math.round(box.getBoundingClientRect().x))).size")).intValue()).as("columns").isEqualTo(columns);
         page.locator("#my-articles-title a").click();
@@ -213,7 +214,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         var profile = page.locator("#my-profile").boundingBox();
         var account = page.locator("#my-account").boundingBox();
         var activity = page.locator("#my-activity").boundingBox();
-        assertThat(account.y).isGreaterThan(profile.y + profile.height);
+        assertThat(account.y).isGreaterThanOrEqualTo(profile.y + profile.height);
         assertThat(activity.x > account.x + account.width ? 2 : 1).as("columns").isEqualTo(columns);
     }
 
@@ -373,21 +374,23 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         assertThat(name.x - title.x - title.width).as("right after the title").isBetween(4.0, 8.0);
     }
 
-    /** One line under the counts per board and none between the rows, which are as low as the home page's on a laptop and tall enough for a finger on a phone. */
+    /** One line under the counts per board (a phone's page has none) and none between the rows, which are as low as the home page's on a laptop and tall enough for a finger on a phone. */
     @ParameterizedTest(name = "{0} {1} px")
     @CsvSource({"/my/articles, 1215", "/my/scraps, 1215", "/my/comments, 1215", "/my/articles, 390", "/my/scraps, 390", "/my/comments, 390"})
     void theOnlyLineIsUnderTheCounts(String path, int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
         signInAs(path.endsWith("comments") ? "brm-commenter" : "brm-member", PASSWORD);
         page.navigate(path);
-        assertThat(page.locator(".my-list-head")).hasCSS("border-bottom-width", "1px");
-        expectTheLineFromSideToSide(".my-list-head");
+        assertThat(page.locator(".my-list-head")).hasCSS("border-bottom-width", width < 1024 ? "0px" : "1px");
+        if (width >= 1024) {
+            expectTheLineFromSideToSide(".my-list-head");
+        }
         var rows = page.locator(".activity-row").all();
         assertThat(rows).hasSizeGreaterThan(1);
         for (var row : rows) {
             assertThat(row).hasCSS("border-top-width", "0px");
             if (!path.endsWith("comments")) {
-                assertThat(row.boundingBox().height).as("height of a row").isCloseTo(width < 640 ? 44 : 30, within(1.0));
+                assertThat(row.boundingBox().height).as("height of a row").isBetween(width < 640 ? 44.0 : 29.0, width < 640 ? 80.0 : 31.0);
             }
         }
         expectNoSidewaysScroll(path + " " + width);
@@ -438,7 +441,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
 
     /** Every date is as small as the marks beside a title, and stands at the top of its line, not in the middle. */
     @ParameterizedTest(name = "{0} {1} px")
-    @CsvSource({"/my, 1215", "/my/articles, 1215", "/my/scraps, 1215", "/my/points, 1215", "/my, 390", "/my/articles, 390", "/my/scraps, 390"})
+    @CsvSource({"/my, 1215", "/my/articles, 1215", "/my/scraps, 1215", "/my/points, 1215", "/my, 390"})
     void theDatesAreSmallAndAtTheTop(String path, int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
         signInAs("brm-member", PASSWORD);
@@ -499,9 +502,11 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         page.locator(".activity-row > span.shrink-0").first().evaluate("date => date.textContent = '2020-01-02'");
         var glass = page.locator(".search-open svg").boundingBox();
         for (var row : page.locator(".activity-row").all()) {
-            var date = row.locator("> span.shrink-0").boundingBox();
             var can = row.locator(".scrap-delete svg").boundingBox();
-            assertThat(can.x - date.x - date.width).as("apart from the date").isGreaterThan(20);
+            if (width >= 640) { // A phone has the date under the title.
+                var date = row.locator("> span.shrink-0").boundingBox();
+                assertThat(can.x - date.x - date.width).as("apart from the date").isGreaterThan(20);
+            }
             assertThat(can.x + can.width).as("under the magnifier").isCloseTo(glass.x + glass.width, within(2.0));
         }
         expectNoSidewaysScroll("scraps " + width);

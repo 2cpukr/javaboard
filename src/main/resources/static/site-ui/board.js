@@ -64,6 +64,25 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     });
 }
 
+// "…" on a phone (a post's and a comment's): the actions beside it that people use less show while it is open
+// (.more-button in phone-sheet.css); without this script all of them show.
+for (const more of document.querySelectorAll(".more-button")) {
+    more.hidden = false;
+    more.addEventListener("click", () => more.setAttribute("aria-expanded", String(more.getAttribute("aria-expanded") !== "true")));
+}
+
+// The box for a new comment is one line on a phone until it is written in (.is-folded in phone-sheet.css). It stays open
+// then: closed by a press on its own buttons, it would move them away from under the finger.
+(() => {
+    const form = document.querySelector("#comment-write > .comment-form");
+    const box = form?.querySelector("textarea");
+    if (box && box.value === "" && box.getAttribute("aria-invalid") !== "true") {
+        form.classList.add("is-folded");
+        form.addEventListener("focusin", () => form.classList.remove("is-folded"), {once: true});
+        form.addEventListener("input", () => form.classList.remove("is-folded"), {once: true});
+    }
+})();
+
 // A box closed to a member who may not write yet (fragments/form :: writeWait) opens by itself when they may; the last
 // minute is counted down.
 for (const note of document.querySelectorAll(".write-wait")) {

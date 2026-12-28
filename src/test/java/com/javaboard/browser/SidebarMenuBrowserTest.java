@@ -83,14 +83,14 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
     }
 
     @Test
-    void onAPhoneThePageStartsUnderTheHeaderAndTheMenuHoldsTheLoginCardAndTheSiteInformation() {
+    void onAPhoneThePageStartsUnderTheHeaderAndTheMenuHoldsTheSiteInformation() {
         // A phone's browser says so in its user agent (PhoneRequest): its pages come without the footer.
         openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
                 .setUserAgent("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"));
         page.navigate("/");
         screenshot("home-mobile");
 
-        // The bar at the bottom carries 로그인 and 게시판, which opens the menu; the login card and 사이트 정보 are folded into the menu
+        // The bar at the bottom carries 로그인 and 게시판, which opens the menu; 사이트 정보 is folded into the menu
         // and a phone's page has no footer.
         assertThat(page.locator("#phone-bar a[href^='/login']")).isVisible();
         assertThat(page.locator("#login-card")).isHidden();
@@ -102,9 +102,10 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("home-mobile");
         assertThat(page.locator("#menu-toggle, #mobile-menu")).hasCount(0);
 
-        // Open: the menu alone, with the login card above it and 사이트 정보 below, which unfolds the footer's contents in place.
+        // Open: the boards alone under their page's name (로그인 is on the bar), with 사이트 정보 below, which unfolds the footer's contents in place.
         page.locator("#board-menu-toggle").click();
-        assertThat(page.locator("#login-card")).isVisible();
+        assertThat(page.locator("#login-card")).isHidden();
+        assertThat(page.locator("#board-menu > .menu-name")).hasText("게시판");
         assertThat(page.locator("#board-menu a[href='/boards/sbm_free']")).isVisible();
         assertThat(page.locator("#content")).isHidden();
         page.locator("#site-info button").click();
@@ -113,7 +114,8 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
         screenshot("home-mobile-menu");
         expectNoSidewaysScroll("home-mobile-menu");
 
-        page.locator("#login-card a[href='/register']").click();
+        page.locator("#phone-bar a[href^='/login']").click();
+        page.locator("#content a[href='/register']").first().click();
         page.waitForURL("**/register");
         assertThat(page.locator("h1")).hasText("회원가입");
     }
@@ -128,7 +130,7 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
     }
 
     @Test
-    void onAPhoneTheCurrentBoardsTabIsInSight() {
+    void theCurrentBoardsTabIsInSightAndAPhoneHasNoTabs() {
         if (boards.findByCode("sbm_tab1").isEmpty()) {
             var group = boardGroups.save(new BoardGroup("sbm_tabs", "탭 그룹", 1, true));
             for (var number = 1; number <= 8; number++) {
@@ -140,7 +142,7 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
                 }
             }
         }
-        openPage(new Browser.NewContextOptions().setViewportSize(390, 800));
+        openPage(new Browser.NewContextOptions().setViewportSize(1024, 800));
         for (var number : new int[]{1, 5, 8}) {
             page.navigate("/boards/sbm_tab" + number);
             var current = page.locator(".board-tabs a[aria-current='page']");
@@ -150,6 +152,8 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
                              return a.left >= row.left && a.right <= row.right; }""")).as("tab " + number + " in sight").isTrue();
             assertThat(((Number) page.evaluate("window.scrollY")).intValue()).isZero();
         }
-        screenshot("board-tabs-phone");
+        screenshot("board-tabs");
+        page.setViewportSize(390, 800);
+        assertThat(page.locator(".board-tabs")).isHidden();
     }
 }
