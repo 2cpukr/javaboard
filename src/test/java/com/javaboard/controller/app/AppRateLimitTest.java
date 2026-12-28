@@ -89,6 +89,31 @@ class AppRateLimitTest extends BoardWebTest {
         assertThat(appCall("GET", "/api/v1/app", null, null).statusCode()).as("the app information is open").isEqualTo(200);
     }
 
+    /** User decision 2026-12-28: of several lines only the checked ones are told of; the others refuse and are recorded. */
+    @Test
+    void onlyTheCheckedLineAlertsAdministrators() throws Exception {
+        var reader = appToken("applimit-other", PASSWORD);
+        var records = "SELECT COUNT(*) FROM rate_limit_logs WHERE area = 'APP'";
+        var alerts = "SELECT COUNT(*) FROM admin_alerts WHERE alert_key = 'area:APP'";
+        jdbcTemplate.update("DELETE FROM admin_alerts WHERE alert_key = 'area:APP'");
+        setting("security.rate_limit_alert_minutes", "0");
+        setting("app.rate_block_minutes", "0");
+        try {
+            int before = jdbcTemplate.queryForObject(records, Integer.class);
+            setting("app.rate_limits", "2분 1 알림 없음\n3시간 2");
+            assertThat(appCall("GET", "/api/v1/me", reader, null).statusCode()).isEqualTo(200);
+            retryAfter(appCall("GET", "/api/v1/me", reader, null));
+            assertThat(jdbcTemplate.queryForObject(records, Integer.class)).isEqualTo(before + 1);
+            assertThat(jdbcTemplate.queryForObject(alerts, Integer.class)).isZero();
+            retryAfter(appCall("GET", "/api/v1/me", reader, null));
+            assertThat(jdbcTemplate.queryForObject(records, Integer.class)).isEqualTo(before + 2);
+            assertThat(jdbcTemplate.queryForObject(alerts, Integer.class)).isEqualTo(1);
+        } finally {
+            setting("security.rate_limit_alert_minutes", "10");
+            jdbcTemplate.update("DELETE FROM admin_alerts WHERE alert_key = 'area:APP'");
+        }
+    }
+
     @Test
     void visitorsAreCountedByAddress() throws Exception {
         setting("app.rate_limits", "1분 2");

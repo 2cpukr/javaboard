@@ -267,6 +267,63 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#choice-options input:checked")).isFocused();
     }
 
+    /** User decision 2026-12-28: a request limit is edited line by line, each with a box saying whether to alert. */
+    @Test
+    void aRequestLimitIsEditedLineByLineWithItsAlerts() {
+        var key = "app.rate_limits";
+        var stored = settingRepository.findById(key).orElseThrow();
+        var before = stored.getSettingValue();
+        // Far more than this test asks for; it is the web that this browser uses.
+        stored.setSettingValue("1분 100\n10분 300");
+        settingRepository.save(stored);
+        try {
+            page.navigate("/admin/settings#setting-" + key);
+            var rows = page.locator("#limit-rows .limit-row");
+            assertThat(rows).hasCount(2);
+            assertThat(page.locator("#settingValue")).isHidden();
+            assertThat(rows.first().locator(".limit-length")).isFocused();
+            assertThat(rows.first().locator(".limit-length")).hasValue("1");
+            assertThat(rows.first().locator(".limit-max")).hasValue("100");
+            assertThat(page.locator(".limit-alerts:checked")).hasCount(2); // Told of until unchecked.
+            rows.nth(0).locator(".limit-alerts").uncheck();
+            rows.nth(1).locator(".limit-alerts").uncheck();
+            page.locator("#limit-add").click();
+            assertThat(rows.nth(2).locator(".limit-length")).isFocused();
+            rows.nth(2).locator(".limit-length").fill("1");
+            rows.nth(2).locator(".limit-unit").selectOption("시간");
+            rows.nth(2).locator(".limit-max").fill("많이");
+            page.locator("#setting-submit").click();
+            assertThat(page.locator("#setting-dialog [role=alert]").first()).containsText("숫자로 적으세요");
+            rows.nth(2).locator(".limit-max").fill("2,000");
+            page.locator("#limit-add").click(); // Left empty: no line.
+            screenshot("admin-settings-request-limit");
+            page.locator("#setting-submit").click();
+            expectNotice("설정 '" + key + "'을(를) 저장했습니다.");
+            assertThat(settingRepository.findById(key).orElseThrow().getSettingValue())
+                    .isEqualTo("1분 100 알림 없음\n10분 300 알림 없음\n1시간 2000");
+
+            page.navigate("/admin/dashboard"); // Without the notice, which the second saving shows again.
+            page.navigate("/admin/settings#setting-" + key);
+            assertThat(rows).hasCount(3);
+            assertThat(rows.nth(0).locator(".limit-alerts")).not().isChecked();
+            assertThat(rows.nth(2).locator(".limit-alerts")).isChecked();
+            page.setViewportSize(390, 844);
+            screenshot("admin-settings-request-limit-phone");
+            expectNoSidewaysScroll("admin-settings-request-limit-phone");
+            for (int left = 3; left > 0; left--) {
+                rows.first().locator(".limit-remove").click();
+            }
+            assertThat(page.locator("#limit-add")).isFocused();
+            page.locator("#setting-submit").click();
+            expectNotice("설정 '" + key + "'을(를) 저장했습니다.");
+            assertThat(settingRepository.findById(key).orElseThrow().getSettingValue()).isEmpty();
+        } finally {
+            var changed = settingRepository.findById(key).orElseThrow();
+            changed.setSettingValue(before);
+            settingRepository.save(changed);
+        }
+    }
+
     @Test
     void settingsAreEditedAndMovedBetweenGroups() {
         var signature = settingRepository.findById("member.signature_enabled").orElseThrow();

@@ -69,6 +69,10 @@ const settingSubmit = document.querySelector("#setting-submit");
 const textValue = document.querySelector("#text-value");
 const booleanValue = document.querySelector("#boolean-value");
 const booleanRadios = [...booleanValue.querySelectorAll("input[type=radio]")];
+const limitValue = document.querySelector("#limit-value");
+const limitRows = document.querySelector("#limit-rows");
+const limitTemplate = document.querySelector("#limit-row");
+const limitAdd = document.querySelector("#limit-add");
 const choiceValue = document.querySelector("#choice-value");
 const choiceOptions = document.querySelector("#choice-options");
 // One radio of the true/false pair, copied for each fixed value of a choice setting (same look).
@@ -108,13 +112,69 @@ function showChoices(choices, value) {
     }));
 }
 
-// BOOLEAN values use the true/false radios, settings with fixed values their own radios, other types the text area;
-// only the visible input is enabled.
-function showValueInput(isBoolean, value, choices = []) {
+// A request limit ("1분 120" or, not told of, "1분 120 알림 없음" on a line) is edited row by row; the hidden text area holds
+// the lines as they are saved. A row left empty is no line.
+const SILENT = " 알림 없음";
+
+function addLimit(length = "", unit = "분", max = "", alerts = true) {
+    const row = limitTemplate.content.firstElementChild.cloneNode(true);
+    row.querySelector(".limit-length").value = length;
+    row.querySelector(".limit-unit").value = unit;
+    row.querySelector(".limit-max").value = max;
+    row.querySelector(".limit-alerts").checked = alerts;
+    limitRows.append(row);
+    return row;
+}
+
+function writeLimits() {
+    fields.settingValue.value = [...limitRows.children].map(row => {
+        const length = row.querySelector(".limit-length").value.trim();
+        const max = row.querySelector(".limit-max").value.replaceAll(",", "").trim();
+        return length || max ? `${length}${row.querySelector(".limit-unit").value} ${max}`
+            + (row.querySelector(".limit-alerts").checked ? "" : SILENT) : "";
+    }).filter(Boolean).join("\n");
+}
+
+/** Shows the lines as rows; false when one is not of that form (then the text area shows it). */
+function showLimits(value) {
+    const lines = value.split("\n").filter(line => line.trim())
+        .map(line => /^(\d+)\s*(초|분|시간|일) (\d+)( 알림 없음)?$/.exec(line.trim()));
+    limitRows.replaceChildren();
+    if (lines.includes(null)) {
+        return false;
+    }
+    lines.forEach(([, length, unit, max, silent]) => addLimit(length, unit, max, !silent));
+    return true;
+}
+
+for (const type of ["input", "change"]) {
+    limitRows.addEventListener(type, writeLimits);
+}
+limitRows.addEventListener("click", event => {
+    const row = event.target.closest(".limit-remove")?.closest(".limit-row");
+    if (row) {
+        const next = row.nextElementSibling ?? row.previousElementSibling;
+        row.remove();
+        (next?.querySelector(".limit-remove") ?? limitAdd).focus();
+        limitRows.dispatchEvent(new Event("change", { bubbles: true })); // The dialog looks whether it is unsaved.
+    }
+});
+limitAdd.addEventListener("click", () => {
+    addLimit().querySelector(".limit-length").focus();
+    limitRows.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
+// BOOLEAN values use the true/false radios, settings with fixed values their own radios, request limits their rows, other
+// types the text area; only the visible input is enabled (the rows' text area too, which holds what is saved).
+function showValueInput(isBoolean, value, choices = [], isLimit = false) {
     const isChoice = choices.length > 0;
     choiceValue.hidden = !isChoice;
     showChoices(choices, value);
-    textValue.hidden = isBoolean || isChoice;
+    limitValue.hidden = !(isLimit && showLimits(value));
+    if (limitValue.hidden) {
+        limitRows.replaceChildren();
+    }
+    textValue.hidden = isBoolean || isChoice || !limitValue.hidden;
     booleanValue.hidden = !isBoolean;
     fields.settingValue.disabled = isBoolean || isChoice;
     const normalized = String(value ?? "").trim().toLowerCase();
@@ -167,6 +227,10 @@ function prepareDialog(setting, groupId, title) {
 
 // Typing starts in the value (after what it holds), not in the key, which cannot be changed.
 function focusValue() {
+    if (!limitValue.hidden) {
+        (limitRows.querySelector(".limit-length") ?? limitAdd).focus();
+        return;
+    }
     const radios = !choiceValue.hidden ? [...choiceOptions.querySelectorAll("input")] : booleanValue.hidden ? [] : booleanRadios;
     if (radios.length > 0) {
         (radios.find(radio => radio.checked) ?? radios[0]).focus();
@@ -181,7 +245,8 @@ function focusValue() {
 function openSetting(setting, groupId) {
     prepareDialog(setting, groupId, "설정 수정");
     groupOnly = false;
-    showValueInput(setting.valueType === "BOOLEAN", setting.settingValue ?? "", setting.choices ?? []);
+    showValueInput(setting.valueType === "BOOLEAN", setting.settingValue ?? "", setting.choices ?? [],
+        setting.valueType === "REQUEST_LIMITS");
     window.adminDialogs.open(settingDialog);
     focusValue();
 }

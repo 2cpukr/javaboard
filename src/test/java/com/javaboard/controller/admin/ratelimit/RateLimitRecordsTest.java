@@ -186,6 +186,18 @@ class RateLimitRecordsTest extends WebIntegrationTest {
         assertThat(total("?ip=198.18.2.*&same=" + record)).isEqualTo(1);
     }
 
+    /** User decision 2026-12-28: a line of a limit without its check is recorded, not told of. */
+    @Test
+    void aLineWithoutItsCheckIsRecordedButNotToldOf() {
+        recorder.wentOver(RateLimitArea.APP, "192.0.2.91", null, FIVE_MINUTES, false);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM rate_limit_logs WHERE ip_address = '192.0.2.91'",
+                Integer.class)).isEqualTo(1);
+        var alert = alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(RateLimitRecorder.ALERT_KIND, "area:APP");
+        assertThat(alert).isEmpty();
+        recorder.wentOver(RateLimitArea.APP, "192.0.2.92", null, FIVE_MINUTES, true);
+        assertThat(alertOf("APP")).as("told at once: the one before did not use up the alert").isPositive();
+    }
+
     /** "스로틀링 보기" of an alert shows what caused it, not every record; the address stays out of the address bar. */
     @Test
     void anAlertOpensTheRecordsThatCausedIt() throws Exception {

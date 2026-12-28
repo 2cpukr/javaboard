@@ -3,6 +3,7 @@ package com.javaboard.security;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.posting.RateRule;
+import com.javaboard.service.ratelimit.RequestRule;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Request limits read from site settings: each {@link Limit} is "기간 개수" rules, one per line (e.g. "1분 120"), empty
+ * Request limits read from site settings: each {@link Limit} is "기간 개수" rules ({@link RequestRule}), one per line (e.g. "1분 120"), empty
  * for no limit; going over any of them refuses the client for the minutes of the block setting (0: only until the
  * window that went over ends). Counted in memory per server instance, with a cap on the clients tracked. Used by the
  * member app ({@code AppRateLimit}) and the MCP connector ({@code McpRateLimit}), each with its own settings.
@@ -35,40 +36,44 @@ public final class RateLimiter {
 
     /** One kind of limit: its rules and a counter per window. */
     public final class Limit {
-        private final CachedSetting<List<RateRule>> rules;
+        private final CachedSetting<List<RequestRule>> rules;
         private final ConcurrentHashMap<Duration, WindowedCounter> counters = new ConcurrentHashMap<>();
 
         private Limit(String key, String defaultRules) {
-            this.rules = cache.of(key, RateRule::parse, RateRule.parse(defaultRules).orElseThrow());
+            this.rules = cache.of(key, RequestRule::parse, RequestRule.parse(defaultRules).orElseThrow());
         }
 
         /** The rules in force, e.g. "1분 120번". */
         public List<String> texts() {
-            return RateRule.texts(rules.get(), "번");
+            return RateRule.texts(rules.get().stream().map(RequestRule::rule).toList(), "번");
         }
 
         /** Counts the request; how long until the client may try again when it went over. */
         private Optional<Refusal> count(String client) {
             var active = rules.get();
-            counters.keySet().retainAll(active.stream().map(RateRule::window).collect(Collectors.toSet()));
+            counters.keySet().retainAll(active.stream().map(line -> line.rule().window()).collect(Collectors.toSet()));
             Duration wait = null;
             boolean started = false;
-            for (var rule : active) {
+            boolean alerts = false;
+            for (var line : active) {
+                var rule = line.rule();
                 var counter = counters.computeIfAbsent(rule.window(), window -> new WindowedCounter(window, MAX_TRACKED, clock));
                 long count = counter.increment(client);
                 if (count > rule.max()) {
                     started |= count == rule.max() + 1;
+                    alerts |= line.alerts();
                     var remaining = counter.remaining(client);
                     wait = wait == null || remaining.compareTo(wait) > 0 ? remaining : wait;
                 }
             }
-            return wait == null ? Optional.empty() : Optional.of(new Refusal(wait, started));
+            return wait == null ? Optional.empty() : Optional.of(new Refusal(wait, started, alerts));
         }
 
         /** How long the client is over a rule of this limit, without counting. */
         private Optional<Duration> over(String client) {
             Duration wait = null;
-            for (var rule : rules.get()) {
+            for (var line : rules.get()) {
+                var rule = line.rule();
                 var counter = counters.get(rule.window());
                 if (counter != null && counter.count(client) > rule.max()) {
                     var remaining = counter.remaining(client);
@@ -107,8 +112,8 @@ public final class RateLimiter {
 
     /** The setting of a limit's rules. */
     public static SiteSettingDefinition rulesSetting(String key, String defaultRules, String description) {
-        return new SiteSettingDefinition(key, "STRING", defaultRules, description,
-                value -> RateRule.parse(value).map(RateRule::join), RateRule.INVALID);
+        return new SiteSettingDefinition(key, RequestRule.TYPE, defaultRules, description,
+                value -> RequestRule.parse(value).map(RequestRule::join), RequestRule.INVALID);
     }
 
     private static NumberSetting blockNumber(String key, int defaultMinutes) {
@@ -123,8 +128,9 @@ public final class RateLimiter {
     /**
      * A refused request: how long the client must wait, and whether this request is the one that went over a limit
      * (the first over it in that window) rather than one refused after it, so going over is recorded once.
+     * {@code alerts}: a rule it is over is one administrators are told of ({@link RequestRule}).
      */
-    public record Refusal(Duration retryAfter, boolean started) {
+    public record Refusal(Duration retryAfter, boolean started, boolean alerts) {
     }
 
     /** Counts one request of the client against these limits; how long it must wait when refused. */
@@ -138,16 +144,18 @@ public final class RateLimiter {
         var until = blocked.get(client);
         if (until != null) {
             if (now.isBefore(until)) {
-                return Optional.of(new Refusal(Duration.between(now, until), false));
+                return Optional.of(new Refusal(Duration.between(now, until), false, false));
             }
             blocked.remove(client, until);
         }
         Duration over = null;
         boolean started = false;
+        boolean alerts = false;
         for (var limit : counted) {
             var refused = limit.count(client);
             if (refused.isPresent()) {
                 started |= refused.get().started();
+                alerts |= refused.get().alerts();
                 over = over == null || refused.get().retryAfter().compareTo(over) > 0 ? refused.get().retryAfter() : over;
             }
         }
@@ -156,10 +164,10 @@ public final class RateLimiter {
         }
         int minutes = blockMinutes.get();
         if (minutes == 0) {
-            return Optional.of(new Refusal(over, started));
+            return Optional.of(new Refusal(over, started, alerts));
         }
         var block = Duration.ofMinutes(minutes);
-        return Optional.of(new Refusal(block, block(client, now, block)));
+        return Optional.of(new Refusal(block, block(client, now, block), alerts));
     }
 
     /**
@@ -180,21 +188,21 @@ public final class RateLimiter {
     }
 
     /**
-     * Counts something the client did that is not refused by itself (e.g. a request that ended in 404); how long the client is
-     * refused from now when this one took it over the limit, so it is recorded once. From then on {@link #struckOut} refuses the client:
+     * Counts something the client did that is not refused by itself (e.g. a request that ended in 404); the refusal of the client
+     * from now on when this one took it over the limit, so it is recorded once. From then on {@link #struckOut} refuses the client:
      * for the block minutes, or until the window that went over ends when those are 0.
      */
-    public Optional<Duration> strike(String client, Limit limit) {
+    public Optional<Refusal> strike(String client, Limit limit) {
         var over = limit.count(client);
         if (over.isEmpty()) {
             return Optional.empty();
         }
         int minutes = blockMinutes.get();
         if (minutes == 0) {
-            return over.filter(Refusal::started).map(Refusal::retryAfter);
+            return over.filter(Refusal::started);
         }
         var block = Duration.ofMinutes(minutes);
-        return block(client, clock.instant(), block) ? Optional.of(block) : Optional.empty();
+        return block(client, clock.instant(), block) ? Optional.of(new Refusal(block, true, over.get().alerts())) : Optional.empty();
     }
 
     /** How long the client must still wait after going over a {@link #strike} limit, without counting anything. */

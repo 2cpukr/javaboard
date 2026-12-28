@@ -112,6 +112,33 @@
                 <textarea id="settingValue" name="settingValue" rows="4" maxlength="10000"
                           class="mt-1 block w-full resize-y rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
             </div>
+            <!--/* A request limit setting (RequestRule), one row per line; settings.js copies the row and keeps the text above. */-->
+            <fieldset id="limit-value" hidden>
+                <legend class="block text-sm font-medium text-slate-700">값</legend>
+                <div id="limit-rows" class="mt-1 space-y-2"></div>
+                <button type="button" id="limit-add" class="mt-2 rounded-md px-2.5 py-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50">+ 조건 더하기</button>
+                <p class="mt-2 text-sm text-slate-500">체크한 조건을 넘을 때만 관리자에게 알립니다. 막는 것과 스로틀링 기록은 모든 조건에 그대로입니다.</p>
+                <template id="limit-row">
+                    <div class="limit-row flex flex-wrap items-center gap-2">
+                        <input class="limit-length w-16 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="기간">
+                        <select class="limit-unit w-20 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" aria-label="기간의 단위">
+                            <option>초</option>
+                            <option selected>분</option>
+                            <option>시간</option>
+                            <option>일</option>
+                        </select>
+                        <input class="limit-max w-24 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="횟수">
+                        <span class="text-sm text-slate-700">번</span>
+                        <!--/* Right after the condition, before its alert: whether it stays is judged by the condition (user decision 2026-12-28). */-->
+                        <button type="button" title="조건 지우기" aria-label="조건 지우기"
+                                class="limit-remove rounded-md p-2 text-slate-500 hover:bg-slate-100"><svg th:replace="~{fragments/trash-icon :: icon}"></svg></button>
+                        <label class="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                            <input type="checkbox" checked class="limit-alerts h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            알림
+                        </label>
+                    </div>
+                </template>
+            </fieldset>
             <fieldset id="boolean-value" hidden>
                 <legend class="block text-sm font-medium text-slate-700">값</legend>
                 <div class="mt-2 flex gap-3">
