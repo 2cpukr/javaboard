@@ -99,7 +99,8 @@ public class AppBoardController {
                 board.getSkin(), AppBoardView.fields(categories.field(board), skin.fields(board, true)),
                 categories.of(board), lister.offersPhotos(board), WriteTemplates.startingContent(board),
                 board.getEditor().isRich(), permissions.read() || permissions.write() ? PostNotice.of(board) : null,
-                skin.states().stream().findFirst().orElse(null));
+                skin.states().stream().findFirst().orElse(null),
+                board.getAttachments().enabled() ? board.getAttachments().maxCount() : 0);
     }
 
     @GetMapping("/{code}/articles")
