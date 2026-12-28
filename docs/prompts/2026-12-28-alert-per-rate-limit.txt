@@ -1,0 +1,23 @@
+단지 지금은 스로틀링을 여러개 넣는데, 그중의 1개만 알림으로 받을 수 있게 만들어줘
+app.rate_limits에 1분 100번, 10분 300번, 1시간 2천번, 이렇게 넣었을때, 1시간 2천번만 알림을 받을 수 있게 체크하는거
+빼기 = 스로틀링 조건 삭제? 그냥 지우는 아이콘으로 넣어줘. 입력 조건 뒤에
+조건을 보고 바로 판단해야지, 알림을 보고, 뒤에 지울지 판단할거는 아닌 듯. 의식의 흐름이
+
+사용자 결정:
+- 시안 A "줄마다 체크": 설정 창에서 조건을 한 줄씩 칸으로 고치고, 줄 끝의 "알림"을 체크한 조건만 알림.
+- 지우는 것은 글자 대신 아이콘으로, 조건 바로 뒤("알림" 앞)에.
+- 글을 긁어 가는 것을 막는 하루 한도는 새로 만들지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 웹·앱·MCP·404 한도의 조건마다 관리자 알림을 켜고 끔. 막는 것과 스로틀링 기록은 모든 조건에 그대로이고, 처음에는 모두 알림.
+- 저장하는 값은 지금처럼 한 줄에 하나이고, 알리지 않는 줄 끝에만 "알림 없음"이 붙음. 이미 저장된 값은 그대로 알리므로 마이그레이션이 없음.
+- 한 요청이 여러 조건을 함께 넘으면 그중 하나라도 체크되어 있을 때 알림. 짧은 조건 때문에 막힌 동안에도 긴 조건의 횟수는 남아 있어, 막힘이 풀린 뒤 긴 조건을 넘으면 알림.
+- 로그인 실패·보안 실패 알림과 텔레그램 "스로틀링 급증"은 바꾸지 않음.
+
+재사용: RateRule, SettingLines, RateLimiter, RateLimitRecorder, fragments/trash-icon.
+공통으로 더한 것: service/ratelimit/RequestRule.
+함께 고친 문서: docs/features/01-audit-logging.md, 10-site-settings-screen.md, 11-member-app-api.md, docs/common-code/base.md, manual/blocks.md, manual/site.md.
+
+확인한 테스트: RequestRuleTest, RateLimiterTest, RateLimitRecordsTest, WebRateLimitTest, AppRateLimitTest, SiteSetting*Test, SettingDefaultsTest, TemplateContentSecurityPolicyTest, AdminDialogRulesTest, AdminSettingsBrowserTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 조건마다 알림과 기록 테스트를 더함 / 성능 없음(쿼리 그대로) / 화면 한 줄씩 고치는 창을 PC와 휴대폰 폭으로 확인하는 테스트를 더함 / 보안 막는 것은 그대로인지 확인함 / 데이터 저장된 값의 모양이 그대로 읽히는지 확인함.

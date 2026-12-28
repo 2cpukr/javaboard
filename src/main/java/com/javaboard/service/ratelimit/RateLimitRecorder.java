@@ -92,7 +92,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(ALERT_MINUTES.definition(
-                "스로틀링 조건(웹·앱·MCP, 보안 실패, 로그인 실패)을 넘은 접속이 있다고 관리자에게 다시 알리기까지의 분 (0~1440). 조건 종류마다 처음 넘으면 바로 알리고, "
+                "스로틀링 조건(웹·앱·MCP, 보안 실패, 로그인 실패)을 넘은 접속이 있다고 관리자에게 다시 알리기까지의 분 (0~1440). 조건 종류마다 처음 넘으면 바로 알리고(알림을 끈 조건은 빼고), "
                         + "이 시간 안에 또 넘으면 모아서 다음 알림에 알림. 0이면 넘을 때마다 알림",
                 "다시 알리는 간격은 0~1440 사이의 정수로 입력하세요."));
     }
@@ -108,6 +108,11 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, 
      * for {@code block} (zero: only recorded).
      */
     public void wentOver(RateLimitArea area, String ipAddress, Long userId, Duration block) {
+        wentOver(area, ipAddress, userId, block, true);
+    }
+
+    /** The same; administrators are told only when {@code alerts} (a line of the limit without its check is only recorded). */
+    public void wentOver(RateLimitArea area, String ipAddress, Long userId, Duration block, boolean alerts) {
         if (ipAddress == null) {
             return;
         }
@@ -126,7 +131,9 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs, 
         } catch (RuntimeException e) {
             log.error("Rate limit record of {} not saved: {}", area, e.getMessage());
         }
-        alert(area, ipAddress, block);
+        if (alerts) {
+            alert(area, ipAddress, block);
+        }
     }
 
     /** A request was refused because its client went over a limit of {@code area} before. */
