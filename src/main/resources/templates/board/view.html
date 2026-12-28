@@ -153,6 +153,16 @@
                     <button type="submit" class="secret-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
                             th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</span></button>
                 </form>
+                <!--/* Ends a quarrel under one post: its author's or a moderator's (CommentClosing). */-->
+                <button th:if="${own?.closeRefusal != null}" type="button" th:data-refused="${own.closeRefusal}"
+                        class="comments-close-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">댓글 닫기</button>
+                <form th:if="${article.canCloseComments and own?.closeRefusal == null}" th:action="${postUrl + '/comments-closed'}" method="post" data-act
+                      th:attr="data-confirm=${article.commentsClosed == null} ? '댓글을 닫을까요? 다시 열 때까지 아무도 댓글과 답글을 쓰지 못합니다.'">
+                    <input type="hidden" name="closed" th:value="${article.commentsClosed == null}">
+                    <button type="submit" class="comments-close-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block
+                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block><span
+                            th:text="${article.commentsClosed == null} ? '댓글 닫기' : '댓글 열기'">댓글 닫기</span></button>
+                </form>
                 <a th:if="${canCopy}" th:href="${postUrl + '/copy'}"
                    class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>복사·이동</a>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link

@@ -2,6 +2,7 @@ package com.javaboard.dto.board;
 
 import com.javaboard.dto.common.PlainText;
 import com.javaboard.dto.common.Codes;
+import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
 import com.javaboard.domain.board.BoardPopular;
@@ -129,6 +130,12 @@ public record BoardRequest(
         Boolean secretPostsShared,
         @Schema(description = "다른 회원의 댓글이나 답글이 달린 글은 글쓴이가 수정할 수 없음. 없으면 false.", example = "false")
         Boolean lockAnsweredPosts,
+        @Schema(description = "글쓴이가 자기 글의 댓글을 닫을 수 있음(관리자는 늘 가능). 없으면 false.", example = "false")
+        Boolean authorClosesComments,
+        @Schema(description = "글쓴이는 다른 회원의 댓글이 이만큼 달린 뒤에 닫을 수 있음(0은 제한 없음). 없으면 10.", example = "10")
+        @Min(value = 0, message = "글쓴이가 닫을 수 있는 댓글 수는 0~1000개로 입력하세요.")
+        @Max(value = 1000, message = "글쓴이가 닫을 수 있는 댓글 수는 0~1000개로 입력하세요.")
+        Integer closeCommentsFrom,
         @Schema(description = "회원이 이 게시판에 쓴 자기 글을 \"내 글 모음\"에 넣을 수 있음. 없으면 false.", example = "false")
         Boolean useCollection,
         @Schema(description = "카테고리: OFF(안 씀), OPTIONAL(선택), REQUIRED(필수). 없으면 OFF.", example = "OFF")
@@ -186,6 +193,8 @@ public record BoardRequest(
         secretCommentsShared = Boolean.TRUE.equals(secretCommentsShared);
         secretPostsShared = Boolean.TRUE.equals(secretPostsShared);
         lockAnsweredPosts = Boolean.TRUE.equals(lockAnsweredPosts);
+        authorClosesComments = Boolean.TRUE.equals(authorClosesComments);
+        closeCommentsFrom = closeCommentsFrom == null ? Board.DEFAULT_CLOSE_COMMENTS_FROM : closeCommentsFrom;
         useCollection = Boolean.TRUE.equals(useCollection);
         categoryMode = categoryMode == null ? CategoryMode.OFF : categoryMode;
     }

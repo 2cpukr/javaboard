@@ -55,6 +55,7 @@ class CollectionPostPage {
         var permissions = access.permissions(authentication, board, id);
         var opened = posts.open(board, id, viewerId, permissions,
                 VisitorIdentity.of(request, authentication).map(VisitorIdentity::key));
+        permissions = permissions.on(opened.post().head());
         var article = OriginalLinks.add(board, permissions, opened.article());
         var files = attachments.ofPost(board, id, BoardPages.postPath(board.getCode(), id), permissions);
         model.addAttribute("board", BoardSummary.of(board));

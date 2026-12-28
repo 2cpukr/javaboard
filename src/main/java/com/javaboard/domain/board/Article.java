@@ -106,6 +106,11 @@ public class Article implements ArticleHead {
     @Column(name = "comment_count", nullable = false, updatable = false)
     private Integer commentCount = 0;
 
+    /** Who closed its comments (V179), {@code null} while they are open. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "comments_closed", length = 10)
+    private CommentsClosed commentsClosed;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -151,6 +156,7 @@ public class Article implements ArticleHead {
         article.secret = source.secret;
         article.secretShared = source.secretShared;
         article.photo = source.photo;
+        article.commentsClosed = source.commentsClosed;
         article.mcpClientId = source.mcpClientId;
         article.extras = source.board.getSkin().equals(board.getSkin()) ? source.getExtras() : ArticleExtras.empty();
         article.createdAt = source.createdAt;
@@ -284,6 +290,7 @@ public class Article implements ArticleHead {
     public int getRecommendCount() { return recommendCount; }
     public int getDisrecommendCount() { return disrecommendCount; }
     public int getCommentCount() { return commentCount; }
+    @Override public CommentsClosed getCommentsClosed() { return commentsClosed; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -10,6 +10,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.comment.CommentClosing;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -31,7 +32,7 @@ import java.util.Map;
 import java.util.function.BiFunction;
 
 /**
- * A post's recommend buttons and scrap in the app, under the web's rules ({@link ArticleVoteService},
+ * A post's recommend buttons, scrap and 댓글 닫기 in the app, under the web's rules ({@link ArticleVoteService},
  * {@link ArticleScrapService}): the board must use them, members only, no votes on one's own post, one vote each.
  */
 @RestController
@@ -43,10 +44,12 @@ public class AppArticleActionController {
     private final ArticleVoteService votes;
     private final ArticleScrapService scraps;
     private final OwnPosts ownPosts;
+    private final CommentClosing closing;
 
     public AppArticleActionController(BoardAccess access, ArticleVoteService votes, ArticleScrapService scraps,
-                                     OwnPosts ownPosts) {
+                                     OwnPosts ownPosts, CommentClosing closing) {
         this.ownPosts = ownPosts;
+        this.closing = closing;
         this.access = access;
         this.votes = votes;
         this.scraps = scraps;
@@ -120,5 +123,31 @@ public class AppArticleActionController {
         access.open(code);
         scraps.unscrap(id, principal.getUserId());
         return Map.of("scrapped", false);
+    }
+
+    @PutMapping("/comments-closed")
+    @Operation(summary = "댓글 닫기", description = "내 글에 아무도 댓글과 답글을 쓰지 못하게 함(이미 닫혔으면 그대로). 글 보기의 "
+            + "canCloseComments가 true일 때만")
+    public Map<String, Boolean> closeComments(@PathVariable String code, @PathVariable Long id,
+                                              @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                              Authentication authentication) {
+        return commentsClosed(code, id, true, principal, authentication);
+    }
+
+    @DeleteMapping("/comments-closed")
+    @Operation(summary = "댓글 열기", description = "관리자가 닫은 것은 글쓴이가 열 수 없음(403)")
+    public Map<String, Boolean> openComments(@PathVariable String code, @PathVariable Long id,
+                                             @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                             Authentication authentication) {
+        return commentsClosed(code, id, false, principal, authentication);
+    }
+
+    private Map<String, Boolean> commentsClosed(String code, Long id, boolean closed, DatabaseUserPrincipal principal,
+                                                Authentication authentication) {
+        var board = access.open(code);
+        var permissions = access.permissions(authentication, board, id);
+        BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        closing.close(board, id, principal.getUserId(), closed, permissions.moderate());
+        return Map.of("closed", closed);
     }
 }

@@ -2,9 +2,11 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.CommentsClosed;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.OwnPost;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.board.comment.CommentClosing;
 import com.javaboard.service.board.skin.BoardSkins;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * An author's own post once others answered it: why it can no longer be edited ({@link Board#locksAnsweredPosts()}),
- * and making it secret or not without editing it.
+ * making it secret or not without editing it, and why its comments cannot be closed yet ({@link CommentClosing}).
  */
 @Service
 public class OwnPosts {
@@ -24,8 +26,10 @@ public class OwnPosts {
     private final ArticleService service;
     private final ArticleQueryService query;
     private final BoardSkins skins;
+    private final CommentClosing closing;
 
-    public OwnPosts(ArticleService service, ArticleQueryService query, BoardSkins skins) {
+    public OwnPosts(ArticleService service, ArticleQueryService query, BoardSkins skins, CommentClosing closing) {
+        this.closing = closing;
         this.service = service;
         this.query = query;
         this.skins = skins;
@@ -39,7 +43,9 @@ public class OwnPosts {
         }
         var refusal = service.editRefusal(board, article, viewerId, permissions.manage());
         boolean chooses = refusal != null && !permissions.moderate() && mayChoose(board, article);
-        return new OwnPost(refusal, chooses ? ask(board, article) : null, secretReaders(board, article));
+        return new OwnPost(refusal, chooses ? ask(board, article) : null, secretReaders(board, article),
+                !permissions.moderate() && CommentsClosed.changeable(board, article, viewerId, false)
+                        ? closing.tooFew(board, article, viewerId) : null);
     }
 
     /** Who would read the post while it is secret; {@code null} on a board where that is only its author and moderators. */

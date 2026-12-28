@@ -6,6 +6,7 @@ import com.javaboard.dto.board.CommentForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.comment.CommentClosing;
 import com.javaboard.service.board.comment.CommentMedia;
 import com.javaboard.service.board.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,8 +40,11 @@ public class CommentController {
     private final BoardAccess access;
     private final CommentService service;
     private final CommentMedia media;
+    private final CommentClosing closing;
 
-    public CommentController(BoardAccess access, CommentService service, CommentMedia media) {
+    public CommentController(BoardAccess access, CommentService service, CommentMedia media,
+                             CommentClosing closing) {
+        this.closing = closing;
         this.media = media;
         this.access = access;
         this.service = service;
@@ -99,6 +103,32 @@ public class CommentController {
             service.edit(board, id, commentId, principal.getUserId(), form);
             return commentId;
         });
+    }
+
+    /** The post's author or a moderator closes its comments or opens them (the 댓글 닫기 / 댓글 열기 button). */
+    @PostMapping("/boards/{code}/{id}/comments-closed")
+    public String close(@PathVariable String code, @PathVariable Long id, @RequestParam boolean closed,
+                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+        closed(code, id, closed, principal, authentication);
+        return "redirect:" + BoardPages.postPath(code, id);
+    }
+
+    @PostMapping(value = "/boards/{code}/{id}/comments-closed", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<ActAnswer> closeInPlace(@PathVariable String code, @PathVariable Long id, @RequestParam boolean closed,
+                                                  @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                  Authentication authentication) {
+        return ActAnswer.of(() -> {
+            closed(code, id, closed, principal, authentication);
+            return closed ? "댓글을 닫았습니다." : "댓글을 열었습니다.";
+        });
+    }
+
+    private void closed(String code, Long id, boolean closed, DatabaseUserPrincipal principal, Authentication authentication) {
+        var board = access.open(code);
+        var permissions = access.permissions(authentication, board, id);
+        BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        closing.close(board, id, principal.getUserId(), closed, permissions.moderate());
     }
 
     /** Goes back to the comment page it was deleted on ({@code cpage}). */

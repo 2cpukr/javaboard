@@ -47,6 +47,9 @@ public interface ArticleHead {
     /** Comments that are not deleted. */
     int getCommentCount();
 
+    /** Who closed its comments, {@code null} while they are open. */
+    CommentsClosed getCommentsClosed();
+
     Instant getCreatedAt();
 
     default boolean isWrittenBy(Long userId) {

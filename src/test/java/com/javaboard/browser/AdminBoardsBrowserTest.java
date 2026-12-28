@@ -89,6 +89,10 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("input[name=secretPostsShared][value=true]").check();
         assertThat(board.locator("input[name=lockAnsweredPosts]")).not().isChecked();
         board.locator("input[name=lockAnsweredPosts]").check();
+        assertThat(board.locator("input[name=authorClosesComments]")).not().isChecked();
+        assertThat(board.locator("input[name=closeCommentsFrom]")).hasValue("10");
+        board.locator("input[name=authorClosesComments]").check();
+        board.locator("input[name=closeCommentsFrom]").fill("7");
         screenshot("admin-board-secret-comments");
         board.locator("#board-setting-tabs [data-tab=comments]").click();
         board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
@@ -147,6 +151,8 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(board.locator("input[name=secretCommentsShared][value=true]")).isChecked();
         assertThat(board.locator("input[name=secretPostsShared][value=true]")).isChecked();
         assertThat(board.locator("input[name=lockAnsweredPosts]")).isChecked();
+        assertThat(board.locator("input[name=authorClosesComments]")).isChecked();
+        assertThat(board.locator("input[name=closeCommentsFrom]")).hasValue("7");
         board.locator("[data-close]").click();
         // The board's points, saved and read back; they go with the board.
         page.locator("tr.board-row:has-text('browser_free') .edit-points").click();
