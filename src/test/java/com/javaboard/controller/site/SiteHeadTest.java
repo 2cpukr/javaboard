@@ -47,6 +47,25 @@ class SiteHeadTest extends WebIntegrationTest {
         assertThat(send(htmlRequest("/").GET()).body()).doesNotContain("name=\"description\"");
     }
 
+    @Test
+    void onlyTheFirstPageCarriesTheOwnershipTagsAndTheyAreTheSitesOwn() throws Exception {
+        siteSettings().keep("seo.naver_verification", "seo.google_verification");
+        assertThat(send(htmlRequest("/").GET()).body()).doesNotContain("-site-verification");
+        var naver = "0123456789abcdef0123456789abcdef01234567";
+        var google = "AbCdEf-0123456789_abcdefghijklmnopqrstuvwxy";
+        set("seo.naver_verification", naver);
+        set("seo.google_verification", google);
+        assertThat(send(htmlRequest("/").GET()).body()).satisfies(inOrder(
+                "<meta name=\"naver-site-verification\" content=\"" + naver + "\">",
+                "<meta name=\"google-site-verification\" content=\"" + google + "\">", "</head>"));
+        for (var path : new String[] {"/login", "/legal/terms"}) {
+            assertThat(send(htmlRequest(path).GET()).body()).as(path).doesNotContain("-site-verification");
+        }
+        set("seo.naver_verification", "\"><script>alert(1)</script>");
+        assertThat(send(htmlRequest("/").GET()).body()).as("written around the settings screen: not a code")
+                .doesNotContain("naver-site-verification", "alert(1)");
+    }
+
     /** The other themes' colours are downloaded only on a site that uses one of them, after what they change. */
     @Test
     void aPageLoadsTheThemesFileOnlyInOneOfThem() throws Exception {

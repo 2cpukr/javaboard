@@ -4,13 +4,14 @@
        the shared site script (confirm forms, the message window), a page the browser kept for Back, keeping an unsent post
        (before the page's own assets, so the web editor starts from a restored post), the page's own assets and last the
        custom folder's custom.css and custom.js (fragments/custom.html). siteThemeName: the page's theme, as every layout names it. The site description (meta description, unless
-       the page has its own, e.g. a post's share meta) and Google Analytics (SiteHeadAdvice, SiteAnalytics) come from
+       the page has its own, e.g. a post's share meta), the first page's ownership tags (SiteOwnership) and Google Analytics (SiteHeadAdvice, SiteAnalytics) come from
        SitePage controllers only; a post whose title the site keeps from analytics (SiteAnalytics.sendsTitle) sends its board's name instead. */-->
 <head th:fragment="head(title, assets)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:replace="${title}">Javaboard</title>
     <meta th:if="${share == null and !#strings.isEmpty(siteDescription)}" name="description" th:content="${siteDescription}">
+    <meta th:each="mark : ${ownershipMarks}" th:name="${mark.name()}" th:content="${mark.content()}">
     <script async th:if="${analyticsScript != null}" th:src="${analyticsScript}"></script>
     <script defer th:if="${analyticsId != null}" th:src="@{/site-ui/analytics.js}" th:data-id="${analyticsId}"
             th:with="analyticsTitle=${analyticsPost != null and !@siteAnalytics.sendsTitle(analyticsPost)} ? ${analyticsBoard} + ' | ' + ${@generalSiteSettings.title()} : null"
