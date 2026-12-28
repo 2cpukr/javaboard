@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * A member's idea for a coming daily vote ({@code daily_vote_candidates}, V170). One that was picked or taken down stays
+ * A member's idea for a coming daily vote ({@code daily_vote_candidates}, V171). One that was picked or taken down stays
  * a week for the limit of one a week, and is then deleted ({@code DailyVotePicker.purge}).
  */
 @Entity

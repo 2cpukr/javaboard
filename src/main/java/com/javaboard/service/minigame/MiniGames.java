@@ -20,8 +20,8 @@ public class MiniGames {
         return games.stream().filter(MiniGame::enabled).toList();
     }
 
-    /** Whether any game is on (the games page shows only then). */
-    public boolean anyEnabled() {
-        return games.stream().anyMatch(MiniGame::enabled);
+    /** The games turned on that the app has as well ({@link MiniGame#inApp}), in order. */
+    public List<MiniGame> enabledInApp() {
+        return games.stream().filter(game -> game.inApp() && game.enabled()).toList();
     }
 }

@@ -27,6 +27,11 @@ public interface MiniGame {
     /** Whether the administrator turned it on. */
     boolean enabled();
 
+    /** Whether the app has it too: a game with the app's own API and screen. Others are not named to the app. */
+    default boolean inApp() {
+        return true;
+    }
+
     /** Its place on the games page and among the shortcuts (smaller first); below 0 it stands before the attendance check. */
     default int order() {
         return 0;

@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 /**
- * What a member chose in today's vote ({@code daily_vote_ballots}, V170), to let them vote once and show them their own
+ * What a member chose in today's vote ({@code daily_vote_ballots}, V171), to let them vote once and show them their own
  * choice. Deleted once the day is over, so only the counts stay.
  */
 @Entity

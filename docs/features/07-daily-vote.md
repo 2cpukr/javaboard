@@ -14,6 +14,6 @@
 - 신고: `reports`번이면 저절로 내려갑니다. 이미 오늘 걸린 것이면 쌓아 둔 질문으로 바뀌고 그때까지의 표는 지워집니다(다시 고를 수 있지만 포인트는 하루 한 번). 누가 신고할 수 있는지는 신고 정책(`ReportLimits`)을 따르고, 신고 관리 메뉴를 다룰 수 있는 관리자가 누르면 바로 내려갑니다(감사 로그 `DAILY_VOTE_ADMIN_REMOVE`).
 - 포인트(`DailyVotePoints`, 사유 `DAILY_VOTE`, 대상 `날짜:vote|pick|recommend`, 하루 한 번씩만): 투표 2, 걸린 후보를 올린 회원 100, 그 후보를 먼저 추천한 5명 10. 포인트가 꺼져 있으면 포인트 없이 돌아갑니다. 포인트 정책 화면에 규칙이 나옵니다(`DailyVotePointPolicy`).
 - 설정(관리자 "미니 게임", 기본 꺼짐): `minigame.vote.enabled`, `vote_points`, `pick_points`, `recommend_points`, `recommenders`, `min_recommends`, `daily_recommends`, `reports`.
-- 표(V170): `daily_votes`(그날의 투표와 표 수), `daily_vote_candidates`(후보), `daily_vote_marks`(추천·신고), `daily_vote_ballots`(오늘 누가 무엇을 골랐는지).
+- 표(V171): `daily_votes`(그날의 투표와 표 수), `daily_vote_candidates`(후보), `daily_vote_marks`(추천·신고), `daily_vote_ballots`(오늘 누가 무엇을 골랐는지).
 - 개인정보: 누가 무엇을 골랐는지는 날이 바뀌면 지우고 표 수만 남깁니다. 추천한 회원은 후보가 걸리면, 걸리거나 내려간 후보는 7일 뒤에 지웁니다. 회원을 완전히 지우면 `DailyVoteMemberCleaner`가 함께 지웁니다. 금지어의 "저장된 것에서 찾기"에 후보도 들어갑니다(`DailyVoteWordScan`).
-- 앱에는 아직 화면이 없습니다(앱은 화면이 있는 게임만 목록에 보임).
+- 앱에는 아직 화면이 없습니다(`inApp()` false).

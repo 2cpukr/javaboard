@@ -27,6 +27,7 @@ class CoreTableDescriptions implements TableDescriptions {
             member_ranking_periods=회원순위를 낸 기간
             attendance_checks=출석체크
             minigame_plays=미니 게임을 한 횟수
+            sutda_rounds=섯다에서 아직 고르지 않은 판
             daily_votes=오늘의 한 표
             daily_vote_candidates=오늘의 한 표 후보
             daily_vote_marks=후보를 추천하거나 신고한 회원

@@ -1,0 +1,23 @@
+미니게임 섯다 만들어줘 https://rhymix.org/pds/1934516
+섯다 게임을 보고 괜챦으면 넣고, 아니면 다른거 만들어봐야지
+(시안: 1안 내 패를 보고 가기·죽기, 2안 청·홍 가운데 이길 쪽 맞추기. 해 볼 수 있는 시험판과 함께)
+
+사용자 결정:
+- 1안 맞붙기, 웹에만(앱에는 넣지 않음).
+- 바로가기 줄에 섯다도 자기 아이콘을 둠("아이콘 5개로").
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 섯다(/games/sutda, 기본 꺼짐, 관리자 "미니 게임"): 포인트를 걸고 두 장을 받아 가기(같은 포인트 한 번 더)나 죽기를 고름. 이기면 건 것 모두의 1.8배, 비기면 그대로, 지면 잃음. 하루 20판.
+- 패와 결과는 서버가 정하고, 컴퓨터의 패는 고르기 전에는 화면에 보내지 않음. 고르지 않은 판은 sutda_rounds(V170)에 한 회원에 하나, 다음 날까지 두고 지움.
+- 배수 1.8은 모든 패를 세어 정함: 가장 잘해도 100점에 평균 95점쯤, 1.9부터는 포인트가 늘어남.
+- 링크의 자료는 쓰지 않고(GPL v3, 그림 출처 없음) 규칙만 참고. 화투 20장은 새로 그린 SVG 한 파일.
+- 앱에는 알리지 않음(MiniGame.inApp()이 false면 앱 API의 게임 목록과 miniGames에서 빠짐).
+- 관리자 미니 게임 화면은 설정을 하나씩이 아니라 한 번에 읽음(쿼리 24개에서 줄임).
+
+변경 파일: service/minigame/sutda, dto/minigame/Sutda*, SutdaRound와 리포지토리, V170, SutdaController, templates/games/sutda.html, site-ui/sutda.css·sutda.js·hwatu.svg, MiniGame·MiniGames·AppSettings·AppMiniGameController(inApp), MiniGameAdminService, MiniGameMemberCleaner, CoreTableDescriptions.
+함께 고친 문서: docs/features/07-mini-games.md, docs/DB_DESIGN.md, manual/members.md·site.md, README.md.
+
+테스트: SutdaGameTest, SutdaHandTest, SiteFeaturesBrowserTest(섯다 한 판), MiniGameAdminTest, AppMiniGameTest, PointPolicyPageTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 족보·이김·비김·짐·죽기·하루 판 수 / 성능 화투 그림은 압축 5KB 한 번, 쿼리 검사에 섯다를 켬 / 화면 PC·휴대폰 한 판과 물음표 / 보안 고르기 전에 컴퓨터 패가 새지 않는지, 두 번 눌러도 한 번만 셈하는지 / 데이터 고르지 않은 판과 완전 삭제한 회원의 판 지우기.
+확인하지 못한 것: 실제 휴대폰.
