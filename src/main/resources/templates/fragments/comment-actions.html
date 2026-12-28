@@ -2,7 +2,8 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A comment's actions as small icon buttons at the right end of its name and date line (board/view.html):
-       답글, 수정, 삭제, 비밀로 / 비밀 해제, 신고. Icons only; the name is the title (tooltip) and the aria-label.
+       답글, 수정, 삭제, 비밀로 / 비밀 해제, 신고. On a phone 답글 alone, the others behind "…" (.more-button, site-ui/board.js,
+       phone-sheet.css; user decision 2026-12-28). Icons only; the name is the title (tooltip) and the aria-label.
        namesAuthor: a reply to it starts with "@닉네임 " (답글 on a reply). Uses postUrl and comments (the comment page to
        come back to after 삭제) from the page. 삭제 and 비밀로 are sent in place (data-act, site-ui/board.js). Heroicons (MIT) outline. */-->
 <div th:fragment="actions(comment, reportable, secretToggle, namesAuthor)"
@@ -39,6 +40,10 @@
             <svg th:replace="~{fragments/trash-icon :: icon}"></svg>
         </button>
     </form>
+    <button th:if="${comment.mine or comment.canDelete or reportable or secretToggle}" type="button" aria-expanded="false" aria-label="더보기" title="더보기" hidden
+            class="more-button sm:hidden"><svg th:replace="~{fragments/comment-actions :: dots}"></svg></button>
 </div>
+<!--/* Heroicons (MIT) ellipsis-horizontal. */-->
+<svg th:fragment="dots" aria-hidden="true" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg>
 </body>
 </html>

@@ -9,7 +9,7 @@
 
     function reveal() {
         var active = document.querySelector('aside.sidebar a.active');
-        if (!active) {
+        if (!active || !active.offsetParent) { // Not shown: folded, or only in the header.
             return;
         }
         var item = active.getBoundingClientRect();
@@ -93,7 +93,7 @@
     }
 
     function press(event) {
-        var button = event.target.closest('.nav-group button');
+        var button = event.target.closest('.nav-group button[aria-expanded]');
         if (!button) {
             return;
         }
@@ -101,6 +101,21 @@
         var top = box.scrollTop;
         setOpen(group, !isOpen(group));
         scrollTo(top);
+    }
+
+    // The pin beside a group's name: open on every page of this administrator, whichever computer they use.
+    function pin(event) {
+        var button = event.target.closest('button[data-pin]');
+        if (!button) {
+            return;
+        }
+        var pinned = button.getAttribute('aria-pressed') !== 'true';
+        window.adminApi.client(nav.dataset.pins)(button.dataset.pin, { method: 'PUT', json: { pinned: pinned } }).then(function () {
+            button.setAttribute('aria-pressed', String(pinned));
+            if (pinned) {
+                setOpen(button.closest('.nav-group'), true);
+            }
+        }).catch(window.adminNotice.failed);
     }
 
     // For the next page of this tab: the open groups (their names) and the scroll position.
@@ -148,7 +163,7 @@
         });
         nav.querySelectorAll('li').forEach(function (entry) {
             entry.classList.toggle('hidden', word !== '');
-            if (entry.querySelector('a[href$="/admin/menus"]')) {
+            if (entry.dataset.inHeader) {
                 entry.classList.toggle('md:hidden', word === '');
             }
         });
@@ -192,6 +207,7 @@
 
     function findable() {
         nav.addEventListener('click', press);
+        nav.addEventListener('click', pin);
         search.addEventListener('input', find);
         search.addEventListener('keydown', function (event) {
             if (event.isComposing) {

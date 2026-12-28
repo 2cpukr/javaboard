@@ -3,18 +3,19 @@
       th:fragment="layout(title, assets, current, content)">
 <!--/* The message window (opened by site-ui/common.js from the ✉ links, or as a tab when popups are blocked or on
        phones from a member's name): a small title bar with the boxes' tabs and the page's <main>; no site header, sidebar
-       or footer. A phone, which has no windows, gets the bar at the bottom like every other page.
+       or footer. A phone, which has no windows, gets a page like every other: the bar at the bottom, the name in one line
+       with what there is to do at its end (phone-pages.css).
        data-unread-count and data-unread-notifications let the window update the ✉ and 알림 badges of the page that opened it. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="'쪽지 | ' + ${@generalSiteSettings.title()}">쪽지 | Javaboard</title>
 </head>
-<body class="message-window min-h-screen bg-white text-slate-800 antialiased" th:attr="data-unread-count=${unreadMessages},data-unread-notifications=${unreadNotifications}">
-<header class="sticky top-0 z-10 border-b border-slate-200 bg-white">
+<body class="message-window min-h-screen bg-white text-slate-800 antialiased" th:classappend="${@phoneRequest.phone()} ? 'phone-window'" th:attr="data-unread-count=${unreadMessages},data-unread-notifications=${unreadNotifications}">
+<header class="message-top sticky top-0 z-10 border-b border-slate-200 bg-white">
     <div class="mx-auto flex h-12 w-full max-w-3xl items-center justify-between gap-3 px-4">
         <!--/* The site's own icon stands before the word; a site that has only javaboard's shows the word alone. */-->
         <p class="flex items-center gap-2 text-base font-bold text-slate-900" th:with="siteMark=${@siteIcon.ownUrl()}">
             <img th:if="${siteMark != null}" class="message-site-icon h-7 w-7" th:src="@{${siteMark}}" width="28" height="28" alt="">
-            쪽지
+            <th:block th:text="${current == 'write' and @phoneRequest.phone()} ? '쪽지 쓰기' : '쪽지'">쪽지</th:block>
         </p>
         <button type="button" id="popup-close" hidden
                 class="-mr-3 rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">닫기</button>

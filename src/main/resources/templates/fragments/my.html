@@ -11,7 +11,7 @@
                           {'scraps','/my/scraps','스크랩'}, {'points','/my/points','포인트'}, {'info','/my/profile','내 정보'}} }"
        th:if="${tab[0] != 'points' or memberPoints != null or current == 'points'}"
        th:id="|my-${tab[0]}-link|" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:data-word="${tab[2]}"
-       th:aria-current="${current == tab[0]} ? 'page'">내 글</a>
+       th:aria-current="${current == tab[0]} ? 'page'" th:classappend="${tab[0] == 'home'} ? 'page-name'">내 글</a>
 </nav>
 
 <!--/* A box of 마이페이지 (my/home.html) looks like a board's box on the home page: its name and the newest rows

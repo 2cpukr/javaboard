@@ -1,0 +1,17 @@
+그리고 대쉬보드 메뉴의 위치를 바꿔줘
+(사진: 왼쪽 메뉴의 "대시보드"에서 머리글 "메뉴 관리" 단추 왼쪽으로 화살표)
+
+사용자 결정:
+- 시안대로: PC는 왼쪽 메뉴에서 빼서 머리글 단추로, 휴대폰은 접힌 메뉴 맨 위 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 머리글의 "메뉴 관리" 왼쪽에 "대시보드" 단추. 보고 있을 때 색이 들어옴. 모든 관리자에게 보임.
+- 왼쪽 메뉴의 "메뉴 찾기"로는 계속 찾아짐.
+- 왼쪽 메뉴에 없는 화면을 열어도 메뉴의 스크롤 자리가 그대로임.
+
+재사용: 머리글 "메뉴 관리" 단추를 AdminSidebar.headerMenus로 함께 그림.
+함께 고친 문서: docs/features/03-admin-menus.md, manual/start.md, manual/admins.md와 매뉴얼 사진.
+
+확인한 테스트: AdminLayoutBrowserTest, AdminMenusBrowserTest, AdminMailAndBannersBrowserTest, AdminMenuLayoutTest, AdminMenuGranterTest, 템플릿 규칙 테스트 PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 없음 / 화면 단추 자리와 휴대폰을 확인하는 테스트를 더함 / 보안 볼 수 있는 메뉴만 단추로 나옴 / 데이터 없음.

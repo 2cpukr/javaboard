@@ -4,7 +4,8 @@
 // holds three places (left half, wide, right half; on a phone, which has one column, the wide one only); a pressed one
 // becomes the group's own on that device ("pc" or "phone"), and pressing one of its own takes it off there (it stays marked
 // until saved, so it can be pressed again). The rows are the site setting home.rows (HomeBannerPlaces gives the page laid out
-// now in that form; banner:<code>:pc and :phone are on that device only); the boxes are those the server drew. On a wide
+// now in that form; banner:<code>:pc and :phone are on that device only); the boxes are those the server drew (a phone shows the banners
+// only, so its places are before and after each of them). On a wide
 // screen half boxes stack under each other as on the site around the group's own half banners, with a place for another half
 // between them.
 // homePlaces.start(layout, code) returns what place-map.js asks its owner for, arrange(document, device), press(target)
@@ -52,12 +53,19 @@
             return boxes;
         }
 
-        // The page's boxes move into one part of their own, so they can be laid out again and again.
+        // The page's boxes move into one part of their own, so they can be laid out again and again. A phone's page has no
+        // boxes but one list of posts (index.html #phone-posts) with the first banner within it and the others under it.
         function open(document) {
             const boxes = boxesOf(document);
+            const posts = document.querySelector("#phone-posts");
+            if (posts) {
+                const [part, under] = [element(document, "space-y-4"), element(document, "space-y-4")];
+                posts.querySelector("ul").after(part);
+                posts.append(under);
+                return { part, under, boxes };
+            }
             const old = [...document.querySelectorAll("#home-columns, #content > #recent-posts, #content > .board-group")];
-            const part = document.createElement("div");
-            part.className = "space-y-4";
+            const part = element(document, "space-y-4");
             old.length ? old[0].before(part) : document.querySelector("#content")?.append(part);
             old.forEach(one => one.remove());
             return { part, boxes };
@@ -127,7 +135,7 @@
             if (!pages.has(document)) {
                 pages.set(document, open(document));
             }
-            const { part, boxes } = pages.get(document);
+            const { part, under, boxes } = pages.get(document);
             let drawn = shown(document, boxes, device);
             if (device === "pc") {
                 drawn = stacked(document, drawn);
@@ -144,6 +152,9 @@
             if (!drawn.at(-1)?.own) {
                 parts.push(gap(document, rows.length, device));
             }
+            // Up to the first banner within the list, the rest under it, as the site shows them (HomeLayout.phone).
+            const first = parts.findIndex(one => !one.matches(".place-gaps"));
+            under?.replaceChildren(...parts.splice(first < 0 ? parts.length : first + 1));
             part.replaceChildren(...parts);
         }
 

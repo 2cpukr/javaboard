@@ -42,6 +42,9 @@ public class BoardHomeService {
     /** How many of the newest and of the popular posts show when the administrator gives no number. */
     static final int RECENT = 10;
     static final int WIDGETS = 12;
+    /** A phone's home page is one list of the newest posts ({@link HomeLayout#phone}): how many, and how many before its banner. */
+    static final int PHONE_RECENT = 20;
+    static final int PHONE_ABOVE_BANNER = 8;
 
     private final BoardAccess access;
     private final ArticleQueryService articles;
@@ -78,8 +81,16 @@ public class BoardHomeService {
         }
     }
 
-    /** What the home page shows: {@code popular} only when the administrator placed it (empty otherwise). */
+    /**
+     * What the home page shows: {@code recent} at least as many as a phone lists, {@code popular} only when the
+     * administrator placed it (empty otherwise).
+     */
     public record Home(List<RecentArticle> recent, List<GroupWidgets> groups, List<RecentArticle> popular) {
+
+        /** The newest posts of the default home page's box. */
+        public List<RecentArticle> recentBox() {
+            return HomeLayout.first(recent, RECENT);
+        }
 
         public Home(List<RecentArticle> recent, List<GroupWidgets> groups) {
             this(recent, groups, List.of());
@@ -156,7 +167,7 @@ public class BoardHomeService {
                 groups.add(new GroupWidgets(group.groupName(), shown));
             }
         }
-        List<RecentArticle> recent = showsRecent ? newest(listed, posts, recentPosts) : List.of();
+        List<RecentArticle> recent = showsRecent ? newest(listed, posts, Math.max(PHONE_RECENT, recentPosts)) : List.of();
         List<RecentArticle> popularPosts = placement == null || placement.popular() == 0 ? List.of()
                 : popular.on(listed.stream().map(BoardMenu.Item::id).collect(Collectors.toSet()), placement.popular());
         return new Home(recent, groups, popularPosts);
@@ -172,12 +183,12 @@ public class BoardHomeService {
     }
 
     /**
-     * The most of one board's posts any place of the web home page shows, at least {@value #RECENT}. The app asks for
-     * the same, so the two do not read each other's kept posts again.
+     * The most of one board's posts any place of the web home page shows, at least the {@value #PHONE_RECENT} of a phone.
+     * The app asks for the same, so the two do not read each other's kept posts again.
      */
     private int mostPosts() {
         var web = layout.placement();
-        return web == null ? RECENT : Math.max(Math.max(RECENT, web.recent()),
+        return web == null ? PHONE_RECENT : Math.max(Math.max(PHONE_RECENT, web.recent()),
                 web.boards().values().stream().mapToInt(Integer::intValue).max().orElse(0));
     }
 

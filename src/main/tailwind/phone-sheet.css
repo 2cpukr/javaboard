@@ -1,0 +1,193 @@
+/* A phone's and an upright tablet's pages (user decision 2026-12-28, with the bar at the bottom: fragments/phone-bar): one
+   sheet without boxes, so that nothing but the words stands out. A page begins with its name in one line (.page-name) and
+   what there is to do at that line's end; the site's logo stands on the home page and on pages without such a line. Three
+   colours: the text, the faint tone and the main colour of names and what is picked; red only for counts of what waits.
+   Ids and #content are named to win over the boxes a site's theme draws. */
+.notice-word { display: none; }
+
+@media (max-width: 1023px) {
+    body.bg-slate-100 { background-color: var(--jb-page); }
+
+    /* No boxes: their edge, ground, corners and shadow go, and the box is as much wider as its text stood inside, so that the text
+       of every page starts and ends at one place. */
+    body:not(.message-window) #content :is(.rounded-2xl, .rounded-xl).ring-1:not(.slot-item, .slot-item *) {
+        margin-inline: -1rem; border: 0; border-radius: 0; background: none; box-shadow: none;
+    }
+    #content .ring-1.p-5 { padding-inline: 1rem; }
+    /* Weak on purpose: a row, a reply and a notice have edges of their own below. */
+    :where(#content .ring-1, #content .ring-1 *).sm\:px-5.sm\:px-5 { padding-inline: 1rem; }
+    /* A box's name in its first line is a line like any other, bold in the main colour. */
+    #content .ring-1 > :is(.box-title.border-b, .border-b:has(> .box-title)) { min-height: 2rem; padding-block: 0; border: 0; background: none; }
+    #site-main-column { min-width: 0; }
+    #content:has(.page-name) { display: flex; flex-direction: column; }
+
+    /* The page's name. It is the first thing, whatever stands before it in the page (a banner). */
+    body:has(#content .page-name, #board-menu:not(.hidden)) > #site-header { display: none; }
+    body:has(#content .page-name, #board-menu:not(.hidden)) > #site-header + div { padding-top: 0; }
+    #site-columns .page-name {
+        order: -1; display: flex; align-items: center; gap: 0.25rem; width: auto; min-height: 2.75rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
+        font-size: var(--jb-text-size); font-weight: 700; line-height: 1.25rem; color: var(--brand-800);
+    }
+    #content .ring-1:has(> .page-name) { padding-top: 0; }
+    #content .ranking-periods { overflow: visible; border: 0; border-radius: 0; background: none; }
+    #content :is(header, .ranking-head):has(> .page-name) { padding-block: 0; border: 0; }
+    #content > .page-name + * { margin-top: 0; }
+    body:not(.message-window:not(.phone-window)) .this-year { display: none; }
+    .page-name a:hover { text-decoration: none; }
+
+    /* A board's list: its name and count, 검색 and 글쓰기. What narrows the list shows with the search, and what is on always. */
+    #site-columns .list-head { display: flex; flex-wrap: wrap; column-gap: 0; }
+    #site-columns .list-head.under-post { margin: 0.75rem 0 0; padding: 0; font-weight: 700; }
+    .list-head > .board-list-name { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 9.5rem); overflow: hidden; padding-block: 0; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--brand-800); }
+    .list-head > .board-list-count { flex: 1 1 0; min-height: 2.75rem; padding-left: 0.5rem; font-weight: 400; }
+    .list-head .board-total .text-mark { font-size: var(--jb-text-size); }
+    .list-head > .list-tools { display: contents; }
+    .list-head :is(.search-open, .write-link):not([hidden]) { width: 2.75rem; height: 2.75rem; color: var(--jb-slate-500); }
+    .list-head :is(.search-open, .write-link):not([hidden]):last-of-type { margin-right: -0.6875rem; }
+    .list-head .search-open > svg, .list-head .write-link > svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
+    #site-columns .board-search:not([hidden]) { order: 1; flex: 1 0 100%; width: auto; height: 2.75rem; margin-right: -0.6875rem; font-weight: 400; }
+    .list-head .board-search :is(select, input) { font-weight: 400; }
+    .list-head .board-search select { padding-left: 0.75rem; }
+    .list-head .list-links { order: 4; }
+    .list-head > #board-about { order: 3; padding-block: 0.25rem; font-weight: 400; }
+    .list-head :is(.state-filter, .photo-filter, .notice-toggle, .board-about-button):not([hidden]) {
+        /* Nearer to each other only on the narrowest phones, where the three would not stand on one line. */
+        order: 2; width: auto; margin: 0 min(1.125rem, 100vw - 19.25rem) 0 0; font-size: var(--jb-text-size); font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
+    }
+}
+@media (max-width: 1023px) {
+    #content > .board-tabs { display: none; }
+    .list-head :is(.state-filter, .photo-filter, .notice-toggle, .board-about-button):not([hidden]) > svg { display: none; }
+    .list-head :is(.state-filter, .photo-filter, .notice-toggle, .board-about-button) > .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; }
+    /* The ones that stay on or off have a box to tick. */
+    .list-head :is(.state-filter, .photo-filter, .notice-toggle):not([hidden])::before {
+        content: ""; width: 0.8125rem; height: 0.8125rem; margin-right: 0.375rem; border: 1px solid var(--jb-faint); border-radius: 3px;
+    }
+    .list-head :is(.state-filter[aria-current], .photo-filter[aria-current], .notice-toggle[aria-pressed="true"])::before {
+        border-color: var(--brand-800); background: var(--brand-800); box-shadow: inset 0 0 0 2px var(--jb-page);
+    }
+    .list-head :is(.state-filter, .photo-filter)[aria-current] { color: var(--brand-800); }
+    /* Folded away with the search, but for what narrows the list now. */
+    .list-head:not(:has(.board-search:not([hidden]))) :is(.state-filter:not([aria-current]), .photo-filter:not([aria-current]), .notice-toggle, .board-about-button[aria-expanded="false"]) { display: none; }
+    .list-head > .board-list-count:has(> .board-about-button) { display: contents; }
+    .list-head > .board-list-count:has(> .board-about-button) > p { flex: 1 1 0; padding-left: 0.5rem; font-weight: 400; }
+    .list-head > .board-list-count:has(> .search-result) { order: 3; flex: 1 0 100%; min-height: 2.25rem; padding-left: 0; }
+    .list-head:has(> .board-list-count > .search-result) > .board-list-name { margin-right: auto; }
+}
+
+/* A row of any list of posts on a phone: the title on two lines at most, what it is from small and faint under it, and at the
+   end of the first line one number, its comments. What came since it was read ("+3") stands before the number. */
+@media (max-width: 767px) {
+    :is(.article-row, .recent-list) a:has(> .title-line) { position: relative; row-gap: 1px; padding-block: 0.5rem; padding-right: calc(var(--row-end) + 2rem); }
+    .article-row { --row-end: 1rem; }
+    .recent-list { --row-end: 0rem; }
+    .recent-list > li { margin: 0; }
+    .recent-more { display: flex; align-items: center; justify-content: center; height: 3rem; color: var(--jb-slate-500); }
+    #phone-posts .site-slot { margin-block: 0.75rem; }
+    .title-line { line-height: 1.3125rem; }
+    :is(.article-row, .recent-list) .title-line :is(.post-title, .comment-mark)::after { content: none; }
+    :is(.article-row, .recent-list) .comment-mark {
+        position: absolute; top: 0.5rem; right: var(--row-end); font-size: var(--jb-mark-size); line-height: 1.3125rem; font-variant-numeric: tabular-nums; color: var(--jb-slate-400);
+    }
+    :is(.article-row, .recent-list) :is(.fresh-mark, .comment-mark > i) { display: none; }
+    :is(.article-row, .recent-list) .since-mark { position: absolute; top: 0.5rem; right: calc(var(--row-end) + 1.75rem); font-size: var(--jb-mark-size); line-height: 1.3125rem; color: var(--brand-600); }
+    :is(.article-row, .recent-list) a:has(.since-mark) { padding-right: calc(var(--row-end) + 3.75rem); }
+    :is(.row-facts, .row-author) { font-size: var(--jb-mark-size); line-height: 1.125rem; word-spacing: 0.375rem; }
+    .row-author .row-name { display: none; }
+    .row-badge { font-size: var(--jb-mark-size); }
+    .article-row > :is(.with-badge, .with-state) > .row-badge { margin-right: -2rem; }
+
+    /* Notices: a line each, with their name before them. */
+    #content .notice-row { background: none; }
+    .notice-row > a.grid { display: block; padding-block: 0; }
+    #content .notice-row > a { padding-right: var(--row-end); }
+    .notice-row .title-line { display: flex; align-items: center; height: 2.125rem; font-weight: 400; color: var(--jb-slate-900); }
+    .notice-row .title-line > span:not(.notice-word) { display: flex; min-width: 0; }
+    .notice-row .title-line .post-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .article-row.notice-row :is(.comment-mark, .since-mark, .row-facts, .row-badge) { display: none; }
+    .line-row > div > .row-facts { flex-wrap: wrap; row-gap: 0; min-width: 0; flex-shrink: 1; word-spacing: 0; }
+    .notice-word { display: block; flex: none; margin-right: 0.25rem; font-size: var(--jb-mark-size); color: var(--jb-slate-400); }
+    .notice-row:not([hidden]):not(:has(+ .notice-row:not([hidden]))) { padding-bottom: 0.5rem; }
+}
+
+/* What stands at the end of the line of a page's name: .page-side only on a phone, .at-name in its own place on a wide screen. */
+.page-side, .phone-word, .menu-name { display: none; }
+#content > .phone-word:first-child + * { margin-top: 0; } /* As if it were not there. */
+@media (max-width: 1023px) {
+    .phone-word { display: inline; }
+    .wide-words { display: none; }
+    #content { position: relative; }
+    #content :is(.page-side, .at-name) { position: absolute; top: 0; right: 0; z-index: 1; display: flex; gap: 0; margin: 0; padding: 0; }
+    .page-act, #content .at-name :is(a, button), #content a.at-name {
+        display: inline-flex; align-items: center; width: auto; height: auto; min-height: 2.75rem; margin: 0; padding: 0 0 0 1rem; border: 0; border-radius: 0;
+        background: none; box-shadow: none; font-size: var(--jb-text-size); font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
+    }
+    #content :is(.post-send > button, .message-send.at-name > button, .at-name > [aria-current]) { font-weight: 700; color: var(--brand-800); }
+    #site-columns .board-name-link.page-name { align-self: flex-start; max-width: calc(100% - 4rem); }
+}
+
+/* A post and its comments. */
+@media (max-width: 1023px) {
+    #content #article-title { font-size: var(--jb-text-size); line-height: 1.375rem; }
+    #content article > header { border-bottom: 0; }
+    /* The one line left: between the post and its comments, as wide as the text. */
+    #content #comments { border-top: 0; }
+    #comments::before { content: ""; display: block; margin-inline: 1rem; border-top: 1px solid var(--jb-slate-200); }
+    #content .comment-list > li { border-width: 0; }
+}
+@media (max-width: 639px) {
+    #content article > header { padding-block: 0.25rem 0; }
+    #content article > header > div:last-child { min-height: 1.125rem; margin-top: 2px; }
+    #content article > header dl { column-gap: 0.625rem; font-size: var(--jb-mark-size); line-height: 1.125rem; color: var(--jb-faint); }
+    #content article > header .article-author { font-weight: 400; color: inherit; }
+    #content article > header .post-share { display: none; }
+
+    /* 추천 and 스크랩 at the start of the line, "…" at its end; what "…" opens stands in lines of its own under them. */
+    .post-end { display: flex; flex-wrap: wrap; align-items: center; padding: 0 1rem 0.375rem; }
+    .post-end > *, .post-end .post-actions > div:last-of-type > * { order: 2; }
+    .post-end > p, .post-end > div:not(.post-actions) { order: 1; flex: 1 0 100%; margin-inline: -1rem; }
+    .post-end::after { content: ""; order: 1; flex: 1 0 100%; height: 0; }
+    #content .post-end > #votes { order: 0; padding: 0; }
+    .post-end .post-actions, .post-end .post-actions > div:last-of-type { display: contents; }
+    .post-end .post-actions > div:first-of-type, .post-end .post-actions > div .list-button { display: none; }
+    #content .post-end > .post-actions #scrap { order: 0; }
+    #content .post-end > .post-actions > .more-button { order: 0; margin: 0 -0.75rem 0 auto; }
+    .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-actions > div:last-of-type > :not(#scrap) { display: none; }
+    #content .post-end :is(a, button) {
+        display: inline-flex; align-items: center; min-width: 0; min-height: 2.75rem; margin: 0 1.25rem 0 0; padding: 0; border: 0; border-radius: 0;
+        background: none; box-shadow: none; font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
+    }
+    #content .post-end #votes button { gap: 0.4375rem; }
+    #content .post-end #votes button > svg, .scrap-icon { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
+    #content .post-end #votes button[aria-pressed="true"] { font-weight: 700; color: var(--brand-800); }
+    .post-end #votes form { gap: 0; }
+    .scrap-icon { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+    #content .more-button:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; margin: 0; color: var(--jb-slate-500); }
+    .share-words { display: flex; }
+
+    /* A comment: who and when small and faint, then what it says. */
+    #content .comment { padding-block: 0.5625rem; }
+    #content .comment.comment-reply { padding-left: 2.125rem; }
+    .comment .reply-arrow { display: none; }
+    #content .comment .comment-author { font-size: var(--jb-mark-size); font-weight: 400; color: var(--jb-slate-400); }
+    #content .comment .comment-content { margin-top: 1px; line-height: 1.3125rem; }
+    #content .comment-actions { margin-right: -0.4375rem; }
+    #content .comment-actions .more-button { width: 1.75rem; height: 2rem; color: var(--jb-faint); }
+    .comment-actions:has(> .more-button[aria-expanded="false"]:not([hidden])) > :is(.comment-edit-button, .comment-report-link, [data-act]) { display: none; }
+    #content #comments-title { padding-top: 1rem; }
+    #content .to-comment-box { top: 0.3125rem; right: 0.375rem; color: var(--jb-faint); }
+    #content .list-again { padding: 0; }
+    #content .list-again > a { min-height: 2.75rem; padding: 0 0 0 1rem; border: 0; background: none; font-weight: 400; color: var(--jb-slate-500); }
+
+    /* The box for a new comment, a line until it is written in. */
+    .comment-form.is-folded { --comment-box: 2.75rem; }
+    .comment-form.is-folded :is(.comment-marks, .char-count, .comment-media, button[type="submit"]) { display: none; }
+    .comment-form.is-folded textarea { min-height: 0; height: 2.625rem; field-sizing: fixed; }
+}
+
+/* Page numbers: numbers alone. */
+@media (max-width: 1023px) {
+    #content .border-t:has(> .board-pagination) { border-top: 0; }
+    #content .board-pagination > :is(a, span) { margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-weight: 400; color: var(--jb-slate-500); }
+    #content .board-pagination > [aria-current] { font-weight: 700; color: var(--brand-800); }
+}

@@ -6,7 +6,7 @@
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
 - 그룹/권한/차단: `user_groups`, `user_group_members`, `admin_users`, `acl_policies`, `access_blocks`
 - 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `minigame_plays`(V78), `request_keys`(V118), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
-- 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`
+- 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`, `admin_menu_pins`(V169)
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404와 권한 없음 403, IP·날·종류마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
@@ -181,6 +181,7 @@
 - V167: 앱 통계. `app_daily_traffic.visitor_count` BIGINT NOT NULL DEFAULT 0(그 앱을 그날 쓴 사람), `app_daily_screens`(`stat_date`, `platform`, `screen` VARCHAR(30)(`AppScreen` 이름), `view_count`, UNIQUE `uk_app_daily_screens`), `app_visit_logs`(`visit_date`, `platform`, `visitor_key` SHA-256 64자, UNIQUE `uk_app_visit_logs`, 이틀 뒤 삭제, 회원 연결 없음)
 - V166: 앱 트래픽 `app_daily_traffic`(id, `stat_date` DATE(저장 시간대 날짜), `platform` VARCHAR(20)(`android`·`ios`), `request_count`, `sent_bytes` BIGINT(압축한 뒤의 본문 크기), UNIQUE `uk_app_daily_traffic`(stat_date, platform)). 하루에 두 줄, 회원·IP 없음, 지우지 않음
 - V168: 회원이 끈 알림 종류 `notification_group_offs`(id, `user_id` FK `fk_notification_group_offs_user`, `notification_group` VARCHAR(20)(`NotificationGroup`), `created_at`, UNIQUE `uk_notification_group_offs`(user_id, notification_group)). 끈 것만 한 줄, 다시 켜거나 회원 정보를 지우면 지움
+- V169: 관리자마다 늘 펼쳐 두는 왼쪽 메뉴 그룹 `admin_menu_pins`(id, `admin_user_id` FK `fk_admin_menu_pins_admin`, `group_id` FK `fk_admin_menu_pins_group`, 둘 다 ON DELETE CASCADE, UNIQUE `uk_admin_menu_pins`(admin_user_id, group_id)). 압정을 켠 것만 한 줄
 - V148: `rate_limit_logs`에 `blocked_until` TIMESTAMP(풀리는 시각, 안 막았으면 `created_at`과 같음), `refused_count` BIGINT(그동안 거절한 요청 수), `agent_kind` VARCHAR(20)(`PROGRAM`·`ROBOT`·`BROWSER`·`BROWSERS`), `agent_name` VARCHAR(60) 추가, 모두 예전 행은 NULL. `area` 확인 제약에 `SIGN_IN`(로그인 실패로 IP의 로그인이 막힘) 추가
 - V149: IP 모아 보기. `rate_limit_logs`에 `user_agents`·`paths` VARCHAR(2000) 추가(한 줄에 `횟수<탭>값`, 예전 행은 NULL). IP로 찾는 인덱스 `idx_attachment_downloads_ip`, `idx_member_audit_logs_ip`, `idx_error_logs_ip`(모두 `ip_address`, `created_at`)
 - V139: 출석 덕담 글자수를 모든 방식이 함께 쓰도록 `attendance.rps.min_length`를 5, `attendance.rps.max_length`를 20으로 바꾸고 `attendance.greeting_length` 행 삭제

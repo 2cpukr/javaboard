@@ -35,10 +35,10 @@ public abstract class AdminRefusalTestSupport extends WebIntegrationTest {
             "POST /admin/login/otp", "GET /admin/login/otp-setup", "POST /admin/login/otp-setup", "POST /admin/login/github",
             "GET /admin/login/github/callback");
 
-    /** What every administrator has without a menu: the dashboard and their own second sign-in step. */
+    /** What every administrator has without a menu: the dashboard, the pins of their own sidebar and their own second sign-in step. */
     private static final List<String> EVERY_ADMINISTRATOR = List.of("GET /admin", "GET /admin/",
             "GET /admin/dashboard", "GET /admin/otp", "POST /admin/otp", "POST /admin/otp/disable", "POST /admin/otp/github",
-            "POST /admin/otp/github/confirm");
+            "POST /admin/otp/github/confirm", "PUT /api/admin/menu-pins/{groupId}");
 
     /**
      * Whether it is allowed depends on what is asked about, so the service refuses it ({@code BoardAdminTest},

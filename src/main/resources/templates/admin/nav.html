@@ -3,9 +3,9 @@
 <body>
 <!--/* One entry of the admin menu (admin/layout.html): a menu of AdminMenuRegistry (key, label and Heroicons (MIT)
        outline icon path data, several paths separated by |, all from @AdminMenu); the page is /admin/<key>. active
-       is the current page's key. The layout lists only the menus the administrator may read. 메뉴 관리 is in the header
-       on wide screens. open: false when its group is folded. */-->
-<li th:fragment="item(menu, active, open)" th:classappend="${(menu.key() == 'menus' ? 'md:hidden' : '') + (open ? '' : ' hidden')}">
+       is the current page's key. The layout lists only the menus the administrator may read. 대시보드 and 메뉴 관리
+       are in the header on wide screens. open: false when its group is folded. */-->
+<li th:fragment="item(menu, active, open)" th:with="inHeader=${@adminSidebar.inHeader(menu)}" th:data-in-header="${inHeader} ? 'true'" th:classappend="${(inHeader ? 'md:hidden' : '') + (open ? '' : ' hidden')}">
     <a th:href="@{'/admin/' + ${menu.key()}}"
        class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium md:whitespace-nowrap"
        th:classappend="${active == menu.key()} ? 'active bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
@@ -16,14 +16,18 @@
 </li>
 
 <!--/* The name of a group above its menus: a plain heading, or with folds a button that shows and hides the entries up
-       to the next group (common-ui/nav.js). */-->
-<li th:fragment="group(name, count, folds, open, first, kind)" role="presentation" class="nav-group col-span-2"
+       to the next group (common-ui/nav.js), and a pin that keeps it open on every page (pinned: null = it cannot be). */-->
+<li th:fragment="group(name, count, folds, open, first, kind, id, pinned)" role="presentation" class="nav-group relative col-span-2"
     th:classappend="${kind + (folds ? '' : ' px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500' + (first ? ' !pt-1' : ''))}">
     <button th:if="${folds}" type="button" th:aria-expanded="${open}"
             class="group flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500">
         <span class="group-name" th:text="${name}">사이트</span>
         <span class="text-xs font-normal text-slate-500" th:text="${count}">4</span>
         <svg class="ml-auto h-4 w-4 shrink-0 text-slate-400 group-aria-expanded:rotate-180" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+    </button>
+    <button th:if="${folds and pinned != null}" type="button" th:data-pin="${id}" th:aria-pressed="${pinned}" th:aria-label="|${name} 그룹 늘 펼치기|" title="늘 펼치기"
+            class="group absolute right-7 top-0.5 rounded-md p-2 text-slate-700 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+        <svg class="h-4 w-4 fill-none group-aria-pressed:fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3.75h6m-5 0v5.5L7 13.5h10l-3-4.25v-5.5M12 13.5v6.75"/></svg>
     </button>
     <span th:unless="${folds}" class="group-name" th:text="${name}">사이트</span>
 </li>

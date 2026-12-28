@@ -2,11 +2,12 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The message window's tabs (layouts/popup.html); current is write, inbox, sent, kept or blocks. 쪽지 쓰기 comes
-       first so a phone shows it without scrolling the tabs. */-->
+       first; on a phone it is the sign of writing at the end of the line of the page's name. */-->
 <nav th:fragment="tabs(current)" aria-label="쪽지 메뉴" class="mx-auto flex w-full max-w-3xl gap-1 overflow-x-auto px-1.5">
     <a th:href="@{/messages/write}" th:aria-current="${current == 'write'} ? 'page' : null"
-       class="message-tab shrink-0 border-b-2 px-2.5 py-2.5 text-sm font-medium"
-       th:classappend="${current == 'write'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">쪽지 쓰기</a>
+       class="message-tab message-new shrink-0 border-b-2 px-2.5 py-2.5 text-sm font-medium" title="쪽지 쓰기"
+       th:classappend="${current == 'write'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'"><th:block
+            th:if="${@phoneRequest.phone()}"><svg th:replace="~{fragments/message :: pen}"></svg></th:block><span>쪽지 쓰기</span></a>
     <a th:href="@{/messages/inbox}" th:aria-current="${current == 'inbox'} ? 'page' : null"
        class="message-tab flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2.5 text-sm font-medium"
        th:classappend="${current == 'inbox'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">
@@ -39,6 +40,9 @@
     <span>쪽지</span>
     <span th:replace="~{fragments/message :: badge}"></span>
 </a>
+
+<!--/* Writing: a pencil over a sheet of paper (a board's 글쓰기, 쪽지 쓰기). Heroicons (MIT) pencil-square, outline. */-->
+<svg th:fragment="pen" aria-hidden="true" viewBox="0 0 24 24"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
 
 <!--/* A camera: the button that adds photos (a message, a comment). */-->
 <svg th:fragment="camera" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>

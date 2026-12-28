@@ -47,6 +47,7 @@
                         <th:block th:if="${row.secret()}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="activity-title post-title truncate text-slate-700" th:text="${row.title()}">제목</span>
                         <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
                         <span class="recent-board board-mark ml-0.5 hidden sm:block" th:text="${row.boardName()}">게시판</span>
+                        <span class="activity-day" th:text="${row.date()}">01-01</span>
                     </span>
                 </a>
                 <a th:if="${row.relist()}" th:href="@{/boards/{code}/{id}/relist(code=${row.boardCode()},id=${row.articleId()})}" data-write-link
