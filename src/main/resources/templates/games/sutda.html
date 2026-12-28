@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="'섯다 | ' + ${@generalSiteSettings.title()}">섯다 | Javaboard</title>
+    <th:block th:fragment="assets"><link rel="stylesheet" th:href="@{/site-ui/sutda.css}"><script defer th:src="@{/site-ui/sutda.js}"></script></th:block>
+</head>
+<body>
+<!--/* 섯다 against the computer (SutdaController, SutdaGame): the cards on the felt, then either the bet or, with cards in
+       hand, 가기 and 죽기. The computer's cards are on the page only once the round is over. Right after a press data-reveal
+       turns the new cards over (site-ui/sutda.css). On a phone the rules open by the question mark. */-->
+<main id="content" class="relative space-y-4">
+    <section class="sutda-table rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="sutda-title"
+             th:with="mine=${result != null ? result.mine() : sutda.hand()}, computers=${result != null ? result.computers() : null}"
+             th:attr="data-reveal=${result != null ? 'computers' : (dealt != null ? 'mine' : null)}">
+        <div class="flex items-center gap-2">
+            <h1 id="sutda-title" class="page-name box-title">섯다</h1>
+            <button type="button" data-fold-toggle data-fold-away aria-controls="sutda-rules" aria-expanded="false" hidden
+                    class="list-tool sm:hidden" aria-label="게임 방법" title="게임 방법"><svg th:replace="~{fragments/form :: question}"></svg></button>
+            <p th:if="${sutda.pointsOn() and sutda.left() != null}" class="sutda-left ml-auto text-sm text-faint" th:text="|남은 판 ${sutda.left()}|">남은 판 20</p>
+        </div>
+
+        <div class="sutda-felt mt-3">
+            <div class="sutda-sides">
+                <div class="sutda-side sutda-mine" th:classappend="${result == null} ? '' : (${result.won()} ? 'sutda-won' : (${result.lost()} ? 'sutda-lost'))">
+                    <span class="sutda-name">나</span>
+                    <span class="sutda-cards" th:insert="~{games/sutda :: cards(${mine})}"></span>
+                    <span class="sutda-hand" th:text="${mine?.name()}"></span>
+                </div>
+                <div class="sutda-side sutda-computers" th:classappend="${result == null} ? '' : (${result.won()} ? 'sutda-lost' : (${result.lost()} ? 'sutda-won'))">
+                    <span class="sutda-name">컴퓨터</span>
+                    <span class="sutda-cards" th:insert="~{games/sutda :: cards(${computers})}"></span>
+                    <span class="sutda-hand" th:text="${computers?.name()}"></span>
+                </div>
+            </div>
+            <p class="sutda-say" role="status" th:classappend="${result != null and result.won()} ? 'sutda-good'"
+               th:text="${result != null ? result.text() : (sutda.waiting() ? '갈까요, 죽을까요?' : '')}">갈까요, 죽을까요?</p>
+        </div>
+
+        <div class="sutda-after mt-3">
+            <div th:object="${form}" class="mb-3 empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
+            <p th:if="${refused != null}" class="sutda-refused mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" role="alert" th:text="${refused}">이미 끝난 판입니다.</p>
+
+            <p th:unless="${sutda.pointsOn()}" class="sutda-points-off rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status"
+               th:text="${T(com.javaboard.service.minigame.sutda.SutdaGame).POINTS_OFF}">포인트 설정이 되지 않아서 게임을 할 수 없습니다.</p>
+
+            <p th:if="${siteMember == null and sutda.pointsOn()}" class="sutda-login text-sm text-slate-600">
+                <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>하면 게임을 할 수 있습니다.
+            </p>
+
+            <div th:if="${sutda.waiting() or sutda.left() != null and sutda.pointsOn()}" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <!--/* One form, so one token: its address folds, and 가기 sends it to its own. */-->
+                <form th:if="${sutda.waiting()}" th:action="@{/games/sutda/fold}" method="post" class="sutda-choice flex w-full gap-2 sm:w-auto">
+                    <button type="submit" th:formaction="@{/games/sutda/go}" class="sutda-go h-11 flex-1 whitespace-nowrap rounded-lg bg-indigo-600 px-5 text-base font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                            th:text="|가기 (${#numbers.formatInteger(sutda.bet(), 1, 'COMMA')}점 더)|">가기 (200점 더)</button>
+                    <button type="submit" class="sutda-fold h-11 flex-1 whitespace-nowrap rounded-lg border border-slate-300 px-5 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-300">죽기</button>
+                </form>
+
+                <form th:if="${sutda.canPlay()}" th:action="@{/games/sutda}" th:object="${form}" method="post" novalidate class="sutda-form w-full sm:w-auto">
+                    <div class="flex items-center gap-2">
+                        <label for="bet" class="sr-only" th:text="|걸 포인트 (${sutda.minBet()}~${sutda.maxBet()}점)|">걸 포인트</label>
+                        <input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required th:placeholder="|${sutda.minBet()}~${sutda.maxBet()}|"
+                               th:attr="min=${sutda.minBet()},max=${sutda.maxBet()},aria-invalid=${#fields.hasErrors('bet')}"
+                               class="block h-11 w-28 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:flex-none">
+                        <span class="text-sm text-slate-600" aria-hidden="true">점</span>
+                        <button type="submit" class="h-11 flex-1 whitespace-nowrap rounded-lg bg-indigo-600 px-6 text-base font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:flex-none"
+                                th:text="${result != null ? '한 판 더' : '패 받기'}">패 받기</button>
+                    </div>
+                    <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="mt-2 text-sm text-rose-700" role="alert">오류</p>
+                </form>
+
+                <p th:if="${!sutda.waiting() and sutda.left() == 0}" class="sutda-done text-sm text-slate-600">오늘 판을 모두 했어요. 내일 다시 해 주세요.</p>
+                <p th:if="${memberPoints != null}" class="sutda-balance ml-auto text-sm text-faint" th:text="|내 포인트 ${#numbers.formatInteger(memberPoints, 1, 'COMMA')}점|">내 포인트 9,800점</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="sutda-rules" class="sutda-rules hidden rounded-2xl bg-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 sm:block sm:p-5" aria-label="게임 방법과 족보">
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <h2 class="box-title">게임 방법</h2>
+                <ul class="mt-2 list-disc space-y-1 pl-5">
+                    <li th:text="|${#numbers.formatInteger(sutda.minBet(), 1, 'COMMA')}~${#numbers.formatInteger(sutda.maxBet(), 1, 'COMMA')}점을 걸고 화투 두 장을 받아요.|">200~1,000점을 걸고 화투 두 장을 받아요.</li>
+                    <li>내 패를 보고 "가기"나 "죽기"를 골라요.</li>
+                    <li>가기: 건 만큼 더 걸고 컴퓨터와 패를 견줘요.</li>
+                    <li th:text="|이기면 건 포인트를 모두 더한 것의 ${sutda.winTimes().toPlainString()}배를 받아요.|">이기면 1.8배를 받아요.</li>
+                    <li>비기면 그대로 돌려받고, 지면 잃어요.</li>
+                    <li>죽기: 처음 건 포인트만 잃어요.</li>
+                    <li>고르지 않고 나가면 다음 날까지 이어서 할 수 있어요.</li>
+                    <li th:text="|패는 서버가 돌리고, 하루 ${sutda.dailyPlays()}판까지 할 수 있어요.|">하루 20판</li>
+                </ul>
+            </div>
+            <div>
+                <h2 class="box-title">족보 (위가 셈)</h2>
+                <table class="mt-2">
+                    <tr><th scope="row">광땡</th><td>38광땡, 그다음 13광땡과 18광땡</td></tr>
+                    <tr><th scope="row">땡</th><td>같은 달 두 장. 장땡(10)부터 일땡까지</td></tr>
+                    <tr><th scope="row">알리</th><td>1과 2</td></tr>
+                    <tr><th scope="row">독사</th><td>1과 4</td></tr>
+                    <tr><th scope="row">구삥</th><td>1과 9</td></tr>
+                    <tr><th scope="row">장삥</th><td>1과 10</td></tr>
+                    <tr><th scope="row">장사</th><td>4와 10</td></tr>
+                    <tr><th scope="row">세륙</th><td>4와 6</td></tr>
+                    <tr><th scope="row">끗</th><td>두 수를 더한 끝자리. 갑오(9)부터 망통(0)까지</td></tr>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+<!--/* A side's two cards, or two backs while they are not to be seen (hand null). */-->
+<th:block th:fragment="cards(hand)">
+    <th:block th:if="${hand == null}">
+        <span th:each="i : ${#numbers.sequence(1, 2)}" class="sutda-card" aria-hidden="true"><span class="sutda-turn"><svg viewBox="0 0 60 96"><use th:attr="href=|@{/site-ui/hwatu.svg}#back|"/></svg></span></span>
+    </th:block>
+    <th:block th:unless="${hand == null}">
+        <span th:each="card : ${hand.cards()}" class="sutda-card" role="img" th:aria-label="${card.label()}"><span class="sutda-turn"><svg viewBox="0 0 60 96" aria-hidden="true"><use th:attr="href=|@{/site-ui/hwatu.svg}#c${card.number()}|"/></svg><svg viewBox="0 0 60 96" aria-hidden="true"><use th:attr="href=|@{/site-ui/hwatu.svg}#back|"/></svg></span></span>
+    </th:block>
+</th:block>
+<!--/* The game's shortcut in the sidebar (SutdaGame.icon, fragments/quick-icons): two cards in the outline of the Heroicons beside it, drawn for javaboard. */-->
+<svg th:fragment="icon" aria-hidden="true" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M4.6 6.2 10.4 4.4a1.4 1.4 0 0 1 1.75.93l3.5 11.4a1.4 1.4 0 0 1-.93 1.75l-5.8 1.8a1.4 1.4 0 0 1-1.75-.93L3.67 7.95a1.4 1.4 0 0 1 .93-1.75ZM14 4.25h5.1a1.4 1.4 0 0 1 1.4 1.4v11.9a1.4 1.4 0 0 1-1.4 1.4h-1.3M8.3 9.9a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM8.2 17.3c.6-1.5 2.9-2.3 4.4-1.4"/>
+</svg>
+</body>
+</html>

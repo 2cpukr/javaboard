@@ -217,7 +217,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),
-                miniGames.anyEnabled(), attendance.enabled(), pointGift.open(), blocks.enabled(), analytics.app());
+                !miniGames.enabledInApp().isEmpty(), attendance.enabled(), pointGift.open(), blocks.enabled(), analytics.app());
     }
 
     /** An Android application id, or blank for none. */

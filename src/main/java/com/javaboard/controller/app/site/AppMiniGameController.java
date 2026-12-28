@@ -49,10 +49,10 @@ public class AppMiniGameController {
     }
 
     @GetMapping(value = "/api/v1/games", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "미니 게임 목록", description = "관리자가 켠 게임(웹 /games와 같은 순서). 없으면 빈 목록. "
+    @Operation(summary = "미니 게임 목록", description = "관리자가 켠 게임(웹 /games와 같은 순서, 웹에만 있는 섯다는 빠짐). 없으면 빈 목록. "
             + "앱은 화면이 있는 게임(key)만 보여 줍니다")
     public List<AppMiniGameView> games() {
-        return games.enabled().stream().map(game -> new AppMiniGameView(game.key(), game.name(), game.summary())).toList();
+        return games.enabledInApp().stream().map(game -> new AppMiniGameView(game.key(), game.name(), game.summary())).toList();
     }
 
     @GetMapping(value = "/api/v1/games/snail", produces = MediaType.APPLICATION_JSON_VALUE)

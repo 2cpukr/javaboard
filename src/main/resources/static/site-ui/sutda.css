@@ -1,0 +1,53 @@
+/* 섯다 (templates/games/sutda.html): the felt, the cards and their turning over. The cards are drawn in hwatu.svg. The page
+   comes with the cards face up; data-reveal (just dealt: "mine", just finished: "computers") lets them start face down and
+   turn one by one, the second slowly, and what they come to appears after that. Without motion everything stands at once. */
+.sutda-table { container-type: inline-size; }
+.sutda-felt { position: relative; padding: 18px 14px 14px; border-radius: 10px; color: #fff; background: radial-gradient(120% 140% at 50% 0, #2f5d4a, #274e3e); }
+.sutda-felt::before { content: ""; position: absolute; inset: 5px; border: 1.5px dashed rgb(255 255 255 / 0.18); border-radius: 7px; pointer-events: none; }
+.sutda-sides { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sutda-side { display: grid; justify-items: center; gap: 8px; padding: 6px 0; }
+.sutda-name { font-size: 14px; font-weight: 600; color: #e8f0ec; }
+.sutda-cards { display: flex; gap: 8px; }
+.sutda-hand { min-height: 26px; font-size: 17px; font-weight: 700; line-height: 26px; white-space: nowrap; }
+.sutda-won .sutda-hand, .sutda-say.sutda-good { color: #f3cf6b; }
+.sutda-lost .sutda-cards { opacity: 0.55; }
+.sutda-card { display: block; width: 92px; aspect-ratio: 60 / 96; perspective: 700px; }
+.sutda-turn { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.sutda-turn svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 2px 5px rgb(0 0 0 / 0.33); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.sutda-turn svg + svg { transform: rotateY(180deg); }
+.sutda-say { position: relative; min-height: 26px; margin-top: 8px; text-align: center; font-size: 15px; font-weight: 600; line-height: 26px; }
+/* A side a line on a phone, the member's own below: who, the cards, what they come to. */
+@container (max-width: 560px) {
+    .sutda-sides { grid-template-columns: 1fr; gap: 4px; }
+    .sutda-side { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 4px 0; }
+    .sutda-mine { order: 2; }
+    .sutda-hand { font-size: 15px; }
+    .sutda-card { width: 76px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-reveal="mine"] .sutda-mine .sutda-turn, [data-reveal="computers"] .sutda-computers .sutda-turn { animation: sutda-turn 0.45s 0.25s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+    [data-reveal="mine"] .sutda-mine .sutda-card + .sutda-card .sutda-turn,
+    [data-reveal="computers"] .sutda-computers .sutda-card + .sutda-card .sutda-turn { animation-duration: 1s; animation-delay: 0.8s; }
+    [data-reveal="mine"] :is(.sutda-mine .sutda-hand, .sutda-say, .sutda-after),
+    [data-reveal="computers"] :is(.sutda-computers .sutda-hand, .sutda-say, .sutda-after) { animation: sutda-show 0.15s 1.8s both; }
+    [data-reveal="computers"] .sutda-lost .sutda-cards { animation: sutda-dim 0.2s 1.8s both; }
+    [data-reveal="computers"] .sutda-won .sutda-hand { animation: sutda-gild 0.2s 1.8s both; }
+    [data-reveal="computers"] .sutda-computers.sutda-won .sutda-hand { animation: sutda-show 0.15s 1.8s both; }
+}
+@keyframes sutda-turn { from { transform: rotateY(180deg); } }
+@keyframes sutda-show { from { opacity: 0; visibility: hidden; } }
+@keyframes sutda-dim { from { opacity: 1; } }
+@keyframes sutda-gild { from { color: #fff; } }
+
+.sutda-rules table { width: 100%; border-collapse: collapse; }
+.sutda-rules th, .sutda-rules td { padding: 3px 0; text-align: left; vertical-align: top; }
+.sutda-rules th { padding-right: 12px; font-weight: 600; white-space: nowrap; }
+/* On a phone the rules are the box the question mark by the name opens (user rule 2026-12-27: explanations behind one). Its
+   look goes before that of the phone's pages, which have no boxes (phone-sheet.css). */
+@media (max-width: 639px) {
+    #content > #sutda-rules { position: absolute; z-index: 20; top: 3.25rem; left: 0; right: 0; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.875rem;
+        border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.5rem; background-color: var(--jb-page, #fff); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2);
+        word-break: keep-all; }
+}
+@media (max-width: 639px) and (scripting: none) { #content > #sutda-rules { display: block; position: static; max-height: none; } }

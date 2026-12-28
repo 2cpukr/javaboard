@@ -49,8 +49,12 @@ public class MiniGameAdminService {
 
     @Transactional(readOnly = true)
     public List<Game> games() {
+        // One query for every card.
+        var stored = settings.values(games.stream().flatMap(game -> game.siteSettings().stream())
+                .map(SiteSettingDefinition::key).toList());
         return games.stream().map(game -> new Game(game.gameKey(), game.gameLabel(), game.gameDescription(),
-                game.gamePage(), game.siteSettings().stream().map(definition -> field(game, definition)).toList(),
+                game.gamePage(), game.siteSettings().stream().map(definition -> field(game, definition,
+                        stored.getOrDefault(definition.key(), definition.defaultValue()))).toList(),
                 game.payback())).toList();
     }
 
@@ -88,10 +92,10 @@ public class MiniGameAdminService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
     }
 
-    private Field field(MiniGameSettings game, SiteSettingDefinition definition) {
+    private Field field(MiniGameSettings game, SiteSettingDefinition definition, String value) {
         var type = game.nickname(definition.key()) ? "NICKNAME" : definition.choices().isEmpty() ? definition.valueType() : "CHOICE";
         return new Field(definition.key(), type, definition.description(),
-                game.shown(definition.key(), current(definition)), definition.choices());
+                game.shown(definition.key(), value), definition.choices());
     }
 
     private String current(SiteSettingDefinition definition) {
