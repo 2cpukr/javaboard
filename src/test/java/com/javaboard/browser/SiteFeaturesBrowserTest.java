@@ -21,8 +21,6 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -194,21 +192,20 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
 
     /**
      * The points on the profile card: only the number, in ordinary text like the username, at the right end of the first
-     * name line (beside the level), in a phone's menu as well. It opens the history; on a phone a tap beside it does too.
+     * name line (beside the level). It opens the history. A phone has them beside the member on 마이페이지.
      */
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void theCardShowsThePointsAsANumberAtTheRightEndOfItsFirstLine(boolean phone) {
+    @Test
+    void theCardShowsThePointsAsANumberAtTheRightEndOfItsFirstLine() {
         set(Map.of("point.enabled", "true"));
+        open(false);
+        signIn("/login", "browser-site-member", ":" + port + "/"); // May earn the points of a day's first one.
         jdbcTemplate.update("UPDATE users SET points = 1234567 WHERE username = 'browser-site-member'");
-        open(phone);
-        signIn("/login", "browser-site-member", ":" + port + "/");
-        openPhoneMenu();
+        page.reload();
         var link = page.locator("#profile-card .point-link");
         var username = page.locator("#profile-card .profile-username");
         assertThat(link).hasText("1,234,567");
         assertThat(link).hasAccessibleName("포인트 1,234,567점");
-        screenshot("card-points-" + (phone ? "mobile" : "desktop"));
+        screenshot("card-points");
         for (var look : List.of("color", "fontSize", "fontWeight")) {
             assertThat(style(link.locator(".point-balance"), look)).as(look).isEqualTo(style(username, look));
         }
@@ -217,11 +214,16 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         var line = username.boundingBox();
         assertThat(number.x + number.width).as("right end").isCloseTo(line.x + line.width, within(0.5));
         assertThat(number.y + number.height).as("on the level's line").isCloseTo(level.y + level.height, within(1.5));
-        if (phone) {
-            page.touchscreen().tap(number.x - 20, number.y + number.height / 2);
-        } else {
-            link.click();
-        }
+        link.click();
+        page.waitForURL("**/my/points");
+
+        open(true);
+        signIn("/login", "browser-site-member", ":" + port + "/");
+        page.navigate("/my");
+        assertThat(page.locator(".my-who-points")).containsText("1,234,567");
+        expectNoSidewaysScroll("my points on a phone");
+        screenshot("my-points-mobile");
+        page.locator(".my-who-points").click();
         page.waitForURL("**/my/points");
     }
 

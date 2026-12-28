@@ -11,7 +11,7 @@
        at the bottom. */-->
 <main id="content" class="space-y-4">
     <!--/* The page's name above the box, as a board's name stands (board/list.html). */-->
-    <h1 id="notifications-title" class="box-title ml-4 w-fit sm:ml-5">알림</h1>
+    <h1 id="notifications-title" class="page-name box-title ml-4 w-fit sm:ml-5">알림</h1>
     <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="notifications-title">
         <!--/* One row over the list: all of them or only the unread ones (?filter=unread), each tab with how many there are, and what
                is done to all of them, in words without a border like the tabs (one is deleted with the trash can on its row). With no notification at all there is nothing to count, choose or press: no row. */-->
@@ -26,10 +26,10 @@
                    class="notification-filter-unread flex shrink-0 items-center gap-1.5 border-b-2 px-1.5 py-3 text-sm font-medium -outline-offset-2 sm:px-3"
                    th:classappend="${filter.unreadOnly()} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">
                     안 읽음
-                    <span th:if="${list.unread > 0}" class="rounded-full bg-rose-600 px-1.5 text-mark font-semibold text-white" th:text="${list.unread}">3</span>
+                    <span th:if="${list.unread > 0}" class="notification-unread-total rounded-full bg-rose-600 px-1.5 text-mark font-semibold text-white" th:text="${list.unread}">3</span>
                 </a>
             </nav>
-            <div class="ml-auto flex">
+            <div class="at-name ml-auto flex">
                 <form th:if="${list.unread > 0}" th:action="@{/notifications/read-all}" method="post">
                     <button type="submit" class="read-all-button border-b-2 border-transparent px-1.5 py-3 text-sm text-slate-600 -outline-offset-2 hover:text-slate-900 sm:px-3">모두 읽음</button>
                 </form>
@@ -48,17 +48,17 @@
         <ul class="notification-list divide-y divide-slate-100" aria-label="알림 목록">
             <li th:each="item : ${list.items}" class="notification flex items-start gap-3 px-4 py-3 sm:px-5"
                 th:classappend="${item.read()} ? 'notification-read' : 'notification-unread bg-indigo-50/60'" th:attr="data-type=${item.type()}">
-                <span class="mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
+                <span class="notification-kind mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
                       th:classappend="${item.read()} ? 'bg-slate-100 text-slate-500' : (${item.type() == 'NOTICE'} ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white')" th:text="${item.label()}">댓글</span>
                 <a th:href="@{/notifications/{id}/open(id=${item.id()})}" class="notification-open min-w-0 flex-1"
                    th:with="window=${item.messageWindow() and !@phoneRequest.phone()}"
                    th:attr="data-popup=${window ? 'messages' : null},target=${window ? '_blank' : null},rel=${window ? 'opener' : null}">
-                    <span class="block break-all text-sm text-slate-800" th:classappend="${item.read()} ? '' : 'font-semibold'">
+                    <span class="notification-sentence block break-all text-sm text-slate-800" th:classappend="${item.read()} ? '' : 'font-semibold'">
                         <span class="notification-actor" th:text="${item.actor()}">회원</span><span th:text="${item.sentence()}">님이 내 글에 댓글을 남겼습니다.</span>
                         <span th:unless="${item.read()}" class="sr-only">(안 읽음)</span></span>
                     <span th:if="${item.post() != null}" class="notification-post mt-0.5 block truncate text-sm font-medium text-slate-700"><span class="sr-only">글: </span><span th:text="${item.post()}">글 제목</span></span>
                     <span class="notification-summary mt-0.5 block truncate text-sm text-slate-500" th:text="${item.summary()}">내용</span>
-                    <span class="mt-0.5 block text-xs tabular-nums text-slate-400" th:text="${item.createdAt()}">10:00</span>
+                    <span class="notification-time mt-0.5 block text-xs tabular-nums text-slate-400" th:text="${item.createdAt()}">10:00</span>
                 </a>
                 <form th:action="@{/notifications/{id}/delete(id=${item.id()},page=${list.nav().current},filter=${filter.unreadOnly()} ? 'unread' : null)}" method="post" class="-mb-2 -mr-3.5 -mt-3 shrink-0">
                     <button type="submit" title="삭제" class="notification-delete flex h-11 w-11 items-center justify-center rounded-lg faint-icon"

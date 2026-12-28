@@ -30,7 +30,7 @@
             : @{/boards/{code}/{id}/edit(code=${board.code},id=${articleId})})),
         cancel=${articleId == null} ? ${base} : @{/boards/{code}/{id}(code=${board.code},id=${articleId})}">
     <!--/* The board's name above the form's card, as on the list and a post's page (board/list.html, board/view.html). */-->
-    <a th:href="${base}" class="board-name-link box-title ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
+    <a th:href="${base}" class="board-name-link box-title page-name ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
        th:text="${board.name}">게시판</a>
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <!--/* The form shows what it is (a reply's title starts with "Re: ", an edit's button says 수정); the heading is for screen readers. */-->
@@ -43,11 +43,18 @@
             <p th:if="${formNote}" class="form-note max-sm:hidden m-4 mb-0 rounded-lg bg-indigo-50 px-4 py-3 text-sm text-indigo-800" th:text="${formNote}">지난 글을 가져왔습니다.</p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
-            <!--/* What kind of post it is, 비밀글 at the right end of the title's line, so it takes no line of its own, small and
-                   faint as few posts are (faint-choice). It comes before the title here, so Tab and Enter still go from the
-                   title to the text (post-form.css puts it after). */-->
+            <!--/* What kind of post it is stands at the right end of the title's line, so it takes no line of its own. It comes
+                   before the title here, so Tab and Enter still go from the title to the text (post-form.css puts it after). On
+                   a phone it is in the last line, beside the files. */-->
             <div class="title-row" th:with="nameInside=true">
-                <div th:if="${canNotice or board.secretMode.name() == 'ALWAYS' or board.secretMode.authorChooses() or formNote != null}" class="title-marks">
+                <th:block th:unless="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>
+                <th:block th:replace="~{fragments/board :: titleField}"></th:block>
+            </div>
+            <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
+            <div th:replace="~{fragments/board :: contentBox(${editor}, true)}"></div>
+            <!--/* What was chosen with it, small and faint as few posts are (faint-choice). */-->
+            <th:block th:if="false">
+                <div th:fragment="marks" th:if="${canNotice or board.secretMode.name() == 'ALWAYS' or board.secretMode.authorChooses() or formNote != null}" class="title-marks">
                     <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always faint-choice">비밀글로 올라갑니다.</p>
                     <label th:if="${canNotice}" class="notice-choice faint-choice" title="목록 맨 위에 보입니다.">
                         <input type="checkbox" th:field="*{notice}" class="faint-check">
@@ -59,15 +66,13 @@
                     </label>
                     <th:block th:if="${formNote}"><th:block th:replace="~{fragments/form :: pressNote('form-note', '다시 올리기', ${formNote}, 'sm:hidden')}"></th:block></th:block>
                 </div>
-                <th:block th:replace="~{fragments/board :: titleField}"></th:block>
-            </div>
-            <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
-            <div th:replace="~{fragments/board :: contentBox(${editor}, true)}"></div>
+            </th:block>
             <!--/* One line: the files' button and what was chosen, then the form's own buttons. */-->
             <div class="post-foot">
                 <th:block th:if="${attachments.enabled() or !#lists.isEmpty(attachments.existing()) or #fields.hasErrors('files')}"><fieldset
                         th:replace="~{fragments/attachment :: form(${attachments})}"></fieldset></th:block>
-                <div class="post-send">
+                <th:block th:if="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>
+                <div class="post-send at-name">
                     <a th:href="${cancel}" class="rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
                     <button type="submit" class="rounded-lg bg-indigo-600 text-sm font-bold text-white hover:bg-indigo-500"
                             th:text="${mode.name() == 'EDIT'} ? '수정' : '글쓰기'">글쓰기</button>

@@ -12,9 +12,21 @@
 <!--/* The home page's content only; the frame comes from layouts/default.html. The newest posts of every board the
        visitor may read, then each board group with a widget per board drawn by its latest-post skin (BoardHomeService,
        board/latest/*.html), or the rows the administrator placed (HomeLayout). */-->
-<main id="content" class="space-y-4" th:with="placed=${@homeLayout.sections(home, @phoneRequest.phone())}">
+<main id="content" class="space-y-4" th:with="onPhone=${@phoneRequest.phone()},one=${onPhone ? @homeLayout.phone(home) : null},
+                                              placed=${one == null ? @homeLayout.sections(home, onPhone) : null}">
     <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
+    <!--/* A phone's: the newest posts of every board in one list, and the banners placed for a phone (user decision
+           2026-12-28; HomeLayout.phone). The boards are behind 게시판 on the bar. */-->
+    <section th:if="${one != null}" id="phone-posts" aria-labelledby="phone-posts-title">
+        <h2 id="phone-posts-title" class="sr-only">최근 게시글</h2>
+        <ul class="recent-list"><li th:each="recent : ${one.first()}"><a th:replace="~{index :: postRow(${recent}, true)}"></a></li></ul>
+        <th:block th:each="group, at : ${one.banners()}" th:if="${at.first}"><th:block th:insert="~{fragments/banner :: group(${group})}"></th:block></th:block>
+        <ul th:unless="${one.rest().isEmpty()}" class="recent-list"><li th:each="recent : ${one.rest()}"><a th:replace="~{index :: postRow(${recent}, true)}"></a></li></ul>
+        <a th:if="${one.more()}" th:href="@{/recent(page=2)}" class="recent-more" aria-label="최근 게시글 더보기">더보기</a>
+        <p th:if="${one.first().isEmpty()}" class="py-14 text-center text-slate-500">아직 게시글이 없습니다.</p>
+        <th:block th:each="group, at : ${one.banners()}" th:unless="${at.first}"><th:block th:insert="~{fragments/banner :: group(${group})}"></th:block></th:block>
+    </section>
     <!--/* What the administrator placed (site setting home.rows; HomeLayout): wide boxes and
            two columns of half boxes, one column on a phone; otherwise the default home page below. */-->
     <div th:if="${placed != null}" id="home-columns" class="space-y-4">
@@ -30,8 +42,8 @@
             </div>
         </div>
     </div>
-    <th:block th:if="${placed == null}">
-    <th:block th:insert="~{index :: recentPosts(${home.recent}, true)}"></th:block>
+    <th:block th:if="${placed == null and one == null}">
+    <th:block th:insert="~{index :: recentPosts(${home.recentBox()}, true)}"></th:block>
     <!--/* One section per board group; the group's name only for screen readers (the user's request: group names are the
            administrator's view, not shown on the site). */-->
     <section th:each="group : ${home.groups}" class="board-group space-y-3" th:aria-label="${group.groupName}">
@@ -60,15 +72,15 @@
         </div>
         <ul th:unless="${#lists.isEmpty(posts)}" class="recent-list mt-2 space-y-0.5">
             <li th:each="recent : ${posts}">
-                <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
+                <a th:fragment="postRow(recent, authors)" th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
                    class="grid grid-cols-1 gap-0.5 py-1.5 text-sm hover:text-indigo-700 md:flex md:items-center md:gap-2">
                     <!--/* The title first (a secret post's lock before it), then its comment count and "N", then the board's name, faint and raised like the count so that it is not read as the title's last word. */-->
                     <span class="title-line flex min-w-0 items-baseline gap-1"><th:block th:if="${recent.article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${recent.article.title}">제목</span><th:block
                             th:replace="~{fragments/board :: marks(${recent.article})}"></th:block></span>
                     <span class="recent-board board-mark -ml-0.5 hidden md:mr-auto md:block" th:text="${recent.boardName}">게시판</span>
-                    <span class="row-author truncate text-slate-400" th:classappend="${authors} ? 'md:shrink-0' : 'md:hidden'"><span class="mr-1.5 md:hidden" th:text="${recent.boardName}">게시판</span> <th:block
-                            th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block> <span
-                            class="ml-1.5 md:hidden" th:text="${recent.article.date}">날짜</span></span>
+                    <span class="row-author truncate text-slate-400" th:classappend="${authors} ? 'md:shrink-0' : 'md:hidden'"><span class="row-board md:hidden" th:text="${recent.boardName}">게시판</span> <span class="row-name"><th:block
+                            th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block></span> <span
+                            class="row-when md:hidden" th:text="${recent.article.date}">날짜</span></span>
                     <span class="hidden shrink-0 row-date tabular-nums text-slate-400 md:block" th:text="${recent.article.date}">날짜</span>
                 </a>
             </li>

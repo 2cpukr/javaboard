@@ -1,5 +1,6 @@
 package com.javaboard.service.board.home;
 
+import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.board.BoardMenu;
@@ -11,6 +12,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -90,6 +92,25 @@ class SiteMenuTest {
             assertThat(layout().placement()).as("default home page").isNull();
             assertThat(layout().sections(new BoardHomeService.Home(List.of(), List.of()), false)).isNull();
         }
+    }
+
+    /** User decision 2026-12-28: one list of the newest posts, the first banner placed for a phone within it and the others under it. */
+    @Test
+    void aPhoneShowsTheNewestPostsAndTheBannersPlacedForIt() {
+        var posts = IntStream.range(0, 25).mapToObj(number -> new ArticleQueryService.RecentArticle((long) number, "free", "자유게시판", null)).toList();
+        var home = new BoardHomeService.Home(posts, List.of());
+        set(HomeLayout.ROWS, "banner:over\nbanner:side:pc\nfree | banner:side\nrecent 5\npopular | banner:side:phone");
+        assertThat(layout().phone(home)).as("not a group with no banner now or on wide screens only").isEqualTo(
+                new HomeLayout.PhoneHome(posts.subList(0, 8), List.of("side", "side"), posts.subList(8, 20), true));
+
+        set(HomeLayout.ROWS, "");
+        assertThat(layout().phone(home)).as("the default home page").isEqualTo(
+                new HomeLayout.PhoneHome(posts.subList(0, 8), List.of(), posts.subList(8, 20), true));
+        assertThat(layout().phone(new BoardHomeService.Home(posts.subList(0, 3), List.of()))).as("a new site").isEqualTo(
+                new HomeLayout.PhoneHome(posts.subList(0, 3), List.of(), List.of(), false));
+
+        set(HomeLayout.ROWS, "free | qna\npopular");
+        assertThat(layout().phone(home)).as("placed without the newest posts: as placed").isNull();
     }
 
     @Test

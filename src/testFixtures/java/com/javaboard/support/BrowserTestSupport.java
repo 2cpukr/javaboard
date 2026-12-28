@@ -91,6 +91,22 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
     }
 
     /**
+     * Opens "…" of {@code part} (a post's .post-actions or a comment), behind which a phone keeps the rarer buttons
+     * (site-ui/board.js); nothing on a wide screen, which shows them all, or when they are open.
+     */
+    protected static void openMore(Locator part) {
+        var more = part.locator(".more-button[aria-expanded=false]:visible");
+        if (more.count() > 0) {
+            more.first().click();
+        }
+    }
+
+    /** The same for the post on the page. */
+    protected void openMore() {
+        openMore(page.locator(".post-actions"));
+    }
+
+    /**
      * Whether the page hides itself, to be opened anew, when the browser shows it again from what it kept for Back
      * (site-ui/kept-page.js). The headless browser keeps no page, so the page is told so as a browser would.
      */

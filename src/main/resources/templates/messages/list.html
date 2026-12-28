@@ -80,7 +80,9 @@
             <nav th:replace="~{fragments/board :: pagination(${box.nav()}, '', ${box.search()})}"></nav>
         </div>
     </section>
-    <p class="message-retention mt-3 break-keep text-xs text-slate-500 sm:mt-2" th:text="${boxNotice}">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
+    <!--/* On a phone it opens by a question mark at the end of the tabs' line. */-->
+    <div th:if="${@phoneRequest.phone() and !#strings.isEmpty(boxNotice)}" class="message-ask"><th:block th:replace="~{fragments/form :: pressNote('box-note', '쪽지함', ${boxNotice}, '')}"></th:block></div>
+    <p th:unless="${@phoneRequest.phone()}" class="message-retention mt-3 break-keep text-xs text-slate-500 sm:mt-2" th:text="${boxNotice}">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
 </main>
 </body>
 </html>

@@ -304,17 +304,21 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
         assertThat(page.locator("#profile-card .profile-nickname")).hasText(username + "-nick");
         expectTheNicknameBeforeTheLevel();
-        // The header has no account links (they would repeat the sidebar card); on a phone the card is in the menu.
+        // The header has no account links (they would repeat the sidebar card); a phone has them on the bar at its foot.
         assertThat(page.locator("#site-header a[href='/my'], #site-header form[action='/logout']")).hasCount(0);
-        openPhoneMenu();
-        assertThat(page.locator("#profile-card a[href='/my']")).isInViewport();
-        page.locator("#profile-card a[href='/my']").click();
+        var my = page.locator((mobile ? "#phone-bar" : "#profile-card") + " a[href='/my']");
+        assertThat(my).isInViewport();
+        my.click();
         page.waitForURL("**/my");
         // 마이페이지 has the member's posts, comments, scraps and account together.
         assertThat(page.locator("#my-articles")).containsText("쓴 글이 없습니다.");
         assertThat(page.locator("#my-info .my-who-name")).hasText(username + "-nick");
         expectFitsTheScreen(screen + "-my");
         // The latest sign-in leads to the full list of 90 days.
+        if (mobile) {
+            page.locator("#my-info-link").click(); // Its first page tells only who the member is.
+            page.waitForURL("**/my/profile");
+        }
         page.locator("#my-sign-ins-link").click();
         page.waitForURL("**/my/sign-ins");
         assertThat(page.locator("#sign-in-list .sign-in").first()).isVisible();

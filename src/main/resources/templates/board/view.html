@@ -29,10 +29,12 @@
 
     <!--/* The board's name above the post's card, faint, a link back to its list. At the very place
            of the list page's name (board/list.html), lined up with the title, so nothing moves between the two pages. */-->
-    <a th:href="${base}" class="board-name-link box-title ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
+    <a th:href="${base}" class="board-name-link box-title page-name ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
        th:text="${board.name}">게시판</a>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
              th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
+        <!--/* On a phone "목록" stands at the end of that line, on top of the page (phone-sheet.css). */-->
+        <p class="page-side"><a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'" class="page-act">목록</a></p>
         <header th:replace="~{fragments/post :: header}"></header>
         <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
         <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-5">차단한 회원의 글입니다.</p>
@@ -60,6 +62,9 @@
         <th:block th:if="${pickedComment != null}"><section th:replace="~{__${skinPicked}__}"></section></th:block>
         </th:block>
 
+        <!--/* What a reader does with the post. On a phone one line: 추천 and 스크랩, and behind "…" the others as words (.post-foot in
+               phone-sheet.css, site-ui/board.js; user decision 2026-12-28). */-->
+        <div class="post-end">
         <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
                turns it around. Visitors are sent to sign in; the author and administrators cannot vote. */-->
         <!--/* A member's vote is sent by site-ui/board.js without loading the page again (data-in-place): it swaps each
@@ -125,12 +130,10 @@
         </div>
         </th:block>
         <p th:if="${siteCollectionAllowed}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5">다시 허용했습니다. 모음 담당자가 이 글을 다시 실을 수 있습니다.</p>
-        <!--/* On a phone each is its icon alone (fragments/post-action, user decision 2026-12-26), so that they take one line and the comments
-               begin higher up (.post-actions in site.css); its word is still read out. */-->
         <footer class="post-actions flex items-start justify-between gap-2 px-4 sm:px-5 sm:pb-3 sm:pt-9">
             <div class="shrink-0">
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
-                   class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('list')}"></th:block><span class="max-sm:sr-only">목록</span></a>
+                   class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             </div>
             <!--/* 삭제 is the first of these buttons, at the far end from the ones people use most. A post that cannot be deleted
                    stays open, with the reason beside the button (data-act). More than fit go on to a second line, at the right end too. */-->
@@ -138,22 +141,22 @@
                 <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
                       data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
                     <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block
-                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block><th:block th:replace="~{fragments/post-action :: icon('delete')}"></th:block><span class="max-sm:sr-only">삭제</span></button>
+                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
                 </form>
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
                     <input type="hidden" name="notice" th:value="${!article.notice}">
-                    <button type="submit" class="notice-button inline-flex items-center gap-1 rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><th:block th:replace="~{fragments/post-action :: icon(${article.notice} ? 'notice-on' : 'notice')}"></th:block><span class="max-sm:sr-only"
+                    <button type="submit" class="notice-button inline-flex items-center gap-1 rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
                             th:text="${article.notice} ? '공지 해제' : '공지로'">공지로</span></button>
                 </form>
                 <form th:if="${canLock}" th:action="${postUrl + '/secret'}" method="post">
                     <input type="hidden" name="secret" th:value="${!article.secret}">
-                    <button type="submit" class="secret-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><th:block th:replace="~{fragments/post-action :: icon(${article.secret} ? 'unlock' : 'lock')}"></th:block><span class="max-sm:sr-only"
+                    <button type="submit" class="secret-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
                             th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</span></button>
                 </form>
                 <a th:if="${canCopy}" th:href="${postUrl + '/copy'}"
-                   class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><th:block th:replace="~{fragments/post-action :: icon('copy')}"></th:block><span class="max-sm:sr-only">복사·이동</span></a>
+                   class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>복사·이동</a>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
-                   class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('reply')}"></th:block><span class="max-sm:sr-only">답글</span></a>
+                   class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">답글</a>
                 <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
                        with no color of its own (user decision 2026-12-26); on a phone the mark is filled. */-->
                 <form th:if="${scrapped != null}" id="scrap" method="post"
@@ -162,33 +165,37 @@
                       th:attr="data-in-place=${visitor} ? null : 'true',data-add=${add},data-remove=${remove}">
                     <button type="submit" class="scrap-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:attr="data-scrapped=${scrapped}">
-                        <th:block th:replace="~{fragments/post-action :: icon('scrap')}"></th:block>
+                        <!--/* Heroicons (MIT) bookmark, outline; a phone's. */--><svg class="scrap-icon sm:hidden" aria-hidden="true" viewBox="0 0 24 24"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
                         <span class="max-sm:sr-only" data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
                 </form>
                 <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
-                   class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('report')}"></th:block><span class="max-sm:sr-only">신고</span></a>
+                   class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
                 <a th:if="${board.polls and article.mine and poll == null}" th:href="${postUrl + '/poll/new'}" data-form-window data-done="투표를 만들었습니다."
-                   class="poll-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('poll')}"></th:block><span class="max-sm:sr-only">투표</span></a>
+                   class="poll-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">투표</a>
                 <a th:if="${board.giveaways and article.mine and giveaway == null}" th:href="${postUrl + '/giveaway/new'}"
-                   class="giveaway-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('giveaway')}"></th:block><span class="max-sm:sr-only">나눔·사다리 만들기</span></a>
+                   class="giveaway-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">나눔·사다리 만들기</a>
                 <th:block th:if="${article.mine and siteMember != null and !siteMember.admin}"
                           th:with="inCollection=${@collectionButton.state(board.code, article.id, article.secret)}">
                 <form th:if="${inCollection != null}" id="collection-button" method="post"
                       th:action="@{${inCollection ? '/my/collection/posts/remove' : '/my/collection/posts'}}">
                     <input type="hidden" name="board" th:value="${board.code}"><input type="hidden" name="id" th:value="${article.id}">
-                    <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon(${inCollection} ? 'collection-off' : 'collection')}"></th:block><span
-                            class="max-sm:sr-only" th:text="${inCollection} ? '모음빼기' : '모음넣기'">모음넣기</span></button>
+                    <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span
+                            th:text="${inCollection} ? '모음빼기' : '모음넣기'">모음넣기</span></button>
                 </form>
                 </th:block>
                 <a th:if="${article.mine and postForm}" th:href="${postUrl + '/edit'}"
-                   class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('edit')}"></th:block><span class="max-sm:sr-only">수정</span></a>
+                   class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
                 <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}" data-write-link
-                   class="write-button rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"><th:block th:replace="~{fragments/post-action :: icon('write')}"></th:block><span class="max-sm:sr-only">글쓰기</span></a>
-                <!--/* The button people press most, at both ends, on a phone too (user decision 2026-12-26). */-->
+                   class="write-button rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">글쓰기</a>
+                <!--/* The button people press most, at both ends (user decision 2026-12-26). */-->
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
-                   class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-action :: icon('list')}"></th:block><span class="max-sm:sr-only">목록</span></a>
+                   class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+                <!--/* The site's ways to share, at the head of the post on a wide screen. */-->
+                <div th:replace="~{fragments/share :: words(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
             </div>
+            <button type="button" class="more-button sm:hidden" aria-expanded="false" aria-label="더보기" title="더보기" hidden><svg th:replace="~{fragments/comment-actions :: dots}"></svg></button>
         </footer>
+        </div>
         <!--/* 그룹·전체 공지 (GlobalNoticeController): the scopes the visitor may give (noticeScopes) and the period. */-->
         <details th:if="${!noticeScopes.isEmpty() and article.firstPost}" id="wide-notice"
                  class="border-t border-slate-200 px-4 py-3 sm:px-5" th:open="${article.noticeScope != null}">
@@ -236,7 +243,7 @@
 
     <!--/* "목록" once more for who has read down to here, in line with the buttons above. A board that shows its list under
            the post (below) needs none. */-->
-    <div th:if="${list == null}" class="flex justify-end px-4 sm:px-5">
+    <div th:if="${list == null}" class="list-again flex justify-end px-4 sm:px-5">
         <a th:href="${base + back}" data-list-button="true"
            class="list-button inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
     </div>

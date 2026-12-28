@@ -51,7 +51,7 @@
                         <!--/* Out of the way of the reading: at the right, before the buttons (user decision 2026-12-27). One piece,
                                so where a name and many buttons leave no room, on a phone, it goes under the name. */-->
                         <span class="flex items-baseline gap-x-2 whitespace-nowrap"><span th:if="${comment.edited}" class="comment-edited text-mark text-slate-400">수정됨</span>
-                        <span class="comment-time text-mark text-slate-400" th:text="${comment.writtenAt}">2026-01-01 10:00</span></span>
+                        <span class="comment-time text-mark text-slate-400"><th:block th:replace="~{fragments/post :: when(${comment.writtenAt})}">2026-01-01 10:00</th:block></span></span>
                     </div>
                     <div th:replace="~{fragments/comment-actions :: actions(${comment}, ${reportable}, ${secretToggle}, ${comment.reply and !blockedComment})}"></div>
                 </div>
