@@ -18,13 +18,22 @@ public record SutdaResult(SutdaHand mine, SutdaHand computers, Outcome outcome, 
         return outcome == Outcome.LOST || outcome == Outcome.FOLDED;
     }
 
-    /** What happened, in one line. */
-    public String text() {
+    /** How it ended, for the middle of the table. */
+    public String headline() {
         return switch (outcome) {
-            case WON -> "이겼어요! %,d점을 받았어요.".formatted(payout);
-            case DREW -> "비겼어요. %,d점을 돌려받았어요.".formatted(payout);
-            case LOST -> "졌어요. %,d점을 잃었어요.".formatted(bet);
-            case FOLDED -> "죽었어요. %,d점을 잃었어요.".formatted(bet);
+            case WON -> "이겼어요!";
+            case DREW -> "비겼어요.";
+            case LOST -> "졌어요.";
+            case FOLDED -> "죽었어요.";
+        };
+    }
+
+    /** What that did to the points. */
+    public String pointsText() {
+        return switch (outcome) {
+            case WON -> "%,d점을 받았어요.".formatted(payout);
+            case DREW -> "%,d점을 돌려받았어요.".formatted(payout);
+            case LOST, FOLDED -> "%,d점을 잃었어요.".formatted(bet);
         };
     }
 }
