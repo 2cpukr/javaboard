@@ -12,7 +12,12 @@
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
+<!--/* On a phone's lists the header and the row of board names stay at the top of the screen (fragments/phone-top); elsewhere
+       this is no box of its own (phone-sheet.css). */-->
+<div id="site-top" th:with="places=${@boardStrip.places(siteBoards)}">
 <header th:replace="~{fragments/header :: header}"></header>
+<th:block th:if="${!places.isEmpty()}"><th:block th:replace="~{fragments/phone-top :: strip(${places})}"></th:block></th:block>
+</div>
 <div class="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6">
     <div id="site-columns" class="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <div id="site-main-column" class="min-w-0 lg:col-span-3">

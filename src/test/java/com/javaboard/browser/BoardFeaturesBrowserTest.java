@@ -185,7 +185,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.navigate("/boards/brf_photo");
             if (phone) { // Folded away with the search until it is on.
                 assertThat(page.locator(".photo-filter:visible")).hasCount(0);
-                page.locator(".search-open").click();
+                page.locator(".top-search").click();
             }
             var button = page.locator(".photo-filter:visible");
             assertThat(button).hasAccessibleName("사진 글만");

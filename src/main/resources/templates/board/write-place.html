@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="'글쓰기 | ' + ${@generalSiteSettings.title()}">글쓰기 | Javaboard</title>
+    <th:block th:fragment="assets"><meta name="robots" content="noindex"></th:block>
+</head>
+<body>
+<!--/* Where to write (WritePlaceController): the boards the member may write on, by group, as the menu of a phone has them
+       (.write-places in phone-pages.css). */-->
+<main id="content" class="space-y-4">
+    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="write-place-title">
+        <h1 id="write-place-title" class="page-name box-title border-b border-slate-200 px-4 py-3 sm:px-5">어느 게시판에 쓸까요?</h1>
+        <div th:each="group : ${places}" class="write-places px-4 py-3 sm:px-5">
+            <h2 class="text-mark font-normal text-slate-500" th:text="${group.name()}">그룹</h2>
+            <ul class="mt-1 grid grid-cols-2 gap-x-3 sm:grid-cols-3">
+                <li th:each="place : ${group.places()}"><a th:href="@{${place.href()}}" data-write-link
+                    class="flex min-h-9 items-center text-slate-900 hover:text-indigo-700" th:text="${place.name()}">게시판</a></li>
+            </ul>
+        </div>
+        <p th:if="${#lists.isEmpty(places)}" class="px-5 py-14 text-center text-slate-500">글을 쓸 수 있는 게시판이 없습니다.</p>
+    </section>
+</main>
+</body>
+</html>

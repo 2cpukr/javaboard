@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * Which place of the bar at the bottom of a phone (fragments/phone-bar) the page being drawn belongs to, by its
- * address: {@code home}, {@code boards}, {@code notifications}, {@code messages}, {@code my} or {@code login}, and
+ * address: {@code home} (the lists over every board too), {@code boards}, {@code notifications}, {@code messages}, {@code my} or {@code login}, and
  * nothing for a page of none of them (a search, a policy). Templates: {@code @phoneBar.here()}.
  */
 @Component("phoneBar")
@@ -19,7 +19,10 @@ public class PhoneBar {
     private static final Map<String, String> PLACES = new LinkedHashMap<>();
 
     static {
+        PLACES.put("/recent", "home");
+        PLACES.put("/popular", "home");
         PLACES.put("/boards", "boards");
+        PLACES.put("/write", "boards");
         PLACES.put("/notifications", "notifications");
         PLACES.put("/messages", "messages");
         PLACES.put("/my", "my");

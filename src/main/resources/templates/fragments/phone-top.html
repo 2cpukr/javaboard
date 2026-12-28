@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The top of a phone and an upright tablet (user decision 2026-12-28; hidden on wide screens). Over a list, in
+       layouts/default after the site's header: 검색 and 글쓰기 at the end of the logo's line, then the names of 최근, 인기 and the
+       boards in one row that is pulled sideways (BoardStrip). It goes and comes back with the bar at the bottom
+       (site-ui/phone-bar.js, phone-sheet.css). On a board 검색 opens the board's own (site-ui/search-fold.js) and 글쓰기 is the
+       board's; on the lists over every board they lead to the site's search and to where one may write. */-->
+<th:block th:fragment="strip(places)">
+<div class="top-tools" th:with="onBoard=${board != null and permissions != null}">
+    <a th:href="@{/search}" class="top-tool top-search" aria-label="검색" title="검색"><svg th:replace="~{fragments/search-fold :: glass}"></svg></a>
+    <a th:if="${onBoard and permissions.write and writePath != null}" th:href="@{${writePath}}" data-write-link class="top-tool" aria-label="글쓰기" title="글쓰기"><svg th:replace="~{fragments/message :: pen}"></svg></a>
+    <a th:if="${!onBoard and siteMember != null}" th:href="@{/write}" class="top-tool" aria-label="글쓰기" title="글쓰기"><svg th:replace="~{fragments/message :: pen}"></svg></a>
+</div>
+<nav id="board-strip" aria-label="게시판 바로 가기"><a th:each="place : ${places}" th:href="@{${place.href()}}" th:aria-current="${place.here()} ? 'page'" th:text="${place.name()}">최근</a></nav>
+</th:block>
+
+<!--/* Over a post (board/view.html), beside the board's name: back to the list the reader came from (data-list-button) and 검색. */-->
+<div th:fragment="post(list, under)" class="post-top">
+    <a th:href="${list}" th:attr="data-list-button=${under} ? 'under' : 'true'" class="top-tool" aria-label="목록" title="목록"><!--/* Heroicons (MIT) chevron-left. */--><svg
+        aria-hidden="true" viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg></a>
+    <a th:href="@{/search}" class="top-tool" aria-label="검색" title="검색"><svg th:replace="~{fragments/search-fold :: glass}"></svg></a>
+</div>
+</body>
+</html>

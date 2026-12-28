@@ -98,9 +98,9 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#login-card")).isHidden();
         assertThat(page.locator("#site-info")).isHidden();
         assertThat(page.locator("#site-footer")).hasCount(0);
-        var header = page.locator("#site-header").boundingBox();
+        var names = page.locator("#board-strip").boundingBox();
         var content = page.locator("#content").boundingBox();
-        assertThat(content.y - (header.y + header.height)).as("content right under the header").isLessThan(40);
+        assertThat(content.y - (names.y + names.height)).as("content right under the names of the boards").isLessThan(16);
         expectNoSidewaysScroll("home-mobile");
         assertThat(page.locator("#menu-toggle, #mobile-menu")).hasCount(0);
 
