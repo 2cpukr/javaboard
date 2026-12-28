@@ -1,7 +1,7 @@
 package com.javaboard.service.analytics;
 
 import com.javaboard.service.common.KeptValue;
-import com.javaboard.service.presence.AppScreens;
+import com.javaboard.service.presence.AppScreen;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
@@ -16,6 +16,7 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.visitor.AppPlatform;
 import com.javaboard.service.visitor.SeenToday;
 import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.annotation.PreDestroy;
@@ -58,6 +59,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
             "공개 화면 사이드바에 오늘·이번 달 방문자 수를 보여 줄지 (관리자 > 방문자 통계 화면에서 변경)");
 
     private final VisitRecorder recorder;
+    private final AppUseCounter appUse;
     private final DailyVisitStatRepository stats;
     private final StorageTimeZone storageTimeZone;
     private final CachedSetting<Boolean> showInSidebar;
@@ -80,11 +82,12 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     public record SidebarCounts(long today, long month) {
     }
 
-    public DailyVisitors(VisitRecorder recorder, DailyVisitStatRepository stats, StorageTimeZone storageTimeZone,
+    public DailyVisitors(VisitRecorder recorder, AppUseCounter appUse, DailyVisitStatRepository stats, StorageTimeZone storageTimeZone,
                          SettingCache settings, UpdateOrInsert updateOrInsert,
                          @Value("${javaboard.visit.count-cache:10s}") Duration countCache,
                          @Value("${javaboard.visit.scheduled-flush:true}") boolean scheduled) {
         this.recorder = recorder;
+        this.appUse = appUse;
         this.updateOrInsert = updateOrInsert;
         this.scheduled = scheduled;
         this.sidebarCounts = new KeptValue<>(countCache);
@@ -118,14 +121,19 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     }
 
     /**
-     * Counts the person of this request of the member app once a day, together with their site pages. Someone not
+     * Counts the person of this request of the member app once a day, together with their site pages,
+     * and for the app statistics ({@link AppUseCounter}) the platform they use and the screen they open. Someone not
      * signed in counts only by opening a screen: a member's app renews its sign-in without saying who it is, and would
      * be a guest too.
      */
-    public void visitApp(HttpServletRequest request, Authentication authentication) {
+    public void visitApp(HttpServletRequest request, Authentication authentication, AppPlatform platform) {
+        appUse.view(request, platform);
         VisitorIdentity.of(request, authentication)
-                .filter(visitor -> visitor.member() || AppScreens.opened(request) != null)
-                .ifPresent(this::count);
+                .filter(visitor -> visitor.member() || AppScreen.opened(request) != null)
+                .ifPresent(visitor -> {
+                    count(visitor);
+                    appUse.visitor(visitor, platform);
+                });
     }
 
     /** The app asks for several things at once when it starts, so the key is taken before the row is written. */

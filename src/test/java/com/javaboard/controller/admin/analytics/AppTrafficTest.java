@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * App traffic: requests that carry the app's platform are counted per day with the bytes really sent (compressed), and
- * administrators read them for a period on /admin/app-traffic.
+ * administrators read them for a period on /admin/app-traffic?view=traffic.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AppTrafficTest extends WebIntegrationTest {
@@ -94,17 +94,17 @@ class AppTrafficTest extends WebIntegrationTest {
 
     @Test
     void thePageShowsAPeriodDayByDay() throws Exception {
-        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 2, 29), "ios", 999_999, MEGABYTE));
-        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 3, 1), "android", 3000, 30 * MEGABYTE));
-        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 3, 1), "ios", 1000, 20 * MEGABYTE));
-        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 3, 3), "ios", 1000, 10 * MEGABYTE));
+        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 2, 29), "ios", 999_999, MEGABYTE, 0));
+        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 3, 1), "android", 3000, 30 * MEGABYTE, 0));
+        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 3, 1), "ios", 1000, 20 * MEGABYTE, 0));
+        traffic.save(new AppDailyTraffic(LocalDate.of(2020, 3, 3), "ios", 1000, 10 * MEGABYTE, 0));
         var admin = browser();
         login(admin, "traffic-admin", PASSWORD);
 
-        var page = get(admin, "/admin/app-traffic?from=2020-03-01&to=2020-03-03");
+        var page = get(admin, "/admin/app-traffic?view=traffic&from=2020-03-01&to=2020-03-03");
         assertThat(page.statusCode()).isEqualTo(200);
         var body = page.body();
-        assertThat(body).contains("<title>앱 트래픽 | Javaboard</title>", "value=\"2020-03-01\"", "value=\"2020-03-03\"",
+        assertThat(body).contains("<title>앱 통계 | Javaboard</title>", "value=\"2020-03-01\"", "value=\"2020-03-03\"",
                 "<title>2020-03-01 안드로이드 3,000, 아이폰 1,000</title>", "<title>2020-03-01 안드로이드 30MB, 아이폰 20MB</title>")
                 .doesNotContain("999,999");
         assertThat(body.split("class=\"day-row\"", -1)).hasSize(4);
@@ -113,10 +113,10 @@ class AppTrafficTest extends WebIntegrationTest {
                 "2020-03-01 ~ 2020-03-03 일별", ">3,000<", ">1,000<", ">4,000<", ">30MB<", ">20MB<", ">50MB<",
                 ">2020-03-02<", ">0<", "class=\"total-row\"", ">3,000<", ">2,000<", ">5,000<", ">30MB<", ">30MB<", ">60MB<"));
 
-        assertThat(get(admin, "/admin/app-traffic?from=2019-01-01&to=2019-01-02").body())
-                .contains("이 기간에는 앱 요청이 없습니다.");
-        assertThat(get(admin, "/admin/app-traffic").body().split("class=\"day-row\"", -1)).as("the last 30 days").hasSize(31);
-        assertThat(get(admin, "/admin/app-traffic?from=2020-01-01&to=2999-01-01").body().split("class=\"day-row\"", -1))
+        assertThat(get(admin, "/admin/app-traffic?view=traffic&from=2019-01-01&to=2019-01-02").body())
+                .contains("이 기간에는 기록이 없습니다.");
+        assertThat(get(admin, "/admin/app-traffic?view=traffic").body().split("class=\"day-row\"", -1)).as("the last 30 days").hasSize(31);
+        assertThat(get(admin, "/admin/app-traffic?view=traffic&from=2020-01-01&to=2999-01-01").body().split("class=\"day-row\"", -1))
                 .as("the last 366 days, none to come").hasSize(367);
     }
 }
