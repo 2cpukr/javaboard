@@ -1,0 +1,19 @@
+한줄 게시판 바로가는 링크와 아이콘을 출석체크 왼쪽에 넣어줘. 그러면 이 줄도 4개 맞춤
+(시안: 1안 말풍선에 글 줄, 2안 말풍선에 점 셋, 3안 연필로 쓰기) 1안. 말풍선에 글 줄
+
+사용자 결정:
+- 아이콘은 1안 "말풍선에 글 줄"(Heroicons chat-bubble-bottom-center-text).
+- 자리는 바로가기 아이콘 줄의 맨 앞, 출석체크 왼쪽.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 스킨이 "한줄"인 게시판으로 바로 가는 아이콘을 바로가기 아이콘 줄 맨 앞에 더함. PC와 휴대폰의 "게시판" 화면이 같음.
+- 보는 사람이 목록을 볼 수 있는 한줄 게시판 중 메뉴 순서로 첫 하나. 볼 수 있는 것이 없으면 아이콘도 없음. 게시판 주소나 이름을 코드에 적지 않음.
+- 메뉴바(site.menu)에 적지 않은 게시판도 나옴. 설정·DB 변경 없음.
+
+재사용: BoardDirectory(메모리에 둔 게시판), 레이아웃의 siteBoards, 바로가기 조각 fragments/quick-icons.
+공통으로 더한 것: BoardSkin.shortcutIcon, BoardShortcuts.
+함께 고친 문서: docs/features/02-site-pages.md, docs/features/05-oneline-boards.md, docs/common-code/board.md, manual/boards.md.
+
+확인한 테스트: BoardShortcutsTest, OneLineBoardTest, PageQueriesTest, HomeQueriesTest, BusyVisitorQueriesTest, 템플릿 규칙 테스트 PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 아이콘 테스트를 더함 / 성능 쿼리 늘지 않음 / 화면 2cpu 화면을 PC와 휴대폰 폭으로 띄워 확인 / 보안 볼 수 없는 게시판은 이름도 주소도 나오지 않음(테스트) / 데이터 없음(저장하는 값 없음).

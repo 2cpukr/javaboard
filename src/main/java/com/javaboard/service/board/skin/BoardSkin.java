@@ -90,6 +90,15 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * The icon with which a board of this skin stands in the sidebar's shortcuts ({@code BoardShortcuts}): a fragment
+     * expression such as {@code board/skins/oneline :: icon}, an outline like those beside it (fragments/quick-icons);
+     * {@code null} for a skin whose boards are found in the menu alone.
+     */
+    default String shortcutIcon() {
+        return null;
+    }
+
+    /**
      * Whether the site may comment on members' posts by itself (the comment bot): not where posts have no page to show
      * the comment on, nor where another member's comment decides something (a Q&A question's reward and deletion).
      */
