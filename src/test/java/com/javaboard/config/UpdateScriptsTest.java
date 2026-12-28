@@ -298,7 +298,7 @@ class UpdateScriptsTest {
         var running = pid();
         var backups = Files.createDirectories(source.resolve("run/backup"));
         var old = old(backups.resolve("files-old.tar.gz"), 8);
-        var oldDump = old(backups.resolve("app_db-old.dump"), 31);
+        var oldDump = old(backups.resolve("app_db-old.dump"), 30);
         var dump = old(backups.resolve("app_db-week.dump"), 8);
 
         assertThat(run(0, "update-switch.sh", "--backup")).contains("/run/backup/app_db-", "/run/backup/files-")

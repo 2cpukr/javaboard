@@ -63,4 +63,6 @@ if [ $# -gt 0 ]; then
     tar -tzf "$files.new" > /dev/null
     mv "$files.new" "$files"
 fi
-find "$DIR" -maxdepth 1 -type f -mtime +30 -delete
+# On the 30th day (43200 minutes, less a few hours as a backup takes longer or shorter): not later than the site's
+# record of withdrawn members (30 days), which a restored backup needs.
+find "$DIR" -maxdepth 1 -type f -mmin +43000 -delete

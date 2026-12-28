@@ -1008,7 +1008,7 @@ sudo install -m 700 /home/javaboard/javaboard/deploy/javaboard-backup.sh /usr/lo
 
 - 백업은 `/var/backups/javaboard`에 `<DB 이름>-날짜.dump`와 `files-날짜.tar.gz`로 생깁니다. DB 이름과 포트는 `/opt/javaboard/.env`의 DB 주소에서 읽습니다. DB가 다른 서버에 있으면 백업하지 않고 멈추므로 스크립트를 그 서버에 맞게 고칩니다.
 - `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤). 어느 줄에서든 실패하면 텔레그램으로 알릴 수 있습니다: `/etc/javaboard-backup.conf`(root 소유, `chmod 600`)에 `TELEGRAM_BOT_TOKEN=`과 `TELEGRAM_CHAT_ID=` 두 줄을 넣습니다(없으면 알리지 않음). 봇은 서버 긴급 알림과 같은 봇을 써도 되고, chat id는 긴급 알림 받는 사람의 것과 같습니다. 백업이 아예 돌지 않는 것(cron 꺼짐)은 알 수 없으니, 가끔 백업 폴더의 날짜를 확인하세요.
-- `data`와 `custom`, 그리고 `.env`에서 다른 곳으로 정한 업로드 폴더와 `JAVABOARD_CUSTOM_DIR`을 묶습니다. 정한 폴더가 없으면 백업은 하고 그 이름을 알려 줍니다. 묶는 동안 파일이 새로 올라오거나 지워져도 백업은 성공으로 끝납니다. 30일이 지난 백업은 지웁니다. 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
+- `data`와 `custom`, 그리고 `.env`에서 다른 곳으로 정한 업로드 폴더와 `JAVABOARD_CUSTOM_DIR`을 묶습니다. 정한 폴더가 없으면 백업은 하고 그 이름을 알려 줍니다. 묶는 동안 파일이 새로 올라오거나 지워져도 백업은 성공으로 끝납니다. 30일이 된 백업은 지웁니다(탈퇴·파기 기록보다 오래 남지 않게). 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
 - 탈퇴·파기 기록 파일(`JAVABOARD_MEMBER_LEDGER_FILE`)은 백업에 넣지 않습니다. DB를 되살린 뒤 이 파일로 다시 탈퇴·파기하기 때문입니다(아래 "복원 순서").
 - 백업을 다른 곳으로 보낸다면 암호화해 보냅니다. 예: [age](https://github.com/FiloSottile/age) 공개 키로 `age -r <공개 키> -o app_db-$DAY.dump.age app_db-$DAY.dump`(비밀 키는 서버에 두지 않음).
 - root의 crontab(`sudo crontab -e`)에 매일 새벽 4시: `0 4 * * * /usr/local/bin/javaboard-backup.sh`
@@ -1073,6 +1073,7 @@ sudo systemctl start javaboard
 - `CREATE DATABASE`의 이름·로캘은 3절에서 만든 것과 같게 씁니다.
 - `--role=app_user`로 복원한 테이블이 앱 계정 소유가 됩니다.
 - **복원 뒤 서버가 켜질 때 자동으로 하는 일**: 탈퇴·파기 기록 파일(최근 30일)을 읽어, 백업 뒤에 탈퇴하거나 완전 삭제된 회원을 다시 탈퇴·완전 삭제합니다(관리자 감사 로그에 `system=true, restored=true`). 이어서 기다리는 날짜가 지난 탈퇴 회원을 완전 삭제합니다. 그래서 탈퇴한 회원이 복원으로 되살아나지 않습니다. 복원 뒤 새로 가입한 회원이 같은 번호를 받아도, 가입 전의 기록은 다른 사람 것으로 보고 건너뜁니다. 기록 파일을 지우거나 백업에서 덮어쓰면 이 일을 할 수 없습니다.
+- **정비 화면을 내리기 전에** 서버 로그에서 `Member ledger:`로 시작하는 줄을 봅니다. `… members noted, … withdrawn or purged again, 0 failed, 0 unreadable lines`처럼 뒤의 두 수가 0이면 끝난 것입니다. `failed`가 있거나 `could not be read`가 나오면 관리자 알림도 생깁니다. 까닭을 고치고 서버를 다시 켜면 남은 회원만 다시 합니다.
 - 복원한 DB의 메일 대기열에 남은 인증·비밀번호 재설정 메일은 링크가 만료됐으면 보내지 않고 버립니다.
 - **복원 연습**: 백업이 실제로 복원되는지 가끔 다른 서버나 다른 DB 이름으로 복원해 앱을 붙여 봅니다. 이때 업로드 폴더(`data`)도 **복사본**을 쓰게 합니다. 운영 폴더를 그대로 가리키면 연습 DB에 없는 파일을 주인 없는 파일로 봅니다(너무 많으면 멈추고 알리지만, 몇 개뿐이면 지웁니다).
 

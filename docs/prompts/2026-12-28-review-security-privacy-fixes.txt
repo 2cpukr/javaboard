@@ -1,0 +1,21 @@
+추천한 것만 수정하고, review 문서와 pr에 기록 남기고, pr은 닫아줘. (설계 검토 docs/review/2026-12-28-security-privacy-followup.md, 리뷰 PR #793)
+
+사용자 결정:
+- S01, S03, S04, S05, S06을 고침.
+- S02(오류 기록 원문)는 그대로 둠. S07(저사양 테스트 설정)은 "요즘은 메모리가 대부분 크니. 필요 없는 노력인 듯"이라 안 함.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- S01 탈퇴·파기 기록 파일: 깨진 줄은 그 줄만 건너뜀. 읽지 못하면 비우지 않고 그대로 둠. 정리는 새로 쓴 파일로 통째로 바꿈. 읽기·쓰기·다시 처리 실패를 관리자에게 건수만 알림(회원 번호는 서버 로그에만). 서버가 켜질 때마다 대상·처리·실패 수를 로그 한 줄로 남김. 백업은 30일째에 지움(전에는 만 31일째라 기록보다 하루 더 남음).
+- S04 완전 삭제: 메일 요청 기록과 스로틀링 기록의 회원 번호를 비움. IP와 이메일 해시는 남용을 세는 데 쓰므로 보관 기간까지 둠. 검사를 숫자로만 적은 회원 번호까지 넓혔고, 그러다 찾은 마케팅 발송 실패 기록은 지우고 신고의 "허위신고로 표시한 사람"은 비움.
+- S03, S05: 개인정보처리방침·수집 동의·이용약관 견본, 견본 안내, FAQ, 회원 매뉴얼을 실제 동작에 맞춤(감사 기록은 가명으로 이어짐, 글의 닉네임은 남음, SNS 접근 토큰은 받아 쓰고 저장하지 않음, SNS 닉네임은 가입 화면에 미리 채움).
+- S06: 앞 검토 문서의 오류 기록 결정에 뒤에 바뀐 보관 기간을 덧붙임.
+- 마이그레이션·설정·화면 변경 없음.
+
+재사용: AdminAlerts, ScheduledJobWatch(정리 작업이 실패하면 알림), MemberDataCleaner.
+새로 더한 클래스: MailRequestMemberCleaner, RateLimitMemberCleaner, MarketingFailureMemberCleaner.
+
+확인한 테스트: MemberLedgerTest, PurgedMemberRecordsTest, MemberDataCleanerCoverageTest, BackupScriptTest, UpdateScriptsTest와 scripts/test-changed.py가 고른 테스트. 전체는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 없음 / 화면 없음 / 보안 알림에 회원 번호를 넣지 않는지 봄 / 데이터 기록 파일이 깨졌을 때·읽지 못할 때·일부만 실패할 때, 완전 삭제 뒤 남는 회원 번호 검사를 더함.
+
+남은 일: 이미 설치한 백업 스크립트(/usr/local/bin/javaboard-backup.sh)는 다시 복사해야 30일째에 지움. 이미 견본을 붙여 넣은 사이트는 방침을 직접 고침.

@@ -59,13 +59,13 @@ class BackupScriptTest {
     void aFileUploadedMeanwhileIsNoFailure() throws Exception {
         write(app.resolve("data/attachments/upload-1.part"));
         Files.writeString(temp.resolve("tar-code"), "1");
-        var old = old("files-old.tar.gz", 31);
-        var recent = old("files-week.tar.gz", 8);
+        var old = old("files-old.tar.gz", 30);
+        var recent = old("files-recent.tar.gz", 29);
 
         run(0);
 
         assertThat(temp.resolve("told")).as("no alert").doesNotExist();
-        assertThat(old).as("old backups still go").doesNotExist();
+        assertThat(old).as("gone on the 30th day, as the record of withdrawn members is").doesNotExist();
         assertThat(recent).exists();
         assertThat(made("app_db-*.dump")).hasSize(1);
         assertThat(packed()).contains("data/attachments/photo", "custom/templates/index.html")
