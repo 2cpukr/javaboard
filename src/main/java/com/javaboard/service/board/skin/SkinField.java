@@ -21,7 +21,7 @@ import java.util.function.UnaryOperator;
  * @param example   how a matching text looks, for the refusal (e.g. "010-1234-5678 또는 name@example.com")
  * @param mask      how others than the author see a personal value ({@link #personal}), or {@code null} for a value all
  *                  readers of the post see
- * @param note      what the writer should know, in small letters beside the field, one line of it to a line of the text;
+ * @param note      what the writer should know, in small letters beside the field (its lines run on; on a phone each is its own);
  *                  the field is then a narrow box with its label in it ({@link #explained}); {@code null} for none
  * @param unit      what a number counts, right after its box on a phone ({@link #counted}); {@code null} for none
  */

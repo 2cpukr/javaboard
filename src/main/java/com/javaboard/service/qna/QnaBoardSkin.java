@@ -93,8 +93,8 @@ public class QnaBoardSkin implements BoardSkin {
         long min = values.number(MIN_REWARD);
         long fee = values.number(FEE_PERCENT);
         return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).explained(
-                (fee > 0 ? "채택된 회원이 수수료 " + fee + "%를 제외하고 포인트를 받습니다." : "채택된 회원이 포인트를 모두 받습니다.")
-                        + "\n댓글이 달리면 채택 포인트를 변경하거나 글을 삭제해서 돌려받을 수 없습니다."));
+                (fee > 0 ? "수수료 " + fee + "%를 뺀 포인트를 드립니다." : "채택된 회원에게 포인트를 모두 드립니다.")
+                        + "\n댓글이 달리면 바꾸거나 돌려받을 수 없습니다."));
     }
 
     /** Only a question carries a reward; a reply (an answer post) has no reward field. */
