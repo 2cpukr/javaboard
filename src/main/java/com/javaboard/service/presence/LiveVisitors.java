@@ -71,7 +71,7 @@ public class LiveVisitors {
         var userId = userId(authentication);
         Object key = userId != null ? userId : VisitorIdentity.guestKey(request);
         var before = seen.get(key);
-        var screen = "GET".equals(request.getMethod()) ? AppScreens.name(pattern(request)) : null;
+        var screen = AppScreens.opened(request);
         if (screen == null) {
             screen = before != null ? before.screen() : SiteScreens.OTHER;
         }

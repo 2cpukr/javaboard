@@ -972,3 +972,4 @@
 - [x] 앱의 배너 API가 그림의 너비·높이도 줌 (2026-12-27-app-banner-size.txt)
 - [x] 앱 가입도 Turnstile을 거치게, 안드로이드에서 SNS 로그인 뒤 우리 앱만 열리게 (2026-12-27-app-signup-human-check.txt)
 - [x] 앱이 서버와 주고받는 양 줄이기: 안 읽은 수를 한 번에, 빈 값과 안 쓰는 값은 보내지 않음 (2026-12-27-app-traffic-saving.txt)
+- [x] 방문자 통계에 휴대폰 앱으로 온 사람도 셈, 회원은 웹과 앱을 모두 써도 하루 한 명 (2026-12-27-visitors-with-app.txt)
