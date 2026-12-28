@@ -99,6 +99,8 @@
 | `PUT /api/v1/boards/{code}/articles/{id}/scrap` | 스크랩 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/scrap` | 스크랩 취소 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/secret` | 내 글 비밀글로 바꾸기·해제 | 로그인 |
+| `PUT /api/v1/boards/{code}/articles/{id}/comments-closed` | 댓글 닫기 | 로그인 |
+| `DELETE /api/v1/boards/{code}/articles/{id}/comments-closed` | 댓글 열기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 정하기 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 취소 | 로그인 |
 | `GET /api/v1/boards/{code}/contact` | 상담 문의 폼 정보 | 로그인 |
@@ -597,6 +599,7 @@
 | `GET /boards/{code}/{id}` | 글을 열 수 없는 까닭 | 누구나 |
 | `GET /boards/{code}/{id}/comment-images/{imageId}` | 댓글 사진 보기 | 누구나 |
 | `GET /boards/{code}/{id}/comment-images/{imageId}/original` | 댓글 사진 원본 | 누구나 |
+| `POST /boards/{code}/{id}/comments-closed` | 댓글 닫기·열기 | 로그인 |
 | `POST /boards/{code}/{id}/comments` | 댓글 쓰기 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/delete` | 댓글 삭제 | 로그인 |
 | `POST /boards/{code}/{id}/comments/{commentId}/edit` | 댓글 수정 | 로그인 |

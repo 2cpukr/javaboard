@@ -1,5 +1,7 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.domain.board.ArticleHead;
+import com.javaboard.domain.board.CommentsClosed;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.javaboard.domain.security.AclPermission;
 
@@ -25,6 +27,12 @@ public record BoardPermissions(boolean read, boolean write, boolean reply, boole
     /** The same without 답글, on a board whose skin has no reply posts ({@code BoardSkin.replyPosts}). */
     public BoardPermissions withoutReplies() {
         return new BoardPermissions(read, write, false, comment, manage, download, list, moderate);
+    }
+
+    /** The same on this post: nobody comments while its comments are closed ({@link CommentsClosed}). */
+    public BoardPermissions on(ArticleHead article) {
+        return article.getCommentsClosed() == null ? this
+                : new BoardPermissions(read, write, reply, false, manage, download, list, moderate);
     }
 
     /** The same, for a post the viewer handles whatever the board's rules. */

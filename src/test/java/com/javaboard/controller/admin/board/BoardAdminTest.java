@@ -299,7 +299,8 @@ class BoardAdminTest extends WebIntegrationTest {
         var saved = call("PUT", BOARDS + "/" + id, """
                 {"groupId":%d,"name":"추천 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
                  "active":true,"useRecommend":true,"useDisrecommend":false,"showVotesInList":true,"useReport":true,
-                 "useScrap":true,"secretMode":"OPTIONAL","secretCommentsShared":true,"secretPostsShared":true,"lockAnsweredPosts":true}
+                 "useScrap":true,"secretMode":"OPTIONAL","secretCommentsShared":true,"secretPostsShared":true,"lockAnsweredPosts":true,
+                 "authorClosesComments":true,"closeCommentsFrom":5}
                 """.formatted(group));
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
         var json = JsonPath.parse(saved.body());
@@ -312,6 +313,8 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(json.read("$.secretCommentsShared", Boolean.class)).isTrue();
         assertThat(json.read("$.secretPostsShared", Boolean.class)).isTrue();
         assertThat(json.read("$.lockAnsweredPosts", Boolean.class)).isTrue();
+        assertThat(json.read("$.authorClosesComments", Boolean.class)).isTrue();
+        assertThat(json.read("$.closeCommentsFrom", Integer.class)).isEqualTo(5);
         assertThat(lastAudit("BOARD_UPDATE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForMap("SELECT use_recommend, use_disrecommend, show_votes_in_list FROM boards WHERE id = ?", id))
                 .containsEntry("USE_RECOMMEND", true).containsEntry("USE_DISRECOMMEND", false).containsEntry("SHOW_VOTES_IN_LIST", true);

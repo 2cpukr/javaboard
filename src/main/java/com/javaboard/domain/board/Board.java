@@ -12,6 +12,8 @@ import java.time.Instant;
 @Table(name = "boards")
 public class Board {
 
+    public static final int DEFAULT_CLOSE_COMMENTS_FROM = 10;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -115,6 +117,16 @@ public class Board {
     @org.hibernate.annotations.ColumnDefault("false")
     @Column(name = "lock_answered_posts", nullable = false)
     private Boolean lockAnsweredPosts = false;
+
+    /** Authors may close the comments of their own posts (게시판 설정 "글쓴이가 댓글 닫기", V179); moderators always may. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "author_closes_comments", nullable = false)
+    private Boolean authorClosesComments = false;
+
+    /** How many comments of others a post needs before its author may close them; 0 for any. */
+    @org.hibernate.annotations.ColumnDefault("10")
+    @Column(name = "close_comments_from", nullable = false)
+    private Integer closeCommentsFrom = DEFAULT_CLOSE_COMMENTS_FROM;
 
     /** Members may put one photo in a comment (게시판 설정 "댓글에 넣기"). */
     @Column(name = "comment_photos", nullable = false)
@@ -348,6 +360,12 @@ public class Board {
     public void changeSecretPostsShared(boolean shared) { this.secretPostsShared = shared; }
     public boolean locksAnsweredPosts() { return Boolean.TRUE.equals(lockAnsweredPosts); }
     public void changeLockAnsweredPosts(boolean lock) { this.lockAnsweredPosts = lock; }
+    public boolean letsAuthorsCloseComments() { return Boolean.TRUE.equals(authorClosesComments); }
+    public int getCloseCommentsFrom() { return closeCommentsFrom; }
+    public void changeAuthorClosesComments(boolean allow, int from) {
+        this.authorClosesComments = allow;
+        this.closeCommentsFrom = from;
+    }
     public boolean allowsCommentPhotos() { return Boolean.TRUE.equals(commentPhotos); }
     public boolean allowsCollection() { return Boolean.TRUE.equals(useCollection); }
     public void changeCollection(boolean allow) { this.useCollection = allow; }

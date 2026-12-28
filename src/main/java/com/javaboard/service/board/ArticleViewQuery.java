@@ -2,6 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.CommentsClosed;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryField;
@@ -90,7 +91,8 @@ public class ArticleViewQuery {
                 article.isSecret(), shownFields(board, article, mine), author.key(),
                 author.showsProfile(), authors.signature(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
-                displayTime.toInput(article.getNoticeEndsAt()));
+                displayTime.toInput(article.getNoticeEndsAt()), article.getCommentsClosed(),
+                CommentsClosed.changeable(board, article, viewerId, permissions.moderate()));
     }
 
     private static boolean sameMinute(Instant one, Instant other) {

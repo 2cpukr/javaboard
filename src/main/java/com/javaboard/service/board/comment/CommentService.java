@@ -66,6 +66,7 @@ public class CommentService {
                       boolean moderator) {
         BoardAccess.require(permissions.comment(), "이 게시판에 댓글을 쓸 권한이 없습니다.");
         var article = articles.findVisible(board, articleId, authorId, moderator);
+        CommentClosing.requireOpen(article);
         var author = member(authorId);
         limits.check(PostingKind.COMMENT, authorId, permissions.manage());
         ArticleComment comment;
@@ -141,7 +142,7 @@ public class CommentService {
 
     @Transactional
     public void edit(Board board, Long articleId, Long commentId, Long editorId, CommentForm form) {
-        articles.head(board, articleId);
+        CommentClosing.requireOpen(articles.head(board, articleId));
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
         comment.edit(form.getContent());

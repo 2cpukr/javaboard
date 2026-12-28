@@ -2,6 +2,7 @@ package com.javaboard.dto.board;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.javaboard.domain.board.CommentsClosed;
 import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.dto.common.LinkedText;
 import com.javaboard.dto.common.TextBlocks;
@@ -30,6 +31,8 @@ import java.util.List;
  * @param noticeScope   shown on other boards too (그룹·전체 공지), or {@code null}
  * @param noticeStartsAt that notice's start, as a datetime-local value in the service time zone ("" for at once)
  * @param noticeEndsAt   that notice's end, the same way ("" for no end)
+ * @param commentsClosed who closed its comments (nobody writes one then), {@code null} while they are open
+ * @param canCloseComments the viewer may close its comments, or open them again
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, @JsonIgnore Integer authorLevel,
@@ -38,7 +41,8 @@ public record ArticleView(Long id, String title, String content, String contentH
                           boolean secret, List<SkinFields.Shown> extras,
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorSignature,
                           String authorIcon, @JsonIgnore boolean authorGone, @JsonIgnore NoticeScope noticeScope,
-                          @JsonIgnore String noticeStartsAt, @JsonIgnore String noticeEndsAt) {
+                          @JsonIgnore String noticeStartsAt, @JsonIgnore String noticeEndsAt,
+                          CommentsClosed commentsClosed, boolean canCloseComments) {
 
     /**
      * This post for a viewer who blocked the author: named "차단한 회원", its text, skin values and the author's
@@ -47,14 +51,14 @@ public record ArticleView(Long id, String title, String content, String contentH
     public ArticleView blocked(String name, String text) {
         return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, List.of(), authorKey, false, null, null, authorGone,
-                noticeScope, noticeStartsAt, noticeEndsAt);
+                noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments);
     }
 
     /** This post with its editor HTML replaced (e.g. its image addresses moved under the app's API). */
     public ArticleView withContentHtml(String html) {
         return new ArticleView(id, title, content, html, author, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, extras, authorKey, authorProfile, authorSignature,
-                authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt);
+                authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments);
     }
 
     /** A text post's text as the page shows it: a program's output in a box, web addresses as links. */

@@ -133,6 +133,7 @@ public class BoardReadController {
             model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
             return "board/closed";
         }
+        permissions = permissions.on(opened.post().head());
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
         var article = OriginalLinks.add(board, permissions, opened.article());

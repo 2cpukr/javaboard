@@ -279,6 +279,8 @@ public enum AuditAction implements AuditActionType {
     ARTICLE_MOVE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/copy", "ARTICLE"),
     /** A board manager or administrator making someone's post secret or not (detail {@code secret=true|false}). */
     ARTICLE_SECRET(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/secret", "ARTICLE"),
+    /** Closing a post's comments or opening them (detail {@code closed=true|false}, {@code moderated=true} when not its author). */
+    ARTICLE_COMMENTS_CLOSE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/comments-closed", "ARTICLE"),
     /**
      * A board manager marking that what the author of an answered question wrote after that needs no answer, or taking it
      * back (detail {@code board=<code>, comment=<id>, settled=true|false}).

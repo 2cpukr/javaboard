@@ -126,6 +126,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.secret = :secret, a.secretShared = :shared where a.board.id = :boardId and a.id = :id")
     void markSecret(Long boardId, Long id, boolean secret, boolean shared);
 
+    /** Closes a post's comments or opens them ({@code null}) without touching its change time (not an edit). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Article a set a.commentsClosed = :closed where a.board.id = :boardId and a.id = :id")
+    void closeComments(Long boardId, Long id, com.javaboard.domain.board.CommentsClosed closed);
+
     /**
      * Keeps up to which comment a question needs no answer ({@code AskedAgain.SETTLED}; {@code null} for none) without
      * touching its change time (a board manager's step, not an edit).

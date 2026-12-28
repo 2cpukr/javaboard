@@ -79,6 +79,10 @@ public class ArticleSummary implements ArticleHead {
     @Column(name = "comment_count", nullable = false, insertable = false, updatable = false)
     private Integer commentCount;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "comments_closed", length = 10, insertable = false, updatable = false)
+    private CommentsClosed commentsClosed;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -116,6 +120,7 @@ public class ArticleSummary implements ArticleHead {
     @Override public int getRecommendCount() { return recommendCount; }
     @Override public int getDisrecommendCount() { return disrecommendCount; }
     @Override public int getCommentCount() { return commentCount; }
+    @Override public CommentsClosed getCommentsClosed() { return commentsClosed; }
     @Override public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }
