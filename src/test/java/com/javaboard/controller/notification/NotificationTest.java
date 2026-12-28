@@ -171,11 +171,11 @@ class NotificationTest extends BoardWebTest {
 
         var manager = member("ntf-quote-m");
         submitForm(manager, post, comments + first + "/secret", Map.of("secret", "true"));
-        assertThat(page(writer, "/notifications")).contains("비밀 댓글입니다.").doesNotContain("고친 댓글");
+        assertThat(page(writer, "/notifications")).contains("비밀글입니다.").doesNotContain("고친 댓글");
         assertThat(appCall("GET", "/api/v1/notifications", appToken("ntf-quote-a", PASSWORD), null).body())
-                .contains("비밀 댓글입니다.").doesNotContain("고친 댓글");
+                .contains("비밀글입니다.").doesNotContain("고친 댓글");
         submitForm(other, post, comments + first + "/edit", Map.of("content", "비밀로 다시 고침", "secret", "true"));
-        assertThat(page(writer, "/notifications")).contains("비밀 댓글입니다.").doesNotContain("비밀로 다시 고침");
+        assertThat(page(writer, "/notifications")).contains("비밀글입니다.").doesNotContain("비밀로 다시 고침");
         submitForm(manager, post, comments + first + "/secret", Map.of("secret", "false"));
         assertThat(page(writer, "/notifications")).contains("비밀로 다시 고침");
 

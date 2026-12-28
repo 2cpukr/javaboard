@@ -56,7 +56,7 @@ class McpPostRows {
                     boolean covered = BlockedMembers.hides(blocked, row.authorKey());
                     Map<String, Object> item = new LinkedHashMap<>();
                     item.put("id", row.id());
-                    item.put("title", row.secret() && !row.mine() ? SecretAccess.HIDDEN_ARTICLE
+                    item.put("title", row.secret() && !row.mine() ? SecretAccess.HIDDEN
                             : covered && titleIsPost ? BlockedMembers.POST : row.title());
                     item.put("author", covered ? BlockedMembers.NAME : row.author());
                     item.put("date", row.date());

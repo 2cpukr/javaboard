@@ -378,7 +378,7 @@ class QnaBoardTest extends BoardWebTest {
                         .satisfies(inOrder("class=\"qna-answer ", "zqanswer", "id=\"comments\"")).doesNotContain("id=\"comment-" + answer + "\"");
             }
             jdbcTemplate.update("UPDATE article_comments SET is_secret = TRUE WHERE id = ?", answer);
-            assertThat(page(member("qna-third"), post)).contains("class=\"qna-answer ", "비밀 댓글입니다.").doesNotContain("zqanswer");
+            assertThat(page(member("qna-third"), post)).contains("class=\"qna-answer ", "비밀글입니다.").doesNotContain("zqanswer");
             jdbcTemplate.update("UPDATE article_comments SET is_deleted = TRUE WHERE id = ?", answer);
             assertThat(page(asker, post)).doesNotContain("qna-answer", "zqanswer", "qna-choose-button");
         } finally {

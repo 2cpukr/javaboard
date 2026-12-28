@@ -21,7 +21,7 @@ import java.util.List;
  * @param canReply  the viewer may reply to it
  * @param canDelete the viewer may delete it (its author or a board manager)
  * @param secret    a secret comment (비밀 댓글)
- * @param hidden    secret and not the viewer's to see: shown as "비밀 댓글입니다." without text or actions
+ * @param hidden    secret and not the viewer's to see: shown as "비밀글입니다." without text or actions
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
  * @param authorProfile the author shows a profile: the member menu offers "프로필 보기"
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
