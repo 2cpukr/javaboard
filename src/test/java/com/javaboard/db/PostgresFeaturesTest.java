@@ -19,6 +19,7 @@ import com.javaboard.repository.errorlog.NotFoundLogRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.dbtable.DbTableService;
 import com.javaboard.service.partition.BoardPartitions;
+import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.partition.MonthlyPartitions;
 import com.javaboard.service.partition.PartitionedTables;
 import com.javaboard.service.request.RequestKeys;
@@ -79,6 +80,9 @@ class PostgresFeaturesTest extends BoardWebTest {
 
     @Autowired
     private MonthlyPartitions monthly;
+
+    @Autowired
+    private LogRetention retention;
 
     @Autowired
     private DbTableService dbTables;
@@ -263,6 +267,20 @@ class PostgresFeaturesTest extends BoardWebTest {
 
         assertThat(tables.exists(partition)).isFalse();
         assertThat(tables.partitions(table)).extracting(PartitionedTables.Partition::name).doesNotContain(partition);
+    }
+
+    /** The 15th's cleanup drops an old month of the point history, and with it who signed in on which of its days. */
+    @Test
+    void anOldMonthOfPointsGoesWithItsSignInDays() {
+        long writer = Long.parseLong(userId("pgf-writer"));
+        jdbcTemplate.execute("CREATE TABLE point_histories_p202001 PARTITION OF point_histories FOR VALUES FROM ('2020-01-01') TO ('2020-02-01')");
+        for (var row : Map.of("LOGIN", "2020-01-04", "ARTICLE_READ", "990001").entrySet()) {
+            jdbcTemplate.update("INSERT INTO point_once (user_id, ref_type, ref_id, ref_action, created_at) VALUES (?, 'TEST', ?, ?, '2020-01-04 12:00:00')",
+                    writer, row.getValue(), row.getKey());
+        }
+        assertThat(retention.removeExpired()).contains("point_histories_p202001");
+        assertThat(jdbcTemplate.queryForList("SELECT ref_action FROM point_once WHERE user_id = ? AND ref_type = 'TEST'", String.class, writer))
+                .containsExactly("ARTICLE_READ");
     }
 
     /** The DB table screen: one line for a table with its partitions, the entities' real fields and indexes, and no rows. */

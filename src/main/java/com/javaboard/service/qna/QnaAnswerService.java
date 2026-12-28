@@ -25,7 +25,7 @@ import java.util.Map;
 
 /**
  * A Q&A question's author chooses one answer: a live comment by another member, once and for good. The reward held
- * from the author ({@link QnaRewards}) goes to the answer's author less the board's fee
+ * from the author ({@link QnaHolds}) goes to the answer's author less the board's fee
  * ({@link PointReason#QNA_REWARD}; the fee is gone), the comment is stored as the question's chosen answer, and the
  * choice is audited {@code QNA_ANSWER_CHOOSE}, and the answer's author is told ({@link NotificationType#ANSWER_CHOSEN}).
  */
@@ -36,18 +36,20 @@ public class QnaAnswerService {
     private final CommentQueryService comments;
     private final BoardSkins skins;
     private final PointLedger ledger;
+    private final QnaHolds holds;
     private final AuditRecorder auditRecorder;
     private final EntityManager entityManager;
     private final NotificationService notifications;
 
     public QnaAnswerService(ArticleQueryService articles, CommentQueryService comments, BoardSkins skins,
-                            PointLedger ledger, AuditRecorder auditRecorder, EntityManager entityManager,
+                            PointLedger ledger, QnaHolds holds, AuditRecorder auditRecorder, EntityManager entityManager,
                             NotificationService notifications) {
         this.notifications = notifications;
         this.articles = articles;
         this.comments = comments;
         this.skins = skins;
         this.ledger = ledger;
+        this.holds = holds;
         this.auditRecorder = auditRecorder;
         this.entityManager = entityManager;
     }
@@ -77,7 +79,7 @@ public class QnaAnswerService {
             throw new BusinessException(HttpStatus.CONFLICT, "내 댓글은 채택할 수 없습니다.");
         }
         var refId = String.valueOf(articleId);
-        long reward = -ledger.total(memberId, PointReason.QNA_HOLD, refId);
+        long reward = holds.held(article);
         int fee = (int) skins.of(board.getSkin()).optionValues(board).number(QnaBoardSkin.FEE_PERCENT);
         long paid = QnaBoardSkin.payout(reward, fee);
         ledger.apply(new PointChange(comment.getAuthorId(), PointEntryType.EARN, paid, PointReason.QNA_REWARD, refId,

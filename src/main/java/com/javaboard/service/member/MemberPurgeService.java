@@ -81,24 +81,22 @@ public class MemberPurgeService {
     public boolean cancelUnverified(Long memberId, Instant joinedBefore) {
         var user = entityManager.find(User.class, memberId);
         var profile = entityManager.find(UserProfile.class, memberId);
-        if (user == null || profile == null || user.getStatus() != MemberStatus.ACTIVE || user.getPurgedAt() != null
-                || !user.isSignupPending() || user.getMemberLevel() != 1 || profile.getEmail() == null || Boolean.TRUE.equals(profile.getEmailVerified())
-                || profile.getEmailVerifiedAt() != null || !user.getCreatedAt().isBefore(joinedBefore)) {
+        if (user == null || !signUpUnfinished(user, profile) || !user.getCreatedAt().isBefore(joinedBefore)) {
             return false;
         }
         user.setStatus(MemberStatus.WITHDRAWN);
         user.setWithdrawnAt(Instant.now());
         forget(user);
-        entityManager.refresh(profile);
-        profile.setNickname(user.getUsername());
+        forgetNickname(user, profile);
         auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "unverified=true");
         return true;
     }
 
     /**
      * A member the {@link MemberLedger} notes as withdrawn ({@code at}) or purged, put back by a restored database:
-     * withdrawn again (with the noted time) and, when {@code purge}, purged again. False when the database already
-     * shows it (or the member is not there).
+     * withdrawn again (with the noted time) and, when {@code purge}, purged again, the nickname too when the database
+     * has them as a sign-up never finished, as {@link #cancelUnverified} does (what they did after the backup is gone
+     * with it). False when the database already shows it (or the member is not there).
      */
     @Transactional
     public boolean redo(Long memberId, Instant at, boolean purge) {
@@ -106,6 +104,8 @@ public class MemberPurgeService {
         if (user == null || user.getPurgedAt() != null || (!purge && user.getStatus() == MemberStatus.WITHDRAWN)) {
             return false;
         }
+        var profile = entityManager.find(UserProfile.class, memberId);
+        boolean unfinished = signUpUnfinished(user, profile);
         if (user.getStatus() != MemberStatus.WITHDRAWN) {
             user.setStatus(MemberStatus.WITHDRAWN);
             user.setWithdrawnAt(at);
@@ -113,9 +113,25 @@ public class MemberPurgeService {
         }
         if (purge) {
             forget(user);
+            if (unfinished) {
+                forgetNickname(user, profile);
+            }
             auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "restored=true");
         }
         return true;
+    }
+
+    /** Signed up, but never verified the email: nobody could know them by their nickname. */
+    private static boolean signUpUnfinished(User user, UserProfile profile) {
+        return profile != null && user.getStatus() == MemberStatus.ACTIVE && user.getPurgedAt() == null && user.isSignupPending()
+                && user.getMemberLevel() == 1 && profile.getEmail() != null && !Boolean.TRUE.equals(profile.getEmailVerified())
+                && profile.getEmailVerifiedAt() == null;
+    }
+
+    /** After {@link #forget}: the alias in place of the nickname, which others may then take. */
+    private void forgetNickname(User user, UserProfile profile) {
+        entityManager.refresh(profile);
+        profile.setNickname(user.getUsername());
     }
 
     private void forget(User user) {
