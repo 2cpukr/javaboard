@@ -4,7 +4,6 @@ import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.collection.PostCollection;
-import com.javaboard.domain.collection.PostCollectionItem;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.collection.CollectionMove;
 import com.javaboard.dto.collection.CollectionRow;
@@ -88,15 +87,9 @@ public class CollectionItems {
                     : "이 게시판의 글은 모음에 넣을 수 없습니다.");
         }
         editor.change(memberId, "post+" + articleId, collection -> {
-            if (items.existsByCollectionIdAndArticleId(collection.getId(), articleId)) {
-                return;
+            if (order.putFirst(collection, articleId, board.getId())) {
+                collection.postAdded();
             }
-            if (items.countByCollectionId(collection.getId()) >= MAX) {
-                throw refused(HttpStatus.CONFLICT, "모음에는 글을 " + MAX + "개까지 넣을 수 있습니다.");
-            }
-            int place = items.findFirstPlace(collection.getId()).map(first -> first - 1).orElse(0);
-            items.save(new PostCollectionItem(collection.getId(), articleId, board.getId(), place));
-            collection.postAdded();
         });
         return posts.scope(board, false);
     }

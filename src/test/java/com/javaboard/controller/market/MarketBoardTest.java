@@ -8,7 +8,6 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.market.MarketBoardSkin;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -57,13 +56,8 @@ class MarketBoardTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE boards SET skin_options = NULL, secret_mode = 'OFF' WHERE id = ?", market.getId());
     }
 
-    @AfterAll
-    void pointsOff() {
-        points(false);
-    }
-
     private void points(boolean on) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'point.enabled'", String.valueOf(on));
+        siteSettings().set("point.enabled", on);
     }
 
     private void balance(String username, long points) {

@@ -31,8 +31,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -111,6 +114,39 @@ class BoardAdminTest extends WebIntegrationTest {
                 {"groupId":%d,"code":"%s","name":"게시판 %s","description":" ","pageRows":%d,
                  "deletedCommentDisplay":"%s"}
                 """.formatted(groupId, code, code, pageRows, display);
+    }
+
+    /** What the board keeps itself, chosen when it is made and when it is changed: each comes back as it was sent. */
+    @Test
+    void theBoardsOwnChoicesAreKeptWhenMadeAndWhenChanged() throws Exception {
+        long group = createGroup("choice_group", "선택 그룹");
+        var sent = new LinkedHashMap<String, Boolean>();
+        // Neighbours differ, so one value stored in another's place shows.
+        sent.put("showGlobalNotices", false);
+        sent.put("useGiveaway", true);
+        sent.put("listUnderPost", false);
+        sent.put("photoFilter", true);
+        sent.put("commentPhotos", false);
+        sent.put("commentVideos", true);
+        sent.put("useCollection", true);
+        var made = call("POST", BOARDS, withChoices(group, sent));
+        assertThat(made.statusCode()).as(made.body()).isEqualTo(201);
+        assertThat(choices(made.body(), sent.keySet())).isEqualTo(sent);
+
+        sent.replaceAll((name, chosen) -> !chosen);
+        var changed = call("PUT", BOARDS + "/" + JsonPath.parse(made.body()).read("$.id", Long.class), withChoices(group, sent));
+        assertThat(changed.statusCode()).as(changed.body()).isEqualTo(200);
+        assertThat(choices(changed.body(), sent.keySet())).isEqualTo(sent);
+    }
+
+    private static String withChoices(long group, Map<String, Boolean> choices) {
+        return board(group, "choice_board", 20, "SHOW_TEXT").strip().replaceFirst("}$", "") + choices.entrySet().stream()
+                .map(choice -> ",\"" + choice.getKey() + "\":" + choice.getValue()).collect(Collectors.joining()) + "}";
+    }
+
+    private static Map<String, Boolean> choices(String body, Set<String> names) {
+        var json = JsonPath.parse(body);
+        return names.stream().collect(Collectors.toMap(name -> name, name -> json.read("$." + name, Boolean.class)));
     }
 
     private boolean can(String username, String type, long id, AclPermission permission) {

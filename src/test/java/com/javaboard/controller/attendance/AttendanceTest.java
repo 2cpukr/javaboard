@@ -12,7 +12,6 @@ import com.javaboard.service.board.home.SiteMenu;
 import com.javaboard.service.member.MemberPurgeService;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.support.InParallel;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -65,13 +64,7 @@ class AttendanceTest extends BoardWebTest {
         set(AttendanceSettings.ARRIVAL_BONUSES_KEY, "100,50");
         set(AttendanceSettings.STREAK_DAYS_KEY, "2");
         set(AttendanceSettings.STREAK_BONUS_KEY, "7");
-    }
-
-    @AfterAll
-    void startingGame() {
-        set(AttendanceRpsSettings.MIN_LENGTH_KEY, "5");
-        set(AttendanceRpsSettings.MAX_LENGTH_KEY, "20");
-        set(AttendanceGames.MODE_KEY, "rps");
+        siteSettings().keep(AttendanceSettings.ENABLED_KEY, AttendanceSettings.PAGE_SIZE_KEY);
     }
 
     @AfterEach

@@ -41,7 +41,9 @@ public record VideoLink(Site site, String id, String owner, boolean vertical) {
     /** The longest address taken (the column's size). */
     public static final int MAX_LENGTH = 300;
 
-    private static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
+    /** A YouTube video's id and a TikTok video's number, whole; the web editor (editor.js) lets the same through. */
+    public static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
+    public static final Pattern TIKTOK_ID = Pattern.compile("\\d{1,25}");
     private static final Pattern TIKTOK_PATH = Pattern.compile("/@([A-Za-z0-9._]{0,40})/video/(\\d{1,25})/?");
     private static final Pattern TIKTOK_SHORT_PATH = Pattern.compile("/([A-Za-z0-9]{5,20})/?");
     private static final Pattern TIKTOK_T_PATH = Pattern.compile("/t/([A-Za-z0-9]{5,20})/?");
@@ -113,10 +115,15 @@ public record VideoLink(Site site, String id, String owner, boolean vertical) {
     @JsonProperty
     public String embedUrl() {
         return switch (site) {
-            case YOUTUBE -> "https://www.youtube-nocookie.com/embed/" + id;
+            case YOUTUBE -> youtubePlayer(id);
             case TIKTOK -> tiktokPlayer(id);
             case INSTAGRAM -> "https://www.instagram.com/reel/" + id + "/embed/";
         };
+    }
+
+    /** YouTube's privacy-enhanced player for a video id. */
+    public static String youtubePlayer(String id) {
+        return "https://www.youtube-nocookie.com/embed/" + id;
     }
 
     /** TikTok's player for a video number. The video repeats: at its end the player would cover it with "watch on TikTok". */

@@ -4,8 +4,6 @@ import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.inquiry.InquiryViewLimit;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.service.member.PersonalViewPace;
@@ -45,7 +43,6 @@ class InquiryPersonalInfoSecurityTest extends BoardWebTest {
     private static final String NAME = "남궁민수";
     private static final String PHONE = "010-2345-6789";
 
-    @Autowired private SiteSettingRepository settings;
     @Autowired private StorageTimeZone storageTimeZone;
 
     private Board desk;
@@ -63,12 +60,7 @@ class InquiryPersonalInfoSecurityTest extends BoardWebTest {
         }
         jdbcTemplate.update("UPDATE boards SET skin = ?, secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE id = ?",
                 GuestInquiryBoardSkin.ID, desk.getId());
-        transactionTemplate.executeWithoutResult(status -> {
-            var text = "상담 문의에 답하려고 이름과 연락처를 받습니다.";
-            var setting = settings.findById(POLICY).orElseGet(() -> new SiteSetting(POLICY, text, "STRING", null));
-            setting.setSettingValue(text);
-            settings.save(setting);
-        });
+        siteSettings().put(POLICY, "상담 문의에 답하려고 이름과 연락처를 받습니다.");
     }
 
     /** Visitor posts count toward the all-visitors writing limit of every class sharing this context. */
@@ -209,7 +201,7 @@ class InquiryPersonalInfoSecurityTest extends BoardWebTest {
     }
 
     private void set(String key, String value) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+        siteSettings().set(key, value);
     }
 
     /** {@code count} other inquiries (ids not in use, from {@code -from} down) the manager saw {@code ago}. */

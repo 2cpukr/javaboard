@@ -11,12 +11,10 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.board.BoardCategoryRepository;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
@@ -60,9 +58,6 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     private BoardRepository boardRepository;
 
     @Autowired
-    private SiteSettingRepository settings;
-
-    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -87,11 +82,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
                 var user = userRepository.save(new User("browser-feat-" + name, passwordEncoder.encode(PASSWORD)));
                 entityManager.persist(new UserProfile(user, "기능" + name));
             }
-            var consent = settings.findById("policy.inquiry")
-                    .orElseGet(() -> new SiteSetting("policy.inquiry", "", "STRING", null));
-            consent.setSettingValue("상담에 답하려고 이름과 연락처를 받습니다.");
-            settings.save(consent);
         });
+        siteSettings().put("policy.inquiry", "상담에 답하려고 이름과 연락처를 받습니다.");
         var group = groupRepository.save(new BoardGroup("brf_group", "기능 그룹", 0, true));
         for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder", "brf_media", "brf_category", "brf_photo"}) {
             boardRepository.save(new Board(group, code,

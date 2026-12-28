@@ -13,6 +13,7 @@ import org.springframework.test.context.TestPropertySource;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,11 +27,13 @@ import static org.assertj.core.api.Assertions.assertThat;
         "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s"})
 class SiteCollectionQueriesTest extends SiteCollectionWebTest {
 
+    private static final String LIST = "/admin/site-collections";
+
     private Board board;
 
     @BeforeAll
     void seed() {
-        members(Map.of("siteq-writer", "사이트쿼리쓴이", "siteq-second", "사이트쿼리둘째"));
+        members(Map.of("siteq-writer", "사이트쿼리쓴이", "siteq-second", "사이트쿼리둘째", "siteq-third", "사이트쿼리셋째"));
         board = collected(openGroup("siteq_group", "사이트 쿼리 그룹"), "siteq_board", "사이트 쿼리 게시판");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
     }
@@ -68,6 +71,31 @@ class SiteCollectionQueriesTest extends SiteCollectionWebTest {
         } finally {
             siteSettings().put(SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.LATEST);
         }
+    }
+
+    /** The list administrators keep names each manager and counts each collection's posts, in one query for all. */
+    @Test
+    void moreCollectionsRunNoMoreStatementsOnTheAdminList() throws Exception {
+        var admin = superAdministrator("siteq-list-super");
+        long first = make(admin, "목록 모음 하나", "siteq-writer");
+        add(admin, first, member("siteq-writer"), 2);
+        page(admin, LIST);
+        int few = statements(admin, LIST);
+        make(admin, "목록 모음 둘", "siteq-second");
+        make(admin, "목록 모음 셋", "siteq-third");
+        make(admin, "목록 모음 넷", null);
+
+        assertThat(statements(admin, LIST)).isLessThanOrEqualTo(few);
+        var list = page(admin, LIST);
+        assertThat(list).contains(row("목록 모음 하나", "siteq-writer"), row("목록 모음 둘", "siteq-second"),
+                "사이트쿼리쓴이", "사이트쿼리둘째", "사이트쿼리셋째");
+        var posts = Pattern.compile("collection-row\"[^>]*data-name=\"(목록 모음 [^\"]+)\".*?tabular-nums[^>]*>(\\d+)개<", Pattern.DOTALL)
+                .matcher(list).results().map(found -> found.group(1) + ": " + found.group(2)).toList();
+        assertThat(posts).containsExactly("목록 모음 하나: 2", "목록 모음 둘: 0", "목록 모음 셋: 0", "목록 모음 넷: 0");
+    }
+
+    private static String row(String title, String manager) {
+        return "data-name=\"" + title + "\" data-manager=\"" + manager + "\"";
     }
 
     private HttpResponse<String> visit(String path, String etag) throws Exception {

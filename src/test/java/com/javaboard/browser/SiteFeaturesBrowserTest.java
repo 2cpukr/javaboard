@@ -91,8 +91,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     }
 
     private void set(Map<String, String> values) {
-        values.forEach((key, value) -> org.assertj.core.api.Assertions.assertThat(jdbcTemplate.update(
-                "UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key)).as(key).isEqualTo(1));
+        values.forEach(siteSettings()::set);
     }
 
     private void open(boolean phone) {

@@ -133,6 +133,27 @@ class RichDocumentsTest {
         assertThat(html.split("<iframe", -1)).hasSize(3);
     }
 
+    /** A video is kept by its id alone, when the id is text of its site's form (the same the comments' links take). */
+    @Test
+    void aVideoKeepsOnlyAWholeIdOfItsSite() {
+        var eleven = "dQw4w9WgXcQ";
+        var most = "7".repeat(25);
+        for (var kept : List.of(video("youtube", "\"" + eleven + "\""), video("tiktok", "\"1\""), video("tiktok", "\"" + most + "\""))) {
+            var json = documents.check(doc(kept.replace("}}", ",\"src\":\"https://evil.example/\"}}"))).json();
+            assertThat(json).as(kept).contains(kept).doesNotContain("evil");
+        }
+        for (var left : List.of(video("youtube", "\"" + eleven.substring(1) + "\""), video("youtube", "\"" + eleven + "x\""),
+                video("youtube", "\"" + eleven + "\\n\""), video("youtube", "12345678901"), video("youtube", "null"),
+                video("tiktok", "\"\""), video("tiktok", "\"" + most + "7\""), video("tiktok", "\"" + eleven + "\""),
+                video("tiktok", "7234567890123456789"), "{\"type\":\"youtube\"}", "{\"type\":\"tiktok\",\"attrs\":{}}")) {
+            assertThat(documents.check(doc(left)).text()).as(left).doesNotContain("[동영상]");
+        }
+    }
+
+    private static String video(String type, String id) {
+        return "{\"type\":\"" + type + "\",\"attrs\":{\"videoId\":" + id + "}}";
+    }
+
     @Test
     void aPictureKeepsOnlyASizeTheEditorGives() {
         var sizes = List.of("40", "95", "100", "15", "42", "-40", "40.5", "\"40\"", "null", "{}", "99999999999");

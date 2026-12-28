@@ -54,7 +54,7 @@ class GiveawayTest extends BoardWebTest {
         members(Map.of("ga-writer", "나눔이", "ga-a", "신청가", "ga-b", "신청나", "ga-c", "신청다", "ga-new", "새회원",
                 "ga-poor", "포인트없음", "ga-blocked", "차단됨", "ga-quiet", "조용한회원"));
         members(Map.of("ga-leaver", "떠날나눔이", "ga-gone", "떠난신청"));
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'point.enabled'");
+        siteSettings().set("point.enabled", true);
         jdbcTemplate.update("UPDATE users SET points = 1000, created_at = ? WHERE username LIKE 'ga-%' AND username <> 'ga-new'",
                 Instant.now().minus(Duration.ofDays(40)));
         jdbcTemplate.update("UPDATE users SET points = 10 WHERE username = 'ga-poor'");
@@ -317,13 +317,13 @@ class GiveawayTest extends BoardWebTest {
         var writer = member("ga-writer");
         long article = write(writer, giving, "상한", "본문");
         var path = post(giving, article) + "/giveaway/new";
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = '50' WHERE setting_key = 'giveaway.max_cost_points'");
+        siteSettings().set("giveaway.max_cost_points", 50);
         try {
             assertThat(page(writer, path)).contains("최대 50점");
             assertThat(submitForm(writer, path, path, form("RANDOM", 1, 51)).body()).contains("차감 포인트는 50점 이하로 입력하세요.");
             assertThat(location(submitForm(writer, path, path, form("RANDOM", 1, 50)))).endsWith(post(giving, article) + "#giveaway");
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = '10000' WHERE setting_key = 'giveaway.max_cost_points'");
+            siteSettings().set("giveaway.max_cost_points", 10000);
         }
     }
 

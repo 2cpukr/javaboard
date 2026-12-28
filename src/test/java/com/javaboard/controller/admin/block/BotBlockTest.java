@@ -9,6 +9,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.UserAgentCounter;
 import com.javaboard.service.analytics.UserAgentStatsQueryService;
 import com.javaboard.service.block.RecommendedBotRules;
+import com.javaboard.service.block.RobotsTxt;
 import com.javaboard.service.block.UserAgentRules;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -61,6 +62,7 @@ class BotBlockTest extends WebIntegrationTest {
 
     @BeforeAll
     void seed() {
+        siteSettings().keep(RobotsTxt.KEY);
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
     }

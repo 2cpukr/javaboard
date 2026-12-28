@@ -52,6 +52,7 @@ class SecuritySettingPermissionSecurityTest extends WebIntegrationTest {
             "member.purge_after_days, 1, 30"
     })
     void onlySuperAdministratorsChangeThem(String key, String refused, String usual) throws Exception {
+        siteSettings().keep(key);
         assertThat(change(SUPER_ADMIN, key, usual)).isEqualTo(200);
 
         assertThat(change(ADMIN, key, refused)).isEqualTo(403);

@@ -54,7 +54,17 @@ public class TestSettings {
         changed(key);
     }
 
-    /** Puts back every setting changed since the last restore. */
+    /**
+     * Remembers settings as they are now without changing them, for a class that saves them through an admin screen or
+     * its API: call it before the first save.
+     */
+    public void keep(String... keys) {
+        for (var key : keys) {
+            before.putIfAbsent(key, settings.findById(key).map(SiteSetting::getSettingValue));
+        }
+    }
+
+    /** Puts back every setting changed or kept since the last restore. */
     public void restore() {
         before.forEach((key, value) -> {
             if (value.isPresent()) {

@@ -3,6 +3,7 @@ package com.javaboard.dto.board;
 import com.javaboard.dto.common.SearchField;
 import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.common.TextSearch;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 
@@ -77,6 +78,21 @@ public record ArticleSearch(Field field, String query, Long category, boolean ph
         field = field == null ? Field.ALL : field;
         field = titlesOnly && field != Field.AUTHOR ? Field.TITLE : field;
         query = TextSearch.normalize(query);
+    }
+
+    /**
+     * The posts in the chosen category, with a picture and in the chosen state, for either view of a post
+     * ({@code Article}, {@code ArticleSummary}). Who may see them is each list's own condition.
+     */
+    public <T> Specification<T> narrowing() {
+        Specification<T> found = Specification.unrestricted();
+        if (category != null) {
+            found = found.and((root, query, cb) -> cb.equal(root.get("categoryId"), category));
+        }
+        if (photos) {
+            found = found.and((root, query, cb) -> cb.isTrue(root.get("photo")));
+        }
+        return state == null ? found : found.and(state.where());
     }
 
     @Override

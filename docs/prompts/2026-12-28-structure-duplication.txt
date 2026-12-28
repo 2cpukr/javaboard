@@ -1,0 +1,30 @@
+PR #804의 Codex 리뷰와 문서를 검토해줘. R01~R09를 실제 소스와 대조하고, 항목별 동의·부분 동의·반대 의견과 근거, 개선 방법 및 부작용을 PR 댓글로 남겨줘. 아직 구현하거나 PR을 닫지 말고 검토만 해줘.
+(교차 검토 댓글을 남긴 뒤)
+R01, R04는 진행하고, 다른 것은 codex의 의견을 듣고 추가로 하거나 포기하거나 할게, dosc/review에 의견을 정리하고 pr은 닫아줘
+R02, R03, R06, R08도 진행하고 다른 것은 하지 않는 것으로 결정
+
+사용자 결정:
+- R01·R02·R03·R04·R06·R08은 교차 검토 결론대로 고친다.
+- R05(ArticleQueryService 나누기)·R07(BoardSkin 나누기)·R09(작은 반복 묶기)는 하지 않는다.
+- 의견과 결정은 docs/review에 정리하고 리뷰 PR #804는 병합하지 않고 닫는다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- R01: 설정을 바꾼 채 끝나던 테스트 클래스 24개(검토에서 17개, 새 검사가 PR에서 7개 더 찾음)가 처음 값으로 돌아가게 함. SQL로 바꾸던 것은 siteSettings().set·put으로, 관리자 화면으로 저장하는 것은 저장 전에 keep으로 기억. 설정을 남기는 클래스는 이제 실패하고, 어떤 설정인지 알려 줌.
+- R02: 글 목록 두 곳과 게시판 검색의 카테고리·사진·상태 조건을 ArticleSearch.narrowing() 하나로. 비밀글 제외와 본인 글 조건은 각자 그대로.
+- R03: 개인 모음과 사이트 모음의 "맨 앞에 넣기"를 CollectionOrder.putFirst 하나로. 글쓴이가 내린 글인지는 전과 같이 잠금 안에서 먼저 확인하고, 알림과 새 글 표시는 새로 넣었을 때만.
+- R04: 게시판 만들기와 고치기의 같은 여섯 줄을 서비스 안의 메서드 하나로.
+- R06: 관리자 "사이트 모음" 목록이 담당자 아이디와 글 수를 모음마다 읽지 않고 한 번에 읽음.
+- R08: 유튜브·틱톡 요소의 속성 검사를 VideoFrame 하나로, ID 형식과 플레이어 주소는 VideoLink 한 곳에.
+- 화면, 응답 형식, DB는 바뀌지 않음.
+
+재사용한 공통 코드: siteSettings()(TestSettings), IdCounts, MemberRecords.usernames, PostState.where, InParallel 검사 등 기존 테스트.
+새 공통 코드: ArticleSearch.narrowing, CollectionOrder.putFirst, VideoFrame.attrs, VideoLink.youtubePlayer, TestSettings.keep, 테스트 support/SettingsLeakCheck.
+지운 코드: 쓰는 곳이 없어진 MemberLookup.usernameOf와 UserRepository.findUsernameById.
+
+변경 파일: dto/board/ArticleSearch·VideoLink, service/board/ArticleQueryService·BoardListPages·BoardSearchPages·BoardAdminService, service/collection/CollectionOrder·CollectionItems, service/collection/site/SiteCollectionPicks·SiteCollectionAdmin, service/editor/parts/YoutubeNode·TiktokNode·VideoFrame, service/member/MemberLookup, repository/member/UserRepository, testFixtures TestSettings, 테스트 31개, gradle/test-old-helpers.txt.
+함께 고친 문서: docs/review/2026-12-28-structure-duplication.md, docs/review/README.md, docs/common-code/board.md·tests.md, docs/prompts/README.md, README.md.
+
+테스트: 새·바뀐 검사 12개 클래스(SettingsLeakCheckTest, CollectionOrderTest, RichDocumentsTest, BoardAdminTest, BoardPhotoFilterTest, SiteCollectionQueriesTest 등) PASS, 설정을 남기던 17개 클래스와 목록·검색·모음·편집기 테스트 48개 클래스 311건 PASS. PR의 검사가 더 찾은 브라우저 테스트 6개 클래스 105건과 실제 PostgreSQL 테스트 3개 클래스 31건, FlywayMigrationTest 10건 PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 게시판 설정 저장·모음 100개 상한 검사 더함 / 성능 사이트 모음 관리자 목록의 SQL 수 검사 더함 / 화면 없음 / 보안 동영상 ID 경계와 본인 글 게시판의 거르기 검사 더함 / 데이터 테스트가 남기는 설정 검사 더함.
+남은 일: 없음.
