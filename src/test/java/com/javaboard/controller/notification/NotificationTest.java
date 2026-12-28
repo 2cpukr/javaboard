@@ -41,7 +41,7 @@ class NotificationTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         var members = new LinkedHashMap<String, String>();
-        for (var name : List.of("msg", "cmt", "rep", "art", "page", "unr", "alert", "off", "gone", "quote", "seen")) {
+        for (var name : List.of("msg", "cmt", "rep", "art", "page", "unr", "alert", "off", "kind", "gone", "quote", "seen")) {
             members.put("ntf-" + name + "-a", "알림" + name + "가");
             members.put("ntf-" + name + "-b", "알림" + name + "나");
         }
@@ -331,13 +331,38 @@ class NotificationTest extends BoardWebTest {
         comment(member("ntf-off-b"), other, "끈 사람 댓글", null);
         var off = member("ntf-off-a");
         assertThat(page(off, "/notifications")).containsPattern("value=\"LOGIN_ALERT\"[^>]*checked")
-                .containsPattern("value=\"APP_PUSH\"[^>]*checked").contains("앱 푸시 알림 받기");
+                .containsPattern("value=\"APP_PUSH\"[^>]*checked").contains("앱 푸시로");
         assertThat(location(submitForm(off, "/notifications", "/notifications/settings", Map.of()))).endsWith("?saved");
         assertThat(jdbcTemplate.queryForObject("SELECT enabled FROM notification_channel_settings WHERE user_id = ? AND channel = 'LOGIN_ALERT'",
                 Boolean.class, userIdOf("ntf-off-a"))).isFalse();
         assertThat(page(member("ntf-off-a"), "/")).doesNotContain("id=\"login-alert\"").contains("notification-badge");
         submitForm(off, "/notifications", "/notifications/settings", Map.of("channels", "LOGIN_ALERT"));
         assertThat(page(member("ntf-off-a"), "/")).contains("id=\"login-alert\"");
+    }
+
+    @Test
+    void theMemberChoosesWhichKindsTheLoginAlertTellsAbout() throws Exception {
+        long article = write(member("ntf-kind-a"), board, "종류 고르는 글", "본문");
+        comment(member("ntf-kind-b"), article, "종류 댓글", null);
+        var browser = member("ntf-kind-a");
+        var page = page(browser, "/notifications");
+        assertThat(page).containsPattern("value=\"COMMENTS\"[^>]*checked").containsPattern("value=\"SITE_NEWS\"[^>]*checked");
+        assertThat(page).as("only board managers get those").doesNotContain("value=\"BOARD_WORK\"");
+        assertThat(page).as("kept on the page only, nothing to choose").doesNotContain("value=\"POINTS\"", "value=\"COLLECTIONS\"");
+
+        var shown = Map.of("channels", "LOGIN_ALERT", "groupsShown", "COMMENTS,MESSAGES", "groupsBefore", "COMMENTS,MESSAGES", "groups", "MESSAGES");
+        assertThat(location(submitForm(browser, "/notifications", "/notifications/settings", shown))).endsWith("?saved");
+        assertThat(page(browser, "/notifications")).doesNotContainPattern("value=\"COMMENTS\"[^>]*checked")
+                .containsPattern("value=\"MESSAGES\"[^>]*checked").contains("종류 댓글");
+        assertThat(page(member("ntf-kind-a"), "/")).doesNotContain("id=\"login-alert\"").contains("notification-badge");
+
+        // An older tab that did not touch it leaves it off; ticking it switches it on again.
+        submitForm(browser, "/notifications", "/notifications/settings", Map.of("channels", "LOGIN_ALERT",
+                "groupsShown", "COMMENTS,MESSAGES", "groupsBefore", "COMMENTS,MESSAGES", "groups", "COMMENTS,MESSAGES"));
+        assertThat(page(member("ntf-kind-a"), "/")).doesNotContain("id=\"login-alert\"");
+        submitForm(browser, "/notifications", "/notifications/settings", Map.of("channels", "LOGIN_ALERT",
+                "groupsShown", "COMMENTS", "groupsBefore", "", "groups", "COMMENTS"));
+        assertThat(page(member("ntf-kind-a"), "/")).contains("id=\"login-alert\"");
     }
 
     @Test

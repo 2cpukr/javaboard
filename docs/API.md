@@ -141,6 +141,8 @@
 |---|---|---|
 | `GET /api/v1/me/push` | 푸시 상태 | 로그인 |
 | `PUT /api/v1/me/push` | 푸시 켜기·끄기 | 로그인 |
+| `GET /api/v1/me/push/groups` | 알려 줄 알림 종류 | 로그인 |
+| `PUT /api/v1/me/push/groups/{id}` | 알림 종류 하나 켜기·끄기 | 로그인 |
 | `PUT /api/v1/me/push/token` | 이 기기의 푸시 토큰 등록 | 로그인 |
 | `GET /api/v1/notifications` | 알림 목록 | 로그인 |
 | `DELETE /api/v1/notifications` | 알림 모두 지우기 | 로그인 |
