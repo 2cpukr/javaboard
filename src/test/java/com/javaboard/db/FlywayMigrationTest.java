@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 import java.util.TreeMap;
@@ -84,6 +85,7 @@ class FlywayMigrationTest {
     /** Every board search field can be logged (a new ArticleSearch.Field needs a migration widening the check). */
     /** V121 again on a site that still has the old key: the number an administrator chose stays. */
     @Test
+    @Transactional // the settings are put back as the migrations left them
     void v121RenamesTheDailyMailLimitAndKeepsItsNumber() {
         jdbcTemplate.update("delete from site_settings where setting_key = 'mail.daily_alert'");
         jdbcTemplate.update("insert into site_settings (setting_key, setting_value, value_type, updated_at) "
@@ -93,11 +95,11 @@ class FlywayMigrationTest {
                 .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
         assertThat(jdbcTemplate.queryForList("select setting_value from site_settings where setting_key = 'mail.daily_alert'",
                 String.class)).containsExactly("900");
-        jdbcTemplate.update("delete from site_settings where setting_key = 'mail.daily_alert'");
     }
 
     /** V126 again on a site with stored periods: old defaults and what is under the new minimums move, others stay. */
     @Test
+    @Transactional // the settings are put back as the migrations left them
     void v126MovesTheOldLogPeriodsAndKeepsTheChosenOnes() {
         var before = java.util.Map.of("log.access_retention_months", "12", "log.audit_retention_months", "3",
                 "log.point_retention_months", "18", "log.slow_query_retention_months", "6",
@@ -116,7 +118,6 @@ class FlywayMigrationTest {
                 "log.audit_retention_months", "12", "log.point_retention_months", "18",
                 "log.slow_query_retention_months", "24", "log.search_retention_months", "3",
                 "log.admin_retention_months", "36"));
-        jdbcTemplate.update("delete from site_settings where setting_key in ('" + keys + "')");
     }
 
     /** V134 again on a site whose collection managers were administrators: who had only that menu is a member again. */

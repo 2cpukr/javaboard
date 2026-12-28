@@ -1,5 +1,6 @@
 package com.javaboard.support;
 
+import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestContext;
 import org.springframework.test.context.support.AbstractTestExecutionListener;
@@ -38,7 +39,13 @@ class SettingsLeakCheck extends AbstractTestExecutionListener {
         if (before == null) {
             return;
         }
-        var left = changed(before, stored(context));
+        Map<String, String> after;
+        try {
+            after = stored(context);
+        } catch (BadSqlGrammarException dropped) {
+            return; // the class had a database of its own and dropped it (db/PostgresTestSchema): nothing is left to share
+        }
+        var left = changed(before, after);
         if (!left.isEmpty()) {
             throw new AssertionError(context.getTestClass().getSimpleName() + " leaves site settings changed for the next test "
                     + "class: " + left + ". Change them with siteSettings().set(key, value), or call siteSettings().keep(key) "
