@@ -5,7 +5,7 @@
 // The app calls window.javaboardApp (open, insertImage, insertVideo, showImage, replaceImage, send); the page answers through the
 // JavaboardApp channel with JSON: ready, opened {doc}, pickImages, needImage {id},
 // turnImage {id, quarters} (clockwise, answered with replaceImage), readVideo {address} (TikTok's short address, answered
-// with insertVideo), value {doc, text, html}.
+// with insertVideo), length {length} (of the text, as it is written), value {doc, text, html}.
 (() => {
     const box = document.querySelector('[data-app-editor]');
     const tell = (type, more = {}) => {
@@ -17,6 +17,14 @@
     let uploadUrl = '';
     let exporting = false;
     let started = null;
+    const text = box.closest('form').querySelector('textarea[name=content]');
+    let length = -1;
+    // The editor keeps the text as the server counts it in this box while the member writes.
+    text.addEventListener('input', () => {
+        if (text.value.length === length) return;
+        length = text.value.length;
+        tell('length', { length });
+    });
 
     function imageAddress(id) {
         if (exporting) return uploadUrl + '/' + encodeURIComponent(id);
@@ -75,7 +83,7 @@
             exporting = true;
             const html = started.htmlNow();
             exporting = false;
-            tell('value', { doc: JSON.stringify(started.documentNow()), text: box.closest('form').querySelector('textarea[name=content]').value, html });
+            tell('value', { doc: JSON.stringify(started.documentNow()), text: text.value, html });
         },
     };
     tell('ready');

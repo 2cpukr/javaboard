@@ -532,11 +532,15 @@ class EditorBrowserTest extends BrowserTestSupport {
 
         // The picture of the document comes from the app, and so does a new one.
         page.waitForFunction("() => told.some((message) => message.type === 'needImage' && message.id === 7)");
+        // "굵은 글", the picture's own line "[이미지]": counted as the server counts them, and again as the member writes.
+        page.waitForFunction("() => told.filter((message) => message.type === 'length').at(-1)?.length === 10");
         var picture = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'/%3E";
         page.evaluate("(address) => javaboardApp.showImage(7, address)", picture);
         page.waitForFunction("() => document.querySelector('.ProseMirror img').naturalWidth === 20");
         surface.locator("strong").click();
         page.keyboard().press("End");
+        page.keyboard().type("!");
+        page.waitForFunction("() => told.filter((message) => message.type === 'length').at(-1).length === 11");
         page.locator("button[aria-label='이미지 넣기']").click();
         page.waitForFunction("() => told.some((message) => message.type === 'pickImages')");
         page.evaluate("(address) => javaboardApp.insertImage(8, 'cat.png', address)", picture);

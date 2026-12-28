@@ -15,11 +15,13 @@ import com.javaboard.service.report.KindReports;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /** Members' candidates for the coming votes: one a week each, not from new members, and their own to delete while waiting. */
 @Service
@@ -38,11 +40,12 @@ public class DailyVoteCandidates {
     private final KindReports reports;
     private final DailyVotePoints points;
     private final DailyVoteSettings settings;
+    private final DailyVotePhotos photos;
 
     public DailyVoteCandidates(DailyVoteGame game, DailyVoteCandidateRepository candidates, MemberRecords members,
                                NewMemberSettings newMembers, MemberWriteGate gate, AuditRecorder auditRecorder,
                                DailyVoteMarkRepository marks, KindReports reports, DailyVotePoints points,
-                               DailyVoteSettings settings) {
+                               DailyVoteSettings settings, DailyVotePhotos photos) {
         this.game = game;
         this.candidates = candidates;
         this.members = members;
@@ -53,25 +56,80 @@ public class DailyVoteCandidates {
         this.reports = reports;
         this.points = points;
         this.settings = settings;
+        this.photos = photos;
     }
 
+    /** {@code photo}: {@code null} or empty for none. */
     @Transactional
-    public void add(Long userId, String typedA, String typedB) {
+    public void add(Long userId, String typedA, String typedB, MultipartFile photo) {
         game.requireOn();
-        var a = DailyVoteText.clean(typedA, "choiceA");
-        var b = DailyVoteText.clean(typedB, "choiceB");
-        if (a.equalsIgnoreCase(b)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "choiceB", "서로 다른 둘을 적어 주세요.");
-        }
+        var words = Words.of(typedA, typedB);
         requireNotNew(userId);
         gate.hold(userId);
         if (candidates.existsByAuthorIdAndCreatedAtAfter(userId, Instant.now().minus(BETWEEN))) {
             throw new BusinessException(HttpStatus.CONFLICT, "후보는 " + BETWEEN.toDays() + "일에 하나만 올릴 수 있습니다.");
         }
-        if (candidates.existsSame(Status.WAITING, a.toLowerCase(Locale.ROOT), b.toLowerCase(Locale.ROOT))) {
+        requireNew(words, 0L);
+        var saved = candidates.save(new DailyVoteCandidate(userId, words.a(), words.b()));
+        if (photo != null && !photo.isEmpty()) {
+            photos.putOnCandidate(saved.getId(), userId, true, photo);
+        }
+    }
+
+    /** The two choices as they are kept; 400 when they cannot be. */
+    private record Words(String a, String b) {
+
+        static Words of(String typedA, String typedB) {
+            var words = new Words(DailyVoteText.clean(typedA, "choiceA"), DailyVoteText.clean(typedB, "choiceB"));
+            if (words.a.equalsIgnoreCase(words.b)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "choiceB", "서로 다른 둘을 적어 주세요.");
+            }
+            return words;
+        }
+    }
+
+    /** 409 when another candidate ({@code but}: not this one) says the same. */
+    private void requireNew(Words words, Long but) {
+        if (candidates.existsSame(Status.WAITING, words.a().toLowerCase(Locale.ROOT), words.b().toLowerCase(Locale.ROOT), but)) {
             throw new BusinessException(HttpStatus.CONFLICT, "같은 후보가 이미 있습니다. 그 후보를 추천해 주세요.");
         }
-        candidates.save(new DailyVoteCandidate(userId, a, b));
+    }
+
+    /** The member's candidate for its form; 409 once it may not be changed any more. */
+    @Transactional(readOnly = true)
+    public DailyVoteCandidate toEdit(Long userId, Long id) {
+        game.requireOn();
+        return editable(candidates.findById(id), userId);
+    }
+
+    /**
+     * The member changes the words and the photo ({@code photo}: a new one, {@code photoGone}: none any more) while nobody
+     * has recommended or reported the candidate.
+     */
+    @Transactional
+    public void edit(Long userId, Long id, String typedA, String typedB, MultipartFile photo, boolean photoGone) {
+        game.requireOn();
+        var words = Words.of(typedA, typedB);
+        gate.hold(userId);
+        var candidate = editable(candidates.findLocked(id), userId);
+        requireNew(words, id);
+        candidate.edit(words.a(), words.b());
+        boolean newPhoto = photo != null && !photo.isEmpty();
+        if (newPhoto || photoGone) {
+            photos.deleteOf(id);
+        }
+        if (newPhoto) {
+            photos.putOnCandidate(id, userId, true, photo);
+        }
+    }
+
+    /** The refusal does not tell that somebody reported it. */
+    private static DailyVoteCandidate editable(Optional<DailyVoteCandidate> found, Long userId) {
+        var candidate = found.filter(own -> own.isWaiting() && own.getAuthorId().equals(userId)).orElseThrow(DailyVoteCandidates::gone);
+        if (!candidate.isEditable()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "추천을 받았거나 확인 중인 후보는 고칠 수 없습니다.");
+        }
+        return candidate;
     }
 
     /**
@@ -85,13 +143,19 @@ public class DailyVoteCandidates {
         // Whoever reported it gets their points back, as when reports take it down.
         var reporters = reportersOf(id);
         points.takenDown(id, null, userId, List.of(), reporters);
-        marks.deleteOf(id);
+        forget(id);
         if (reporters.isEmpty()) {
             candidates.delete(candidate);
         } else {
             candidate.close(Status.REMOVED);
         }
         auditRecorder.recordMemberAction(AuditAction.DAILY_VOTE_DELETE, members.reference(userId), "id=" + id);
+    }
+
+    /** What goes with a candidate that is taken back or down: its marks and its photo. */
+    void forget(Long id) {
+        marks.deleteOf(id);
+        photos.deleteOf(id);
     }
 
     /** Whose reports of the candidate still count, and are paid back when it goes. */
