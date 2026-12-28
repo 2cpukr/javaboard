@@ -18,6 +18,7 @@ import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /** The admin sign-in page, sidebar, dialogs and what an administrator who may only look sees. */
 @BrowserTest
@@ -148,9 +149,6 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         assertThat(mail).isVisible();
         group.click();
         assertThat(mail).isHidden();
-        // The last group opens below the edge: its menus come into sight by themselves.
-        menu.locator(".nav-group:not(.help-group) button").last().click();
-        assertThat(menu.locator("li:not(.help-link) > a").last()).isInViewport();
 
         // Every heading is a group's.
         assertThat(menu.locator(".group-name:text-is('')")).hasCount(0);
@@ -187,6 +185,55 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
         assertThat(menu).isVisible();
         search.press("Escape");
         assertThat(menu).isHidden();
+    }
+
+    /** What is pressed in the menu stays under the pointer: a group's menus open below its name, also where there is no room. */
+    @Test
+    void whatIsPressedInTheMenuStaysWhereItWas() {
+        for (var width : new int[]{1280, 390}) {
+            page.setViewportSize(width, 700);
+            page.navigate("/admin/members");
+            if (width < 768) {
+                page.locator("#admin-menu-toggle").click();
+            }
+            // Opened one after another, the later ones at and past the lower edge; then closed from the scrolled end.
+            for (var name : List.of("사이트", "게시판", "감사 기록", "감사 기록", "게시판")) {
+                expectStays(width, name, menuGroup(name));
+            }
+            for (var name : List.of("감사 기록", "감사 기록", "관리자", "게시판")) {
+                expectStays(width, name, menuGroup(name));
+            }
+            // A menu pressed: on its page it is at the same place, with the opened groups as they were.
+            var boards = page.locator("#admin-menu a[href='/admin/boards']");
+            if (!boards.isVisible()) { // The second round starts with the first one's groups open, and closed them.
+                expectStays(width, "게시판", menuGroup("게시판"));
+            }
+            inSight(boards);
+            var before = boards.boundingBox().y;
+            boards.click();
+            page.waitForURL("**/admin/boards");
+            if (width < 768) {
+                page.locator("#admin-menu-toggle").click();
+            }
+            assertThat(menuGroup("회원")).hasAttribute("aria-expanded", "true");
+            assertThat(boards.boundingBox().y).as("게시판 관리 on its page at " + width).isCloseTo(before, within(1.0));
+        }
+    }
+
+    private com.microsoft.playwright.Locator menuGroup(String name) {
+        return page.locator("#admin-menu .nav-group button:has(.group-name:text-is('" + name + "'))");
+    }
+
+    /** At the nearest edge, clear of the search field, so that the click itself does not scroll. */
+    private void inSight(com.microsoft.playwright.Locator item) {
+        item.evaluate("item => item.scrollIntoView({ block: 'nearest' })");
+    }
+
+    private void expectStays(int width, String name, com.microsoft.playwright.Locator button) {
+        inSight(button);
+        var before = button.boundingBox().y;
+        button.click();
+        assertThat(button.boundingBox().y).as(name + " at " + width).isCloseTo(before, within(1.0));
     }
 
     @Test

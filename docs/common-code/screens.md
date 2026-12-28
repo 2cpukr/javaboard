@@ -89,5 +89,5 @@
   - `acl.js`(권한 창이 필요한 화면만 `admin/acl :: scripts`로 불러옴): `adminAcl.attach(버튼)`. 회원 여러 명을 닉네임으로 받는 칸은 `acl-keepers.js`의 `adminAclKeepers({box, find, changed})`(`name-box` 모양, 저장 전 `settle()`)
   - `tabs.js`(필요한 화면만 불러옴): `adminTabs.attach({nav, sections, idOf, address})`(긴 화면을 탭으로 한 묶음씩, `address`면 `#tab-<id>`에 남김; 사이트 설정, 약관·방침, 게시판 창). 탭 버튼은 `admin/tabs :: tab(id, 이름, 뒤에 붙일 조각)`·`note(글자)`
   - `notice.js`(사이트와 같은 토스트를 화면 아래 가운데에): `adminNotice.show`/`failed(오류)`(누른 것이 안 된 까닭)/`reloadWith(문구, 줄 번호)`(새로 열릴 때까지 화면을 막음, 다른 폼에 쓰던 것은 남김, 문구가 없으면 새로 열기만; `location.reload()` 대신 씀)/`goWith(주소, 문구, 줄 번호)`(다른 화면으로 가서 알림). 줄 번호(표의 `tr[data-id]`)를 넘기면 그 줄로 가서 옅은 바탕을 잠깐 비춤(`.is-arrived`, `src/main/tailwind/arrived.css`, 사이트의 댓글과 공통), 새 화면에서는 `adminNotice.row`
-  - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤, 긴 메뉴의 그룹 접기와 메뉴 찾기. 메뉴 내용을 새로 받은 화면은 `adminMenu.replace(노드들)`로 바꿈(펼친 그룹 유지)
+  - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤, 긴 메뉴의 그룹 접기(다음 화면에도 그대로)와 메뉴 찾기. 메뉴 내용을 새로 받은 화면은 `adminMenu.replace(노드들)`로 바꿈(펼친 그룹 유지)
 - 화면 공통 기능은 여기에 두고 각 화면 스크립트는 그것을 씁니다.

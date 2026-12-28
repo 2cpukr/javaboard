@@ -18,7 +18,6 @@
     <script defer th:src="@{/admin/common-ui/api.js}"></script>
     <script defer th:src="@{/site-ui/ask-box.js}"></script>
     <script defer th:src="@{/admin/common-ui/dialogs.js}"></script>
-    <script defer th:src="@{/admin/common-ui/nav.js}"></script>
     <script defer th:src="@{/site-ui/kept-page.js}"></script>
     <script defer th:src="@{/site-ui/stored-forms.js}"></script>
     <script defer th:if="${@passwordReveal.enabled()}" th:src="@{/site-ui/password-reveal.js}"></script>
@@ -92,7 +91,7 @@
 <div class="md:flex">
     <!--/* Wide screens: beside the page. Phones: over the whole page under the header, opened by #admin-menu-toggle, two
            menus a line under their group's name. */-->
-    <aside th:with="sections=${@adminSidebar.visible()}, folds=${@adminSidebar.folds(sections)}" class="sidebar fixed inset-x-0 bottom-0 top-14 z-20 hidden overflow-y-auto overscroll-contain border-slate-200 bg-white [scrollbar-width:thin] md:sticky md:block md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:border-r" id="admin-menu">
+    <aside th:with="sections=${@adminSidebar.visible()}, folds=${@adminSidebar.folds(sections)}" class="sidebar fixed inset-x-0 bottom-0 top-14 z-20 hidden overflow-y-auto overscroll-contain scroll-pt-16 border-slate-200 bg-white [scrollbar-width:thin] md:sticky md:block md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:border-r" id="admin-menu">
         <!--/* Finds a menu by its name (common-ui/nav.js); outside the nav, whose content the 메뉴 관리 screen replaces. */-->
         <div th:if="${folds}" id="admin-menu-finder" class="sticky top-0 z-10 bg-white px-2 pt-2 md:px-3 md:pt-3">
             <div class="relative">
@@ -130,6 +129,8 @@
             </ul>
         </nav>
     </aside>
+    <!--/* Not deferred: it puts the menu as it was on the page before, before the menu is drawn. */-->
+    <script th:src="@{/admin/common-ui/nav.js}"></script>
 
     <main id="content" th:replace="${content}"></main>
 </div>
