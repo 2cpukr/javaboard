@@ -19,8 +19,8 @@ import java.util.Set;
 /**
  * Nickname icons (마이페이지 > 닉네임 아이콘), used only while administrators switch them on
  * ({@link MemberIconSettings}). An upload is a PNG, JPEG, GIF or WebP up to {@link MemberIconSettings#maxBytes()}, so a
- * phone's photo as it is; the site redraws it as a PNG exactly twice the shown height and at most twice the widest width (a short, wide picture is
- * centred on a transparent band); pages show it with a "2x" srcset, at half its pixels, so it is the set height and
+ * phone's photo as it is; the site redraws it as a PNG exactly twice the shown height and at most twice the widest width (a wide
+ * one is drawn lower, {@link MemberIconSettings#drawnHeight}, centred on a transparent band); pages show it with a "2x" srcset, at half its pixels, so it is the set height and
  * never wider than allowed. A second file beside it ({@link LevelIconStore#nameBeside}) keeps the picture large enough for
  * the profile card and 내 정보 ({@link #largeUrl}). A changed size applies to icons uploaded afterwards. The
  * redraw also drops whatever the file carried besides the picture (location, comments). Files are kept with the level
@@ -188,7 +188,8 @@ public class MemberIconService {
         int boxHeight = settings.height() * 2;
         var picture = UploadedPicture.read(file, "아이콘", settings.maxBytes(), ACCEPTED,
                 Math.max(boxWidth, LARGE_WIDTH), Math.max(boxHeight, LARGE_HEIGHT));
-        return new Pictures(UploadedPicture.png(UploadedPicture.fit(picture, boxWidth, boxHeight, 0, boxHeight)),
+        int drawnHeight = settings.drawnHeight(picture.getWidth(), picture.getHeight()) * 2;
+        return new Pictures(UploadedPicture.png(UploadedPicture.fit(picture, boxWidth, drawnHeight, 0, boxHeight)),
                 UploadedPicture.png(UploadedPicture.fit(picture, LARGE_WIDTH, LARGE_HEIGHT, 0, 0)));
     }
 }

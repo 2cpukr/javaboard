@@ -51,7 +51,7 @@ public class MemberIconSettings implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                HEIGHT.definition("닉네임 아이콘 높이(px) (12~64, 기본 20, 바꾸면 그 뒤 올린 아이콘부터)",
+                HEIGHT.definition("닉네임 아이콘 높이(px) (12~64, 기본 20, 옆으로 긴 그림은 그 70%, 바꾸면 그 뒤 올린 아이콘부터)",
                         "닉네임 아이콘 높이는 12~64 사이의 정수로 입력하세요."),
                 MAX_WIDTH.definition("닉네임 아이콘 최대 너비(px) (20~320, 기본 80, 바꾸면 그 뒤 올린 아이콘부터)",
                         "닉네임 아이콘 최대 너비는 20~320 사이의 정수로 입력하세요."));
@@ -69,6 +69,15 @@ public class MemberIconSettings implements SiteSettingDefinitions {
     /** Shown height in CSS pixels. */
     public int height() {
         return height.get();
+    }
+
+    /**
+     * How high a picture of this shape is drawn inside {@link #height()}, in CSS pixels: a wide one, 2.5:1 or more, is
+     * mostly a written name that fills its height, so it gets 70% (14 of 20, as high as a nickname in letters; user
+     * decision 2026-12-28). One too long for {@link #maxWidth()} at that height comes out lower still.
+     */
+    public int drawnHeight(int pictureWidth, int pictureHeight) {
+        return pictureWidth * 2L >= pictureHeight * 5L ? Math.round(height() * 0.7f) : height();
     }
 
     /** Widest shown width in CSS pixels. */
