@@ -1,0 +1,75 @@
+package com.javaboard.controller.site;
+
+import com.javaboard.dto.board.BoardMenu;
+import com.javaboard.service.board.home.HomeLayout;
+import com.javaboard.service.board.home.HomePopularPosts;
+import com.javaboard.service.board.home.SiteMenu;
+import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * The row of board names over the lists of a phone and an upright tablet (fragments/phone-top, user decision
+ * 2026-12-28): 최근, 인기 and the boards the visitor may list, in the order of the menu ({@link SiteMenu}). It stands on
+ * the pages it leads to (the home page, {@code /recent}, {@code /popular} and a board's list), by their address; 인기 only
+ * while there is a popular post to see. Templates: {@code @boardStrip.places(siteBoards)}.
+ */
+@Component("boardStrip")
+public class BoardStrip {
+
+    private static final Pattern LIST = Pattern.compile("/boards/[A-Za-z0-9_-]+");
+
+    private final SiteMenu menu;
+    private final HomeLayout home;
+    private final HomePopularPosts popular;
+
+    public BoardStrip(SiteMenu menu, HomeLayout home, HomePopularPosts popular) {
+        this.menu = menu;
+        this.home = home;
+        this.popular = popular;
+    }
+
+    /** One name of the row; {@code here} for the page being drawn. */
+    public record Place(String name, String href, boolean here) {
+    }
+
+    /** The row for the page being drawn; empty where it does not stand, and on a site without a board to list. */
+    public List<Place> places(List<BoardMenu> boards) {
+        if (boards == null || boards.isEmpty() || !(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
+            return List.of();
+        }
+        var request = attributes.getRequest();
+        return places(boards, request.getRequestURI().substring(request.getContextPath().length()));
+    }
+
+    List<Place> places(List<BoardMenu> boards, String path) {
+        boolean recentHere = path.isEmpty() || path.equals("/") || path.equals("/recent");
+        boolean popularHere = path.equals("/popular");
+        if (boards.isEmpty() || !recentHere && !popularHere && !LIST.matcher(path).matches()) {
+            return List.of();
+        }
+        var places = new ArrayList<Place>();
+        // A home page arranged without the newest posts has them on their own page only.
+        var placed = home.placement();
+        places.add(new Place("최근", placed != null && placed.recent() == 0 ? "/recent" : "/", recentHere));
+        var ids = boards.stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).collect(Collectors.toSet());
+        if (popularHere || !popular.on(ids, 1).isEmpty()) {
+            places.add(new Place("인기", "/popular", popularHere));
+        }
+        names(boards).forEach(board -> places.add(new Place(board.name(), board.href(), path.equals(board.href()))));
+        return places;
+    }
+
+    private Stream<SiteMenu.Link> names(List<BoardMenu> boards) {
+        var arranged = menu.groups(boards);
+        return arranged != null ? arranged.stream().flatMap(group -> group.links().stream()).filter(link -> link.board() != null)
+                : boards.stream().flatMap(group -> group.boards().stream())
+                        .map(board -> new SiteMenu.Link(board.name(), "/boards/" + board.code(), board.code()));
+    }
+}

@@ -24,7 +24,7 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
     /** Open to visitors: what stands before the first path variable, or the whole path; the method when only that one is open. */
     private static final List<String> OPEN = List.of(
             // Pages everyone reads; what a board shows is decided by its permissions (SecretArticleTest, MemberLevelBoardTest).
-            "GET /", "GET /recent", "GET /search", "GET /attendance", "GET /games", "GET /games/snail", "GET /games/sutda", "GET /games/vote", "GET /games/vote/photos/{id}", "GET /legal/", "GET /legal/points",
+            "GET /", "GET /recent", "GET /popular", "GET /search", "GET /attendance", "GET /games", "GET /games/snail", "GET /games/sutda", "GET /games/vote", "GET /games/vote/photos/{id}", "GET /legal/", "GET /legal/points",
             "GET /report-policy", "GET /site-footer", "GET /robots.txt", "GET /healthz",
             "GET /boards/{code}", "GET /boards/{code}/{id}", "GET /boards/{code}/images/{imageId}",
             "GET /boards/{code}/images/{imageId}/original",

@@ -78,7 +78,7 @@ class PhonePagesBrowserTest extends BrowserTestSupport {
     @Test
     void everyPageStartsWithItsNameAtOneHeightAndHasNoBoxes() {
         for (var address : List.of("/my", "/my/articles", "/my/comments", "/my/scraps", "/my/profile", "/notifications",
-                "/search?q=아무것도", "/recent", "/rankings")) {
+                "/search?q=아무것도", "/rankings", "/write")) {
             page.navigate(address);
             var name = page.locator(".page-name:visible").first();
             assertThat(name).isInViewport();

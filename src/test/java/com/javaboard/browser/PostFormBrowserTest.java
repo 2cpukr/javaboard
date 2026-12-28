@@ -301,7 +301,7 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         assertThat(page.locator("#username")).isFocused();
         signInAs("browser-form-desktop", PASSWORD);
         page.navigate("/boards/brf_rich");
-        page.locator("a[href$='/boards/brf_rich/write']").first().click();
+        page.locator("a[href$='/boards/brf_rich/write']:visible").first().click();
         assertThat(page.locator("#title")).isFocused();
     }
 
@@ -311,7 +311,7 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         open("desktop", "browser-form-desktop");
         for (var board : List.of("brf_rich", "brf_text")) {
             page.navigate("/boards/" + board);
-            page.locator("a[href$='/boards/" + board + "/write']").first().click();
+            page.locator("a[href$='/boards/" + board + "/write']:visible").first().click();
             assertThat(page.locator("#title")).isFocused();
             assertThat(page.locator("#title")).isInViewport();
         }
