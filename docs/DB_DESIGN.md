@@ -26,7 +26,7 @@
 - 로그인 실패 시간 창(V19): `users.login_failed_since`
 - 게시글 투표(V20): `polls`, `poll_options`, `poll_votes`, `poll_vote_options`, `boards.use_poll`
 - User-Agent 통계(V21): `user_agent_daily_stats`, IP마다 `user_agent_ip_stats`(V152)
-- 앱 트래픽(V166): `app_daily_traffic`
+- 앱 통계(V166·V167): `app_daily_traffic`, `app_daily_screens`, `app_visit_logs`
 - 첨부 파일(V22): `article_attachments`, `attachment_downloads`, `boards.use_attachment`·`attachment_*`
 - 업로드 사용량(V54): `upload_usage`
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
@@ -178,6 +178,7 @@
 - V161(PostgreSQL만): AI 앱이 쓴 글·댓글을 찾는 부분 인덱스 `idx_articles_ai_app`, `idx_article_comments_ai_app`(`mcp_client_id`가 있는 행만이라 작음)
 - V162: 닉네임 아이콘 금지. `user_profiles.icon_banned` BOOLEAN NOT NULL DEFAULT FALSE(관리자가 아이콘을 못 쓰게 한 회원)
 - V163: 구글 광고 하나만 보기. `user_profiles.one_adsense` BOOLEAN NOT NULL DEFAULT FALSE(회원이 고른 것, 꺼짐 = 모두 보임)
+- V167: 앱 통계. `app_daily_traffic.visitor_count` BIGINT NOT NULL DEFAULT 0(그 앱을 그날 쓴 사람), `app_daily_screens`(`stat_date`, `platform`, `screen` VARCHAR(30)(`AppScreen` 이름), `view_count`, UNIQUE `uk_app_daily_screens`), `app_visit_logs`(`visit_date`, `platform`, `visitor_key` SHA-256 64자, UNIQUE `uk_app_visit_logs`, 이틀 뒤 삭제, 회원 연결 없음)
 - V166: 앱 트래픽 `app_daily_traffic`(id, `stat_date` DATE(저장 시간대 날짜), `platform` VARCHAR(20)(`android`·`ios`), `request_count`, `sent_bytes` BIGINT(압축한 뒤의 본문 크기), UNIQUE `uk_app_daily_traffic`(stat_date, platform)). 하루에 두 줄, 회원·IP 없음, 지우지 않음
 - V148: `rate_limit_logs`에 `blocked_until` TIMESTAMP(풀리는 시각, 안 막았으면 `created_at`과 같음), `refused_count` BIGINT(그동안 거절한 요청 수), `agent_kind` VARCHAR(20)(`PROGRAM`·`ROBOT`·`BROWSER`·`BROWSERS`), `agent_name` VARCHAR(60) 추가, 모두 예전 행은 NULL. `area` 확인 제약에 `SIGN_IN`(로그인 실패로 IP의 로그인이 막힘) 추가
 - V149: IP 모아 보기. `rate_limit_logs`에 `user_agents`·`paths` VARCHAR(2000) 추가(한 줄에 `횟수<탭>값`, 예전 행은 NULL). IP로 찾는 인덱스 `idx_attachment_downloads_ip`, `idx_member_audit_logs_ip`, `idx_error_logs_ip`(모두 `ip_address`, `created_at`)

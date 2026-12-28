@@ -33,14 +33,19 @@ public class AppDailyTraffic {
     @Column(name = "sent_bytes", nullable = false)
     private Long sentBytes;
 
+    /** The people who used it that day, each once (V167). */
+    @Column(name = "visitor_count", nullable = false)
+    private Long visitorCount;
+
     protected AppDailyTraffic() {
     }
 
-    public AppDailyTraffic(LocalDate statDate, String platform, long requestCount, long sentBytes) {
+    public AppDailyTraffic(LocalDate statDate, String platform, long requestCount, long sentBytes, long visitorCount) {
         this.statDate = statDate;
         this.platform = platform;
         this.requestCount = requestCount;
         this.sentBytes = sentBytes;
+        this.visitorCount = visitorCount;
     }
 
     public Long getId() { return id; }
@@ -48,4 +53,5 @@ public class AppDailyTraffic {
     public String getPlatform() { return platform; }
     public long getRequestCount() { return requestCount; }
     public long getSentBytes() { return sentBytes; }
+    public long getVisitorCount() { return visitorCount; }
 }

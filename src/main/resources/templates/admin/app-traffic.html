@@ -2,26 +2,23 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::page-title}, ~{}, ~{::main}, 'app-traffic')}">
 <head>
-    <title th:fragment="page-title" th:text="'앱 트래픽 | ' + ${@generalSiteSettings.title()}">앱 트래픽 | Javaboard</title>
+    <title th:fragment="page-title" th:text="'앱 통계 | ' + ${@generalSiteSettings.title()}">앱 통계 | Javaboard</title>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6" th:with="period=${traffic.period()},total=${traffic.total()}">
-        <header>
-            <h1 class="admin-title">앱 트래픽</h1>
-            <p class="mt-1 text-sm text-slate-500">안드로이드 앱과 아이폰 앱이 서버에 보낸 요청 수와, 서버가 앱에 보낸 용량입니다(글·댓글 등 API와 사진·파일 포함, 1분마다 반영).</p>
-        </header>
+        <th:block th:replace="~{admin/app-stats :: head(${period}, true)}"></th:block>
 
-        <form th:replace="~{admin/stats :: periodForm('/admin/app-traffic', ${period.from()}, ${period.to()})}"></form>
+        <form th:replace="~{admin/stats :: listPeriodForm('/admin/app-traffic', ${period.from()}, ${period.to()}, 'view', 'traffic')}"></form>
 
-        <dl class="grid gap-4 md:grid-cols-2">
-            <div th:replace="~{admin/app-traffic :: tile('total-requests', '요청 수', false, ${total.requests()})}"></div>
-            <div th:replace="~{admin/app-traffic :: tile('total-bytes', '보낸 용량', true, ${total.bytes()})}"></div>
+        <dl class="grid gap-4 md:grid-cols-2" th:with="sent=${T(com.javaboard.service.common.ByteSizes).format(total.bytes().total())}">
+            <div th:replace="~{admin/app-stats :: tile('total-requests', '요청 수', ${#numbers.formatInteger(total.requests().total(), 1, 'COMMA')}, ${total.requests()})}"></div>
+            <div th:replace="~{admin/app-stats :: tile('total-bytes', '보낸 용량', ${sent}, ${total.bytes()})}"></div>
         </dl>
 
         <div class="grid gap-4 md:grid-cols-2">
-            <section th:replace="~{admin/app-traffic :: drawing('requests-chart', '일별 요청 수', ${traffic.requests()})}"></section>
-            <section th:replace="~{admin/app-traffic :: drawing('bytes-chart', '일별 보낸 용량', ${traffic.bytes()})}"></section>
+            <section th:replace="~{admin/app-stats :: drawing('requests-chart', '일별 요청 수', ${traffic.requests()})}"></section>
+            <section th:replace="~{admin/app-stats :: drawing('bytes-chart', '일별 보낸 용량', ${traffic.bytes()})}"></section>
         </div>
 
         <section class="admin-card" aria-labelledby="days-title">
@@ -63,37 +60,6 @@
         </section>
     </div>
 </main>
-
-<!--/* The period's sum in large, and how it splits between the two apps; no bar while there is nothing to split.
-       bytes: whether the numbers are bytes. */-->
-<div th:fragment="tile(id, label, bytes, split)" th:id="${id}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-    <dt class="text-sm text-slate-500" th:text="${label}">요청 수</dt>
-    <dd class="mt-1">
-        <span class="sum text-2xl font-bold tabular-nums text-slate-900" th:text="${bytes} ? ${T(com.javaboard.service.common.ByteSizes).format(split.total())} : ${#numbers.formatInteger(split.total(), 1, 'COMMA')}">0</span>
-        <th:block th:if="${split.total() > 0}">
-            <svg class="mt-2 block h-2.5 w-full" aria-hidden="true">
-                <rect class="fill-emerald-600" height="100%" th:attr="width=${split.androidPercent() + '%'}"/>
-                <rect class="fill-indigo-600" height="100%" th:attr="x=${split.androidPercent() + '%'},width=${(100 - split.androidPercent()) + '%'}"/>
-            </svg>
-            <span class="mt-1 flex justify-between text-sm text-slate-700">
-                <span>안드로이드 <strong class="android-share font-semibold text-emerald-700" th:text="|${split.androidPercent()}%|">63%</strong></span>
-                <span>아이폰 <strong class="ios-share font-semibold text-indigo-600" th:text="|${100 - split.androidPercent()}%|">37%</strong></span>
-            </span>
-        </th:block>
-        <span th:unless="${split.total() > 0}" class="mt-1 block text-sm text-slate-500">이 기간에는 앱 요청이 없습니다.</span>
-    </dd>
-</div>
-
-<section th:fragment="drawing(id, title, chart)" th:id="${id}" class="admin-card min-w-0" th:attr="aria-labelledby=|${id}-title|">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3">
-        <h2 th:id="|${id}-title|" class="text-base font-semibold text-slate-900" th:text="${title}">일별 요청 수</h2>
-        <p class="flex items-center gap-3 text-xs text-slate-500">
-            <span class="flex items-center gap-1"><svg class="h-2.5 w-2.5" aria-hidden="true"><rect class="fill-emerald-600" width="100%" height="100%" rx="2"/></svg>안드로이드</span>
-            <span class="flex items-center gap-1"><svg class="h-2.5 w-2.5" aria-hidden="true"><rect class="fill-indigo-600" width="100%" height="100%" rx="2"/></svg>아이폰</span>
-        </p>
-    </div>
-    <div th:replace="~{admin/stats :: stackedChart(${chart}, 'h-48', 'fill-emerald-600', 'fill-indigo-600')}"></div>
-</section>
 
 <!--/* The six numbers of a row. */-->
 <th:block th:fragment="numbers(row)">
