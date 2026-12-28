@@ -4,6 +4,7 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.member.icon.MemberIconService;
+import com.javaboard.service.member.icon.MemberIconResize;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
@@ -21,6 +23,7 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,6 +50,12 @@ class MemberIconTest extends BoardWebTest {
 
     @Autowired
     private MemberIconService icons;
+
+    @Autowired
+    private MemberIconResize resize;
+
+    @Autowired
+    private ApplicationEventPublisher events;
 
     private Board board;
 
@@ -140,6 +149,86 @@ class MemberIconTest extends BoardWebTest {
         assertThat(get(reader, newer.group(1)).statusCode()).isEqualTo(404);
         assertThat(get(reader, tallLarge).statusCode()).isEqualTo(404);
         assertThat(page(writer, "/my/profile")).doesNotContain("id=\"remove-icon\"", "profile-icon");
+    }
+
+    /** A written name fills its picture: a wide one is drawn 14px high in the 20px place, a very long one only as wide as allowed. */
+    @Test
+    void aWidePictureIsDrawnAsHighAsANicknameInLetters() throws Exception {
+        try {
+            assertThat(drawn(300, 100)).as("3:1").containsExactly(84, 28);
+            assertThat(drawn(250, 100)).as("2.5:1, the first wide one").containsExactly(70, 28);
+            assertThat(drawn(230, 100)).as("not wide: the whole height").containsExactly(92, 40);
+            assertThat(drawn(1000, 100)).as("10:1: no wider than 80px, so lower").containsExactly(160, 16);
+        } finally {
+            submitForm(confirmedMember("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
+        }
+    }
+
+    /** Uploads a picture of this size: the width of its small file, always 40 high, and how many of its rows are drawn on. */
+    private int[] drawn(int width, int height) throws Exception {
+        upload(picture(width, height, "png"), "image/png");
+        var small = served(icons.url(Long.valueOf(userId("icon-writer"))));
+        assertThat(small.getHeight()).isEqualTo(40);
+        int middle = small.getWidth() / 2;
+        int rows = (int) IntStream.range(0, 40).filter(y -> small.getRGB(middle, y) >>> 24 > 127).count();
+        return new int[] {small.getWidth(), rows};
+    }
+
+    /** Icons uploaded earlier follow the size set now, from their large picture, without their members uploading again. */
+    @Test
+    void iconsUploadedEarlierFollowAChangedSize() throws Exception {
+        var writer = Long.valueOf(userId("icon-writer"));
+        try {
+            assertThat(drawn(300, 100)).containsExactly(84, 28);
+            var first = icons.url(writer);
+            assertThat(resize.resizeAll()).as("they have that size already").isZero();
+            assertThat(icons.url(writer)).isEqualTo(first);
+
+            set(MemberIconSettings.HEIGHT_KEY, "30");
+            assertThat(resize.resizeAll()).isEqualTo(1);
+            var higher = served(icons.url(writer));
+            assertThat(List.of(higher.getWidth(), higher.getHeight())).as("30px high, its wide picture 21px").containsExactly(126, 60);
+            assertThat(get(confirmedMember("icon-reader"), first).statusCode()).as("the old file is gone").isEqualTo(404);
+            assertThat(served(largeIcon(page(confirmedMember("icon-writer"), "/my/profile"))).getWidth()).isEqualTo(240);
+
+            set(MemberIconSettings.MAX_WIDTH_KEY, "50");
+            assertThat(resize.resizeAll()).isEqualTo(1);
+            assertThat(served(icons.url(writer)).getWidth()).isEqualTo(100);
+
+            // Saved on the settings screen, it is done by itself, in the background.
+            siteSettings().set(MemberIconSettings.HEIGHT_KEY, "20");
+            siteSettings().set(MemberIconSettings.MAX_WIDTH_KEY, "80");
+            events.publishEvent(new SiteSettingChangedEvent(MemberIconSettings.HEIGHT_KEY));
+            var before = icons.url(writer);
+            long until = System.nanoTime() + 10_000_000_000L;
+            while (before.equals(icons.url(writer)) && System.nanoTime() < until) {
+                Thread.sleep(50);
+            }
+            var back = served(icons.url(writer));
+            assertThat(List.of(back.getWidth(), back.getHeight())).containsExactly(84, 40);
+        } finally {
+            set(MemberIconSettings.HEIGHT_KEY, "20");
+            set(MemberIconSettings.MAX_WIDTH_KEY, "80");
+            submitForm(confirmedMember("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
+        }
+    }
+
+    /** An icon from before large pictures were kept is drawn from its small one, without the band around it, and only once. */
+    @Test
+    void anIconWithoutALargePictureIsDrawnFromTheSmallOne() throws Exception {
+        var writer = Long.valueOf(userId("icon-writer"));
+        try {
+            upload(picture(1000, 100, "png"), "image/png");
+            var small = icons.url(writer);
+            files.delete(LevelIconStore.nameBeside(small.substring(LevelIconStore.URL_PREFIX.length())));
+            assertThat(resize.resizeAll()).isEqualTo(1);
+            var drawn = served(icons.url(writer));
+            assertThat(List.of(drawn.getWidth(), drawn.getHeight())).containsExactly(160, 40);
+            assertThat(served(icons.largeUrlOf(icons.url(writer))).getHeight()).as("without the band").isEqualTo(16);
+            assertThat(resize.resizeAll()).isZero();
+        } finally {
+            submitForm(confirmedMember("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
+        }
     }
 
     /** An icon from before large pictures were kept shows as it is until another is uploaded. */
