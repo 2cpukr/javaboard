@@ -14,7 +14,7 @@ import java.util.Map;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * 오늘의 한 표 in headless Chromium on a phone and a desktop screen: the rules behind the question mark, voting and
+ * A vs B in headless Chromium on a phone and a desktop screen: the rules behind the question mark, voting and
  * recommending without leaving the page (what is typed stays), and the question before a report, also in a part that was
  * just replaced.
  */
@@ -57,11 +57,11 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(rules).hasCount(0);
         if (phone) {
             ask.click();
-            assertThat(rules).containsText("하루에 한번 선택하면");
+            assertThat(rules).containsText("vs 1개에 한번 선택하면");
             page.keyboard().press("Escape");
             assertThat(rules).hasCount(0);
         } else {
-            assertThat(page.locator(".vote-rules-box")).containsText("하루에 한번 선택하면");
+            assertThat(page.locator(".vote-rules-box")).containsText("vs 1개에 한번 선택하면");
         }
 
         page.locator("#choiceA").fill("쓰던 말");

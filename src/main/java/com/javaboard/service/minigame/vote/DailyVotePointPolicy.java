@@ -27,6 +27,6 @@ public class DailyVotePointPolicy implements PointPolicySection {
     @Override
     public Optional<Section> section(Authentication viewer) {
         return game.enabled() ? Optional.of(new Section("daily-vote", DailyVoteGame.NAME, query.rules(), List.of(),
-                DailyVoteGame.PATH, "오늘의 한 표 하기")) : Optional.empty();
+                DailyVoteGame.PATH, "A vs B 하기")) : Optional.empty();
     }
 }

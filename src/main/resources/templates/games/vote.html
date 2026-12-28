@@ -2,28 +2,28 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title th:text="'오늘의 한 표 | ' + ${@generalSiteSettings.title()}">오늘의 한 표 | Javaboard</title>
+    <title th:text="'A vs B | ' + ${@generalSiteSettings.title()}">A vs B | Javaboard</title>
     <th:block th:fragment="assets"><script defer th:src="@{/site-ui/swap-parts.js}"></script></th:block>
 </head>
 <body>
-<!--/* The daily vote (DailyVoteController): today's two choices (the result once the viewer voted), the coming candidates with
+<!--/* The daily vote (DailyVoteController): the two choices of now (the result once the viewer voted), the coming candidates with
        their recommends, the form for one more, and past votes. Pressing something sends it in place (swap-parts.js), and only the
        parts marked data-part change, so what is typed in the form stays. The look: src/main/tailwind/daily-vote.css. */-->
 <main id="content" class="vote-page">
-    <div class="page-name phone-word vote-name">오늘의 한 표<th:block th:replace="~{:: rules('vote-rules-phone')}"></th:block></div>
+    <div class="page-name phone-word vote-name">A vs B<th:block th:replace="~{:: rules('vote-rules-phone')}"></th:block></div>
     <div id="vote-notice" data-part><p th:if="${voteNotice != null}" class="sr-only" role="status" data-toast th:text="${voteNotice}">신고했습니다.</p></div>
 
     <div class="vote-side">
         <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="vote-today-title"
                  th:with="today=${vote.today()},done=${vote.today().mine() != null}">
             <header class="vote-head border-b border-slate-200 px-4 py-3 sm:px-5">
-                <h1 id="vote-today-title" data-part class="box-title" th:text="|오늘 ${today.day()}|">오늘 12월 28일</h1>
+                <h1 id="vote-today-title" data-part class="box-title" th:text="${today.term()}">12월 28일 ~ 1월 3일</h1>
                 <span id="vote-by" data-part class="vote-author vote-total" th:text="${today.author()}">닉네임</span>
                 <span id="vote-total" data-part class="vote-end">
                     <form th:if="${today.candidateId() != null}" th:action="@{/games/vote/candidates/{id}/report(id=${today.candidateId()})}"
                           method="post" data-in-parts th:data-confirm="${vote.askReport(true)}">
                         <input type="hidden" name="page" th:value="${nav.current}">
-                        <button type="submit" class="vote-small" th:aria-label="|오늘의 한 표 ${vote.report()}|" th:text="${vote.report()}">신고</button>
+                        <button type="submit" class="vote-small" th:aria-label="|지금 걸린 vs ${vote.report()}|" th:text="${vote.report()}">신고</button>
                     </form>
                     <span th:if="${done}" class="vote-total" th:text="|${today.total()}명|">128명</span>
                 </span>
@@ -54,7 +54,7 @@
 
         <section id="vote-past" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="vote-past-title" th:unless="${vote.past().isEmpty()}">
             <header class="vote-head border-b border-slate-200 px-4 py-3 sm:px-5">
-                <h2 id="vote-past-title" class="box-title">A vs B</h2>
+                <h2 id="vote-past-title" class="box-title">지난 vs</h2>
                 <a th:if="${vote.morePast()}" class="vote-end vote-more" th:href="@{/games/vote(past=all)}">더보기</a>
             </header>
             <ul class="vote-list">
@@ -83,7 +83,7 @@
                         <p class="vote-word" th:text="${words}">맥 vs 윈도우</p>
                         <div class="vote-line">
                             <span class="vote-author" th:text="${row.author()}">닉네임</span>
-                            <b th:if="${row.next()}">내일</b>
+                            <b th:if="${row.next()}">다음</b>
                             <form th:if="${row.mine()}" th:action="@{/games/vote/candidates/{id}/delete(id=${row.id()})}" method="post"
                                   data-in-parts data-confirm="이 후보를 지울까요?">
                                 <input type="hidden" name="page" th:value="${nav.current}">
@@ -130,7 +130,7 @@
     <section class="vote-rules-box rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="vote-rules-title">
         <h2 id="vote-rules-title" class="box-title">투표 방법</h2>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
-            <li th:each="line : ${vote.rules()}" th:text="${line}">하루에 한번 선택하면 2점을 받습니다.</li>
+            <li th:each="line : ${vote.rules()}" th:text="${line}">vs 1개에 한번 선택하면 2점을 받습니다.</li>
         </ul>
     </section>
 </main>
@@ -138,8 +138,8 @@
 <!--/* On a phone the rules stand behind a question mark: open and closed by common.js (data-fold-toggle). Without scripts they stand in sight. */-->
 <th:block th:fragment="rules(id)">
     <button type="button" data-fold-toggle data-fold-away th:aria-controls="${id}" aria-expanded="false" hidden class="vote-ask list-tool"
-            aria-label="오늘의 한 표 설명" title="설명"><svg th:replace="~{fragments/form :: question}"></svg></button>
-    <span th:id="${id}" class="vote-rules hidden"><span th:each="line : ${vote.rules()}" th:text="${line}">하루에 한번 선택하면 2점을 받습니다.</span></span>
+            aria-label="A vs B 설명" title="설명"><svg th:replace="~{fragments/form :: question}"></svg></button>
+    <span th:id="${id}" class="vote-rules hidden"><span th:each="line : ${vote.rules()}" th:text="${line}">vs 1개에 한번 선택하면 2점을 받습니다.</span></span>
 </th:block>
 
 <svg th:fragment="up" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg>

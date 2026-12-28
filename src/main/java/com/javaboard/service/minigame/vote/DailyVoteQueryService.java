@@ -107,7 +107,7 @@ public class DailyVoteQueryService {
         VoteChoice mine = userId == null ? null
                 : ballots.findByVoteIdAndUserId(vote.getId(), userId).map(DailyVoteBallot::getChoice).orElse(null);
         Long reportable = userId == null || authorId == null || authorId.equals(userId) && !administrator ? null : vote.getCandidateId();
-        return new DailyVotePage.Today(vote.getId(), day(vote.getVoteDate()), vote.getChoiceA(), vote.getChoiceB(),
+        return new DailyVotePage.Today(vote.getId(), term(vote), vote.getChoiceA(), vote.getChoiceB(),
                 vote.getVotesA(), vote.getVotesB(), mine, author, reportable);
     }
 
@@ -135,6 +135,13 @@ public class DailyVoteQueryService {
                 author);
     }
 
+    /** The days it hangs: "12월 28일 ~ 1월 3일". */
+    private String term(DailyVote vote) {
+        var first = vote.getVoteDate();
+        var last = picker.lastDay(vote);
+        return last.isAfter(first) ? day(first) + " ~ " + day(last) : day(first);
+    }
+
     private static String day(LocalDate date) {
         return date.getMonthValue() + "월 " + date.getDayOfMonth() + "일";
     }
@@ -142,9 +149,10 @@ public class DailyVoteQueryService {
     /** How a vote goes and what it pays, in sentences, for the page and the point policy page. */
     List<String> rules() {
         var lines = new ArrayList<String>();
-        lines.add(points.forVoting() > 0 ? "하루에 한번 선택하면 " + points.forVoting() + "점을 받습니다."
-                : "하루에 한번 선택할 수 있습니다.");
-        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 후보가 추천이 많거나 오래된 순서로 매일 밤 12시에 변경됩니다.");
+        lines.add(points.forVoting() > 0 ? "vs 1개에 한번 선택하면 " + points.forVoting() + "점을 받습니다."
+                : "vs 1개에 한번 선택할 수 있습니다.");
+        lines.add("추천을 " + settings.minRecommends() + "개 이상 받은 후보가 추천이 많거나 오래된 순서로 "
+                + (settings.days() == 1 ? "매일" : settings.days() + "일마다") + " 밤 12시에 변경됩니다.");
         if (points.forPicked() > 0) {
             lines.add("내가 올린 vs가 선택되면, " + points.forPicked() + "포인트를 받습니다.");
         }
@@ -167,7 +175,7 @@ public class DailyVoteQueryService {
             lines.add("신고하면 " + points.forReporting() + "점을 내고, " + settings.reportDays() + "일 안에 그 후보가 내려가면 돌려받습니다.");
         }
         if (points.forPicked() > 0 || points.forRecommending() > 0) {
-            lines.add("선택된 vs가 그날 신고로 내려가면, 그 vs로 받은 포인트는 회수됩니다.");
+            lines.add("걸려 있는 vs가 신고로 내려가면, 그 vs로 받은 포인트는 회수됩니다.");
         }
         return lines;
     }
