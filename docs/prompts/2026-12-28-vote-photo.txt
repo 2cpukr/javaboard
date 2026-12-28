@@ -12,4 +12,4 @@
 - 걸린 후보를 추천한 선착순 5명은 10점, 나머지 추천한 회원은 2점. 모두 관리자 설정.
 - 추천이나 신고를 받기 전에는 올린 회원이 글자와 사진을 고칠 수 있음. 고치기 전 내용을 보고 누른 추천은 세지 않고 알림.
 
-함께 고친 문서: README.md, docs/API.md, docs/DB_DESIGN.md, docs/features/05-attachments.md, 07-daily-vote.md, manual/members.md.
+함께 고친 문서: README.md, docs/DB_DESIGN.md, docs/features/05-attachments.md, 07-daily-vote.md, manual/members.md.

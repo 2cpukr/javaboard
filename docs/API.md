@@ -621,7 +621,6 @@
 | `GET /messages/recipients/check` | 쪽지 받는 사람 확인 | 로그인 |
 | `GET /messages/{id}/photos/{photoId}` | 쪽지 사진 보기 | 로그인 |
 | `GET /moum/images/{imageId}` | 모음 이미지 | 누구나 |
-| `GET /games/vote/photos/{id}` | A vs B의 사진 | 누구나 |
 | `POST /my/collection/footer/images` | 내 글 모음 아래쪽 이미지 올리기 | 로그인 |
 | `GET /my/points/gift/check` | 선물 받을 회원 확인 | 로그인 |
 | `POST /my/site-collections/{id:\d+}/footer/images` | 맡은 사이트 모음 아래쪽 이미지 올리기 | 로그인 |
