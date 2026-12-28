@@ -2,7 +2,6 @@ package com.javaboard.repository.minigame.vote;
 
 import com.javaboard.domain.minigame.vote.DailyVoteMark;
 import com.javaboard.domain.minigame.vote.DailyVoteMark.Kind;
-import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -26,7 +25,7 @@ public interface DailyVoteMarkRepository extends JpaRepository<DailyVoteMark, Lo
 
     /** Who marked the candidate, first come first. */
     @Query("select m.userId from DailyVoteMark m where m.candidateId = :candidate and m.kind = :kind order by m.id")
-    List<Long> usersOf(@Param("candidate") Long candidate, @Param("kind") Kind kind, Limit limit);
+    List<Long> usersOf(@Param("candidate") Long candidate, @Param("kind") Kind kind);
 
     @Modifying(flushAutomatically = true)
     @Query("delete from DailyVoteMark m where m.candidateId = :candidate")
