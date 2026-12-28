@@ -145,7 +145,7 @@ abstract class EditorBrowserTestSupport extends BrowserTestSupport {
     @SuppressWarnings("unchecked")
     private static List<String> lines(Locator text) {
         return (List<String>) text.evaluate("""
-                text => [...text.children].filter(line => !line.matches('.rich-arriving')).map(line => {
+                text => [...text.children].filter(line => !line.matches('.rich-arriving, .rich-above')).map(line => {
                     const photo = line.matches('img') ? line : line.querySelector('img:not([class^=ProseMirror])');
                     return photo ? '사진 ' + photo.naturalWidth : line.innerText.trim();
                 })""");

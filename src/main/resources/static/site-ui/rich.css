@@ -110,6 +110,17 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 
 .rich-content > * + * { margin-top: 0.75rem; }
+/* The place to begin a line over a picture (src/main/editor/above.js), instead of the space between two. The first one
+   takes clicks up to the tools as well. */
+.rich-input > .rich-above { position: relative; height: 1.75rem; margin: 0; border-radius: 0.375rem; padding-left: 0.25rem;
+    line-height: 1.75rem; color: var(--jb-slate-400, #94a3b8); cursor: text; user-select: none; -webkit-user-select: none; }
+.rich-input > .rich-above > span::before { content: "+"; }
+.rich-input > .rich-above:first-child::after { content: ""; position: absolute; inset: -0.75rem 0 0; }
+.rich-input > .rich-above + * { margin-top: 0; }
+@media (hover: hover) {
+    .rich-input > .rich-above:hover { background-color: var(--jb-slate-100, #f1f5f9); color: var(--jb-slate-600, #475569); }
+    .rich-input > .rich-above:hover > span::before { content: "+ 여기에 글 쓰기"; }
+}
 /* Enter begins the next line, as close as in plain text; a blank line sets paragraphs apart. */
 .rich-content p + p, .rich-content .rich-details > div > p + p { margin-top: 0; }
 /* Several spaces stay several, as they were in the editor: a log's or a table's columns. */

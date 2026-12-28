@@ -8,7 +8,7 @@
 //
 // The member app shows the same editor in a web view (site-ui/app-editor.js): it starts it itself
 // (window.javaboardRichEditor.start) and gives a host, because there the app picks, uploads and fetches the pictures.
-import { Editor, Extension, Mark, Node } from '@tiptap/core';
+import { Editor, Extension, getHTMLFromFragment, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { NodeSelection, Selection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
@@ -16,6 +16,7 @@ import { TableKit } from '@tiptap/extension-table';
 import Highlight from '@tiptap/extension-highlight';
 import { OrderedList, TaskList, TaskItem } from '@tiptap/extension-list';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
+import { documentOf, WriteAbove, writeAbove } from './above.js';
 import { endOf, isBlank, ROW, writeBelow, WriteBelow } from './below.js';
 import { joinLines } from './code-lines.js';
 import { icon, logo } from './icons.js';
@@ -224,6 +225,7 @@ function start(box, host = null) {
     }
 
     const extensions = [
+        WriteAbove,
         WriteBelow,
         StarterKit.configure({
             bold: has('bold') ? {} : false,
@@ -269,6 +271,9 @@ function start(box, host = null) {
             renderToggleButton: ({ element, isOpen }) => element.setAttribute('aria-label', isOpen ? '접기' : '펼치기'),
         }), DetailsSummary, DetailsContent);
     }
+
+    /** What is sent and saved. */
+    const documentNow = () => documentOf(editor.state);
 
     let content = null;
     try {
@@ -798,6 +803,7 @@ function start(box, host = null) {
         moves = [[-1, 'up', '사진을 위로 옮기기'], [1, 'down', '사진을 아래로 옮기기']]
             .map(([step, name, title]) => [button(icon(name), title, () => moveImage(step), null, photoTools), step]);
         button(icon('trash'), '사진 지우기', () => chain().deleteSelection().run(), null, photoTools);
+        button('위에 쓰기', '사진 위에 글 쓰기', () => writeAbove(editor.view, (rowOf(editor.state.selection) || { at: editor.state.selection.from }).at), null, photoTools);
     }
     function insertVideo(type, id) {
         tell('');
@@ -971,7 +977,7 @@ function start(box, host = null) {
     };
 
     // The document as it is now, for a page that draws it before it is saved (admin/popups-ui/popup-preview.js).
-    textInput.javaboardDoc = () => JSON.stringify(editor.getJSON());
+    textInput.javaboardDoc = () => JSON.stringify(documentNow().toJSON());
 
     let waiting = false;
     /** Sends the form once the pictures are in, unless one was not taken: the writer decides about that first. */
@@ -1001,7 +1007,7 @@ function start(box, host = null) {
             sendLater(event.submitter);
             return;
         }
-        docInput.value = JSON.stringify(editor.getJSON());
+        docInput.value = JSON.stringify(documentNow().toJSON());
         syncText();
     });
     box.classList.add('rich-ready');
@@ -1012,6 +1018,8 @@ function start(box, host = null) {
     return {
         editor,
         syncText,
+        documentNow,
+        htmlNow: () => getHTMLFromFragment(documentNow().content, editor.schema),
         insertImage: (id, fileName) => putIn(editor.view, imageNode({ id }, fileName)),
         replaceImage: (id, newId) => replaceImage(id, { id: newId }),
         insertVideo: insertFoundVideo,
