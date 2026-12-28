@@ -80,7 +80,8 @@ class CheckSourceTest {
         assertThat(build(0)).as("nothing new").contains("같은 코드").doesNotContain("지난 빌드 뒤");
 
         mergePullRequest(9, "Not pulled yet");
-        assertThat(build(0)).contains("새 코드가 더 있음").doesNotContain("#9");
+        assertThat(build(0)).contains("최신 코드가 아닙니다", "새 코드가 1개", "git -C " + source + " pull",
+                "지금 이 폴더의 코드: GitHub 테스트를 통과했습니다").doesNotContain("#9");
     }
 
     @Test
@@ -161,11 +162,34 @@ class CheckSourceTest {
     @Test
     void failedTestsStopTheBuildAndRunningOnesAreSaid() throws Exception {
         tests("failure");
-        assertThat(build(1)).contains("GitHub 테스트가 실패한 코드입니다");
+        assertThat(build(1)).contains("같은 코드이고, GitHub 테스트가 실패했습니다", "--anyway").doesNotContain("git pull");
         answer(testsOf(git(github, "rev-parse", "HEAD")), "{\"workflow_runs\": [{\"conclusion\": null}]}");
-        assertThat(build(0)).contains("아직 끝나지 않은 코드입니다");
+        assertThat(build(0)).contains("아직 끝나지 않았습니다");
         answer(testsOf(git(github, "rev-parse", "HEAD")), "{\"workflow_runs\": []}");
         assertThat(build(0)).contains("테스트 기록은 없습니다");
+    }
+
+    @Test
+    void failedTestsOfOldCodeAskForAPullWhenNewerCodeIsThere() throws Exception {
+        tests("failure");
+        mergePullRequest(7, "The fix");
+        assertThat(build(1)).satisfies(inOrder("최신 코드가 아닙니다", "git -C " + source + " pull",
+                        "지금 이 폴더의 코드: GitHub 테스트가 실패했습니다", "최신 코드: GitHub 테스트를 통과했습니다",
+                        "위의 git pull을 한 뒤 다시 실행하세요"))
+                .doesNotContain("--anyway");
+        assertThat(builds()).as("Gradle did not run").isEqualTo(1);
+
+        tests("failure");
+        assertThat(build(1)).as("a pull does not help").contains("최신 코드: GitHub 테스트가 실패했습니다", "--anyway")
+                .doesNotContain("다시 실행하세요");
+
+        tests("success");
+        Files.writeString(source.resolve("gradlew"), "#!/bin/sh\n");
+        assertThat(build(1)).as("somebody has to look first").contains("이 폴더에서만 바뀐 파일", "--anyway")
+                .doesNotContain("다시 실행하세요");
+        git(source, "checkout", "-q", "gradlew");
+        pull();
+        assertThat(build(0)).contains("같은 코드이고, GitHub 테스트를 통과했습니다", "#7 The fix");
     }
 
     @Test
