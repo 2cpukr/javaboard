@@ -62,7 +62,7 @@ abstract class McpTestSupport extends BoardWebTest {
     }
 
     protected void setting(String key, String value) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+        siteSettings().set(key, value);
     }
 
     protected void open() {

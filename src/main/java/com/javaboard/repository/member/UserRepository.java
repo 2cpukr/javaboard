@@ -23,9 +23,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     Optional<User> findByUsername(String username);
 
-    @Query("select u.username from User u where u.id = :id")
-    Optional<String> findUsernameById(@Param("id") Long id);
-
     /** When these members joined (number and time only). */
     @Query("select u.id as id, u.createdAt as createdAt from User u where u.id in :ids")
     List<Joined> findJoined(Collection<Long> ids);

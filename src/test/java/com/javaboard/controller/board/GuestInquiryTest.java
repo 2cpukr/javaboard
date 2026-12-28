@@ -8,9 +8,7 @@ import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.board.SecretMode;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.inquiry.GuestInquiryRetention;
 import com.javaboard.service.board.skin.BoardSkinChoices;
 import com.javaboard.service.board.inquiry.GuestInquiryFinder;
@@ -54,8 +52,6 @@ class GuestInquiryTest extends BoardWebTest {
     private static final String PASSWORD = "giq-pass1";
 
     @Autowired
-    private SiteSettingRepository settings;
-    @Autowired
     private GuestInquiryRetention retention;
     @Autowired
     private BoardSkinChoices skinChoices;
@@ -86,11 +82,7 @@ class GuestInquiryTest extends BoardWebTest {
     }
 
     private void consentText(String text) {
-        transactionTemplate.executeWithoutResult(status -> {
-            var setting = settings.findById(POLICY).orElseGet(() -> new SiteSetting(POLICY, text, "STRING", null));
-            setting.setSettingValue(text);
-            settings.save(setting);
-        });
+        siteSettings().put(POLICY, text);
     }
 
     private static Map<String, String> inquiry(String title, String name, String contact, boolean agree) {
@@ -368,8 +360,7 @@ class GuestInquiryTest extends BoardWebTest {
 
     @Test
     void wrongPasswordsLockTheContactForTheSetTime() throws Exception {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = '3' WHERE setting_key = ?",
-                GuestInquiryFinder.FAILURES_KEY);
+        siteSettings().set(GuestInquiryFinder.FAILURES_KEY, 3);
         try {
             submitForm(browser(), FORM, FORM, inquiry("잠금 문의", "홍잠금", "lock-test@example.com", true));
             var guesser = browser();
@@ -385,8 +376,7 @@ class GuestInquiryTest extends BoardWebTest {
             var other = submitForm(owner, MINE, MINE, Map.of("contact", "someone-else@example.com", "password", PASSWORD));
             assertThat(other.body()).contains("inquiry-not-found").doesNotContain("inquiry-locked");
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = '5' WHERE setting_key = ?",
-                    GuestInquiryFinder.FAILURES_KEY);
+            siteSettings().set(GuestInquiryFinder.FAILURES_KEY, 5);
         }
     }
 

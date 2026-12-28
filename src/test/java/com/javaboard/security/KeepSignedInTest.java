@@ -5,8 +5,6 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.javaboard.service.settings.SettingCache;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.FakeSocialServer;
 import com.javaboard.support.SocialWebTest;
 import org.junit.jupiter.api.AfterEach;
@@ -43,9 +41,6 @@ class KeepSignedInTest extends SocialWebTest {
     private AdminUserRepository adminUsers;
 
     @Autowired
-    private SettingCache settings;
-
-    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @AfterEach
@@ -55,7 +50,7 @@ class KeepSignedInTest extends SocialWebTest {
     }
 
     private void set(String key, String value) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+        siteSettings().set(key, value);
     }
 
     private void member(String username) {
@@ -104,7 +99,6 @@ class KeepSignedInTest extends SocialWebTest {
         member("keep-daily");
         member("keep-once");
         set("point.enabled", "true");
-        settings.onSaved(new SiteSettingChangedEvent("point.enabled"));
         try {
             var kept = browser();
             submitForm(kept, MEMBER_LOGIN, MEMBER_LOGIN,
@@ -129,8 +123,7 @@ class KeepSignedInTest extends SocialWebTest {
             assertThat(lastLogin("keep-once")).isEqualTo(yesterday);
         } finally {
             set("point.enabled", "false");
-            settings.onSaved(new SiteSettingChangedEvent("point.enabled"));
-        }
+            }
     }
 
     /** As if the member's last sign-in, its points and the day their session counted were yesterday's. */

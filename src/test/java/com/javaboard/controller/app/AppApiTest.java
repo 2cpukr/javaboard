@@ -57,7 +57,7 @@ class AppApiTest extends BoardWebTest {
     }
 
     private void setting(String key, String value) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+        siteSettings().set(key, value);
     }
 
     private String accessToken(String username) throws Exception {

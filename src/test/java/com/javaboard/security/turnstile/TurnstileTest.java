@@ -62,6 +62,8 @@ class TurnstileTest extends BoardWebTest {
         board = board(openGroup("tsl_group", "확인 그룹"), "tsl_board", "확인 게시판", true);
         set(TurnstileSettings.SITE_KEY_KEY, "test-site-key");
         set(TurnstileSettings.SECRET_KEY_KEY, SECRET);
+        siteSettings().keep(TurnstileSettings.ENABLED_KEY, TurnstileSettings.PLACES_KEY, TurnstileSettings.PASS_HOURS_KEY,
+                TurnstileSettings.EXEMPT_AGENTS_KEY, TurnstileSettings.FAIL_OPEN_PLACES_KEY, TurnstileSettings.FAIL_OPEN_MINUTES_KEY);
     }
 
     private void set(String key, String value) {

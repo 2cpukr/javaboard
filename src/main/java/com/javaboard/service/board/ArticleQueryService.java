@@ -121,15 +121,7 @@ public class ArticleQueryService {
             where = where.and((root, query, cb) -> viewerId == null ? cb.disjunction()
                     : cb.equal(root.get("author").get("id"), viewerId));
         }
-        if (search.category() != null) {
-            where = where.and((root, query, cb) -> cb.equal(root.get("categoryId"), search.category()));
-        }
-        if (search.photos()) {
-            where = where.and((root, query, cb) -> cb.isTrue(root.get("photo")));
-        }
-        if (search.state() != null) {
-            where = where.and(search.state().where());
-        }
+        where = where.and(search.narrowing());
         var requested = PageNavigation.index(page) + 1;
         Page<ArticleSummary> result = page(board, where, search, viewerId, moderator, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {

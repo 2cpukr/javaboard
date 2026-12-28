@@ -6,6 +6,7 @@ import com.javaboard.domain.member.UserConsent;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.marketing.MarketingConsentNotice;
 import com.javaboard.service.marketing.MarketingConsentReminder.Outcome;
 import com.javaboard.service.marketing.MarketingConsentReminders;
 import org.junit.jupiter.api.AfterAll;
@@ -46,6 +47,7 @@ class MarketingConsentReminderTest extends BoardWebTest {
 
     @BeforeAll
     void seed() throws Exception {
+        siteSettings().keep(MarketingConsentNotice.SUBJECT_KEY, MarketingConsentNotice.BODY_KEY);
         members(Map.of("mcr-notify", "안내알림", "mcr-message", "안내쪽지", "mcr-email", "안내메일",
                 "mcr-young", "안내한해", "mcr-four", "안내사년"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(

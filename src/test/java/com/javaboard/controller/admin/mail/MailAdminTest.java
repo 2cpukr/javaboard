@@ -1,6 +1,5 @@
 package com.javaboard.controller.admin.mail;
 
-import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
@@ -14,7 +13,6 @@ import com.javaboard.service.outbox.OutboxQueue;
 import org.springframework.mail.SimpleMailMessage;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.member.verification.MailTemplates;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.WithRecordedMail;
 import org.junit.jupiter.api.AfterEach;
@@ -47,10 +45,6 @@ class MailAdminTest extends BoardWebTest {
     private static final String TEMPLATES = "/api/admin/mail/templates/";
 
     @Autowired
-
-    private SettingCache settingCache;
-
-    @Autowired
     private AdminUserRepository adminUserRepository;
 
     @Autowired
@@ -67,6 +61,11 @@ class MailAdminTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
+        // These tests save on the mail screen; what it saves is put back after the class.
+        siteSettings().keep(MailSettings.HOST_KEY, MailSettings.PORT_KEY, MailSettings.USERNAME_KEY, MailSettings.SECURITY_KEY,
+                MailSettings.FROM_KEY, MailSettings.SITE_URL_KEY, EmailVerificationSettings.ENABLED_KEY,
+                EmailVerificationSettings.HOURS_KEY, EmailVerificationSettings.SUBJECT_KEY, EmailVerificationSettings.BODY_KEY,
+                MailTemplates.Kind.PASSWORD_RESET.subjectKey(), MailTemplates.Kind.PASSWORD_RESET.bodyKey());
         adminUserRepository.save(new AdminUser(userRepository.save(new User("mls-super", passwordEncoder.encode(PASSWORD))),
                 AdminRole.SUPER_ADMIN));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
@@ -83,14 +82,11 @@ class MailAdminTest extends BoardWebTest {
     void backToTheTestServer() {
         for (var key : List.of(MailSettings.HOST_KEY, MailSettings.USERNAME_KEY, MailSettings.SECURITY_KEY,
                 MailSettings.FROM_KEY, MailSettings.SITE_URL_KEY)) {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
-                    RecordingMail.TEST_SERVER.getOrDefault(key, ""), key);
+            siteSettings().set(key, RecordingMail.TEST_SERVER.getOrDefault(key, ""));
         }
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?", MailSettings.PORT_KEY);
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?",
-                EmailVerificationSettings.ENABLED_KEY);
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = '24' WHERE setting_key = ?",
-                EmailVerificationSettings.HOURS_KEY);
+        siteSettings().set(MailSettings.PORT_KEY, 0);
+        siteSettings().set(EmailVerificationSettings.ENABLED_KEY, false);
+        siteSettings().set(EmailVerificationSettings.HOURS_KEY, 24);
     }
 
     private static String server(String host, int port, String security, String from, String siteUrl) {
@@ -180,7 +176,7 @@ class MailAdminTest extends BoardWebTest {
         assertThat(RecordingMail.SENT).isEmpty();
 
         // The mail server works again and the minute has passed.
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'localhost' WHERE setting_key = ?", MailSettings.HOST_KEY);
+        siteSettings().set(MailSettings.HOST_KEY, "localhost");
         jdbcTemplate.update("UPDATE outbox_jobs SET next_try_at = next_try_at - INTERVAL '2' MINUTE");
         outbox.work();
         assertThat(RecordingMail.SENT).extracting(SimpleMailMessage::getSubject).containsExactly("다시 보낼 메일");
@@ -210,7 +206,7 @@ class MailAdminTest extends BoardWebTest {
         assertThat(RecordingMail.SENT).isEmpty();
 
         // The server works again, but only after the link's time ran out.
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'localhost' WHERE setting_key = ?", MailSettings.HOST_KEY);
+        siteSettings().set(MailSettings.HOST_KEY, "localhost");
         jdbcTemplate.update("UPDATE outbox_jobs SET payload = REGEXP_REPLACE(payload, '\"expiresAt\":[0-9]+', '\"expiresAt\":1000') "
                 + "WHERE payload LIKE '%만료될 링크%'");
         jdbcTemplate.update("UPDATE outbox_jobs SET next_try_at = next_try_at - INTERVAL '2' MINUTE");
@@ -264,10 +260,8 @@ class MailAdminTest extends BoardWebTest {
             assertThat(sendJson("PUT", TEMPLATES + "nothing", "mls-super", PASSWORD, "{}").statusCode()).isEqualTo(404);
             assertThat(sendJson("PUT", TEMPLATES + "reauth", "mls-admin", PASSWORD, "{}").statusCode()).isEqualTo(403);
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", subject, kind.subjectKey());
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", body, kind.bodyKey());
-            settingCache.onSaved(new SiteSettingChangedEvent(kind.subjectKey()));
-            settingCache.onSaved(new SiteSettingChangedEvent(kind.bodyKey()));
+            siteSettings().set(kind.subjectKey(), subject);
+            siteSettings().set(kind.bodyKey(), body);
         }
     }
 
