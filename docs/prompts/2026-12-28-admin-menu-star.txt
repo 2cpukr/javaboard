@@ -1,0 +1,14 @@
+이 아이콘은 좀 이쁜거로 바꿔줘
+(사진: 왼쪽 메뉴 그룹 이름 옆의 압정)
+
+사용자 결정:
+- 시안 네 가지(기울어진 압정, 책갈피, 별, 끈 것은 숨기는 압정) 중 C. 별.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 압정을 별로 바꿈. 끈 것은 흐린 선, 켠 것은 사이트 색으로 채움. 선 굵기는 다른 메뉴 아이콘과 같음(Heroicons). 하는 일은 그대로.
+
+함께 고친 문서: docs/features/03-admin-menus.md, manual/start.md와 매뉴얼 사진.
+
+확인한 테스트: AdminLayoutBrowserTest, AdminMenuLayoutTest, 템플릿 규칙 테스트 PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 없음 / 화면 PC와 휴대폰에서 누르는 테스트가 이미 있음 / 보안 없음 / 데이터 없음.
