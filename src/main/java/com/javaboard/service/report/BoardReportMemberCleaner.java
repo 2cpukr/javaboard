@@ -31,5 +31,6 @@ public class BoardReportMemberCleaner implements MemberDataCleaner {
         MemberDataCleaner.execute(entityManager, userId,
                 "update BoardReport r set r.targetAuthorId = null where r.targetAuthorId = :id");
         MemberDataCleaner.execute(entityManager, userId, "update BoardReport r set r.handledBy = null where r.handledBy = :id");
+        MemberDataCleaner.execute(entityManager, userId, "update BoardReport r set r.falseBy = null where r.falseBy = :id");
     }
 }
