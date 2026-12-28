@@ -160,7 +160,7 @@ Claude Code가 두 저장소의 실제 소스와 대조하고 H2와 실제 Postg
 
 ## 구현·검증 결과
 
-작업 기록은 [2026-12-28-data-lifecycle-fixes.txt](../prompts/2026-12-28-data-lifecycle-fixes.txt)이다. 화면 모양과 공개 API는 바뀌지 않았고, 데이터만 옮기는 마이그레이션 V173이 있다.
+개선 PR은 [#816](https://github.com/2cpukr/javaboard/pull/816), 작업 기록은 [2026-12-28-data-lifecycle-fixes.txt](../prompts/2026-12-28-data-lifecycle-fixes.txt)이다. 화면 모양과 공개 API는 바뀌지 않았고, 데이터만 옮기는 마이그레이션 V173이 있다.
 
 | 항목 | 결과 |
 |---|---|
