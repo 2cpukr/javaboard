@@ -132,6 +132,6 @@ Claude Code가 0.6.44-beta를 게시판 100개, 글 138,500개, PostgreSQL 16에
 
 | 항목 | PR | 결과 |
 |---|---|---|
-| R01·R02 | 진행 중 | |
-| N1·R06 | 진행 예정 | |
+| R01·R02 | [#792](https://github.com/2cpukr/javaboard/pull/792) | 깊은 쪽의 두 번째 조회가 그 게시판의 파티션만 읽는다(게시판 100개에서 약 4,000블록 → 63블록). 장터·구인·Q&A의 표시는 `BoardSkin.badges`로 줄과 함께 만들어 회원도 글을 다시 읽지 않고, 갤러리 사진 주소는 비회원용 목록에 함께 담는다(`BoardSkin.forVisitors`). `BusyVisitorQueriesTest`가 네 스킨의 조회 0회를, `PostgresFeaturesTest`가 읽은 파티션을 본다 |
+| N1·R06 | [#797](https://github.com/2cpukr/javaboard/pull/797) | 볼 수 있는 게시판이 같은 회원끼리 읽은 쪽을 몇 초 함께 쓴다(`RecentPages`). 글이 바뀌면 바로 새로 읽는다. 쪽 수는 메모리의 게시판별 글 수로 셈한다(`BoardPostCounts.together`). 게시판 100개에서 응답 52 ms → 16 ms, 기억한 것이 없을 때 45 ms 안팎. `RecentPagesQueriesTest`가 조회 0회와 권한이 다른 회원을, `RecentPostsLastPageTest`가 0·19·20·999·1,000·1,001건을 본다 |
 | R03·R04·R05 | 진행 예정 | |

@@ -28,6 +28,12 @@ public record ArticleRow(Long id, @JsonIgnore Long number, String title, String 
                          boolean secret, boolean mine, String authorKey, String authorIcon,
                          @JsonIgnore boolean authorGone, Long categoryId) {
 
+    /** This row for the member who wrote it. */
+    public ArticleRow own() {
+        return new ArticleRow(id, number, title, author, authorLevel, date, views, depth, notice, fresh, comments,
+                recommends, disrecommends, secret, true, authorKey, authorIcon, authorGone, categoryId);
+    }
+
     /** This row for a viewer who blocked the author: named "차단한 회원", no icon (BlockedMembers). */
     public ArticleRow blocked(String name) {
         return new ArticleRow(id, number, title, name, authorLevel, date, views, depth, notice, fresh, comments,
