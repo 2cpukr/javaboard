@@ -14,6 +14,7 @@ import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceRpsRules;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.minigame.snail.SnailSettings;
+import com.javaboard.service.minigame.sutda.SutdaSettings;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -36,7 +37,7 @@ import static org.assertj.core.api.Assertions.within;
 
 /**
  * Site features in headless Chromium: a popup notice opens as a new window on a desktop and as a layer on a phone,
- * a banner is counted and an AdSense unit filled only once it takes up room on the screen, a member checks in on the attendance page, a member bets on the snail race and watches it run, and an administrator whose session ended sees the refusal in the dialog
+ * a banner is counted and an AdSense unit filled only once it takes up room on the screen, a member checks in on the attendance page, a member bets on the snail race and watches it run, or plays a round of 섯다, and an administrator whose session ended sees the refusal in the dialog
  * instead of a silent failure (today the CSRF check answers first: 403 "요청에 대한 접근이 거부되었습니다.", not a
  * sign-in prompt — left for a decision). Usernames start with "browser-site-".
  */
@@ -225,6 +226,62 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("my-points-mobile");
         page.locator(".my-who-points").click();
         page.waitForURL("**/my/points");
+    }
+
+    @Test
+    void aMemberPlaysARoundOfSutda() {
+        set(Map.of("point.enabled", "true", SutdaSettings.ENABLED_KEY, "true"));
+        jdbcTemplate.update("UPDATE users SET points = 5000 WHERE username = 'browser-site-member'");
+        try {
+            open(true);
+            signIn("/login", "browser-site-member", ":" + port + "/");
+            openPhoneMenu();
+            page.locator("#quick-icons [data-game=sutda]").click();
+            assertThat(rules()).isHidden();
+            page.locator("[aria-controls=sutda-rules]").click();
+            assertThat(rules()).isVisible();
+            screenshot("sutda-rules-mobile");
+            page.keyboard().press("Escape");
+            assertThat(rules()).isHidden();
+
+            page.locator("#bet").fill("300");
+            page.locator(".sutda-form button[type=submit]").click();
+            assertThat(page.locator(".sutda-go")).hasText("가기 (300점 더)");
+            assertThat(page.locator(".sutda-mine [role=img]")).hasCount(2);
+            assertThat(page.locator(".sutda-computers [role=img]")).hasCount(0);
+            assertThat((Boolean) page.evaluate("""
+                    () => fetch(document.querySelector(".sutda-card use").getAttribute("href").split("#")[0])
+                        .then(answer => answer.text()).then(drawn => [...document.querySelectorAll(".sutda-card use")]
+                            .every(use => drawn.includes(`id="${use.getAttribute("href").split("#")[1]}"`)))"""))
+                    .as("every card has its picture").isTrue();
+            page.waitForTimeout(2200);
+            expectNoSidewaysScroll("sutda-choice-mobile");
+            screenshot("sutda-choice-mobile");
+            // Pressed twice it still shows how the round ended.
+            page.locator(".sutda-go").dblclick();
+            assertThat(page.locator(".sutda-computers [role=img]")).hasCount(2);
+            assertThat(page.locator(".sutda-say")).containsText("요.");
+            assertThat(page.locator(".sutda-refused")).hasCount(0);
+            assertThat(page.locator("#bet")).hasValue("300");
+            page.waitForTimeout(2200);
+            screenshot("sutda-result-mobile");
+
+            open(false);
+            signIn("/login", "browser-site-member", ":" + port + "/");
+            page.navigate("/games/sutda");
+            assertThat(rules()).isVisible();
+            page.locator(".sutda-form button[type=submit]").click();
+            page.locator(".sutda-fold").click();
+            assertThat(page.locator(".sutda-say")).containsText("죽었어요.");
+            page.waitForTimeout(2200);
+            screenshot("sutda-desktop");
+        } finally {
+            set(Map.of(SutdaSettings.ENABLED_KEY, "false"));
+        }
+    }
+
+    private com.microsoft.playwright.Locator rules() {
+        return page.locator("#sutda-rules");
     }
 
     @Test

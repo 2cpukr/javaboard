@@ -2,6 +2,7 @@ package com.javaboard.controller.app;
 
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.minigame.snail.SnailSettings;
+import com.javaboard.service.minigame.sutda.SutdaSettings;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,6 +32,7 @@ class AppMiniGameTest extends BoardWebTest {
     @AfterAll
     void off() {
         set(SnailSettings.ENABLED_KEY, "false");
+        set(SutdaSettings.ENABLED_KEY, "false");
         set(SnailSettings.DAILY_PLAYS_KEY, "20");
         set("point.enabled", "false");
     }
@@ -51,6 +53,8 @@ class AppMiniGameTest extends BoardWebTest {
     void offThereAreNoGamesAndTheAppHasNoButton() throws Exception {
         set(SnailSettings.ENABLED_KEY, "false");
         try {
+            // 섯다 is on the web only: the app is not told of it.
+            set(SutdaSettings.ENABLED_KEY, "true");
             assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"miniGames\":false");
             assertThat(appCall("GET", "/api/v1/games", null, null).body()).isEqualTo("[]");
             assertThat(appCall("GET", "/api/v1/games/snail", null, null).statusCode()).isEqualTo(404);
@@ -65,6 +69,7 @@ class AppMiniGameTest extends BoardWebTest {
         assertThat(games.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<List<String>>read(games.body(), "$[*].key")).containsExactly("snail");
         assertThat(JsonPath.<String>read(games.body(), "$[0].name")).isEqualTo("달팽이 경주");
+        set(SutdaSettings.ENABLED_KEY, "false");
     }
 
     @Test
