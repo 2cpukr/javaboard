@@ -58,7 +58,7 @@ public class AppMarketRelistController {
     }
 
     @GetMapping
-    @Operation(summary = "중고장터: 다시 올리기 안내", description = "글쓴이가 끝난 글을 지금 다시 올릴 수 있으면 안내 문구, 아니면 409(작성 제한은 429)와 까닭. "
+    @Operation(summary = "중고장터: 다시 올리기 안내", description = "글쓴이가 글을 지금 다시 올릴 수 있으면 안내 문구, 아니면 409(작성 제한은 429, 게시판이 정한 회원그룹이 아니면 403)와 까닭. "
             + "쓰기 화면은 그 글의 제목·내용·첨부(글 수정과 같은 값)로 채움")
     public RelistNote note(@PathVariable String code, @PathVariable Long id,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
