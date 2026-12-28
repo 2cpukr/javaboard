@@ -818,7 +818,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
                 assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();
                 expectNoSidewaysScroll(board + "-search-" + width);
             }
-            page.locator(".search-open").click();
+            page.locator(phone ? ".top-search" : ".search-open").click();
             assertThat(page.locator("#search-query")).hasValue(words);
             page.keyboard().press("Escape");
             assertThat(page.locator("#search-fold")).isHidden();
