@@ -1,28 +1,56 @@
-/* 섯다 (templates/games/sutda.html): the felt, the cards and their turning over. The cards are drawn in hwatu.svg. The page
-   comes with the cards face up; data-reveal (just dealt: "mine", just finished: "computers") lets them start face down and
-   turn one by one, the second slowly, and what they come to appears after that. Without motion everything stands at once. */
-.sutda-table { container-type: inline-size; }
-.sutda-felt { position: relative; padding: 18px 14px 14px; border-radius: 10px; color: #fff; background: radial-gradient(120% 140% at 50% 0, #2f5d4a, #274e3e); }
-.sutda-felt::before { content: ""; position: absolute; inset: 5px; border: 1.5px dashed rgb(255 255 255 / 0.18); border-radius: 7px; pointer-events: none; }
-.sutda-sides { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.sutda-side { display: grid; justify-items: center; gap: 8px; padding: 6px 0; }
-.sutda-name { font-size: 14px; font-weight: 600; color: #e8f0ec; }
-.sutda-cards { display: flex; gap: 8px; }
-.sutda-hand { min-height: 26px; font-size: 17px; font-weight: 700; line-height: 26px; white-space: nowrap; }
-.sutda-won .sutda-hand, .sutda-say.sutda-good { color: #f3cf6b; }
-.sutda-lost .sutda-cards { opacity: 0.55; }
+/* 섯다 (templates/games/sutda.html): the table in the pages' own light tone (user decision 2026-12-28), the cards and their
+   turning over. The cards are drawn in hwatu.svg. The page comes with the cards face up; data-reveal (just dealt: "mine",
+   just finished: "computers") lets them start face down and turn one by one, the second slowly, and what they come to
+   appears after that. Without motion everything stands at once. */
+.sutda-table { container-type: inline-size; --won: var(--brand-800); }
+.sutda-felt { padding: 1.25rem 1rem; border: 1px solid var(--jb-slate-200, #e2e8f0); border-radius: 6px; color: var(--jb-slate-900, #0f172a); background: var(--jb-slate-50, #f8fafc); }
+.sutda-sides { display: grid; grid-template-columns: minmax(0, 1fr) 13rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.sutda-side { display: grid; justify-items: center; gap: 0.625rem; }
+.sutda-name { color: var(--jb-slate-500, #64748b); }
+.sutda-cards { display: flex; gap: 0.5rem; }
+/* What a hand comes to is a small label under its cards; the better hand's is filled, and its cards have the same edge. */
+.sutda-hand { min-width: 3.5rem; height: 1.75rem; padding: 0 0.75rem; border-radius: 999px; text-align: center; font-weight: 700; line-height: 1.75rem; white-space: nowrap; }
+.sutda-hand:empty { visibility: hidden; }
+.sutda-won .sutda-hand { background: var(--won); color: var(--jb-page, #fff); }
+.sutda-won .sutda-turn svg { box-shadow: 0 0 0 2px var(--won), 0 1px 3px rgb(0 0 0 / 0.25); }
+.sutda-lost .sutda-cards { filter: grayscale(0.4) opacity(0.5); }
+.sutda-lost .sutda-hand { color: var(--jb-slate-500, #64748b); }
 .sutda-card { display: block; width: 92px; aspect-ratio: 60 / 96; perspective: 700px; }
 .sutda-turn { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
-.sutda-turn svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 2px 5px rgb(0 0 0 / 0.33); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.sutda-turn svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .sutda-turn svg + svg { transform: rotateY(180deg); }
-.sutda-say { position: relative; min-height: 26px; margin-top: 8px; text-align: center; font-size: 15px; font-weight: 600; line-height: 26px; }
-/* A side a line on a phone, the member's own below: who, the cards, what they come to. */
+.sutda-say { display: grid; justify-items: center; gap: 0.25rem; margin: 0; text-align: center; word-break: keep-all; }
+.sutda-say > span { color: var(--jb-slate-500, #64748b); }
+.sutda-good > b { color: var(--won); }
+.sutda-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; }
+.sutda-have { display: flex; gap: 1.25rem; margin: 0; color: var(--jb-slate-500, #64748b); }
+.sutda-have b { font-weight: 700; color: var(--jb-slate-900, #0f172a); font-variant-numeric: tabular-nums; }
+.sutda-form, .sutda-choice { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.sutda-bet { position: relative; }
+.sutda-bet > input { width: 8.5rem; height: 2.5rem; padding: 0 2rem 0 0.75rem; text-align: right; font-size: inherit; appearance: textfield; -moz-appearance: textfield; }
+.sutda-bet > input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.sutda-bet > span { position: absolute; top: 0; right: 0.75rem; line-height: 2.5rem; color: var(--jb-slate-500, #64748b); pointer-events: none; }
+.sutda-button { min-width: 6rem; height: 2.5rem; padding: 0 1.25rem; border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: var(--rounded-btn, 0.5rem); background: var(--jb-page, #fff); color: var(--jb-slate-900, #0f172a); font-weight: 500; white-space: nowrap; }
+.sutda-button:hover { background: var(--jb-slate-100, #f1f5f9); }
+/* The button to press next, in the light tint of what is picked elsewhere (no filled buttons: site.css). */
+.sutda-go { border-color: var(--brand-300); background: var(--brand-50); color: var(--brand-800); font-weight: 700; }
+.sutda-go:hover { background: var(--brand-100); }
+.sutda-button:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+.sutda-error { flex-basis: 100%; margin: 0; text-align: right; }
+/* A side a line on a phone, the member's own below: who, the cards, what they come to; then what happened. */
 @container (max-width: 560px) {
-    .sutda-sides { grid-template-columns: 1fr; gap: 4px; }
-    .sutda-side { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 4px 0; }
+    .sutda-felt { padding: 1rem 0.75rem; }
+    .sutda-sides { grid-template-columns: 1fr; gap: 0.75rem; }
+    .sutda-side { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
     .sutda-mine { order: 2; }
-    .sutda-hand { font-size: 15px; }
+    .sutda-say { order: 3; display: block; min-height: 1.25rem; }
+    .sutda-hand { padding: 0 0.625rem; min-width: 0; }
     .sutda-card { width: 76px; }
+    .sutda-have { width: 100%; justify-content: space-between; }
+    .sutda-form, .sutda-choice { width: 100%; }
+    .sutda-form > .sutda-bet, .sutda-row .sutda-button { flex: 1; }
+    .sutda-bet > input { width: 100%; }
+    .sutda-bet > input, .sutda-bet > span, .sutda-row .sutda-button { height: 2.75rem; line-height: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -32,13 +60,14 @@
     [data-reveal="mine"] :is(.sutda-mine .sutda-hand, .sutda-say, .sutda-after),
     [data-reveal="computers"] :is(.sutda-computers .sutda-hand, .sutda-say, .sutda-after) { animation: sutda-show 0.15s 1.8s both; }
     [data-reveal="computers"] .sutda-lost .sutda-cards { animation: sutda-dim 0.2s 1.8s both; }
-    [data-reveal="computers"] .sutda-won .sutda-hand { animation: sutda-gild 0.2s 1.8s both; }
-    [data-reveal="computers"] .sutda-computers.sutda-won .sutda-hand { animation: sutda-show 0.15s 1.8s both; }
+    [data-reveal="computers"] .sutda-won .sutda-turn svg { animation: sutda-edge 0.2s 1.8s both; }
+    [data-reveal="computers"] .sutda-mine.sutda-won .sutda-hand { animation: sutda-gild 0.2s 1.8s both; }
 }
 @keyframes sutda-turn { from { transform: rotateY(180deg); } }
 @keyframes sutda-show { from { opacity: 0; visibility: hidden; } }
-@keyframes sutda-dim { from { opacity: 1; } }
-@keyframes sutda-gild { from { color: #fff; } }
+@keyframes sutda-dim { from { filter: none; } }
+@keyframes sutda-edge { from { box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); } }
+@keyframes sutda-gild { from { background: none; color: inherit; } }
 
 .sutda-rules table { width: 100%; border-collapse: collapse; }
 .sutda-rules th, .sutda-rules td { padding: 3px 0; text-align: left; vertical-align: top; }

@@ -17,7 +17,6 @@
             <h1 id="sutda-title" class="page-name box-title">섯다</h1>
             <button type="button" data-fold-toggle data-fold-away aria-controls="sutda-rules" aria-expanded="false" hidden
                     class="list-tool sm:hidden" aria-label="게임 방법" title="게임 방법"><svg th:replace="~{fragments/form :: question}"></svg></button>
-            <p th:if="${sutda.pointsOn() and sutda.left() != null}" class="sutda-left ml-auto text-sm text-faint" th:text="|남은 판 ${sutda.left()}|">남은 판 20</p>
         </div>
 
         <div class="sutda-felt mt-3">
@@ -27,14 +26,17 @@
                     <span class="sutda-cards" th:insert="~{games/sutda :: cards(${mine})}"></span>
                     <span class="sutda-hand" th:text="${mine?.name()}"></span>
                 </div>
+                <p class="sutda-say" role="status" th:classappend="${result != null and result.won()} ? 'sutda-good'">
+                    <th:block th:if="${result != null}"><b th:text="${result.headline()}">이겼어요!</b> <span th:text="${result.pointsText()}">720점을 받았어요.</span></th:block>
+                    <b th:if="${result == null and sutda.waiting()}">갈까요, 죽을까요?</b>
+                    <span th:if="${result == null and sutda.canPlay()}">포인트를 걸고 패를 받아요.</span>
+                </p>
                 <div class="sutda-side sutda-computers" th:classappend="${result == null} ? '' : (${result.won()} ? 'sutda-lost' : (${result.lost()} ? 'sutda-won'))">
                     <span class="sutda-name">컴퓨터</span>
                     <span class="sutda-cards" th:insert="~{games/sutda :: cards(${computers})}"></span>
                     <span class="sutda-hand" th:text="${computers?.name()}"></span>
                 </div>
             </div>
-            <p class="sutda-say" role="status" th:classappend="${result != null and result.won()} ? 'sutda-good'"
-               th:text="${result != null ? result.text() : (sutda.waiting() ? '갈까요, 죽을까요?' : '')}">갈까요, 죽을까요?</p>
         </div>
 
         <div class="sutda-after mt-3">
@@ -48,29 +50,28 @@
                 <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>하면 게임을 할 수 있습니다.
             </p>
 
-            <div th:if="${sutda.waiting() or sutda.left() != null and sutda.pointsOn()}" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <!--/* What the member has on the left, what they do on the right (user decision 2026-12-28); on a phone one under the other. */-->
+            <div th:if="${sutda.pointsOn() and sutda.left() != null}" class="sutda-row">
+                <p class="sutda-have"><span class="sutda-left">남은 판 <b th:text="${sutda.left()}">20</b></span>
+                    <span th:if="${memberPoints != null}" class="sutda-balance">내 포인트 <b th:text="|${#numbers.formatInteger(memberPoints, 1, 'COMMA')}점|">9,800점</b></span></p>
+
                 <!--/* One form, so one token: its address folds, and 가기 sends it to its own. */-->
-                <form th:if="${sutda.waiting()}" th:action="@{/games/sutda/fold}" method="post" class="sutda-choice flex w-full gap-2 sm:w-auto">
-                    <button type="submit" th:formaction="@{/games/sutda/go}" class="sutda-go h-11 flex-1 whitespace-nowrap rounded-lg bg-indigo-600 px-5 text-base font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                <form th:if="${sutda.waiting()}" th:action="@{/games/sutda/fold}" method="post" class="sutda-choice">
+                    <button type="submit" class="sutda-button sutda-fold">죽기</button>
+                    <button type="submit" th:formaction="@{/games/sutda/go}" class="sutda-button sutda-go"
                             th:text="|가기 (${#numbers.formatInteger(sutda.bet(), 1, 'COMMA')}점 더)|">가기 (200점 더)</button>
-                    <button type="submit" class="sutda-fold h-11 flex-1 whitespace-nowrap rounded-lg border border-slate-300 px-5 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-300">죽기</button>
                 </form>
 
-                <form th:if="${sutda.canPlay()}" th:action="@{/games/sutda}" th:object="${form}" method="post" novalidate class="sutda-form w-full sm:w-auto">
-                    <div class="flex items-center gap-2">
-                        <label for="bet" class="sr-only" th:text="|걸 포인트 (${sutda.minBet()}~${sutda.maxBet()}점)|">걸 포인트</label>
-                        <input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required th:placeholder="|${sutda.minBet()}~${sutda.maxBet()}|"
-                               th:attr="min=${sutda.minBet()},max=${sutda.maxBet()},aria-invalid=${#fields.hasErrors('bet')}"
-                               class="block h-11 w-28 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:flex-none">
-                        <span class="text-sm text-slate-600" aria-hidden="true">점</span>
-                        <button type="submit" class="h-11 flex-1 whitespace-nowrap rounded-lg bg-indigo-600 px-6 text-base font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 sm:flex-none"
-                                th:text="${result != null ? '한 판 더' : '패 받기'}">패 받기</button>
-                    </div>
-                    <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="mt-2 text-sm text-rose-700" role="alert">오류</p>
+                <form th:if="${sutda.canPlay()}" th:action="@{/games/sutda}" th:object="${form}" method="post" novalidate class="sutda-form">
+                    <label for="bet" class="sr-only" th:text="|걸 포인트 (${sutda.minBet()}~${sutda.maxBet()}점)|">걸 포인트</label>
+                    <span class="sutda-bet"><input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required th:placeholder="|${sutda.minBet()}~${sutda.maxBet()}|"
+                           th:attr="min=${sutda.minBet()},max=${sutda.maxBet()},aria-invalid=${#fields.hasErrors('bet')}"
+                           class="rounded-lg border border-slate-300 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300"><span aria-hidden="true">점</span></span>
+                    <button type="submit" class="sutda-button sutda-go" th:text="${result != null ? '한 판 더' : '패 받기'}">패 받기</button>
+                    <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="sutda-error text-rose-700" role="alert">오류</p>
                 </form>
 
-                <p th:if="${!sutda.waiting() and sutda.left() == 0}" class="sutda-done text-sm text-slate-600">오늘 판을 모두 했어요. 내일 다시 해 주세요.</p>
-                <p th:if="${memberPoints != null}" class="sutda-balance ml-auto text-sm text-faint" th:text="|내 포인트 ${#numbers.formatInteger(memberPoints, 1, 'COMMA')}점|">내 포인트 9,800점</p>
+                <p th:if="${!sutda.waiting() and sutda.left() == 0}" class="sutda-done text-slate-600">오늘 판을 모두 했어요. 내일 다시 해 주세요.</p>
             </div>
         </div>
     </section>

@@ -98,27 +98,27 @@ class SutdaGameTest extends BoardWebTest {
         points("sutda-player", 10_000);
         var player = member("sutda-player");
 
-        assertThat(deal(player, 300)).contains("data-reveal=\"mine\"", "갈까요, 죽을까요?", "가기 (300점 더)", "남은 판 19<",
-                "내 포인트 9,700점").doesNotContain("sutda-form");
+        assertThat(deal(player, 300)).contains("data-reveal=\"mine\"", "갈까요, 죽을까요?", "가기 (300점 더)", "남은 판 <b>19<",
+                "내 포인트 <b>9,700점").doesNotContain("sutda-form");
         cards("sutda-player", "4,14,0,2");
         assertThat(page(player, PAGE)).as("the round waits, the cards standing").contains("38광땡", "3월 광", "8월 광")
                 .doesNotContain("data-reveal");
-        assertThat(choose(player, "go")).contains("이겼어요! 1,080점을 받았어요.", "알리", "data-reveal=\"computers\"",
-                "내 포인트 10,480점", "한 판 더", "value=\"300\"");
+        assertThat(choose(player, "go")).contains("이겼어요!</b> <span>1,080점을 받았어요.", "알리", "data-reveal=\"computers\"",
+                "내 포인트 <b>10,480점", "한 판 더", "value=\"300\"");
         assertThat(points("sutda-player")).isEqualTo(10_480);
 
         deal(player, 200);
         cards("sutda-player", "8,10,9,11");
-        assertThat(choose(player, "go")).contains("비겼어요. 400점을 돌려받았어요.");
+        assertThat(choose(player, "go")).contains("비겼어요.</b> <span>400점을 돌려받았어요.");
         assertThat(points("sutda-player")).isEqualTo(10_480);
 
         deal(player, 200);
         cards("sutda-player", "2,14,18,19");
-        assertThat(choose(player, "go")).contains("졌어요. 400점을 잃었어요.", "망통", "장땡");
+        assertThat(choose(player, "go")).contains("졌어요.</b> <span>400점을 잃었어요.", "망통", "장땡");
         assertThat(points("sutda-player")).isEqualTo(10_080);
 
         deal(player, 200);
-        assertThat(choose(player, "fold")).contains("죽었어요. 200점을 잃었어요.");
+        assertThat(choose(player, "fold")).contains("죽었어요.</b> <span>200점을 잃었어요.");
         assertThat(points("sutda-player")).isEqualTo(9_880);
 
         // Settled once: the same button again changes nothing.
@@ -162,13 +162,13 @@ class SutdaGameTest extends BoardWebTest {
         var token = page(player, PAGE).replaceAll("(?s).*name=\"_csrf\" value=\"([^\"]+)\".*", "$1");
         assertThat(postForm(player, PAGE, Map.of("bet", 200, "_csrf", token)).body()).contains("받은 패로 먼저 가기나 죽기를 고르세요.");
         assertThat(points("sutda-range")).isEqualTo(9_800);
-        assertThat(page(player, PAGE)).contains("남은 판 19<");
+        assertThat(page(player, PAGE)).contains("남은 판 <b>19<");
 
         points("sutda-poor", 300);
         var poor = member("sutda-poor");
         assertThat(deal(poor, 200)).contains("가기까지 하려면 걸 포인트의 두 배가 있어야 합니다.");
         assertThat(points("sutda-poor")).isEqualTo(300);
-        assertThat(page(poor, PAGE)).contains("남은 판 20<", "sutda-form");
+        assertThat(page(poor, PAGE)).contains("남은 판 <b>20<", "sutda-form");
 
         // Spent elsewhere meanwhile: the round waits, and folding still works.
         points("sutda-poor", 400);
@@ -185,7 +185,7 @@ class SutdaGameTest extends BoardWebTest {
         try {
             points("sutda-limit", 10_000);
             var player = member("sutda-limit");
-            assertThat(deal(player, 200)).contains("남은 판 0<", "sutda-choice").doesNotContain("sutda-done");
+            assertThat(deal(player, 200)).contains("남은 판 <b>0<", "sutda-choice").doesNotContain("sutda-done");
             assertThat(choose(player, "go")).contains("sutda-done").doesNotContain("sutda-form");
         } finally {
             set(SutdaSettings.DAILY_PLAYS_KEY, "20");
