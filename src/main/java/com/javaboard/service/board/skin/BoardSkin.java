@@ -324,15 +324,7 @@ public interface BoardSkin extends Skin {
     }
 
     /**
-     * A fragment at the end of each comment's name and time (a Q&A board's 채택된 답변), with the same as
-     * {@link #commentFragment()}; {@code null} for none.
-     */
-    default String commentMarkFragment() {
-        return null;
-    }
-
-    /**
-     * A fragment before the icons (답글, 신고) at the right of each comment's name and time (a Q&A board's 채택), with the
+     * A fragment before the icons (답글, 신고) at the right of each comment's name and time (a Q&A board's 채택 and its stamp), with the
      * same as {@link #commentFragment()}; {@code null} for none.
      */
     default String commentActionFragment() {

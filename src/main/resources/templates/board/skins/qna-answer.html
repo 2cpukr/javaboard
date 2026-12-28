@@ -3,28 +3,29 @@
 <body>
 <!--/* The Q&A skin's parts of a question's page (QnaBoardSkin), with question (QnaBoardSkin.Question) and postUrl. */-->
 
-<!--/* After the chosen comment's name: that it is the answer. */-->
-<span th:fragment="mark" th:if="${question.chosenId() == comment.id}" class="qna-chosen whitespace-nowrap font-bold text-indigo-800"
-    >채택된 답변</span>
+<!--/* The stamp of a chosen answer; read aloud as what it is. */-->
+<span th:fragment="stamp" class="qna-stamp"><span aria-hidden="true">채택</span><span class="sr-only">채택된 답변</span></span>
 
-<!--/* For the question's author, until an answer is chosen: 채택 before the icons of other members' comments (QnaController;
-       confirmed first, site-ui/common.js). */-->
-<form th:fragment="action"
-      th:if="${question.asker() and question.chosenId() == null and !comment.mine and !comment.hidden and !comment.note and comment.author != T(com.javaboard.service.member.MemberDisplayNames).GONE}"
+<!--/* Before the icons of a comment. For the question's author, until an answer is chosen: the empty place of a stamp on
+       other members' comments (QnaController; confirmed first, site-ui/common.js). On the chosen one the stamp stands in
+       that same place, for everyone (user decision 2026-12-28). */-->
+<th:block th:fragment="action">
+<form th:if="${question.asker() and question.chosenId() == null and !comment.mine and !comment.hidden and !comment.note and comment.author != T(com.javaboard.service.member.MemberDisplayNames).GONE}"
       th:action="${postUrl + '/answer'}" method="post" class="flex"
       data-confirm="이 답변을 채택할까요? 되돌릴 수 없습니다.">
     <input type="hidden" name="commentId" th:value="${comment.id}">
-    <button type="submit" class="qna-choose-button inline-flex h-8 items-center gap-0.5 whitespace-nowrap rounded-lg px-2 text-sm text-indigo-800 hover:bg-slate-100">
-        <svg aria-hidden="true" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>채택</button>
+    <button type="submit" title="이 답변 채택" class="qna-choose-button">채택</button>
 </form>
+<span th:if="${question.chosenId() == comment.id}" class="qna-chosen flex"><span th:replace="~{board/skins/qna-answer :: stamp}"></span></span>
+</th:block>
 
 <!--/* The chosen answer once more under the question (pickedComment, CommentView), so that who came for it need not look for it.
        It stays where it is among the comments (user decision 2026-12-27); the link goes there, on this page without loading it
        again (site-ui/comments.js). */-->
 <section th:fragment="answer" class="qna-answer mx-4 mb-6 rounded border border-slate-200 px-4 py-3 sm:mx-5" aria-labelledby="qna-answer-title"
          th:with="comment=${pickedComment}, blockedComment=${comment.authorKey != null and blockedKeys != null and blockedKeys.contains(comment.authorKey)}">
-    <div class="flex items-baseline gap-2 text-sm">
-        <h2 id="qna-answer-title" class="shrink-0 font-bold text-indigo-800">채택된 답변</h2>
+    <div class="flex items-center gap-2 text-sm">
+        <h2 id="qna-answer-title" class="shrink-0"><span th:replace="~{board/skins/qna-answer :: stamp}"></span></h2>
         <span class="min-w-0 truncate text-slate-800"><th:block
             th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone}, ${comment.authorLevel})}"></th:block></span>
         <a th:href="${postUrl + '?c=' + comment.id}" th:data-to-comment="${comment.id}" data-no-prefetch
