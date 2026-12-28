@@ -26,8 +26,8 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 /**
- * Hangs one vote a day (storage time zone), by itself just after midnight, or when the first reader comes if the server
- * was down then: the most recommended candidate with enough recommends, else the next question of the stock, else (the
+ * Hangs a vote for {@link DailyVoteSettings#days} days (storage time zone); the next one follows by itself just after
+ * midnight, or when the first reader comes if the server was down then: the most recommended candidate with enough recommends, else the next question of the stock, else (the
  * stock used up) the vote of a year ago. A picked candidate's member and its first recommenders get their points in the
  * same transaction; the day is unique, so two servers cannot hang or pay twice.
  */
@@ -36,10 +36,9 @@ public class DailyVotePicker {
 
     /** How long a candidate that was taken down stays, for the limit of one a week. */
     static final Duration REMOVED_KEPT = Duration.ofDays(7);
-    /** How long a picked one stays: as long as its vote is among the past ones shown, which name its member. */
-    static final Duration PICKED_KEPT = Duration.ofDays(DailyVoteQueryService.MORE_PAST + 1);
-    /** How long a candidate waits to be recommended enough. */
-    static final Duration WAITING_KEPT = Duration.ofDays(30);
+    /** How long a candidate waits to be recommended enough: for so many votes, and at least so many days. */
+    private static final int WAITING_VOTES = 10;
+    static final int WAITING_LEAST_DAYS = 30;
     /** Candidates tried when the best ones change while they are being picked. */
     private static final int TRIES = 5;
 
@@ -72,22 +71,36 @@ public class DailyVotePicker {
     }
 
     Instant startOfToday() {
-        return today().atStartOfDay(storageTimeZone.zone()).toInstant();
+        return startOf(today());
     }
 
-    /** The candidate that is today's vote; empty when it came from the stock. */
-    Optional<Long> todaysCandidate() {
-        return votes.findByVoteDate(today()).map(DailyVote::getCandidateId);
+    private Instant startOf(LocalDate day) {
+        return day.atStartOfDay(storageTimeZone.zone()).toInstant();
     }
 
-    boolean isToday(Long candidateId) {
-        return todaysCandidate().filter(candidateId::equals).isPresent();
+    /** The candidate that is hung now; empty when it came from the stock. */
+    Optional<Long> hungCandidate() {
+        return running().map(DailyVote::getCandidateId);
     }
 
-    /** Today's vote, hung now when it is not yet. Call it outside a transaction. */
+    boolean isHung(Long candidateId) {
+        return hungCandidate().filter(candidateId::equals).isPresent();
+    }
+
+    /** The vote whose days are not over; empty until the next one is hung. */
+    Optional<DailyVote> running() {
+        var day = today();
+        return votes.findFirstByVoteDateLessThanEqualOrderByVoteDateDesc(day).filter(vote -> !lastDay(vote).isBefore(day));
+    }
+
+    LocalDate lastDay(DailyVote vote) {
+        return vote.getVoteDate().plusDays(settings.days() - 1L);
+    }
+
+    /** The vote of now, hung when the last one is over. Call it outside a transaction. */
     public DailyVote current() {
         var day = today();
-        return votes.findByVoteDate(day).orElseGet(() -> {
+        return running().orElseGet(() -> {
             try {
                 return transactions.execute(status -> hang(day));
             } catch (DataIntegrityViolationException alreadyHung) {
@@ -113,7 +126,7 @@ public class DailyVotePicker {
     private DailyVote fromStock(LocalDate day) {
         int number = votes.lastStockNo().orElse(0) + 1;
         if (number > stock.size()) {
-            Optional<DailyVote> yearAgo = votes.findByVoteDate(day.minusYears(1));
+            var yearAgo = votes.findFirstByVoteDateLessThanEqualOrderByVoteDateDesc(day.minusYears(1));
             if (yearAgo.isPresent()) {
                 return DailyVote.ofStock(day, yearAgo.get().getChoiceA(), yearAgo.get().getChoiceB(), null);
             }
@@ -123,21 +136,20 @@ public class DailyVotePicker {
     }
 
     /**
-     * Puts a question of the stock in the place of today's vote when it came from this candidate (taken down after
-     * reports). What was voted so far goes; whoever voted may vote again, without points a second time.
+     * Puts a question of the stock in the place of the vote of now when it came from this candidate (taken down after
+     * reports). It keeps the first one's days. What was voted so far goes; whoever voted may vote again, without points a second time.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    void replaceToday(Long candidateId) {
-        var day = today();
-        votes.findByVoteDate(day).filter(vote -> candidateId.equals(vote.getCandidateId())).ifPresent(vote -> {
+    void replace(Long candidateId) {
+        running().filter(vote -> candidateId.equals(vote.getCandidateId())).ifPresent(vote -> {
             ballots.deleteOf(vote.getId());
             votes.delete(vote);
             votes.flush();
-            votes.saveAndFlush(fromStock(day));
+            votes.saveAndFlush(fromStock(vote.getVoteDate()));
         });
     }
 
-    @JobLabel("오늘의 한 표 걸기")
+    @JobLabel("A vs B 걸기")
     @Scheduled(cron = "${javaboard.daily-vote.cron:1 0 0 * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     public void nightly() {
         purge();
@@ -146,15 +158,20 @@ public class DailyVotePicker {
         }
     }
 
-    /** Deletes who chose what on past days, and candidates no longer needed; also at startup, for a server that was down at midnight. */
+    /** Deletes who chose what in votes that are over, and candidates no longer needed; also at startup, for a server that was down at midnight. */
     @EventListener(ApplicationReadyEvent.class)
     public void purge() {
         transactions.executeWithoutResult(status -> {
-            ballots.deleteBefore(today());
+            // Nothing runs just after midnight, before the next one is hung: all are over then.
+            var hungOn = running().map(DailyVote::getVoteDate);
+            ballots.deleteBefore(hungOn.orElse(today().plusDays(1)));
             var now = Instant.now();
-            // A picked one's recommends and reports are kept for its day: taken down then, its points go back.
-            marks.deleteOfClosed(startOfToday());
-            candidates.deleteOld(now.minus(REMOVED_KEPT), now.minus(PICKED_KEPT), now.minus(WAITING_KEPT));
+            // A picked one's recommends and reports are kept while it hangs: taken down then, its points go back.
+            marks.deleteOfClosed(startOf(hungOn.orElse(today())));
+            // A picked one stays as long as its vote is among the past ones shown, which name its member.
+            var pickedKept = Duration.ofDays((DailyVoteQueryService.MORE_PAST + 1L) * settings.days());
+            var waitingKept = Duration.ofDays(Math.max(WAITING_LEAST_DAYS, WAITING_VOTES * settings.days()));
+            candidates.deleteOld(now.minus(REMOVED_KEPT), now.minus(pickedKept), now.minus(waitingKept));
         });
     }
 }

@@ -15,6 +15,9 @@ public interface DailyVoteRepository extends JpaRepository<DailyVote, Long> {
 
     Optional<DailyVote> findByVoteDate(LocalDate day);
 
+    /** The last one hung by that day. */
+    Optional<DailyVote> findFirstByVoteDateLessThanEqualOrderByVoteDateDesc(LocalDate day);
+
     /** Past votes, the latest first. */
     List<DailyVote> findByVoteDateBeforeOrderByVoteDateDesc(LocalDate day, Limit limit);
 

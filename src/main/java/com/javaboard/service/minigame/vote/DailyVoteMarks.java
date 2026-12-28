@@ -1,6 +1,7 @@
 package com.javaboard.service.minigame.vote;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.minigame.vote.DailyVote;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status;
 import com.javaboard.domain.minigame.vote.DailyVoteMark;
@@ -22,7 +23,7 @@ import java.util.List;
 
 /**
  * Members' recommends, which decide the coming votes, and reports: enough of them take a candidate down without an
- * administrator, also one that is today's vote. A report counts for
+ * administrator, also one that is hung now. A report counts for
  * {@link DailyVoteSettings#reportDays} days; after that it is over, and its member does not report the same one again.
  * Who may report follows the site's report policy ({@link ReportLimits}).
  */
@@ -121,9 +122,9 @@ public class DailyVoteMarks {
         auditRecorder.recordAdminAction(AuditAction.DAILY_VOTE_ADMIN_REMOVE, String.valueOf(id));
     }
 
-    /** One that waits or is today's vote; past votes are over. */
+    /** One that waits or hangs now; past votes are over. */
     private DailyVoteCandidate standing(Long id) {
-        return candidates.findLocked(id).filter(found -> found.isWaiting() || picker.isToday(id))
+        return candidates.findLocked(id).filter(found -> found.isWaiting() || picker.isHung(id))
                 .orElseThrow(DailyVoteCandidates::gone);
     }
 
@@ -138,11 +139,11 @@ public class DailyVoteMarks {
     /** {@code reporters}: who gets back what their report cost. */
     private void takeDown(DailyVoteCandidate candidate, List<Long> reporters, Long adminUserId) {
         var id = candidate.getId();
-        points.takenDown(id, candidate.isWaiting() ? null : picker.today(), candidate.getAuthorId(),
+        points.takenDown(id, candidate.isWaiting() ? null : picker.running().map(DailyVote::getVoteDate).orElseThrow(DailyVoteCandidates::gone), candidate.getAuthorId(),
                 marks.usersOf(id, Kind.RECOMMEND, Limit.of(DailyVoteSettings.MAX_COUNT)), reporters);
         candidate.close(Status.REMOVED);
         marks.deleteOf(id);
         reports.finish(ReportTarget.VOTE, id, adminUserId);
-        picker.replaceToday(id);
+        picker.replace(id);
     }
 }

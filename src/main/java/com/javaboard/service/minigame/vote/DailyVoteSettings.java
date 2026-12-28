@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * The daily vote's settings (admin menu 미니 게임): on/off (off by default), the points for voting, for the member whose
+ * The daily vote's settings (admin menu 미니 게임): on/off (off by default), for how many days a vote hangs, the points for voting, for the member whose
  * candidate is hung and for the first who recommended it, how many recommends a candidate needs, how many a member may
  * give a day, how many reports take a candidate down, for how many days
  * a report counts, and what it costs.
@@ -19,6 +19,7 @@ import java.util.List;
 public class DailyVoteSettings implements MiniGameSettings {
 
     public static final String ENABLED_KEY = "minigame.vote.enabled";
+    public static final String DAYS_KEY = "minigame.vote.days";
     public static final String VOTE_POINTS_KEY = "minigame.vote.vote_points";
     public static final String PICK_POINTS_KEY = "minigame.vote.pick_points";
     public static final String RECOMMEND_POINTS_KEY = "minigame.vote.recommend_points";
@@ -31,10 +32,12 @@ public class DailyVoteSettings implements MiniGameSettings {
 
     private static final int MAX_POINTS = 100_000;
     static final int MAX_COUNT = 100;
-    /** A candidate waits no longer than this, so a longer one would change nothing. */
-    private static final int MAX_REPORT_DAYS = (int) DailyVotePicker.WAITING_KEPT.toDays();
+    private static final int MAX_DAYS = 30;
+    /** Every candidate may wait at least this long. */
+    private static final int MAX_REPORT_DAYS = DailyVotePicker.WAITING_LEAST_DAYS;
 
-    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false, "오늘의 한 표 사용");
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false, "A vs B 사용");
+    private static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 7, 1, MAX_DAYS);
     private static final NumberSetting VOTE_POINTS = new NumberSetting(VOTE_POINTS_KEY, 2, 0, MAX_POINTS);
     private static final NumberSetting PICK_POINTS = new NumberSetting(PICK_POINTS_KEY, 100, 0, MAX_POINTS);
     private static final NumberSetting RECOMMEND_POINTS = new NumberSetting(RECOMMEND_POINTS_KEY, 10, 0, MAX_POINTS);
@@ -46,6 +49,7 @@ public class DailyVoteSettings implements MiniGameSettings {
     private static final NumberSetting REPORT_POINTS = new NumberSetting(REPORT_POINTS_KEY, 100, 0, MAX_POINTS);
 
     private final CachedSetting<Boolean> enabled;
+    private final CachedSetting<Integer> days;
     private final CachedSetting<Integer> votePoints;
     private final CachedSetting<Integer> pickPoints;
     private final CachedSetting<Integer> recommendPoints;
@@ -58,6 +62,7 @@ public class DailyVoteSettings implements MiniGameSettings {
 
     public DailyVoteSettings(SettingCache cache) {
         this.enabled = cache.flag(ENABLED);
+        this.days = cache.number(DAYS);
         this.votePoints = cache.number(VOTE_POINTS);
         this.pickPoints = cache.number(PICK_POINTS);
         this.recommendPoints = cache.number(RECOMMEND_POINTS);
@@ -81,7 +86,7 @@ public class DailyVoteSettings implements MiniGameSettings {
 
     @Override
     public String gameDescription() {
-        return "하루에 하나씩 둘 중 하나를 고르는 투표입니다. 회원이 올린 후보 가운데 추천이 가장 많은 것이 매일 밤 12시에 저절로 걸리고, "
+        return "둘 중 하나를 고르는 투표입니다. 회원이 올린 후보 가운데 추천이 가장 많은 것이 교체 기간마다 밤 12시에 저절로 걸리고, "
                 + "후보가 없으면 미리 쌓아 둔 질문이 걸립니다.";
     }
 
@@ -99,15 +104,16 @@ public class DailyVoteSettings implements MiniGameSettings {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 ENABLED,
-                VOTE_POINTS.definition("오늘의 한 표 투표한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
-                PICK_POINTS.definition("오늘의 한 표 후보가 걸린 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
-                RECOMMEND_POINTS.definition("오늘의 한 표 걸린 후보를 먼저 추천한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
-                RECOMMENDERS.definition("오늘의 한 표 추천 포인트를 받는 회원 수 (먼저 추천한 순서)", invalid(0, MAX_COUNT)),
-                MIN_RECOMMENDS.definition("오늘의 한 표 후보가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
-                DAILY_RECOMMENDS.definition("오늘의 한 표 하루 추천 수 (회원마다)", invalid(1, MAX_COUNT)),
-                REPORTS.definition("오늘의 한 표 후보를 저절로 내리는 신고 수 (신고 기한 안에 이만큼 모이면 내려감)", invalid(1, MAX_COUNT)),
-                REPORT_DAYS.definition("오늘의 한 표 신고 기한 (일, 지난 신고는 세지 않고 낸 포인트도 돌려주지 않음)", invalid(1, MAX_REPORT_DAYS)),
-                REPORT_POINTS.definition("오늘의 한 표 신고 한 번에 내는 포인트 (기한 안에 후보가 내려가면 돌려줌, 0이면 없음)", invalid(0, MAX_POINTS)));
+                DAYS.definition("A vs B 교체 기간 (일, 이 기간마다 밤 12시에 다음 vs로 바뀜, 줄이면 걸려 있는 것이 바로 바뀔 수 있음)", invalid(1, MAX_DAYS)),
+                VOTE_POINTS.definition("A vs B 투표한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                PICK_POINTS.definition("A vs B 후보가 걸린 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                RECOMMEND_POINTS.definition("A vs B 걸린 후보를 먼저 추천한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                RECOMMENDERS.definition("A vs B 추천 포인트를 받는 회원 수 (먼저 추천한 순서)", invalid(0, MAX_COUNT)),
+                MIN_RECOMMENDS.definition("A vs B 후보가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
+                DAILY_RECOMMENDS.definition("A vs B 하루 추천 수 (회원마다)", invalid(1, MAX_COUNT)),
+                REPORTS.definition("A vs B 후보를 저절로 내리는 신고 수 (신고 기한 안에 이만큼 모이면 내려감)", invalid(1, MAX_COUNT)),
+                REPORT_DAYS.definition("A vs B 신고 기한 (일, 지난 신고는 세지 않고 낸 포인트도 돌려주지 않음)", invalid(1, MAX_REPORT_DAYS)),
+                REPORT_POINTS.definition("A vs B 신고 한 번에 내는 포인트 (기한 안에 후보가 내려가면 돌려줌, 0이면 없음)", invalid(0, MAX_POINTS)));
     }
 
     private static String invalid(int min, int max) {
@@ -116,6 +122,11 @@ public class DailyVoteSettings implements MiniGameSettings {
 
     public boolean enabled() {
         return enabled.get();
+    }
+
+    /** For how many days a vote hangs. */
+    public int days() {
+        return days.get();
     }
 
     public int votePoints() {

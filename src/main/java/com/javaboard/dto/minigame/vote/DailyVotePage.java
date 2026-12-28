@@ -5,7 +5,7 @@ import com.javaboard.domain.minigame.vote.VoteChoice;
 import java.util.List;
 
 /**
- * What the daily vote page shows: today's vote, the coming candidates (most recommended first), past votes and the rules.
+ * What the daily vote page shows: the vote of now, the coming candidates (most recommended first), past votes and the rules.
  * {@code administrator}: takes candidates down at once instead of reporting them.
  * {@code reportPoints}: what a report costs the viewer, told before they send it;
  * {@code reportDays}: within how many days the candidate must go for them to get it back.
@@ -19,11 +19,11 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
     }
 
     /**
-     * Today's vote. {@code mine}: what the viewer chose, {@code null} before (the result shows only after).
+     * The vote of now, with the days it hangs. {@code mine}: what the viewer chose, {@code null} before (the result shows only after).
      * {@code author}: who put it up, {@code null} for a question of the stock.
      * {@code candidateId}: what a viewer may report, {@code null} when they may not (a question of the stock, their own).
      */
-    public record Today(Long id, String day, String a, String b, int votesA, int votesB, VoteChoice mine, String author,
+    public record Today(Long id, String term, String a, String b, int votesA, int votesB, VoteChoice mine, String author,
                         Long candidateId) {
 
         public int total() {
@@ -44,12 +44,12 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
         return administrator ? "내리기" : "신고";
     }
 
-    /** What is asked before that is sent, for today's vote or a coming candidate. */
-    public String askReport(boolean todays) {
+    /** What is asked before that is sent, for the vote of now or a coming candidate. */
+    public String askReport(boolean hung) {
         if (administrator) {
-            return todays ? "오늘의 한 표를 내릴까요? 다른 질문으로 바뀝니다." : "이 후보를 내릴까요?";
+            return hung ? "지금 걸린 vs를 내릴까요? 다른 질문으로 바뀝니다." : "이 후보를 내릴까요?";
         }
-        return (todays ? "오늘의 한 표를" : "이 후보를") + " 신고할까요?" + (reportPoints == 0 ? ""
+        return (hung ? "지금 걸린 vs를" : "이 후보를") + " 신고할까요?" + (reportPoints == 0 ? ""
                 : " %,d점을 내고, %d일 안에 내려가면 돌려받습니다.".formatted(reportPoints, reportDays));
     }
 

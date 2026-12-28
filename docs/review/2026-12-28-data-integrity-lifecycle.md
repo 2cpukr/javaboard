@@ -160,7 +160,7 @@ Claude Code가 두 저장소의 실제 소스와 대조하고 H2와 실제 Postg
 
 ## 구현·검증 결과
 
-개선 PR은 [#816](https://github.com/2cpukr/javaboard/pull/816), 작업 기록은 [2026-12-28-data-lifecycle-fixes.txt](../prompts/2026-12-28-data-lifecycle-fixes.txt)이다. 화면 모양과 공개 API는 바뀌지 않았고, 데이터만 옮기는 마이그레이션 V173이 있다.
+개선 PR은 [#816](https://github.com/2cpukr/javaboard/pull/816), 작업 기록은 [2026-12-28-data-lifecycle-fixes.txt](../prompts/2026-12-28-data-lifecycle-fixes.txt)이다. 화면 모양과 공개 API는 바뀌지 않았고, 데이터만 옮기는 마이그레이션 V173이 있다. "오늘의 한 표"는 그사이 이름이 "A vs B"로, 하루가 교체 기간(기본 7일)으로 바뀌었고([#815](https://github.com/2cpukr/javaboard/pull/815)), 아래는 바뀐 뒤에도 같다.
 
 | 항목 | 결과 |
 |---|---|

@@ -1,4 +1,4 @@
-# 오늘의 한 표: 회원 후보가 없는 날 위에서부터 하나씩 걸리는 질문. 한 줄에 하나, "A | B", 한쪽 15자까지.
+# A vs B: 회원 후보가 없을 때 위에서부터 하나씩 걸리는 질문. 한 줄에 하나, "A | B", 한쪽 15자까지.
 # 사이트마다 다르게 하려면 javaboard.daily-vote.questions에 그 사이트의 파일(예: classpath:minigame/my-questions.txt)을 적는다.
 인텔 | AMD
 공랭 | 수랭
