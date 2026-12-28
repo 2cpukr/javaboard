@@ -1,0 +1,29 @@
+Codex가 등록한 PR #788과 리뷰 문서를 읽고 R01~R08을 실제 소스와 대조해서 검토해줘. (리뷰만 하고 PR 댓글로 의견을 남김)
+(R07이 어떤 안건인지 묻고 답함) ㅇㅇ. 07을 제외하고 개선을 진행해줘. 07은 들어보니 굳이 할 이유 없어
+그렇게 하기로 했다고 PR에 적고, review 문서도 업데이트 하고, pr을 닫아줘
+
+사용자 결정:
+- R07을 빼고 교차 검토 결론대로 모두 고침(docs/review/2026-12-28-board-search-performance.md "최종 결정"). 리뷰 PR #788은 닫음.
+- 이 작업은 그중 첫 번째: 게시판 목록(R01, R02)과 그 검사(R08).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- R01: 깊은 쪽(11쪽부터) 목록의 두 번째 쿼리에 게시판 조건을 줌. 모든 게시판의 파티션이 아니라 그 게시판의 파티션만 읽음.
+- R02: 장터·구인·Q&A 목록의 상태 표시를 목록이 이미 읽은 글로 줄과 함께 만듦. 글을 다시 읽는 쿼리가 회원과 비회원 모두에서 없어짐.
+- 갤러리: 비회원용으로 기억하는 목록에 사진 주소를 함께 담음. 기억한 갤러리 목록은 DB를 쓰지 않음. 사진 주소는 지금처럼 글을 읽을 수 있는 사람에게만 보임.
+- 달라지는 것: 비회원에게 "완료"·"마감"·"채택됨"과 갤러리 사진이 목록의 다른 값(제목·댓글 수)처럼 평소 최대 5초, 바쁠 때 최대 60초 늦게 바뀜. 회원은 바로 봄.
+- DB·설정·화면 모양 변경 없음.
+
+잰 값(게시판 100개, 글 138,500개, PostgreSQL 16, 요청 하나씩):
+- 장터 목록: 상태 표시용 쿼리 약 4,100블록, 1.6ms → 없어짐.
+- 기본 게시판 40쪽: 두 번째 쿼리 약 4,000블록 → 63블록.
+- 비회원이 장터를 다시 열 때 글 조회 1회 → 0회.
+
+재사용: ArticleSummaryRepository.findOnBoard, VisitorCache, ArticleThumbnails.
+공통으로 더한 것: BoardSkin.badges(게시판, 글들), BoardSkin.forVisitors(비회원용 목록에 함께 담을 것). BoardSkin.rowBadges는 그대로 있어 사이트 저장소의 스킨은 고치지 않아도 됨.
+함께 고친 문서: docs/common-code/board.md, docs/features/01-busy-times.md·05-boards.md·05-posts.md, scripts/loadtest/README.md(게시판을 많이 두고 재기, track_planning), docs/review.
+
+확인한 테스트: BoardListPagesTest, BusyVisitorQueriesTest(장터·구인·Q&A·갤러리와 회원), PostgresFeaturesTest(실제 PostgreSQL 16에서 읽은 파티션), GallerySkinTest, MarketBoardTest, JobBoardTest, QnaBoardTest, AppSkinActionTest, ListColumnsTest, PageQueriesTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 위의 쿼리 횟수와 파티션 검사를 더함 / 화면 없음(모양 그대로) / 보안 갤러리 사진 주소는 읽기 권한이 없으면 기억한 목록에서도 나가지 않음(GallerySkinTest) / 데이터 없음.
+
+남은 일: N1·R06(최근 게시글), R03·R04·R05(사이트 검색)는 다음 PR.

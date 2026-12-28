@@ -11,11 +11,13 @@ import com.javaboard.dto.dbtable.DbTableSort;
 import com.javaboard.dto.dbtable.DbTableView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleSearchRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.PostSearch;
 import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.errorlog.NotFoundLogRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.dbtable.DbTableService;
+import com.javaboard.service.partition.BoardPartitions;
 import com.javaboard.service.partition.MonthlyPartitions;
 import com.javaboard.service.partition.PartitionedTables;
 import com.javaboard.service.request.RequestKeys;
@@ -104,6 +106,12 @@ class PostgresFeaturesTest extends BoardWebTest {
     @Autowired
     private ArticleSearchRepository articleSearch;
 
+    @Autowired
+    private ArticleSummaryRepository summaries;
+
+    @Autowired
+    private BoardPartitions partitions;
+
     private Board board;
     private long first;
     private long second;
@@ -116,7 +124,10 @@ class PostgresFeaturesTest extends BoardWebTest {
     @BeforeAll
     void seed() throws Exception {
         members(Map.of("pgf-writer", "피지쓴이"));
-        board = board(openGroup("pgf_group", "피지 그룹"), "pgf_board", "피지 게시판", true);
+        var group = openGroup("pgf_group", "피지 그룹");
+        board = board(group, "pgf_board", "피지 게시판", true);
+        board(group, "pgf_other", "피지 다른 게시판", true);
+        partitions.checkExistingBoards();
         var writer = member("pgf-writer");
         first = write(writer, board, "포스트그레스 파티션 이야기", "달마다 나뉜 기록");
         second = write(writer, board, "다른 글", "본문에만 포스트그레스 낱말");
@@ -156,6 +167,24 @@ class PostgresFeaturesTest extends BoardWebTest {
     }
 
     /** Every word is common and few posts have them all: read for the short one, but only as long as the site allows. */
+    /** Every query of one board's posts reads its partition alone, however many boards there are. */
+    @Test
+    void aDeepPageOfABoardReadsNoOtherBoardsPartition() {
+        assertThat(postPartitions(() -> summaries.findOnBoard(board.getId(), List.of(first, second))))
+                .containsExactly("articles_b" + board.getId());
+    }
+
+    /** The partitions of {@code articles} the statement was planned with: PostgreSQL locks each until the transaction ends. */
+    private List<String> postPartitions(Runnable query) {
+        return transactions.execute(status -> {
+            query.run();
+            return jdbcTemplate.queryForList("""
+                    SELECT c.relname FROM pg_locks l JOIN pg_class c ON c.oid = l.relation
+                    WHERE l.pid = pg_backend_pid() AND c.relkind = 'r' AND c.relname LIKE 'articles\\_%'
+                    ORDER BY c.relname""", String.class);
+        });
+    }
+
     @Test
     void aSearchThatWouldReadForTooLongIsStoppedByTheDatabase() {
         var many = board(openGroup("pgf_many_group", "피지 많은 그룹"), "pgf_many", "피지 많은 글", true);

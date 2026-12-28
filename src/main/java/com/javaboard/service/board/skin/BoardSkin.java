@@ -46,7 +46,23 @@ public interface BoardSkin extends Skin {
      * API both show them.
      */
     default Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
+        return list.badges();
+    }
+
+    /**
+     * {@link #rowBadges} from the posts a list is made of, by post id: made together with the rows and kept with them, so
+     * the marks need no query. Uses only what the posts themselves say.
+     */
+    default Map<Long, RowBadge> badges(Board board, List<? extends ArticleHead> posts) {
         return Map.of();
+    }
+
+    /**
+     * The list as it is kept for every visitor ({@code VisitorCache}): a skin whose list reads more than its rows adds it
+     * here, so that a kept page asks nothing of the database. Who may see it is checked when it is shown.
+     */
+    default ArticleListView forVisitors(Board board, ArticleListView list) {
+        return list;
     }
 
     /**
