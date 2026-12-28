@@ -166,7 +166,8 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
                 .doesNotContain("비밀로 두기");
         closedOnReports(id, true, 200);
         assertThat(page(browser(), PAGE)).doesNotContain("공랭");
-        assertThat(page(admin, "/admin/reports?status=done")).satisfies(TextOrder.inOrder(">비밀</span>", "처리 완료", ">다시 열기</button>", ">내리기</button>"))
+        var row = page(admin, "/admin/reports?status=done").split("class=\"report-row ")[1];
+        assertThat(row).as("the newest of all reports done").satisfies(TextOrder.inOrder(">비밀</span>", "공랭 vs 수랭", "처리 완료", ">다시 열기</button>", ">내리기</button>"))
                 .doesNotContain(">조치 불필요</button>");
 
         closedOnReports(id, false, 200);
