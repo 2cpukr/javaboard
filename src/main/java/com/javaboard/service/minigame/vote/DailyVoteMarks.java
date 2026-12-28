@@ -11,6 +11,7 @@ import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.report.ReportLimits;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,19 +31,21 @@ public class DailyVoteMarks {
     private final DailyVoteCandidateRepository candidates;
     private final DailyVoteMarkRepository marks;
     private final DailyVotePicker picker;
+    private final DailyVotePoints points;
     private final MemberWriteGate gate;
     private final ReportLimits reportLimits;
     private final AuditRecorder auditRecorder;
 
     public DailyVoteMarks(DailyVoteGame game, DailyVoteSettings settings, DailyVoteCandidates owners,
                           DailyVoteCandidateRepository candidates, DailyVoteMarkRepository marks, DailyVotePicker picker,
-                          MemberWriteGate gate, ReportLimits reportLimits, AuditRecorder auditRecorder) {
+                          DailyVotePoints points, MemberWriteGate gate, ReportLimits reportLimits, AuditRecorder auditRecorder) {
         this.game = game;
         this.settings = settings;
         this.owners = owners;
         this.candidates = candidates;
         this.marks = marks;
         this.picker = picker;
+        this.points = points;
         this.gate = gate;
         this.reportLimits = reportLimits;
         this.auditRecorder = auditRecorder;
@@ -91,16 +94,19 @@ public class DailyVoteMarks {
         }
         owners.requireNotNew(userId);
         reportLimits.require(userId, candidate.getAuthorId());
-        marks.save(new DailyVoteMark(id, userId, Kind.REPORT));
-        if (candidate.reported() < settings.reports()) {
-            return false;
+        if (candidate.reported() >= settings.reports()) {
+            // This one takes it down, so what it cost would come right back.
+            takeDown(candidate);
+            return true;
         }
-        takeDown(candidate);
-        return true;
+        points.reported(id, userId);
+        marks.save(new DailyVoteMark(id, userId, Kind.REPORT));
+        return false;
     }
 
+    /** One that waits or is today's vote; past votes are over. */
     private DailyVoteCandidate reportable(Long userId, Long id) {
-        var candidate = candidates.findLocked(id).filter(found -> found.getStatus() != Status.REMOVED)
+        var candidate = candidates.findLocked(id).filter(found -> found.isWaiting() || picker.isToday(id))
                 .orElseThrow(DailyVoteCandidates::gone);
         if (candidate.getAuthorId().equals(userId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내 후보는 신고할 수 없습니다.");
@@ -109,8 +115,11 @@ public class DailyVoteMarks {
     }
 
     private void takeDown(DailyVoteCandidate candidate) {
+        var id = candidate.getId();
+        points.takenDown(id, candidate.isWaiting() ? null : picker.today(), candidate.getAuthorId(),
+                marks.usersOf(id, Kind.RECOMMEND, Limit.of(DailyVoteSettings.MAX_COUNT)), marks.usersOf(id, Kind.REPORT, Limit.unlimited()));
         candidate.close(Status.REMOVED);
-        marks.deleteOf(candidate.getId(), List.of(Kind.values()));
-        picker.replaceToday(candidate.getId());
+        marks.deleteOf(id, List.of(Kind.values()));
+        picker.replaceToday(id);
     }
 }

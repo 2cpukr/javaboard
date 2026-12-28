@@ -29,7 +29,7 @@ public enum PointReason {
     GIVEAWAY_INCOME("나눔 신청 수수료", "ARTICLE"),
     /** A mini game's bet (negative) and what it paid back; target "game:date:round" (e.g. snail:2026-12-19:3). */
     MINIGAME("미니 게임", "MINIGAME"),
-    /** The daily vote: voting, a candidate that was hung, having recommended it early; target "date:vote|pick|recommend". */
+    /** The daily vote: voting, a candidate that was hung, having recommended it early; target "date:vote|pick|recommend"; reporting one, target "report:candidate". */
     DAILY_VOTE("오늘의 한 표", "DAILY_VOTE"),
     /** What the comment bot gave a post's author (target: the post), taken back when the author deletes it. */
     COMMENT_BOT("댓글 봇", "ARTICLE"),

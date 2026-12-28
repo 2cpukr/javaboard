@@ -21,7 +21,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -33,8 +32,10 @@ import java.util.Optional;
 @Component
 public class DailyVotePicker {
 
-    /** How long a candidate that was picked or taken down stays, for the limit of one a week. */
-    static final Duration CLOSED_KEPT = Duration.ofDays(7);
+    /** How long a candidate that was taken down stays, for the limit of one a week. */
+    static final Duration REMOVED_KEPT = Duration.ofDays(7);
+    /** How long a picked one stays: as long as its vote is among the past ones shown, which name its member. */
+    static final Duration PICKED_KEPT = Duration.ofDays(DailyVoteQueryService.MORE_PAST + 1);
     /** How long a candidate waits to be recommended enough. */
     static final Duration WAITING_KEPT = Duration.ofDays(30);
     /** Candidates tried when the best ones change while they are being picked. */
@@ -72,6 +73,10 @@ public class DailyVotePicker {
         return today().atStartOfDay(storageTimeZone.zone()).toInstant();
     }
 
+    boolean isToday(Long candidateId) {
+        return votes.findByVoteDate(today()).filter(vote -> candidateId.equals(vote.getCandidateId())).isPresent();
+    }
+
     /** Today's vote, hung now when it is not yet. Call it outside a transaction. */
     public DailyVote current() {
         var day = today();
@@ -92,7 +97,6 @@ public class DailyVotePicker {
                 var vote = votes.saveAndFlush(DailyVote.of(day, candidate));
                 points.picked(day, candidate.getAuthorId(),
                         marks.usersOf(id, Kind.RECOMMEND, Limit.of(Math.max(1, settings.recommenders()))));
-                marks.deleteOf(id, List.of(Kind.RECOMMEND));
                 return vote;
             }
         }
@@ -140,7 +144,9 @@ public class DailyVotePicker {
         transactions.executeWithoutResult(status -> {
             ballots.deleteBefore(today());
             var now = Instant.now();
-            candidates.deleteOld(now.minus(CLOSED_KEPT), now.minus(WAITING_KEPT));
+            // A picked one's recommends and reports are kept for its day: taken down then, its points go back.
+            marks.deleteOfClosed(startOfToday());
+            candidates.deleteOld(now.minus(REMOVED_KEPT), now.minus(PICKED_KEPT), now.minus(WAITING_KEPT));
         });
     }
 }
