@@ -24,6 +24,15 @@ function newReplyForm(button) {
     form.querySelector("input[name=parentId]").value = button.dataset.replyTo;
     // Not the writer's own text: what the box begins with (comments.js).
     form.querySelector("textarea").defaultValue = button.dataset.replyStart ?? "";
+    // Who reads it once it is secret; an answer to a secret comment starts secret, so that nothing is told to all by mistake.
+    const note = form.querySelector(".comment-secret-note");
+    if (note && button.dataset.secretNote) {
+        note.textContent = button.dataset.secretNote;
+    }
+    const secret = form.querySelector("input[name=secret]");
+    if (secret) {
+        secret.defaultChecked = button.dataset.secret === "true";
+    }
     form.hidden = true;
     comment.append(form);
     window.javaboardCharCount?.(form);

@@ -162,6 +162,11 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("update ArticleComment c set c.secret = :secret where c.boardId = :boardId and c.id = :id")
     void markSecret(Long boardId, Long id, boolean secret);
 
+    /** From now on seen only by its author and moderators while secret ({@code ArticleComment.shareSecret}). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update ArticleComment c set c.secretWriterId = null, c.secretToId = null where c.boardId = :boardId and c.id = :id")
+    void unshareSecret(Long boardId, Long id);
+
     /** [comment id, title, board id and author id of its post] for each of these comments. */
     @Query("select c.id, a.title, a.board.id, a.author.id from ArticleComment c join c.article a where c.id in :ids")
     List<Object[]> postTitles(@Param("ids") Collection<Long> ids);

@@ -82,6 +82,10 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("브라우저 그룹"));
         board.locator("input[name=code]").fill("browser_free");
         board.locator("input[name=name]").fill("브라우저 자유");
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        assertThat(board.locator("input[name=secretCommentsShared][value=false]")).isChecked();
+        board.locator("input[name=secretCommentsShared][value=true]").check();
+        screenshot("admin-board-secret-comments");
         board.locator("#board-setting-tabs [data-tab=comments]").click();
         board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
         // 댓글 holds only what is about comments; what a member does with a post is under 글 보기.
@@ -136,6 +140,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator("tr.board-row:has-text('browser_free') .edit-board").click();
         assertThat(board.locator("input[name=code]")).hasAttribute("readonly", "");
         assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
+        assertThat(board.locator("input[name=secretCommentsShared][value=true]")).isChecked();
         board.locator("[data-close]").click();
         // The board's points, saved and read back; they go with the board.
         page.locator("tr.board-row:has-text('browser_free') .edit-points").click();
