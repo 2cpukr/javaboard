@@ -32,7 +32,7 @@ class PointPolicyPageTest extends BoardWebTest {
 
     private static final java.util.List<String> SETTINGS = java.util.List.of(
             "point.enabled", "point.login", "point.message_send", "point.expire_days", "point.comment_article_days",
-            "attendance.enabled", "attendance.mode", "minigame.snail.enabled", "minigame.comment_bot.enabled");
+            "attendance.enabled", "attendance.mode", "minigame.snail.enabled", "minigame.sutda.enabled", "minigame.comment_bot.enabled");
 
     private final java.util.Map<String, String> saved = new java.util.HashMap<>();
     private Board open;
@@ -110,12 +110,14 @@ class PointPolicyPageTest extends BoardWebTest {
 
         // Mini games: each while it is on.
         set("minigame.snail.enabled", "false");
+        set("minigame.sutda.enabled", "false");
         set("minigame.comment_bot.enabled", "false");
         assertThat(page(visitor, "/legal/points")).doesNotContain("달팽이 경주", "댓글 봇");
         set("minigame.snail.enabled", "true");
+        set("minigame.sutda.enabled", "true");
         set("minigame.comment_bot.enabled", "true");
         assertThat(page(visitor, "/legal/points")).contains("point-policy-minigame-snail", "1등이면 입력한 포인트의",
-                "달팽이 경주 하기", "point-policy-minigame-comment-bot", "봇 댓글이 달린 글은 지울 수 없습니다.");
+                "달팽이 경주 하기", "point-policy-minigame-sutda", "이기면 건 포인트를 모두 더한 것의 1.8배를 받고", "point-policy-minigame-comment-bot", "봇 댓글이 달린 글은 지울 수 없습니다.");
     }
 
     @Test

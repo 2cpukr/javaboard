@@ -39,7 +39,7 @@ public abstract class ScreenQueriesTestSupport extends WebIntegrationTest {
     void seed() {
         members().member("sq-member", PASSWORD, "화면쿼리회원");
         members().admin("sq-admin", PASSWORD, AdminRole.SUPER_ADMIN);
-        for (var feature : List.of("point.enabled", "point.gift_enabled", "minigame.snail.enabled",
+        for (var feature : List.of("point.enabled", "point.gift_enabled", "minigame.snail.enabled", "minigame.sutda.enabled",
                 "member.collection_enabled", "mcp.member_enabled")) {
             siteSettings().put(feature, "true");
         }

@@ -27,6 +27,7 @@ class CoreTableDescriptions implements TableDescriptions {
             member_ranking_periods=회원순위를 낸 기간
             attendance_checks=출석체크
             minigame_plays=미니 게임을 한 횟수
+            sutda_rounds=섯다에서 아직 고르지 않은 판
             point_histories=포인트 내역
             point_once=한 번만 주고받는 포인트
             app_sessions=앱 로그인
