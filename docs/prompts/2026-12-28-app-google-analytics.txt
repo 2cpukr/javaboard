@@ -1,0 +1,30 @@
+앱에서 페이지뷰 통계 같은 것은 어떻게 잡아? 구글 애널리틱수가 앱애도 들어가?
+애널리틱스를 넣으면 몇화면에 넣으면 되?
+전체에 다 애널리틱스가 동작하게 하면 문제쟎아
+내부에서 세는거는 새는거고, 구글은 구글이 야. 목적이 달라
+앱에서 애널리틱스 사용을 on off 할 수 있대 해주고. 관리자가
+게시글보기 목록보기, 첫화면 같은 공개된 것과 회원으로 접근가능한 목록보기, 게시글보기. 비밀글 마이페이지 쪽지 같은 것은 제외하고
+
+사용자 결정:
+- 앱에 구글 애널리틱스를 넣음. 서버가 직접 세는 앱 통계와는 따로.
+- 관리자가 켜고 끔.
+- 보내는 화면은 첫 화면, 글 목록, 글 보기(공개 게시판과 회원이 볼 수 있는 게시판). 비밀글, 마이페이지, 쪽지 등은 뺌.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+제안하고 반영한 것
+- 처음 값은 꺼짐. 앱은 서버의 답을 받기 전에는 아무것도 보내지 않음.
+- 글 제목은 웹의 두 설정(analytics.public_titles, analytics.member_titles)을 그대로 따름.
+- 회원 번호·닉네임은 보내지 않고 광고 ID와 광고 기능은 뺌.
+
+변경 내용
+- 설정 analytics.app_enabled(애널리틱스 그룹, 기본 끔).
+- GET /api/v1/app의 analytics, 글 보기의 analyticsTitle(보낼 이름, 비밀글과 회원마다 자기 글만 보는 게시판은 null).
+- 문서: manual/site.md, FAQ, docs/features/04-banners.md·11-member-app-api.md, 개인정보처리방침 견본(위탁, 국외 이전, 앱 이용 기록).
+- 앱 쪽은 javaboard-flutter(확장 지점만, 구글 패키지 없음)와 2cpu-flutter(firebase_analytics).
+
+재사용: SiteAnalytics의 제목 규칙, SettingCache, ListScope. 새 클래스: service/app/AppAnalytics.
+DB: 없음.
+
+테스트: AppAnalyticsSecurityTest 2, SiteSettingInitializerTest, SiteHeadTest, SiteSettingLayoutTest, ApiListTest, ModuleBoundaryTest, controller.app의 테스트 PASS. 전체는 PR의 CI.
+확인하지 못한 것: 실제 Firebase로 가는지(값을 넣은 앱을 진짜 폰에서 DebugView로), 아이폰.

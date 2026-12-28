@@ -22,6 +22,7 @@
 - AI 연결(MCP): 문서 찾기·읽기 도구(jar 안 INSTALL·FAQ·manual·docs, 기본 끔). javaboard 공식 사이트를 만들지 정한 뒤에(2026-12-21-ask-ai-docs.txt)
 
 ### 2.3 실제 서버·계정이 있어야 확인되는 것
+- 앱의 구글 애널리틱스: Firebase 값을 넣은 앱을 진짜 폰에서 켜고 DebugView에 첫 화면·글 목록·글 보기만 나오는지(2026-12-28-app-google-analytics.txt).
 - 휴대폰 편집기의 도구 한 줄과 "더보기": 실제 아이폰·갤럭시의 브라우저와 앱에서, 자판이 올라온 채로(2026-12-27-phone-editor-tools.txt).
 - 휴대폰 머리글(조금 올리면 나옴)과 "댓글 쓰기": 실제 아이폰·갤럭시에서 손가락으로 올리고 내리기, 자판이 올라온 때(2026-12-27-phone-board-comfort.txt).
 - 댓글·글자 글의 로그 상자와 "새 댓글 1/5" 단추: 실제 휴대폰, 파이어폭스, 사파리에서(2026-12-27-list-view-comment-review.txt).
