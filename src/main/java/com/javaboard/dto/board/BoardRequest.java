@@ -123,6 +123,8 @@ public record BoardRequest(
         Boolean commentPhotos,
         @Schema(description = "회원이 댓글에 동영상 링크(유튜브·틱톡·인스타그램 릴스) 1개를 넣을 수 있음. 없으면 false.", example = "false")
         Boolean commentVideos,
+        @Schema(description = "새 비밀 댓글을 글쓴이와 답글 받는 사람도 봄(false면 댓글 쓴 사람과 관리자만). 없으면 false.", example = "false")
+        Boolean secretCommentsShared,
         @Schema(description = "회원이 이 게시판에 쓴 자기 글을 \"내 글 모음\"에 넣을 수 있음. 없으면 false.", example = "false")
         Boolean useCollection,
         @Schema(description = "카테고리: OFF(안 씀), OPTIONAL(선택), REQUIRED(필수). 없으면 OFF.", example = "OFF")
@@ -177,6 +179,7 @@ public record BoardRequest(
         photoFilter = Boolean.TRUE.equals(photoFilter);
         commentPhotos = Boolean.TRUE.equals(commentPhotos);
         commentVideos = Boolean.TRUE.equals(commentVideos);
+        secretCommentsShared = Boolean.TRUE.equals(secretCommentsShared);
         useCollection = Boolean.TRUE.equals(useCollection);
         categoryMode = categoryMode == null ? CategoryMode.OFF : categoryMode;
     }

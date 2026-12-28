@@ -293,11 +293,13 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForMap("SELECT use_recommend, use_disrecommend, show_votes_in_list, use_scrap FROM boards WHERE id = ?", id))
                 .as("off by default").containsValues(false, false, false, false);
         assertThat(jdbcTemplate.queryForObject("SELECT secret_mode FROM boards WHERE id = ?", String.class, id)).isEqualTo("OFF");
+        assertThat(jdbcTemplate.queryForObject("SELECT secret_comments_shared FROM boards WHERE id = ?", Boolean.class, id))
+                .as("secret comments are their authors' only until the board says so").isFalse();
 
         var saved = call("PUT", BOARDS + "/" + id, """
                 {"groupId":%d,"name":"추천 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
                  "active":true,"useRecommend":true,"useDisrecommend":false,"showVotesInList":true,"useReport":true,
-                 "useScrap":true,"secretMode":"OPTIONAL"}
+                 "useScrap":true,"secretMode":"OPTIONAL","secretCommentsShared":true}
                 """.formatted(group));
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
         var json = JsonPath.parse(saved.body());
@@ -307,6 +309,7 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(json.read("$.useReport", Boolean.class)).isTrue();
         assertThat(json.read("$.useScrap", Boolean.class)).isTrue();
         assertThat(json.read("$.secretMode", String.class)).isEqualTo("OPTIONAL");
+        assertThat(json.read("$.secretCommentsShared", Boolean.class)).isTrue();
         assertThat(lastAudit("BOARD_UPDATE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForMap("SELECT use_recommend, use_disrecommend, show_votes_in_list FROM boards WHERE id = ?", id))
                 .containsEntry("USE_RECOMMEND", true).containsEntry("USE_DISRECOMMEND", false).containsEntry("SHOW_VOTES_IN_LIST", true);

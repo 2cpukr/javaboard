@@ -255,7 +255,7 @@ class SecretArticleTest extends BoardWebTest {
 
     /** The "비밀글" tick of the form under the comments. */
     private static String secretTick(String page) {
-        var tick = Pattern.compile("<form id=\"comment-form\".*?(<input type=\"checkbox\" name=\"secret\"[^>]*>)비밀글\\s*"
+        var tick = Pattern.compile("<form id=\"comment-form\".*?(<input type=\"checkbox\" name=\"secret\"[^>]*>)<span[^>]*>비밀글</span>\\s*"
                 + "<span[^>]*>나와 관리자만 봅니다</span>", Pattern.DOTALL).matcher(page);
         assertThat(tick.find()).isTrue();
         return tick.group(1);

@@ -15,6 +15,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
  * @param listUnderPost a post's page shows the board's list under it
  * @param commentPhotos new comments may carry a photo
  * @param commentVideos new comments may carry a video link
+ * @param secretCommentsShared a new secret comment is also for the post's author and whoever a reply answers
  * @param originalView pictures open as they were uploaded for those who may download ("원본 보기 허용"); only for the web's
  *                     comment photos
  * @param fileMaxBytes the board's own limit of one file, a comment's photo too (the site's is {@code AttachmentLimits});
@@ -23,7 +24,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 public record BoardSummary(Long id, String code, String name, String description, Long groupId, String groupName,
                            BoardVoting voting, boolean reports, boolean polls, SecretMode secretMode,
                            ListScope listScope, boolean giveaways, boolean listUnderPost,
-                           boolean commentPhotos, boolean commentVideos, @JsonIgnore boolean originalView,
+                           boolean commentPhotos, boolean commentVideos, boolean secretCommentsShared, @JsonIgnore boolean originalView,
                            @JsonIgnore long fileMaxBytes) {
 
     /** New comments may carry a photo or a video link: the comment form is sent as a file upload. */
@@ -37,6 +38,7 @@ public record BoardSummary(Long id, String code, String name, String description
                 board.getGroup().getId(), board.getGroup().getName(), board.getVoting(),
                 board.isReportable(), board.allowsPolls(), board.getSecretMode(), board.getListScope(),
                 board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos(),
+                board.sharesSecretComments(),
                 board.getAttachments().originalView(), board.getAttachments().maxBytes());
     }
 }
