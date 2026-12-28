@@ -20,7 +20,9 @@ import java.util.List;
 
 /**
  * Members' recommends, which decide the coming votes, and reports: enough of them take a candidate down without an
- * administrator, also one that is today's vote. Who may report follows the site's report policy ({@link ReportLimits}).
+ * administrator, also one that is today's vote. A report counts for
+ * {@link DailyVoteSettings#reportDays} days; after that it is over, and its member does not report the same one again.
+ * Who may report follows the site's report policy ({@link ReportLimits}).
  */
 @Service
 public class DailyVoteMarks {
@@ -83,7 +85,7 @@ public class DailyVoteMarks {
     public boolean report(Long userId, Long id, boolean administrator) {
         game.requireOn();
         if (administrator) {
-            takeDown(reportable(userId, id));
+            takeDown(standing(id));
             auditRecorder.recordAdminAction(AuditAction.DAILY_VOTE_ADMIN_REMOVE, String.valueOf(id));
             return true;
         }
@@ -94,7 +96,8 @@ public class DailyVoteMarks {
         }
         owners.requireNotNew(userId);
         reportLimits.require(userId, candidate.getAuthorId());
-        if (candidate.reported() >= settings.reports()) {
+        candidate.reported();
+        if (owners.reportersOf(id).size() + 1 >= settings.reports()) {
             // This one takes it down, so what it cost would come right back.
             takeDown(candidate);
             return true;
@@ -105,9 +108,13 @@ public class DailyVoteMarks {
     }
 
     /** One that waits or is today's vote; past votes are over. */
-    private DailyVoteCandidate reportable(Long userId, Long id) {
-        var candidate = candidates.findLocked(id).filter(found -> found.isWaiting() || picker.isToday(id))
+    private DailyVoteCandidate standing(Long id) {
+        return candidates.findLocked(id).filter(found -> found.isWaiting() || picker.isToday(id))
                 .orElseThrow(DailyVoteCandidates::gone);
+    }
+
+    private DailyVoteCandidate reportable(Long userId, Long id) {
+        var candidate = standing(id);
         if (candidate.getAuthorId().equals(userId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내 후보는 신고할 수 없습니다.");
         }
@@ -117,7 +124,7 @@ public class DailyVoteMarks {
     private void takeDown(DailyVoteCandidate candidate) {
         var id = candidate.getId();
         points.takenDown(id, candidate.isWaiting() ? null : picker.today(), candidate.getAuthorId(),
-                marks.usersOf(id, Kind.RECOMMEND, Limit.of(DailyVoteSettings.MAX_COUNT)), marks.usersOf(id, Kind.REPORT, Limit.unlimited()));
+                marks.usersOf(id, Kind.RECOMMEND, Limit.of(DailyVoteSettings.MAX_COUNT)), owners.reportersOf(id));
         candidate.close(Status.REMOVED);
         marks.deleteOf(id, List.of(Kind.values()));
         picker.replaceToday(id);

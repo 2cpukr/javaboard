@@ -11,7 +11,6 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.posting.NewMemberSettings;
-import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,10 +35,11 @@ public class DailyVoteCandidates {
     private final AuditRecorder auditRecorder;
     private final DailyVoteMarkRepository marks;
     private final DailyVotePoints points;
+    private final DailyVoteSettings settings;
 
     public DailyVoteCandidates(DailyVoteGame game, DailyVoteCandidateRepository candidates, MemberRecords members,
                                NewMemberSettings newMembers, MemberWriteGate gate, AuditRecorder auditRecorder,
-                               DailyVoteMarkRepository marks, DailyVotePoints points) {
+                               DailyVoteMarkRepository marks, DailyVotePoints points, DailyVoteSettings settings) {
         this.game = game;
         this.candidates = candidates;
         this.members = members;
@@ -48,6 +48,7 @@ public class DailyVoteCandidates {
         this.auditRecorder = auditRecorder;
         this.marks = marks;
         this.points = points;
+        this.settings = settings;
     }
 
     @Transactional
@@ -75,10 +76,15 @@ public class DailyVoteCandidates {
         var candidate = candidates.findLocked(id)
                 .filter(found -> found.isWaiting() && found.getAuthorId().equals(userId)).orElseThrow(DailyVoteCandidates::gone);
         // Whoever reported it gets their points back, as when reports take it down.
-        points.takenDown(id, null, userId, List.of(), marks.usersOf(id, Kind.REPORT, Limit.unlimited()));
+        points.takenDown(id, null, userId, List.of(), reportersOf(id));
         marks.deleteOf(id, List.of(Kind.values()));
         candidates.delete(candidate);
         auditRecorder.recordMemberAction(AuditAction.DAILY_VOTE_DELETE, members.reference(userId), "id=" + id);
+    }
+
+    /** Whose reports of the candidate still count, and are paid back when it goes. */
+    List<Long> reportersOf(Long id) {
+        return marks.reportersOf(id, Instant.now().minus(Duration.ofDays(settings.reportDays())));
     }
 
     /** 409 for a member who signed up within the days a member counts as new. */

@@ -6,10 +6,12 @@ import java.util.List;
 
 /**
  * What the daily vote page shows: today's vote, the coming candidates (most recommended first), past votes and the rules.
- * {@code reportPoints}: what a report costs the viewer, told before they send it.
+ * {@code administrator}: takes candidates down at once instead of reporting them.
+ * {@code reportPoints}: what a report costs the viewer, told before they send it;
+ * {@code reportDays}: within how many days the candidate must go for them to get it back.
  */
 public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, boolean morePast, List<String> rules,
-                           int reportPoints) {
+                           boolean administrator, int reportPoints, int reportDays) {
 
     /** The address's end for a page of the candidates. */
     public String link(int page) {
@@ -37,10 +39,18 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
         }
     }
 
-    /** What is asked before a report is sent, {@code what} being "이 후보를" or "오늘의 한 표를". */
-    public String askReport(String what) {
-        return what + " 신고할까요?" + (reportPoints == 0 ? ""
-                : " %,d점을 내고, 신고가 모여 내려가면 돌려받습니다.".formatted(reportPoints));
+    /** The word that is pressed. */
+    public String report() {
+        return administrator ? "내리기" : "신고";
+    }
+
+    /** What is asked before that is sent, for today's vote or a coming candidate. */
+    public String askReport(boolean todays) {
+        if (administrator) {
+            return todays ? "오늘의 한 표를 내릴까요? 다른 질문으로 바뀝니다." : "이 후보를 내릴까요?";
+        }
+        return (todays ? "오늘의 한 표를" : "이 후보를") + " 신고할까요?" + (reportPoints == 0 ? ""
+                : " %,d점을 내고, %d일 안에 내려가면 돌려받습니다.".formatted(reportPoints, reportDays));
     }
 
     /** One candidate. {@code next}: it is hung tomorrow if nothing changes. */
