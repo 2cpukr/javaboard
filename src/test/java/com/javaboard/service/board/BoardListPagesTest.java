@@ -37,8 +37,9 @@ class BoardListPagesTest {
     void deeperInTheIdsComeFromTheIndexFirstAndThePostsKeepTheirOrder() {
         var page = PageRequest.of(BoardListPages.DEEP_OFFSET / 20, 20);
         when(summaries.findPlainListIds(board, PageRequest.of(page.getPageNumber(), 20))).thenReturn(List.of(9L, 3L, 5L));
+        when(board.getId()).thenReturn(7L);
         var posts = List.of(post(3L), post(5L), post(9L));
-        when(summaries.findByIds(List.of(9L, 3L, 5L))).thenReturn(posts);
+        when(summaries.findOnBoard(7L, List.of(9L, 3L, 5L))).thenReturn(posts);
         when(counts.of(any(), any())).thenReturn(1000L);
         var found = pages.page(board, page);
         assertThat(found.getContent()).extracting(ArticleSummary::getId).containsExactly(9L, 3L, 5L);

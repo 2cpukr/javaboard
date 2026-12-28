@@ -4,11 +4,8 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
-import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
-import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.jpa.domain.Specification;
@@ -44,15 +41,10 @@ public class JobBoardSkin implements BoardSkin {
 
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("M.d");
 
-    private final ArticleRepository articles;
-    private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
     private final ServiceTimeZone timeZone;
 
-    public JobBoardSkin(ArticleRepository articles, ArticleCommentRepository comments, ServiceTimeZone timeZone,
-            ArticleSummaryRepository summaries) {
-        this.summaries = summaries;
-        this.articles = articles;
+    public JobBoardSkin(ArticleCommentRepository comments, ServiceTimeZone timeZone) {
         this.comments = comments;
         this.timeZone = timeZone;
     }
@@ -96,9 +88,9 @@ public class JobBoardSkin implements BoardSkin {
     }
 
     @Override
-    public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
+    public Map<Long, RowBadge> badges(Board board, List<? extends ArticleHead> posts) {
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : summaries.findAllById(list.ids())) {
+        for (var article : posts) {
             var job = job(article, null);
             if (job.closed()) {
                 badges.put(article.getId(), new RowBadge("마감", true));

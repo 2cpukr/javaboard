@@ -5,6 +5,8 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleExtras;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
+import com.javaboard.dto.board.ArticleListView;
+import com.javaboard.dto.board.RowBadge;
 import com.javaboard.dto.common.MisleadingText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleSavedEvent;
@@ -93,6 +95,16 @@ public class SkinFields {
     /** The name the post's skin shows for a post without an account (a visitor's 상담 문의), or {@code null}. */
     public String guestName(Board board, ArticleHead article) {
         return article.getAuthorId() == null ? skins.of(board.getSkin()).guestName(article) : null;
+    }
+
+    /** The marks these values give the posts of a list ({@link BoardSkin#badges}), by post id. */
+    public Map<Long, RowBadge> badges(Board board, List<? extends ArticleHead> posts) {
+        return skins.of(board.getSkin()).badges(board, posts);
+    }
+
+    /** The list as it is kept for every visitor ({@link BoardSkin#forVisitors}). */
+    public ArticleListView forVisitors(Board board, ArticleListView list) {
+        return skins.of(board.getSkin()).forVisitors(board, list);
     }
 
     @EventListener

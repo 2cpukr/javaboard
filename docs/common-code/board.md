@@ -19,8 +19,8 @@
   - 투표 `service/poll`(만들기·수정·마감·삭제 `PollService`, 투표 `PollVoteService`, 화면 `PollQueryService`, 글 삭제 때 정리는 `ArticleDeletingEvent`, 화면 조각 `fragments/poll :: panel`, 날짜 입력칸 변환 `DisplayTime.fromInput`·`toInput`),
   - 글·댓글 신고 `service/report/BoardReportService`(신고 항목 `ReportReasons`, 저장 `ReportReasonAdminService`, 관리자·게시판 관리자 목록 `BoardReportQueryService`, 처리 상태 `ReportHandlingService`, 신고된 글·댓글 지우기 `ReportedDeletion`, 관리자가 지우면 신고도 끝내기 `DeletedReports`, 상태 거르기 `dto/report/ReportStatusFilter`), 글 주소 `BoardPages.postPath`, 오류 화면 `controller/board/BoardErrorAdvice`.
   - 글쓴이 이름(탈퇴는 "탈퇴한 회원")은 `service/member/MemberDisplayNames.of(ids)`로 한 번에, 목록용 짧은 날짜는 `DisplayTime.formatShort`
-- 사진 목록 스킨의 글마다 첫 사진: `BoardSkin.pictures`(웹 목록과 앱 API가 함께 씀, 사진은 `ArticleThumbnails`)
-- 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 형식 있는 `rowBadges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
+- 사진 목록 스킨의 글마다 첫 사진: `BoardSkin.pictures`(웹 목록과 앱 API가 함께 씀, 사진은 `ArticleThumbnails`). 목록 줄 말고 DB에서 더 읽는 것은 `BoardSkin.forVisitors`로 비회원용 목록에 함께 담음(기억한 목록이 DB를 쓰지 않게)
+- 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 `badges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
   - 글에 상태가 있는 스킨(중고장터의 판매중·보류·끝남)은 `BoardSkin.states()`에 `PostState`(값을 둔 칸 `ExtraColumn`)를 선언하면 목록의 "<첫 상태>만" 단추, 내 글의 상태별 개수와 거르기, 앱 API(`openState`·`states`)가 따라옴. 내 글의 상태 표시는 `stateBadge`, 다시 올리기는 `relistable`, 끝나서 비밀이 된 글의 안내는 `endedNotice`, 이름 메뉴 쪽지에 글 제목을 넣으려면 `messagesNamePost`
   - 게시판 글쓰기 포인트와 다르게 셀 글은 `service/point/WritePointRule` 빈. 지난 글로 채운 새 글은 `ArticleForm.startFrom(글)`(사진·첨부가 사본으로 옮겨짐)
   - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
@@ -36,7 +36,7 @@
 - 스킨이 글마다 저장하는 값: `BoardSkin.fields()`에 `SkinField.text`·`number`·`date`(칸 `ExtraColumn`)를 선언하면 글쓰기 폼(`fragments/skin :: fields`)·검사·저장(`SkinFields`, `ArticleSavedEvent`)·글 화면(`fragments/skin :: values`)이 따라옴.
   - 칸 추가보다 여분 칸(`articles.extra_*`) 먼저.
   - 게시판별 스킨 설정은 `BoardSkin.options()`에 `SkinOption.number`(관리자 "스킨 설정" 창·저장·검사가 따라옴, 읽기 `skin.optionValues(board).number(이름)`).
-  - 게시판 목록 제목 뒤 표시는 `listExtras`의 `rowBadges`(`RowBadge`), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`(댓글 아래)·`commentMarkFragment()`(이름과 시각 뒤)·`commentActionFragment()`(답글·신고 아이콘 앞)와 `postExtras`, 댓글 하나를 글 아래에 한 번 더 보이려면 `pickedComment`·`pickedCommentFragment`(내용은 `fragments/comments :: said`), 글이 주는 포인트를 제목 오른쪽 끝의 작은 상자로 보이려면 `rewardBox`(`RewardBox`, `fragments/post :: header`; 제목 아래 값 줄은 없어짐), 답글(답변 글)을 두지 않으려면 `replyPosts()`를 false로, 글 수정이 아닌 스킨 값 저장은 `Article.noteExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
+  - 게시판 목록 제목 뒤 표시는 `BoardSkin.badges(게시판, 글들)`(`RowBadge`; 목록이 읽은 글로 줄과 함께 만들어 쿼리가 없음. 글에 없는 값이 필요할 때만 `rowBadges`를 직접 구현), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`(댓글 아래)·`commentMarkFragment()`(이름과 시각 뒤)·`commentActionFragment()`(답글·신고 아이콘 앞)와 `postExtras`, 댓글 하나를 글 아래에 한 번 더 보이려면 `pickedComment`·`pickedCommentFragment`(내용은 `fragments/comments :: said`), 글이 주는 포인트를 제목 오른쪽 끝의 작은 상자로 보이려면 `rewardBox`(`RewardBox`, `fragments/post :: header`; 제목 아래 값 줄은 없어짐), 답글(답변 글)을 두지 않으려면 `replyPosts()`를 false로, 글 수정이 아닌 스킨 값 저장은 `Article.noteExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
   - 포인트 한 사유·대상의 합계는 `PointLedger.total`.
   - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`, 글 폼에서 이름을 안에 적은 좁은 칸과 옆의 작은 안내(줄마다 한 줄)로 두려면 `SkinField.explained(안내)`.
   - 목록의 짧은 표시(제목 칸 오른쪽 끝, 휴대폰은 글쓴이 줄 오른쪽 끝(`with-badge`), 1:1 문의의 상태 칸)는 `row-badge`, 끝난 것은 `is-done`(site.css). 글이 주는 포인트처럼 기본 목록의 맨 오른쪽 칸에 글 보기와 같은 상자(`row-reward`)로 두려면 스킨의 `BoardSkin.rewardColumn`이 칸 이름을 줌.
