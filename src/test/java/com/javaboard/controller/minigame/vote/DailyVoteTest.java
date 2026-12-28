@@ -1,10 +1,6 @@
 package com.javaboard.controller.minigame.vote;
 
 import com.javaboard.controller.board.BoardWebTest;
-import com.javaboard.domain.member.User;
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.minigame.vote.DailyVotePicker;
 import com.javaboard.service.minigame.vote.DailyVoteSettings;
 import com.javaboard.service.posting.NewMemberSettings;
@@ -36,9 +32,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DailyVoteTest extends BoardWebTest {
 
     private static final String PAGE = "/games/vote";
-
-    @Autowired
-    private AdminUserRepository adminUserRepository;
 
     @Autowired
     private DailyVotePicker picker;
@@ -363,8 +356,7 @@ class DailyVoteTest extends BoardWebTest {
 
     @Test
     void anAdministratorOfReportsTakesACandidateDownAtOnce() throws Exception {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
-                new User("vote-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        menuAdmin("vote-admin", PASSWORD);
         var admin = browser();
         login(admin, "vote-admin", PASSWORD);
         add(member("vote-author"), "공랭", "수랭");
