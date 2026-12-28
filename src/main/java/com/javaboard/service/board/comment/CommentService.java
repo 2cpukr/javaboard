@@ -170,7 +170,7 @@ public class CommentService {
 
     /** What anyone may read of a comment. */
     private static String readable(boolean secret, String content) {
-        return secret ? SecretAccess.HIDDEN_COMMENT : content;
+        return secret ? SecretAccess.HIDDEN : content;
     }
 
     /**

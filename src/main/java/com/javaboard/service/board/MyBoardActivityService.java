@@ -198,7 +198,7 @@ public class MyBoardActivityService {
             var article = (ArticleHead) row[1];
             var item = readable.get(article.getBoard().getId());
             return new MyBoardActivity.Row(item.code(), item.name(), article.getId(), comment.getId(), article.getTitle(),
-                    comment.isSecret() && !secretsOn.test(item.id()) ? SecretAccess.HIDDEN_COMMENT : comment.getContent(),
+                    comment.isSecret() && !secretsOn.test(item.id()) ? SecretAccess.HIDDEN : comment.getContent(),
                     displayTime.formatShort(comment.getCreatedAt()), 0, 0, null, false);
         }).toList();
     }

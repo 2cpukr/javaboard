@@ -165,7 +165,7 @@ class AdminBoardRightsSecurityTest extends BoardWebTest {
         var path = "/admin/reports/authors/" + writerId;
         var handler = admin(REPORTS);
         assertThat(page(handler, path)).contains("admrightssecret").doesNotContain("admrightsquestion");
-        assertThat(page(handler, path + "?type=comments")).contains("비밀 댓글입니다.").doesNotContain("admrightscomment");
+        assertThat(page(handler, path + "?type=comments")).contains("비밀글입니다.").doesNotContain("admrightscomment");
         var top = admin(TOP);
         assertThat(page(top, path)).contains("admrightsquestion");
         assertThat(page(top, path + "?type=comments")).contains("admrightscomment");

@@ -270,7 +270,7 @@ class SecretArticleTest extends BoardWebTest {
         long hidden = comment(commenter, optional, article, "글쓴이도 못 보는 댓글", true, null);
         assertThat(secret("article_comments", hidden)).isTrue();
 
-        assertThat(page(writer, path)).as("not even the post's author").contains("비밀 댓글입니다.", "comment-secret")
+        assertThat(page(writer, path)).as("not even the post's author").contains("비밀글입니다.", "comment-secret")
                 .doesNotContain("글쓴이도 못 보는 댓글");
         assertThat(page(commenter, path)).contains("글쓴이도 못 보는 댓글", "comment-secret-button");
         assertThat(page(member("secret-manager"), path)).contains("글쓴이도 못 보는 댓글");
