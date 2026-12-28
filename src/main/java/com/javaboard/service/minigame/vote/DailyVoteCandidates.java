@@ -74,15 +74,23 @@ public class DailyVoteCandidates {
         candidates.save(new DailyVoteCandidate(userId, a, b));
     }
 
-    /** The member takes their own candidate back while it waits. */
+    /**
+     * The member takes their own candidate back while it waits, and may put up another at once; not one that was
+     * reported, which stays as taken down for the limit of one a week, so that its reports do not start over.
+     */
     @Transactional
     public void deleteOwn(Long userId, Long id) {
         var candidate = candidates.findLocked(id)
                 .filter(found -> found.isWaiting() && found.getAuthorId().equals(userId)).orElseThrow(DailyVoteCandidates::gone);
         // Whoever reported it gets their points back, as when reports take it down.
-        points.takenDown(id, null, userId, List.of(), reportersOf(id));
+        var reporters = reportersOf(id);
+        points.takenDown(id, null, userId, List.of(), reporters);
         marks.deleteOf(id);
-        candidates.delete(candidate);
+        if (reporters.isEmpty()) {
+            candidates.delete(candidate);
+        } else {
+            candidate.close(Status.REMOVED);
+        }
         auditRecorder.recordMemberAction(AuditAction.DAILY_VOTE_DELETE, members.reference(userId), "id=" + id);
     }
 

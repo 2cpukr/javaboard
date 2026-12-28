@@ -137,9 +137,20 @@ public class PointLedger {
                 reason.label() + " 회수", false, false), () -> spendable(userId, held)));
     }
 
-    /** Whether the member already had their once-only change ({@link PointChange#once}) for this reason and target. */
+    /** Whether the member already had their once-only change ({@link PointChange#once}, or {@link #note}) for this reason and target. */
     public boolean had(Long userId, PointReason reason, String refId) {
         return onces.existsById(new PointOnceId(userId, reason, refId));
+    }
+
+    /**
+     * Notes the member as {@link #had} for the reason and target, for a change that comes more than once but is still to
+     * be known when its entries are past the retention period. Call it after {@link #apply}, which locks the member.
+     */
+    public void note(Long userId, PointReason reason, String refId) {
+        var once = new PointOnceId(userId, reason, refId);
+        if (!onces.existsById(once)) {
+            onces.save(new PointOnce(once));
+        }
     }
 
     /** What one reason and target add up to for the member (e.g. a Q&A reward still held, negative). */

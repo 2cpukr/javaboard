@@ -2,20 +2,15 @@ package com.javaboard.service.qna;
 
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ExtraColumn;
-import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleCopiedEvent;
 import com.javaboard.service.board.ArticleDeletingEvent;
-import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentQueryService;
-import com.javaboard.service.board.skin.SkinFields;
-import com.javaboard.service.point.PointChange;
-import com.javaboard.service.point.PointLedger;
+import com.javaboard.service.board.skin.SkinFieldsSavedEvent;
 import jakarta.persistence.EntityManager;
 import org.springframework.context.event.EventListener;
-import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -32,27 +27,23 @@ import java.util.List;
 @Component
 public class QnaRewards {
 
-    private final PointLedger ledger;
+    private final QnaHolds holds;
     private final CommentQueryService comments;
     private final EntityManager entityManager;
 
-    public QnaRewards(PointLedger ledger, CommentQueryService comments, EntityManager entityManager) {
-        this.ledger = ledger;
+    public QnaRewards(QnaHolds holds, CommentQueryService comments, EntityManager entityManager) {
+        this.holds = holds;
         this.comments = comments;
         this.entityManager = entityManager;
     }
 
-    /** After the skin's fields are stored ({@link SkinFields}), so the reward is the one just typed. */
     @EventListener
-    @Order(ArticleSavedEvent.AFTER_FIELDS)
-    public void onSaved(ArticleSavedEvent event) {
+    public void onSaved(SkinFieldsSavedEvent event) {
         if (!QnaBoardSkin.ID.equals(event.board().getSkin())) {
             return;
         }
-        var article = entityManager.find(Article.class, event.articleId());
-        var authorId = article.getAuthor().getId();
-        var refId = String.valueOf(article.getId());
-        long held = -ledger.total(authorId, PointReason.QNA_HOLD, refId);
+        var article = event.article();
+        long held = holds.held(article, event.before());
         long reward = QnaBoardSkin.reward(article);
         if (reward == held) {
             return;
@@ -60,10 +51,8 @@ public class QnaRewards {
         if (QnaBoardSkin.chosen(article) != null || comments.answered(article.getBoard().getId(), List.of(article.getId())).contains(article.getId())) {
             throw refused("답변이 달린 질문은 포인트를 바꿀 수 없습니다.");
         }
-        long delta = held - reward;
         try {
-            ledger.apply(new PointChange(authorId, delta < 0 ? PointEntryType.USE : PointEntryType.CANCEL, delta,
-                    PointReason.QNA_HOLD, refId, event.board().getId(), null, false, true));
+            holds.change(article, reward - held, event.board().getId(), true);
         } catch (BusinessException e) {
             throw refused(e.getMessage());
         }
@@ -81,8 +70,7 @@ public class QnaRewards {
             throw new BusinessException(HttpStatus.CONFLICT, "답변을 채택한 질문은 삭제할 수 없습니다.");
         }
         if (!chosen) {
-            ledger.takeBack(article.getAuthor().getId(), PointReason.QNA_HOLD, String.valueOf(article.getId()),
-                    event.boardId());
+            holds.release(article, event.boardId());
         }
     }
 
@@ -108,12 +96,11 @@ public class QnaRewards {
         }
         var source = entityManager.find(Article.class, event.sourceId());
         var copy = entityManager.find(Article.class, event.copyId());
-        var authorId = source.getAuthor() == null ? null : source.getAuthor().getId();
-        if (event.move() && authorId != null && QnaBoardSkin.chosen(source) == null) {
-            ledger.takeBack(authorId, PointReason.QNA_HOLD, String.valueOf(source.getId()), source.getBoard().getId())
-                    .ifPresent(back -> ledger.apply(new PointChange(authorId, PointEntryType.USE, -back.getDeltaPoints(),
-                            PointReason.QNA_HOLD, String.valueOf(copy.getId()), event.target().getId(), null, false,
-                            false)));
+        if (event.move() && source.getAuthor() != null && QnaBoardSkin.chosen(source) == null) {
+            long held = holds.release(source, source.getBoard().getId());
+            if (held > 0) {
+                holds.change(copy, held, event.target().getId(), false);
+            }
             return;
         }
         if (!event.move()) {

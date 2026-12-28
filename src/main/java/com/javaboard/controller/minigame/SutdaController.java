@@ -16,10 +16,11 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * The 섯다 page ({@code templates/games/sutda.html}): everyone sees the rules; a member bets, is sent back to the page
@@ -70,18 +71,20 @@ public class SutdaController {
     }
 
     @PostMapping("/games/sutda/go")
-    public String go(@AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        return finish(principal, redirect, game::go);
+    public String go(@RequestParam(required = false) String round, @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                     RedirectAttributes redirect) {
+        return finish(redirect, () -> game.go(principal.getUserId(), round));
     }
 
     @PostMapping("/games/sutda/fold")
-    public String fold(@AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
-        return finish(principal, redirect, game::fold);
+    public String fold(@RequestParam(required = false) String round, @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                       RedirectAttributes redirect) {
+        return finish(redirect, () -> game.fold(principal.getUserId(), round));
     }
 
-    private String finish(DatabaseUserPrincipal principal, RedirectAttributes redirect, Function<Long, SutdaResult> choice) {
+    private String finish(RedirectAttributes redirect, Supplier<SutdaResult> choice) {
         try {
-            var result = choice.apply(principal.getUserId());
+            var result = choice.get();
             redirect.addFlashAttribute("result", result);
             redirect.addFlashAttribute("form", new SutdaForm(result.stake()));
         } catch (BusinessException e) {

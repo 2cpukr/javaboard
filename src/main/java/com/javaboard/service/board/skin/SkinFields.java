@@ -12,6 +12,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.wordfilter.WordFilter;
 import jakarta.persistence.EntityManager;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -47,11 +48,13 @@ public class SkinFields {
     private final BoardSkins skins;
     private final WordFilter wordFilter;
     private final EntityManager entityManager;
+    private final ApplicationEventPublisher events;
 
-    public SkinFields(BoardSkins skins, WordFilter wordFilter, EntityManager entityManager) {
+    public SkinFields(BoardSkins skins, WordFilter wordFilter, EntityManager entityManager, ApplicationEventPublisher events) {
         this.skins = skins;
         this.wordFilter = wordFilter;
         this.entityManager = entityManager;
+        this.events = events;
     }
 
     /** The fields of the board's skin, in form order. */
@@ -119,7 +122,9 @@ public class SkinFields {
         if (fields.isEmpty()) {
             return;
         }
-        article.useExtras(read(fields, event.form().getExtras(), article.getExtras()));
+        var before = article.getExtras();
+        article.useExtras(read(fields, event.form().getExtras(), before));
+        events.publishEvent(new SkinFieldsSavedEvent(event.board(), article, before));
     }
 
     /** The typed values checked against the fields; 409 on {@code extras[name]} for the first one refused. */
