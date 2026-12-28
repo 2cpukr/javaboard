@@ -154,6 +154,16 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 }
 :is(.reward-box, .row-reward).is-done { @apply bg-transparent font-normal text-slate-500; }
 .reward-box.is-done b { @apply font-normal; }
+/* A question's answer (board/skins/qna-answer): the empty place of a stamp to press, and the stamp once it is chosen (user
+   decision 2026-12-28). In a dark theme the brand's 800 is light and the page dark, so the words stay readable. */
+.qna-choose-button, .qna-stamp {
+    @apply inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full text-mark font-bold leading-none;
+    width: 2.125rem; height: 2.125rem;
+}
+.comment-actions :is(.qna-choose-button, .qna-stamp) { margin: -1px 0.25rem -1px 0; }
+.qna-choose-button { color: var(--brand-800); border: 1.5px dashed color-mix(in oklab, var(--brand-800) 60%, transparent); }
+.qna-choose-button:hover { border-style: solid; background: color-mix(in oklab, var(--brand-800) 8%, transparent); }
+.qna-stamp { color: var(--jb-page); background: var(--brand-800); box-shadow: inset 0 0 0 2px var(--brand-800), inset 0 0 0 3px var(--jb-page); transform: rotate(-8deg); }
 /* On a phone the post's head is two quiet lines: words at the end of the title's, without the box (user decision 2026-12-27). */
 @media (max-width: 639px) {
     .reward-box { @apply gap-1 border-0 bg-transparent p-0; line-height: 1.25rem; }

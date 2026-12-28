@@ -140,7 +140,6 @@ public class BoardReadController {
         }
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinComment", skin.commentFragment());
-        model.addAttribute("skinCommentMark", skin.commentMarkFragment());
         model.addAttribute("skinCommentAction", skin.commentActionFragment());
         model.addAttribute("skinPost", skin.postFragment());
         model.addAttribute("rewardBox", skin.rewardBox(board, opened.post().head()).orElse(null));

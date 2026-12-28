@@ -964,9 +964,16 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
         signIn("desktop", "browser-board-desktop");
         page.navigate(question);
+        var empty = page.locator(".comment .qna-choose-button").boundingBox();
+        stampClearOfTheText(".qna-choose-button");
+        screenshot("desktop-qna-choose");
         page.locator(".comment .qna-choose-button").click();
         agree();
         page.waitForURL(url -> url.contains("?c="));
+        // The stamp stands where the button was.
+        var stamp = page.locator(".comment .qna-chosen").boundingBox();
+        assertThat(stamp.x + stamp.width / 2).isCloseTo(empty.x + empty.width / 2, within(6.0));
+        stampClearOfTheText(".qna-chosen"); // around the stamp, not turned as it is
         assertThat(page.locator(".comment .qna-chosen")).containsText("채택된 답변");
         assertThat(page.locator(".qna-choose-button")).hasCount(0);
         screenshot("desktop-qna-chosen");
@@ -991,6 +998,16 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var title = page.locator(".article-row .title-line").boundingBox();
         assertThat(place.y).isGreaterThanOrEqualTo(title.y + title.height);
         assertThat(place.x + place.width).isCloseTo(row.x + row.width - 16, within(1.5));
+    }
+
+    /** On a phone and on a wide screen the stamp's round, higher than the line it stands on, does not lie on the comment. */
+    private void stampClearOfTheText(String round) {
+        for (int width : new int[] {360, 1280}) {
+            page.setViewportSize(width, 800);
+            var place = page.locator(".comment " + round).boundingBox();
+            assertThat(place.y + place.height).as(round + " at " + width)
+                    .isLessThanOrEqualTo(page.locator(".comment .comment-content").boundingBox().y + 3);
+        }
     }
 
     /** A seller holds a 중고장터 trade, puts it back on sale and closes it (confirmed); it turns secret and is marked. */

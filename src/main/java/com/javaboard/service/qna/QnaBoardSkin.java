@@ -153,11 +153,6 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     @Override
-    public String commentMarkFragment() {
-        return "board/skins/qna-answer :: mark";
-    }
-
-    @Override
     public String commentActionFragment() {
         return "board/skins/qna-answer :: action";
     }

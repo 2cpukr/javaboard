@@ -1,0 +1,18 @@
+채택 아이콘이 체크인데, 안이쁘고 직관적이지도 안아. 시안을 다시 줘
+(시안: A 아이콘 없는 작은 버튼, B 메달, C 도장)
+
+사용자 결정:
+- C안. 도장. 빈 도장 자리를 누르면 그 자리에 도장이 찍힘.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 댓글의 "채택"은 점선 동그라미, 채택하면 같은 자리에 "채택" 도장. 질문 아래 상자의 이름 앞에도 같은 도장. 이름 뒤의 "채택된 답변" 글자는 없앰(낭독기에는 그대로 "채택된 답변").
+- 색은 테마의 대표 색을 따름. 휴대폰은 도장이 이름 줄보다 높아 댓글 글과 겹치지 않게 그 댓글의 간격만 넓힘.
+- 쓰는 곳이 없어진 BoardSkin.commentMarkFragment는 지움. 버튼과 도장 모두 commentActionFragment.
+
+변경 파일: board/skins/qna-answer.html, fragments/comments.html·comment-actions.html, src/main/tailwind/site.css·phone-sheet.css와 다시 만든 site.css, BoardSkin, QnaBoardSkin, BoardReadController.
+함께 고친 문서: docs/features/05-qna-boards.md, docs/common-code/board.md, README.md(버전).
+
+테스트: QnaBoardTest, PostCollectionTest, TemplateContentSecurityPolicyTest, BoardScreensBrowserTest의 채택 시나리오 PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 없음 / 성능 없음 / 화면 도장이 버튼 자리에 찍히고 댓글 글과 겹치지 않는지 PC·휴대폰 폭에서 검사 / 보안 없음 / 데이터 없음.
+확인하지 못한 것: 실제 휴대폰.
