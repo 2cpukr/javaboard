@@ -14,7 +14,8 @@
         margin-inline: -1rem; border: 0; border-radius: 0; background: none; box-shadow: none;
     }
     #content .ring-1.p-5 { padding-inline: 1rem; }
-    #content :is(.ring-1, .ring-1 *):is(.px-4, .sm\:px-5) { padding-inline: 1rem; }
+    /* Weak on purpose: a row, a reply and a notice have edges of their own below. */
+    :where(#content .ring-1, #content .ring-1 *).sm\:px-5.sm\:px-5 { padding-inline: 1rem; }
     /* A box's name in its first line is a line like any other, bold in the main colour. */
     #content .ring-1 > :is(.box-title.border-b, .border-b:has(> .box-title)) { min-height: 2rem; padding-block: 0; border: 0; background: none; }
     #site-main-column { min-width: 0; }
@@ -50,7 +51,8 @@
     .list-head .list-links { order: 4; }
     .list-head > #board-about { order: 3; padding-block: 0.25rem; font-weight: 400; }
     .list-head :is(.state-filter, .photo-filter, .notice-toggle, .board-about-button):not([hidden]) {
-        order: 2; width: auto; margin: 0 1.125rem 0 0; font-size: var(--jb-text-size); font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
+        /* Nearer to each other only on the narrowest phones, where the three would not stand on one line. */
+        order: 2; width: auto; margin: 0 min(1.125rem, 100vw - 19.25rem) 0 0; font-size: var(--jb-text-size); font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
     }
 }
 @media (max-width: 1023px) {
