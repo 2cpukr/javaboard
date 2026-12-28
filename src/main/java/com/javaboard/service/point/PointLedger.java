@@ -137,11 +137,6 @@ public class PointLedger {
                 reason.label() + " 회수", false, false), () -> spendable(userId, held)));
     }
 
-    /** {@link #takeBack} of points that were given; what the member paid is not given back. */
-    public Optional<PointHistory> takeBackGiven(Long userId, PointReason reason, String refId, Long boardId) {
-        return total(userId, reason, refId) > 0 ? takeBack(userId, reason, refId, boardId) : Optional.empty();
-    }
-
     /** Whether the member already had their once-only change ({@link PointChange#once}, or {@link #note}) for this reason and target. */
     public boolean had(Long userId, PointReason reason, String refId) {
         return onces.existsById(new PointOnceId(userId, reason, refId));

@@ -29,7 +29,7 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                              @Schema(description = "나눔 신청(없거나 게시판이 쓰지 않으면 null)") GiveawayView giveaway,
                              @Schema(description = "게시판 스킨의 글 상태(없으면 빈 값): 질문답변 question{reward, chosenId, asker, "
                                      + "feePercent, payout, note(마지막 날이나 기간 지남), overReward(기간이 지나 못 받는 포인트), "
-                                     + "chooseNote(채택 전에 알릴 말)}, 글쓴이가 지우기 전에 알릴 말 deletionNote, 중고장터 trade{status, seller, refund}, 구인 job{deadline, closed, expired, poster}")
+                                     + "chooseNote(채택 전에 알릴 말)}, 중고장터 trade{status(RELISTED는 다시 올려서 닫힌 글), seller, reopens(판매중으로 되돌릴 수 있는지), completed, relist}, 구인 job{deadline, closed, expired, poster}")
                              Map<String, Object> skin,
                              @Schema(description = "게시판 안내문(쓰지 않으면 null): 글 위(top)·아래(bottom)에 보일지와 글자 조각 parts[{text, href}], "
                                      + "href가 있으면 링크")

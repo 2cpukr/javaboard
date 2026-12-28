@@ -8,7 +8,8 @@ import org.springframework.http.HttpStatus;
 /**
  * Who sees a secret post or comment: its own author, top administrators, the board's managers and who handles the
  * post ({@code moderator}, {@code BoardPermissions.moderate}: {@link PostHandler}).
- * Never anyone else, not even the author of the post a secret comment or reply is under.
+ * A secret comment also by the post's author and whoever it answers, where its board shares them (게시판 설정 "비밀 댓글을
+ * 볼 수 있는 사람", {@code ArticleComment.isSharedWith}); otherwise not even by the author of the post it is under.
  */
 public final class SecretAccess {
 
@@ -28,7 +29,7 @@ public final class SecretAccess {
     }
 
     public static boolean sees(ArticleComment comment, Long viewerId, boolean moderator) {
-        return sees(comment.isSecret(), comment.getAuthorId(), viewerId, moderator);
+        return sees(comment.isSecret(), comment.getAuthorId(), viewerId, moderator) || comment.isSharedWith(viewerId);
     }
 
     /** Refuses (403) a secret post the viewer may not see. */

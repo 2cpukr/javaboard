@@ -30,10 +30,6 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     List<Long> findLiveIdsIn(@Param("ids") Collection<Long> ids);
 
 
-    @Query("select c.id from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
-            + "and c.author.id = :authorId")
-    List<Long> findIdsByAuthor(Long boardId, Long articleId, Long authorId);
-
     /** Every comment of the post, oldest first (deleted ones included). */
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId order by c.id")
     List<ArticleComment> findByArticle(Long boardId, Long articleId);
@@ -161,6 +157,11 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update ArticleComment c set c.secret = :secret where c.boardId = :boardId and c.id = :id")
     void markSecret(Long boardId, Long id, boolean secret);
+
+    /** From now on seen only by its author and moderators while secret ({@code ArticleComment.shareSecret}). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update ArticleComment c set c.secretWriterId = null, c.secretToId = null where c.boardId = :boardId and c.id = :id")
+    void unshareSecret(Long boardId, Long id);
 
     /** [comment id, title, board id and author id of its post] for each of these comments. */
     @Query("select c.id, a.title, a.board.id, a.author.id from ArticleComment c join c.article a where c.id in :ids")

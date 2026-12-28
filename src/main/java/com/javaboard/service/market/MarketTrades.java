@@ -8,7 +8,6 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
-import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardAccess;
@@ -29,7 +28,7 @@ import java.util.Map;
  * (완료, 미판매) turns the post secret; {@link TradeClosedEvent} tells the rest. Back on sale (a deal that fell through)
  * it is open again, unless its author wrote it secret or it was put up again as another post. Nothing paid for
  * writing comes back (user decision 2026-12-28); what trades closed before that got ({@link PointReason#MARKET_REFUND})
- * goes back when the post is reopened or deleted by its author. Audited {@code MARKET_STATUS_CHANGE}. A closed post
+ * goes back when the post is reopened. Audited {@code MARKET_STATUS_CHANGE}. A closed post
  * stays secret when edited. Switching is no edit of the post (its time stays).
  */
 @Service
@@ -127,14 +126,6 @@ public class MarketTrades {
             if (MarketBoardSkin.status(article).closed()) {
                 article.markSecret(true);
             }
-        }
-    }
-
-    /** What closing the trade gave back before 2026-12-28 goes back with the post. */
-    @EventListener
-    public void onArticleDeleting(ArticleDeletingEvent event) {
-        if (event.byAuthor()) {
-            ledger.takeBack(event.memberId(), PointReason.MARKET_REFUND, String.valueOf(event.articleId()), event.boardId());
         }
     }
 }

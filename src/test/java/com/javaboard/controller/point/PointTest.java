@@ -191,7 +191,7 @@ class PointTest extends BoardWebTest {
     }
 
     @Test
-    void writingAndCommentingGivePointsAndAuthorsDeletingTakesThemBack() throws Exception {
+    void writingAndCommentingGivePointsAndAuthorsDeletingAppliesTheDeletionScoreAlone() throws Exception {
         boardRules(rules(true, 10, 0, 2, -3, -1));
         var writer = member("pt-writer");
         long before = points("pt-writer");
@@ -200,18 +200,18 @@ class PointTest extends BoardWebTest {
         long first = comment(writer, article, "첫 댓글");
         assertThat(points("pt-writer")).isEqualTo(before + 12);
 
-        // The author deletes the comment: its 2 points go back and the deletion costs 1.
+        // The author deletes the comment: the deletion costs 1, what it gave stays (user decision 2026-12-28).
         submitForm(writer, post(article), post(article) + "/comments/" + first + "/delete", Map.of());
-        assertThat(points("pt-writer")).isEqualTo(before + 9);
-        comment(writer, article, "둘째 댓글");
         assertThat(points("pt-writer")).isEqualTo(before + 11);
+        comment(writer, article, "둘째 댓글");
+        assertThat(points("pt-writer")).isEqualTo(before + 13);
 
-        // The post goes with the author's comment: 10 and 2 back, and 3 for deleting; the balance may go negative.
+        // The post goes with the author's comment: 3 for deleting the post, nothing else.
         submitForm(writer, post(article), post(article) + "/delete", Map.of());
-        assertThat(points("pt-writer")).isEqualTo(before - 4);
+        assertThat(points("pt-writer")).isEqualTo(before + 10);
         assertThat(jdbcTemplate.queryForList("SELECT entry_type FROM point_histories h JOIN users u ON u.id = h.user_id "
                 + "WHERE u.username = 'pt-writer' ORDER BY h.id", String.class))
-                .containsSubsequence("EARN", "EARN", "CANCEL", "USE", "EARN", "CANCEL", "CANCEL", "USE"); // a list, not text
+                .containsSubsequence("EARN", "EARN", "USE", "EARN", "USE").doesNotContain("CANCEL"); // a list, not text
     }
 
     /** What writing cost is spent, whoever deletes the post or comment (user decision 2026-12-28). */

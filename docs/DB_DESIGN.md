@@ -43,7 +43,7 @@
 - 내 글 모음(V127): `post_collections`, `post_collection_items`, `post_collection_images`, `boards.use_collection`, 방문 수(V128) `post_collection_visit_stats`, 예전 주소(V130) `post_collection_old_addresses`
 - 사이트 모음(V129): `site_collections`, `site_collection_takedowns`(모양·글·사진은 `post_collections` 묶음)
 - 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
-- 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`
+- 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`, 비밀 댓글을 더 볼 수 있는 사람(V177) `boards.secret_comments_shared`, `article_comments.secret_writer_id`·`secret_to_id`
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
 - 팝업(V41): `popups`, `popup_images`, `popup_daily_stats`(V136 PostgreSQL 파티션), 지운 팝업 `deleted_popups`(V135)
 - 인기글(V43): `popular_articles`, `boards.popular_enabled`·`popular_min_recommends`·`popular_min_views`
@@ -184,6 +184,7 @@
 - V170: 섯다에서 가기·죽기를 아직 고르지 않은 판 `sutda_rounds`(`user_id` 기본 키·FK `fk_sutda_rounds_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `round_no` INT, `bet` BIGINT, `cards` VARCHAR(20) 회원의 두 장과 컴퓨터의 두 장 번호). 고르면 지우고, 그제까지의 것은 매일 지움
 - V169: 관리자마다 늘 펼쳐 두는 왼쪽 메뉴 그룹 `admin_menu_pins`(id, `admin_user_id` FK `fk_admin_menu_pins_admin`, `group_id` FK `fk_admin_menu_pins_group`, 둘 다 ON DELETE CASCADE, UNIQUE `uk_admin_menu_pins`(admin_user_id, group_id)). 별을 켠 것만 한 줄
 - V171: A vs B. `daily_votes`(`vote_date` UNIQUE `uk_daily_votes_date`, `choice_a`·`choice_b` VARCHAR(30), `votes_a`·`votes_b`, `candidate_id` FK ON DELETE SET NULL, `stock_no` 쌓아 둔 질문의 순서), `daily_vote_candidates`(`author_id` FK CASCADE, `status` WAITING·PICKED·REMOVED, `recommends`·`reports` 수, `closed_at`), `daily_vote_marks`(후보·회원·`kind` RECOMMEND·REPORT, UNIQUE `uk_daily_vote_marks`), `daily_vote_ballots`(투표·회원·`choice`, UNIQUE `uk_daily_vote_ballots`, 날이 바뀌면 지움)
+- V177: 비밀 댓글을 글쓴이와 답글 받는 사람도 보는 게시판. `boards.secret_comments_shared` BOOLEAN NOT NULL DEFAULT FALSE. `article_comments.secret_writer_id`·`secret_to_id` BIGINT(그런 게시판에서 쓴 댓글만, 쓸 때의 원글 글쓴이와 답글 받는 회원, 외래 키·인덱스 없음)
 - V176: A vs B의 비밀로 닫기와 미진행. `daily_vote_candidates.hidden`, `daily_votes.hidden` BOOLEAN NOT NULL DEFAULT FALSE(올린 회원과 관리자만 내용을 봄). `daily_vote_candidates.status`에 `MISSED`(기간 안에 걸리지 못함, 지우지 않음)
 - V175: 데이터만. `site_settings`의 `minigame.vote.min_recommends`·`reports` 3은 10으로, `daily_recommends` 3은 1로(새 기본값, 사이트가 바꾼 값은 그대로)
 - V174: A vs B의 사진 `daily_vote_photos`(`candidate_id` 또는 `vote_id`에 한 장, 각각 UNIQUE, 후보가 먼저 지워져도 파일을 지우게 외래 키 없음, `by_author` 올린 회원의 사진인지, 나머지 칸은 `StoredPicture`), `daily_vote_candidates.edits`(추천 전에 고친 횟수)

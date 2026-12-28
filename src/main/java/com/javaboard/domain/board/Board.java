@@ -101,6 +101,11 @@ public class Board {
     @Column(name = "photo_filter", nullable = false)
     private Boolean photoFilter = false;
 
+    /** New secret comments are also for the post's author and whoever a reply answers (게시판 설정 "비밀 댓글을 볼 수 있는 사람", V177). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "secret_comments_shared", nullable = false)
+    private Boolean secretCommentsShared = false;
+
     /** Members may put one photo in a comment (게시판 설정 "댓글에 넣기"). */
     @Column(name = "comment_photos", nullable = false)
     private Boolean commentPhotos = false;
@@ -325,6 +330,9 @@ public class Board {
     public void changeListUnderPost(boolean show) { this.listUnderPost = show; }
     public boolean offersPhotoFilter() { return Boolean.TRUE.equals(photoFilter); }
     public void changePhotoFilter(boolean offer) { this.photoFilter = offer; }
+    public boolean sharesSecretComments() { return Boolean.TRUE.equals(secretCommentsShared); }
+    /** For comments written from now on: who reads one is noted when it is written. */
+    public void changeSecretCommentsShared(boolean shared) { this.secretCommentsShared = shared; }
     public boolean allowsCommentPhotos() { return Boolean.TRUE.equals(commentPhotos); }
     public boolean allowsCollection() { return Boolean.TRUE.equals(useCollection); }
     public void changeCollection(boolean allow) { this.useCollection = allow; }

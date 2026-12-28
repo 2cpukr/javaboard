@@ -91,7 +91,7 @@ class CommentBotTest extends BoardWebTest {
         long comment = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, article);
         submitForm(member("cbot-bot"), path, path + "/comments/" + comment + "/delete", Map.of());
         assertThat(location(submitForm(writer, path, path + "/delete", Map.of()))).contains("deleted");
-        assertThat(botPoints("cbot-writer")).as("taken back").isZero();
+        assertThat(botPoints("cbot-writer")).as("stays with the author").isEqualTo(given);
     }
 
     @Test

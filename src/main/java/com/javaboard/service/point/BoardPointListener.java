@@ -8,7 +8,6 @@ import com.javaboard.service.board.ArticleOpeningEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.OpeningCharge;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
-import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.comment.CommentWrittenEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
@@ -24,8 +23,7 @@ import java.util.OptionalInt;
  * earns nothing, though a negative score is still charged), reading a post once per member (a negative score refused to visitors and
  * to members who cannot pay; the author, board managers and administrators read free, as does a reader who sees the
  * post covered), and authors deleting their own
- * post or comment: what writing gave is taken back (with their own comments under a deleted post), what it cost is not
- * given back (user decision 2026-12-28), and the deletion's score applies. A {@link WritePointRule} may set another score for writing some posts. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
+ * post or comment: the deletion's score alone applies, whatever writing gave or cost (user decision 2026-12-28). A {@link WritePointRule} may set another score for writing some posts. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
  */
 @Component
 public class BoardPointListener implements OpeningCharge {
@@ -33,16 +31,14 @@ public class BoardPointListener implements OpeningCharge {
     private final PointLedger ledger;
     private final PointSettings settings;
     private final BoardPointSettingsService boards;
-    private final CommentQueryService comments;
     private final List<WritePointRule> writeRules;
 
     public BoardPointListener(PointLedger ledger, PointSettings settings, BoardPointSettingsService boards,
-                              CommentQueryService comments, List<WritePointRule> writeRules) {
+                              List<WritePointRule> writeRules) {
         this.writeRules = writeRules;
         this.ledger = ledger;
         this.settings = settings;
         this.boards = boards;
-        this.comments = comments;
     }
 
     @EventListener
@@ -102,35 +98,22 @@ public class BoardPointListener implements OpeningCharge {
 
     @EventListener
     public void onArticleDeleting(ArticleDeletingEvent event) {
-        if (!event.byAuthor() || !settings.enabled()) {
-            return;
+        if (event.byAuthor()) {
+            active(event.boardId()).ifPresent(rules -> ledger.apply(PointChange.once(event.memberId(), rules.articleDelete(),
+                    PointReason.ARTICLE_DELETE, String.valueOf(event.articleId()), event.boardId())));
         }
-        var articleId = String.valueOf(event.articleId());
-        ledger.takeBackGiven(event.memberId(), PointReason.ARTICLE_WRITE, articleId, event.boardId());
-        for (var commentId : comments.idsWrittenBy(event.boardId(), event.articleId(), event.memberId())) {
-            ledger.takeBackGiven(event.memberId(), PointReason.COMMENT_WRITE, String.valueOf(commentId), event.boardId());
-        }
-        rulesOf(event.boardId()).ifPresent(rules -> ledger.apply(PointChange.once(event.memberId(),
-                rules.articleDelete(), PointReason.ARTICLE_DELETE, articleId, event.boardId())));
     }
 
     @EventListener
     public void onCommentDeleting(CommentDeletingEvent event) {
-        if (!event.byAuthor() || event.authorId() == null || !settings.enabled()) {
-            return;
+        if (event.byAuthor() && event.authorId() != null) {
+            active(event.boardId()).ifPresent(rules -> ledger.apply(PointChange.once(event.authorId(), rules.commentDelete(),
+                    PointReason.COMMENT_DELETE, String.valueOf(event.commentId()), event.boardId())));
         }
-        var commentId = String.valueOf(event.commentId());
-        ledger.takeBackGiven(event.authorId(), PointReason.COMMENT_WRITE, commentId, event.boardId());
-        rulesOf(event.boardId()).ifPresent(rules -> ledger.apply(PointChange.once(event.authorId(),
-                rules.commentDelete(), PointReason.COMMENT_DELETE, commentId, event.boardId())));
     }
 
     /** The board's rules while the point system and the board's points are on. */
     private Optional<BoardPointRules> active(Long boardId) {
-        return settings.enabled() ? rulesOf(boardId) : Optional.empty();
-    }
-
-    private Optional<BoardPointRules> rulesOf(Long boardId) {
-        return Optional.of(boards.rules(boardId)).filter(BoardPointRules::enabled);
+        return settings.enabled() ? Optional.of(boards.rules(boardId)).filter(BoardPointRules::enabled) : Optional.empty();
     }
 }

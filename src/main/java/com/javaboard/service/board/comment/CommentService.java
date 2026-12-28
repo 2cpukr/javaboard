@@ -29,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * board manager). A comment deleted while it has replies stays as a deleted row; otherwise it is removed, and so is
  * a deleted comment whose last reply goes. New comments are limited against spam ({@link PostingLimits}). Every change is audited in the same transaction with the member as actor.
  * A comment is secret as the board's {@link com.javaboard.domain.board.SecretMode} says; a reply does not take its
- * parent's secrecy, and nobody replies to a secret comment they cannot see. A new comment may carry a photo or a
+ * parent's secrecy, and nobody replies to a secret comment they cannot see. Who else sees it while secret is noted when
+ * it is written, as the board shares secret comments then ({@code ArticleComment.shareSecret}). A new comment may carry a photo or a
  * video link ({@link CommentMedia}); an edit changes only the text.
  */
 @Service
@@ -82,6 +83,9 @@ public class CommentService {
         }
         // On a 1:1 문의 board the question is seen only by its author and moderators already, so answers stay readable.
         comment.markSecret(board.getSecretMode().newComment(board.getListScope(), form.isSecret()));
+        if (board.sharesSecretComments()) {
+            comment.shareSecret(article.getAuthorId(), to == null ? null : to.getAuthorId());
+        }
         media.attach(board, authorId, form, comment);
         comment.writtenWith(AppTokenAuthentication.currentMcpClientId());
         return save(board, article, comment, to);
@@ -118,7 +122,7 @@ public class CommentService {
 
     /**
      * Makes the comment secret or not: its author while the board lets authors choose, a moderator (administrator or
-     * board manager) always. Not an edit, so the comment's change time stays.
+     * board manager) always, and then for nobody but its author. Not an edit, so the comment's change time stays.
      */
     @Transactional
     public void markSecret(Board board, Long articleId, Long commentId, Long memberId, boolean secret, boolean moderator) {
@@ -127,6 +131,9 @@ public class CommentService {
         BoardAccess.require(moderator || (comment.isWrittenBy(memberId) && board.getSecretMode().authorChooses()),
                 "이 댓글은 비밀 댓글로 바꿀 수 없습니다.");
         comments.markSecret(board.getId(), commentId, secret);
+        if (secret && !comment.isWrittenBy(memberId)) {
+            comments.unshareSecret(board.getId(), commentId); // locked by a moderator: closed to the post's author too
+        }
         events.publishEvent(new CommentTextChangedEvent(board.getId(), commentId, readable(secret, comment.getContent())));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_SECRET, member(memberId), board.getId(), commentId,
                 detail(board, articleId) + ", secret=" + secret);
