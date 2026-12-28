@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.controller.banner.AdsTxtController;
 import com.javaboard.controller.site.HealthController;
 import com.javaboard.service.analytics.UserAgentAddressCounter;
 import com.javaboard.service.analytics.UserAgentCounter;
@@ -20,19 +21,22 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Refuses requests whose User-Agent an administrator blocked (/admin/bot-block, {@link UserAgentRules}) with 403 and an
  * empty body, before any sign-in or page work, right after {@link IpBlockFilter}; and counts site requests per
  * User-Agent for the statistics ({@link UserAgentCounter}, with their addresses: {@link UserAgentAddressCounter};
- * static files are not counted). {@code /robots.txt} is never blocked, so crawlers can always read what they may visit, nor {@code /healthz} (uptime watchers, not counted). The admin area is neither blocked nor counted, like
+ * static files are not counted). {@code /robots.txt} is never blocked, so crawlers can always read what they may visit, nor {@code /ads.txt} and {@code /app-ads.txt} (advertising systems), nor {@code /healthz} (uptime watchers, not counted). The admin area is neither blocked nor counted, like
  * {@link IpBlockFilter}.
  */
 @Component
 @Order(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 9)
 public class UserAgentFilter extends OncePerRequestFilter {
 
-    static final String ROBOTS_TXT = "/robots.txt";
+    /** Read by robots of every name; a rule must not hide them, nor stop the uptime watchers. */
+    private static final Set<String> NEVER_BLOCKED = Set.of("/robots.txt", AdsTxtController.PATH,
+            AdsTxtController.APP_PATH, HealthController.PATH);
     private static final List<String> NOT_COUNTED = List.of("/site-ui/", BannerImageStore.URL_PREFIX,
             "/level-icons/", "/site-icons/",
             "/favicon.ico", "/error", HealthController.PATH);
@@ -60,8 +64,7 @@ public class UserAgentFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var path = AdminArea.path(request);
         var userAgent = request.getHeader(HttpHeaders.USER_AGENT);
-        var rule = path.equals(ROBOTS_TXT) || path.equals(HealthController.PATH) ? Optional.<String>empty()
-                : rules.match(userAgent);
+        var rule = NEVER_BLOCKED.contains(path) ? Optional.<String>empty() : rules.match(userAgent);
         if (!PreviewRequest.is(request) && NOT_COUNTED.stream().noneMatch(path::startsWith)) {
             counter.count(userAgent, rule.isPresent());
             addresses.count(userAgent, request.getRemoteAddr(), rule.isPresent());
