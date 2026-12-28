@@ -22,7 +22,7 @@ import java.util.List;
  * The pages of a board's list. A plain list: a page of a board's plain list (list order, a notice in its place like any post), with the kept post count ({@link BoardPostCounts})
  * instead of counting the board each time. Near the front it is one query. Deeper in (from
  * {@link #DEEP_OFFSET} posts skipped) the page's ids come first from the index alone ({@code idx_articles_order})
- * and then its posts by id, so skipping thousands of posts reads index entries only, not the posts themselves
+ * and then its posts by id on the board (its partition alone), so skipping thousands of posts reads index entries only, not the posts themselves
  * (a "deferred join"; plain SQL, no dialect).
  */
 @Component
@@ -89,7 +89,7 @@ class BoardListPages {
             return summaries.findByBoard(board, page);
         }
         var ids = summaries.findPlainListIds(board, PageRequest.of(page.getPageNumber(), page.getPageSize()));
-        return ids.isEmpty() ? List.of() : inOrder(ids, summaries.findByIds(ids));
+        return ids.isEmpty() ? List.of() : inOrder(ids, summaries.findOnBoard(board.getId(), ids));
     }
 
     /** The posts in the order of these ids; one no longer there is left out. */
