@@ -1,0 +1,27 @@
+오늘의 한표가 좋은데, 매일 문제를 내는 것도 쉽지 않아
+승인하는거도 일이야. 자동 승인 되게 하는거 없어?
+투표는 하루에 1개만 되게 하고, 다음의 시안은 미리 보여주고 (몇개), 시안은 사람들이 올릴 수 있고, 그 시안이 추천 받으면 올라가면서 시안 올린 사람+추천한 선착순 몇명은 포인트를 받고, 시안을 투표한 사람은 출석 포인트를 주는?
+한줄 게시판 아이콘에 달아줘
+5개를 넣고, 나중에 고르거나 하는게 나을거 같아
+(시안: 1안 투표함, 2안 저울, 3안 결과 막대) 2안 저울
+
+사용자 결정:
+- 하루에 투표 하나, 후보는 회원이 올리고 추천으로 올라감, 관리자 승인 없음.
+- 자리는 바로가기 아이콘 줄의 맨 앞(출석체크 왼쪽). 한줄 게시판 바로가기 아이콘은 뺌.
+- 아이콘은 저울. 관리자가 켜고 끄며, 아이콘을 고르는 화면은 따로 만들지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 미니 게임 "오늘의 한 표"(/games/vote)를 더함. 기본 꺼짐, 값은 관리자 "미니 게임"에서.
+- 매일 밤 12시에 추천이 가장 많은 후보(3개 이상)가 저절로 걸리고, 없으면 쌓아 둔 질문 100개에서 하나씩.
+- 포인트: 투표 2, 걸린 후보 100, 먼저 추천한 5명 10. 출석체크와는 따로.
+- 신고 3번이면 저절로 내려가고, 오늘 걸린 것이면 쌓아 둔 질문으로 바뀜.
+- 누가 무엇을 골랐는지는 날이 바뀌면 지우고 표 수만 남김.
+- 한줄 게시판 바로가기(BoardShortcuts, BoardSkin.shortcutIcon)를 지움.
+
+재사용: MiniGame·MiniGameSettings, PointLedger, MemberWriteGate, NewMemberSettings, ReportLimits, NoBannedWords, swap-parts.js, place-mark, askBox.
+공통으로 고친 것: data-confirm이 swap-parts.js로 바뀐 부분의 폼에서도 물음(common.js javaboardAskFirst).
+함께 고친 문서: docs/features/07-daily-vote.md(새), 07-mini-games.md, 02-site-pages.md, 05-oneline-boards.md, docs/common-code/board.md, screens.md, DB_DESIGN.md, manual/members.md, boards.md.
+
+확인한 테스트: DailyVoteTest, DailyVoteTextTest, DailyVoteBrowserTest(PC·휴대폰), 규칙·마이그레이션 테스트. 전체는 PR의 검사가 돌림.
+분류마다: 기능 투표·후보·추천·걸기·신고 테스트를 더함 / 성능 후보는 10개씩, 목록에 필요한 조회만 / 화면 PC·휴대폰에서 누르기와 물음표를 확인 / 보안 새 회원 제한, 링크·금지어·남의 후보 삭제 거절 테스트 / 데이터 같은 순간의 투표가 한 번만 세어지는지, 지난 날의 기록이 지워지는지 테스트.

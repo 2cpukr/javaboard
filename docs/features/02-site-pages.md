@@ -5,7 +5,7 @@
 - 바닥글 내용만 받기: `GET /site-footer`(`SiteFooterController`, 누구나) — `fragments/footer :: content`. 휴대폰 요청(`PhoneRequest`, 빈 `phoneRequest`)의 쪽에는 바닥글이 없고(`fragments/footer`), 메뉴 안 "사이트 정보"(`sidebar-parts :: siteInfo`)를 누를 때 받아 펼침(`common.js`의 `data-fold-src`). `@SitePage`가 아니라 회원 카드·메뉴를 읽지 않고 방문으로 세지 않음. 넓은 화면의 쪽에는 바닥글이 늘 들어 있음.
 - 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음.
   - 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본).
-  - 사이드바의 바로가기 아이콘 줄(`fragments/quick-icons`: 한줄 게시판(`BoardShortcuts`), 출석체크, 켜진 게임마다 하나, 회원순위)은 메뉴바에 무엇을 적든 그대로 보임(메뉴바에 다시 적지 않아도 됨).
+  - 사이드바의 바로가기 아이콘 줄(`fragments/quick-icons`: 오늘의 한 표, 출석체크, 켜진 게임마다 하나, 회원순위)은 메뉴바에 무엇을 적든 그대로 보임(메뉴바에 다시 적지 않아도 됨).
   - 넓은 화면은 메뉴가 늘 보이고, 휴대폰은 게시판 화면([휴대폰 화면](02-phone-pages.md))으로 처음부터 접혀 있다가(화면 흔들림 없음) 아래 막대의 "게시판"(`#board-menu-toggle`, `aria-controls="board-menu"`·`aria-expanded`)으로 엶 — `site-ui/common.js`가 버튼을 보이고 `hidden` 클래스만 바꾸므로 휴대폰에서 닫은 뒤 넓혀도 보임.
   - 스크립트가 돌지 않으면 휴대폰은 예전처럼 메뉴 없음(사용자 결정 2026-12-19, docs/review 01 R05).
   - 휴대폰과 세운 태블릿(1024px 미만)의 아래 막대(사용자 결정 2026-12-28, `fragments/phone-bar :: bar(menu)`, 모든 레이아웃이 그림): 홈, 게시판, 알림, 쪽지, 마이페이지(앱의 아래 메뉴와 같은 순서). 비회원은 홈, 게시판, 로그인, 관리자는 마이페이지 대신 관리자 포털. 지금 있는 곳은 주소로 정함(`PhoneBar`, 빈 `phoneBar`).

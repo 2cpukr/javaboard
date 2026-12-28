@@ -1,0 +1,80 @@
+package com.javaboard.browser;
+
+import com.javaboard.service.minigame.vote.DailyVoteSettings;
+import com.javaboard.support.BrowserTest;
+import com.javaboard.support.BrowserTestSupport;
+import com.microsoft.playwright.Browser;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Map;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+/**
+ * 오늘의 한 표 in headless Chromium on a phone and a desktop screen: the rules behind the question mark, voting and
+ * recommending without leaving the page (what is typed stays), and the question before a report, also in a part that was
+ * just replaced.
+ */
+@BrowserTest
+class DailyVoteBrowserTest extends BrowserTestSupport {
+
+    private static final String PASSWORD = "Br0wser!vote";
+
+    @BeforeAll
+    void seed() throws Exception {
+        members().members(PASSWORD, Map.of("brv-author", "후보올린회원", "brv-390", "폰투표회원", "brv-1280", "PC투표회원"));
+        siteSettings().set(DailyVoteSettings.ENABLED_KEY, "true");
+        var author = browser();
+        loginMember(author, "brv-author", PASSWORD);
+        submitForm(author, "/games/vote", "/games/vote/candidates", Map.of("choiceA", "종이 지도", "choiceB", "내비게이션"));
+    }
+
+    @AfterAll
+    void off() {
+        siteSettings().set(DailyVoteSettings.ENABLED_KEY, "false");
+        jdbcTemplate.update("DELETE FROM daily_vote_ballots");
+        jdbcTemplate.update("DELETE FROM daily_vote_marks");
+        jdbcTemplate.update("DELETE FROM daily_votes");
+        jdbcTemplate.update("DELETE FROM daily_vote_candidates");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {390, 1280})
+    void votesAndRecommendsInPlace(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
+        signInAs("brv-" + width, PASSWORD);
+        page.navigate("/games/vote");
+        var rules = page.locator(".vote-rules:visible");
+        assertThat(rules).hasCount(0);
+        page.locator(".vote-ask:visible").click();
+        assertThat(rules).containsText("하루에 한 번");
+        page.keyboard().press("Escape");
+        assertThat(rules).hasCount(0);
+
+        page.locator("#choiceA").fill("쓰던 말");
+        page.locator(".vote-pick").first().click();
+        assertThat(page.locator(".vote-result.is-mine")).hasCount(1);
+        assertThat(page.locator("#choiceA")).hasValue("쓰던 말");
+        // The question mark still works beside the replaced part.
+        page.locator(".vote-ask:visible").click();
+        assertThat(rules).hasCount(1);
+        page.keyboard().press("Escape");
+
+        var up = page.locator(".vote-row:has-text('종이 지도') .vote-up");
+        up.click();
+        assertThat(up).hasAttribute("aria-pressed", "true");
+        assertThat(up).isFocused();
+        expectNoSidewaysScroll("daily-vote-" + width);
+        screenshot("daily-vote-" + width);
+
+        // The row was just replaced: it asks all the same.
+        page.locator(".vote-row:has-text('종이 지도') .vote-small").click();
+        agree();
+        assertThat(page.locator(".site-toast")).containsText("신고했습니다.");
+        up.click();
+        assertThat(up).hasAttribute("aria-pressed", "false");
+    }
+}

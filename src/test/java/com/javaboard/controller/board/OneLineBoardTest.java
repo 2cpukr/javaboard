@@ -163,13 +163,4 @@ class OneLineBoardTest extends BoardWebTest {
                 .isEqualTo(404);
         assertThat(get(browser(), LIST).body()).doesNotContain("id=\"line-form\"");
     }
-
-    /** Another class's board may come first here; which one it is, BoardShortcutsTest checks. */
-    @Test
-    void aOneLineBoardStandsBeforeTheAttendanceCheckAmongTheIcons() throws Exception {
-        for (var client : new HttpClient[] {browser(), member("oln-writer")}) {
-            assertThat(page(client, "/boards/oln_plain")).containsPattern(
-                    "(?s)id=\"quick-icons\"[^>]*>\\s*<a [^>]*href=\"/boards/\\w+\" title=\"[^\"]+\"[^>]*>\\s*<svg.*id=\"attendance-link\"");
-        }
-    }
 }

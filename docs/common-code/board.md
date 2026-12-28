@@ -2,7 +2,7 @@
 
 - 글 복사: 다른 모듈의 글 데이터는 `ArticleCopiedEvent`를 받아 각 모듈이 복사(첨부·편집기 이미지·설문). 저장된 파일 복사는 `AttachmentStore.duplicate`(새 이름, 롤백 시 삭제), 편집기 문서의 이미지 번호 바꾸기는 `RichDocuments.renumberImages`, 관리하는 게시판 목록은 `BoardAccess.managed`(그 게시판을 뺀 옮길 곳은 `managedBeside`), 글 삭제 공통 처리는 `ArticleService.remove`·`requireNoReplies`
 - 포인트: 회원 포인트를 바꾸는 일은 모두 `service/point/PointLedger`(`apply(PointChange)`·여러 회원을 한 번에 `applyAll`(잠금·사용할 포인트를 묶어 읽음, 추첨처럼 많은 회원)·`takeBack`·`expire`, 회원 행 잠금·한 번만·잔액 검사·사용 순서·유효기간). 여러 회원 잔액은 `PointQueryService.balances`. 새 적립 사유는 `PointReason` 상수와 이벤트 리스너만 추가
-- 미니 게임: 새 게임은 `service/minigame/MiniGame` 빈(게임 목록 `/games`·사이드바 바로가기가 따라옴, 그림은 그 게임 화면의 조각 `icon()`), 그 설정은 `MiniGameSettings` 빈(관리자 "미니 게임" 화면에 카드로 붙음), 회원별 하루 판 수는 `MiniGamePlays.take`(업무 트랜잭션 안에서 잠가 셈)·`left`
+- 미니 게임: 새 게임은 `service/minigame/MiniGame` 빈(게임 목록 `/games`·사이드바 바로가기가 따라옴, 그림은 그 게임 화면의 조각 `icon()`, `order()`가 0보다 작으면 출석체크 왼쪽), 그 설정은 `MiniGameSettings` 빈(관리자 "미니 게임" 화면에 카드로 붙음), 회원별 하루 판 수는 `MiniGamePlays.take`(업무 트랜잭션 안에서 잠가 셈)·`left`
 - 글 열기(글 화면·첨부 파일): `service/board/ArticleReading`(READ 확인 후 `ArticleOpeningEvent` 발행 — 읽기에 조건을 거는 모듈은 이 이벤트를 받음)의 글 화면은 `openPage`(방문자는 요약만 확인하고 본문은 `VisitorCache`에 없을 때만 읽음, `ArticleViewQuery.view(board, opened, …)`), 글의 파일(사진·첨부)은 `openHead`(같은 규칙, 요약만 읽어 본문을 읽지 않음), AI 앱에 주는 글은 `openFree`(포인트가 빠질 글은 열지 않고 `PostPriceException`, 거절할 조건은 여는 것보다 먼저 봄)
   - 글을 열 때 무언가 바꾸는 모듈(포인트처럼)은 그 게시판을 `service/board/OpeningCharge` 빈으로 알림(누르기 전에 미리 주지 않음, 지금 빠질 포인트는 `price`). 열지 않고 볼 수 있는지만 확인은 `ArticleReading.checkHead`, 이미 찾은 글의 본문을 포인트 없이 지금 보는지는 `showsText`. 글의 내용을 가려 보여 주는 모듈(회원 차단처럼)은 `service/board/CoveredPosts` 빈으로 알림(가린 글의 화면에는 읽기 포인트가 없음)
 - 본문이 필요 없는 글 확인(글쓴이·첫 글·제목·존재): `ArticleQueryService.head(board, id)`(`ArticleSummary`, 없으면 404). 본문을 고치거나 엔티티로 다룰 때만 `find`, 글 전체를 바꾸는 변경(수정)은 다른 변경과 겹치지 않게 `lock(board, id)`(행 잠금, 트랜잭션에서 먼저 부름). 스킨이 글 화면에 값을 더하면(`BoardSkin.postExtras`를 구현) 그때만 글 화면이 본문까지 읽음(`hasPostExtras`)
@@ -10,7 +10,6 @@
 - 게시판 요청자: 로그인한 계정 id(관리자 포함) `BoardPages.userId`, 회원만 `BoardPages.memberId`(스크랩), 관리자 계정은 `BoardAccess.permissions`가 모든 권한. 1:1 문의(본인 글만) 여부는 `Board.getListScope()`·`ListScope.ownOnly(moderator)`, 답변 여부는 지금 답변을 기다리는지 `ArticleSummaryRepository.answered`(마지막 댓글이 답변), 한 번이라도 답변이 달렸는지 `CommentQueryService.answered`, 수정 가능 확인 `ArticleService.requireEditable`, 답글 가능 `ArticleQueryService.canReply(board, article, permissions)`.
   - 글이 관리자의 답을 기다리는 스킨은 `BoardSkin.waitingPath`(관리자 대시보드 "할 일"에 수와 링크). 묻고 답하는 스킨은 `QuestionBoardSkin`을 이어받으면 목록의 답변 대기·완료와 "답변 완료로" 버튼(`AskedAgain`)이 따라옴
   - 글 화면에서 스킨이 게시판 관리자에게만 보일 값은 `BoardSkin.managerExtras`(웹만, 앱에는 보내지 않음), 모두에게 보일 값은 `postExtras`
-  - 스킨의 게시판을 사이드바 바로가기 아이콘 줄에 세우려면 `BoardSkin.shortcutIcon()`(아이콘 조각 이름, 그림마다 볼 수 있는 첫 게시판 하나, `BoardShortcuts`)
   - 스킨이 게시판 설정을 제안하려면 `BoardSkin.suggestedSettings`
 - 맡은 사람이 할 일(신고, 답변 대기 문의): 메뉴의 게시판 이름 옆 수에 더하려면 `service/board/BoardTodoSource` 빈(게시판별 수)을 더하고, 일이 들어오거나 끝날 때 `BoardTodos.changed()`를 부름(기능이 따로 기억해 둔 수는 `BoardTodoSource.forget`에서 비움, 예: `InquiryCounts`). 맡은 사람에게 알리기는 `BoardManagers.tell`(최대 50명, 알리지 않을 회원은 `except`), 누가 처리해서 더 볼 것이 없으면 `BoardManagers.done(종류, 대상 id들)`(모두의 그 알림이 읽음). 문의를 받는 게시판인지는 `service/board/inquiry/InquiryBoards`
 - 게시판 이름 목록(`그룹 › 게시판`, id별)은 `BoardAdminService.labels()`(포인트 내역, 게시판 감사 로그)
