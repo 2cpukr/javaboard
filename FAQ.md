@@ -208,7 +208,7 @@ cd javaboard   # 여기서 AI 도구를 켭니다
 | 배너 통계, 팝업 통계(개인정보 없음) | `log.banner_stats_retention_months`, `log.popup_stats_retention_months`(로그 보관) | 12개월(최소 3개월) | 매월 15일 |
 | AI 연결(MCP) 호출 통계 | `log.mcp_usage_retention_months`(로그 보관) | 24개월(최소 3개월) | 매월 15일 |
 | 오류 기록(500·404·403) | `log.error_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
-| 포인트 내역(남은 포인트는 그때 소멸) | `log.point_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
+| 포인트 내역과 로그인·투표한 날의 기록(남은 포인트는 그때 소멸) | `log.point_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
 | 출석 기록 | `log.attendance_retention_months`(로그 보관) | 24개월(최소 3개월) | 매월 15일 |
 | 메일 요청 기록(인증·본인 확인·찾기 메일) | `log.mail_request_retention_months`(로그 보관) | 24개월(최소 12개월) | 매월 15일 |
 | 쪽지(회원이 "보관"한 쪽지는 남김) | `message.retention_months`(쪽지) | 24개월 | 매일 새벽 5시 10분 |

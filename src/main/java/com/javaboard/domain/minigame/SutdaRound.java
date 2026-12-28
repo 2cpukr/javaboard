@@ -54,6 +54,11 @@ public class SutdaRound {
 
     public long getBet() { return bet; }
 
+    /** Which of the member's rounds it is ("2026-12-28:3"): in its points' target, and in the page's 가기 and 죽기. */
+    public String key() {
+        return playDate + ":" + roundNo;
+    }
+
     /** The four card numbers, the member's two first. */
     public List<Integer> cardNumbers() {
         return Stream.of(cards.split(",")).map(Integer::valueOf).toList();

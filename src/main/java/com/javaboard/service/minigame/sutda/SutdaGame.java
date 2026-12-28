@@ -108,7 +108,8 @@ public class SutdaGame implements MiniGame {
         var round = userId == null ? null : rounds.findById(userId).orElse(null);
         return new SutdaPage(settings.minBet(), settings.maxBet(), settings.winTimes(), daily, pointSettings.enabled(),
                 userId == null ? null : plays.left(userId, KEY, daily),
-                round == null ? 0 : round.getBet(), round == null ? null : hand(round, 0));
+                round == null ? null : round.key(), round == null ? 0 : round.getBet(),
+                round == null ? null : hand(round, 0));
     }
 
     /**
@@ -136,11 +137,12 @@ public class SutdaGame implements MiniGame {
 
     /**
      * Puts the same points in again and compares the hands: the winner gets everything put in × {@code win_times}, a
-     * draw gives it back. 403, the round still waiting, when the member can no longer pay.
+     * draw gives it back. 403, the round still waiting, when the member can no longer pay. {@code key} is the round the
+     * member saw ({@link SutdaPage#round}).
      */
     @Transactional
-    public SutdaResult go(Long userId) {
-        var round = finish(userId);
+    public SutdaResult go(Long userId, String key) {
+        var round = finish(userId, key);
         move(round, -round.getBet(), "가기");
         var mine = hand(round, 0);
         var computers = hand(round, 2);
@@ -157,8 +159,8 @@ public class SutdaGame implements MiniGame {
 
     /** Gives the round up; the bet was taken when the cards were dealt. */
     @Transactional
-    public SutdaResult fold(Long userId) {
-        var round = finish(userId);
+    public SutdaResult fold(Long userId, String key) {
+        var round = finish(userId, key);
         return new SutdaResult(hand(round, 0), hand(round, 2), Outcome.FOLDED, round.getBet(), 0, round.getBet());
     }
 
@@ -176,10 +178,13 @@ public class SutdaGame implements MiniGame {
         return rounds.deleteBefore(day);
     }
 
-    /** The member's waiting round, no longer waiting. 409 when there is none (a button pressed twice, another tab). */
-    private SutdaRound finish(Long userId) {
+    /**
+     * The member's waiting round, no longer waiting. 409 when it is not the one they saw: over already (a button pressed
+     * twice), also when they were dealt the next one in another tab.
+     */
+    private SutdaRound finish(Long userId, String key) {
         requireOpen();
-        var round = rounds.findLocked(userId)
+        var round = rounds.findLocked(userId).filter(waiting -> waiting.key().equals(key))
                 .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, FINISHED));
         rounds.delete(round);
         return round;
@@ -196,7 +201,7 @@ public class SutdaGame implements MiniGame {
 
     private PointHistory move(SutdaRound round, long points, String what) {
         return ledger.apply(new PointChange(round.getUserId(), points < 0 ? PointEntryType.USE : PointEntryType.EARN,
-                points, PointReason.MINIGAME, KEY + ":" + round.getPlayDate() + ":" + round.getRoundNo(), null,
+                points, PointReason.MINIGAME, KEY + ":" + round.key(), null,
                 NAME + " " + what, false, points < 0)).orElseThrow();
     }
 

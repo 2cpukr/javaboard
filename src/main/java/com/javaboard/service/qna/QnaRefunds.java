@@ -5,7 +5,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.service.board.skin.BoardSkins;
-import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.system.JobLabel;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -35,15 +34,15 @@ public class QnaRefunds {
     private static final String NO_COMMENT = "not exists (select c.id from ArticleComment c where c.boardId = a.board.id "
             + "and c.article.id = a.id and c.deleted = false and c.note = false)";
 
-    private final PointLedger ledger;
+    private final QnaHolds holds;
     private final EntityManager entityManager;
     private final TransactionTemplate transactions;
     private final BoardSkins skins;
 
-    public QnaRefunds(PointLedger ledger, EntityManager entityManager, TransactionTemplate transactions,
+    public QnaRefunds(QnaHolds holds, EntityManager entityManager, TransactionTemplate transactions,
                       BoardSkins skins) {
         this.skins = skins;
-        this.ledger = ledger;
+        this.holds = holds;
         this.entityManager = entityManager;
         this.transactions = transactions;
     }
@@ -101,9 +100,7 @@ public class QnaRefunds {
                 .setParameter("boardId", article.getBoard().getId()).setParameter("id", id).getSingleResult() > 0) {
             return false;
         }
-        if (article.getAuthor() != null) {
-            ledger.takeBack(article.getAuthor().getId(), PointReason.QNA_HOLD, String.valueOf(id), article.getBoard().getId());
-        }
+        holds.release(article, article.getBoard().getId());
         var cleared = new HashMap<ExtraColumn, Object>();
         cleared.put(QnaBoardSkin.REWARD, null);
         article.noteExtras(article.getExtras().with(cleared));

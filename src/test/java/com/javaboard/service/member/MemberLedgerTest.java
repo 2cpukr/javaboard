@@ -3,6 +3,7 @@ package com.javaboard.service.member;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.repository.common.NewTransaction;
+import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.support.WebIntegrationTest;
@@ -20,6 +21,7 @@ import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,6 +53,9 @@ class MemberLedgerTest extends WebIntegrationTest {
 
     @Autowired
     private MemberPurgeService purges;
+
+    @Autowired
+    private UserProfileRepository profiles;
 
     @Autowired
     private MemberAutoPurge autoPurge;
@@ -200,6 +205,56 @@ class MemberLedgerTest extends WebIntegrationTest {
         assertThat(Files.readString(file)).doesNotContain("999999");
         // Only the member's number, which and when.
         assertThat(Files.readAllLines(file)).allMatch(line -> line.matches("\\d+\t\\d+\t(WITHDRAWN|PURGED|RESTORED)"));
+    }
+
+    /** Restored from before the cancel, a sign-up never finished gives its nickname up again; a member who was one keeps it. */
+    @Test
+    void aCancelledSignUpLosesItsNicknameAgainAndAPurgedMemberDoesNot() {
+        members().members("Ledger!pass123", Map.of("ledger-unfinished", "안끝난가입", "ledger-member", "남는닉네임"));
+        long unfinished = members().id("ledger-unfinished");
+        long purged = members().id("ledger-member");
+        var joined = java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(100)));
+        for (long id : new long[]{unfinished, purged}) {
+            jdbcTemplate.update("UPDATE users SET created_at = ?, member_level = 1, signup_pending = ? WHERE id = ?", joined, id == unfinished, id);
+            jdbcTemplate.update("UPDATE user_profiles SET email = ?, email_verified = FALSE, email_verified_at = NULL WHERE user_id = ?",
+                    "ledger-" + id + "@example.test", id);
+        }
+        assertThat(purges.cancelUnverified(unfinished, Instant.now())).isTrue();
+        withdraw(purged, Instant.now().minus(Duration.ofDays(40)));
+        assertThat(purges.purgeWithdrawnBefore(purged, Instant.now())).isTrue();
+        assertThat(nickname(unfinished)).isEqualTo(reload(unfinished).getUsername());
+        assertThat(nickname(purged)).isEqualTo("남는닉네임");
+        copy(unfinished);
+        copy(purged);
+
+        restore(unfinished, "ledger-unfinished", "안끝난가입");
+        restore(purged, "ledger-member", "남는닉네임");
+        assertThat(replay.replay().redone()).isEqualTo(2);
+        assertThat(nickname(unfinished)).as("free for others again").isEqualTo(reload(unfinished).getUsername())
+                .startsWith("삭제된 회원");
+        assertThat(nickname(purged)).as("on their posts").isEqualTo("남는닉네임");
+        for (long id : new long[]{unfinished, purged}) {
+            assertThat(reload(id).getPurgedAt()).isNotNull();
+            assertThat(jdbcTemplate.queryForObject("SELECT email FROM user_profiles WHERE user_id = ?", String.class, id)).isNull();
+        }
+        var alias = nickname(unfinished);
+        assertThat(replay.replay().redone()).as("nothing left to do").isZero();
+        assertThat(nickname(unfinished)).isEqualTo(alias);
+    }
+
+    private String nickname(long id) {
+        return jdbcTemplate.queryForObject("SELECT nickname FROM user_profiles WHERE user_id = ?", String.class, id);
+    }
+
+    /** The member as a backup from before has them. */
+    private void restore(long id, String username, String nickname) {
+        jdbcTemplate.update("UPDATE users SET username = ?, status = 'ACTIVE', withdrawn_at = NULL, purged_at = NULL, signup_pending = ? WHERE id = ?",
+                username, username.endsWith("unfinished"), id);
+        transactionTemplate.executeWithoutResult(status -> {
+            var profile = profiles.findById(id).orElseThrow();
+            profile.setNickname(nickname);
+            profile.setEmail("ledger-" + id + "@example.test");
+        });
     }
 
     /** A line spoiled on the disk costs itself only, now and at the daily cleaning, and administrators hear of it. */

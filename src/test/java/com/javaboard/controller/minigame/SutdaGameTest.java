@@ -36,7 +36,7 @@ class SutdaGameTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("sutda-player", "섯다선수", "sutda-secret", "섯다비밀", "sutda-poor", "섯다가난",
-                "sutda-range", "섯다범위", "sutda-limit", "섯다한도", "sutda-old", "섯다지난판"));
+                "sutda-range", "섯다범위", "sutda-limit", "섯다한도", "sutda-old", "섯다지난판", "sutda-tabs", "섯다두탭"));
         set("point.enabled", "true");
         set("point.login", "0");
         set(SutdaSettings.ENABLED_KEY, "true");
@@ -66,9 +66,19 @@ class SutdaGameTest extends BoardWebTest {
         return answer.statusCode() == 302 ? page(client, location(answer)) : answer.body();
     }
 
-    /** Presses 가기 ("go") or 죽기 ("fold") on the page as it is, or with a token of an earlier one. */
+    /** Presses 가기 ("go") or 죽기 ("fold") on the page as it is; with no cards on it, as an older page would. */
     private String choose(HttpClient client, String choice) throws Exception {
-        var answer = submitForm(client, PAGE, PAGE + "/" + choice, Map.of());
+        return choose(client, choice, round(client));
+    }
+
+    /** The round the page's buttons are for; empty without cards. */
+    private String round(HttpClient client) throws Exception {
+        var found = Pattern.compile("name=\"round\" value=\"([^\"]+)\"").matcher(page(client, PAGE));
+        return found.find() ? found.group(1) : "";
+    }
+
+    private String choose(HttpClient client, String choice, String round) throws Exception {
+        var answer = submitForm(client, PAGE, PAGE + "/" + choice, Map.of("round", round));
         assertThat(answer.statusCode()).isEqualTo(302);
         return page(client, location(answer));
     }
@@ -133,6 +143,28 @@ class SutdaGameTest extends BoardWebTest {
         assertThat(entries).allSatisfy(entry -> assertThat(entry).containsEntry("REF_ACTION", "MINIGAME"));
         assertThat((String) entries.getFirst().get("REF_ID")).startsWith("sutda:").endsWith(":1");
         assertThat((String) entries.getLast().get("REF_ID")).endsWith(":4");
+    }
+
+    /** Two tabs: the round of the older one is over, and the member holds the cards of the next (design review PR 810, D01). */
+    @Test
+    void anOlderTabsButtonsLeaveTheNextRoundAlone() throws Exception {
+        points("sutda-tabs", 10_000);
+        var player = member("sutda-tabs");
+        deal(player, 300);
+        var older = round(player);
+        choose(player, "fold");
+        deal(player, 500);
+        assertThat(points("sutda-tabs")).isEqualTo(9_200);
+        for (var round : new String[]{older, ""}) {
+            for (var choice : new String[]{"go", "fold"}) {
+                assertThat(choose(player, choice, round)).contains("이미 끝난 판입니다.", "가기 (500점 더)", "남은 판 <b>18<");
+            }
+        }
+        // The same number of another day is another round.
+        var today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        assertThat(choose(player, "go", today.minusDays(1) + ":2")).contains("이미 끝난 판입니다.");
+        assertThat(points("sutda-tabs")).isEqualTo(9_200);
+        assertThat(choose(player, "fold")).contains("500점을 잃었어요.");
     }
 
     @Test
