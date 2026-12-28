@@ -239,24 +239,21 @@ class PostFormBrowserTest extends EditorBrowserTestSupport {
         assertThat(note).isHidden();
     }
 
-    /** On a phone a skin's field is seen as one to write in: a box with an edge, and what is counted after it. A PC's has none. */
+    /** A skin's field is seen as one to write in: a faint ground and what is counted after it, in a line as high as the title's. */
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
-    void aSkinsFieldIsSeenAsABoxOnAPhone(String screen) {
+    void aSkinsFieldIsSeenAsABox(String screen) {
         open(screen, "browser-form-" + screen);
         page.navigate("/boards/brf_qna/write");
         assertThat(page.locator(".rich-editor.rich-ready")).isVisible();
-        boolean phone = screen.equals("mobile");
         var field = page.locator("#extra-reward");
         var unit = page.locator(".skin-field-unit");
         assertThat(field).hasAttribute("placeholder", "채택 포인트");
-        assertThat(field).hasCSS("border-top-width", phone ? "1px" : "0px");
-        if (phone) {
-            assertThat(unit).hasText("P");
-            assertThat(unit).isVisible();
-        } else {
-            assertThat(unit).isHidden();
-        }
+        assertThat(field).not().hasCSS("background-color", "rgba(0, 0, 0, 0)");
+        assertThat(field).hasCSS("border-top-color", "rgba(0, 0, 0, 0)");
+        assertThat(unit).hasText("P");
+        assertThat(unit).isVisible();
+        org.assertj.core.api.Assertions.assertThat(place(".skin-field")[3]).as("the field's line").isEqualTo(place(".title-row")[3]);
         field.fill("500");
         expectNoSidewaysScroll("a skin's field on " + screen);
         screenshot(screen + "-post-form-skin-field");

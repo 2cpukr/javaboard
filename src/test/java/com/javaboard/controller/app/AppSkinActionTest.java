@@ -61,7 +61,7 @@ class AppSkinActionTest extends BoardWebTest {
         var reward = JsonPath.parse(appCall("GET", "/api/v1/boards/appsk_qna", writer, null).body());
         assertThat((List<String>) reward.read("$.fields[?(@.name == 'reward')].unit")).containsExactly("P");
         assertThat((List<String>) reward.read("$.fields[?(@.name == 'reward')].note")).singleElement().asString()
-                .contains("채택된 회원이").contains("\n");
+                .contains("뺀 포인트를 드립니다").contains("\n");
         var deadline = JsonPath.parse(appCall("GET", "/api/v1/boards/appsk_jobs", writer, null).body());
         assertThat((List<String>) deadline.read("$.fields[?(@.name == 'deadline')].unit")).as("none").containsOnlyNulls();
     }

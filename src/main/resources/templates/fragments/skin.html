@@ -4,9 +4,9 @@
 <!--/* The values a board skin keeps for each post (service/board/skin/SkinField, stored in the post's spare columns).
        Text fields with choices are a list, numbers take digits (commas allowed), dates a date picker; the server checks
        them again (SkinFields). The board's category (CategoryField) is drawn the
-       same way. A field with a note is a narrow box with its label in it and the note beside it; on a phone
-       the box has an edge and its unit after it, and the note opens by the field's question mark (user decisions
-       2026-12-27; without scripts it stays in sight). Use fields inside the post form (th:object ArticleForm). */-->
+       same way. A field with a note is a narrow box with its label in it, its unit after it and the note beside them; on a
+       phone the note opens by the field's question mark (user decisions 2026-12-27 and 28; without scripts it stays
+       in sight). Use fields inside the post form (th:object ArticleForm). */-->
 <th:block th:fragment="fields(fields)">
     <div th:each="field : ${fields}" class="skin-field" th:classappend="${field.note() == null} ? 'space-y-1.5' : 'has-note'"
          th:with="key=${'extras[' + field.name() + ']'}, id=${'extra-' + field.name()}, hasError=${#fields.hasErrors('extras[__${field.name()}__]')},
