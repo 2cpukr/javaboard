@@ -106,6 +106,16 @@ public class Board {
     @Column(name = "secret_comments_shared", nullable = false)
     private Boolean secretCommentsShared = false;
 
+    /** A post its author makes secret stays open to who commented on it (게시판 설정 "비밀글을 볼 수 있는 사람", V178). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "secret_posts_shared", nullable = false)
+    private Boolean secretPostsShared = false;
+
+    /** Authors no longer edit a post someone else commented on or replied to (게시판 설정 "댓글이 달리면 수정 막기", V178). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "lock_answered_posts", nullable = false)
+    private Boolean lockAnsweredPosts = false;
+
     /** Members may put one photo in a comment (게시판 설정 "댓글에 넣기"). */
     @Column(name = "comment_photos", nullable = false)
     private Boolean commentPhotos = false;
@@ -333,6 +343,11 @@ public class Board {
     public boolean sharesSecretComments() { return Boolean.TRUE.equals(secretCommentsShared); }
     /** For comments written from now on: who reads one is noted when it is written. */
     public void changeSecretCommentsShared(boolean shared) { this.secretCommentsShared = shared; }
+    public boolean sharesSecretPosts() { return Boolean.TRUE.equals(secretPostsShared); }
+    /** For posts made secret from now on: it is noted when their author makes them secret. */
+    public void changeSecretPostsShared(boolean shared) { this.secretPostsShared = shared; }
+    public boolean locksAnsweredPosts() { return Boolean.TRUE.equals(lockAnsweredPosts); }
+    public void changeLockAnsweredPosts(boolean lock) { this.lockAnsweredPosts = lock; }
     public boolean allowsCommentPhotos() { return Boolean.TRUE.equals(commentPhotos); }
     public boolean allowsCollection() { return Boolean.TRUE.equals(useCollection); }
     public void changeCollection(boolean allow) { this.useCollection = allow; }

@@ -10,6 +10,7 @@ import com.javaboard.dto.board.CategoryField;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
+import com.javaboard.service.board.OwnPosts;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.ReplyQuotes;
@@ -41,6 +42,7 @@ public class ArticleWriteController {
     private final BoardAccess access;
     private final ArticleQueryService articles;
     private final ArticleService service;
+    private final OwnPosts ownPosts;
     private final SkinFields skinFields;
     private final BoardSkins skins;
     private final BoardCategories categories;
@@ -48,7 +50,7 @@ public class ArticleWriteController {
     private final PostFormPage page;
     private final WriteWaits waits;
 
-    public ArticleWriteController(BoardAccess access, ArticleQueryService articles, ArticleService service,
+    public ArticleWriteController(BoardAccess access, ArticleQueryService articles, ArticleService service, OwnPosts ownPosts,
                                   SkinFields skinFields, BoardSkins skins, BoardCategories categories,
                                   ReplyQuotes quotes, PostFormPage page, WriteWaits waits) {
         this.waits = waits;
@@ -60,6 +62,7 @@ public class ArticleWriteController {
         this.access = access;
         this.articles = articles;
         this.service = service;
+        this.ownPosts = ownPosts;
     }
 
     @GetMapping("/boards/{code}/write")
@@ -109,12 +112,14 @@ public class ArticleWriteController {
                            @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication, Model model) {
         var board = withPostPages(readable(code, authentication));
         var article = articles.find(board, id);
-        service.requireEditable(board, article, principal.getUserId());
+        var permissions = access.permissions(authentication, board);
+        service.requireEditable(board, article, principal.getUserId(), permissions.manage());
         var form = new ArticleForm(article.getTitle(), article.getContent(), article.isNotice());
         form.setSecret(article.isSecret());
         form.setExtras(skinFields.formValues(board, article.getExtras()));
         form.getExtras().put(CategoryField.NAME, categories.nameOf(board, article).orElse(""));
-        return page.show(model, board, access.permissions(authentication, board), Mode.EDIT, id, article.isFirstPost(), form);
+        model.addAttribute("secretReaders", ownPosts.secretReaders(board, article));
+        return page.show(model, board, permissions, Mode.EDIT, id, article.isFirstPost(), form);
     }
 
     @PostMapping("/boards/{code}/{id}/edit")
@@ -125,7 +130,8 @@ public class ArticleWriteController {
         var permissions = access.permissions(authentication, board);
         var article = articles.head(board, id);
         // Checked before the form's own errors: the page they are shown on has the post's stored text and files.
-        service.requireEditable(board, article, principal.getUserId());
+        service.requireEditable(board, article, principal.getUserId(), permissions.manage());
+        model.addAttribute("secretReaders", ownPosts.secretReaders(board, article));
         return page.submit(result, model, board, permissions, Mode.EDIT, id, article.isFirstPost(), form, () -> {
             service.edit(board, id, principal.getUserId(), form, permissions);
             return id;
@@ -162,13 +168,12 @@ public class ArticleWriteController {
         return "redirect:/boards/" + board.getCode() + "/" + id;
     }
 
-    /** A board manager makes the post secret or not (the 비밀글로 / 비밀글 해제 button). */
+    /** A board manager, or its author where authors choose, makes the post secret or not (the 비밀글로 / 비밀글 해제 button). */
     @PostMapping("/boards/{code}/{id}/secret")
     public String secret(@PathVariable String code, @PathVariable Long id, @RequestParam boolean secret,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.open(code);
-        service.markSecret(board, id, principal.getUserId(), secret,
-                access.permissions(authentication, board, id).moderate());
+        ownPosts.markSecret(board, id, principal.getUserId(), secret, access.permissions(authentication, board, id));
         return "redirect:/boards/" + board.getCode() + "/" + id;
     }
 

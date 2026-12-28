@@ -125,6 +125,10 @@ public record BoardRequest(
         Boolean commentVideos,
         @Schema(description = "새 비밀 댓글을 글쓴이와 답글 받는 사람도 봄(false면 댓글 쓴 사람과 관리자만). 없으면 false.", example = "false")
         Boolean secretCommentsShared,
+        @Schema(description = "글쓴이가 비밀글로 바꾼 글을 그 글에 댓글을 단 회원도 계속 봄(false면 글쓴이와 관리자만). 없으면 false.", example = "false")
+        Boolean secretPostsShared,
+        @Schema(description = "다른 회원의 댓글이나 답글이 달린 글은 글쓴이가 수정할 수 없음. 없으면 false.", example = "false")
+        Boolean lockAnsweredPosts,
         @Schema(description = "회원이 이 게시판에 쓴 자기 글을 \"내 글 모음\"에 넣을 수 있음. 없으면 false.", example = "false")
         Boolean useCollection,
         @Schema(description = "카테고리: OFF(안 씀), OPTIONAL(선택), REQUIRED(필수). 없으면 OFF.", example = "OFF")
@@ -180,6 +184,8 @@ public record BoardRequest(
         commentPhotos = Boolean.TRUE.equals(commentPhotos);
         commentVideos = Boolean.TRUE.equals(commentVideos);
         secretCommentsShared = Boolean.TRUE.equals(secretCommentsShared);
+        secretPostsShared = Boolean.TRUE.equals(secretPostsShared);
+        lockAnsweredPosts = Boolean.TRUE.equals(lockAnsweredPosts);
         useCollection = Boolean.TRUE.equals(useCollection);
         categoryMode = categoryMode == null ? CategoryMode.OFF : categoryMode;
     }

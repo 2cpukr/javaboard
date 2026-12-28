@@ -25,7 +25,12 @@ public interface ArticleHead {
 
     boolean isNotice();
 
+    String getReplyPath();
+
     boolean isSecret();
+
+    /** A secret post that who commented on it still sees ({@code SecretReaders}). */
+    boolean isSecretShared();
 
     /** The values its board skin keeps; empty values when none. */
     ArticleExtras getExtras();

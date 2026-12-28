@@ -61,9 +61,10 @@
                         공지로 올리기
                     </label>
                     <label th:if="${board.secretMode.authorChooses()}" class="secret-choice faint-choice">
-                        <input type="checkbox" th:field="*{secret}" class="faint-check">
-                        비밀글
+                        <input type="checkbox" th:field="*{secret}" class="peer faint-check"><span class="shrink-0">비밀글</span>
+                        <span th:if="${secretReaders}" class="secret-note order-first hidden whitespace-nowrap text-faint peer-checked:inline max-sm:!hidden" th:text="${secretReaders}">나와 관리자만 봅니다</span>
                     </label>
+                    <th:block th:if="${secretReaders != null and board.secretMode.authorChooses()}"><th:block th:replace="~{fragments/form :: pressNote('secret-note', '비밀글', |비밀글로 하면 ${secretReaders}.|, 'sm:hidden')}"></th:block></th:block>
                     <th:block th:if="${formNote}"><th:block th:replace="~{fragments/form :: pressNote('form-note', '다시 올리기', ${formNote}, 'sm:hidden')}"></th:block></th:block>
                 </div>
             </th:block>

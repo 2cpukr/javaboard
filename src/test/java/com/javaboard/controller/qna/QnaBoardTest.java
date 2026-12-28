@@ -1,6 +1,7 @@
 package com.javaboard.controller.qna;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.member.User;
@@ -43,6 +44,9 @@ class QnaBoardTest extends BoardWebTest {
 
     @Autowired
     private DisplayTime displayTime;
+
+    @Autowired
+    private StorageTimeZone storageTimeZone;
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -159,8 +163,8 @@ class QnaBoardTest extends BoardWebTest {
     }
 
     private void askedDaysAgo(long id, int days) {
-        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?", java.sql.Timestamp.from(
-                java.time.Instant.now().minus(java.time.Duration.ofDays(days))), id);
+        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?", java.time.LocalDateTime.now(storageTimeZone.zone())
+                .minusDays(days), id);
     }
 
     @Test

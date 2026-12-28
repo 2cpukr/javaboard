@@ -183,7 +183,15 @@
                             th:text="${inCollection} ? '모음빼기' : '모음넣기'">모음넣기</span></button>
                 </form>
                 </th:block>
-                <a th:if="${article.mine and postForm}" th:href="${postUrl + '/edit'}"
+                <!--/* A post its author may no longer edit (OwnPosts): pressing 수정 says why, and it is made secret from here. */-->
+                <form th:if="${own?.secretAsk}" th:action="${postUrl + '/secret'}" method="post" th:data-confirm="${own.secretAsk}">
+                    <input type="hidden" name="secret" th:value="${!article.secret}">
+                    <button type="submit" class="own-secret-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</button>
+                </form>
+                <button th:if="${postForm and own?.editRefusal != null}" type="button" th:data-refused="${own.editRefusal}"
+                        class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</button>
+                <a th:if="${article.mine and postForm and own?.editRefusal == null}" th:href="${postUrl + '/edit'}"
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
                 <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}" data-write-link
                    class="write-button rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">글쓰기</a>

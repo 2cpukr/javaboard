@@ -14,6 +14,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import com.javaboard.dto.board.SecretRequest;
+import com.javaboard.service.board.OwnPosts;
+import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,11 +42,24 @@ public class AppArticleActionController {
     private final BoardAccess access;
     private final ArticleVoteService votes;
     private final ArticleScrapService scraps;
+    private final OwnPosts ownPosts;
 
-    public AppArticleActionController(BoardAccess access, ArticleVoteService votes, ArticleScrapService scraps) {
+    public AppArticleActionController(BoardAccess access, ArticleVoteService votes, ArticleScrapService scraps,
+                                     OwnPosts ownPosts) {
+        this.ownPosts = ownPosts;
         this.access = access;
         this.votes = votes;
         this.scraps = scraps;
+    }
+
+    @PutMapping(value = "/secret", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "비밀글로 바꾸기·해제", description = "글쓴이(작성자가 고르는 게시판). 수정이 아니라서 댓글이 달려 수정할 수 없는 글도 됨. "
+            + "물을 말은 글 보기의 own.secretAsk")
+    public SecretRequest secret(@PathVariable String code, @PathVariable Long id, @Valid @RequestBody SecretRequest body,
+                                @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+        var board = access.openReadable(code, authentication);
+        ownPosts.markSecret(board, id, principal.getUserId(), body.secret(), access.permissions(authentication, board, id));
+        return body;
     }
 
     /** {@code type}: {@code UP} (추천) or {@code DOWN} (비추천). */
