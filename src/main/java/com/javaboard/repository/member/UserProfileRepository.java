@@ -97,6 +97,20 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Query("update UserProfile p set p.iconFile = :iconFile where p.userId = :userId and p.iconBanned = false")
     int putIconFile(Long userId, String iconFile);
 
+    /** A member's nickname icon file. */
+    record IconFile(Long userId, String iconFile) {
+    }
+
+    /** The next members with a nickname icon, by id (only these columns). */
+    @Query("select new com.javaboard.repository.member.UserProfileRepository$IconFile(p.userId, p.iconFile) from UserProfile p "
+            + "where p.iconFile is not null and p.userId > :after order by p.userId")
+    List<IconFile> findIconFilesAfter(long after, Limit limit);
+
+    /** Puts another file in place of this one; 0 when the member has a different icon, or none, by now. */
+    @Modifying
+    @Query("update UserProfile p set p.iconFile = :iconFile where p.userId = :userId and p.iconFile = :old")
+    int replaceIconFile(Long userId, String old, String iconFile);
+
     /** Whether an administrator took nickname icons away from the member. */
     @Query("select count(p) > 0 from UserProfile p where p.userId = :userId and p.iconBanned = true")
     boolean isIconBanned(Long userId);

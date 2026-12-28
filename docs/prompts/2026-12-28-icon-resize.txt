@@ -1,0 +1,19 @@
+이미 있는 아아콘을 처리할 방법을 찾아줘ㅡ 지금은 아아콘의 최대 가로 세로 크기 줄 수 있어?
+(방법: 1 업데이트 뒤와 설정을 바꿀 때마다 다시 만들기, 2 이번 한 번만, 3 보여 줄 때 줄이기)
+나중에 언제든 바꿀 경우도 있으니
+
+사용자 결정:
+- 1안: 크기 설정을 바꿀 때마다 이미 올린 닉네임 아이콘도 모두 새 크기로 다시 만듦.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 서버가 켜질 때와 닉네임 아이콘 설정(사용, 높이, 최대 너비)을 저장할 때, 크기가 다른 아이콘만 함께 저장해 둔 큰 그림으로 다시 그림. 뒤에서 하나씩 돌아 화면은 기다리지 않음.
+- 큰 그림이 없는 옛 아이콘은 작은 그림에서 투명 띠를 떼고 그림. 키우면 흐릴 수 있음.
+- 그사이 회원이 바꾸거나 지운 아이콘은 건드리지 않음. 실패한 것은 그대로 두고 다음에 다시 함.
+- 새로 분리한 코드: 그림 그리기·저장·지우기는 MemberIconPictures(MemberIconService에서 옮김), 줄어든 크기 계산은 UploadedPicture.fitted.
+
+변경 파일: MemberIconPictures·MemberIconResize(새 파일), MemberIconService, MemberIconSettings, UploadedPicture, UserProfileRepository, MemberIconTest.
+함께 고친 문서: docs/features/02-member-icon.md, manual/members.md, README.md(버전).
+
+테스트: MemberIconTest, AppIconTest, UploadedPictureTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 크기를 바꾼 뒤와 옛 아이콘 테스트를 더함 / 성능 크기가 맞는 아이콘은 머리글만 읽음 / 화면 없음 / 보안 없음 / 데이터 그사이 바뀐 아이콘을 덮어쓰지 않게 옛 이름을 확인하고 바꿈.
