@@ -40,9 +40,17 @@ public class ArticleComment {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    /** Seen only by its author, administrators and board managers (V39). */
+    /** Seen only by its author, administrators and board managers (V39), and by the two below. */
     @Column(name = "is_secret", nullable = false)
     private Boolean secret = false;
+
+    /** The post's author, who also sees it while secret (V177); null where the board did not share secret comments when it was written. */
+    @Column(name = "secret_writer_id")
+    private Long secretWriterId;
+
+    /** Whoever this reply answers, who also sees it while secret (V177); null as above and for a comment on the post. */
+    @Column(name = "secret_to_id")
+    private Long secretToId;
 
     @Column(name = "is_deleted", nullable = false)
     private Boolean deleted = false;
@@ -107,6 +115,8 @@ public class ArticleComment {
         copy.deleted = deleted;
         copy.videoUrl = videoUrl;
         copy.secret = secret;
+        copy.secretWriterId = secretWriterId;
+        copy.secretToId = secretToId;
         copy.note = note;
         copy.mcpClientId = mcpClientId;
         copy.createdAt = createdAt;
@@ -178,6 +188,18 @@ public class ArticleComment {
     public void markSecret(boolean secret) {
         this.secret = secret;
     }
+
+    /** Notes on a new comment who else sees it while it is secret: the post's author and whoever a reply answers. */
+    public void shareSecret(Long writerId, Long toId) {
+        this.secretWriterId = writerId;
+        this.secretToId = toId;
+    }
+
+    /** Whether this member sees it while secret, as the post's author or as whom it answers. */
+    public boolean isSharedWith(Long userId) {
+        return userId != null && (userId.equals(secretWriterId) || userId.equals(secretToId));
+    }
+
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -18,6 +18,7 @@ import com.javaboard.support.TestSettings;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
@@ -285,6 +286,49 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         // The lock and the comment's own icons share the one faint tone.
         assertThat(last.locator(".secret-mark")).hasCSS("color", style(last.locator(".comment-delete-button"), "color"));
         assertThat(secret).not().isChecked();
+    }
+
+    /** Where the board lets a post's author read secret comments, the forms say who reads one, and an answer to a secret one starts secret. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aSharedSecretCommentIsAnsweredInSecret(String screen) {
+        jdbcTemplate.update("UPDATE boards SET secret_comments_shared = true WHERE code = ?", BOARD);
+        try {
+            var post = postBy(writer, "흥정 " + screen, 2);
+            jdbcTemplate.update("UPDATE article_comments SET is_secret = true, secret_writer_id = ? WHERE id = ?",
+                    writer.getId(), post.comments().get(0));
+            openAsWriter(screen);
+            page.navigate(post.path());
+            assertThat(page.locator("#comment-" + post.comments().get(0))).containsText("1번째 댓글입니다.");
+            for (int i = 0; i < 2; i++) {
+                var comment = page.locator(".comment").nth(i);
+                comment.locator(".comment-reply-button").click();
+                var form = comment.locator("form:has(input[name=parentId])");
+                var secret = form.locator("input[name=secret]");
+                if (i == 0) {
+                    assertThat(secret).isChecked();
+                } else {
+                    assertThat(secret).not().isChecked();
+                    secret.check();
+                }
+                assertThat(form.locator(".comment-secret-note")).hasText("나와 먼저쓴이님, 관리자만 봅니다");
+                assertThat(form.locator(".comment-secret-note")).isVisible();
+                screenshot("comment-secret-shared-" + i + "-" + screen);
+                comment.locator(".comment-reply-button").click();
+            }
+            assertThat((Integer) page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
+                    .as("nothing runs off the side").isLessThanOrEqualTo(0);
+
+            page.locator(".comment").first().locator(".comment-reply-button").click();
+            var form = page.locator(".comment").first().locator("form:has(input[name=parentId])");
+            form.locator("textarea").fill("십일만원에 드릴게요.");
+            form.locator("button[type=submit]").click();
+            page.waitForURL("**?c=*");
+            var answer = page.locator(".comment", new Page.LocatorOptions().setHasText("십일만원에 드릴게요."));
+            assertThat(answer.locator(".secret-mark")).isVisible();
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET secret_comments_shared = false WHERE code = ?", BOARD);
+        }
     }
 
     @ParameterizedTest

@@ -23,6 +23,12 @@ public class SitemapController implements SitePublicPages {
 
     private static final MediaType XML = new MediaType(MediaType.APPLICATION_XML, StandardCharsets.UTF_8);
 
+    /**
+     * A browser shows XML with styles and a small picture of its own, which the site's policy would refuse. A sitemap is only escaped
+     * addresses, so here those are allowed and everything else is not.
+     */
+    private static final String POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'";
+
     private final Sitemap sitemap;
     private final SiteAddress address;
 
@@ -48,7 +54,7 @@ public class SitemapController implements SitePublicPages {
     }
 
     private static ResponseEntity<String> xml(String body) {
-        return ResponseEntity.ok().contentType(XML).body(body);
+        return ResponseEntity.ok().header("Content-Security-Policy", POLICY).contentType(XML).body(body);
     }
 
     /** Search engines read it without signing in. */

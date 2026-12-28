@@ -18,8 +18,8 @@ import java.util.List;
 
 /**
  * Where a post search looks (board search and site search): title, content and the post's comments that are not
- * deleted. Author searches are by nickname and handled by the caller. Secret posts and comments count only for their
- * author and moderators ({@code viewerId} null for a visitor or an administrator account, {@code moderator} true for
+ * deleted. Author searches are by nickname and handled by the caller. Secret posts and comments count only for who sees
+ * them ({@code SecretAccess}) ({@code viewerId} null for a visitor or an administrator account, {@code moderator} true for
  * administrators and board managers).
  * <p>
  * A search that includes comments asks for the ids of posts with the word in their title or content <em>union</em> the
@@ -161,11 +161,12 @@ public final class ArticleTextMatch {
         return cb.equal(clean, 1L);
     }
 
-    private static Predicate visible(CriteriaBuilder cb, Path<?> item, Long viewerId, boolean moderator) {
+    private static Predicate visible(CriteriaBuilder cb, Path<ArticleComment> comment, Long viewerId, boolean moderator) {
         if (moderator) {
             return cb.conjunction();
         }
-        Predicate open = cb.isFalse(item.get("secret"));
-        return viewerId == null ? open : cb.or(open, cb.equal(item.get("author").get("id"), viewerId));
+        Predicate open = cb.isFalse(comment.get("secret"));
+        return viewerId == null ? open : cb.or(open, cb.equal(comment.get("author").get("id"), viewerId),
+                cb.equal(comment.get("secretWriterId"), viewerId), cb.equal(comment.get("secretToId"), viewerId));
     }
 }

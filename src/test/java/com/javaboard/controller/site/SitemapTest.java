@@ -94,6 +94,8 @@ class SitemapTest extends BoardWebTest {
         assertThat(response.statusCode()).as(path).isEqualTo(200);
         assertThat(response.headers().firstValue(HttpHeaders.CONTENT_TYPE)).hasValueSatisfying(type ->
                 assertThat(type).startsWith("application/xml"));
+        assertThat(response.headers().allValues("Content-Security-Policy")).as("one policy, for the browser's own look of XML")
+                .containsExactly("default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'");
         var found = DocumentBuilderFactory.newInstance().newDocumentBuilder()
                 .parse(new InputSource(new StringReader(response.body()))).getElementsByTagName("loc");
         var paths = new ArrayList<String>();

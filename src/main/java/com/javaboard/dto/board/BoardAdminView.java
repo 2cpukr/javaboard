@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
  * @param photoFilter the list offers "사진 글만"
  * @param commentPhotos members may put a photo in a comment
  * @param commentVideos members may put a video link in a comment
+ * @param secretCommentsShared a post's author and whoever a reply answers see new secret comments too
  * @param useCollection members may put their posts here in their 내 글 모음
  * @param categories the board's categories in their order, also while it does not use them
  */
@@ -33,7 +34,7 @@ public record BoardAdminView(Long id, Long groupId, String groupName, String cod
                              boolean usePoll, boolean useScrap, SecretMode secretMode, ListScope listScope, BoardAttachments attachments, BoardEditor editor, NewMark newMark,
                              String skin, String latestSkin, BoardPopular popular, boolean ownRules, String createdAt,
                              boolean showGlobalNotices, boolean useGiveaway, boolean listUnderPost, boolean photoFilter,
-                             boolean commentPhotos, boolean commentVideos, boolean useCollection,
+                             boolean commentPhotos, boolean commentVideos, boolean secretCommentsShared, boolean useCollection,
                              CategoryMode categoryMode, List<CategoryView> categories) {
 
     /** The categories as the dialog's hidden field keeps them: a line each, "id", a tab and the name. */
