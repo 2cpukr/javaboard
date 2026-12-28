@@ -1,0 +1,23 @@
+관리자와 글쓴이가 더이상 그 게시글에 댓글 못달게 하는 설정도 만들어줘. 댓글분쟁 생길경우 위해서
+(시안: 휴대폰·PC, 단추 자리 두 가지) 게시판마다 켜기 (A안)
+그리고 댓글이 정해진 갯수 이상 일 때만 닫을 수 있는 설정을 넣어줘. 댓글 안받게 댓글 없어도 닫는 사람 있으니. 가본값은 10
+(다른 회원의 댓글만 세고 관리자는 개수와 상관없이) ㅇㅇ
+(시안: 게시판 설정 칸, 댓글이 모자랄 때, 앱)
+이대로 진행
+
+사용자 결정:
+- 단추는 글 아래 단추 줄. 글쓴이가 닫는 것은 게시판마다 켜기(기본 꺼짐).
+- 글쓴이는 다른 회원의 댓글이 정한 수(기본 10) 이상일 때만 닫음. 관리자는 개수와 상관없음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 글 아래 "댓글 닫기"/"댓글 열기". 닫힌 동안에는 글쓴이와 관리자도 댓글·답글을 쓰거나 고치지 못하고, 지우기는 됨. 누가 닫았는지 댓글 끝에 모두에게 보임.
+- 게시판 수정 "글쓰기" 탭에 "글쓴이가 댓글 닫기"와 댓글 수. 모자라면 단추를 누를 때 까닭이 나옴.
+- 관리자가 닫은 글은 관리자만 엶. 1:1 문의는 답변이 댓글이라 제외. 앱과 MCP도 같은 규칙.
+
+변경 파일: V179__Comments_closed.sql, CommentsClosed·CommentClosing(새 파일), Article·ArticleSummary·Board, BoardPermissions, ArticleView·OwnPost·OwnPosts, CommentService·CommentController, AppArticleActionController, BoardAdminService와 게시판 DTO, AuditAction, admin/boards.html·boards.js, board/view.html, fragments/comments.html·comment-actions.html.
+함께 고친 문서: docs/features/05-comments.md·11-member-app-api.md, docs/common-code/board.md, docs/API.md, docs/DB_DESIGN.md, manual/boards.md, README.md(버전).
+사이트에서 board/view.html·fragments/comments.html을 복사해 쓰면: view.html의 comments-close-button, comments.html의 comments-closed를 옮겨야 화면에 나옴(옮기지 않아도 서버의 규칙은 같음).
+
+테스트: CommentsClosedTest(새 테스트), BoardAdminTest, AnsweredPostTest, FlywayMigrationTest, 화면 규칙 테스트, CommentWritingBrowserTest(닫기, PC·휴대폰 폭), AdminBoardsBrowserTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 닫기·열기·댓글 수·지우기·옮긴 글·앱 테스트를 더함 / 성능 댓글 수를 세는 쿼리는 설정을 켠 게시판에서 글쓴이가 볼 때만 / 화면 PC와 휴대폰 폭에서 눌러 봄 / 보안 남의 글과 관리자가 닫은 글, 설정이 꺼진 게시판에서 거절되는 것을 확인 / 데이터 칸 셋을 더함, 있던 글과 게시판은 그대로.

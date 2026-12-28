@@ -211,6 +211,43 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** 댓글 닫기: too few comments of others is told on the spot, enough asks first; the box gives way to who closed them. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void theAuthorClosesTheCommentsOfThePost(String screen) {
+        jdbcTemplate.update("UPDATE boards SET author_closes_comments = TRUE, close_comments_from = 3 WHERE code = ?", BOARD);
+        try {
+            var post = postBy(writer, "댓글 닫기 " + screen, 4, 1, 3);
+            openAsWriter(screen);
+            page.navigate(post.path());
+            openMore();
+            var button = page.locator(".comments-close-button");
+            button.click();
+            assertThat(page.locator(".site-toast")).hasText("다른 회원의 댓글이 3개 이상일 때 닫을 수 있습니다. 지금은 2개입니다.");
+            screenshot("comments-close-too-few-" + screen);
+
+            reply(post.comments().getFirst(), other, "세 번째 댓글");
+            page.navigate(post.path());
+            openMore();
+            button.click();
+            page.locator("dialog[open] button:has-text('확인')").click();
+            var notice = page.locator(".comments-closed");
+            assertThat(notice).hasText("글쓴이가 댓글을 닫았습니다.");
+            assertThat(newComment()).hasCount(0);
+            assertThat(page.locator("button[data-reply-to]")).hasCount(0);
+            expectNoSidewaysScroll("comments-closed-" + screen);
+            screenshot("comments-closed-" + screen);
+
+            openMore();
+            assertThat(button).hasText("댓글 열기");
+            button.click();
+            assertThat(notice).hasCount(0);
+            assertThat(newComment()).isVisible();
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET author_closes_comments = FALSE, close_comments_from = 10 WHERE code = ?", BOARD);
+        }
+    }
+
     /** The day and the time stay in one piece: beside the name, or under it on a phone; on a wide screen the post's link button stays at the right. */
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
