@@ -9,7 +9,7 @@
 
     function reveal() {
         var active = document.querySelector('aside.sidebar a.active');
-        if (!active) {
+        if (!active || !active.offsetParent) { // Not shown: folded, or only in the header.
             return;
         }
         var item = active.getBoundingClientRect();
@@ -148,7 +148,7 @@
         });
         nav.querySelectorAll('li').forEach(function (entry) {
             entry.classList.toggle('hidden', word !== '');
-            if (entry.querySelector('a[href$="/admin/menus"]')) {
+            if (entry.dataset.inHeader) {
                 entry.classList.toggle('md:hidden', word === '');
             }
         });

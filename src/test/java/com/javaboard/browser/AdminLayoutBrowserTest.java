@@ -237,6 +237,33 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
+    void theDashboardIsInTheHeaderAndOnAPhoneInTheMenu() {
+        page.setViewportSize(1280, 700);
+        page.navigate("/admin/security-logs");
+        var button = page.locator("header .dashboard-link");
+        var entry = page.locator("#admin-menu a[href='/admin/dashboard']");
+        assertThat(button).not().hasAttribute("aria-current", "page");
+        assertThat(entry).isHidden();
+        assertThat(button.boundingBox().x).isLessThan(page.locator("header .menus-link").boundingBox().x);
+        // The menu is scrolled down to 보안 로그 and stays there.
+        var before = page.locator("#admin-menu").evaluate("menu => menu.scrollTop");
+        button.click();
+        page.waitForURL("**/admin/dashboard");
+        assertThat(button).hasAttribute("aria-current", "page");
+        assertThat(page.locator("#admin-menu").evaluate("menu => menu.scrollTop")).isEqualTo(before);
+        screenshot("admin-dashboard-in-header");
+        page.locator("#admin-menu-search").fill("대시보드");
+        assertThat(entry).isVisible();
+
+        page.setViewportSize(360, 740);
+        page.reload();
+        assertThat(button).isHidden();
+        page.locator("#admin-menu-toggle").click();
+        assertThat(entry).isVisible();
+        assertThat(entry).hasAttribute("aria-current", "page");
+    }
+
+    @Test
     void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
         page.setViewportSize(390, 800);
         page.navigate("/admin/members");

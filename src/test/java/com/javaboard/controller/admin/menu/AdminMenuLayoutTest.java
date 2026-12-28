@@ -197,8 +197,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(sidebar("layout-reader")).contains(">도움말</span>", "href=\"https://2cpukr.github.io/javaboard/\" target=\"_blank\" rel=\"noopener\"",
                 "href=\"https://github.com/2cpukr/javaboard/blob/main/INSTALL.md\"", "href=\"https://github.com/2cpukr/javaboard/blob/main/FAQ.md\"");
         assertThat(status("layout-reader", "/admin/menus")).isEqualTo(403);
-        assertThat(page("layout-super", "/admin/dashboard")).contains("class=\"menus-link ");
-        assertThat(page("layout-reader", "/admin/dashboard")).doesNotContain("menus-link");
+        assertThat(page("layout-super", "/admin/dashboard")).satisfies(inOrder(" dashboard-link ", " menus-link ", "로그인 계정:"));
+        assertThat(page("layout-reader", "/admin/dashboard")).contains(" dashboard-link ").doesNotContain("menus-link");
         assertThat(sendJson("POST", "/api/admin/menus/groups", "layout-reader", PASSWORD, "{\"name\":\"배치 거부\"}")
                 .statusCode()).isEqualTo(403);
         assertThat(sendJson("PATCH", "/api/admin/menus/members/place", "layout-reader", PASSWORD, "{\"direction\":\"UP\"}")
@@ -213,7 +213,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(entry(html, "members")).doesNotContain("hidden");
         assertThat(entry(html, "points")).doesNotContain("hidden");
         assertThat(entry(html, "settings")).contains("hidden");
-        assertThat(entry(html, "dashboard")).doesNotContain("hidden");
+        assertThat(entry(html, "dashboard")).as("on phones; wide screens have it in the header").doesNotContain(" hidden");
         assertThat(menuOf(html).split("aria-expanded=\"true\"", -1)).as("only one group is open").hasSize(2);
 
         sendJson("PUT", "/api/admin/users/" + reader.getId() + "/menu-permissions", "layout-super", PASSWORD,
