@@ -245,12 +245,7 @@ public class ArticleQueryService {
 
     /** Rows with their boards, made without a viewer (also for other modules' lists over several boards). */
     public List<RecentArticle> withBoards(List<ArticleSummary> found) {
-        return withBoards(found, null);
-    }
-
-    /** {@link #withBoards(List)} for this viewer, their own posts marked ({@code null}: nobody in particular). */
-    public List<RecentArticle> withBoards(List<ArticleSummary> found, Long viewerId) {
-        var shown = new Shown(found, viewerId);
+        var shown = new Shown(found, null);
         return found.stream().map(article -> withBoard(article, shown)).toList();
     }
 
@@ -261,6 +256,11 @@ public class ArticleQueryService {
 
     /** A post with its board, for lists over several boards (the home page's newest posts, wide notices). */
     public record RecentArticle(Long boardId, String boardCode, String boardName, ArticleRow article) {
+
+        /** This post as its author sees it. */
+        RecentArticle own() {
+            return new RecentArticle(boardId, boardCode, boardName, article.own());
+        }
     }
 
     /** A post of {@link #newestPerBoard} with when it was written (the row's date is only for showing). */
