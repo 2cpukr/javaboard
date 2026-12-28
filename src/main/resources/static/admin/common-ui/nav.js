@@ -1,7 +1,9 @@
 // The admin menu (admin/layout.html) scrolls inside the sidebar; when the current page's item is out of sight there,
 // bring it into view without moving the page itself. On phones the menu is folded behind the header's 메뉴 button.
 // A long menu shows only its group names (admin/nav.html :: group): a press opens or closes one, and the field above
-// finds menus by name in every group. Every page starts with the current page's group open; nothing is remembered.
+// finds menus by name in every group. What is pressed stays where it is: a group opens
+// downwards from its name, and the next page of this tab has the same groups open at the same scroll position. So this
+// script runs right after the menu, before it is first drawn.
 (function () {
     'use strict';
 
@@ -24,9 +26,13 @@
         var toggle = document.getElementById('admin-menu-toggle');
         var menu = document.getElementById('admin-menu');
         function show(open) {
+            if (!open) {
+                place = menu.scrollTop;
+            }
             menu.classList.toggle('hidden', !open);
             toggle.setAttribute('aria-expanded', String(open));
             if (open) {
+                scrollTo(place);
                 reveal();
             }
         }
@@ -43,6 +49,20 @@
 
     var nav = document.querySelector('#admin-menu nav');
     var search = document.getElementById('admin-menu-search');
+    var box = document.getElementById('admin-menu');
+    var noneFound = document.getElementById('admin-menu-none');
+    var KEPT = 'admin-menu';
+    // Where the menu was scrolled to, while it is folded on a phone or shows what was found.
+    var place = 0;
+
+    // Scrolls the menu there, with empty room below when it has become too short for that.
+    function scrollTo(top) {
+        nav.style.minHeight = '';
+        if (box.scrollHeight - box.clientHeight < top) {
+            nav.style.minHeight = Math.ceil(nav.offsetHeight + top - (box.scrollHeight - box.clientHeight)) + 'px';
+        }
+        box.scrollTop = top;
+    }
 
     // The entries from a group's name to the next one.
     function entriesOf(group) {
@@ -78,15 +98,28 @@
             return;
         }
         var group = button.closest('.nav-group');
+        var top = box.scrollTop;
         setOpen(group, !isOpen(group));
-        if (isOpen(group)) {
-            // A group near the lower edge: its menus come into sight, but its name stays in sight too.
-            var last = entriesOf(group).pop().getBoundingClientRect();
-            var box = document.getElementById('admin-menu');
-            var area = box.getBoundingClientRect();
-            var room = button.getBoundingClientRect().top - area.top - document.getElementById('admin-menu-finder').offsetHeight;
-            box.scrollTop += Math.max(0, Math.min(last.bottom - area.bottom + 8, room));
+        scrollTo(top);
+    }
+
+    // For the next page of this tab: the open groups (their names) and the scroll position.
+    function keep() {
+        if (box.clientHeight && !search.value) {
+            place = box.scrollTop;
         }
+        sessionStorage.setItem(KEPT, JSON.stringify({ open: groups().filter(isOpen).map(nameOf), top: place }));
+    }
+
+    function restore() {
+        var kept = JSON.parse(sessionStorage.getItem(KEPT) || '{"open":[],"top":0}');
+        groups().forEach(function (group) {
+            if (kept.open.includes(nameOf(group))) {
+                setOpen(group, true);
+            }
+        });
+        place = kept.top;
+        scrollTo(place);
     }
 
     // Spaces and the dots between words do not matter: "약관방침" finds 약관·방침.
@@ -102,6 +135,10 @@
     // the folded groups again.
     function find() {
         var word = plain(search.value);
+        var searching = nav.querySelector('.found') !== null || noneFound.textContent !== '';
+        if (word && !searching) {
+            place = box.scrollTop;
+        }
         nav.querySelectorAll('.found-in').forEach(function (note) {
             note.remove();
         });
@@ -142,7 +179,10 @@
                 link.classList.add('bg-slate-100');
             });
         }
-        document.getElementById('admin-menu-none').textContent = word && !found().length ? '찾는 메뉴가 없습니다.' : '';
+        noneFound.textContent = word && !found().length ? '찾는 메뉴가 없습니다.' : '';
+        if (word || searching) {
+            scrollTo(word ? 0 : place);
+        }
     }
 
     function clear() {
@@ -179,27 +219,23 @@
     window.adminMenu = {
         replace: function (nodes) {
             var opened = search ? groups().filter(isOpen).map(nameOf) : [];
+            var top = box.scrollTop;
             nav.replaceChildren.apply(nav, Array.from(nodes));
             if (search) {
                 groups().forEach(function (group) {
                     setOpen(group, isOpen(group) || opened.includes(nameOf(group)));
                 });
                 find();
+                scrollTo(top);
             }
         }
     };
 
-    function start() {
-        reveal();
-        foldable();
-        if (search) {
-            findable();
-        }
+    foldable();
+    if (search) {
+        restore();
+        findable();
+        window.addEventListener('pagehide', keep);
     }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', start);
-    } else {
-        start();
-    }
+    reveal();
 })();
