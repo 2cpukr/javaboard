@@ -73,6 +73,7 @@
 - [IP 차단 (IP blocks)](features/04-ip-blocks.md)
 - [이메일 도메인 차단 (Email domain blocks)](features/04-email-domain-blocks.md)
 - [봇 차단 (Bot block)](features/04-bot-block.md)
+- [사이트맵 (Sitemap)](features/04-sitemap.md)
 - [Cloudflare Turnstile (사람 확인)](features/04-turnstile.md)
 - [User-Agent 통계 (User-Agent statistics)](features/04-user-agent-statistics.md)
 

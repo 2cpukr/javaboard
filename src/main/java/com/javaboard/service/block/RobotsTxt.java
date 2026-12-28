@@ -58,4 +58,14 @@ public class RobotsTxt implements SiteSettingDefinitions {
     public String text() {
         return text.get();
     }
+
+    /** What is served: the text, with a {@code Sitemap:} line for this address unless it has one of its own. */
+    public String withSitemap(String sitemap) {
+        return withSitemap(text(), sitemap);
+    }
+
+    static String withSitemap(String written, String sitemap) {
+        return written.lines().anyMatch(line -> line.strip().regionMatches(true, 0, "Sitemap:", 0, 8)) ? written
+                : (written + "\n\nSitemap: " + sitemap).strip();
+    }
 }

@@ -1113,7 +1113,7 @@ sudo systemctl start javaboard
 - [ ] 관리자: 본인 OTP 등록 후 `security.admin_otp_required` 켜기(부록 A), 쓰지 않는 관리자 계정 정리
 - [ ] 약관·개인정보처리방침·수집 동의 본문이 실제 내용인지(`/admin/policies`, 견본을 썼다면 `[대괄호]`가 남지 않았는지)
 - [ ] 시험용 게시판·글·배너·팝업·회원 정리(9.1 목록대로)
-- [ ] 검색엔진 노출: 봇 차단 화면(`/admin/bot-block`)의 robots.txt 내용 확인
+- [ ] 검색엔진 노출: 봇 차단 화면(`/admin/bot-block`)의 robots.txt 내용 확인, Google Search Console·네이버 서치어드바이저에 `https://내주소/sitemap.xml` 제출(저절로 만들어짐)
 - [ ] 첫 백업을 받고 `pg_restore --list`로 확인
 - [ ] 장애 알림(8.6 "장애 알림과 외부 감시"): 바깥 감시 서비스(예: UptimeRobot)에 `https://<사이트 주소>/healthz` 등록, 텔레그램 봇 토큰을 넣고 관리자 **긴급 알림** 화면에서 받는 사람마다 "서버 시작"·"운영 경고"(그리고 필요한 다른 종류)를 체크한 뒤 **시험 발송**, 백업 스크립트의 실패 알림 설정(8.7, `/etc/javaboard-backup.conf`)
 - [ ] 아래 보안 점검표

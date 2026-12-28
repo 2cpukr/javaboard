@@ -118,7 +118,7 @@ class BotBlockTest extends WebIntegrationTest {
         assertThat(visit("/admin/login", "python-requests/2.31.0").statusCode()).isEqualTo(200);
         var robots = visit("/robots.txt", "python-requests/2.31.0");
         assertThat(robots.statusCode()).isEqualTo(200);
-        assertThat(robots.body()).isEqualTo("User-agent: *\n");
+        assertThat(robots.body()).startsWith("User-agent: *\n\nSitemap: ").endsWith("/sitemap.xml\n");
         assertThat(robots.headers().firstValue(HttpHeaders.CONTENT_TYPE)).hasValueSatisfying(type ->
                 assertThat(type).startsWith("text/plain"));
         // Nor the uptime check.
