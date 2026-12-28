@@ -4,7 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
-| 2026-12-28 | [보안과 개인정보 보호 재검토](2026-12-28-security-privacy-followup.md) | 구현 완료([#PRNUM](https://github.com/2cpukr/javaboard/pull/PRNUM). S02·S07은 안 함, 리뷰 PR #793은 닫음) |
+| 2026-12-28 | [보안과 개인정보 보호 재검토](2026-12-28-security-privacy-followup.md) | 구현 완료([#799](https://github.com/2cpukr/javaboard/pull/799). S02·S07은 안 함, 리뷰 PR #793은 닫음) |
 | 2026-12-28 | [게시판·통합검색 성능 재검토](2026-12-28-board-search-performance.md) | 구현 완료(#792, #797, #798. R07은 안 함, 리뷰 PR #788은 닫음) |
 | 2026-12-27 | [기능과 테스트의 모듈 경계 재검토](2026-12-27-module-boundaries-tests.md) | 구현 완료([#761](https://github.com/2cpukr/javaboard/pull/761), [#763](https://github.com/2cpukr/javaboard/pull/763), [#766](https://github.com/2cpukr/javaboard/pull/766), [#767](https://github.com/2cpukr/javaboard/pull/767), [#769](https://github.com/2cpukr/javaboard/pull/769), 리뷰 PR #759는 닫음) |
 | 2026-12-22 | [운영 모니터링과 장애 진단](2026-12-22-monitoring.md) | 구현 완료([#445](https://github.com/2cpukr/javaboard/pull/445), [#448](https://github.com/2cpukr/javaboard/pull/448)) |

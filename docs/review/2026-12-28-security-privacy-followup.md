@@ -114,7 +114,7 @@ Claude Code가 실제 코드와 대조하고 S01·S03·S04는 임시 테스트�
 
 ## 구현·검증 결과
 
-개선 PR [#PRNUM](https://github.com/2cpukr/javaboard/pull/PRNUM), [작업 기록](../prompts/2026-12-28-review-security-privacy-fixes.txt).
+개선 PR [#799](https://github.com/2cpukr/javaboard/pull/799), [작업 기록](../prompts/2026-12-28-review-security-privacy-fixes.txt).
 
 | 항목 | 결과 |
 |---|---|
