@@ -45,5 +45,6 @@ public record AppInfoView(
         @Schema(description = "켜진 미니 게임이 있음(GET /api/v1/games): 앱이 첫 화면에 게임 버튼을 둠") boolean miniGames,
         @Schema(description = "출석체크가 켜져 있음(GET /api/v1/attendance): 앱이 첫 화면에 출석체크 버튼을 둠") boolean attendance,
         @Schema(description = "포인트 선물하기가 켜져 있음(GET /api/v1/me/points/gift): 앱이 이름 메뉴·내 포인트에 선물하기를 둠") boolean pointGift,
-        @Schema(description = "회원 차단이 켜져 있음: 꺼지면 앱이 차단하기를 묻지 않고 숨김(이미 차단한 회원은 풀 수 있음)") boolean memberBlocks) {
+        @Schema(description = "회원 차단이 켜져 있음: 꺼지면 앱이 차단하기를 묻지 않고 숨김(이미 차단한 회원은 풀 수 있음)") boolean memberBlocks,
+        @Schema(description = "앱이 구글 애널리틱스로 화면을 보냄(사이트 설정 analytics.app_enabled, 기본 false). false면 아무것도 보내지 않음") boolean analytics) {
 }

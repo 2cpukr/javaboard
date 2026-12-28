@@ -26,6 +26,10 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     public static final String KEY = "analytics.script";
     public static final String PUBLIC_TITLES_KEY = "analytics.public_titles";
     public static final String MEMBER_TITLES_KEY = "analytics.member_titles";
+    /** The member app's own switch, apart from the web pages' measurement ID: the app has its own (Firebase) values. */
+    public static final String APP_KEY = "analytics.app_enabled";
+    private static final SiteSettingDefinition APP = SiteSettingDefinition.bool(APP_KEY, false,
+            "앱에서 구글 애널리틱스를 씀(Firebase 값을 넣어 만든 앱만). 첫 화면·게시판 목록·글 보기만 보내고 비밀글·마이페이지·쪽지 등은 안 보냄. 글 제목은 analytics.public_titles와 analytics.member_titles를 따름. 끄면 앱은 아무것도 안 보냄(켜져 있던 앱은 다시 켤 때부터)");
     private static final SiteSettingDefinition PUBLIC_TITLES = SiteSettingDefinition.bool(PUBLIC_TITLES_KEY, true,
             "구글 애널리틱스에 공개 게시판(비회원도 읽음) 글의 제목을 보냄. 끄면 글 제목 대신 게시판 이름");
     private static final SiteSettingDefinition MEMBER_TITLES = SiteSettingDefinition.bool(MEMBER_TITLES_KEY, false,
@@ -46,11 +50,13 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     private final CachedSetting<String> id;
     private final CachedSetting<Boolean> publicTitles;
     private final CachedSetting<Boolean> memberTitles;
+    private final CachedSetting<Boolean> app;
 
     public SiteAnalytics(SettingCache cache) {
         this.id = cache.of(KEY, SiteAnalytics::measurementId, "");
         this.publicTitles = cache.flag(PUBLIC_TITLES);
         this.memberTitles = cache.flag(MEMBER_TITLES);
+        this.app = cache.flag(APP);
     }
 
     @Override
@@ -60,7 +66,7 @@ public class SiteAnalytics implements SiteSettingDefinitions {
 
     @Override
     public List<String> startingOrder() {
-        return List.of(KEY, MEMBER_TITLES_KEY, PUBLIC_TITLES_KEY);
+        return List.of(KEY, APP_KEY, MEMBER_TITLES_KEY, PUBLIC_TITLES_KEY);
     }
 
     @Override
@@ -69,6 +75,7 @@ public class SiteAnalytics implements SiteSettingDefinitions {
                 "구글 애널리틱스(GA4): 구글이 준 코드를 그대로 붙이거나 측정 ID(G-로 시작)만 입력 (측정 ID만 저장, 첫 화면·게시판·약관 같은 공개 화면에만 들어감, 비우면 끔)",
                 SiteAnalytics::measurementId,
                 "구글 애널리틱스 측정 ID(G-로 시작)를 찾을 수 없습니다. 코드를 그대로 붙이거나 측정 ID만 입력하세요."),
+                APP,
                 PUBLIC_TITLES,
                 MEMBER_TITLES);
     }
@@ -86,6 +93,12 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     @Transactional(readOnly = true)
     public String id() {
         return id.get();
+    }
+
+    /** Whether the member app sends its screens to analytics. */
+    @Transactional(readOnly = true)
+    public boolean app() {
+        return app.get();
     }
 
     /** Whether a post page of this kind sends the post's title to analytics (otherwise the board's name). */
