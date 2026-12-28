@@ -46,9 +46,9 @@ public class DailyVoteSettings implements MiniGameSettings {
     private static final NumberSetting RECOMMEND_POINTS = new NumberSetting(RECOMMEND_POINTS_KEY, 10, 0, MAX_POINTS);
     private static final NumberSetting RECOMMENDERS = new NumberSetting(RECOMMENDERS_KEY, 5, 0, MAX_COUNT);
     private static final NumberSetting OTHERS_POINTS = new NumberSetting(OTHERS_POINTS_KEY, 2, 0, MAX_POINTS);
-    private static final NumberSetting MIN_RECOMMENDS = new NumberSetting(MIN_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
-    private static final NumberSetting DAILY_RECOMMENDS = new NumberSetting(DAILY_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
-    private static final NumberSetting REPORTS = new NumberSetting(REPORTS_KEY, 3, 1, MAX_COUNT);
+    private static final NumberSetting MIN_RECOMMENDS = new NumberSetting(MIN_RECOMMENDS_KEY, 10, 1, MAX_COUNT);
+    private static final NumberSetting DAILY_RECOMMENDS = new NumberSetting(DAILY_RECOMMENDS_KEY, 1, 1, MAX_COUNT);
+    private static final NumberSetting REPORTS = new NumberSetting(REPORTS_KEY, 10, 1, MAX_COUNT);
     private static final NumberSetting REPORT_DAYS = new NumberSetting(REPORT_DAYS_KEY, 7, 1, MAX_REPORT_DAYS);
     private static final NumberSetting REPORT_POINTS = new NumberSetting(REPORT_POINTS_KEY, 100, 0, MAX_POINTS);
 
