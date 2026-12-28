@@ -5,7 +5,9 @@ import com.javaboard.dto.common.SearchWords;
 import com.javaboard.repository.board.ArticleSearchRepository;
 import com.javaboard.repository.board.ArticleSearchRepository.PageOrder;
 import com.javaboard.repository.board.ArticleTextMatch;
+import com.javaboard.repository.board.FoundPost;
 import com.javaboard.repository.board.PostSearch;
+import com.javaboard.service.board.BoardPostCounts;
 import com.javaboard.service.board.SecretReaders;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.searchlimit.BigramSearch;
@@ -24,7 +26,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Which posts a site search finds: how many on each board, each counted up to {@link SearchCountLimit}, and the ids of
+ * Which posts a site search finds: how many on each board, each counted up to {@link SearchCountLimit}, and
  * one page of them. Both are kept for {@code javaboard.search.count-cache} (2 minutes) for the same words, the same
  * readable boards and the same viewer (a member's own secret posts count for them only; all visitors share), so the next
  * page, another board tab or order only looks for its posts, and a popular search asked again for none. What is not
@@ -55,7 +57,7 @@ class SiteSearchMatches {
      * @param page   the page found, from 1
      * @param posts  its posts, in order
      */
-    record Found(Map<Long, Long> counts, int limit, int stoppedAt, Long board, int page, int pages, List<Long> posts) {
+    record Found(Map<Long, Long> counts, int limit, int stoppedAt, Long board, int page, int pages, List<FoundPost> posts) {
     }
 
     /** What the counts depend on. */
@@ -72,11 +74,12 @@ class SiteSearchMatches {
     private final SearchRuns runs;
     private final WordFilter wordFilter;
     private final BigramSearch bigram;
+    private final BoardPostCounts postCounts;
     private final RecentCache<CountKey, Map<Long, Long>> countCache;
-    private final RecentCache<PageKey, List<Long>> pageCache;
+    private final RecentCache<PageKey, List<FoundPost>> pageCache;
 
     SiteSearchMatches(ArticleSearchRepository articles, SecretReaders secretReaders, SearchCountLimit countLimit,
-                      SearchRuns runs, WordFilter wordFilter, BigramSearch bigram,
+                      SearchRuns runs, WordFilter wordFilter, BigramSearch bigram, BoardPostCounts postCounts,
                       @Value("${javaboard.search.count-cache:2m}") Duration timeToLive) {
         this.articles = articles;
         this.secretReaders = secretReaders;
@@ -84,6 +87,7 @@ class SiteSearchMatches {
         this.runs = runs;
         this.wordFilter = wordFilter;
         this.bigram = bigram;
+        this.postCounts = postCounts;
         this.countCache = new RecentCache<>(MAX_KEPT, timeToLive);
         this.pageCache = new RecentCache<>(MAX_KEPT, timeToLive);
     }
@@ -135,7 +139,7 @@ class SiteSearchMatches {
             }
             int page = Math.clamp(asked.page(), 1, Math.max(pages, 1));
             var pageKey = new PageKey(countKey, board, asked.byRelevance(), page);
-            var posts = matching == 0 ? Optional.of(List.<Long>of()) : pageCache.get(pageKey);
+            var posts = matching == 0 ? Optional.of(List.<FoundPost>of()) : pageCache.get(pageKey);
             if (posts.isEmpty()) {
                 if (search == null) {
                     return Optional.empty();
@@ -148,14 +152,15 @@ class SiteSearchMatches {
         }
     }
 
-    private List<Long> posts(PostSearch search, boolean byRelevance, long matching, int offset) {
+    private List<FoundPost> posts(PostSearch search, boolean byRelevance, long matching, int offset) {
         return byRelevance ? articles.relevant(search, matching, offset, PAGE_SIZE)
                 : articles.page(search, PageOrder.NEWEST, matching, offset, PAGE_SIZE);
     }
 
     /**
      * Results per board. The posts found with a rare word are known already; a common one is counted board by board, each up to
-     * one past {@code limit}: PostgreSQL reads only that board's partition (and its comments) and stops there.
+     * one past {@code limit}: PostgreSQL reads only that board's partition (and its comments) and stops there. A board
+     * with no more posts than that is counted at once with its comments.
      */
     private Map<Long, Long> count(PostSearch search, int limit) {
         if (limit <= 0 || search.found() != null) {
@@ -163,7 +168,8 @@ class SiteSearchMatches {
         }
         var counts = new HashMap<Long, Long>();
         for (var board : search.boardIds()) {
-            long count = articles.count(search.on(board), limit);
+            boolean few = postCounts.atMost(board, limit, () -> articles.posts(board, limit));
+            long count = articles.count(search.on(board), limit, few);
             if (count > 0) {
                 counts.put(board, count);
             }

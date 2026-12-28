@@ -6,6 +6,8 @@ import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.common.SearchWords;
+import com.javaboard.support.SqlLog;
+import com.javaboard.support.WithSqlCounts;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -27,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Usernames start with "srank-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@WithSqlCounts
 class ArticleSearchRepositoryTest extends BoardWebTest {
 
     private static final int POSTS = 48;
@@ -167,12 +170,24 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
             for (var asked : List.of(plain, search.narrowed(plain))) {
                 for (int limit = 1; limit <= all + 1; limit++) {
                     assertThat(search.count(asked, limit)).as("%s to %d", plain.words(), limit).isEqualTo(Math.min(all, limit + 1));
+                    assertThat(search.count(asked, limit, true)).as("%s to %d, at once", plain.words(), limit)
+                            .isEqualTo(Math.min(all, limit + 1));
                 }
                 assertThat(search.count(asked, 0)).as("no limit").isEqualTo(all);
                 assertThat(search.countByBoard(asked)).isEqualTo(Map.of(board.getId(), (long) all));
                 assertThat(search.count(asked.on(-1L), 9)).as("another board").isZero();
             }
         }
+    }
+
+    /** Two reads tell the posts alone from those with comments; a board with few posts needs only the second. */
+    @Test
+    void aBoardWithFewPostsIsCountedInOneRead() throws Exception {
+        var plain = searchFor(0b001);
+        assertThat(SqlLog.during(() -> search.count(plain, POSTS))).hasSize(2);
+        assertThat(SqlLog.during(() -> search.count(plain, POSTS, true))).hasSize(1);
+        assertThat(search.posts(board.getId(), POSTS)).isEqualTo(POSTS);
+        assertThat(search.posts(board.getId(), POSTS - 5)).as("no further than one past the limit").isEqualTo(POSTS - 4);
     }
 
     /** The database reads for a short word in every post with the others: once, not for each count and page. */
@@ -189,14 +204,14 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
     /** One page of a search: how many match as far as known, how many posts to skip, how many to give. */
     private interface PageOf {
 
-        List<Long> ids(long matching, int offset, int size);
+        List<FoundPost> posts(long matching, int offset, int size);
     }
 
     private static void everyPage(List<Long> expected, List<Long> counted, PageOf page) {
         for (int size : new int[] {1, 4, 7, 100}) {
             for (int offset = 0; offset <= expected.size() + size; offset += size) {
                 for (long matching : counted) {
-                    assertThat(page.ids(matching, offset, size)).as("%d from %d of %d", size, offset, matching)
+                    assertThat(page.posts(matching, offset, size).stream().map(FoundPost::id).toList()).as("%d from %d of %d", size, offset, matching)
                             .isEqualTo(expected.stream().skip(offset).limit(size).toList());
                 }
             }

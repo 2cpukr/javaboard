@@ -70,6 +70,19 @@ public class BoardPostCounts implements SiteSettingDefinitions {
     }
 
     /**
+     * Whether the board has at most {@code most} posts: by the kept count, else by {@code upToOneMore}, which counts no
+     * further than one past it. A count that ended before that is the whole one, which is then kept too.
+     */
+    public boolean atMost(Long boardId, int most, LongSupplier upToOneMore) {
+        var kept = counts.get(boardId);
+        if (kept.isPresent()) {
+            return kept.get().get() <= most;
+        }
+        long counted = upToOneMore.getAsLong();
+        return counted <= most && of(boardId, () -> counted) <= most;
+    }
+
+    /**
      * How many posts these boards have together, up to {@code most}: the kept counts first; only when they do not reach it,
      * {@code read} gives the board id of each post of the boards without one, as many as are still missing. Were there
      * fewer, they are those boards' whole counts, which are then kept too.

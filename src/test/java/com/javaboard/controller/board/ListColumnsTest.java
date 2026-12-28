@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Map;
+import com.javaboard.support.SqlLog;
 import com.javaboard.support.WithSqlCounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +66,17 @@ class ListColumnsTest extends BoardWebTest {
             assertThat(page(writer, "/")).contains("끝 글");
             assertThat(page(writer, "/recent")).contains("끝 글", "공지 글");
         })).isZero();
+    }
+
+    /** Its results show a part of the text, so the plain one is read, but never the editor's document of it. */
+    @Test
+    void theSiteSearchReadsThePlainTextAlone() throws Exception {
+        var writer = member("listcol-writer");
+        var path = "/search?q=" + enc("가운데");
+        var statements = SqlLog.during(() -> assertThat(loadsDuring(Article.class,
+                () -> assertThat(page(writer, path)).contains("가운데").contains("본문"))).isZero());
+        assertThat(statements).anyMatch(sql -> sql.contains(".content") && sql.contains(" from articles "))
+                .noneMatch(sql -> sql.contains("content_doc") && sql.contains(" from articles "));
     }
 
     @Test
