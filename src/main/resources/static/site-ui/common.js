@@ -21,7 +21,15 @@ window.javaboardMovesCursor = () => window.matchMedia("(hover: hover)").matches 
 // by the pressed button (ask-box.js); a button marked data-no-confirm sends the same form elsewhere without asking
 // (keeping the checked messages of a box). Text being written on the page that would go with it is named in the same
 // question (unsent-text.js).
-for (const form of document.querySelectorAll("form[data-confirm]")) {
+// The page's own forms, and those of parts that take their place later (swap-parts.js).
+window.javaboardAskFirst = part => {
+    for (const form of part.querySelectorAll("form[data-confirm]")) {
+        askFirst(form);
+    }
+};
+window.javaboardAskFirst(document);
+
+function askFirst(form) {
     let agreed = false;
     form.addEventListener("submit", async event => {
         const pressed = event.submitter;

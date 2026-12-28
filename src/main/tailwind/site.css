@@ -35,6 +35,8 @@
 @import "./my-page.css";
 /* 회원순위: one box with three lists. */
 @import "./ranking.css";
+/* 오늘의 한 표: today's vote, the coming ones and past ones. */
+@import "./daily-vote.css";
 /* The form a post is written in. */
 @import "./post-form.css";
 @import "./press-note.css";

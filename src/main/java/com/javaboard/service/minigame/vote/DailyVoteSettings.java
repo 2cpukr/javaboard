@@ -1,0 +1,135 @@
+package com.javaboard.service.minigame.vote;
+
+import com.javaboard.service.minigame.MiniGameSettings;
+import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SiteSettingDefinition;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * The daily vote's settings (admin menu 미니 게임): on/off (off by default), the points for voting, for the member whose
+ * candidate is hung and for the first who recommended it, how many recommends a candidate needs, how many a member may
+ * give a day, and how many reports take a candidate down.
+ */
+@Component
+public class DailyVoteSettings implements MiniGameSettings {
+
+    public static final String ENABLED_KEY = "minigame.vote.enabled";
+    public static final String VOTE_POINTS_KEY = "minigame.vote.vote_points";
+    public static final String PICK_POINTS_KEY = "minigame.vote.pick_points";
+    public static final String RECOMMEND_POINTS_KEY = "minigame.vote.recommend_points";
+    public static final String RECOMMENDERS_KEY = "minigame.vote.recommenders";
+    public static final String MIN_RECOMMENDS_KEY = "minigame.vote.min_recommends";
+    public static final String DAILY_RECOMMENDS_KEY = "minigame.vote.daily_recommends";
+    public static final String REPORTS_KEY = "minigame.vote.reports";
+
+    private static final int MAX_POINTS = 100_000;
+    private static final int MAX_COUNT = 100;
+
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false, "오늘의 한 표 사용");
+    private static final NumberSetting VOTE_POINTS = new NumberSetting(VOTE_POINTS_KEY, 2, 0, MAX_POINTS);
+    private static final NumberSetting PICK_POINTS = new NumberSetting(PICK_POINTS_KEY, 100, 0, MAX_POINTS);
+    private static final NumberSetting RECOMMEND_POINTS = new NumberSetting(RECOMMEND_POINTS_KEY, 10, 0, MAX_POINTS);
+    private static final NumberSetting RECOMMENDERS = new NumberSetting(RECOMMENDERS_KEY, 5, 0, MAX_COUNT);
+    private static final NumberSetting MIN_RECOMMENDS = new NumberSetting(MIN_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
+    private static final NumberSetting DAILY_RECOMMENDS = new NumberSetting(DAILY_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
+    private static final NumberSetting REPORTS = new NumberSetting(REPORTS_KEY, 3, 1, MAX_COUNT);
+
+    private final CachedSetting<Boolean> enabled;
+    private final CachedSetting<Integer> votePoints;
+    private final CachedSetting<Integer> pickPoints;
+    private final CachedSetting<Integer> recommendPoints;
+    private final CachedSetting<Integer> recommenders;
+    private final CachedSetting<Integer> minRecommends;
+    private final CachedSetting<Integer> dailyRecommends;
+    private final CachedSetting<Integer> reports;
+
+    public DailyVoteSettings(SettingCache cache) {
+        this.enabled = cache.flag(ENABLED);
+        this.votePoints = cache.number(VOTE_POINTS);
+        this.pickPoints = cache.number(PICK_POINTS);
+        this.recommendPoints = cache.number(RECOMMEND_POINTS);
+        this.recommenders = cache.number(RECOMMENDERS);
+        this.minRecommends = cache.number(MIN_RECOMMENDS);
+        this.dailyRecommends = cache.number(DAILY_RECOMMENDS);
+        this.reports = cache.number(REPORTS);
+    }
+
+    @Override
+    public String gameKey() {
+        return DailyVoteGame.KEY;
+    }
+
+    @Override
+    public String gameLabel() {
+        return DailyVoteGame.NAME;
+    }
+
+    @Override
+    public String gameDescription() {
+        return "하루에 하나씩 둘 중 하나를 고르는 투표입니다. 회원이 올린 후보 가운데 추천이 가장 많은 것이 매일 밤 12시에 저절로 걸리고, "
+                + "후보가 없으면 미리 쌓아 둔 질문이 걸립니다.";
+    }
+
+    @Override
+    public String gamePage() {
+        return DailyVoteGame.PATH;
+    }
+
+    @Override
+    public int gameOrder() {
+        return 5;
+    }
+
+    @Override
+    public List<SiteSettingDefinition> siteSettings() {
+        return List.of(
+                ENABLED,
+                VOTE_POINTS.definition("오늘의 한 표 투표한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                PICK_POINTS.definition("오늘의 한 표 후보가 걸린 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                RECOMMEND_POINTS.definition("오늘의 한 표 걸린 후보를 먼저 추천한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                RECOMMENDERS.definition("오늘의 한 표 추천 포인트를 받는 회원 수 (먼저 추천한 순서)", invalid(0, MAX_COUNT)),
+                MIN_RECOMMENDS.definition("오늘의 한 표 후보가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
+                DAILY_RECOMMENDS.definition("오늘의 한 표 하루 추천 수 (회원마다)", invalid(1, MAX_COUNT)),
+                REPORTS.definition("오늘의 한 표 후보가 저절로 내려가는 신고 수", invalid(1, MAX_COUNT)));
+    }
+
+    private static String invalid(int min, int max) {
+        return min + "~" + max + " 사이의 정수여야 합니다.";
+    }
+
+    public boolean enabled() {
+        return enabled.get();
+    }
+
+    public int votePoints() {
+        return votePoints.get();
+    }
+
+    public int pickPoints() {
+        return pickPoints.get();
+    }
+
+    public int recommendPoints() {
+        return recommendPoints.get();
+    }
+
+    public int recommenders() {
+        return recommenders.get();
+    }
+
+    public int minRecommends() {
+        return minRecommends.get();
+    }
+
+    public int dailyRecommends() {
+        return dailyRecommends.get();
+    }
+
+    public int reports() {
+        return reports.get();
+    }
+}

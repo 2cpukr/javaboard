@@ -31,7 +31,11 @@
             }
         }
         const focused = document.activeElement;
-        here.forEach((part, id) => part.replaceWith(document.importNode(fresh.get(id), true)));
+        here.forEach((part, id) => {
+            const next = document.importNode(fresh.get(id), true);
+            part.replaceWith(next);
+            window.javaboardAskFirst?.(next);
+        });
         if (!focused.isConnected) {
             again(focused)?.focus({ preventScroll: true });
         }
