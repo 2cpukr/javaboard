@@ -1,6 +1,15 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.dto.message.MessageForm;
+import com.javaboard.repository.board.BoardGroupRepository;
+import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
@@ -20,7 +29,8 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * A phone's pages as one sheet without boxes in headless Chromium (user decision 2026-12-28, phone-sheet.css and
  * phone-pages.css): every page starts with its name on one line, at the same height, with what it is for at the end of that
- * line; nothing has a frame. A post and a board's list are in the tests of theirs. Usernames start with "browser-page-".
+ * line; nothing has a frame. A post and a board's list are in the tests of theirs. Usernames start with "browser-page-",
+ * board codes with "bsh_".
  */
 @BrowserTest
 class PhonePagesBrowserTest extends BrowserTestSupport {
@@ -32,8 +42,19 @@ class PhonePagesBrowserTest extends BrowserTestSupport {
     @Autowired
     private MessageService messages;
 
+    @Autowired
+    private BoardGroupRepository boardGroups;
+
+    @Autowired
+    private BoardRepository boards;
+
     @BeforeAll
     void seed() {
+        // Without any board there is no 게시판 on the bar to open, so the shortcuts stand over the page instead.
+        var group = boardGroups.save(new BoardGroup("bsh_group", "한장 그룹", 0, true));
+        var board = boards.save(new Board(group, "bsh_free",
+                new BoardSettings("한장 자유게시판", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+        aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), AclPermission.LIST, AclSubjectType.LEVEL, "1"));
         members().member(READER, PASSWORD, "한장보는이");
         var sender = members().member("browser-page-sender", null, "한장쪽지친구");
         for (var title : List.of("먼저 보낸 쪽지", "나중에 보낸 쪽지")) {

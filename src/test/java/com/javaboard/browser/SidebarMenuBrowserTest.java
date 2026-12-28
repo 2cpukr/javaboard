@@ -12,12 +12,14 @@ import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * The menu (fragments/sidebar-parts :: menuNav) on a phone and a desktop: folded on phones, together with the sidebar's
@@ -108,6 +110,12 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#board-menu > .menu-name")).hasText("게시판");
         assertThat(page.locator("#board-menu a[href='/boards/sbm_free']")).isVisible();
         assertThat(page.locator("#content")).isHidden();
+        // A group's name is on a line of its own over its boards, not beside them (user request 2026-12-28).
+        var group = page.locator("#board-menu > div", new Page.LocatorOptions().setHas(page.locator("a[href='/boards/sbm_free']")));
+        var name = group.locator("p").boundingBox();
+        var boardsOfIt = group.locator("ul").boundingBox();
+        assertThat(name.y + name.height).as("the name over the boards").isLessThanOrEqualTo(boardsOfIt.y + 1);
+        assertThat(name.x).as("at the same edge").isCloseTo(boardsOfIt.x, within(1.0));
         page.locator("#site-info button").click();
         assertThat(page.locator("#site-info-body")).containsText("All rights reserved");
         assertThat(page.locator("#board-menu")).isVisible();
