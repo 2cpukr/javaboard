@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * The daily vote's settings (admin menu 미니 게임): on/off (off by default), for how many days a vote hangs, the points for voting, for the member whose
- * candidate is hung and for the first who recommended it, how many recommends a candidate needs, how many a member may
+ * candidate is hung (more with their photo), for the first who recommended it and for the others who did, how many recommends a candidate needs, how many a member may
  * give a day, how many reports take a candidate down, for how many days
  * a report counts, and what it costs.
  */
@@ -22,8 +22,10 @@ public class DailyVoteSettings implements MiniGameSettings {
     public static final String DAYS_KEY = "minigame.vote.days";
     public static final String VOTE_POINTS_KEY = "minigame.vote.vote_points";
     public static final String PICK_POINTS_KEY = "minigame.vote.pick_points";
+    public static final String PHOTO_POINTS_KEY = "minigame.vote.photo_points";
     public static final String RECOMMEND_POINTS_KEY = "minigame.vote.recommend_points";
     public static final String RECOMMENDERS_KEY = "minigame.vote.recommenders";
+    public static final String OTHERS_POINTS_KEY = "minigame.vote.others_points";
     public static final String MIN_RECOMMENDS_KEY = "minigame.vote.min_recommends";
     public static final String DAILY_RECOMMENDS_KEY = "minigame.vote.daily_recommends";
     public static final String REPORTS_KEY = "minigame.vote.reports";
@@ -40,8 +42,10 @@ public class DailyVoteSettings implements MiniGameSettings {
     private static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 7, 1, MAX_DAYS);
     private static final NumberSetting VOTE_POINTS = new NumberSetting(VOTE_POINTS_KEY, 2, 0, MAX_POINTS);
     private static final NumberSetting PICK_POINTS = new NumberSetting(PICK_POINTS_KEY, 100, 0, MAX_POINTS);
+    private static final NumberSetting PHOTO_POINTS = new NumberSetting(PHOTO_POINTS_KEY, 150, 0, MAX_POINTS);
     private static final NumberSetting RECOMMEND_POINTS = new NumberSetting(RECOMMEND_POINTS_KEY, 10, 0, MAX_POINTS);
     private static final NumberSetting RECOMMENDERS = new NumberSetting(RECOMMENDERS_KEY, 5, 0, MAX_COUNT);
+    private static final NumberSetting OTHERS_POINTS = new NumberSetting(OTHERS_POINTS_KEY, 2, 0, MAX_POINTS);
     private static final NumberSetting MIN_RECOMMENDS = new NumberSetting(MIN_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
     private static final NumberSetting DAILY_RECOMMENDS = new NumberSetting(DAILY_RECOMMENDS_KEY, 3, 1, MAX_COUNT);
     private static final NumberSetting REPORTS = new NumberSetting(REPORTS_KEY, 3, 1, MAX_COUNT);
@@ -52,8 +56,10 @@ public class DailyVoteSettings implements MiniGameSettings {
     private final CachedSetting<Integer> days;
     private final CachedSetting<Integer> votePoints;
     private final CachedSetting<Integer> pickPoints;
+    private final CachedSetting<Integer> photoPoints;
     private final CachedSetting<Integer> recommendPoints;
     private final CachedSetting<Integer> recommenders;
+    private final CachedSetting<Integer> othersPoints;
     private final CachedSetting<Integer> minRecommends;
     private final CachedSetting<Integer> dailyRecommends;
     private final CachedSetting<Integer> reports;
@@ -65,8 +71,10 @@ public class DailyVoteSettings implements MiniGameSettings {
         this.days = cache.number(DAYS);
         this.votePoints = cache.number(VOTE_POINTS);
         this.pickPoints = cache.number(PICK_POINTS);
+        this.photoPoints = cache.number(PHOTO_POINTS);
         this.recommendPoints = cache.number(RECOMMEND_POINTS);
         this.recommenders = cache.number(RECOMMENDERS);
+        this.othersPoints = cache.number(OTHERS_POINTS);
         this.minRecommends = cache.number(MIN_RECOMMENDS);
         this.dailyRecommends = cache.number(DAILY_RECOMMENDS);
         this.reports = cache.number(REPORTS);
@@ -107,8 +115,10 @@ public class DailyVoteSettings implements MiniGameSettings {
                 DAYS.definition("A vs B 교체 기간 (일, 이 기간마다 밤 12시에 다음 vs로 바뀜, 줄이면 걸려 있는 것이 바로 바뀔 수 있음)", invalid(1, MAX_DAYS)),
                 VOTE_POINTS.definition("A vs B 투표한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
                 PICK_POINTS.definition("A vs B 후보가 걸린 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
+                PHOTO_POINTS.definition("A vs B 사진까지 올린 후보가 걸린 회원이 받는 포인트 (글 포인트까지 합친 것, 관리자가 넣은 사진은 글만 올린 것과 같음)", invalid(0, MAX_POINTS)),
                 RECOMMEND_POINTS.definition("A vs B 걸린 후보를 먼저 추천한 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
                 RECOMMENDERS.definition("A vs B 추천 포인트를 받는 회원 수 (먼저 추천한 순서)", invalid(0, MAX_COUNT)),
+                OTHERS_POINTS.definition("A vs B 걸린 후보를 추천한 나머지 회원이 받는 포인트 (0이면 없음)", invalid(0, MAX_POINTS)),
                 MIN_RECOMMENDS.definition("A vs B 후보가 걸리는 데 필요한 추천 수", invalid(1, MAX_COUNT)),
                 DAILY_RECOMMENDS.definition("A vs B 하루 추천 수 (회원마다)", invalid(1, MAX_COUNT)),
                 REPORTS.definition("A vs B 후보를 저절로 내리는 신고 수 (신고 기한 안에 이만큼 모이면 내려감)", invalid(1, MAX_COUNT)),
@@ -137,12 +147,22 @@ public class DailyVoteSettings implements MiniGameSettings {
         return pickPoints.get();
     }
 
+    /** With their own photo, all together. */
+    public int photoPoints() {
+        return photoPoints.get();
+    }
+
     public int recommendPoints() {
         return recommendPoints.get();
     }
 
     public int recommenders() {
         return recommenders.get();
+    }
+
+    /** What each who recommended it after the first ones gets. */
+    public int othersPoints() {
+        return othersPoints.get();
     }
 
     public int minRecommends() {
