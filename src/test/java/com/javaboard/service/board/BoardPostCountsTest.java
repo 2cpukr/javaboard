@@ -73,6 +73,18 @@ class BoardPostCountsTest {
         })).isEqualTo(3);
     }
 
+    @Test
+    void aWholeCountOfASmallBoardIsKeptButNotThatOfABoardWithMore() {
+        assertThat(counts.atMost(1L, 10, () -> 10)).isTrue();
+        assertThat(counts.atMost(1L, 9, () -> {
+            throw new AssertionError("the count is kept");
+        })).isFalse();
+        assertThat(count(1L, 99)).isEqualTo(10);
+
+        assertThat(counts.atMost(2L, 10, () -> 11)).as("counted no further").isFalse();
+        assertThat(count(2L, 50)).as("counted when its list asks").isEqualTo(50);
+    }
+
     private static Board board(Long id) {
         var board = mock(Board.class);
         when(board.getId()).thenReturn(id);

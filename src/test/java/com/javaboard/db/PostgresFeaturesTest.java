@@ -11,6 +11,7 @@ import com.javaboard.dto.dbtable.DbTableSort;
 import com.javaboard.dto.dbtable.DbTableView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleSearchRepository;
+import com.javaboard.repository.board.FoundPost;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.PostSearch;
 import com.javaboard.repository.common.UpdateOrInsert;
@@ -166,12 +167,18 @@ class PostgresFeaturesTest extends BoardWebTest {
         }
     }
 
-    /** Every word is common and few posts have them all: read for the short one, but only as long as the site allows. */
     /** Every query of one board's posts reads its partition alone, however many boards there are. */
     @Test
     void aDeepPageOfABoardReadsNoOtherBoardsPartition() {
         assertThat(postPartitions(() -> summaries.findOnBoard(board.getId(), List.of(first, second))))
                 .containsExactly("articles_b" + board.getId());
+    }
+
+    @Test
+    void theResultsOfASearchAreReadFromTheirOwnBoardsAlone() {
+        var found = List.of(new FoundPost(second, board.getId()), new FoundPost(first, board.getId()));
+        assertThat(postPartitions(() -> assertThat(articleSearch.read(found)).extracting(read -> read.post().getId())
+                .containsExactly(second, first))).containsExactly("articles_b" + board.getId());
     }
 
     /** The partitions of {@code articles} the statement was planned with: PostgreSQL locks each until the transaction ends. */
@@ -185,6 +192,7 @@ class PostgresFeaturesTest extends BoardWebTest {
         });
     }
 
+    /** Every word is common and few posts have them all: read for the short one, but only as long as the site allows. */
     @Test
     void aSearchThatWouldReadForTooLongIsStoppedByTheDatabase() {
         var many = board(openGroup("pgf_many_group", "피지 많은 그룹"), "pgf_many", "피지 많은 글", true);

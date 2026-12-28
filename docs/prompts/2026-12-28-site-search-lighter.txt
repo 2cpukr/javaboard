@@ -1,0 +1,25 @@
+ㅇㅇ. 07을 제외하고 개선을 진행해줘. (설계 검토 docs/review/2026-12-28-board-search-performance.md의 세 번째 작업, R03·R04·R05)
+
+사용자 결정:
+- 교차 검토 결론대로 고침: 사이트 검색은 필요한 게시판에서 필요한 칸만 읽고, 본문을 두 번 훑지 않고, 글이 적은 게시판은 한 번에 셈.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- R03: 검색이 고른 한 쪽을 글 번호와 게시판(FoundPost)으로 기억하고, 결과를 만들 때 그 게시판들의 파티션에서만 읽음. 목록이 쓰는 칸과 글자 본문만 읽고 편집기 원본(content_doc)은 읽지 않음. 지금 볼 수 있는 글인지 다시 확인하는 것은 그대로.
+- R04: 본문에 낱말이 없는 결과(제목·댓글에서 찾은 글)는 본문 앞부분만 잘라 요약문을 만듦. 요약문은 전과 같음.
+- R05: 글이 건수 상한(기본 500) 이하인 게시판은 제목·내용만 먼저 세는 쿼리를 건너뜀. 글 수는 BoardPostCounts에서 알고, 모르면 상한보다 하나 많이까지만 세어 기억함. 결과 수와 "500+"는 전과 같음.
+- DB·설정·화면 모양 변경 없음.
+
+잰 값(게시판 100개, 글 138,500개, PostgreSQL 16, 회원, 요청 하나씩):
+- 흔한 낱말의 첫 검색: 쿼리 210회 → 113회, 636ms → 466ms.
+- 기억한 쪽을 다시 읽는 쿼리: 실행 계획을 새로 세울 때 15ms → 1.3ms. 같은 연결에서 여러 번 되풀이해 계획을 다시 쓸 때는 차이가 없음(DB 3.7ms와 4.9ms, 응답 26ms와 28ms). 요약과 본문을 쿼리 둘로 나눈 방법은 더 느려서(DB 5.9ms) 하나로 합침.
+
+재사용: ArticleSummary, BoardPostCounts, SearchHighlighter.
+공통으로 더한 것: FoundPost, ArticleSearchRepository.read, BoardPostCounts.atMost, SearchHighlighter.beginning.
+함께 고친 것: PostgresFeaturesTest에서 다른 테스트 위에 붙어 있던 설명을 제자리로.
+함께 고친 문서: docs/features/05-list-searches.md, docs/features/05-boards.md, docs/common-code/base.md, docs/common-code/board.md, docs/review.
+
+확인한 테스트: SearchHighlighterTest, ListColumnsTest, BoardPostCountsTest, ArticleSearchRepositoryTest, SiteSearchCacheTest, SiteSearchTest, BoardSearchCacheTest, SearchHidingTest, PostgresFeaturesTest(PostgreSQL 16), JobBoardTest, PostLeakSecurityTest, ListOnlySearchSecurityTest, PageQueriesTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 요약문과 결과 수가 전과 같은지 검사를 더함 / 성능 편집기 원본을 안 읽는지, 게시판 집계가 한 번인지, 읽은 파티션 검사를 더함 / 화면 없음 / 보안 기억한 쪽에서 그사이 마감된 구인 글의 본문이 안 나오는지 검사를 더함 / 데이터 없음.
+
+남은 일: 없음(R07은 안 하기로 결정).

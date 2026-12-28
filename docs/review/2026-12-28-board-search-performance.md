@@ -1,6 +1,6 @@
 # 게시판·통합검색 성능 재검토
 
-**결정, 구현 중** · 2026-12-28 · [이전 홈페이지·게시판 성능 검토](2026-12-20-home-board-performance.md)
+**구현 완료** · 2026-12-28 · [이전 홈페이지·게시판 성능 검토](2026-12-20-home-board-performance.md)
 
 먼저 **한 게시판 조회 시 다른 파티션까지 접근하는 문제(R01)**, **방문자 캐시 적중 후에도 남는 스킨별 조회(R02)**, **통합검색의 편집기 원본 조회(R03)**를 검토한다. R08의 검사는 각 개선과 함께 추가하는 방향을 제안한다. 우선순위는 검토 의견이며 채택 여부는 메인테이너가 결정한다.
 
@@ -134,4 +134,4 @@ Claude Code가 0.6.44-beta를 게시판 100개, 글 138,500개, PostgreSQL 16에
 |---|---|---|
 | R01·R02 | [#792](https://github.com/2cpukr/javaboard/pull/792) | 깊은 쪽의 두 번째 조회가 그 게시판의 파티션만 읽는다(게시판 100개에서 약 4,000블록 → 63블록). 장터·구인·Q&A의 표시는 `BoardSkin.badges`로 줄과 함께 만들어 회원도 글을 다시 읽지 않고, 갤러리 사진 주소는 비회원용 목록에 함께 담는다(`BoardSkin.forVisitors`). `BusyVisitorQueriesTest`가 네 스킨의 조회 0회를, `PostgresFeaturesTest`가 읽은 파티션을 본다 |
 | N1·R06 | [#797](https://github.com/2cpukr/javaboard/pull/797) | 볼 수 있는 게시판이 같은 회원끼리 읽은 쪽을 몇 초 함께 쓴다(`RecentPages`). 글이 바뀌면 바로 새로 읽는다. 쪽 수는 메모리의 게시판별 글 수로 셈한다(`BoardPostCounts.together`). 게시판 100개에서 응답 52 ms → 16 ms, 기억한 것이 없을 때 45 ms 안팎. `RecentPagesQueriesTest`가 조회 0회와 권한이 다른 회원을, `RecentPostsLastPageTest`가 0·19·20·999·1,000·1,001건을 본다 |
-| R03·R04·R05 | 진행 예정 | |
+| R03·R04·R05 | [#798](https://github.com/2cpukr/javaboard/pull/798) | 검색이 글 번호와 게시판을 함께 기억하고, 그 게시판들의 파티션에서 `content_doc` 없이 읽는다(`ArticleSearchRepository.read`). 실행 계획까지 새로 세울 때 15 ms → 1.3 ms이고, 같은 연결에서 되풀이해 계획을 다시 쓸 때는 차이가 없다(DB 3.7 ms와 4.9 ms, 응답 26 ms와 28 ms). 본문에 낱말이 없으면 앞부분만 잘라 정리한다. 글이 상한 이하인 게시판은 한 번에 세어 게시판 100개에서 흔한 낱말의 첫 검색이 쿼리 210회 → 113회, 636 ms → 466 ms. `ListColumnsTest`가 편집기 원본을 읽지 않는지를, `PostgresFeaturesTest`가 읽은 파티션을, `SiteSearchCacheTest`가 그사이 마감된 구인 글의 본문이 안 나오는지를 본다 |

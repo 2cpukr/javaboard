@@ -4,6 +4,8 @@ import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.search.Highlight;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SearchHighlighterTest {
@@ -58,5 +60,16 @@ class SearchHighlighterTest {
         assertThat(String.join("", snippet.stream().map(Highlight::text).toList())).doesNotContain("\n")
                 .hasSize(SearchHighlighter.SNIPPET_LENGTH + 2);
         assertThat(SearchHighlighter.snippet("짧은 글", SearchWords.of("없음"))).containsExactly(new Highlight("짧은 글", false));
+    }
+
+    @Test
+    void theBeginningIsTheSnippetOfATextWithoutTheWords() {
+        int length = SearchHighlighter.SNIPPET_LENGTH;
+        for (var text : List.of("", " \n ", "짧은 글", "\t앞뒤 빈칸 \n", "한 줄\r\n\r\n  다음 줄\u000B\f끝", "가".repeat(length),
+                "가".repeat(length) + "\n\n", "가".repeat(length) + "\n나", "가".repeat(length - 1) + "  나", "가".repeat(length - 1) + "  나다",
+                "낱말 여럿 \n".repeat(2000), "빈칸\u00A0아님 \u3000 전각")) {
+            assertThat(SearchHighlighter.beginning(text)).as("'%s'", text)
+                    .isEqualTo(SearchHighlighter.snippet(text, SearchWords.of("없음")));
+        }
     }
 }
