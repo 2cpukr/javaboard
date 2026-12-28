@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::page-title}, ~{}, ~{::main}, 'app-traffic')}">
+<head>
+    <title th:fragment="page-title" th:text="'앱 통계 | ' + ${@generalSiteSettings.title()}">앱 통계 | Javaboard</title>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6" th:with="period=${use.period()},total=${use.total()}">
+        <th:block th:replace="~{admin/app-stats :: head(${period}, false)}"></th:block>
+
+        <form th:replace="~{admin/stats :: periodForm('/admin/app-traffic', ${period.from()}, ${period.to()})}"></form>
+
+        <dl class="grid gap-4 md:grid-cols-2">
+            <div th:replace="~{admin/app-stats :: tile('average-visitors', '하루 평균 방문자', ${#numbers.formatInteger(use.averageVisitors(), 1, 'COMMA') + '명'}, ${total.visitors()})}"></div>
+            <div th:replace="~{admin/app-stats :: tile('total-views', '화면을 본 횟수', ${#numbers.formatInteger(total.views().total(), 1, 'COMMA')}, ${total.views()})}"></div>
+        </dl>
+
+        <div class="grid gap-4 md:grid-cols-2">
+            <section th:replace="~{admin/app-stats :: drawing('visitors-chart', '일별 방문자', ${use.visitors()})}"></section>
+            <section th:replace="~{admin/app-stats :: drawing('views-chart', '일별 화면을 본 횟수', ${use.views()})}"></section>
+        </div>
+
+        <section th:unless="${use.screens().isEmpty()}" id="screens" class="admin-card" aria-labelledby="screens-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="screens-title" class="text-base font-semibold text-slate-900">많이 본 화면</h2>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="screens-title">
+                <table class="admin-table">
+                    <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-2">화면</th>
+                        <td class="w-full"></td>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">안드로이드</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">아이폰</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">합계</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="screen : ${use.screens()}" class="screen-row">
+                        <th scope="row" class="whitespace-nowrap px-4 py-2 text-left font-normal text-slate-700" th:text="${screen.name()}">게시글 보기</th>
+                        <td class="px-4 py-2">
+                            <svg class="block h-2.5 w-full" aria-hidden="true">
+                                <rect class="fill-emerald-600" height="100%" th:attr="width=${screen.androidWidth() + '%'}"/>
+                                <rect class="fill-indigo-600" height="100%" th:attr="x=${screen.androidWidth() + '%'},width=${screen.iosWidth() + '%'}"/>
+                            </svg>
+                        </td>
+                        <th:block th:replace="~{admin/app-use :: split('views', ${screen.views()})}"></th:block>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="admin-card" aria-labelledby="days-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="days-title" class="text-base font-semibold text-slate-900" th:text="|${period.from()} ~ ${period.to()} 일별|">일별</h2>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="days-title">
+                <table class="admin-table">
+                    <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                    <tr>
+                        <td></td>
+                        <th scope="colgroup" colspan="3" class="border-l border-slate-200 px-4 py-2 text-center">방문자</th>
+                        <th scope="colgroup" colspan="3" class="border-l border-slate-200 px-4 py-2 text-center">화면을 본 횟수</th>
+                    </tr>
+                    <tr>
+                        <th scope="col" class="px-4 py-2">날짜</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">안드로이드</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">아이폰</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">합계</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">안드로이드</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">아이폰</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">합계</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="day : ${use.days()}" class="day-row">
+                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700" th:text="${day.label()}">2026-12-01</td>
+                        <th:block th:replace="~{admin/app-use :: numbers(${day})}"></th:block>
+                    </tr>
+                    </tbody>
+                    <tfoot class="bg-slate-50 font-semibold">
+                    <tr class="total-row">
+                        <th scope="row" class="px-4 py-2 text-left text-sm font-semibold text-slate-700">합계</th>
+                        <th:block th:replace="~{admin/app-use :: numbers(${total})}"></th:block>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+
+<!--/* The six numbers of a row. */-->
+<th:block th:fragment="numbers(row)">
+    <th:block th:replace="~{admin/app-use :: split('visitors', ${row.visitors()})}"></th:block>
+    <th:block th:replace="~{admin/app-use :: split('views', ${row.views()})}"></th:block>
+</th:block>
+
+<!--/* Android's, the iPhone's and both together. */-->
+<th:block th:fragment="split(name, split)">
+    <td th:class="|${name}-android px-4 py-2 text-right tabular-nums text-slate-700|" th:text="${#numbers.formatInteger(split.android(), 1, 'COMMA')}">0</td>
+    <td th:class="|${name}-ios px-4 py-2 text-right tabular-nums text-slate-700|" th:text="${#numbers.formatInteger(split.ios(), 1, 'COMMA')}">0</td>
+    <td th:class="|${name}-total px-4 py-2 text-right font-medium tabular-nums text-slate-900|" th:text="${#numbers.formatInteger(split.total(), 1, 'COMMA')}">0</td>
+</th:block>
+</body>
+</html>

@@ -71,10 +71,8 @@ public class LiveVisitors {
         var userId = userId(authentication);
         Object key = userId != null ? userId : VisitorIdentity.guestKey(request);
         var before = seen.get(key);
-        var screen = AppScreens.opened(request);
-        if (screen == null) {
-            screen = before != null ? before.screen() : SiteScreens.OTHER;
-        }
+        var opened = AppScreen.opened(request);
+        var screen = opened != null ? opened.label() : before != null ? before.screen() : SiteScreens.OTHER;
         remember(key, before, new Visitor(userId, false, screen, platform.appName(),
                 before != null && userId == null ? before.maskedIp() : MemberMask.ip(request.getRemoteAddr()), Instant.now()));
     }

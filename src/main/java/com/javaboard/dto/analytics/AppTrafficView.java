@@ -11,19 +11,6 @@ import java.util.List;
  */
 public record AppTrafficView(DateRange period, List<Row> days, Row total, StackedChart requests, StackedChart bytes) {
 
-    /** One number of the two platforms. */
-    public record Split(long android, long ios) {
-
-        public long total() {
-            return android + ios;
-        }
-
-        /** Android's part of both, in whole percent; the iPhone's is the rest of 100. */
-        public long androidPercent() {
-            return total() == 0 ? 0 : Math.round(android * 100.0 / total());
-        }
-    }
-
-    public record Row(String label, Split requests, Split bytes) {
+    public record Row(String label, AppSplit requests, AppSplit bytes) {
     }
 }

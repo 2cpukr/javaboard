@@ -1,7 +1,7 @@
 # 일별 방문자 (Daily visitors)
 
 - 목적은 외부 분석 도구 없이 하루·한 달에 대략 몇 명이 오는지입니다. V1 `visit_logs`/`daily_visit_stats`, `service/analytics`, 관리자 `/admin/visit-stats`(메뉴 `visit-stats`).
-- `@SitePage` 요청마다(`VisitStatsAdvice`) 하루(저장 시간대 날짜)에 한 사람을 한 번 셉니다(`DailyVisitors`, 현재 접속자와 같은 키 `service/visitor/VisitorIdentity`; 로봇·헤드리스 브라우저·관리자 화면 제외). 휴대폰 앱의 요청도 같은 곳에서 셉니다(`AppVisitorInterceptor` → `visitApp`, 사용자 요청 2026-12-27). 회원은 계정으로 세므로 같은 날 웹과 앱을 모두 써도 한 명이고, 비회원은 같은 사람인지 알 수 없어 웹과 앱에서 따로 셉니다. 로그인하지 않은 앱은 화면을 여는 요청(`AppScreens.opened`)만 셉니다. 회원의 앱도 토큰을 갱신할 때는 누구인지 말하지 않아, 모두 세면 비회원으로 한 번 더 세기 때문입니다. 같은 날 로그인 전후는 따로 셀 수 있는 대략적인 수이고, 월 방문자는 날마다의 수를 더한 값입니다.
+- `@SitePage` 요청마다(`VisitStatsAdvice`) 하루(저장 시간대 날짜)에 한 사람을 한 번 셉니다(`DailyVisitors`, 현재 접속자와 같은 키 `service/visitor/VisitorIdentity`; 로봇·헤드리스 브라우저·관리자 화면 제외). 휴대폰 앱의 요청도 같은 곳에서 셉니다(`AppVisitorInterceptor` → `visitApp`, 사용자 요청 2026-12-27). 회원은 계정으로 세므로 같은 날 웹과 앱을 모두 써도 한 명이고, 비회원은 같은 사람인지 알 수 없어 웹과 앱에서 따로 셉니다. 로그인하지 않은 앱은 화면을 여는 요청(`AppScreen.opened`)만 셉니다. 회원의 앱도 토큰을 갱신할 때는 누구인지 말하지 않아, 모두 세면 비회원으로 한 번 더 세기 때문입니다. 같은 날 로그인 전후는 따로 셀 수 있는 대략적인 수이고, 월 방문자는 날마다의 수를 더한 값입니다.
 - `visit_logs`에는 키와 회원 연결만(IP·주소·리퍼러·User-Agent 없음, 날짜·키마다 유일해 여러 서버도 한 번).
   - `visit_logs` 행은 바로 쓰고(`VisitRecorder`, 자기 트랜잭션, 이미 있으면 센 사람 — 저장소의 `saveAndFlush`로 써야 중복이 `DataIntegrityViolationException`으로 와서 다시 시도하지 않음), 그날 `daily_visit_stats` 행의 합계(회원은 `logged_in_visitors`)는 `DailyVisitors`가 메모리에 날짜별로 모았다가 `javaboard.visit.flush-interval`(10초)마다와 정상 종료 때 날짜마다 한 번 `UpdateOrInsert`로 더합니다(새 방문자가 몰려도 같은 행을 계속 고치지 않음; 실패하면 다음에 다시; 갑자기 멈추면 쓰기 전 수는 사라짐; 테스트는 `scheduled-flush`를 끄고 `flush()`).
   - 사이드바 오늘·이번 달 수에는 이 서버의 아직 쓰지 않은 수를 더합니다(관리자 통계 화면은 최대 10초 늦음).
