@@ -12,7 +12,6 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.comment.CommentQueryService;
-import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.notification.NotificationService;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
@@ -36,20 +35,20 @@ public class QnaAnswerService {
 
     private final ArticleQueryService articles;
     private final CommentQueryService comments;
-    private final BoardSkins skins;
+    private final QnaBoardSkin skin;
     private final PointLedger ledger;
     private final QnaHolds holds;
     private final AuditRecorder auditRecorder;
     private final EntityManager entityManager;
     private final NotificationService notifications;
 
-    public QnaAnswerService(ArticleQueryService articles, CommentQueryService comments, BoardSkins skins,
+    public QnaAnswerService(ArticleQueryService articles, CommentQueryService comments, QnaBoardSkin skin,
                             PointLedger ledger, QnaHolds holds, AuditRecorder auditRecorder, EntityManager entityManager,
                             NotificationService notifications) {
         this.notifications = notifications;
         this.articles = articles;
         this.comments = comments;
-        this.skins = skins;
+        this.skin = skin;
         this.ledger = ledger;
         this.holds = holds;
         this.auditRecorder = auditRecorder;
@@ -82,9 +81,8 @@ public class QnaAnswerService {
         }
         var refId = String.valueOf(articleId);
         long reward = holds.held(article);
-        var options = skins.of(board.getSkin()).optionValues(board);
-        int fee = (int) options.number(QnaBoardSkin.FEE_PERCENT);
-        boolean over = QnaBoardSkin.over(article, options.number(QnaBoardSkin.PAID_DAYS));
+        int fee = skin.feePercent(board);
+        boolean over = skin.over(article, skin.paidDays(board));
         long paid = over ? 0 : QnaBoardSkin.payout(reward, fee);
         ledger.apply(new PointChange(comment.getAuthorId(), PointEntryType.EARN, paid, PointReason.QNA_REWARD, refId,
                 board.getId(), PointReason.QNA_REWARD.label() + (fee > 0 ? " (수수료 " + fee + "%)" : ""), true, false));

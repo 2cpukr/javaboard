@@ -1,6 +1,7 @@
 package com.javaboard.service.qna;
 
 import com.javaboard.service.board.comment.CommentQueryService;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.board.skin.BoardSkin;
 import com.javaboard.service.board.skin.SkinField;
 import com.javaboard.service.board.skin.SkinOption;
@@ -15,8 +16,8 @@ import com.javaboard.service.point.PointSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,15 +45,15 @@ public class QnaBoardSkin implements BoardSkin {
     public static final String PAID_DAYS = "paidDays";
     /** How much of the reward its author gets back when the question is deleted (user decision 2026-12-28). */
     public static final String REFUND_PERCENT = "refundPercent";
-    /** Its page tells how many days are left from this many on. */
-    static final int LAST_DAYS = 30;
 
     private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD).counted("P");
 
     private final PointSettings points;
     private final CommentQueryService comments;
+    private final DisplayTime displayTime;
 
-    public QnaBoardSkin(PointSettings points, CommentQueryService comments) {
+    public QnaBoardSkin(PointSettings points, CommentQueryService comments, DisplayTime displayTime) {
+        this.displayTime = displayTime;
         this.points = points;
         this.comments = comments;
     }
@@ -61,7 +62,7 @@ public class QnaBoardSkin implements BoardSkin {
      * A question's state on its page, for the comments' 채택 buttons and mark.
      *
      * @param reward     what a chosen answer brings, or brought; 0 once the time for it is over
-     * @param note       beside the reward: the days left, or that the time is over ({@code null} for none)
+     * @param note       beside the reward: the last day for it, or that the time is over ({@code null} for none)
      * @param overReward the reward nobody gets any more, 0 while it can be had
      * @param chooseNote what the asker is told before choosing an answer that is paid nothing, else {@code null}
      */
@@ -227,25 +228,22 @@ public class QnaBoardSkin implements BoardSkin {
         return (int) optionValues(board).number(REFUND_PERCENT);
     }
 
-    /** Whether the time to be paid for an answer went by before one was chosen. */
-    static boolean over(ArticleHead article, long days) {
+    /** Whether the last day to be paid for an answer went by before one was chosen. */
+    boolean over(ArticleHead article, long days) {
         return chosen(article) == null && days > 0 && !Instant.now().isBefore(paidUntil(article, days));
     }
 
-    private static Instant paidUntil(ArticleHead article, long days) {
-        return article.getCreatedAt().plus(Duration.ofDays(days));
+    /** The end of the last day, so that the day on the page is all of it. */
+    private Instant paidUntil(ArticleHead article, long days) {
+        return displayTime.endOf(LocalDate.parse(displayTime.formatDate(article.getCreatedAt())).plusDays(days));
     }
 
-    /** "기간 지남", or the days left when they are few ({@link #LAST_DAYS}); {@code null} once chosen or long before. */
-    private static String note(ArticleHead article, long days) {
+    /** The last day, always (user decision 2026-12-28), or "기간 지남"; {@code null} once chosen or without a limit. */
+    private String note(ArticleHead article, long days) {
         if (chosen(article) != null || days == 0) {
             return null;
         }
-        if (over(article, days)) {
-            return "기간 지남";
-        }
-        long left = Duration.between(Instant.now(), paidUntil(article, days)).toDays() + 1;
-        return left <= LAST_DAYS ? left + "일 남음" : null;
+        return over(article, days) ? "기간 지남" : displayTime.lastDay(paidUntil(article, days)) + "까지";
     }
 
     int feePercent(Board board) {
@@ -275,7 +273,7 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     /** "채택됨", or the reward as {@link #rewardBox} has it. */
-    private static Optional<RowBadge> badge(ArticleHead article, int fee, long days, boolean pointsOn) {
+    private Optional<RowBadge> badge(ArticleHead article, int fee, long days, boolean pointsOn) {
         if (chosen(article) != null) {
             return Optional.of(new RowBadge("채택됨", true));
         }

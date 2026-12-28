@@ -10,6 +10,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.qna.QnaBoardSkin;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -38,6 +40,9 @@ class QnaBoardTest extends BoardWebTest {
 
     private static final String ADMIN = "qna-admin";
     private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
+
+    @Autowired
+    private DisplayTime displayTime;
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -76,10 +81,11 @@ class QnaBoardTest extends BoardWebTest {
         long helped = answer(helper, id, "답변");
         var post = "/boards/qna_board/" + id;
 
-        askedDaysAgo(id, 300);
-        assertThat(page(helper, post)).contains("채택 되면").doesNotContain("reward-note");
-        askedDaysAgo(id, 353);
-        assertThat(page(helper, post)).satisfies(inOrder("aria-label=\"채택 포인트 300, 12일 남음\"", "채택 되면", ">300P</b>", ">12일 남음</span>"));
+        for (int days : new int[]{0, 364}) {
+            askedDaysAgo(id, days);
+            var last = LocalDate.parse(displayTime.today()).plusDays(365 - days) + "까지";
+            assertThat(page(helper, post)).satisfies(inOrder("aria-label=\"채택 포인트 300, " + last + "\"", "채택 되면", ">300P</b>", ">" + last + "</span>"));
+        }
         askedDaysAgo(id, 366);
         assertThat(page(helper, post)).satisfies(inOrder("class=\"reward-box is-done\"", ">300P</b>", ">기간 지남</span>"))
                 .doesNotContain("채택 되면");
@@ -174,7 +180,7 @@ class QnaBoardTest extends BoardWebTest {
 
     private void askedDaysAgo(long id, int days) {
         jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?", java.sql.Timestamp.from(
-                java.time.Instant.now().minus(java.time.Duration.ofDays(days)).plusSeconds(60)), id);
+                java.time.Instant.now().minus(java.time.Duration.ofDays(days))), id);
     }
 
     @Test
@@ -302,7 +308,7 @@ class QnaBoardTest extends BoardWebTest {
 
         // What the asker put up, at the title, not on a line of its own; what is left after the fee is nowhere to be read.
         assertThat(page(helper, "/boards/qna_board/" + id)).satisfies(inOrder("class=\"reward-box\"",
-                "aria-label=\"채택 포인트 200\"", ">채택 되면</span>", ">200P</b>", "id=\"article-title\"")).doesNotContain("skin-values", "180P", "180점", "수수료");
+                "aria-label=\"채택 포인트 200, ", ">채택 되면</span>", ">200P</b>", "까지</span>", "id=\"article-title\"")).doesNotContain("skin-values", "180P", "180점", "수수료");
 
         long helped = answer(helper, id, "이렇게 하세요");
         long own = answer(asker, id, "고맙습니다");

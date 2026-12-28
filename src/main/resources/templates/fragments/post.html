@@ -10,12 +10,12 @@
 <header th:fragment="header" class="border-b border-slate-200 px-4 py-2.5 sm:px-5 sm:py-4">
     <div class="flow-root">
     <!--/* What the post pays (BoardSkin.rewardBox), instead of a line of its own under the title (user decision 2026-12-27);
-           "채택 되면 500P", and once an answer is chosen the points alone.
+           "채택 되면 500P 2027-12-28까지" (the last day to be paid), and once an answer is chosen the points alone.
            It floats, so that a long title goes on under it at full width. */-->
     <p th:if="${rewardBox != null and !blockedPost}" class="reward-box" th:classappend="${rewardBox.done()} ? 'is-done'"
         th:with="points=${#numbers.formatInteger(rewardBox.points(), 1, 'COMMA')}"
         role="img" th:aria-label="|${rewardBox.name()} ${points}${rewardBox.note() != null ? ', ' + rewardBox.note() : ''}|"
-        ><span th:if="${rewardBox.words() != null}" th:text="${rewardBox.words()}">채택 되면</span> <b th:text="|${points}P|">500P</b> <span th:if="${rewardBox.note() != null}" class="reward-note" th:text="${rewardBox.note()}">12일 남음</span></p>
+        ><span th:if="${rewardBox.words() != null}" th:text="${rewardBox.words()}">채택 되면</span> <b th:text="|${points}P|">500P</b> <span th:if="${rewardBox.note() != null}" class="reward-note" th:text="${rewardBox.note()}">2027-12-28까지</span></p>
     <h1 id="article-title" class="break-words text-xl font-bold text-slate-900">
         <th:block th:if="${article.notice}"><svg th:replace="~{fragments/notice-mark :: icon('mr-1 h-4 w-4 align-[-0.2em] text-indigo-600', '공지')}"></svg></th:block>
         <span th:if="${article.depth > 0}" class="mr-1 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-slate-500">답글</span>

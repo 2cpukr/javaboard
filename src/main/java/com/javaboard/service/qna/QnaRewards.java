@@ -56,7 +56,7 @@ public class QnaRewards {
         if (QnaBoardSkin.chosen(article) != null || comments.answered(article.getBoard().getId(), List.of(article.getId())).contains(article.getId())) {
             throw refused("답변이 달린 질문은 포인트를 바꿀 수 없습니다.");
         }
-        if (reward > held && QnaBoardSkin.over(article, skin.paidDays(article.getBoard()))) {
+        if (reward > held && skin.over(article, skin.paidDays(article.getBoard()))) {
             throw refused("채택 포인트를 주는 기간이 지난 질문입니다.");
         }
         try {
