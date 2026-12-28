@@ -16,11 +16,13 @@ import java.util.stream.Stream;
 
 /**
  * The point policy's part on Q&A rewards: the fee and why there is one (user decision 2026-12-27), until when an answer
- * is paid and what deleting a question gives back, from the Q&A boards
+ * is paid and that a deleted question gives nothing back, from the Q&A boards
  * whose list the viewer may see. Nothing without such a board.
  */
 @Component
 public class QnaPointPolicy implements PointPolicySection {
+
+    private static final String DELETED = "질문을 지워도 건 포인트는 돌려받을 수 없습니다.";
 
     private final BoardAccess access;
     private final BoardRepository boards;
@@ -45,7 +47,7 @@ public class QnaPointPolicy implements PointPolicySection {
         var asked = boards.findBySkin(QnaBoardSkin.ID).stream().filter(board -> seen.contains(board.getId())).toList();
         var lines = Stream.of(line(asked.stream().map(skin::feePercent).toList()),
                         daysLine(asked.stream().map(skin::paidDays).toList()),
-                        refundLine(asked.stream().map(skin::refundPercent).toList()))
+                        asked.isEmpty() ? Optional.<String>empty() : Optional.of(DELETED))
                 .flatMap(Optional::stream).toList();
         return lines.isEmpty() ? Optional.empty() : Optional.of(Section.of("qna", "Q&A", lines));
     }
@@ -59,19 +61,6 @@ public class QnaPointPolicy implements PointPolicySection {
         }
         return Optional.of((some || limits.size() > 1 ? "게시판에 따라 " : "") + "질문한 지 " + limits.first()
                 + (limits.size() > 1 ? "~" + limits.last() : "") + "일이 지나 채택된 답변에는 Q&A 채택 포인트를 지급하지 않습니다.");
-    }
-
-    /** What deleting a question gives back; nothing where all of it comes back. */
-    static Optional<String> refundLine(Collection<Integer> percents) {
-        var sorted = new TreeSet<>(percents);
-        if (sorted.isEmpty() || sorted.first() == 100) {
-            return Optional.empty();
-        }
-        if (sorted.last() == 0) {
-            return Optional.of("채택 전에 질문이 삭제되면 건 포인트는 돌려받을 수 없습니다.");
-        }
-        return Optional.of("채택 전에 질문이 삭제되면 " + (sorted.size() > 1 ? "게시판에 따라 " + sorted.first() + "~" : "건 포인트의 ")
-                + sorted.last() + "%를 돌려받습니다.");
     }
 
     /** One sentence for all boards, with the range where their fees differ. */

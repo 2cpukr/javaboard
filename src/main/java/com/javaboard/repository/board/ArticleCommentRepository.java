@@ -30,10 +30,6 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     List<Long> findLiveIdsIn(@Param("ids") Collection<Long> ids);
 
 
-    @Query("select c.id from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
-            + "and c.author.id = :authorId")
-    List<Long> findIdsByAuthor(Long boardId, Long articleId, Long authorId);
-
     /** Every comment of the post, oldest first (deleted ones included). */
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId order by c.id")
     List<ArticleComment> findByArticle(Long boardId, Long articleId);

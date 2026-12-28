@@ -45,7 +45,7 @@ class BoardCopyTest extends BoardWebTest {
                 + "\"notice\":\"거래 전 확인하세요.\",\"noticePosition\":\"TOP\"}");
         save(BOARDS + "/" + source.getId(), board("bcp_source", "qna", null));
         save(BOARDS + "/" + source.getId() + "/skin-options",
-                "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"paidDays\":45,\"refundPercent\":80}}");
+                "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"paidDays\":45}}");
     }
 
     private static String level(String permission, int level) {

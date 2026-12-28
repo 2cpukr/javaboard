@@ -8,18 +8,22 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardCopyEvent;
+import com.javaboard.service.member.MemberGroupAdminService;
+import com.javaboard.service.member.MemberGroupDeletedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
  * A board's skin settings ({@code boards.skin_options}) for administrators: the settings its skin declares
  * ({@link BoardSkin#options()}) with the board's values, and saving them (each declared setting within its limits,
- * audited {@code BOARD_SKIN_OPTIONS_UPDATE}).
+ * audited {@code BOARD_SKIN_OPTIONS_UPDATE}). A member group a board names in them is not deleted.
  */
 @Service
 public class SkinOptionsService {
@@ -27,8 +31,11 @@ public class SkinOptionsService {
     private final BoardRepository boards;
     private final BoardSkins skins;
     private final AuditRecorder auditRecorder;
+    private final MemberGroupAdminService groups;
 
-    public SkinOptionsService(BoardRepository boards, BoardSkins skins, AuditRecorder auditRecorder) {
+    public SkinOptionsService(BoardRepository boards, BoardSkins skins, AuditRecorder auditRecorder,
+                              MemberGroupAdminService groups) {
+        this.groups = groups;
         this.boards = boards;
         this.skins = skins;
         this.auditRecorder = auditRecorder;
@@ -47,6 +54,9 @@ public class SkinOptionsService {
         var values = new LinkedHashMap<String, Long>();
         for (var option : options) {
             var value = request.values().get(option.name());
+            if (option.isGroup() && (value == null || choices(option).stream().noneMatch(choice -> choice.value() == value))) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, option.label() + "을(를) 고르세요.");
+            }
             if (value == null || !option.allows(value)) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, option.label() + "은(는) "
                         + String.format("%,d", option.min()) + " 이상 " + String.format("%,d", option.max())
@@ -77,17 +87,43 @@ public class SkinOptionsService {
         }
     }
 
+    /** A group a board's setting names stays: without it nobody would be let in, and nothing would say why. */
+    @EventListener
+    public void onGroupDeleted(MemberGroupDeletedEvent event) {
+        for (var board : boards.findAll()) {
+            var skin = skins.of(board.getSkin());
+            for (var option : skin.options()) {
+                if (option.isGroup() && skin.optionValues(board).number(option.name()) == event.id()) {
+                    throw new BusinessException(HttpStatus.CONFLICT, "게시판 '" + board.getName() + "'의 스킨 설정("
+                            + option.label() + ")에서 쓰는 그룹입니다. 그 설정을 먼저 바꾸세요.");
+                }
+            }
+        }
+    }
+
+    /** The groups to pick from, none first; empty for a number. */
+    private List<SkinOptionsView.Choice> choices(SkinOption option) {
+        if (!option.isGroup()) {
+            return List.of();
+        }
+        var choices = new ArrayList<SkinOptionsView.Choice>();
+        choices.add(new SkinOptionsView.Choice(0, option.nobody()));
+        groups.findAll().forEach(group -> choices.add(new SkinOptionsView.Choice(group.id(),
+                group.active() ? group.name() : group.name() + " (비활성)")));
+        return choices;
+    }
+
     private SkinOptionsView view(Board board) {
         var skin = skins.of(board.getSkin());
         var values = skin.optionValues(board);
         return new SkinOptionsView(skin.id(), skin.label(), requireOptions(skin).stream()
                 .map(option -> new SkinOptionsView.Item(option.name(), option.label(), option.min(), option.max(),
-                        values.number(option.name())))
+                        values.number(option.name()), choices(option), option.note()))
                 .toList());
     }
 
     /** 409 for a board whose skin keeps no settings. */
-    private static java.util.List<SkinOption> requireOptions(BoardSkin skin) {
+    private static List<SkinOption> requireOptions(BoardSkin skin) {
         if (skin.options().isEmpty()) {
             throw new BusinessException(HttpStatus.CONFLICT, "이 게시판의 스킨에는 설정이 없습니다.");
         }

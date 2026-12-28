@@ -10,7 +10,6 @@ import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.skin.SkinFieldsSavedEvent;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -22,10 +21,9 @@ import java.util.List;
  * A Q&A question's reward in the post's transaction (a refusal undoes the post): held from the author when the
  * question is posted or its reward changed while no one else answered (what it is lowered by comes back whole, user
  * decision 2026-12-28; {@link PointReason#QNA_HOLD}, refused next to
- * the field when the author cannot pay), given back when an unchosen question is deleted (the board's
- * {@link QnaBoardSkin#REFUND_PERCENT} of it, also when a board manager deletes it: user decision 2026-12-28), carried along when a board
+ * the field when the author cannot pay), gone with a deleted question (user decision 2026-12-28), carried along when a board
  * manager moves the question and left out of a copy (which holds nothing). The author cannot delete a question with a
- * chosen answer, nor its author the chosen answer; a board manager can, and nothing comes back (it was paid).
+ * chosen answer, nor its author the chosen answer; a board manager can.
  */
 @Component
 public class QnaRewards {
@@ -68,21 +66,12 @@ public class QnaRewards {
 
     @EventListener
     public void onArticleDeleting(ArticleDeletingEvent event) {
-        var article = entityManager.find(Article.class, event.articleId());
-        if (article == null || article.getAuthor() == null) {
+        if (!event.byAuthor()) {
             return;
         }
-        // A chosen question's reward was paid, also after the board left the Q&A skin.
-        boolean chosen = QnaBoardSkin.chosen(article) != null;
-        if (chosen && event.byAuthor() && isQna(article)) {
+        var article = entityManager.find(Article.class, event.articleId());
+        if (article != null && isQna(article) && QnaBoardSkin.chosen(article) != null) {
             throw new BusinessException(HttpStatus.CONFLICT, "답변을 채택한 질문은 삭제할 수 없습니다.");
-        }
-        if (!chosen) {
-            boolean part = isQna(article);
-            if (part) {
-                entityManager.lock(article, LockModeType.PESSIMISTIC_WRITE); // deleted twice at once: given back once
-            }
-            holds.release(article, event.boardId(), part ? skin.refundPercent(article.getBoard()) : 100);
         }
     }
 
@@ -99,7 +88,7 @@ public class QnaRewards {
 
     /**
      * A copy on a Q&A board holds no reward and has no chosen answer; a move takes the held reward of an unchosen
-     * question to the new post (the original is deleted right after and gives nothing back).
+     * question to the new post (the original is deleted right after).
      */
     @EventListener
     public void onCopied(ArticleCopiedEvent event) {

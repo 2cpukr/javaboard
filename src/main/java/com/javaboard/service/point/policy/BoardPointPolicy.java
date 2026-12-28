@@ -67,7 +67,7 @@ public class BoardPointPolicy implements PointPolicySection {
         if (negative) {
             lines.add("포인트를 쓰는 곳에서 포인트가 모자라면 글·댓글을 쓰거나 글을 읽을 수 없습니다.");
         }
-        lines.add("내가 쓴 글이나 댓글을 지우면 그것으로 받은 포인트를 돌려놓고, 게시판의 삭제 점수가 있으면 더합니다.");
+        lines.add("내가 쓴 글이나 댓글을 지우면 게시판의 삭제 포인트만 적용합니다. 쓸 때 주거나 낸 포인트는 그대로입니다.");
         return Optional.of(new Section("boards", "게시판", List.copyOf(lines), List.copyOf(rows), null, null));
     }
 

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
 /**
- * 다시 올리기 on a closed 중고장터 post ({@code /boards/<code>/<id>/relist}): its author writes a new post on the post form,
+ * 다시 올리기 on a 중고장터 post ({@code /boards/<code>/<id>/relist}): its author writes a new post on the post form,
  * filled in with the old one ({@link MarketRelisting}).
  */
 @SitePage
@@ -44,7 +44,7 @@ public class MarketRelistController {
         var form = relisting.form(board, id, principal.getUserId());
         var permissions = access.permissions(authentication, board);
         waits.requirePostOpen(permissions);
-        model.addAttribute("formNote", relisting.note(board));
+        model.addAttribute("formNote", relisting.note(board, id));
         return page.show(model, board, permissions, Mode.RELIST, id, true, form);
     }
 
@@ -55,7 +55,7 @@ public class MarketRelistController {
         var board = writable(code, authentication);
         // Checked before the form's own errors: the page they are shown on has the old post's text and files.
         relisting.form(board, id, principal.getUserId());
-        model.addAttribute("formNote", relisting.note(board));
+        model.addAttribute("formNote", relisting.note(board, id));
         var permissions = access.permissions(authentication, board);
         return page.submit(result, model, board, permissions, Mode.RELIST, id, true, form,
                 () -> relisting.relist(board, id, principal.getUserId(), form, permissions));
