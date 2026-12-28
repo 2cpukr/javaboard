@@ -29,9 +29,9 @@ public class AppTrafficCounter implements MemoryQueue {
     private record Key(LocalDate day, AppPlatform platform) {
     }
 
-    private record Traffic(long requests, long bytes) {
+    private record Traffic(long requests, long bytes, long visitors) {
         Traffic plus(Traffic other) {
-            return new Traffic(requests + other.requests, bytes + other.bytes);
+            return new Traffic(requests + other.requests, bytes + other.bytes, visitors + other.visitors);
         }
     }
 
@@ -54,7 +54,12 @@ public class AppTrafficCounter implements MemoryQueue {
 
     /** Counts one answered request of the app and the size of its answer. */
     public void count(AppPlatform platform, long bytes) {
-        pending.add(new Key(LocalDate.now(storageTimeZone.zone()), platform), new Traffic(1, Math.max(0, bytes)));
+        pending.add(new Key(LocalDate.now(storageTimeZone.zone()), platform), new Traffic(1, Math.max(0, bytes), 0));
+    }
+
+    /** Counts someone who uses the platform's app for the first time that day ({@link AppUseCounter} tells who does). */
+    void countVisitor(LocalDate day, AppPlatform platform) {
+        pending.add(new Key(day, platform), new Traffic(0, 0, 1));
     }
 
     @JobLabel("앱 트래픽 쓰기")
@@ -80,9 +85,9 @@ public class AppTrafficCounter implements MemoryQueue {
     private long write(Map<Key, Traffic> batch) {
         updateOrInsert.applyAll(batch.entrySet(),
                 row -> traffic.add(row.getKey().day(), row.getKey().platform().id(), row.getValue().requests(),
-                        row.getValue().bytes()),
+                        row.getValue().bytes(), row.getValue().visitors()),
                 row -> new AppDailyTraffic(row.getKey().day(), row.getKey().platform().id(), row.getValue().requests(),
-                        row.getValue().bytes()));
+                        row.getValue().bytes(), row.getValue().visitors()));
         return batch.size();
     }
 }
