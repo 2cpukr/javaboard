@@ -12,7 +12,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * A TikTok video, kept only as its number and played in TikTok's own player. The short address TikTok's phone app
@@ -22,7 +21,6 @@ import java.util.regex.Pattern;
 @Order(62)
 public class TiktokNode implements DocumentNode {
 
-    private static final Pattern VIDEO_ID = Pattern.compile("^\\d{1,25}$");
     private static final EditorFeature FEATURE = new EditorFeature("tiktok", "틱톡 동영상",
             "틱톡 주소(휴대폰에서 공유한 짧은 주소 포함)에서 영상 번호만 꺼내 틱톡 플레이어로 표시",
             "<iframe src=\"" + VideoLink.tiktokPlayer("영상번호") + "\" sandbox>");
@@ -44,13 +42,7 @@ public class TiktokNode implements DocumentNode {
 
     @Override
     public Optional<ObjectNode> attrs(JsonNode attrs, DocumentCheck check) {
-        var id = attrs == null ? null : attrs.get("videoId");
-        if (id == null || !id.isString() || !VIDEO_ID.matcher(id.stringValue()).matches()) {
-            return Optional.empty();
-        }
-        var out = check.newObject();
-        out.put("videoId", id.stringValue());
-        return Optional.of(out);
+        return VideoFrame.attrs(attrs, VideoLink.TIKTOK_ID, check);
     }
 
     @Override

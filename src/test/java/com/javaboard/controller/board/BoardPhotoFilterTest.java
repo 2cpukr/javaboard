@@ -172,6 +172,33 @@ class BoardPhotoFilterTest extends BoardWebTest {
         assertThat(page(browser(), path(board) + "?photos=true")).doesNotContain(row);
     }
 
+    /** A list of one's own posts only is read another way, but narrows to the category and the pictures alike. */
+    @Test
+    void aBoardOfOwnPostsNarrowsToo() throws Exception {
+        var board = board("photo_own", ContentFormat.TEXT, true);
+        board.changeCategoryMode(CategoryMode.OPTIONAL);
+        board = boardRepository.save(board);
+        jdbcTemplate.update("UPDATE boards SET list_scope = 'OWN' WHERE id = ?", board.getId());
+        long server = categories.save(new BoardCategory(board.getId(), "서버", 0)).getId();
+        var writer = member("photo-writer");
+        var other = member("photo-other");
+        var filed = fields("내 서버 사진 글", "본인낱말", false);
+        filed.put("extras[category]", "서버");
+        writeWith(writer, board, filed, photo());
+        filed.put("title", "내 서버 글자 글");
+        writeWith(writer, board, filed);
+        writeWith(writer, board, fields("내 분류 없는 사진 글", "본인낱말", false), photo());
+        filed.put("title", "남의 서버 사진 글");
+        writeWith(other, board, filed, photo());
+
+        var both = path(board) + "?photos=true&category=" + server;
+        for (var list : List.of(both, both + "&field=TITLE_CONTENT&q=" + URLEncoder.encode("본인낱말", StandardCharsets.UTF_8))) {
+            assertThat(page(writer, list)).as(list).contains("내 서버 사진 글")
+                    .doesNotContain("내 서버 글자 글", "내 분류 없는 사진 글", "남의 서버 사진 글");
+            assertThat(page(other, list)).as(list).contains("남의 서버 사진 글").doesNotContain("내 서버 사진 글");
+        }
+    }
+
     @Test
     void theAppIsToldAndNarrowsItsListToo() throws Exception {
         var board = board("photo_app", ContentFormat.TEXT, true);

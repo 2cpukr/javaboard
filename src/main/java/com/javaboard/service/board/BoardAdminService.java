@@ -88,12 +88,7 @@ public class BoardAdminService {
         var group = group(request);
         var board = new Board(group, request.code(), request.settings());
         board.place(boards.nextSortOrder(group.getId()));
-        board.changeShowGlobalNotices(request.showGlobalNotices());
-        board.changeGiveaways(request.useGiveaway());
-        board.changeListUnderPost(request.listUnderPost());
-        board.changePhotoFilter(request.photoFilter());
-        board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
-        board.changeCollection(request.useCollection());
+        changeOptions(board, request);
         board = boards.save(board);
         categories.save(board, request.categoryMode(), request.categories());
         events.publishEvent(new BoardCreatedEvent(board.getId()));
@@ -112,17 +107,22 @@ public class BoardAdminService {
         if (joins) {
             board.place(boards.nextSortOrder(group.getId()));
         }
+        changeOptions(board, request);
+        categories.save(board, request.categoryMode(), request.categories());
+        events.publishEvent(new BoardUpdatedEvent(id));
+        auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
+        copy(id, request.copy());
+        return toView(board);
+    }
+
+    /** The choices kept on the board itself rather than in its {@code BoardSettings}; a new one goes here, for both. */
+    private static void changeOptions(Board board, BoardRequest request) {
         board.changeShowGlobalNotices(request.showGlobalNotices());
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
         board.changePhotoFilter(request.photoFilter());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
         board.changeCollection(request.useCollection());
-        categories.save(board, request.categoryMode(), request.categories());
-        events.publishEvent(new BoardUpdatedEvent(id));
-        auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
-        copy(id, request.copy());
-        return toView(board);
     }
 
     /** What the board takes from another one: its permissions here, the rest by the modules that keep it. */

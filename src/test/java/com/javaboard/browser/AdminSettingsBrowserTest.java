@@ -78,6 +78,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
 
     @Test
     void cloudflareTurnstileKeysAreSavedAndTheSecretIsNeverShown() {
+        siteSettings().keep("turnstile.site_key", "turnstile.secret_key", "turnstile.pass_hours");
         page.navigate("/admin/bot-block");
         var form = page.locator("#turnstile-form");
         form.locator("#turnstile-enabled").check();
@@ -99,6 +100,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
 
     @Test
     void attendanceSettingsAreSavedFromTheirScreen() {
+        siteSettings().keep("attendance.arrival_bonuses");
         page.navigate("/admin/attendance");
         var form = page.locator("#attendance-settings");
         form.locator("#attendance-min-points").fill("20");

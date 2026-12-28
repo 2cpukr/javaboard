@@ -4,7 +4,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.qna.QnaBoardSkin;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -86,11 +85,6 @@ class ConcurrentEditTest extends BoardWebTest {
         }
         held = null;
         released = null;
-    }
-
-    @AfterAll
-    void pointsOff() {
-        points(false);
     }
 
     @Test
@@ -208,6 +202,6 @@ class ConcurrentEditTest extends BoardWebTest {
     }
 
     private void points(boolean on) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'point.enabled'", String.valueOf(on));
+        siteSettings().set("point.enabled", on);
     }
 }

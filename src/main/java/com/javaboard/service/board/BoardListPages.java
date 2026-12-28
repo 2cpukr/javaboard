@@ -58,16 +58,8 @@ class BoardListPages {
      * are left out, as in a search, so the list does not tell what they hold.
      */
     Page<ArticleSummary> filtered(Board board, ArticleSearch search, Long viewerId, boolean moderator, Pageable page) {
-        Specification<ArticleSummary> found = (root, query, cb) -> cb.equal(root.get("board"), board);
-        if (search.photos()) {
-            found = found.and((root, query, cb) -> cb.isTrue(root.get("photo")));
-        }
-        if (search.state() != null) {
-            found = found.and(search.state().where());
-        }
-        if (search.category() != null) {
-            found = found.and((root, query, cb) -> cb.equal(root.get("categoryId"), search.category()));
-        }
+        Specification<ArticleSummary> onBoard = (root, query, cb) -> cb.equal(root.get("board"), board);
+        var found = onBoard.and(search.narrowing());
         if (search.photos() && !moderator) {
             found = found.and((root, query, cb) -> viewerId == null ? cb.isFalse(root.get("secret"))
                     : cb.or(cb.isFalse(root.get("secret")), cb.equal(root.get("author").get("id"), viewerId)));

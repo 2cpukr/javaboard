@@ -95,12 +95,6 @@ public class MemberLookup {
         return profileRepository.findByNickname(AccountRules.normalizeNickname(nickname)).map(UserProfile::getUser);
     }
 
-    /** The username of an account by id (username only), for admin links that carry the id rather than the username. */
-    @Transactional(readOnly = true)
-    public Optional<String> usernameOf(Long userId) {
-        return userRepository.findUsernameById(userId);
-    }
-
     /**
      * The member with this id, in any status, for the member admin screens; 404 when there is none or the account is an
      * administrator (managed on the administrator screen, {@code AdminUser.managedAsMember}).

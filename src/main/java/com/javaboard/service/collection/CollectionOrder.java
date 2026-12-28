@@ -3,20 +3,44 @@ package com.javaboard.service.collection;
 import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.domain.collection.PostCollectionItem;
 import com.javaboard.dto.collection.CollectionMove;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.collection.PostCollectionItemRepository;
 import com.javaboard.service.collection.CollectionPosts.Chosen;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Moves a post among those a collection's list shows; the same for a member's collection and the site's. */
+/** Where a post stands among those of a collection: a new one on top, then moved; the same for a member's collection and the site's. */
 @Component
 public class CollectionOrder {
 
     private final CollectionPosts posts;
+    private final PostCollectionItemRepository items;
 
-    public CollectionOrder(CollectionPosts posts) {
+    public CollectionOrder(CollectionPosts posts, PostCollectionItemRepository items) {
         this.posts = posts;
+        this.items = items;
+    }
+
+    /**
+     * Puts the post in, above the others, and tells whether it was not there yet; refused once the collection is full.
+     * Runs in the change that holds the collection, after the caller has made sure that the post may be in it.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean putFirst(PostCollection collection, Long articleId, Long boardId) {
+        if (items.existsByCollectionIdAndArticleId(collection.getId(), articleId)) {
+            return false;
+        }
+        if (items.countByCollectionId(collection.getId()) >= CollectionItems.MAX) {
+            throw new BusinessException(HttpStatus.CONFLICT, "모음에는 글을 " + CollectionItems.MAX + "개까지 넣을 수 있습니다.");
+        }
+        int place = items.findFirstPlace(collection.getId()).map(first -> first - 1).orElse(0);
+        items.save(new PostCollectionItem(collection.getId(), articleId, boardId, place));
+        return true;
     }
 
     /** Runs in the change that holds the collection. Nothing moves when the post, or the one to go in front of, is not in it. */

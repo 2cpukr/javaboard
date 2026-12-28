@@ -12,7 +12,6 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.qna.QnaRefunds;
 import com.javaboard.service.qna.QnaBoardSkin;
 import com.javaboard.support.InParallel;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -138,13 +137,8 @@ class QnaBoardTest extends BoardWebTest {
         points(true);
     }
 
-    @AfterAll
-    void pointsOff() {
-        points(false);
-    }
-
     private void points(boolean on) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'point.enabled'", String.valueOf(on));
+        siteSettings().set("point.enabled", on);
     }
 
     private void balance(String username, long points) {
@@ -387,7 +381,7 @@ class QnaBoardTest extends BoardWebTest {
     }
 
     private void commentsPerPage(int comments) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = 'comment.page_size'", String.valueOf(comments));
+        siteSettings().set("comment.page_size", comments);
     }
 
     private long comment(HttpClient client, String post, String content) throws Exception {

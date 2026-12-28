@@ -80,6 +80,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
 
     @BeforeAll
     void aPopupAndAPolicy() throws Exception {
+        siteSettings().keep("policy.terms", "mail.security");
         make("popup", "popups", """
                 {"name":"창 시험","type":"LAYER","width":420,"height":360,"contentFormat":"TEXT","content":"내용","hideDays":1,"active":false}""");
         call("PUT", "policies/terms", "{\"content\":\"창 시험 약관\"}");
@@ -90,7 +91,6 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
     void withoutThePolicy() {
         jdbcTemplate.update("DELETE FROM policy_versions");
         jdbcTemplate.update("DELETE FROM policy_drafts");
-        siteSettings().set("policy.terms", "");
     }
 
     @Test

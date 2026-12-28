@@ -14,8 +14,9 @@ import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.repository.collection.SiteCollectionTakedownRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.collection.CollectionImages;
+import com.javaboard.service.common.IdCounts;
 import com.javaboard.service.member.MemberDisplayNames;
-import com.javaboard.service.member.MemberLookup;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.settings.SiteSettingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,14 +42,14 @@ public class SiteCollectionAdmin {
     private final SiteCollectionFirstPage firstPage;
     private final SiteSettingService settings;
     private final MemberDisplayNames names;
-    private final MemberLookup members;
+    private final MemberRecords members;
     private final SiteCollectionStaff staff;
     private final AuditRecorder audit;
 
     public SiteCollectionAdmin(SiteCollectionRepository collections, PostCollectionRepository looks,
                                PostCollectionItemRepository items, SiteCollectionTakedownRepository takedowns,
                                CollectionImages images, SiteCollectionManagers managers, SiteCollectionFirstPage firstPage,
-                               SiteSettingService settings, MemberDisplayNames names, MemberLookup members,
+                               SiteSettingService settings, MemberDisplayNames names, MemberRecords members,
                                SiteCollectionStaff staff, AuditRecorder audit) {
         this.collections = collections;
         this.looks = looks;
@@ -68,11 +69,14 @@ public class SiteCollectionAdmin {
     public List<SiteCollectionAdminRow> rows() {
         staff.requireReader();
         var all = collections.findInOrder();
-        var nicknames = names.of(all.stream().map(SiteCollection::getManagerId).filter(Objects::nonNull).toList());
+        var managerIds = all.stream().map(SiteCollection::getManagerId).filter(Objects::nonNull).toList();
+        var nicknames = names.of(managerIds);
+        var usernames = members.usernames(managerIds);
+        var posts = IdCounts.of(items.countIn(all.stream().map(site -> site.getCollection().getId()).toList()));
         return all.stream().map(site -> new SiteCollectionAdminRow(site.getId(), site.getTitle(),
                 site.getManagerId() == null ? null : MemberDisplayNames.nameOf(nicknames, site.getManagerId()),
-                site.getManagerId() == null ? null : members.usernameOf(site.getManagerId()).orElse(null),
-                items.countByCollectionId(site.getCollection().getId()), site.getCollection().isOpen(),
+                usernames.get(site.getManagerId()),
+                posts.getOrDefault(site.getCollection().getId(), 0L), site.getCollection().isOpen(),
                 firstPage.isPicked(site), site.path())).toList();
     }
 

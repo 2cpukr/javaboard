@@ -8,7 +8,6 @@ import com.javaboard.support.BrowserTest;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -35,12 +34,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         boards("brs", "사이트 모음 그룹");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
         siteSettings().put(CollectionSwitch.KEY, "true");
-    }
-
-    @AfterAll
-    void backToTheNewestPosts() {
-        siteSettings().put(SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.LATEST);
-        siteSettings().put(SiteCollectionSwitch.KEY, "false");
+        siteSettings().keep(SiteCollectionFirstPage.KEY);
     }
 
     @Test

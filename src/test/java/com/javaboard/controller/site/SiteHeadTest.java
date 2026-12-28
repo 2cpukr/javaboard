@@ -4,7 +4,6 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.config.SecurityConfig;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.service.settings.GeneralSiteSettings;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteTheme;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
@@ -26,10 +25,6 @@ class SiteHeadTest extends WebIntegrationTest {
               gtag('js', new Date());
               gtag('config', 'G-AB12CD34EF');
             </script>""";
-
-    @Autowired
-
-    private SettingCache settingCache;
 
     @Autowired
     private GeneralSiteSettings general;
@@ -106,8 +101,6 @@ class SiteHeadTest extends WebIntegrationTest {
     }
 
     private void set(String key, String value) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
-        settingCache.onSaved(new SiteSettingChangedEvent(key));
-        settingCache.onSaved(new SiteSettingChangedEvent(key));
+        siteSettings().set(key, value);
     }
 }

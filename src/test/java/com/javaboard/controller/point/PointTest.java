@@ -22,7 +22,6 @@ import com.javaboard.service.point.PointExpiry;
 import com.javaboard.service.point.PointRetention;
 import com.javaboard.support.InParallel;
 import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -99,14 +98,9 @@ class PointTest extends BoardWebTest {
         setting("point.comment_article_days", "90");
     }
 
-    @AfterAll
-    void switchOff() {
-        setting("point.enabled", "false");
-    }
-
     private void setting(String key, String value) {
         assertThat(SETTINGS).contains(key);
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+        siteSettings().set(key, value);
     }
 
     private long points(String username) {

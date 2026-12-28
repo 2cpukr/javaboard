@@ -1,7 +1,6 @@
 package com.javaboard.service.collection.site;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.domain.collection.PostCollectionItem;
 import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.dto.collection.CollectionMove;
@@ -96,17 +95,10 @@ public class SiteCollectionPicks {
             if (takedowns.isDown(articleId)) {
                 throw refused("글쓴이가 내린 글입니다. 글쓴이가 다시 허용하면 넣을 수 있습니다.");
             }
-            var collectionId = site.getCollection().getId();
-            if (items.existsByCollectionIdAndArticleId(collectionId, articleId)) {
-                return;
+            if (order.putFirst(site.getCollection(), articleId, board.getId())) {
+                notifications.notifyOnce(post.getAuthorId(), NotificationType.COLLECTION_PICKED, site.getManagerId(), articleId,
+                        PostLinks.post(board.getCode(), articleId), site.getTitle());
             }
-            if (items.countByCollectionId(collectionId) >= CollectionItems.MAX) {
-                throw refused("모음에는 글을 " + CollectionItems.MAX + "개까지 넣을 수 있습니다.");
-            }
-            int place = items.findFirstPlace(collectionId).map(first -> first - 1).orElse(0);
-            items.save(new PostCollectionItem(collectionId, articleId, board.getId(), place));
-            notifications.notifyOnce(post.getAuthorId(), NotificationType.COLLECTION_PICKED, site.getManagerId(), articleId,
-                    PostLinks.post(board.getCode(), articleId), site.getTitle());
         });
     }
 
