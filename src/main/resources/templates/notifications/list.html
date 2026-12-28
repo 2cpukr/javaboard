@@ -72,21 +72,37 @@
         </div>
     </section>
 
-    <!--/* How new notifications are announced (NotificationChannel). Notifications themselves are always kept. */-->
+    <!--/* How new notifications are announced (NotificationChannel) and which kinds (NotificationGroup). Notifications themselves are
+           always kept. A phone has the explanations behind a question mark. groupsShown and groupsBefore go along so that only what
+           was changed here is saved. */-->
     <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200" aria-labelledby="channels-title">
         <h2 id="channels-title" class="box-title">새 알림 알려 주기</h2>
-        <p class="mt-0.5 text-sm text-slate-500">알림은 항상 이 페이지에 쌓입니다. 아래에서는 새 알림을 따로 알려 줄지만 정합니다.</p>
-        <form th:action="@{/notifications/settings}" method="post" class="mt-3 space-y-3">
-            <label th:each="entry : ${channels}" class="flex items-start gap-3 text-sm">
-                <input type="checkbox" name="channels" th:value="${entry.key.name()}" th:checked="${entry.value}"
-                       th:id="|channel-${entry.key.name()}|" class="mt-0.5 h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                <span><span class="font-medium text-slate-800" th:text="${entry.key.label()}">로그인 알림</span>
-                    <span class="block text-xs text-slate-500" th:text="${entry.key.description()}">설명</span></span>
-            </label>
-            <p class="text-xs text-slate-400">웹 푸시·앱 푸시 알림은 준비 중입니다.</p>
-            <button type="submit" class="channels-save rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">저장</button>
+        <p class="mt-0.5 hidden text-sm text-slate-500 sm:block">알림은 항상 이 페이지에 쌓입니다. 아래에서는 새 알림을 어떻게, 어떤 것만 알려 줄지 정합니다.</p>
+        <form th:action="@{/notifications/settings}" method="post" class="mt-3">
+            <div class="grid grid-cols-2 gap-x-5 gap-y-3" role="group" aria-labelledby="channels-title">
+                <th:block th:each="entry : ${channels}"><label th:replace="~{::choice('channels', ${entry.key.name()}, 'channel', ${entry.key.label()}, ${entry.key.description()}, ${entry.value}, true)}"></label></th:block>
+            </div>
+            <div class="relative mt-4 flex items-center border-t border-slate-200 pt-3">
+                <h3 id="groups-title" class="mr-auto text-sm font-medium text-slate-800">알려 줄 종류</h3>
+                <th:block th:replace="~{fragments/form :: pressNote('groups-note', '알려 줄 종류', ${groupsNote}, 'sm:hidden')}"></th:block>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-x-5 gap-y-3" role="group" aria-labelledby="groups-title">
+                <th:block th:each="group : ${groups}"><label th:replace="~{::choice('groups', ${group.id()}, 'group', ${group.label()}, ${group.description()}, ${group.on()}, ${group.choosable()})}"></label></th:block>
+            </div>
+            <input type="hidden" name="groupsShown" th:value="${#strings.listJoin(groups.![id()], ',')}">
+            <input type="hidden" name="groupsBefore" th:value="${#strings.listJoin(groups.?[on()].![id()], ',')}">
+            <button type="submit" class="channels-save mt-4 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">저장</button>
         </form>
     </section>
+    <!--/* One box to tick; one that cannot be switched off is ticked and does not move. */-->
+    <th:block th:if="false">
+        <label th:fragment="choice(name, value, kind, label, description, on, choosable)" class="flex items-start gap-3 text-sm">
+            <input type="checkbox" th:name="${name}" th:value="${value}" th:checked="${on}" th:disabled="${!choosable}"
+                   th:id="|${kind}-${value}|" class="h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-50">
+            <span><span class="font-medium text-slate-800" th:text="${label}">쪽지</span>
+                <span class="hidden text-xs text-slate-500 sm:block" th:text="${description}">설명</span></span>
+        </label>
+    </th:block>
 </main>
 </body>
 </html>

@@ -2,10 +2,12 @@ package com.javaboard.controller.notification;
 
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.notification.NotificationChannel;
+import com.javaboard.domain.notification.NotificationGroup;
 import com.javaboard.dto.notification.NotificationFilter;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.notification.NotificationChannelService;
+import com.javaboard.service.notification.NotificationGroupService;
 import com.javaboard.service.notification.NotificationQueryService;
 import com.javaboard.service.notification.NotificationService;
 import org.springframework.http.HttpStatus;
@@ -20,12 +22,15 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The member's notifications page ({@code /notifications}, members only like {@code /my/**}): the list newest first
  * (all, or only the unread ones with {@code ?filter=unread}),
  * opening one (marks it read and goes to it), reading the ones a post's page showed, marking all read, deleting one or
- * all, and how they are told about new ones ({@link NotificationChannel}).
+ * all, and how they are told about new ones ({@link NotificationChannel}) and about
+ * which ({@link NotificationGroup}).
  */
 @SitePage
 @RequestMapping("/notifications")
@@ -33,15 +38,20 @@ public class NotificationController {
 
     private static final String PAGE = "/notifications";
 
+    /** Before what each kind is, behind the question mark on a phone. */
+    private static final String GROUPS_NOTE = "알림은 항상 이 페이지에 쌓이고, 고른 종류만 로그인 창과 앱 푸시로 알려 줍니다.\n\n";
+
     private final NotificationQueryService queries;
     private final NotificationService notifications;
     private final NotificationChannelService channels;
+    private final NotificationGroupService groups;
 
     public NotificationController(NotificationQueryService queries, NotificationService notifications,
-                                  NotificationChannelService channels) {
+                                  NotificationChannelService channels, NotificationGroupService groups) {
         this.queries = queries;
         this.notifications = notifications;
         this.channels = channels;
+        this.groups = groups;
     }
 
     @GetMapping
@@ -53,6 +63,10 @@ public class NotificationController {
         model.addAttribute("list", queries.page(principal.getUserId(), page, shown));
         model.addAttribute("filter", shown);
         model.addAttribute("channels", channels.choices(principal.getUserId()));
+        var choices = groups.choices(principal.getUserId());
+        model.addAttribute("groups", choices);
+        model.addAttribute("groupsNote", GROUPS_NOTE + choices.stream()
+                .map(choice -> choice.label() + ": " + choice.description()).collect(Collectors.joining("\n")));
         return "notifications/list";
     }
 
@@ -98,12 +112,19 @@ public class NotificationController {
         return "redirect:" + PAGE + "?cleared";
     }
 
-    /** {@code channels}: the channels to keep on; the others are switched off. */
+    /**
+     * {@code channels}: the channels to keep on; the others are switched off. {@code groups}: the kinds ticked, of those
+     * {@code groupsShown}; only what differs from {@code groupsBefore}, the ones it was opened with, is saved.
+     */
     @PostMapping("/settings")
     public String settings(@RequestParam(required = false) List<NotificationChannel> channels,
+                           @RequestParam(defaultValue = "") Set<NotificationGroup> groups,
+                           @RequestParam(defaultValue = "") Set<NotificationGroup> groupsBefore,
+                           @RequestParam(defaultValue = "") Set<NotificationGroup> groupsShown,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         this.channels.choose(principal.getUserId(), channels == null || channels.isEmpty()
                 ? EnumSet.noneOf(NotificationChannel.class) : EnumSet.copyOf(channels));
+        this.groups.change(principal.getUserId(), groupsShown, groupsBefore, groups);
         return "redirect:" + PAGE + "?saved";
     }
 }
