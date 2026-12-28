@@ -100,6 +100,7 @@ class CoreTableDescriptions implements TableDescriptions {
             admin_users=관리자
             admin_menu_groups=관리자 메뉴 그룹
             admin_menu_positions=관리자 메뉴 순서
+            admin_menu_pins=관리자마다 늘 펼쳐 두는 메뉴 그룹
             acl_policies=권한 규칙
             admin_alerts=관리자 알림
             emergency_alert_sends=긴급 알림 발송

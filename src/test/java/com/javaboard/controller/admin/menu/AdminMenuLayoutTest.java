@@ -197,8 +197,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(sidebar("layout-reader")).contains(">도움말</span>", "href=\"https://2cpukr.github.io/javaboard/\" target=\"_blank\" rel=\"noopener\"",
                 "href=\"https://github.com/2cpukr/javaboard/blob/main/INSTALL.md\"", "href=\"https://github.com/2cpukr/javaboard/blob/main/FAQ.md\"");
         assertThat(status("layout-reader", "/admin/menus")).isEqualTo(403);
-        assertThat(page("layout-super", "/admin/dashboard")).contains("class=\"menus-link ");
-        assertThat(page("layout-reader", "/admin/dashboard")).doesNotContain("menus-link");
+        assertThat(page("layout-super", "/admin/dashboard")).satisfies(inOrder(" dashboard-link ", " menus-link ", "로그인 계정:"));
+        assertThat(page("layout-reader", "/admin/dashboard")).contains(" dashboard-link ").doesNotContain("menus-link");
         assertThat(sendJson("POST", "/api/admin/menus/groups", "layout-reader", PASSWORD, "{\"name\":\"배치 거부\"}")
                 .statusCode()).isEqualTo(403);
         assertThat(sendJson("PATCH", "/api/admin/menus/members/place", "layout-reader", PASSWORD, "{\"direction\":\"UP\"}")
@@ -213,7 +213,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(entry(html, "members")).doesNotContain("hidden");
         assertThat(entry(html, "points")).doesNotContain("hidden");
         assertThat(entry(html, "settings")).contains("hidden");
-        assertThat(entry(html, "dashboard")).doesNotContain("hidden");
+        assertThat(entry(html, "dashboard")).as("on phones; wide screens have it in the header").doesNotContain(" hidden");
         assertThat(menuOf(html).split("aria-expanded=\"true\"", -1)).as("only one group is open").hasSize(2);
 
         sendJson("PUT", "/api/admin/users/" + reader.getId() + "/menu-permissions", "layout-super", PASSWORD,
@@ -222,6 +222,37 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(few).doesNotContain("admin-menu-search", "aria-expanded=\"true\"");
         assertThat(entry(few, "members")).doesNotContain("hidden");
         assertThat(entry(few, "settings")).doesNotContain("hidden");
+    }
+
+    /** The pin of a group: open on every page of the administrator who pinned it. */
+    @Test
+    void aPinnedGroupIsOpenOnEveryPageOfThatAdministratorOnly() throws Exception {
+        Long group = createGroup("배치 압정");
+        assertThat(place("search-stats", "{\"groupId\":" + group + "}")).isEqualTo(204);
+        assertThat(entry(page("layout-super", "/admin/dashboard"), "search-stats")).contains("hidden");
+        assertThat(pin("layout-super", group, true)).isEqualTo(204);
+        assertThat(pin("layout-super", group, true)).as("the same again").isEqualTo(204);
+        assertThat(entry(page("layout-super", "/admin/dashboard"), "search-stats")).doesNotContain("hidden");
+        assertThat(entry(page("layout-super", "/admin/members"), "search-stats")).doesNotContain("hidden");
+        assertThat(sidebar("layout-super")).contains("data-pin=\"" + group + "\"");
+
+        // Every administrator has their own.
+        assertThat(pin("layout-reader", group, true)).isEqualTo(204);
+        assertThat(pin("layout-super", group, false)).isEqualTo(204);
+        assertThat(entry(page("layout-super", "/admin/dashboard"), "search-stats")).contains("hidden");
+        assertThat(pinsOf(group)).isEqualTo(1);
+
+        assertThat(pin("layout-super", 999_999L, true)).isEqualTo(404);
+        assertThat(pin("layout-reader", group, false)).isEqualTo(204);
+        assertThat(pinsOf(group)).isZero();
+    }
+
+    private int pin(String username, Long group, boolean pinned) throws Exception {
+        return sendJson("PUT", "/api/admin/menu-pins/" + group, username, PASSWORD, "{\"pinned\":" + pinned + "}").statusCode();
+    }
+
+    private int pinsOf(Long group) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_menu_pins WHERE group_id = ?", Integer.class, group);
     }
 
     /** The opening tag of a menu's line in the sidebar. */

@@ -147,6 +147,34 @@ class FlywayMigrationTest {
         jdbcTemplate.update("delete from users where username like 'fly-%'");
     }
 
+    /** V169: the pins of the sidebar go with the group or the administrator; the entities' schema has no foreign keys. */
+    @Test
+    void v169PinsGoWithTheirGroupOrAdministrator() {
+        for (var name : java.util.List.of("pin-a", "pin-b")) {
+            jdbcTemplate.update("insert into users (username, password_hash, created_at, updated_at) "
+                    + "values (?, 'x', '2026-01-01 00:00:00', '2026-01-01 00:00:00')", name);
+            jdbcTemplate.update("insert into admin_users (user_id, admin_role, is_active, appointed, created_at, updated_at) "
+                    + "select id, 'ADMIN', true, false, '2026-01-01 00:00:00', '2026-01-01 00:00:00' from users where username = ?", name);
+            jdbcTemplate.update("insert into admin_menu_groups (name, sort_order, created_at, updated_at) "
+                    + "values (?, 900, '2026-01-01 00:00:00', '2026-01-01 00:00:00')", name);
+        }
+        jdbcTemplate.update("insert into admin_menu_pins (admin_user_id, group_id) select a.id, g.id from admin_users a "
+                + "join users u on u.id = a.user_id cross join admin_menu_groups g where u.username like 'pin-%' and g.name like 'pin-%'");
+        assertThat(pins()).isEqualTo(4);
+        jdbcTemplate.update("delete from admin_menu_groups where name = 'pin-a'");
+        assertThat(pins()).isEqualTo(2);
+        jdbcTemplate.update("delete from admin_users where user_id = (select id from users where username = 'pin-a')");
+        assertThat(pins()).isEqualTo(1);
+        jdbcTemplate.update("delete from admin_menu_groups where name = 'pin-b'");
+        jdbcTemplate.update("delete from admin_users where user_id = (select id from users where username = 'pin-b')");
+        jdbcTemplate.update("delete from users where username like 'pin-%'");
+        assertThat(pins()).isZero();
+    }
+
+    private int pins() {
+        return jdbcTemplate.queryForObject("select count(*) from admin_menu_pins", Integer.class);
+    }
+
     private void grantMenu(String username, String menu) {
         jdbcTemplate.update("insert into acl_policies (resource_type, resource_key, subject_type, subject_key, action, effect, "
                 + "created_at) select 'ADMIN_MENU', ?, 'ADMIN', cast(a.id as varchar(20)), 'MANAGE', 'ALLOW', "

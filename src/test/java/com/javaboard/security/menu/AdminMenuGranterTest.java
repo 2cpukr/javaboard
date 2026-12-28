@@ -121,7 +121,7 @@ class AdminMenuGranterTest extends WebIntegrationTest {
         var client = signedIn("granter-deputy");
         var screen = get(client, "/admin/menus");
         assertThat(screen.statusCode()).isEqualTo(200);
-        assertThat(screen.body()).contains("내가 가진 권한까지만", "admin-read-only", "class=\"menus-link", "value=\"" + worker.getId() + "\"",
+        assertThat(screen.body()).contains("내가 가진 권한까지만", "admin-read-only", " menus-link ", "value=\"" + worker.getId() + "\"",
                         "name=\"level-members\" value=\"MANAGE\"", "name=\"level-boards\" value=\"READ\"")
                 .doesNotContain("name=\"level-boards\" value=\"MANAGE\"", "name=\"level-settings\"", "data-key=\"mail\"", "id=\"menu-granter\"",
                         "<option value=\"" + deputy.getId() + "\"", "<option value=\"" + otherDeputy.getId() + "\"", "granter-worker");

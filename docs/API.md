@@ -311,6 +311,12 @@
 | `PUT /api/admin/menus/{key}/hidden` | 메뉴 숨기기·다시 보이기 |
 | `PATCH /api/admin/menus/{key}/place` | 위치 변경 |
 
+### 대시보드 (`dashboard`)
+
+| 주소 | 하는 일 |
+|---|---|
+| `PUT /api/admin/menu-pins/{groupId}` | 왼쪽 메뉴 그룹 늘 펼치기·그만두기 |
+
 ### 메일 설정 (`mail`, 최고 관리자만)
 
 | 주소 | 하는 일 |
