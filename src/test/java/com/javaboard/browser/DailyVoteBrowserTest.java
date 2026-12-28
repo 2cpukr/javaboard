@@ -46,6 +46,7 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
     void votesAndRecommendsInPlace(int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
         signInAs("brv-" + width, PASSWORD);
+        jdbcTemplate.update("UPDATE users SET points = 100 WHERE username = ?", "brv-" + width);
         page.navigate("/games/vote");
         // Wide: the rules in sight under the boxes, no question mark. A phone: behind it.
         boolean phone = width < 1024;

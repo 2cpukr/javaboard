@@ -18,9 +18,10 @@
                  th:with="today=${vote.today()},done=${vote.today().mine() != null}">
             <header class="vote-head border-b border-slate-200 px-4 py-3 sm:px-5">
                 <h1 id="vote-today-title" data-part class="box-title" th:text="|오늘 ${today.day()}|">오늘 12월 28일</h1>
+                <span id="vote-by" data-part class="vote-author vote-total" th:text="${today.author()}">닉네임</span>
                 <span id="vote-total" data-part class="vote-end">
                     <form th:if="${today.candidateId() != null}" th:action="@{/games/vote/candidates/{id}/report(id=${today.candidateId()})}"
-                          method="post" data-in-parts data-confirm="오늘의 한 표를 신고할까요?">
+                          method="post" data-in-parts th:data-confirm="${vote.askReport('오늘의 한 표를')}">
                         <input type="hidden" name="page" th:value="${nav.current}">
                         <button type="submit" class="vote-small" aria-label="오늘의 한 표 신고">신고</button>
                     </form>
@@ -53,14 +54,15 @@
 
         <section id="vote-past" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="vote-past-title" th:unless="${vote.past().isEmpty()}">
             <header class="vote-head border-b border-slate-200 px-4 py-3 sm:px-5">
-                <h2 id="vote-past-title" class="box-title">지난 한 표</h2>
+                <h2 id="vote-past-title" class="box-title">A vs B</h2>
                 <a th:if="${vote.morePast()}" class="vote-end vote-more" th:href="@{/games/vote(past=all)}">더보기</a>
             </header>
             <ul class="vote-list">
                 <li th:each="row : ${vote.past()}" class="vote-past-row px-4 sm:px-5">
                     <span class="vote-day" th:text="${row.day()}">12-27</span>
-                    <span class="vote-word"><span th:classappend="${row.winner() != null and row.winner().name() == 'A'} ? 'vote-winner'" th:text="${row.a()}">인텔</span> vs
-                        <span th:classappend="${row.winner() != null and row.winner().name() == 'B'} ? 'vote-winner'" th:text="${row.b()}">AMD</span></span>
+                    <div class="vote-about"><p class="vote-word"><span th:classappend="${row.winner() != null and row.winner().name() == 'A'} ? 'vote-winner'" th:text="${row.a()}">인텔</span> vs
+                        <span th:classappend="${row.winner() != null and row.winner().name() == 'B'} ? 'vote-winner'" th:text="${row.b()}">AMD</span></p>
+                        <div th:if="${row.author() != null}" class="vote-line"><span class="vote-author" th:text="${row.author()}">닉네임</span></div></div>
                     <span class="tabular-nums" th:text="${row.percent()} ? |${row.percent()}%| : ''">59%</span>
                 </li>
             </ul>
@@ -88,7 +90,7 @@
                                 <button type="submit" class="vote-small" th:aria-label="|${words} 삭제|">삭제</button>
                             </form>
                             <form th:if="${siteMember != null and !row.mine()}" th:action="@{/games/vote/candidates/{id}/report(id=${row.id()})}"
-                                  method="post" data-in-parts data-confirm="이 후보를 신고할까요?">
+                                  method="post" data-in-parts th:data-confirm="${vote.askReport('이 후보를')}">
                                 <input type="hidden" name="page" th:value="${nav.current}">
                                 <button type="submit" class="vote-small" th:aria-label="|${words} 신고|">신고</button>
                             </form>

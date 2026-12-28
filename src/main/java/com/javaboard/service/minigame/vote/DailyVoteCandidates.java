@@ -4,17 +4,21 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.domain.minigame.vote.DailyVoteMark.Kind;
 import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
+import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.posting.NewMemberSettings;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 
 /** Members' candidates for the coming votes: one a week each, not from new members, and their own to delete while waiting. */
@@ -30,15 +34,20 @@ public class DailyVoteCandidates {
     private final NewMemberSettings newMembers;
     private final MemberWriteGate gate;
     private final AuditRecorder auditRecorder;
+    private final DailyVoteMarkRepository marks;
+    private final DailyVotePoints points;
 
     public DailyVoteCandidates(DailyVoteGame game, DailyVoteCandidateRepository candidates, MemberRecords members,
-                               NewMemberSettings newMembers, MemberWriteGate gate, AuditRecorder auditRecorder) {
+                               NewMemberSettings newMembers, MemberWriteGate gate, AuditRecorder auditRecorder,
+                               DailyVoteMarkRepository marks, DailyVotePoints points) {
         this.game = game;
         this.candidates = candidates;
         this.members = members;
         this.newMembers = newMembers;
         this.gate = gate;
         this.auditRecorder = auditRecorder;
+        this.marks = marks;
+        this.points = points;
     }
 
     @Transactional
@@ -65,6 +74,9 @@ public class DailyVoteCandidates {
     public void deleteOwn(Long userId, Long id) {
         var candidate = candidates.findLocked(id)
                 .filter(found -> found.isWaiting() && found.getAuthorId().equals(userId)).orElseThrow(DailyVoteCandidates::gone);
+        // Whoever reported it gets their points back, as when reports take it down.
+        points.takenDown(id, null, userId, List.of(), marks.usersOf(id, Kind.REPORT, Limit.unlimited()));
+        marks.deleteOf(id, List.of(Kind.values()));
         candidates.delete(candidate);
         auditRecorder.recordMemberAction(AuditAction.DAILY_VOTE_DELETE, members.reference(userId), "id=" + id);
     }

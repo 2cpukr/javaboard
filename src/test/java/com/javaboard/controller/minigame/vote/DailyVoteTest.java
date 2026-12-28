@@ -60,6 +60,7 @@ class DailyVoteTest extends BoardWebTest {
         jdbcTemplate.update("DELETE FROM daily_votes");
         jdbcTemplate.update("DELETE FROM daily_vote_candidates");
         jdbcTemplate.update("DELETE FROM point_once WHERE ref_type = 'DAILY_VOTE'");
+        jdbcTemplate.update("DELETE FROM point_histories WHERE ref_type = 'DAILY_VOTE'");
         jdbcTemplate.update("UPDATE users SET points = 0 WHERE username LIKE 'vote-%'");
     }
 
@@ -267,7 +268,9 @@ class DailyVoteTest extends BoardWebTest {
             assertThat(points("vote-three")).as("first two only").isEqualTo(10);
             assertThat(points("vote-one")).isEqualTo(10);
             assertThat(points("vote-two")).isZero();
-            assertThat(number("SELECT count(*) FROM daily_vote_marks WHERE candidate_id = ?", id)).as("no longer needed").isZero();
+            jdbcTemplate.update("UPDATE daily_vote_candidates SET closed_at = ?", java.sql.Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)));
+            picker.nightly();
+            assertThat(number("SELECT count(*) FROM daily_vote_marks WHERE candidate_id = ?", id)).as("its day over").isZero();
             assertThat(page(member("vote-one"), PAGE)).contains("오늘의 한 표 신고").doesNotContain("공랭 vs 수랭");
             assertThat(page(member("vote-author"), PAGE)).doesNotContain("오늘의 한 표 신고");
             assertThat(add(member("vote-author"), "산", "바다")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
@@ -276,23 +279,96 @@ class DailyVoteTest extends BoardWebTest {
         }
     }
 
+    private void give(String username, int points) {
+        jdbcTemplate.update("UPDATE users SET points = ? WHERE username = ?", points, username);
+    }
+
     @Test
     void reportsTakeACandidateDownAlsoWhenItIsTodays() throws Exception {
+        set(DailyVoteSettings.REPORT_POINTS_KEY, "0");
+        try {
+            add(member("vote-author"), "공랭", "수랭");
+            long id = candidate("공랭");
+            jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3 WHERE id = ?", id);
+            jdbcTemplate.update("DELETE FROM daily_votes");
+            assertThat(vote(member("vote-four"), "A")).contains("vote-result", "공랭", "data-confirm=\"오늘의 한 표를 신고할까요?\"");
+
+            assertThat(report("vote-author", id)).contains("내 후보는 신고할 수 없습니다.");
+            assertThat(report("vote-one", id)).contains("신고했습니다.");
+            assertThat(report("vote-one", id)).contains("이미 신고했습니다.");
+            report("vote-two", id);
+            assertThat(report("vote-three", id)).contains("후보를 내렸습니다.");
+
+            assertThat(page(member("vote-four"), PAGE)).as("another question, to vote again").contains("vote-pick").doesNotContain(">공랭<");
+            assertThat(vote(member("vote-four"), "B")).contains("vote-result");
+            assertThat(points("vote-four")).as("points once a day").isEqualTo(2);
+        } finally {
+            set(DailyVoteSettings.REPORT_POINTS_KEY, "100");
+        }
+    }
+
+    @Test
+    void aReportCostsPointsAndWhatWasGivenForACandidateTakenDownGoesBack() throws Exception {
         add(member("vote-author"), "공랭", "수랭");
         long id = candidate("공랭");
-        jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3 WHERE id = ?", id);
+        for (var member : new String[]{"vote-one", "vote-two", "vote-three"}) {
+            recommend(member, id, true);
+        }
         jdbcTemplate.update("DELETE FROM daily_votes");
-        assertThat(vote(member("vote-four"), "A")).contains("vote-result", "공랭");
+        picker.nightly();
+        assertThat(points("vote-author")).isEqualTo(100);
+        assertThat(report("vote-four", id)).contains("포인트가 부족합니다.");
+        assertThat(number("SELECT reports FROM daily_vote_candidates WHERE id = ?", id)).as("not reported").isZero();
+        give("vote-four", 150);
+        give("vote-one", 150);
+        assertThat(page(member("vote-four"), PAGE)).contains("오늘의 한 표를 신고할까요? 100점을 내고, 신고가 모여 내려가면 돌려받습니다.",
+                "신고하면 100점을 내고, 그 후보가 내려가면 돌려받습니다.");
+        report("vote-four", id);
+        assertThat(points("vote-four")).isEqualTo(50);
+        report("vote-one", id);
+        assertThat(points("vote-one")).isEqualTo(50);
 
-        assertThat(report("vote-author", id)).contains("내 후보는 신고할 수 없습니다.");
-        assertThat(report("vote-one", id)).contains("신고했습니다.");
-        assertThat(report("vote-one", id)).contains("이미 신고했습니다.");
-        report("vote-two", id);
-        assertThat(report("vote-three", id)).contains("후보를 내렸습니다.");
+        assertThat(report("vote-two", id)).contains("후보를 내렸습니다.");
+        assertThat(points("vote-four")).as("its own back").isEqualTo(150);
+        assertThat(points("vote-one")).as("its own back, less the 10 for recommending").isEqualTo(140);
+        assertThat(points("vote-author")).isZero();
+        assertThat(points("vote-two")).isZero();
+        assertThat(points("vote-three")).isZero();
+    }
 
-        assertThat(page(member("vote-four"), PAGE)).as("another question, to vote again").contains("vote-pick").doesNotContain(">공랭<");
-        assertThat(vote(member("vote-four"), "B")).contains("vote-result");
-        assertThat(points("vote-four")).as("points once a day").isEqualTo(2);
+    @Test
+    void aCandidateItsMemberDeletesGivesReportersTheirsBackAndAPastVoteIsNotReported() throws Exception {
+        add(member("vote-author"), "공랭", "수랭");
+        long id = candidate("공랭");
+        give("vote-one", 100);
+        report("vote-one", id);
+        assertThat(points("vote-one")).isZero();
+        send(member("vote-author"), PAGE + "/candidates/" + id + "/delete", Map.of());
+        assertThat(points("vote-one")).isEqualTo(100);
+
+        add(member("vote-two"), "산", "바다");
+        long past = candidate("산");
+        jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3 WHERE id = ?", past);
+        jdbcTemplate.update("DELETE FROM daily_votes");
+        picker.nightly();
+        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(1)));
+        assertThat(report("vote-one", past)).contains("이미 걸렸거나 없어진 후보");
+        assertThat(points("vote-one")).isEqualTo(100);
+    }
+
+    @Test
+    void todaysAndPastVotesNameTheirMemberUnlessFromTheStock() throws Exception {
+        add(member("vote-author"), "공랭", "수랭");
+        jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3");
+        jdbcTemplate.update("DELETE FROM daily_votes");
+        assertThat(page(browser(), PAGE)).containsPattern("id=\"vote-by\"[^>]*>한표올린이<");
+        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(1)));
+        assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder(">A vs B</h2>", ">수랭</span>", "한표올린이"))
+                .containsPattern("id=\"vote-by\"[^>]*></span>");
+        jdbcTemplate.update("UPDATE daily_vote_candidates SET closed_at = ?",
+                java.sql.Timestamp.from(Instant.now().minus(20, ChronoUnit.DAYS)));
+        picker.nightly();
+        assertThat(page(browser(), PAGE)).as("as long as the past votes shown").contains("한표올린이");
     }
 
     @Test
