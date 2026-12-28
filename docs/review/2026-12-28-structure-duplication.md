@@ -137,7 +137,7 @@ Claude Code가 0.6.56-beta의 실제 소스와 대조하고 항목마다 PR 댓�
 
 ## 구현·검증 결과
 
-개선 PR은 [#@@](https://github.com/2cpukr/javaboard/pull/@@), 작업 기록은 [2026-12-28-structure-duplication.txt](../prompts/2026-12-28-structure-duplication.txt)이다. 화면, 응답 형식, DB는 바뀌지 않았다.
+개선 PR은 [#809](https://github.com/2cpukr/javaboard/pull/809), 작업 기록은 [2026-12-28-structure-duplication.txt](../prompts/2026-12-28-structure-duplication.txt)이다. 화면, 응답 형식, DB는 바뀌지 않았다.
 
 | 항목 | 결과 |
 |---|---|
