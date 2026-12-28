@@ -57,6 +57,7 @@ class DailyVoteTest extends BoardWebTest {
         // The schema the tests build has no ON DELETE CASCADE.
         jdbcTemplate.update("DELETE FROM daily_vote_ballots");
         jdbcTemplate.update("DELETE FROM daily_vote_marks");
+        jdbcTemplate.update("DELETE FROM board_reports WHERE target_type = 'VOTE'");
         jdbcTemplate.update("DELETE FROM daily_votes");
         jdbcTemplate.update("DELETE FROM daily_vote_candidates");
         jdbcTemplate.update("DELETE FROM point_once WHERE ref_type = 'DAILY_VOTE'");
@@ -344,7 +345,7 @@ class DailyVoteTest extends BoardWebTest {
             give(member, 100);
         }
         report("vote-one", id);
-        jdbcTemplate.update("UPDATE daily_vote_marks SET created_at = ?", java.sql.Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)));
+        jdbcTemplate.update("UPDATE board_reports SET created_at = ? WHERE target_type = 'VOTE'", java.sql.Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)));
         report("vote-two", id);
         assertThat(report("vote-three", id)).as("the first is over").contains("신고했습니다.");
         assertThat(report("vote-one", id)).as("not a second time").contains("이미 신고했습니다.");
@@ -356,7 +357,7 @@ class DailyVoteTest extends BoardWebTest {
 
     @Test
     void anAdministratorOfReportsTakesACandidateDownAtOnce() throws Exception {
-        menuAdmin("vote-admin", PASSWORD);
+        makeAdmin();
         var admin = browser();
         login(admin, "vote-admin", PASSWORD);
         add(member("vote-author"), "공랭", "수랭");
@@ -373,6 +374,70 @@ class DailyVoteTest extends BoardWebTest {
                 .doesNotContain(">공랭<", ">내리기</button>");
         assertThat(points("vote-one")).isEqualTo(100);
         assertThat(lastAudit("DAILY_VOTE_ADMIN_REMOVE")).containsEntry("target_id", String.valueOf(id));
+    }
+
+    /** Accounts stay from one test to the next. */
+    private void makeAdmin() {
+        if (number("SELECT count(*) FROM users WHERE username = 'vote-admin'") == 0) {
+            menuAdmin("vote-admin", PASSWORD);
+        }
+    }
+
+    private long reported(long candidate) {
+        return number("SELECT max(id) FROM board_reports WHERE target_type = 'VOTE' AND target_id = ?", candidate);
+    }
+
+    private void handle(long report, String status) throws Exception {
+        assertThat(sendJson("PUT", "/api/admin/reports/" + report + "/status", "vote-admin", PASSWORD,
+                "{\"status\":\"" + status + "\"}").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void reportedCandidatesAreOnTheReportsScreenAndTakenDownThere() throws Exception {
+        makeAdmin();
+        var admin = browser();
+        login(admin, "vote-admin", PASSWORD);
+        add(member("vote-author"), "공랭", "수랭");
+        long id = candidate("공랭");
+        give("vote-one", 100);
+        give("vote-two", 100);
+        report("vote-one", id);
+        report("vote-two", id);
+        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("오늘의 한 표</span>", "다음 후보", "신고 2건", "공랭 vs 수랭",
+                "올린 사람", "data-down=\"true\"", ">내리기</button>"));
+
+        handle(reported(id), "NO_ACTION");
+        assertThat(points("vote-one")).as("reported for nothing").isZero();
+        give("vote-three", 100);
+        assertThat(report("vote-one", id)).contains("이미 신고했습니다.");
+        assertThat(report("vote-three", id)).as("the two are over").contains("신고했습니다.");
+
+        handle(reported(id), "DONE");
+        assertThat(page(browser(), PAGE)).doesNotContain("공랭 vs 수랭");
+        assertThat(points("vote-three")).as("paid back").isEqualTo(100);
+        assertThat(points("vote-one")).isZero();
+        assertThat(lastAudit("DAILY_VOTE_ADMIN_REMOVE")).containsEntry("target_id", String.valueOf(id));
+        assertThat(page(admin, "/admin/reports?status=done")).contains("공랭 vs 수랭", "(삭제됨)").doesNotContain(">내리기</button>");
+    }
+
+    @Test
+    void reportsThatTakeACandidateDownAreDoneByThemselvesAndFalseOnesDoNotCount() throws Exception {
+        set(DailyVoteSettings.REPORT_POINTS_KEY, "0");
+        makeAdmin();
+        add(member("vote-author"), "공랭", "수랭");
+        long id = candidate("공랭");
+        try {
+            report("vote-one", id);
+            assertThat(sendJson("PUT", "/api/admin/reports/" + reported(id) + "/false", "vote-admin", PASSWORD,
+                    "{\"falseReport\":true}").statusCode()).isEqualTo(200);
+            report("vote-two", id);
+            assertThat(report("vote-three", id)).contains("신고했습니다.");
+            assertThat(report("vote-four", id)).contains("후보를 내렸습니다.");
+            assertThat(number("SELECT count(*) FROM board_reports WHERE target_type = 'VOTE' AND target_id = ? AND status = 'DONE' "
+                    + "AND handled_by IS NULL", id)).isEqualTo(4);
+        } finally {
+            set(DailyVoteSettings.REPORT_POINTS_KEY, "100");
+        }
     }
 
     @Test

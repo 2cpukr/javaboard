@@ -5,11 +5,13 @@ import com.javaboard.domain.minigame.vote.DailyVoteCandidate;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status;
 import com.javaboard.domain.minigame.vote.DailyVoteMark;
 import com.javaboard.domain.minigame.vote.DailyVoteMark.Kind;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberWriteGate;
+import com.javaboard.service.report.KindReports;
 import com.javaboard.service.report.ReportLimits;
 import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
@@ -36,11 +38,13 @@ public class DailyVoteMarks {
     private final DailyVotePoints points;
     private final MemberWriteGate gate;
     private final ReportLimits reportLimits;
+    private final KindReports reports;
     private final AuditRecorder auditRecorder;
 
     public DailyVoteMarks(DailyVoteGame game, DailyVoteSettings settings, DailyVoteCandidates owners,
                           DailyVoteCandidateRepository candidates, DailyVoteMarkRepository marks, DailyVotePicker picker,
-                          DailyVotePoints points, MemberWriteGate gate, ReportLimits reportLimits, AuditRecorder auditRecorder) {
+                          DailyVotePoints points, MemberWriteGate gate, ReportLimits reportLimits, KindReports reports,
+                          AuditRecorder auditRecorder) {
         this.game = game;
         this.settings = settings;
         this.owners = owners;
@@ -50,6 +54,7 @@ public class DailyVoteMarks {
         this.points = points;
         this.gate = gate;
         this.reportLimits = reportLimits;
+        this.reports = reports;
         this.auditRecorder = auditRecorder;
     }
 
@@ -85,26 +90,35 @@ public class DailyVoteMarks {
     public boolean report(Long userId, Long id, boolean administrator) {
         game.requireOn();
         if (administrator) {
-            takeDown(standing(id));
-            auditRecorder.recordAdminAction(AuditAction.DAILY_VOTE_ADMIN_REMOVE, String.valueOf(id));
+            takeDownByAdministrator(userId, id);
             return true;
         }
         gate.hold(userId);
         var candidate = reportable(userId, id);
-        if (marks.findByCandidateIdAndUserIdAndKind(id, userId, Kind.REPORT).isPresent()) {
+        if (reports.reported(ReportTarget.VOTE, id, userId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 신고했습니다.");
         }
         owners.requireNotNew(userId);
         reportLimits.require(userId, candidate.getAuthorId());
         candidate.reported();
-        if (owners.reportersOf(id).size() + 1 >= settings.reports()) {
-            // This one takes it down, so what it cost would come right back.
-            takeDown(candidate);
-            return true;
+        var earlier = owners.reportersOf(id);
+        boolean last = earlier.size() + 1 >= settings.reports();
+        if (!last) {
+            // The last one takes it down, so what it cost would come right back.
+            points.reported(id, userId);
         }
-        points.reported(id, userId);
-        marks.save(new DailyVoteMark(id, userId, Kind.REPORT));
-        return false;
+        reports.add(ReportTarget.VOTE, id, candidate.getAuthorId(), candidate.getChoiceA() + " vs " + candidate.getChoiceB(), userId);
+        if (last) {
+            takeDown(candidate, earlier, null);
+        }
+        return last;
+    }
+
+    /** 내리기 on the vote's page or on the reports screen, also while the game is off. */
+    @Transactional
+    public void takeDownByAdministrator(Long adminUserId, Long id) {
+        takeDown(standing(id), owners.reportersOf(id), adminUserId);
+        auditRecorder.recordAdminAction(AuditAction.DAILY_VOTE_ADMIN_REMOVE, String.valueOf(id));
     }
 
     /** One that waits or is today's vote; past votes are over. */
@@ -121,12 +135,14 @@ public class DailyVoteMarks {
         return candidate;
     }
 
-    private void takeDown(DailyVoteCandidate candidate) {
+    /** {@code reporters}: who gets back what their report cost. */
+    private void takeDown(DailyVoteCandidate candidate, List<Long> reporters, Long adminUserId) {
         var id = candidate.getId();
         points.takenDown(id, candidate.isWaiting() ? null : picker.today(), candidate.getAuthorId(),
-                marks.usersOf(id, Kind.RECOMMEND, Limit.of(DailyVoteSettings.MAX_COUNT)), owners.reportersOf(id));
+                marks.usersOf(id, Kind.RECOMMEND, Limit.of(DailyVoteSettings.MAX_COUNT)), reporters);
         candidate.close(Status.REMOVED);
-        marks.deleteOf(id, List.of(Kind.values()));
+        marks.deleteOf(id);
+        reports.finish(ReportTarget.VOTE, id, adminUserId);
         picker.replaceToday(id);
     }
 }

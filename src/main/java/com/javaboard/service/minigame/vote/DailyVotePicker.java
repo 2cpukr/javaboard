@@ -73,8 +73,13 @@ public class DailyVotePicker {
         return today().atStartOfDay(storageTimeZone.zone()).toInstant();
     }
 
+    /** The candidate that is today's vote; empty when it came from the stock. */
+    Optional<Long> todaysCandidate() {
+        return votes.findByVoteDate(today()).map(DailyVote::getCandidateId);
+    }
+
     boolean isToday(Long candidateId) {
-        return votes.findByVoteDate(today()).filter(vote -> candidateId.equals(vote.getCandidateId())).isPresent();
+        return todaysCandidate().filter(candidateId::equals).isPresent();
     }
 
     /** Today's vote, hung now when it is not yet. Call it outside a transaction. */

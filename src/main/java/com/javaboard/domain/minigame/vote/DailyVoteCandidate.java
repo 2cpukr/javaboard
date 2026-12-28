@@ -72,7 +72,6 @@ public class DailyVoteCandidate {
         recommends = Math.max(0, recommends + change);
     }
 
-    /** Counts one more report; returns how many there are now. */
     /** One more report, whether or not the earlier ones still count. */
     public void reported() {
         reports++;

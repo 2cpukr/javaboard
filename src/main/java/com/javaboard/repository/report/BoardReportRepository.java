@@ -90,13 +90,21 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
     int finishOfArticle(@Param("boardId") Long boardId, @Param("articleId") Long articleId,
                         @Param("handledBy") Long handledBy, @Param("now") Instant now);
 
-    /** {@link #finishOfArticle} for one comment. */
+    /** {@link #finishOfArticle} for one target that is not a post. */
     @Modifying(flushAutomatically = true)
     @Query("update BoardReport r set r.status = com.javaboard.domain.report.ReportStatus.DONE, r.handledBy = :handledBy, "
-            + "r.handledAt = :now where r.targetType = com.javaboard.domain.report.ReportTarget.COMMENT "
-            + "and r.targetId = :commentId and r.status in ("
+            + "r.handledAt = :now where r.targetType = :targetType "
+            + "and r.targetId = :targetId and r.status in ("
             + "com.javaboard.domain.report.ReportStatus.OPEN, com.javaboard.domain.report.ReportStatus.ON_HOLD)")
-    int finishOfComment(@Param("commentId") Long commentId, @Param("handledBy") Long handledBy, @Param("now") Instant now);
+    int finishOf(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId,
+                 @Param("handledBy") Long handledBy, @Param("now") Instant now);
+
+    /** Who reported this target since then, first come first: reports not finished and not marked false. */
+    @Query("select r.reporterId from BoardReport r where r.targetType = :targetType and r.targetId = :targetId "
+            + "and r.createdAt >= :since and r.falseAt is null and r.reporterId is not null and r.status in ("
+            + "com.javaboard.domain.report.ReportStatus.OPEN, com.javaboard.domain.report.ReportStatus.ON_HOLD) order by r.id")
+    List<Long> findCountedReporters(@Param("targetType") ReportTarget targetType, @Param("targetId") Long targetId,
+                                    @Param("since") Instant since);
 
     /** {@code [targetType, targetId, count]} of each of these targets (ids of any type). */
     @Query("select r.targetType, r.targetId, count(r) from BoardReport r where r.targetId in :ids "

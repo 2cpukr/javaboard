@@ -44,22 +44,37 @@ public class ReportHandlingService {
     private final AuditRecorder auditRecorder;
     private final BoardManagers managers;
     private final BoardTodos todos;
+    private final List<ReportedKind> kinds;
 
     public ReportHandlingService(BoardReportRepository reports, MemberRecords users, CurrentAdmin currentAdmin,
-                                 AuditRecorder auditRecorder, BoardManagers managers, BoardTodos todos) {
+                                 AuditRecorder auditRecorder, BoardManagers managers, BoardTodos todos,
+                                 List<ReportedKind> kinds) {
         this.reports = reports;
         this.users = users;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
         this.managers = managers;
         this.todos = todos;
+        this.kinds = kinds;
     }
 
-    /** An administrator (the reports menu, checked by the caller) sets the status; returns how many reports changed. */
+    /**
+     * An administrator (the reports menu, checked by the caller) sets the status; returns how many reports changed.
+     * {@link ReportStatus#DONE} takes a {@link ReportedKind} that still stands down.
+     */
     @Transactional
     public int setByAdministrator(Long reportId, ReportStatus status) {
         var report = find(reportId);
-        int changed = set(report, status, currentAdmin.require().getUser().getId());
+        var adminId = currentAdmin.require().getUser().getId();
+        if (status == ReportStatus.DONE) {
+            kinds.stream().filter(kind -> kind.target() == report.getTargetType()).findFirst().ifPresent(kind -> {
+                var place = kind.places(List.of(report.getTargetId())).get(report.getTargetId());
+                if (place != null && place.standing()) {
+                    kind.takeDown(adminId, report.getTargetId());
+                }
+            });
+        }
+        int changed = set(report, status, adminId);
         auditRecorder.recordAdminAction(AuditAction.REPORT_STATUS_UPDATE, String.valueOf(reportId),
                 detail("board=" + report.getBoardId(), report, status, changed));
         return changed;
@@ -100,7 +115,7 @@ public class ReportHandlingService {
     void finishDeleted(Long boardId, Long articleId, Long commentId, Long memberId) {
         var now = Instant.now();
         int changed = commentId == null ? reports.finishOfArticle(boardId, articleId, memberId, now)
-                : reports.finishOfComment(commentId, memberId, now);
+                : reports.finishOf(ReportTarget.COMMENT, commentId, memberId, now);
         if (changed == 0) {
             return;
         }

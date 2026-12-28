@@ -107,6 +107,11 @@ public class BoardReport {
                 reporterId, reason, detail);
     }
 
+    /** A report of something outside the boards ({@code ReportedKind}), made without a reason. */
+    public static BoardReport ofKind(ReportTarget kind, Long id, Long authorId, String summary, Long reporterId) {
+        return new BoardReport(null, null, kind, id, authorId, summary, reporterId, null, null);
+    }
+
     private BoardReport(Long boardId, Long articleId, ReportTarget targetType, Long targetId, Long targetAuthorId,
                         String summary, Long reporterId, String reason, String detail) {
         this.boardId = boardId;
