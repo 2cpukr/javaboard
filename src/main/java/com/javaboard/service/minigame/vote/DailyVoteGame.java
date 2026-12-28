@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 public class DailyVoteGame implements MiniGame {
 
     public static final String KEY = "vote";
-    public static final String NAME = "오늘의 한 표";
+    public static final String NAME = "A vs B";
     public static final String PATH = "/games/vote";
-    public static final String OFF = "오늘의 한 표를 쓰지 않습니다.";
+    public static final String OFF = "A vs B를 쓰지 않습니다.";
 
     private final DailyVoteSettings settings;
 
@@ -32,7 +32,7 @@ public class DailyVoteGame implements MiniGame {
 
     @Override
     public String summary() {
-        return "하루에 하나, 둘 중 하나를 골라요.";
+        return "둘 중 하나를 골라요.";
     }
 
     @Override

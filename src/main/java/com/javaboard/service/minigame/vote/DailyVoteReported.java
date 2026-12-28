@@ -10,7 +10,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Reported candidates on the administrators' reports screen: waiting, today's vote, or a past one that stays. */
+/** Reported candidates on the administrators' reports screen: waiting, hung now, or a past one that stays. */
 @Component
 class DailyVoteReported implements ReportedKind {
 
@@ -33,17 +33,17 @@ class DailyVoteReported implements ReportedKind {
 
     @Override
     public Map<Long, Place> places(Collection<Long> ids) {
-        var today = picker.todaysCandidate();
+        var hung = picker.hungCandidate();
         return candidates.findAllById(ids).stream()
                 .filter(candidate -> candidate.getStatus() != DailyVoteCandidate.Status.REMOVED)
-                .collect(Collectors.toMap(DailyVoteCandidate::getId, candidate -> place(candidate, today.orElse(null))));
+                .collect(Collectors.toMap(DailyVoteCandidate::getId, candidate -> place(candidate, hung.orElse(null))));
     }
 
-    private static Place place(DailyVoteCandidate candidate, Long today) {
+    private static Place place(DailyVoteCandidate candidate, Long hung) {
         if (candidate.isWaiting()) {
             return new Place("다음 후보", PAGE, true);
         }
-        return candidate.getId().equals(today) ? new Place("오늘 걸린 것", PAGE, true) : new Place("지난 투표", PAGE, false);
+        return candidate.getId().equals(hung) ? new Place("지금 걸린 것", PAGE, true) : new Place("지난 투표", PAGE, false);
     }
 
     @Override

@@ -17,7 +17,7 @@ public interface DailyVoteBallotRepository extends JpaRepository<DailyVoteBallot
     @Query("delete from DailyVoteBallot b where b.voteId = :vote")
     int deleteOf(@Param("vote") Long vote);
 
-    /** Who chose what on days that are over. */
+    /** Who chose what in votes hung before {@code day}. */
     @Modifying
     @Query("delete from DailyVoteBallot b where b.voteId in (select v.id from DailyVote v where v.voteDate < :day)")
     int deleteBefore(@Param("day") LocalDate day);

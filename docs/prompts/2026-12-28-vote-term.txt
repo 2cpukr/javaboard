@@ -1,0 +1,11 @@
+오늘의 한표를 매일 바꾸는 것은 좀 아닌거 같아. 7일에 1번 바꾸는게 나을 수 있어. 교체 기간도 관리자가 설정할 수 있어?
+ㅇㅇ. 7일로 해줘. 그러면 매일 투표를 할 수는 없겠지? vs 1개에 1번이라고 규칙을 바꿔야 할 것 같아
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 관리자 미니 게임에 교체 기간(minigame.vote.days, 기본 7일, 1~30)을 더함. 그 기간마다 밤 12시에 다음 vs로 바뀜.
+- 투표는 vs 하나에 한 번. 신고와 내리기는 걸려 있는 내내, 누가 무엇을 골랐는지는 그 vs가 끝나면 지움.
+- 후보가 기다리는 기간은 30일에서 교체 기간의 10배(적어도 30일)로.
+- 이름은 시안 셋(이번 한 표, A vs B, 그대로) 가운데 사용자가 "A vs B"를 고름. 지난 투표 상자는 "지난 vs".
+
+함께 고친 문서: README.md, docs/FEATURES.md, docs/DB_DESIGN.md, docs/features/02-site-pages.md, 05-reports.md, 07-daily-vote.md, 07-mini-games.md, manual/blocks.md, manual/members.md, manual/site.md.

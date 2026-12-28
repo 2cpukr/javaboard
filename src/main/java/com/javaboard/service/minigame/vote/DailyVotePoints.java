@@ -50,20 +50,20 @@ class DailyVotePoints {
     }
 
     void voted(LocalDate day, Long userId) {
-        give(userId, forVoting(), day + ":vote", "오늘의 한 표 투표");
+        give(userId, forVoting(), day + ":vote", "A vs B 투표");
     }
 
     void picked(LocalDate day, Long authorId, List<Long> recommenders) {
-        give(authorId, forPicked(), day + ":pick", "오늘의 한 표 후보가 걸림");
+        give(authorId, forPicked(), day + ":pick", "A vs B 후보가 걸림");
         // In id order, as every change to several members' points locks them.
         recommenders.stream().sorted()
-                .forEach(user -> give(user, forRecommending(), day + ":recommend", "오늘의 한 표 추천한 후보가 걸림"));
+                .forEach(user -> give(user, forRecommending(), day + ":recommend", "A vs B 추천한 후보가 걸림"));
     }
 
     /** 403 when the member has too few points. */
     void reported(Long candidateId, Long userId) {
         ledger.apply(new PointChange(userId, PointEntryType.USE, -forReporting(), PointReason.DAILY_VOTE,
-                reportRef(candidateId), null, "오늘의 한 표 신고", true, true));
+                reportRef(candidateId), null, "A vs B 신고", true, true));
     }
 
     /** The candidate is taken down: {@code hungOn} is the day it is the vote of, null while it waited. */

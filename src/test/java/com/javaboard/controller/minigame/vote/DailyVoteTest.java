@@ -128,15 +128,15 @@ class DailyVoteTest extends BoardWebTest {
 
     @Test
     void aMemberVotesOnceForPointsAndOnlyThenSeesTheResult() throws Exception {
-        assertThat(page(browser(), PAGE)).contains("오늘 " + today().getMonthValue() + "월", "vote-pick", "아직 후보가 없습니다")
+        assertThat(page(browser(), PAGE)).contains(today().getMonthValue() + "월 " + today().getDayOfMonth() + "일 ~ ", "vote-pick", "아직 후보가 없습니다")
                 .doesNotContain("vote-result", "vote-new-row");
         var one = member("vote-one");
         assertThat(vote(one, "A")).contains("vote-result", "is-mine", ">100%<", ">1명<");
         assertThat(points("vote-one")).isEqualTo(2);
-        assertThat(vote(one, "B")).contains("오늘은 이미 골랐습니다.", ">1명<");
+        assertThat(vote(one, "B")).contains("이미 골랐습니다.", ">1명<");
         assertThat(points("vote-one")).isEqualTo(2);
         assertThat(vote(member("vote-two"), "B")).contains(">50%<", ">2명<");
-        assertThat(send(member("vote-three"), PAGE, Map.of("vote", 0, "choice", "A"))).contains("오늘의 한 표가 바뀌었습니다");
+        assertThat(send(member("vote-three"), PAGE, Map.of("vote", 0, "choice", "A"))).contains("vs가 바뀌었습니다");
     }
 
     @Test
@@ -236,8 +236,8 @@ class DailyVoteTest extends BoardWebTest {
         set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "4");
         set(NewMemberSettings.DAYS_KEY, "5");
         try {
-            assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder("투표 방법", "하루에 한번 선택하면 2점을 받습니다.",
-                    "추천을 10개 이상 받은 후보가 추천이 많거나 오래된 순서로 매일 밤 12시에 변경됩니다.",
+            assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder("투표 방법", "vs 1개에 한번 선택하면 2점을 받습니다.",
+                    "추천을 10개 이상 받은 후보가 추천이 많거나 오래된 순서로 7일마다 밤 12시에 변경됩니다.",
                     "내가 올린 vs가 선택되면, 100포인트를 받습니다.", "선택된 vs를 추천한 선착순 5명은 10점을 받습니다.",
                     "추천은 하루에 4번까지", "가입하고 5일이 지나면"));
         } finally {
@@ -259,7 +259,7 @@ class DailyVoteTest extends BoardWebTest {
             jdbcTemplate.update("DELETE FROM daily_votes");
             page(browser(), PAGE + "?page=1&a");
             assertThat(number("SELECT count(*) FROM daily_votes WHERE candidate_id IS NOT NULL")).as("too few recommends").isZero();
-            assertThat(recommend("vote-two", id, true)).contains("<b>내일</b>");
+            assertThat(recommend("vote-two", id, true)).contains("<b>다음</b>");
 
             jdbcTemplate.update("DELETE FROM daily_votes");
             picker.nightly();
@@ -272,8 +272,8 @@ class DailyVoteTest extends BoardWebTest {
             jdbcTemplate.update("UPDATE daily_vote_candidates SET closed_at = ?", java.sql.Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)));
             picker.nightly();
             assertThat(number("SELECT count(*) FROM daily_vote_marks WHERE candidate_id = ?", id)).as("its day over").isZero();
-            assertThat(page(member("vote-one"), PAGE)).contains("오늘의 한 표 신고").doesNotContain("공랭 vs 수랭");
-            assertThat(page(member("vote-author"), PAGE)).doesNotContain("오늘의 한 표 신고");
+            assertThat(page(member("vote-one"), PAGE)).contains("지금 걸린 vs 신고").doesNotContain("공랭 vs 수랭");
+            assertThat(page(member("vote-author"), PAGE)).doesNotContain("지금 걸린 vs 신고");
             assertThat(add(member("vote-author"), "산", "바다")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
         } finally {
             set(DailyVoteSettings.RECOMMENDERS_KEY, "5");
@@ -292,7 +292,7 @@ class DailyVoteTest extends BoardWebTest {
             long id = candidate("공랭");
             jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3 WHERE id = ?", id);
             jdbcTemplate.update("DELETE FROM daily_votes");
-            assertThat(vote(member("vote-four"), "A")).contains("vote-result", "공랭", "data-confirm=\"오늘의 한 표를 신고할까요?\"");
+            assertThat(vote(member("vote-four"), "A")).contains("vote-result", "공랭", "data-confirm=\"지금 걸린 vs를 신고할까요?\"");
 
             assertThat(report("vote-author", id)).contains("내 후보는 신고할 수 없습니다.");
             assertThat(report("vote-one", id)).contains("신고했습니다.");
@@ -322,7 +322,7 @@ class DailyVoteTest extends BoardWebTest {
         assertThat(number("SELECT reports FROM daily_vote_candidates WHERE id = ?", id)).as("not reported").isZero();
         give("vote-four", 150);
         give("vote-one", 150);
-        assertThat(page(member("vote-four"), PAGE)).contains("오늘의 한 표를 신고할까요? 100점을 내고, 7일 안에 내려가면 돌려받습니다.",
+        assertThat(page(member("vote-four"), PAGE)).contains("지금 걸린 vs를 신고할까요? 100점을 내고, 7일 안에 내려가면 돌려받습니다.",
                 "신고하면 100점을 내고, 7일 안에 그 후보가 내려가면 돌려받습니다.");
         report("vote-four", id);
         assertThat(points("vote-four")).isEqualTo(50);
@@ -369,7 +369,7 @@ class DailyVoteTest extends BoardWebTest {
 
         jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3");
         jdbcTemplate.update("DELETE FROM daily_votes");
-        assertThat(page(admin, PAGE)).contains("오늘의 한 표를 내릴까요? 다른 질문으로 바뀝니다.");
+        assertThat(page(admin, PAGE)).contains("지금 걸린 vs를 내릴까요? 다른 질문으로 바뀝니다.");
         assertThat(send(admin, PAGE + "/candidates/" + id + "/report", Map.of())).contains("후보를 내렸습니다.")
                 .doesNotContain(">공랭<", ">내리기</button>");
         assertThat(points("vote-one")).isEqualTo(100);
@@ -403,7 +403,7 @@ class DailyVoteTest extends BoardWebTest {
         give("vote-two", 100);
         report("vote-one", id);
         report("vote-two", id);
-        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("오늘의 한 표</span>", "다음 후보", "신고 2건", "공랭 vs 수랭",
+        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("A vs B</span>", "다음 후보", "신고 2건", "공랭 vs 수랭",
                 "올린 사람", "data-down=\"true\"", ">내리기</button>"));
 
         handle(reported(id), "NO_ACTION");
@@ -455,7 +455,7 @@ class DailyVoteTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3 WHERE id = ?", past);
         jdbcTemplate.update("DELETE FROM daily_votes");
         picker.nightly();
-        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(1)));
+        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(7)));
         assertThat(report("vote-one", past)).contains("이미 걸렸거나 없어진 후보");
         assertThat(points("vote-one")).isEqualTo(100);
     }
@@ -466,22 +466,59 @@ class DailyVoteTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3");
         jdbcTemplate.update("DELETE FROM daily_votes");
         assertThat(page(browser(), PAGE)).containsPattern("id=\"vote-by\"[^>]*>한표올린이<");
-        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(1)));
-        assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder(">A vs B</h2>", ">수랭</span>", "한표올린이"))
+        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(7)));
+        assertThat(page(browser(), PAGE)).satisfies(TextOrder.inOrder(">지난 vs</h2>", ">수랭</span>", "한표올린이"))
                 .containsPattern("id=\"vote-by\"[^>]*></span>");
         jdbcTemplate.update("UPDATE daily_vote_candidates SET closed_at = ?",
-                java.sql.Timestamp.from(Instant.now().minus(20, ChronoUnit.DAYS)));
+                java.sql.Timestamp.from(Instant.now().minus(200, ChronoUnit.DAYS)));
         picker.nightly();
         assertThat(page(browser(), PAGE)).as("as long as the past votes shown").contains("한표올린이");
+    }
+
+    /** The vote of now was hung, and paid for, that many days ago. */
+    private void hungSince(int days) {
+        var first = today().minusDays(days);
+        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(first));
+        jdbcTemplate.update("UPDATE point_histories SET ref_id = REPLACE(ref_id, ?, ?) WHERE ref_type = 'DAILY_VOTE'",
+                today() + ":", first + ":");
+    }
+
+    @Test
+    void aVoteHangsForTheDaysOfTheSettingAndIsVotedInOnce() throws Exception {
+        add(member("vote-author"), "공랭", "수랭");
+        long id = candidate("공랭");
+        jdbcTemplate.update("UPDATE daily_vote_candidates SET recommends = 3");
+        jdbcTemplate.update("DELETE FROM daily_votes");
+        assertThat(vote(member("vote-one"), "A")).contains("vote-result");
+        hungSince(6);
+        picker.nightly();
+        assertThat(number("SELECT count(*) FROM daily_votes")).as("its last day").isEqualTo(1);
+        assertThat(page(member("vote-one"), PAGE)).contains("vote-result", " ~ " + today().getMonthValue() + "월 " + today().getDayOfMonth() + "일");
+        assertThat(points("vote-one")).isEqualTo(2);
+        for (var member : new String[]{"vote-one", "vote-two", "vote-three"}) {
+            give(member, 100);
+            report(member, id);
+        }
+        assertThat(points("vote-author")).as("taken down on its last day").isZero();
+        assertThat(page(member("vote-one"), PAGE)).contains(" ~ " + today().getMonthValue() + "월 " + today().getDayOfMonth() + "일")
+                .doesNotContain(">공랭<");
+
+        set(DailyVoteSettings.DAYS_KEY, "1");
+        try {
+            assertThat(page(browser(), PAGE)).contains("매일 밤 12시에 변경됩니다.", ">" + today().getMonthValue() + "월 " + today().getDayOfMonth() + "일</h1>");
+            assertThat(number("SELECT count(*) FROM daily_votes")).isEqualTo(2);
+        } finally {
+            set(DailyVoteSettings.DAYS_KEY, "7");
+        }
     }
 
     @Test
     void pastDaysKeepOnlyCounts() throws Exception {
         vote(member("vote-one"), "A");
-        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?, choice_a = '인텔', choice_b = 'AMD'", java.sql.Date.valueOf(today().minusDays(1)));
+        jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?, choice_a = '인텔', choice_b = 'AMD'", java.sql.Date.valueOf(today().minusDays(7)));
         add(member("vote-author"), "공랭", "수랭");
         jdbcTemplate.update("UPDATE daily_vote_candidates SET created_at = ?",
-                java.sql.Timestamp.from(Instant.now().minus(31, ChronoUnit.DAYS)));
+                java.sql.Timestamp.from(Instant.now().minus(71, ChronoUnit.DAYS)));
         picker.nightly();
         assertThat(number("SELECT count(*) FROM daily_vote_ballots")).isZero();
         assertThat(number("SELECT count(*) FROM daily_vote_candidates")).as("never picked").isZero();
