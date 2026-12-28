@@ -25,7 +25,7 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
     private static final List<String> OPEN = List.of(
             // Pages everyone reads; what a board shows is decided by its permissions (SecretArticleTest, MemberLevelBoardTest).
             "GET /", "GET /recent", "GET /popular", "GET /search", "GET /attendance", "GET /games", "GET /games/snail", "GET /games/sutda", "GET /games/vote", "GET /games/vote/photos/{id}", "GET /legal/", "GET /legal/points",
-            "GET /report-policy", "GET /site-footer", "GET /robots.txt", "GET /healthz",
+            "GET /report-policy", "GET /site-footer", "GET /robots.txt", "GET /ads.txt", "GET /app-ads.txt", "GET /llms.txt", "GET /healthz",
             // What visitors may open, for search engines (SitemapTest).
             "GET /sitemap.xml", "GET /sitemap-boards.xml", "GET /sitemap-posts-{file:\\d{1,9}}.xml",
             "GET /boards/{code}", "GET /boards/{code}/{id}", "GET /boards/{code}/images/{imageId}",

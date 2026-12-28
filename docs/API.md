@@ -651,6 +651,9 @@
 | `DELETE /mcp/member` | 쓰지 않음(405) | 회원이 연결을 허용한 AI 앱 |
 | `POST /oauth/register` | AI 앱 등록 | 누구나 |
 | `POST /oauth/token` | AI 앱 토큰 받기 | 누구나 |
+| `GET /ads.txt` | 광고 판매자 안내(비어 있으면 404) | 누구나 |
+| `GET /app-ads.txt` | 앱 광고 판매자 안내(비어 있으면 404) | 누구나 |
+| `GET /llms.txt` | AI에게 하는 사이트 소개(비어 있으면 404) | 누구나 |
 | `GET /robots.txt` | 검색 로봇 안내 | 누구나 |
 | `GET /sitemap.xml` | 사이트맵 목록(검색엔진) | 누구나 |
 | `GET /sitemap-boards.xml` | 사이트맵: 첫 화면과 게시판 | 누구나 |

@@ -15,6 +15,7 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardCategoryRepository;
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -45,6 +46,12 @@ class AppArticleListFieldsTest extends BoardWebTest {
     private long plain;
     private int category;
     private String icon;
+
+    /** MemberIconTest counts every icon there is in the shared database. */
+    @AfterAll
+    void takeTheIconAway() throws Exception {
+        assertThat(appCall("DELETE", "/api/v1/me/icon", token, null).statusCode()).isEqualTo(200);
+    }
 
     /** A post with something in every field, a reply to it, and a post that leaves empty what may be. */
     @BeforeAll

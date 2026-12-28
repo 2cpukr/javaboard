@@ -868,7 +868,7 @@ server {
   }
   ```
   이때 위 443 서버의 `server_name`은 대표 주소(`www.example.com`)로 바꾸고, 80 서버는 `return 301 https://www.example.com$request_uri;`로 합니다.
-- **네이버 서치어드바이저 사이트 소유 확인**: 네이버에 사이트를 등록할 때 받은 확인 파일(예: `naver0123abcd.html`)을 `/var/www/javaboard-pages/`에 복사하고, 위 443 서버 안에 `location = /naver0123abcd.html { }`를 더합니다(파일 이름은 받은 것으로). 앱을 고치지 않고 확인되고, 확인이 끝나도 지우지 않습니다. Google Search Console은 DNS 확인을 쓰면 파일이 필요 없습니다.
+- **네이버 서치어드바이저·구글 서치 콘솔 소유 확인**: 관리자 **사이트 설정**의 `seo.naver_verification`, `seo.google_verification`에 받은 HTML 태그를 붙여 넣습니다. HTML 파일로 확인하려면 네이버에서 받은 확인 파일(예: `naver0123abcd.html`)을 `/var/www/javaboard-pages/`에 복사하고, 위 443 서버 안에 `location = /naver0123abcd.html { }`를 더합니다(파일 이름은 받은 것으로). 어느 쪽이든 확인이 끝나도 지우지 않습니다. Google Search Console은 DNS 확인을 쓰면 파일이 필요 없습니다.
 
 #### 장애·정비 화면
 

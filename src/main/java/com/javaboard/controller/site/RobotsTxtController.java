@@ -5,13 +5,11 @@ import com.javaboard.service.block.RobotsTxt;
 import com.javaboard.service.board.sitemap.Sitemap;
 import com.javaboard.service.mail.SiteAddress;
 import io.swagger.v3.oas.annotations.Hidden;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -33,8 +31,7 @@ public class RobotsTxtController implements SitePublicPages {
     @GetMapping("/robots.txt")
     @Transactional(readOnly = true)
     public ResponseEntity<String> robotsTxt() {
-        return ResponseEntity.ok().contentType(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8))
-                .body(robotsTxt.withSitemap(address.current() + Sitemap.INDEX) + "\n");
+        return PlainTextFile.of(robotsTxt.withSitemap(address.current() + Sitemap.INDEX));
     }
 
     /** robots.txt is for every visitor and robot. */
