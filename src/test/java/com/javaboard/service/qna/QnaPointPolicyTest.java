@@ -24,14 +24,10 @@ class QnaPointPolicyTest {
     }
 
     @Test
-    void theTimeAndWhatADeletionGivesBackAreTheBoardsSettings() {
+    void theTimeIsTheBoardsSetting() {
         assertThat(QnaPointPolicy.daysLine(List.of(365L)))
                 .contains("질문한 지 365일이 지나 채택된 답변에는 Q&A 채택 포인트를 지급하지 않습니다.");
         assertThat(QnaPointPolicy.daysLine(List.of(365L, 0L, 90L))).get().asString().startsWith("게시판에 따라 질문한 지 90~365일이 지나");
         assertThat(QnaPointPolicy.daysLine(List.of(0L))).isEmpty();
-        assertThat(QnaPointPolicy.refundLine(List.of(90))).contains("채택 전에 질문이 삭제되면 건 포인트의 90%를 돌려받습니다.");
-        assertThat(QnaPointPolicy.refundLine(List.of(90, 50))).contains("채택 전에 질문이 삭제되면 게시판에 따라 50~90%를 돌려받습니다.");
-        assertThat(QnaPointPolicy.refundLine(List.of(0))).contains("채택 전에 질문이 삭제되면 건 포인트는 돌려받을 수 없습니다.");
-        assertThat(QnaPointPolicy.refundLine(List.of(100))).isEmpty();
     }
 }

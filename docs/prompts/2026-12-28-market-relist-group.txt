@@ -1,0 +1,46 @@
+장터스킨은 판매자 그룹의 회원들만 재등록을 할 수 있게 해주고 싶어. 게시글을. 복사해서 올리는거
+판매중인 글도 올릴 수 있고, 올라가면 옛날글은 닫아 버리고
+옛날 글이 닫혔을때, 그 글에 댓글을 단 사람들은 그 글을 볼 수 있게 해줘
+글이 닫힌다 = 글이 비밀글이 된다
+포인트 돌려주고 그런 것은 없어
+그런데 완료 처리도 애매해
+안팔려도 완료 처리하고 환급 받아서 다시 올리면 되거든
+포인트 돌려주는 것, 다 없애줘. 썼으면 낙장불입이야. 돌려주는 것 없어
+게시글이든 댓글이든, 지운다고 포인트를 돌려주는 것 없어.
+* 포인트를 내고 쓴 글·댓글: 지워도 돌려주지 않아요. (바뀜) * 포인트를 받고 쓴 글·댓글: 지우면 받은 만큼 다시 가져가요. (그대로) 이 정책으로 가자구!
+포인트를 낸거 = 작성자 이익을 위한거 = 안돌려줌
+포인트를 받은거 = 사이트 이익을 위한거 = 회수함
+
+글 지울때 포인트 안 돌려 주는거도 짜고 있지? 생각해보니 글 삭제, 댓글삭제 포인트를 지정하면 클리어해.
+너무 복잡해. 글 댓글 삭제할때는 삭제 포인트만 적용해줘
+글 댓글 삭제하는데 포인트 회수하고 돌려주고 무효처리하고 복잡해서 잊어버려
+관련기능 다 지워줘
+
+사용자 결정:
+- 장터의 다시 올리기는 관리자가 고른 회원그룹만. 판매 중인 글도 되고, 새 글이 올라가면 옛 글은 비밀글로 닫힌다. 댓글을 단 회원은 닫힌 글을 본다.
+- 낸 포인트는 돌려주지 않는다. 장터 마감 환급과 그 설정을 없앤다.
+- 글·댓글을 지우면 게시판의 삭제 포인트만 적용한다. 쓸 때 받은 포인트의 회수도, 낸 포인트의 환급도, Q&A 질문 삭제 때의 90% 환급과 그 설정도 없앤다(마지막 결정).
+- 완료·미판매는 판매중으로 되돌릴 수 있다.
+- 화면은 시안대로(PC·휴대폰·관리자·앱).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 스킨 설정에 다시 올릴 수 있는 회원그룹(relistGroup)을 더하고 마감 환급 비율(refundPercent)을 없앰. 이미 있는 게시판에도 바로 적용되고, 그룹을 고르기 전에는 전처럼 모든 회원이 끝난 글만 다시 올림.
+- 판매 중에 다시 올리면 옛 글은 "다시 올림"(RELISTED)으로 닫힘. 팔린 것이 아니라서 완료한 거래로 세지 않고 알림도 없음. 볼 수 있는 사람에게 "다시 올린 글 보기"(가장 새 글).
+- 끝난 글에 "판매중으로 되돌리기". 다시 올린 글이 있으면 되돌리지 못함. 전에 받은 환급은 되돌리면 회수.
+- 지울 때 저절로 회수하던 것(글·댓글 쓰기, 댓글 봇)을 없앰. 삭제 포인트가 0이면 썼다 지워도 받은 포인트가 남음.
+- 거래 상태를 바꿔도 글의 수정 시각은 그대로(전에는 "수정"이 표시됨).
+- 스킨 설정에서 쓰는 회원그룹은 지울 수 없음(409).
+- 앱 API: skin.trade에 reopens를 더하고 refund를 없앰, status에 RELISTED가 더해짐.
+- Q&A: 스킨 설정 refundPercent, 삭제 확인 창의 안내(앱 API의 deletionNote 포함), 포인트 정책의 비율 줄을 없앰. 댓글이 없을 때 채택 포인트를 줄이면 돌려주는 것과 A vs B 신고 포인트는 그대로.
+- 사이트 템플릿: board/skins/market.html, board/view.html(삭제 확인 말)을 custom에 복사해 쓰면 옮길 것.
+
+재사용한 공통 코드: SkinOption, SkinOptionsService, PointLedger, SecretReaders, Article.noteExtras, MemberGroupAdminService.
+새 공통 코드: SkinOption.group(회원그룹을 고르는 스킨 설정).
+
+변경 파일: service/market(MarketBoardSkin, MarketRelists, MarketRelisting, MarketStatus, MarketTrades, TradeClosedNotifications), service/board/skin(SkinOption, SkinOptionsService), SkinOptionsView, service/member(MemberGroupAdminService, MemberGroupDeletedEvent), service/point(BoardPointListener, BoardPointPolicy), CommentBot, service/qna(QnaBoardSkin, QnaHolds, QnaRewards, QnaPointPolicy), BoardSkin, AppArticleView, CommentQueryService, ArticleCommentRepository, 다시 올리기 컨트롤러 둘, board/skins/market.html, admin/boards.html, board-skin-options.js.
+함께 고친 문서: docs/features(05-market-boards, 05-skin-settings, 05-qna-boards, 07-points, 07-mini-games), docs/common-code/board.md, docs/DB_DESIGN.md, manual(boards, members), README.md.
+
+테스트: MarketBoardTest, MarketSellerTest, PointTest, 회원·포인트·Q&A·빠른 검사 묶음, AdminBoardsBrowserTest, BoardScreensBrowserTest, AllScreensBrowserTest PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 그룹·닫기·되돌리기, 지울 때 삭제 포인트만 적용되는 검사 더함 / 성능 글을 지울 때 자기 댓글을 찾던 쿼리가 없어짐 / 화면 컴퓨터·휴대폰 사진으로 확인 / 보안 그룹 밖 회원은 403이고 닫힌 글은 댓글을 단 회원만 보는 검사 더함 / 데이터 옛 환급이 한 번만 회수되고 처음부터 비밀이던 글이 비밀로 남는 검사 더함.
+남은 일: 없음.

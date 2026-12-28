@@ -174,12 +174,6 @@ public class CommentQueryService {
                 : java.util.Set.copyOf(comments.findAnswered(boardId, articleIds));
     }
 
-    /** The ids of the member's comments under the post, deleted ones too. */
-    @Transactional(readOnly = true)
-    public List<Long> idsWrittenBy(Long boardId, Long articleId, Long authorId) {
-        return comments.findIdsByAuthor(boardId, articleId, authorId);
-    }
-
     /** The comment with this id under this post of the board; 404 when it is under another post or gone. */
     @Transactional(readOnly = true)
     public ArticleComment find(Long boardId, Long articleId, Long commentId) {

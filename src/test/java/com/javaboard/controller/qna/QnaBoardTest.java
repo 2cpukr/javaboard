@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Q&A boards (skin "qna"): administrators set the board's fee and reward limits (스킨 설정); while points are on the
  * asker puts up a reward held from their points (changed only while unanswered), chooses one other member's answer
  * once, and its author gets the reward less the fee, unless the board's time for it is over; the chosen answer and question
- * stay, an unanswered question gives the board's share of the reward back when deleted, a copy holds nothing and a move takes
+ * stay, a deleted question gives nothing back, a copy holds nothing and a move takes
  * the reward along. Usernames start with "qna-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -127,38 +127,18 @@ class QnaBoardTest extends BoardWebTest {
         }
     }
 
-    /** The board's share, 90% until set, also when a manager deletes the question (user decision 2026-12-28). */
+    /** Nothing comes back, whoever deletes the question; the board's deletion points alone apply (user decision 2026-12-28). */
     @Test
-    void deletingAQuestionGivesTheBoardsShareBack() throws Exception {
+    void aDeletedQuestionGivesNothingBack() throws Exception {
         var asker = member("qna-asker");
         balance("qna-asker", 1000);
         var post = "/boards/qna_board/" + ask(asker, qna, "지울 질문", "105");
-        assertThat(page(asker, post)).contains("이 글을 삭제할까요? 되돌릴 수 없습니다. 채택 포인트 105점 중 94점을 돌려받습니다.");
-        var manager = member("qna-manager");
-        assertThat(page(manager, post)).contains("이 글을 삭제할까요? 되돌릴 수 없습니다.\"").doesNotContain("돌려받습니다");
+        assertThat(page(asker, post)).contains("이 글을 삭제할까요? 되돌릴 수 없습니다.\"").doesNotContain("돌려받습니다");
         submitForm(asker, post, post + "/delete", Map.of());
-        assertThat(balance("qna-asker")).isEqualTo(989);
+        assertThat(balance("qna-asker")).isEqualTo(895);
         var managed = "/boards/qna_board/" + ask(asker, qna, "관리자가 지울 질문", "100");
-        submitForm(manager, managed, managed + "/delete", Map.of());
-        assertThat(balance("qna-asker")).isEqualTo(979);
-        try {
-            jdbcTemplate.update("UPDATE boards SET skin_options = 'refundPercent=0' WHERE id = ?", qna.getId());
-            var gone = "/boards/qna_board/" + ask(asker, qna, "못 돌려받는 질문", "100");
-            assertThat(page(asker, gone)).contains("채택 포인트 100점은 돌려받지 못합니다.");
-            submitForm(asker, gone, gone + "/delete", Map.of());
-            assertThat(balance("qna-asker")).isEqualTo(879);
-        } finally {
-            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", qna.getId());
-        }
-    }
-
-    @Test
-    void aQuestionDeletedTwiceAtOnceGivesBackOnce() throws Exception {
-        var browsers = List.of(member("qna-asker"), member("qna-asker"), member("qna-asker"));
-        balance("qna-asker", 1000);
-        var post = "/boards/qna_board/" + ask(browsers.get(0), qna, "두 번 지운 질문", "100");
-        InParallel.run(browsers.size(), n -> submitForm(browsers.get(n), "/boards/qna_board/write", post + "/delete", Map.of()));
-        assertThat(balance("qna-asker")).isEqualTo(990);
+        submitForm(member("qna-manager"), managed, managed + "/delete", Map.of());
+        assertThat(balance("qna-asker")).isEqualTo(795);
     }
 
     /** What it is lowered by comes back whole (user decision 2026-12-28); on a question past its time nobody would be paid more. */
@@ -270,23 +250,23 @@ class QnaBoardTest extends BoardWebTest {
         var found = skinOptions("GET", options, "");
         assertThat(found.statusCode()).isEqualTo(200);
         assertThat(found.body()).contains("\"skin\":\"qna\"", "\"name\":\"feePercent\"", "\"value\":10",
-                "\"name\":\"maxReward\"", "\"value\":10000", "\"name\":\"paidDays\"", "\"value\":365", "\"name\":\"refundPercent\"", "\"value\":90");
-        var saved = skinOptions("PUT", options, "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"paidDays\":180,\"refundPercent\":80}}");
+                "\"name\":\"maxReward\"", "\"value\":10000", "\"name\":\"paidDays\"", "\"value\":365").doesNotContain("refundPercent");
+        var saved = skinOptions("PUT", options, "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"paidDays\":180}}");
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
         assertThat(jdbcTemplate.queryForObject("SELECT skin_options FROM boards WHERE id = ?", String.class, options.getId()))
-                .isEqualTo("feePercent=20\nminReward=100\nmaxReward=5000\npaidDays=180\nrefundPercent=80");
+                .isEqualTo("feePercent=20\nminReward=100\nmaxReward=5000\npaidDays=180");
         assertThat(lastAudit("BOARD_SKIN_OPTIONS_UPDATE")).containsEntry("TARGET_ID", String.valueOf(options.getId()))
-                .extractingByKey("DETAIL").asString().endsWith("skin=qna, feePercent=20, minReward=100, maxReward=5000, paidDays=180, refundPercent=80");
+                .extractingByKey("DETAIL").asString().endsWith("skin=qna, feePercent=20, minReward=100, maxReward=5000, paidDays=180");
 
-        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":101,\"minReward\":100,\"maxReward\":5000,\"paidDays\":365,\"refundPercent\":90}}")
+        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":101,\"minReward\":100,\"maxReward\":5000,\"paidDays\":365}}")
                 .statusCode()).isEqualTo(400);
-        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":5,\"minReward\":100,\"maxReward\":5000,\"paidDays\":365,\"refundPercent\":90,\"x\":1}}")
+        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":5,\"minReward\":100,\"maxReward\":5000,\"paidDays\":365,\"x\":1}}")
                 .statusCode()).isEqualTo(400);
         assertThat(skinOptions("GET", boardRepository.findByCode("qna_plain").orElseThrow(), "").statusCode()).isEqualTo(409);
 
         var asker = member("qna-asker");
         assertThat(page(asker, write(options))).contains("id=\"extra-reward\"", "placeholder=\"채택 포인트\"", "class=\"skin-field-unit\" aria-hidden=\"true\">P</span>",
-                "수수료 20%를 뺀 포인트를 드립니다.\n질문한 지 180일이 지나 채택하면 드리지 않습니다.\n댓글이 달리면 바꿀 수 없고, 그 전에 지우면 80%를 돌려받습니다.");
+                "수수료 20%를 뺀 포인트를 드립니다.\n질문한 지 180일이 지나 채택하면 드리지 않습니다.\n댓글이 달리면 바꿀 수 없고, 질문을 지워도 돌려받을 수 없습니다.");
         var refused = submitForm(asker, write(options), write(options), question("적은 포인트", "50"));
         assertThat(refused.body()).contains("채택 포인트 칸에는 100 이상 5,000 이하의 숫자를 입력하세요.");
     }
@@ -362,11 +342,11 @@ class QnaBoardTest extends BoardWebTest {
     void thePointPolicySaysTheFeeAndWhy() throws Exception {
         assertThat(page(member("qna-asker"), "/legal/points")).satisfies(inOrder("id=\"point-policy-qna\"", "Q&amp;A 채택 포인트는", "수수료 ",
                 "를 빼고 지급합니다. 회원끼리 포인트를 임의로 옮기는 것을 막기 위한 것입니다.",
-                "지나 채택된 답변에는", "채택 전에 질문이 삭제되면"));
+                "지나 채택된 답변에는", "질문을 지워도 건 포인트는 돌려받을 수 없습니다."));
     }
 
     @Test
-    void aRewardTheAskerCannotPayIsRefusedAndAnUnansweredQuestionGivesItBack() throws Exception {
+    void aRewardTheAskerCannotPayIsRefused() throws Exception {
         var asker = member("qna-asker");
         balance("qna-asker", 100);
         long before = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE board_id = ?", Long.class, qna.getId());
@@ -387,7 +367,7 @@ class QnaBoardTest extends BoardWebTest {
         points(true);
         var post = "/boards/qna_board/" + id;
         assertThat(location(submitForm(asker, post, post + "/delete", Map.of()))).isEqualTo("/boards/qna_board?deleted");
-        assertThat(balance("qna-asker")).as("90% of 60 back").isEqualTo(94);
+        assertThat(balance("qna-asker")).as("nothing back").isEqualTo(40);
     }
 
     /** An answer is a comment: a reply post could be neither chosen nor paid, whatever the board's rules allow. */
@@ -533,10 +513,10 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(balance("qna-asker")).isEqualTo(950);
         post = "/boards/qna_board/" + deleted;
         submitForm(asker, post, post + "/delete", Map.of());
-        assertThat(balance("qna-asker")).as("90% of 50").isEqualTo(995);
+        assertThat(balance("qna-asker")).as("nothing back").isEqualTo(950);
         post = "/boards/qna_board/" + moving + "/copy";
         long moved = postId(submitForm(manager, post, post, Map.of("target", other.getCode(), "move", "true")));
-        assertThat(balance("qna-asker")).as("held by the moved question").isEqualTo(995);
+        assertThat(balance("qna-asker")).as("held by the moved question").isEqualTo(950);
         assertThat(stored(moved)).containsEntry("EXTRA_NUM_1", 30L);
         } finally {
             jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", qna.getId());

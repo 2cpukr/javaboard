@@ -195,9 +195,6 @@ public interface BoardSkin extends Skin {
         return SkinOptionValues.read(options(), board.getSkinOptions());
     }
 
-    /** Of {@link #postExtras}: a sentence the post's author reads before they delete it (what they get back, say). */
-    String DELETION_NOTE = "deletionNote";
-
     /** What {@link #commentFragment()} needs on a post's page (e.g. a question's state); added to the page's model. */
     default Map<String, Object> postExtras(Board board, Article article, Long viewerId) {
         return Map.of();

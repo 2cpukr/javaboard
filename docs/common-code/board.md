@@ -35,7 +35,7 @@
 - 글에 사진이 있는지: `ArticleSummary.hasPhoto`(글을 저장할 때 `ArticlePhotos`가 적음, 첨부를 다시 읽지 않음). 저장한 첨부·그림을 읽는 리스너는 `ArticleSavedEvent.AFTER_FILES`.
 - 스킨이 글마다 저장하는 값: `BoardSkin.fields()`에 `SkinField.text`·`number`·`date`(칸 `ExtraColumn`)를 선언하면 글쓰기 폼(`fragments/skin :: fields`)·검사·저장(`SkinFields`, `ArticleSavedEvent`)·글 화면(`fragments/skin :: values`)이 따라옴. 저장한 값과 그 전 값이 필요하면 `SkinFieldsSavedEvent`(같은 트랜잭션).
   - 칸 추가보다 여분 칸(`articles.extra_*`) 먼저.
-  - 게시판별 스킨 설정은 `BoardSkin.options()`에 `SkinOption.number`(관리자 "스킨 설정" 창·저장·검사가 따라옴, 읽기 `skin.optionValues(board).number(이름)`).
+  - 게시판별 스킨 설정은 `BoardSkin.options()`에 `SkinOption.number`, 회원그룹 고르기는 `SkinOption.group`(관리자 "스킨 설정" 창·저장·검사가 따라옴, 읽기 `skin.optionValues(board).number(이름)`).
   - 게시판 목록 제목 뒤 표시는 `BoardSkin.badges(게시판, 글들)`(`RowBadge`; 목록이 읽은 글로 줄과 함께 만들어 쿼리가 없음. 글에 없는 값이 필요할 때만 `rowBadges`를 직접 구현), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`(댓글 아래)·`commentActionFragment()`(답글·신고 아이콘 앞의 버튼이나 표시)와 `postExtras`, 댓글 하나를 글 아래에 한 번 더 보이려면 `pickedComment`·`pickedCommentFragment`(내용은 `fragments/comments :: said`), 글이 주는 포인트를 제목 오른쪽 끝의 작은 상자로 보이려면 `rewardBox`(`RewardBox`, `fragments/post :: header`; 제목 아래 값 줄은 없어짐), 답글(답변 글)을 두지 않으려면 `replyPosts()`를 false로, 글 수정이 아닌 스킨 값 저장은 `Article.noteExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
   - 포인트 한 사유·대상의 합계는 `PointLedger.total`.
   - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`, 글 폼에서 이름을 안에 적은 좁은 칸과 옆의 작은 안내(휴대폰은 물음표)로 두려면 `SkinField.explained(안내)`.

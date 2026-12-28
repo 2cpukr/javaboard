@@ -6,14 +6,11 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
-import com.javaboard.domain.point.PointReason;
 import com.javaboard.dto.board.PostState;
 import com.javaboard.dto.board.PostStateBadge;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
-import com.javaboard.service.point.PointLedger;
-import com.javaboard.service.point.PointSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,10 +22,10 @@ import java.util.Set;
 
 /**
  * 중고장터: posts in the basic list marked with their trade status; the author (or a board manager) switches it on the
- * post's page (service/board/market). 보류 pauses the trade; 완료 and 미판매 close it for good: the post turns secret,
- * seen only by its author, the board's managers and members who commented on it, and the author gets back the
- * board's share ({@link #REFUND_PERCENT}) of the points the post cost to write (docs/FEATURES.md "중고장터 boards").
- * A closed post may be put up again as a new one ({@link MarketRelisting}), and lists narrow to the posts on sale.
+ * post's page (service/board/market). 보류 pauses the trade; 완료 and 미판매 close it: the post turns secret,
+ * seen only by its author, the board's managers and members who commented on it, until it is put back on sale
+ * ({@link MarketTrades}; docs/FEATURES.md "중고장터 boards").
+ * A post may be put up again as a new one ({@link MarketRelisting}), and lists narrow to the posts on sale.
  * The status is the post's {@link #STATUS} column, which the form never sets.
  */
 @Component
@@ -37,43 +34,38 @@ public class MarketBoardSkin implements BoardSkin {
 
     public static final String ID = "market";
     public static final ExtraColumn STATUS = ExtraColumn.TEXT_1;
-    public static final String REFUND_PERCENT = "refundPercent";
-    /** What putting a closed post up again takes, as a share of a new post's points. */
+    /** What putting a post up again takes, as a share of a new post's points. */
     public static final String RELIST_PERCENT = "relistPercent";
     /** Days from writing a post until it may be put up again; 0: at once. */
     public static final String RELIST_DAYS = "relistDays";
+    /** The member group that alone may put posts up again, those still on sale too; 0: everyone, closed posts only. */
+    public static final String RELIST_GROUP = "relistGroup";
 
     private static final List<PostState> STATES = List.of(
             new PostState("selling", MarketStatus.SELLING.label(), STATUS, Set.of(MarketStatus.SELLING.name()), true),
             new PostState("hold", MarketStatus.HOLD.label(), STATUS, Set.of(MarketStatus.HOLD.name()), false),
-            new PostState("closed", "끝남", STATUS, Set.of(MarketStatus.SOLD.name(), MarketStatus.UNSOLD.name()), false));
+            new PostState("closed", "끝남", STATUS, Set.of(MarketStatus.SOLD.name(), MarketStatus.UNSOLD.name(), MarketStatus.RELISTED.name()), false));
 
     private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
-    private final PointLedger ledger;
-    private final PointSettings points;
     private final MarketRelists relists;
 
-    public MarketBoardSkin(ArticleCommentRepository comments, PointLedger ledger,
-                           PointSettings points, ArticleSummaryRepository summaries, MarketRelists relists) {
+    public MarketBoardSkin(ArticleCommentRepository comments, ArticleSummaryRepository summaries, MarketRelists relists) {
         this.relists = relists;
         this.summaries = summaries;
         this.comments = comments;
-        this.ledger = ledger;
-        this.points = points;
     }
 
     /**
-     * A trade on its page: its status, whether the viewer wrote it, the points closing it gives back, how many trades
+     * A trade on its page: its status, whether the viewer wrote it, whether it is closed but may go back on sale, how many trades
      * its seller marked 완료 on this board ({@code null} once the seller is gone) and what the seller may do to put it
-     * up again.
+     * up again (the others: the post it was put up again as).
      */
-    public record Trade(MarketStatus status, boolean seller, long refund, Long completed, MarketRelists.Relist relist) {
+    public record Trade(MarketStatus status, boolean seller, boolean reopens, Long completed, MarketRelists.Relist relist) {
 
         /** What closing the trade asks first. */
         public String closingQuestion() {
-            return "거래를 마감할까요? 글이 비밀글이 되어 글쓴이와 댓글을 단 회원만 볼 수 있고, 되돌릴 수 없습니다."
-                    + (refund > 0 ? String.format(" 글쓰기 포인트 중 %,d점을 돌려받습니다.", refund) : "");
+            return "거래를 마감할까요? 글이 비밀글이 되어 글쓴이와 댓글을 단 회원만 볼 수 있습니다.";
         }
     }
 
@@ -94,9 +86,10 @@ public class MarketBoardSkin implements BoardSkin {
 
     @Override
     public List<SkinOption> options() {
-        return List.of(SkinOption.number(REFUND_PERCENT, "마감 환급 비율(%)", 0, 100, 50),
-                SkinOption.number(RELIST_PERCENT, "재등록 포인트(새 글의 %)", 0, 1000, 100),
-                SkinOption.number(RELIST_DAYS, "재등록 간격(일)", 0, 365, 0));
+        return List.of(SkinOption.number(RELIST_PERCENT, "재등록 포인트(새 글의 %)", 0, 1000, 100),
+                SkinOption.number(RELIST_DAYS, "재등록 간격(일)", 0, 365, 0),
+                SkinOption.group(RELIST_GROUP, "다시 올릴 수 있는 회원그룹", "모든 회원 (끝난 글만)",
+                        "그룹을 고르면 그 회원만 다시 올릴 수 있고, 판매 중인 글도 됩니다. 올리면 지난 글은 비밀글로 닫힙니다."));
     }
 
     @Override
@@ -111,15 +104,15 @@ public class MarketBoardSkin implements BoardSkin {
         return badges;
     }
 
-    /** Read in one transaction: the refund adds up the post's point history ({@link PointLedger#total}). */
     @Override
     @Transactional(readOnly = true)
     public Map<String, Object> postExtras(Board board, Article article, Long viewerId) {
         boolean seller = article.isWrittenBy(viewerId);
         var completed = article.getAuthorId() == null ? null
                 : summaries.countByStatus(board.getId(), article.getAuthorId(), MarketStatus.SOLD.name());
-        return Map.of("trade", new Trade(status(article), seller, refund(board, article), completed,
-                seller ? relist(board, article) : MarketRelists.Relist.NONE));
+        var status = status(article);
+        var relist = seller ? relist(board, article) : relists.again(article);
+        return Map.of("trade", new Trade(status, seller, status.reopens() && relist.postId() == null, completed, relist));
     }
 
     @Override
@@ -147,16 +140,28 @@ public class MarketBoardSkin implements BoardSkin {
 
     @Override
     public Set<Long> relistable(Board board, List<? extends ArticleHead> posts) {
-        return relists.open(posts, optionValues(board).number(RELIST_DAYS));
+        return relists.open(posts, rule(board));
     }
 
     MarketRelists.Relist relist(Board board, ArticleHead article) {
-        return relists.of(article, optionValues(board).number(RELIST_DAYS));
+        return relists.of(article, rule(board));
+    }
+
+    boolean mayRelist(Board board, Long memberId) {
+        return relists.allows(rule(board), memberId);
+    }
+
+    private MarketRelists.Rule rule(Board board) {
+        var values = optionValues(board);
+        return new MarketRelists.Rule(values.number(RELIST_DAYS), values.number(RELIST_GROUP));
     }
 
     @Override
     public String endedNotice(ArticleHead article) {
         var status = status(article);
+        if (status == MarketStatus.RELISTED) {
+            return "다시 올려서 닫힌 글입니다.";
+        }
         return status.closed() ? "거래가 끝난 글입니다. (" + status.label() + ")" : null;
     }
 
@@ -177,17 +182,5 @@ public class MarketBoardSkin implements BoardSkin {
 
     public static MarketStatus status(ArticleHead article) {
         return MarketStatus.of(article.getExtras().get(STATUS));
-    }
-
-    /**
-     * What closing the trade gives its author back: the board's share, rounded down, of the points writing it cost
-     * (nothing when writing earned points, the post has no member author or the point system is off).
-     */
-    public long refund(Board board, Article article) {
-        if (!points.enabled() || article.getAuthorId() == null) {
-            return 0;
-        }
-        long cost = -ledger.total(article.getAuthorId(), PointReason.ARTICLE_WRITE, String.valueOf(article.getId()));
-        return cost <= 0 ? 0 : cost * optionValues(board).number(REFUND_PERCENT) / 100;
     }
 }

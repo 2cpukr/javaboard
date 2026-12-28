@@ -2,7 +2,6 @@ package com.javaboard.service.qna;
 
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleExtras;
-import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointHistory;
 import com.javaboard.domain.point.PointReason;
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 
 /**
  * The points a Q&A question holds from its author ({@link PointReason#QNA_HOLD}), in the caller's transaction. The
@@ -57,29 +55,18 @@ class QnaHolds {
         ledger.note(authorId(article), PointReason.QNA_HOLD, refId(article));
     }
 
-    /** Gives back all that the question holds; returns how much that was. */
+    /** Gives back all that the question holds, for the post it moves to; returns how much that was. Call it once. */
     long release(Article article, Long boardId) {
-        return release(article, boardId, 100);
-    }
-
-    /** Gives back that much of what the question holds (the rest is gone); call it once, under the post's lock. */
-    long release(Article article, Long boardId, int percent) {
         var authorId = authorId(article);
         if (authorId == null) {
             return 0;
         }
-        if (percent == 100 && !outlivesLedger(article)) {
+        if (!outlivesLedger(article)) {
             return ledger.takeBack(authorId, PointReason.QNA_HOLD, refId(article), boardId)
                     .map(PointHistory::getDeltaPoints).orElse(0L);
         }
-        long held = held(article);
-        // Not a second time: a moved question is deleted right after.
-        var cleared = new HashMap<ExtraColumn, Object>();
-        cleared.put(QnaBoardSkin.REWARD, null);
-        article.noteExtras(article.getExtras().with(cleared));
-        return ledger.apply(new PointChange(authorId, PointEntryType.CANCEL, QnaBoardSkin.share(held, percent),
-                PointReason.QNA_HOLD, refId(article), boardId, PointReason.QNA_HOLD.label() + " 회수"
-                + (percent < 100 ? " (" + percent + "%)" : ""), false, false)).map(PointHistory::getDeltaPoints).orElse(0L);
+        return ledger.apply(new PointChange(authorId, PointEntryType.CANCEL, held(article), PointReason.QNA_HOLD,
+                refId(article), boardId, PointReason.QNA_HOLD.label() + " 회수", false, false)).map(PointHistory::getDeltaPoints).orElse(0L);
     }
 
     private boolean outlivesLedger(Article article) {

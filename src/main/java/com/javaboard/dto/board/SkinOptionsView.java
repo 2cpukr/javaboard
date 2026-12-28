@@ -8,6 +8,10 @@ import java.util.List;
  */
 public record SkinOptionsView(String skin, String skinLabel, List<Item> options) {
 
-    public record Item(String name, String label, long min, long max, long value) {
+    /** @param choices the values to pick from, empty for a number typed in; {@code note} is {@code null} for none */
+    public record Item(String name, String label, long min, long max, long value, List<Choice> choices, String note) {
+    }
+
+    public record Choice(long value, String label) {
     }
 }

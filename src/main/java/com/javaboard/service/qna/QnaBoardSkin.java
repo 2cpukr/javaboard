@@ -43,8 +43,6 @@ public class QnaBoardSkin implements BoardSkin {
     public static final String MAX_REWARD = "maxReward";
     /** Days after asking from which a chosen answer is paid nothing (0: always paid; user decision 2026-12-28). */
     public static final String PAID_DAYS = "paidDays";
-    /** How much of the reward its author gets back when the question is deleted (user decision 2026-12-28). */
-    public static final String REFUND_PERCENT = "refundPercent";
 
     private static final SkinField REWARD_FIELD = SkinField.number("reward", "채택 포인트", REWARD).counted("P");
 
@@ -85,7 +83,7 @@ public class QnaBoardSkin implements BoardSkin {
         return "board/skins/basic :: list";
     }
 
-    /** A comment is an answer: it would lock the question's reward and deletion and stop the refund. */
+    /** A comment is an answer: it would lock the question's reward and deletion. */
     @Override
     public boolean siteComments() {
         return false;
@@ -112,12 +110,10 @@ public class QnaBoardSkin implements BoardSkin {
         long min = values.number(MIN_REWARD);
         long fee = values.number(FEE_PERCENT);
         long days = values.number(PAID_DAYS);
-        long back = values.number(REFUND_PERCENT);
         return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))).explained(
                 (fee > 0 ? "수수료 " + fee + "%를 뺀 포인트를 드립니다." : "채택된 회원에게 포인트를 모두 드립니다.")
                         + (days > 0 ? "\n질문한 지 " + days + "일이 지나 채택하면 드리지 않습니다." : "")
-                        + (back > 0 ? "\n댓글이 달리면 바꿀 수 없고, 그 전에 지우면 " + (back == 100 ? "모두" : back + "%를") + " 돌려받습니다."
-                        : "\n댓글이 달리면 바꿀 수 없고, 질문을 지워도 돌려받을 수 없습니다.")));
+                        + "\n댓글이 달리면 바꿀 수 없고, 질문을 지워도 돌려받을 수 없습니다."));
     }
 
     /** Only a question carries a reward; a reply (an answer post) has no reward field. */
@@ -137,8 +133,7 @@ public class QnaBoardSkin implements BoardSkin {
                 SkinOption.number(FEE_PERCENT, "채택 수수료(%)", 0, 100, 10),
                 SkinOption.number(MIN_REWARD, "최소 포인트", 1, 1_000_000, 10),
                 SkinOption.number(MAX_REWARD, "최대 포인트", 1, 1_000_000, 10_000),
-                SkinOption.number(PAID_DAYS, "채택 포인트 기간(일, 0이면 제한 없음)", 0, 3650, 365),
-                SkinOption.number(REFUND_PERCENT, "질문 삭제 시 돌려주는 비율(%)", 0, 100, 90));
+                SkinOption.number(PAID_DAYS, "채택 포인트 기간(일, 0이면 제한 없음)", 0, 3650, 365));
     }
 
     @Override
@@ -185,11 +180,6 @@ public class QnaBoardSkin implements BoardSkin {
         extras.put("question", new Question(reward, chosen(article), asker, fee, payout(reward, fee),
                 pays ? note(article, days) : null, over ? put : 0,
                 pays && over ? "질문한 지 " + days + "일이 지나 채택해도 포인트는 지급되지 않습니다." : null));
-        // Once someone answered the author can no longer delete it.
-        if (asker && put > 0 && chosen(article) == null
-                && !comments.answered(board.getId(), List.of(article.getId())).contains(article.getId())) {
-            extras.put(DELETION_NOTE, deletionNote(put, (int) optionValues(board).number(REFUND_PERCENT)));
-        }
         return extras;
     }
 
@@ -213,19 +203,8 @@ public class QnaBoardSkin implements BoardSkin {
         return "secretMode=OFF listScope=ALL usePoll=false";
     }
 
-    static String deletionNote(long reward, int percent) {
-        long back = share(reward, percent);
-        return back == reward ? String.format("채택 포인트 %,d점을 돌려받습니다.", reward)
-                : back > 0 ? String.format("채택 포인트 %,d점 중 %,d점을 돌려받습니다.", reward, back)
-                : String.format("채택 포인트 %,d점은 돌려받지 못합니다.", reward);
-    }
-
     long paidDays(Board board) {
         return optionValues(board).number(PAID_DAYS);
-    }
-
-    int refundPercent(Board board) {
-        return (int) optionValues(board).number(REFUND_PERCENT);
     }
 
     /** Whether the last day to be paid for an answer went by before one was chosen. */
@@ -252,12 +231,7 @@ public class QnaBoardSkin implements BoardSkin {
 
     /** What the chosen answer's author gets: the reward less the fee, rounded down. */
     public static long payout(long reward, int feePercent) {
-        return share(reward, 100 - feePercent);
-    }
-
-    /** That much of the points, rounded down. */
-    static long share(long points, int percent) {
-        return points * percent / 100;
+        return reward * (100 - feePercent) / 100;
     }
 
     public static long reward(ArticleHead article) {
