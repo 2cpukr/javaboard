@@ -223,7 +223,7 @@ class PostReadingBrowserTest extends BrowserTestSupport {
                         while (texts.nextNode()) {
                             const text = texts.currentNode.data.trim(), at = texts.currentNode.parentElement;
                             if (!text || !at.getClientRects().length || at.closest(
-                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .row-date, .row-author, .sign-in-boxes, .faint-choice, .login-links, .article-row > a > .text-mark, .quick-icon, #site-header, #content a[aria-label$=더보기]")) continue;
+                                    "script, .sr-only, .level-mark, .comment-mark, .fresh-mark, .since-mark, .board-mark, .row-date, .row-author, .sign-in-boxes, .faint-choice, .login-links, .article-row > a > .text-mark, .quick-icon, #site-header, #phone-bar, #content a[aria-label$=더보기]")) continue;
                             const size = getComputedStyle(at).fontSize;
                             if (size !== (at.closest(".board-total")
                                     || at.closest("article > header dl > div:not(:first-child), .comment-time, .comment-edited") ? "12px" : "14px")) others.push(size + " " + text);

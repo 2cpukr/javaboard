@@ -99,7 +99,8 @@ class NotificationTest extends BoardWebTest {
 
         var receiver = member("ntf-msg-b");
         var list = page(receiver, "/notifications");
-        assertThat(list).contains("알림msg가", "님이 쪽지를 보냈습니다.", "data-popup")
+        assertThat(list).contains("알림msg가", "님이 쪽지를 보냈습니다.")
+                .containsPattern("class=\"notification-open [^>]*data-popup=")
                 .as("the title stays in the message box").doesNotContain("알림 쪽지 제목");
         var id = (Long) rows.get(0).get("ID");
         var messageId = (Long) rows.get(0).get("TARGET_ID");

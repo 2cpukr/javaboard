@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The menu (fragments/sidebar-parts :: menuNav) on a phone and a desktop: folded on phones, together with the sidebar's
- * cards and 사이트 정보, until the 메뉴 button in the header (fragments/header-actions) opens it (site-ui/common.js), always shown on wide screens, also after closing it on a phone and widening the window.
+ * cards and 사이트 정보, until 게시판 on the bar at the bottom (fragments/phone-bar) opens it (site-ui/common.js), always shown on wide screens, also after closing it on a phone and widening the window.
  * Board codes start with "sbm_".
  */
 @BrowserTest
@@ -90,9 +90,9 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
         page.navigate("/");
         screenshot("home-mobile");
 
-        // The header carries the sign-in icon and the 메뉴 button; the login card and 사이트 정보 are folded into the menu
+        // The bar at the bottom carries 로그인 and 게시판, which opens the menu; the login card and 사이트 정보 are folded into the menu
         // and a phone's page has no footer.
-        assertThat(page.locator("#site-header-actions a[href^='/login']")).isVisible();
+        assertThat(page.locator("#phone-bar a[href^='/login']")).isVisible();
         assertThat(page.locator("#login-card")).isHidden();
         assertThat(page.locator("#site-info")).isHidden();
         assertThat(page.locator("#site-footer")).hasCount(0);
