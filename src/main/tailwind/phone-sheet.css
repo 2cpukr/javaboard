@@ -171,6 +171,9 @@
     .comment .reply-arrow { display: none; }
     #content .comment .comment-author { font-size: var(--jb-mark-size); font-weight: 400; color: var(--jb-slate-400); }
     #content .comment .comment-content { margin-top: 1px; line-height: 1.3125rem; }
+    /* The stamp is higher than the line of the name: what the comment says starts under it. */
+    .comment-actions :is(.qna-choose-button, .qna-stamp) { width: 2rem; height: 2rem; margin-block: 0; }
+    #content .comment:has(.qna-choose-button, .qna-stamp) .comment-content { margin-top: 0.5625rem; }
     #content .comment-actions { margin-right: -0.4375rem; }
     #content .comment-actions .more-button { width: 1.75rem; height: 2rem; color: var(--jb-faint); }
     .comment-actions:has(> .more-button[aria-expanded="false"]:not([hidden])) > :is(.comment-edit-button, .comment-report-link, [data-act]) { display: none; }

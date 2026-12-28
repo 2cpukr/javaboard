@@ -46,8 +46,7 @@
                             th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone}, ${comment.authorLevel})}"></th:block><th:block
                             th:if="${comment.byWriter and !blockedComment}"><span th:replace="~{fragments/board :: writerMark}"></span></th:block></strong>
                         <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newCommentMark}"></span></th:block>
-                        <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
-                        <th:block th:if="${skinCommentMark != null}"><span th:replace="~{__${skinCommentMark}__}"></span></th:block></span>
+                        <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block></span>
                         <!--/* Out of the way of the reading: at the right, before the buttons (user decision 2026-12-27). One piece,
                                so where a name and many buttons leave no room, on a phone, it goes under the name. */-->
                         <span class="flex items-baseline gap-x-2 whitespace-nowrap"><span th:if="${comment.edited}" class="comment-edited text-mark text-slate-400">수정됨</span>

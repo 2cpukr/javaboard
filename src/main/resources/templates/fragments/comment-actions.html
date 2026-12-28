@@ -9,7 +9,7 @@
 <div th:fragment="actions(comment, reportable, secretToggle, namesAuthor)"
      th:if="${comment.canReply or comment.mine or comment.canDelete or reportable or secretToggle or skinCommentAction != null}"
      class="comment-actions -my-1.5 flex shrink-0 items-center">
-    <!--/* The skin's own button (BoardSkin.commentActionFragment, a fragment name set in code only). */-->
+    <!--/* The skin's own button or mark (BoardSkin.commentActionFragment, a fragment name set in code only). */-->
     <th:block th:if="${skinCommentAction != null}"><form th:replace="~{__${skinCommentAction}__}"></form></th:block>
     <button th:if="${comment.canReply}" type="button" th:data-toggle="${'reply-form-' + comment.id}"
             th:data-reply-to="${comment.id}" th:data-reply-start="${namesAuthor} ? ${'@' + comment.author + ' '}" title="답글" aria-label="답글"

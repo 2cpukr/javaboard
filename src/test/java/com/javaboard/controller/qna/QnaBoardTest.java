@@ -277,8 +277,8 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(told).containsEntry("SUMMARY", "+180점");
         assertThat(page(helper, "/notifications")).contains("님이 내 답변을 채택했습니다.", "자바 질문");
         var view = page(helper, "/boards/qna_board/" + id);
-        assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "aria-label=\"채택 포인트 200\"", "200P", "질문 내용", "class=\"qna-answer ", "답변자", "이렇게 하세요",
-                "id=\"comments\"", "id=\"comment-" + helped + "\"", "class=\"qna-chosen ", "이렇게 하세요")).doesNotContain("180P", "채택 되면");
+        assertThat(view).satisfies(inOrder("class=\"reward-box is-done\"", "aria-label=\"채택 포인트 200\"", "200P", "질문 내용", "class=\"qna-answer ", "class=\"qna-stamp\"", "답변자", "이렇게 하세요",
+                "id=\"comments\"", "id=\"comment-" + helped + "\"", "class=\"qna-chosen ", "class=\"qna-stamp\"", "채택된 답변", "이렇게 하세요")).doesNotContain("180P", "채택 되면");
         assertThat(page(asker, "/boards/qna_board")).satisfies(inOrder("<span>조회</span>", ">포인트</span>", "class=\"row-badge row-reward is-done\"", "채택됨"));
 
         var thirdMember = member("qna-third");
