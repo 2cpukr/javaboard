@@ -6,7 +6,6 @@
     const request = window.adminApi.client("../api/admin/menus");
     const page = window.adminApi.client(window.location.pathname);
     const board = document.querySelector("#menu-board");
-    const sidebar = document.querySelector("#admin-menu nav");
     const search = document.querySelector("#menu-search");
     const screen = document.querySelector("#menu-screen");
     const lock = document.querySelector("#layout-lock");
@@ -25,7 +24,7 @@
         try {
             const fresh = new DOMParser().parseFromString(await page("", { html: true }), "text/html");
             board.replaceChildren(...fresh.querySelector("#menu-board").childNodes);
-            sidebar.replaceChildren(...fresh.querySelector("#admin-menu nav").childNodes);
+            window.adminMenu.replace(fresh.querySelector("#admin-menu nav").childNodes);
             mark();
         } catch {
             window.adminNotice.reloadWith();

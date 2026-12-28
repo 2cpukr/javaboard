@@ -12,4 +12,9 @@ public record AdminMenuSection(Long groupId, String name, List<AdminMenuRegistry
     public AdminMenuSection only(Predicate<AdminMenuRegistry.Menu> keep) {
         return new AdminMenuSection(groupId, name, menus.stream().filter(keep).toList());
     }
+
+    /** Whether a folded sidebar shows this part's menus on the page of that menu: its own page, and always above the groups (new menus too). */
+    public boolean opensAt(String active) {
+        return groupId == null || menus.stream().anyMatch(menu -> menu.key().equals(active));
+    }
 }

@@ -104,6 +104,15 @@ abstract class AdminBrowserTestSupport extends BrowserTestSupport {
         askedByTheBrowser.clear();
     }
 
+    /** Presses a menu in the sidebar, opening its group first when it is folded. */
+    protected void openFromMenu(String key) {
+        var menu = page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/" + key + "']");
+        if (!menu.isVisible()) {
+            page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:has(~ li a[href='/admin/" + key + "']) button").last().click();
+        }
+        menu.click();
+    }
+
     /** Saves a form that stays open afterwards, and leaves it: the list tells what was saved, at its row. */
     protected void saveAndClose(String submit, String message) {
         page.locator(submit).click();

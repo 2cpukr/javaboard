@@ -116,7 +116,10 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     }
 
     private String sidebar(String username) throws Exception {
-        var html = page(username, "/admin/dashboard");
+        return menuOf(page(username, "/admin/dashboard"));
+    }
+
+    private static String menuOf(String html) {
         return html.substring(html.indexOf("aria-label=\"관리자 메뉴\""), html.indexOf("</nav>"));
     }
 
@@ -155,9 +158,9 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 .startsWith("사이트", "차단", "회원", "게시판", "통계", "팝업", "배너", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());
 
-        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>",
-                "href=\"/admin/settings\"", "href=\"/admin/policies\"", ">회원</li>", "href=\"/admin/members\"",
-                ">관리자</li>", "href=\"/admin/users\"", ">감사 기록</li>",
+        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</span>",
+                "href=\"/admin/settings\"", "href=\"/admin/policies\"", ">회원</span>", "href=\"/admin/members\"",
+                ">관리자</span>", "href=\"/admin/users\"", ">감사 기록</span>",
                 "href=\"/admin/security-logs\""));
     }
 
@@ -165,20 +168,20 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     @Test
     void aMenuThatComesWithAnUpdateIsShownFirstUnderUngroupedUntilItIsPutInAGroup() throws Exception {
         Long group = groupOf("banner-slots");
-        assertThat(sidebar("layout-super")).doesNotContain(">미분류</li>");
+        assertThat(sidebar("layout-super")).doesNotContain(">미분류</span>");
         jdbcTemplate.update("DELETE FROM admin_menu_positions WHERE menu_key = 'banner-slots'");
         transactions.executeWithoutResult(status -> placement.placeMissing());
         events.publishEvent(new AdminMenuLayoutChangedEvent());
 
         assertThat(keysIn(null)).containsExactly("dashboard", "menus", "banner-slots");
-        assertThat(sidebar("layout-super")).satisfies(inOrder(">미분류</li>", "href=\"/admin/banner-slots\"",
-                "href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>"));
+        assertThat(sidebar("layout-super")).satisfies(inOrder(">미분류</span>", "href=\"/admin/banner-slots\"",
+                "href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</span>"));
         assertThat(page("layout-super", "/admin/menus")).satisfies(inOrder(">미분류 <span class=\"menu-count\">1</span></strong>", "data-key=\"banner-slots\"", "data-group-name=\"사이트\""));
         // Only for those who may open it.
-        assertThat(sidebar("layout-reader")).doesNotContain(">미분류</li>", "href=\"/admin/banner-slots\"");
+        assertThat(sidebar("layout-reader")).doesNotContain(">미분류</span>", "href=\"/admin/banner-slots\"");
 
         assertThat(place("banner-slots", "{\"groupId\":" + group + "}")).isEqualTo(204);
-        assertThat(sidebar("layout-super")).doesNotContain(">미분류</li>");
+        assertThat(sidebar("layout-super")).doesNotContain(">미분류</span>");
     }
 
     @Test
@@ -188,10 +191,10 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(saved.statusCode()).isEqualTo(200);
         assertThat(JsonPath.parse(saved.body()).read("$.menus[*].key", List.class)).doesNotContain("menus", "dashboard");
 
-        assertThat(sidebar("layout-reader")).contains("href=\"/admin/dashboard\"", ">회원</li>", "href=\"/admin/members\"")
-                .doesNotContain(">사이트</li>", ">관리자</li>", "href=\"/admin/menus\"", "href=\"/admin/member-groups\"");
+        assertThat(sidebar("layout-reader")).contains("href=\"/admin/dashboard\"", ">회원</span>", "href=\"/admin/members\"")
+                .doesNotContain(">사이트</span>", ">관리자</span>", "href=\"/admin/menus\"", "href=\"/admin/member-groups\"");
         // Help (the manual, installing, FAQ) is for every administrator, in a new tab.
-        assertThat(sidebar("layout-reader")).contains(">도움말</li>", "href=\"https://2cpukr.github.io/javaboard/\" target=\"_blank\" rel=\"noopener\"",
+        assertThat(sidebar("layout-reader")).contains(">도움말</span>", "href=\"https://2cpukr.github.io/javaboard/\" target=\"_blank\" rel=\"noopener\"",
                 "href=\"https://github.com/2cpukr/javaboard/blob/main/INSTALL.md\"", "href=\"https://github.com/2cpukr/javaboard/blob/main/FAQ.md\"");
         assertThat(status("layout-reader", "/admin/menus")).isEqualTo(403);
         assertThat(page("layout-super", "/admin/dashboard")).contains("class=\"menus-link ");
@@ -200,6 +203,32 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 .statusCode()).isEqualTo(403);
         assertThat(sendJson("PATCH", "/api/admin/menus/members/place", "layout-reader", PASSWORD, "{\"direction\":\"UP\"}")
                 .statusCode()).isEqualTo(403);
+    }
+
+    /** A long sidebar opens folded to its group names, except where the page is; a short one is whole and has nothing to search. */
+    @Test
+    void onlyALongSidebarIsFoldedExceptTheGroupOfThePage() throws Exception {
+        var html = page("layout-super", "/admin/members");
+        assertThat(html).contains("id=\"admin-menu-search\"");
+        assertThat(entry(html, "members")).doesNotContain("hidden");
+        assertThat(entry(html, "points")).doesNotContain("hidden");
+        assertThat(entry(html, "settings")).contains("hidden");
+        assertThat(entry(html, "dashboard")).doesNotContain("hidden");
+        assertThat(menuOf(html).split("aria-expanded=\"true\"", -1)).as("only one group is open").hasSize(2);
+
+        sendJson("PUT", "/api/admin/users/" + reader.getId() + "/menu-permissions", "layout-super", PASSWORD,
+                "{\"menus\":{\"members\":\"READ\",\"settings\":\"READ\"}}");
+        var few = page("layout-reader", "/admin/dashboard");
+        assertThat(few).doesNotContain("admin-menu-search", "aria-expanded=\"true\"");
+        assertThat(entry(few, "members")).doesNotContain("hidden");
+        assertThat(entry(few, "settings")).doesNotContain("hidden");
+    }
+
+    /** The opening tag of a menu's line in the sidebar. */
+    private static String entry(String html, String key) {
+        var sidebar = menuOf(html);
+        var line = sidebar.lastIndexOf("<li", sidebar.indexOf("href=\"/admin/" + key + "\""));
+        return sidebar.substring(line, sidebar.indexOf('>', line));
     }
 
     @Test
@@ -217,8 +246,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         // The new group is last; moved up it comes before 감사 기록.
         assertThat(sendJson("PATCH", "/api/admin/menus/groups/" + group, "layout-super", PASSWORD, "{\"direction\":\"UP\"}")
                 .statusCode()).isEqualTo(204);
-        assertThat(sidebar("layout-super")).satisfies(inOrder(">관리자</li>", ">배치 자주 쓰는 메뉴</li>",
-                "href=\"/admin/members\"", "href=\"/admin/search-stats\"", ">감사 기록</li>"));
+        assertThat(sidebar("layout-super")).satisfies(inOrder(">관리자</span>", ">배치 자주 쓰는 메뉴</span>",
+                "href=\"/admin/members\"", "href=\"/admin/search-stats\"", ">감사 기록</span>"));
 
         var screen = page("layout-super", "/admin/menus");
         assertThat(screen).contains("id=\"new-group\"", "id=\"group-dialog\"", "data-group-name=\"배치 자주 쓰는 메뉴\"",
@@ -294,8 +323,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
             jdbcTemplate.update("UPDATE admin_menu_positions SET group_id = ? WHERE menu_key = ?", group, key);
         }
         events.publishEvent(new AdminMenuLayoutChangedEvent());
-        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>",
-                "href=\"/admin/settings\"")).doesNotContain(">미분류</li>");
+        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</span>",
+                "href=\"/admin/settings\"")).doesNotContain(">미분류</span>");
         assertThat(page("layout-super", "/admin/menus")).doesNotContain("data-key=\"dashboard\"", "data-key=\"menus\"");
     }
 
@@ -311,7 +340,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(sendJson("POST", "/api/admin/menus/reset", "layout-super", PASSWORD, "").statusCode()).isEqualTo(204);
         assertThat(arrangement()).isEqualTo(starting);
         assertThat(positions.findHiddenKeys()).isEmpty();
-        assertThat(sidebar("layout-super")).contains(">배너</li>", "href=\"/admin/polls\"").doesNotContain("배치 ");
+        assertThat(sidebar("layout-super")).contains(">배너</span>", "href=\"/admin/polls\"").doesNotContain("배치 ");
         assertThat(jdbcTemplate.queryForList("SELECT action FROM admin_audit_logs WHERE action = 'ADMIN_MENU_RESET'",
                 String.class)).isNotEmpty();
     }

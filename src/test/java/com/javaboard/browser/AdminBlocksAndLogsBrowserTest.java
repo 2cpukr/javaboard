@@ -157,7 +157,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
     void bannedWordsAreSavedTogetherAndShownAsStored() {
         try {
             page.navigate("/admin/dashboard");
-            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/word-filter']").click();
+            openFromMenu("word-filter");
             page.waitForURL("**/admin/word-filter");
             assertThat(page.locator("#words-nickname")).hasValue(java.util.regex.Pattern.compile("관리자"));
 
@@ -198,7 +198,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
     void visitorStatisticsAreShownAndTheSidebarSwitchIsSaved() {
         // Headless Chromium counts as a robot (VisitorAgent), so the numbers stay as they are.
         page.navigate("/admin/dashboard");
-        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/visit-stats']").click();
+        openFromMenu("visit-stats");
         page.waitForURL("**/admin/visit-stats");
         assertThat(page.locator("#visits-today")).hasText(java.util.regex.Pattern.compile("^[\\d,]+$"));
         assertThat(page.locator("tr.day-row").last()).isVisible();
@@ -221,7 +221,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
     @Test
     void searchStatisticsAreFilteredByPeriodAndBoard() {
         page.navigate("/admin/dashboard");
-        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/search-stats']").click();
+        openFromMenu("search-stats");
         page.waitForURL("**/admin/search-stats");
         assertThat(page.locator("#search-stats-note")).containsText("쪽지함 검색은 기록하지 않음");
         page.locator("input[name=from]").fill("2020-01-01");
@@ -261,7 +261,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
         });
         try {
             page.navigate("/admin/dashboard");
-            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/mail-requests']").click();
+            openFromMenu("mail-requests");
             page.waitForURL("**/admin/mail-requests");
             assertThat(page.locator("#mail-requests-note")).containsText("되돌릴 수 없는 값");
             assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
@@ -287,7 +287,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
     @Test
     void anIpRangeIsBlockedChangedAndRemovedThroughItsDialogs() {
         page.navigate("/admin/dashboard");
-        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/ip-blocks']").click();
+        openFromMenu("ip-blocks");
         page.waitForURL("**/admin/ip-blocks");
         page.locator("#open-create").click();
         var dialog = page.locator("#block-dialog");
@@ -319,7 +319,7 @@ class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
     @Test
     void emailDomainsAreBlockedSeveralAtOnceChangedAndRemoved() {
         page.navigate("/admin/dashboard");
-        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/email-domain-blocks']").click();
+        openFromMenu("email-domain-blocks");
         page.waitForURL("**/admin/email-domain-blocks");
         page.locator("#open-create").click();
         var dialog = page.locator("#block-dialog");

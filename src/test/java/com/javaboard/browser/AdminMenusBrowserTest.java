@@ -123,7 +123,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         drag(card("배너").locator(".menu-card-head"), card("사이트").locator(".menu-card-head"), true, true);
         expectNotice("그룹 '배너'의 순서를 바꿨습니다.");
         assertThat(page.locator(".menu-card").first()).hasAttribute("data-group-name", "배너");
-        assertThat(page.locator("#admin-menu li.nav-group").first()).hasText("배너");
+        assertThat(page.locator("#admin-menu .group-name").first()).hasText("배너");
         page.locator("#layout-lock").click();
         assertThat(row("popups").locator(".menu-more")).isHidden();
         expectSameDocument();
@@ -282,7 +282,7 @@ class AdminMenusBrowserTest extends AdminBrowserTestSupport {
         press("members", "관리");
         page.setViewportSize(360, 740);
         page.locator("#admin-menu-toggle").click();
-        sidebar("members").click();
+        openFromMenu("members");
         screenshot("admin-menus-leaving-phone");
         answer("저장 안 함");
         page.waitForURL("**/admin/members");

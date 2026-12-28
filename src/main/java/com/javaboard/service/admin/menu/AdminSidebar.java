@@ -32,6 +32,8 @@ public class AdminSidebar {
 
     static final String UNGROUPED = "미분류";
     static final Duration TTL = Duration.ofSeconds(30);
+    /** This many menus and their group names fit a laptop's window without scrolling; a longer sidebar is folded. */
+    static final int UNFOLDED = 15;
 
     private final AdminMenuGroupRepository groups;
     private final AdminMenuPositionRepository positions;
@@ -82,6 +84,11 @@ public class AdminSidebar {
         }
         shown.removeIf(section -> section.menus().isEmpty());
         return List.copyOf(shown);
+    }
+
+    /** Whether a sidebar of these sections is too long to show whole: then its groups are folded and menus can be searched. */
+    public boolean folds(List<AdminMenuSection> sections) {
+        return sections.stream().mapToInt(section -> section.menus().size()).sum() > UNFOLDED;
     }
 
     /** For templates: whether the signed-in administrator may open this menu at the door this page was reached by. */
