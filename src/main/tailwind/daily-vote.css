@@ -2,7 +2,8 @@
    candidates on the right; on a phone one under another, the candidates before the past votes. One text size, faint marks. */
 .vote-page { --vote-line: var(--jb-slate-300); font-size: var(--jb-text-size); line-height: 1.375rem; color: var(--jb-slate-900); }
 .vote-name { position: relative; }
-#content .vote-head { position: relative; display: flex; align-items: center; gap: 0.25rem; }
+#content .vote-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.vote-head :is(.box-title, .vote-end) { white-space: nowrap; }
 .vote-head > .vote-end { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 .vote-tabs { display: flex; gap: 1rem; }
 #content .vote-tabs > a:not([aria-current]) { font-weight: 400; color: var(--jb-slate-500); }
@@ -36,17 +37,21 @@
 .vote-result.is-mine > progress::-webkit-progress-value { background-color: var(--brand-100); }
 .vote-result.is-mine > progress::-moz-progress-bar { background-color: var(--brand-100); }
 
-/* The photo: as wide as the box, a tall one no higher than this; pressed when shown smaller than it is (photo-window.js). */
+/* The photos under their choices, cut to one shape; a single one as wide as the box, a tall one no higher than this; pressed when shown smaller than it is (photo-window.js). */
 .vote-photo { padding-bottom: 1rem; }
 .vote-photo > img { max-width: 100%; width: auto; height: auto; max-height: 20rem; margin-inline: auto; border-radius: 0.25rem; }
 .vote-photo > img.photo-shrunk { cursor: zoom-in; }
-.vote-thumb { flex: none; }
+.vote-photo.is-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: -0.5rem; }
+.vote-photo.is-two > img { width: 100%; max-height: none; aspect-ratio: 4 / 3; object-fit: cover; }
+.vote-thumbs { display: flex; flex: none; gap: 2px; }
 .vote-thumb > img { width: 2.75rem; height: 2.75rem; border-radius: 0.25rem; object-fit: cover; }
+@media (max-width: 639px) { .vote-thumb:not(:only-child) > img { width: 2.25rem; height: 2.25rem; } }
 
 .vote-list { padding-block: 0.375rem; }
 .vote-row { display: flex; align-items: center; gap: 0.75rem; padding-block: 0.5rem; }
 .vote-about { flex: 1; min-width: 0; }
-.vote-line { display: flex; align-items: center; gap: 0.75rem; line-height: 1.125rem; }
+.vote-row .vote-word { word-break: keep-all; }
+.vote-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.75rem; line-height: 1.125rem; }
 #vote-by { margin-left: 0.5rem; }
 .vote-line > b { color: var(--brand-800); }
 .vote-author { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -63,24 +68,36 @@
 
 .vote-new { padding-block: 0.75rem 0.875rem; border-top: 1px solid var(--jb-slate-200); }
 .vote-new-row { display: flex; align-items: center; gap: 0.5rem; }
-.vote-new-row > input { flex: 1; width: 0; min-width: 0; height: 2.5rem; padding: 0 0.625rem; border: 1px solid var(--vote-line); border-radius: 0.25rem;
-    background-color: transparent; font-size: 1rem; }
-@media (min-width: 640px) { .vote-new-row > input { font-size: var(--jb-text-size); } }
-.vote-new-row > input[aria-invalid] { border-color: #e11d48; }
+.vote-side-new { display: flex; flex: 1; min-width: 0; height: 2.5rem; border: 1px solid var(--vote-line); border-radius: 0.25rem; }
+.vote-side-new > input { flex: 1; width: 0; min-width: 0; padding: 0 0.625rem; border-radius: 0.25rem; background-color: transparent; font-size: 1rem; }
+@media (min-width: 640px) { .vote-side-new > input { font-size: var(--jb-text-size); } }
+@media (max-width: 639px) {
+    .vote-new-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .vote-new-row > .vote-total { text-align: center; }
+}
+.vote-side-new:has(> input[aria-invalid]) { border-color: #e11d48; }
 .vote-new-row > button { flex: none; height: 2.5rem; padding: 0 0.875rem; border: 1px solid var(--vote-line); border-radius: 0.25rem; }
 .vote-new-row > button:hover { border-color: var(--brand-800); }
 /* The optional photo: a picture sign, once chosen the photo itself, which a press takes away again. */
-.vote-photo-add { position: relative; display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; overflow: hidden; border: 1px solid var(--vote-line);
-    border-radius: 0.25rem; cursor: pointer; color: var(--jb-slate-700); }
-.vote-photo-add:hover { border-color: var(--brand-800); }
+.vote-photo-add { position: relative; display: grid; flex: none; place-items: center; width: 2.5rem; overflow: hidden; border-left: 1px solid var(--vote-line);
+    border-radius: 0 0.1875rem 0.1875rem 0; cursor: pointer; color: var(--jb-slate-700); }
+.vote-photo-add:hover { color: var(--brand-800); }
 .vote-photo-add > svg { width: 1.25rem; height: 1.25rem; }
 .vote-photo-add > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .vote-photo-add > img[hidden] { display: none; }
 .vote-photo-add.has-photo::after { content: "×"; position: absolute; top: 0; right: 0; width: 1rem; height: 1rem; border-radius: 0 0 0 0.25rem; background-color: var(--jb-page);
     line-height: 0.9375rem; text-align: center; }
-label:is(.vote-photo-add, .vote-small):focus-within { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+label.vote-photo-add:focus-within, .vote-photo-put > label:focus-within { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+/* An administrator's "사진": opens a small box over the page, closed by a press elsewhere (daily-vote.js). */
+.vote-desk { position: relative; }
+.vote-desk > summary { cursor: pointer; list-style: none; }
+.vote-desk > summary::-webkit-details-marker { display: none; }
+.vote-desk > div { position: absolute; z-index: 20; top: 1.5rem; right: -0.5rem; width: max-content; padding-block: 0.25rem; border: 1px solid var(--jb-slate-300);
+    border-radius: 0.5rem; background-color: var(--jb-page); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2); font-size: var(--jb-text-size); line-height: 1.375rem; color: var(--jb-slate-900); }
+.vote-row .vote-desk > div { right: auto; left: -0.5rem; }
 .vote-photo-put { position: relative; }
-.vote-photo-put > label { cursor: pointer; }
+.vote-desk :is(label, button) { display: block; width: 100%; padding: 0.5rem 0.875rem; text-align: left; cursor: pointer; }
+.vote-desk :is(label, button):hover { background-color: var(--brand-50); }
 .vote-editing { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
 .vote-error { margin-top: 0.5rem; color: #be123c; }
 
@@ -100,7 +117,7 @@ label:is(.vote-photo-add, .vote-small):focus-within { outline: 2px solid var(--b
     color: var(--jb-slate-900); }
 .vote-rules > span { display: block; }
 .vote-rules > span + span { margin-top: 0.25rem; }
-.vote-page :is(a, button, input):focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+.vote-page :is(a, button, input, summary):focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
 @media (scripting: none) {
     .vote-rules.hidden { display: block; position: static; padding: 0; border: 0; box-shadow: none; }
 }

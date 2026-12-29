@@ -73,7 +73,7 @@ public class ArticleComment {
     @Column(name = "mcp_client_id", updatable = false)
     private Long mcpClientId;
 
-    /** What of the site's own wrote it (V180, {@code SiteCommentWriter.key()}, e.g. the comment bot); null for a member's. */
+    /** What of the site's own wrote it (V181, {@code SiteCommentWriter.key()}, e.g. the comment bot); null for a member's. */
     @Column(name = "site_writer", length = 30, updatable = false)
     private String siteWriter;
 
