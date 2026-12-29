@@ -87,6 +87,32 @@ class AdminNoticeTest extends BoardWebTest {
         }
     }
 
+    /** User decision 2026-12-29: the same mark as in the board's list, wherever posts of several boards stand together. */
+    @Test
+    void theHomePagesBoxesAndTheNewestPostsMarkANotice() throws Exception {
+        var writer = member("ntc-writer");
+        var homes = board(openGroup("ntc_home", "첫 화면 공지 그룹"), "ntc_home", "첫 화면 공지 게시판", true);
+        long post = write(writer, homes, "첫 화면에 알릴 글", "내용");
+        write(writer, homes, "첫 화면의 보통 글", "내용");
+        var top = browser();
+        login(top, TOP, PASSWORD);
+        siteSettings().set("home.rows", "recent\n" + homes.getCode());
+        try {
+            var marked = "title-notice[^>]*aria-label=\"공지\"[^>]*>\\s*<title>공지</title>\\s*<path[^>]*>\\s*</svg>\\s*<span\\s+class=\"post-title[^>]*>";
+            assertThat(page(browser(), "/")).doesNotContainPattern(marked + "첫 화면에 알릴 글<");
+            var view = "/boards/ntc_home/" + post;
+            submitForm(top, view, view + "/notice", Map.of("notice", "true"));
+            var home = page(browser(), "/");
+            int box = home.indexOf("data-board=\"ntc_home\"");
+            for (var list : new String[]{home.substring(home.indexOf("id=\"recent-posts\""), box), home.substring(box), page(browser(), "/recent")}) {
+                assertThat(list).containsPattern(marked + "첫 화면에 알릴 글<").contains("첫 화면의 보통 글")
+                        .doesNotContainPattern(marked + "첫 화면의 보통 글<");
+            }
+        } finally {
+            siteSettings().set("home.rows", "");
+        }
+    }
+
     @Test
     void administratorsMarkFirstPostsAsNotices() throws Exception {
         var writer = member("ntc-writer");

@@ -33,9 +33,9 @@
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
         <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${row.number == null} ? 'font-semibold text-slate-900' : 'text-slate-700'">
-            <th:block th:if="${row.number == null}"><span class="notice-word">공지</span></th:block>
-            <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><svg
-                    th:replace="~{fragments/notice-mark :: icon('inline-block h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
+            <th:block th:if="${row.number == null}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('md:hidden')}"></th:block></th:block>
+            <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><th:block
+                    th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block></th:block>
             <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
             <span th:replace="~{fragments/board :: title(${row})}"></span>
         </span>

@@ -82,9 +82,9 @@
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
         <span class="title-line flex min-w-0 items-center gap-1.5 md:text-slate-900" th:classappend="${row.number == null} ? 'font-semibold text-slate-900' : 'text-slate-700'">
-            <th:block th:if="${row.number == null}"><span class="notice-word">공지</span></th:block>
-            <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><svg
-                    th:replace="~{fragments/notice-mark :: icon('inline-block h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
+            <th:block th:if="${row.number == null}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('md:hidden')}"></th:block></th:block>
+            <th:block th:if="${row.notice and row.number != null and (list.search.active() or list.search.photos())}"><th:block
+                    th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block></th:block>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
             <th:block th:if="${categoryNames != null}"><th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
                     th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium leading-4 text-slate-600"
