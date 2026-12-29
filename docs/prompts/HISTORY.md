@@ -1044,3 +1044,4 @@
 - [x] A vs B에 미리 넣어 둔 질문을 관리자 화면에서 고치기 (2026-12-29-vote-questions-admin.txt)
 - [x] 투표 제목은 보통 굵기, 마감 시각과 참여 인원은 작고 흐리게 (2026-12-29-poll-head-plain.txt)
 - [x] 휴대폰 글 보기의 뒤로 가기·돋보기가 제목과 겹치던 것 고치기 (2026-12-29-phone-post-top-line.txt)
+- [x] 성능 검사(check-jar.sh)가 가끔 실패하던 것: 켠 뒤의 준비 작업이 끝날 때까지 기다린 뒤 화면을 열고 끔 (2026-12-29-check-jar-wait-start.txt)
