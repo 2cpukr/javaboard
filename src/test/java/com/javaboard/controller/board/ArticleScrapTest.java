@@ -76,8 +76,9 @@ class ArticleScrapTest extends BoardWebTest {
 
         assertThat(page(keeper, post(allowed, kept))).contains("scrap-button", "data-scrapped=\"false\"",
                 "action=\"" + post(allowed, kept) + "/scrap\"", "data-in-place");
-        assertThat(page(browser(), post(allowed, kept))).as("visitors are offered it and sent to sign in")
-                .contains("scrap-button").doesNotContain("data-in-place");
+        assertThat(page(browser(), post(allowed, kept))).as("visitors have no button that only sends them to sign in")
+                .doesNotContain("scrap-button");
+        assertThat(page(writer, post(allowed, kept))).as("nor has its author, whose 내 글 keeps it").doesNotContain("scrap-button");
         assertThat(page(keeper, post(plain, notAllowed))).doesNotContain("scrap-button");
 
         assertThat(scrap(keeper, allowed, kept)).isEqualTo(post(allowed, kept) + "#scrap");
