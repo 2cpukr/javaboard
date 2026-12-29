@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title th:text="${form.ladder ? '사다리' : '나눔'} + (${editing} ? ' 수정' : ' 넣기') + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">나눔 넣기 | Javaboard</title>
+    <title th:text="'나눔·사다리' + (${editing} ? ' 수정' : ' 넣기') + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">나눔·사다리 넣기 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <th:block th:replace="~{fragments/form :: whenScripts}"></th:block>
@@ -10,57 +10,52 @@
     </th:block>
 </head>
 <body>
-<!--/* The form of a giveaway, or of a ladder (사다리 타기, form.ladder), of a post for its author (editing), or of a new one,
-       which goes with the post being written and is only checked here. Each has only the boxes it uses: a giveaway how
-       winners are picked, how many and what they pay; a ladder its entrants and results (site-ui/ladder-form.js says what the
-       places left get). Both: the period (service time zone; an empty start means now) and the conditions for applying (at
-       least one). The post form and the post show it in a window over themselves (site-ui/form-window.js). */-->
+<!--/* The form of a post's giveaway or ladder (사다리 타기) for its author (editing), or of a new one, which goes with the post
+       being written and is only checked here. A tab for each method (user decision 2026-12-29), and under it only the boxes
+       that method uses: what one method alone uses is .for-ladder or .for-giveaway, shown by the tab chosen
+       (giveaway-form.css, site-ui/ladder-form.js). All: how many, the period (service time zone; an empty start means now)
+       and the conditions for applying (at least one). The post form and the post show it in a window over themselves
+       (site-ui/form-window.js). */-->
 <main id="content" th:with="postUrl=${editing} ? @{/boards/{code}/{id}(code=${board.code},id=${articleId})} : @{/boards/{code}/write(code=${board.code})},
         action=${editing} ? @{/boards/{code}/{id}/giveaway/edit(code=${board.code},id=${articleId})}
             : @{/boards/{code}/write/giveaway(code=${board.code})}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <a th:href="${postUrl}" class="at-name text-xs font-medium text-indigo-600 hover:underline">글로 돌아가기</a>
-            <h1 id="form-title" class="page-name box-title mt-1" th:text="${form.ladder ? '사다리' : '나눔'} + (${editing} ? ' 수정' : ' 넣기')">나눔 넣기</h1>
+            <h1 id="form-title" class="page-name box-title mt-1" th:text="'나눔·사다리' + (${editing} ? ' 수정' : ' 넣기')">나눔·사다리 넣기</h1>
         </header>
         <form th:action="${action}" th:object="${form}" method="post" novalidate data-window-form class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <input th:if="${editing}" type="hidden" th:field="*{shown}">
 
-            <th:block th:if="${form.ladder}">
-                <input type="hidden" name="method" value="LADDER">
-                <div th:insert="~{fragments/form :: field('winners', '참가 인원', 'number', 'off', true, ${lanes} + '명')}"></div>
-                <div class="space-y-1.5">
-                    <label for="ladderResults" class="block text-sm font-medium text-slate-700">결과<span th:replace="~{fragments/form :: requiredMark}"></span>
-                        <span class="ml-1 text-xs font-normal text-slate-500">한 줄에 하나씩, 남는 자리는 꽝</span></label>
-                    <textarea id="ladderResults" th:field="*{ladderResults}" rows="3" placeholder="커피&#10;치킨"
-                              th:attr="aria-invalid=${#fields.hasErrors('ladderResults')}"
-                              class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                    <p th:if="${#fields.hasErrors('ladderResults')}" th:errors="*{ladderResults}" class="text-sm text-rose-700" role="alert">오류</p>
-                </div>
-                <p class="ladder-says when-says" aria-live="polite" hidden></p>
-            </th:block>
-            <th:block th:unless="${form.ladder}">
-            <fieldset class="space-y-2">
-                <legend class="text-sm font-medium text-slate-700">나눔 방법<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
-                <label class="flex items-start gap-3 text-sm text-slate-700">
-                    <input type="radio" th:field="*{method}" value="FIRST_COME" class="mt-0.5 h-5 w-5 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    <span><span class="font-medium">선착순</span>
-                        <span class="block text-xs text-slate-500">먼저 신청한 사람이 받습니다. 인원이 차면 바로 마감합니다.</span></span>
-                </label>
-                <label class="flex items-start gap-3 text-sm text-slate-700">
-                    <input type="radio" th:field="*{method}" value="RANDOM" class="mt-0.5 h-5 w-5 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    <span><span class="font-medium">추첨</span>
-                        <span class="block text-xs text-slate-500">끝나는 일시에 서버가 신청한 사람 중에서 무작위로 뽑습니다. 다시 뽑을 수 없습니다.</span></span>
-                </label>
+            <fieldset class="giveaway-tabs">
+                <legend class="sr-only">방식</legend>
+                <label><input type="radio" th:field="*{method}" value="FIRST_COME"><span>선착순</span></label>
+                <label><input type="radio" th:field="*{method}" value="RANDOM"><span>추첨</span></label>
+                <label><input type="radio" th:field="*{method}" value="LADDER"><span>사다리</span></label>
             </fieldset>
-            <div th:insert="~{fragments/form :: field('winners', '나눔 인원', 'number', 'off', true, '1~' + ${maxWinners} + '명')}"></div>
-            </th:block>
+            <div class="giveaway-winners" th:attr="data-lanes=${firstLanes}">
+                <div class="giveaway-about for-first"><th:block th:replace="~{fragments/form :: pressNote('first-note', '선착순', '먼저 신청한 사람이 받습니다. 인원이 차면 바로 마감합니다.', 'sm:block')}"></th:block></div>
+                <div class="giveaway-about for-random"><th:block th:replace="~{fragments/form :: pressNote('random-note', '추첨', '끝나는 때에 신청한 사람 중에서 무작위로 뽑습니다.', 'sm:block')}"></th:block></div>
+                <div class="giveaway-about for-ladder"><th:block th:replace="~{fragments/form :: pressNote('ladder-note', '사다리', '참가한 사람들이 사다리를 타서 결과를 나눠 갖습니다.', 'sm:block')}"></th:block></div>
+                <div
+                    th:replace="~{fragments/form :: field('winners', '인원', 'number', 'off', true, null)}"></div>
+                <p class="for-giveaway mt-1.5 text-xs text-slate-500" th:text="|1~${maxWinners}명|">1~100명</p>
+                <p class="for-ladder mt-1.5 text-xs text-slate-500" th:text="|${lanes}명|">2~10명</p></div>
+            <div class="for-ladder space-y-1.5">
+                <label for="ladderResults" class="block text-sm font-medium text-slate-700">결과<span th:replace="~{fragments/form :: requiredMark}"></span>
+                    <span class="ml-1 text-xs font-normal text-slate-500">한 줄에 하나씩, 남는 자리는 꽝</span></label>
+                <textarea id="ladderResults" th:field="*{ladderResults}" rows="3" placeholder="커피&#10;치킨"
+                          th:attr="aria-invalid=${#fields.hasErrors('ladderResults')}"
+                          class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                <p th:if="${#fields.hasErrors('ladderResults')}" th:errors="*{ladderResults}" class="text-sm text-rose-700" role="alert">오류</p>
+            </div>
+            <p class="for-ladder ladder-says when-says" aria-live="polite" hidden></p>
             <div class="space-y-4" th:with="now=${@displayTime.nowInput()}" th:data-when="${now}" data-when-says="신청을 받습니다">
                 <div th:replace="~{fragments/form :: field('startsAt', '시작', 'datetime-local', 'off', false, '비우면 지금부터 신청을 받습니다.')}"></div>
                 <div th:replace="~{fragments/form :: field('endsAt', '끝', 'datetime-local', 'off', true, '기간은 최대 1년입니다.')}"></div>
             </div>
-            <th:block th:if="${pointsOn and !form.ladder}"><div th:replace="~{fragments/form :: field('costPoints', '차감 포인트', 'number', 'off', false, '당첨된 사람에게서 빠지는 포인트(사라짐). 당첨되지 않은 신청자는 이것의 ' + ${feePercent} + '%를 내고, 그 포인트는 글쓴이에게 갑니다. 포인트가 모자라면 신청할 수 없습니다. 최대 ' + ${maxCost} + '점.')}"></div></th:block>
+            <div th:if="${pointsOn}" class="for-giveaway"><div th:replace="~{fragments/form :: field('costPoints', '차감 포인트', 'number', 'off', false, '당첨된 사람에게서 빠지는 포인트(사라짐). 당첨되지 않은 신청자는 이것의 ' + ${feePercent} + '%를 내고, 그 포인트는 글쓴이에게 갑니다. 포인트가 모자라면 신청할 수 없습니다. 최대 ' + ${maxCost} + '점.')}"></div></div>
 
             <fieldset class="space-y-3">
                 <legend class="text-sm font-medium text-slate-700">신청 조건<span th:replace="~{fragments/form :: requiredMark}"></span>
@@ -70,8 +65,8 @@
                 <div th:replace="~{fragments/form :: field('minArticles', '게시글 몇 개 이상', 'number', 'off', false, null)}"></div>
                 <div th:replace="~{fragments/form :: field('minComments', '댓글 몇 개 이상', 'number', 'off', false, null)}"></div>
             </fieldset>
-            <p class="text-xs text-slate-500"><th:block th:if="${form.ladder}">자리가 다 차거나 끝나는 때가 되면 서버가 사다리를 그려 결과를 정하고, 참가한 사람의 닉네임과 결과가 글에 보입니다.</th:block>
-                <th:block th:unless="${form.ladder}">누가 신청했는지는 아무에게도 보이지 않고, 당첨자만 글에 닉네임이 보이고 알림을 받습니다. 주소 같은 정보는 쪽지로 주고받으세요.</th:block>
+            <p class="text-xs text-slate-500"><span class="for-ladder">자리가 다 차거나 끝나는 때가 되면 서버가 사다리를 그려 결과를 정하고, 참가한 사람의 닉네임과 결과가 글에 보입니다.</span>
+                <span class="for-giveaway">누가 신청했는지는 아무에게도 보이지 않고, 당첨자만 글에 닉네임이 보이고 알림을 받습니다. 주소 같은 정보는 쪽지로 주고받으세요.</span>
                 <span th:text="${editTime == null} ? '글을 올린 뒤에는 고칠 수 없고 취소만 할 수 있습니다.'
                     : |글을 올린 지 ${editTime}이 지나거나 신청한 회원이 생기면 고칠 수 없고 취소만 할 수 있습니다.|">글을 올린 지 1시간이 지나거나 신청한 회원이 생기면 고칠 수 없고 취소만 할 수 있습니다.</span></p>
 

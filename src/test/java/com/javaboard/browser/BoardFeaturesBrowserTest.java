@@ -223,13 +223,15 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     /** The ladder's form in a window over the post form: only its own boxes, and a sentence with the misses that fill it up. */
     private void fillLadder() {
         var window = page.locator("dialog.form-window[open]");
-        assertThat(window.locator("#form-window-title")).hasText("사다리 넣기");
-        assertThat(window.locator("input[name=method]")).hasValue("LADDER");
+        assertThat(window.locator("#form-window-title")).hasText("나눔·사다리 넣기");
+        assertThat(window.locator("[name=method]:checked")).hasValue("LADDER");
+        assertThat(window.locator("[name=winners]")).hasValue("5");
+        assertThat(window.locator(".for-giveaway:visible")).hasCount(0);
         assertThat(window.locator(".ladder-says")).isHidden();
-        window.getByLabel("참가 인원").fill("2");
+        window.locator("[name=winners]").fill("2");
         window.locator("[name=ladderResults]").fill("커피\n치킨\n피자");
-        assertThat(window.locator(".ladder-says")).hasText("결과가 3개로 참가 인원 2명보다 많습니다.");
-        window.getByLabel("참가 인원").fill("5");
+        assertThat(window.locator(".ladder-says")).hasText("결과가 3개로 인원 2명보다 많습니다.");
+        window.locator("[name=winners]").fill("5");
         window.locator("[name=ladderResults]").fill("커피\n치킨");
         assertThat(window.locator(".ladder-says")).hasText("5명이 나눠 갖는 결과: 커피, 치킨, 꽝 3개");
         window.getByLabel("가입한 지 며칠 이상").fill("1");
@@ -262,8 +264,17 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             // Taken out, a giveaway may go in instead, in its own window.
             page.locator(".post-part-remove").click();
             page.locator(".post-part-add:has-text('나눔')").click();
-            assertThat(window.locator("#form-window-title")).hasText("나눔 넣기");
-            screenshot(name.formatted("giveaway-window"));
+            assertThat(window.locator("[name=method]:checked")).hasValue("FIRST_COME");
+            assertThat(window.locator("[name=winners]")).hasValue("1");
+            assertThat(window.locator("[name=ladderResults]")).isHidden();
+            // What every method has stays from tab to tab, and each kind keeps its own number.
+            assertThat(window.getByLabel("가입한 지 며칠 이상")).hasValue("1");
+            window.locator("[name=winners]").fill("3");
+            window.locator(".giveaway-tabs label", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("추첨")).click();
+            assertThat(window.locator("[name=winners]")).hasValue("3");
+            window.locator(".giveaway-tabs label", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("사다리")).click();
+            assertThat(window.locator("[name=winners]")).hasValue("5");
+            screenshot(name.formatted("tabs"));
             page.keyboard().press("Escape");
             page.locator(".post-part-add:has-text('사다리')").click();
             assertThat(window.locator("[name=ladderResults]")).hasValue("커피\n치킨");
@@ -274,9 +285,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             screenshot(name.formatted("post"));
 
             page.locator(".giveaway-edit").click();
-            assertThat(window.locator("#form-window-title")).hasText("사다리 수정");
+            assertThat(window.locator("#form-window-title")).hasText("나눔·사다리 수정");
             assertThat(window.locator("[name=ladderResults]")).hasValue("커피\n치킨");
-            window.getByLabel("참가 인원").fill("3");
+            window.locator("[name=winners]").fill("3");
             window.locator("[name=ladderResults]").fill("커피");
             screenshot(name.formatted("edit"));
             window.locator("button[type=submit]").click();

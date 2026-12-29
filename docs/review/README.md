@@ -4,7 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
-| 2026-12-29 | [불필요한 기능과 과도한 설계](2026-12-29-feature-simplification.md) | 결정 완료, R01·R02·R05 구현(개선 PR), R04 보류, R03·R06 현행 유지 |
+| 2026-12-29 | [불필요한 기능과 과도한 설계](2026-12-29-feature-simplification.md) | 결정 완료, R01·R02·R05 구현([#864](https://github.com/2cpukr/javaboard/pull/864)), R04 보류, R03·R06 현행 유지 |
 | 2026-12-29 | [D05·D06·D07·D08·D10 포인트와 A vs B 재검토](2026-12-29-points-and-vote-followup.md) | 구현 완료([#841](https://github.com/2cpukr/javaboard/pull/841), D08만. D05·D06은 보류, D07·D09·D10은 문제없음, 리뷰 PR #838) |
 | 2026-12-29 | [D02·D03 회원 파기 후 복원과 재이관 검토](2026-12-29-member-recovery-reimport.md) | 구현 완료([2cpu-custom #114](https://github.com/2cpukr/2cpu-custom/pull/114) 안내만 보완. D02는 현행 유지, D03은 보류, 리뷰 PR [#835](https://github.com/2cpukr/javaboard/pull/835)는 닫음) |
 | 2026-12-29 | [기능 간 상호작용과 정책 충돌 검토](2026-12-29-feature-interactions.md) | 결정 완료(R01~R07 모두 보류, 구현 없음. 리뷰 PR [#833](https://github.com/2cpukr/javaboard/pull/833)은 닫음) |

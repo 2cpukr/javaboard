@@ -92,7 +92,7 @@
                         <button th:replace="~{fragments/post-part :: add('giveaway', '나눔',
                             @{/boards/{code}/write/giveaway(code=${board.code})}, ~{fragments/giveaway :: icon})}"></button>
                         <button th:replace="~{fragments/post-part :: add('giveaway', '사다리',
-                            @{/boards/{code}/write/giveaway(code=${board.code},ladder=true)}, ~{fragments/giveaway :: ladderIcon})}"></button>
+                            null, ~{fragments/giveaway :: ladderIcon})}"></button>
                     </th:block>
                 </th:block>
                 <th:block th:if="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>

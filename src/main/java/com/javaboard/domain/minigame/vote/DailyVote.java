@@ -43,10 +43,6 @@ public class DailyVote {
     @Column(name = "candidate_id")
     private Long candidateId;
 
-    /** Which question of the stock it is, counted on from the first (1), or {@code null}. */
-    @Column(name = "stock_no")
-    private Integer stockNo;
-
     /** Closed as secret with its candidate (V176), and kept so when that row is gone: its words are not shown again. */
     @Column(nullable = false)
     private boolean hidden;
@@ -61,20 +57,19 @@ public class DailyVote {
     protected DailyVote() {
     }
 
-    private DailyVote(LocalDate voteDate, String choiceA, String choiceB, Long candidateId, Integer stockNo) {
+    private DailyVote(LocalDate voteDate, String choiceA, String choiceB, Long candidateId) {
         this.voteDate = voteDate;
         this.choiceA = choiceA;
         this.choiceB = choiceB;
         this.candidateId = candidateId;
-        this.stockNo = stockNo;
     }
 
     public static DailyVote of(LocalDate day, DailyVoteCandidate candidate) {
-        return new DailyVote(day, candidate.getChoiceA(), candidate.getChoiceB(), candidate.getId(), null);
+        return new DailyVote(day, candidate.getChoiceA(), candidate.getChoiceB(), candidate.getId());
     }
 
-    public static DailyVote ofStock(LocalDate day, String choiceA, String choiceB, Integer stockNo) {
-        return new DailyVote(day, choiceA, choiceB, null, stockNo);
+    public static DailyVote ofStock(LocalDate day, String choiceA, String choiceB) {
+        return new DailyVote(day, choiceA, choiceB, null);
     }
 
     @PrePersist
@@ -99,6 +94,4 @@ public class DailyVote {
     public boolean isHidden() { return hidden; }
 
     public boolean isEnded() { return ended; }
-
-    public Integer getStockNo() { return stockNo; }
 }

@@ -5,7 +5,7 @@
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
 - 그룹/권한/차단: `user_groups`, `user_group_members`, `admin_users`, `acl_policies`, `access_blocks`
-- 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `minigame_plays`(V78), `daily_votes`·`daily_vote_candidates`·`daily_vote_marks`·`daily_vote_ballots`(V171), `sutda_rounds`(V170), `request_keys`(V118), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
+- 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `minigame_plays`(V78), `daily_votes`·`daily_vote_candidates`·`daily_vote_marks`·`daily_vote_ballots`(V171), `daily_vote_questions`(V184), `sutda_rounds`(V170), `request_keys`(V118), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
 - 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`, `admin_menu_pins`(V169)
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404와 권한 없음 403, IP·날·종류마다 한 행)
@@ -187,6 +187,7 @@
 - V169: 관리자마다 늘 펼쳐 두는 왼쪽 메뉴 그룹 `admin_menu_pins`(id, `admin_user_id` FK `fk_admin_menu_pins_admin`, `group_id` FK `fk_admin_menu_pins_group`, 둘 다 ON DELETE CASCADE, UNIQUE `uk_admin_menu_pins`(admin_user_id, group_id)). 별을 켠 것만 한 줄
 - V171: A vs B. `daily_votes`(`vote_date` UNIQUE `uk_daily_votes_date`, `choice_a`·`choice_b` VARCHAR(30), `votes_a`·`votes_b`, `candidate_id` FK ON DELETE SET NULL, `stock_no` 쌓아 둔 질문의 순서), `daily_vote_candidates`(`author_id` FK CASCADE, `status` WAITING·PICKED·REMOVED, `recommends`·`reports` 수, `closed_at`), `daily_vote_marks`(후보·회원·`kind` RECOMMEND·REPORT, UNIQUE `uk_daily_vote_marks`), `daily_vote_ballots`(투표·회원·`choice`, UNIQUE `uk_daily_vote_ballots`, 날이 바뀌면 지움)
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 나눔 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음
+- V184: A vs B에 미리 넣어 둔 질문 `daily_vote_questions`(`choice_a`·`choice_b` VARCHAR(30), UNIQUE `uk_daily_vote_questions_choices`, `position` 걸리는 순서, `used_on` DATE 걸린 날, NULL이면 아직 안 씀). 처음 질문은 서버가 켜질 때 파일에서 넣음. `daily_votes.stock_no` 삭제
 - V182: 끝난 A vs B. `daily_votes.ended` BOOLEAN NOT NULL DEFAULT FALSE(기간이 끝나 개인 선택을 지운 투표, 교체 기간을 늘려도 다시 열리지 않음). 이미 끝난 것은 서버가 켜질 때의 정리가 표시함
 - V181: 회원 계정 없이 사이트가 다는 댓글(댓글 봇). `article_comments.site_writer` VARCHAR(30)(쓴 쪽의 키, 예 `comment-bot`, 이때 `author_id`는 NULL; 회원 댓글은 NULL). 쓰지 않게 된 설정 `minigame.comment_bot.member`를 지움. 전에 회원 계정으로 달린 봇 댓글은 그 회원의 댓글로 남음
 - V180: A vs B의 사진을 A와 B에 하나씩. `daily_vote_photos.side` VARCHAR(10) NOT NULL DEFAULT 'A'(`A`·`B`, 전에 올린 것은 A), UNIQUE를 (`candidate_id`, `side`)와 (`vote_id`, `side`)로

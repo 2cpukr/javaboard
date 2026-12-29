@@ -67,7 +67,7 @@
         }
     }
 
-    // The width of a comment's small copy (AttachmentStore.SMALL_WIDTH): one as wide has a larger picture behind it.
+    // The width of a small copy (AttachmentStore.SMALL_WIDTH): one as wide has a larger picture behind it.
     const SMALL = 400;
     // Links to the larger one around a small copy.
     const COPIES = ".comment-photo, .vote-thumb";
@@ -76,6 +76,10 @@
     /** The address of the larger picture, null for one that is already as large as it gets. */
     function larger(img) {
         const link = img.closest("a");
+        if (link?.matches(".comment-photo")) {
+            // The page says how wide the one behind it is (CommentPhoto).
+            return img.dataset.width > img.clientWidth + 1 ? link.dataset.href : null;
+        }
         if (link?.matches(COPIES)) {
             return img.naturalWidth >= SMALL || img.naturalWidth > img.clientWidth + 1 ? link.dataset.href : null;
         }

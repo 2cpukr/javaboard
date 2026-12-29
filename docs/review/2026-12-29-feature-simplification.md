@@ -142,7 +142,7 @@ Claude Code가 코어·2cpu-custom·javashop의 소스와 대조하고 저장소
 
 ## 구현·검증 결과
 
-작업 기록은 [2026-12-29-quiet-minute-jobs.txt](../prompts/2026-12-29-quiet-minute-jobs.txt)이다.
+개선 PR은 [#864](https://github.com/2cpukr/javaboard/pull/864), 작업 기록은 [2026-12-29-quiet-minute-jobs.txt](../prompts/2026-12-29-quiet-minute-jobs.txt)이다.
 
 - **R01** `@JobLabel(frequent = true)`를 붙인 작업은 실패만 `job_runs`에 남는다. 실패 알림은 그대로다. 한 시간에 두 번 이상 도는 `cron` 작업에 이 표시가 빠지면 `JobLabelTest`가 실패한다.
 - **쌓인 기록** V185가 세 작업의 성공 기록만 지운다. 실패 기록과 다른 작업의 기록은 남는다(`V185FrequentJobRunsTest`).
