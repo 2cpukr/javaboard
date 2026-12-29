@@ -226,7 +226,7 @@ public abstract class BoardWebTest extends WebIntegrationTest {
     }
 
     /** The parts and the closing boundary. */
-    private static void writeParts(ByteArrayOutputStream body, String boundary, List<Part> parts) {
+    protected static void writeParts(ByteArrayOutputStream body, String boundary, List<Part> parts) {
         for (var part : parts) {
             body.writeBytes(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + part.name() + "\""
                     + (part.fileName() == null ? "" : "; filename=\"" + part.fileName() + "\"")
