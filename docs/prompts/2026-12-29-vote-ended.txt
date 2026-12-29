@@ -1,0 +1,23 @@
+PR #838과 연결된 docs/review 문서를 읽고 D05, D06, D07, D08, D10을 교차 검토해줘. 특히 D08의 투표 중복 집계 문제는 재현하고, 개인정보를 추가로 보관하지 않는 해결 방법을 검토해줘. 최종적으로 수정 권장 / 정책 결정 필요 / 보류 / 문제없음으로 분류해서 PR에 댓글로 남겨줘. D09는 문제없는 것으로 내가 결정했으니 제외해줘. 아직 코드를 수정하거나 PR을 닫지 말고 리뷰만 진행해줘.
+(교차 검토 댓글을 남긴 뒤)
+D08만 바꿔줘
+
+사용자 결정:
+- D08(끝난 투표가 다시 열려 같은 회원이 두 번 세어짐)만 고친다.
+- D05·D06은 보류, D07·D09·D10은 문제없음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 끝나서 개인 선택을 지운 투표에 끝났다는 표시(daily_votes.ended)를 함께 적음. 다음 vs가 걸리기 전에 교체 기간을 늘려도 다시 열리지 않고 다음 vs가 걸림.
+- 아직 끝나지 않은 투표의 기간을 늘리는 것은 전처럼 됨. 기간을 실수로 줄인 채 자정이나 재시작을 지나면, 되돌려도 그 vs는 이어지지 않음(개인 선택이 이미 지워진 뒤라서).
+- DB: V182(칸 하나). 화면 모양, 공개 API, 설정, 환경변수는 바뀌지 않고 보관하는 개인정보도 늘지 않음.
+- 리뷰 PR #838의 문서를 교차 검토 결론·최종 결정과 함께 docs/review에 옮김.
+
+재사용한 공통 코드: 없음(DailyVotePicker 안에서 고침). 새 공통 코드: 없음.
+
+변경 파일: DailyVote, DailyVoteRepository, DailyVotePicker, V182, DailyVoteTest.
+함께 고친 문서: README.md, docs/features/07-daily-vote.md, docs/DB_DESIGN.md, docs/review(검토 문서와 목록), docs/prompts/README.md, manual/members.md.
+
+테스트: DailyVoteTest 25, DailyVoteClosedTest 12, DailyVotePhotoTest 12, DailyVoteTextTest 10, FlywayMigrationTest 10, V175DailyVoteDefaultsTest 1, MemberDataCleanerCoverageTest 2 PASS(H2). PostgreSQL 16에서 PostgresFlywayMigrationTest 16, PostgresFeaturesTest 12 PASS. 전체는 PR의 검사가 돌림.
+분류마다: 기능 끝난 투표·걸린 투표의 기간 바꾸기 검사 더함 / 성능 없음(하루 한 번 도는 정리에 갱신 하나) / 화면 없음 / 보안 없음 / 데이터 V182를 H2·PostgreSQL에서 확인.
+남은 일: 없음.

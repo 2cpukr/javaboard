@@ -29,6 +29,11 @@ public interface DailyVoteRepository extends JpaRepository<DailyVote, Long> {
     @Query("update DailyVote v set v.hidden = :hidden where v.candidateId = :candidate")
     int hideOf(@Param("candidate") Long candidate, @Param("hidden") boolean hidden);
 
+    /** Those hung before {@code day} are over for good. */
+    @Modifying
+    @Query("update DailyVote v set v.ended = true where v.ended = false and v.voteDate < :day")
+    int endBefore(@Param("day") LocalDate day);
+
     /** Past votes, the latest first. */
     List<DailyVote> findByVoteDateBeforeOrderByVoteDateDesc(LocalDate day, Limit limit);
 
