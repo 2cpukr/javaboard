@@ -189,7 +189,9 @@ class BoardArticleTest extends BoardWebTest {
 
         assertThat(page(writer, "/boards/art_free/" + id)).contains("class=\"edit-link", "class=\"delete-button")
                 .as("삭제 is the first of the buttons on the right")
-                .satisfies(inOrder("class=\"list-button", "class=\"delete-button", "class=\"reply-link", "class=\"edit-link", ">글쓰기</a>"));
+                .satisfies(inOrder("class=\"list-button", "class=\"delete-button", "class=\"reply-link", "class=\"edit-link", "class=\"list-button"))
+                .as("글쓰기 is on the list only (user decision 2026-12-29)")
+                .doesNotContain("href=\"/boards/art_free/write\"");
         var edit = "/boards/art_free/" + id + "/edit";
         assertThat(page(writer, edit)).contains("value=\"첫 글\"", "글 수정");
         assertThat(location(submitForm(writer, edit, edit, fields("고친 글", "고친 내용", false)))).endsWith("/" + id);
