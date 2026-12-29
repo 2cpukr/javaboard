@@ -453,6 +453,50 @@ class DailyVoteTest extends DailyVoteWebTest {
         }
     }
 
+    /** Design review PR 838, D08: whoever voted would be counted again, their choice being deleted. */
+    @Test
+    void aVoteThatIsOverDoesNotComeBackWhenItsDaysAreMadeLonger() throws Exception {
+        var one = member("vote-one");
+        try {
+            // {days hung, the setting at the purge, the setting after it, off meanwhile}
+            for (int[] order : new int[][]{{7, 7, 14, 1}, {7, 7, 14, 0}, {3, 1, 7, 1}}) {
+                clear();
+                set(DailyVoteSettings.DAYS_KEY, "7");
+                vote(one, "A");
+                hungSince(order[0]);
+                set(DailyVoteSettings.ENABLED_KEY, String.valueOf(order[3] == 0));
+                set(DailyVoteSettings.DAYS_KEY, String.valueOf(order[1]));
+                // As at startup: the next one is not hung before somebody opens the page.
+                picker.purge();
+                set(DailyVoteSettings.DAYS_KEY, String.valueOf(order[2]));
+                set(DailyVoteSettings.ENABLED_KEY, "true");
+                assertThat(vote(one, "B")).as("in the next one").contains(">100%<", ">1명<");
+                assertThat(jdbcTemplate.queryForList("SELECT votes_a FROM daily_votes ORDER BY id", Integer.class)).containsExactly(1, 0);
+                assertThat(jdbcTemplate.queryForList("SELECT votes_b FROM daily_votes ORDER BY id", Integer.class)).containsExactly(0, 1);
+            }
+        } finally {
+            set(DailyVoteSettings.DAYS_KEY, "7");
+            set(DailyVoteSettings.ENABLED_KEY, "true");
+        }
+    }
+
+    /** The days of one that still hangs may be changed as before, also after a purge. */
+    @Test
+    void theDaysOfTheVoteOfNowMayBeMadeLonger() throws Exception {
+        var one = member("vote-one");
+        vote(one, "A");
+        hungSince(6);
+        picker.purge();
+        set(DailyVoteSettings.DAYS_KEY, "14");
+        try {
+            jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(10)));
+            assertThat(vote(one, "B")).contains("이미 골랐습니다.", ">1명<");
+            assertThat(number("SELECT count(*) FROM daily_votes")).isEqualTo(1);
+        } finally {
+            set(DailyVoteSettings.DAYS_KEY, "7");
+        }
+    }
+
     @Test
     void todaysAndPastVotesNameTheirMemberUnlessFromTheStock() throws Exception {
         add(member("vote-author"), "공랭", "수랭");
