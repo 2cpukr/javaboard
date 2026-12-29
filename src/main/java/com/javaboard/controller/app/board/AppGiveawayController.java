@@ -24,22 +24,25 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * A post's giveaway (나눔 신청) in the app, as on the web (GiveawayController): its author makes it and calls it off
- * before the draw; members apply and withdraw. Answers carry the giveaway as the member now sees it.
+ * A post's giveaway (나눔 신청) in the app, as on the web (GiveawayController): made with the post, its
+ * author changes it for a while and calls it off before the draw; members apply and withdraw. Answers carry the giveaway as the member now sees it.
  */
 @RestController
-@RequestMapping(value = "/api/v1/boards/{code}/articles/{id}/giveaway", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/api/v1/boards/{code}", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "App - Giveaways", description = "회원 앱: 글의 나눔 신청")
 public class AppGiveawayController {
 
     /** Needs a signed-in member although it is a read under the boards (see SecurityConfig). */
     public static final String FORM_PATH = "/api/v1/boards/*/articles/*/giveaway/form";
+    public static final String LIMITS_PATH = "/api/v1/boards/*/giveaway/limits";
+
+    private static final String POST_GIVEAWAY = "/articles/{id}/giveaway";
 
     private final BoardAccess access;
     private final ArticleQueryService articles;
@@ -64,37 +67,36 @@ public class AppGiveawayController {
     }
 
     /** What the form needs to know: whether points are used, their limits and the share the others pay. */
-    public record GiveawayLimits(int maxWinners, boolean pointsOn, int feePercent, long maxCost) {
+    public record GiveawayLimits(int maxWinners, int minLanes, int maxLanes, boolean pointsOn, int feePercent, long maxCost) {
     }
 
-    @GetMapping("/form")
-    @Operation(summary = "나눔 만들기 값", description = "내 글에 나눔을 만들 수 있을 때만(아니면 거부 이유). "
-            + "pointsOn이 false면 포인트 칸(costPoints, minPoints)을 쓰지 않음")
-    public GiveawayLimits form(@PathVariable String code, @PathVariable Long id,
-                               @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        giveaways.requireNew(access.openReadable(code, authentication), id, principal.getUserId());
-        return new GiveawayLimits(GiveawayForm.MAX_WINNERS, points.enabled(), settings.feePercent(), settings.maxCost());
+    @GetMapping("/giveaway/limits")
+    @Operation(summary = "나눔·사다리 넣기 값", description = "글을 쓸 수 있는 게시판에서. pointsOn이 false면 포인트 칸(costPoints, minPoints)을 쓰지 않음")
+    public GiveawayLimits limits(@PathVariable String code, Authentication authentication) {
+        access.openWritable(code, authentication);
+        return new GiveawayLimits(GiveawayForm.MAX_WINNERS, GiveawayForm.MIN_LANES, GiveawayForm.MAX_LANES,
+                points.enabled(), settings.feePercent(), settings.maxCost());
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "나눔 만들기", description = "내 글에. method(FIRST_COME|RANDOM|LADDER), winners, ladderResults(LADDER만, 한 줄에 하나씩 2~10개), startsAt·endsAt"
-            + "(yyyy-MM-ddTHH:mm, 서비스 시간대, 시작이 비면 지금), costPoints, 조건 minJoinDays·minPoints·minArticles·"
-            + "minComments 중 하나 이상. 만든 뒤에는 바꿀 수 없음")
-    public AppDone<GiveawayView> create(@PathVariable String code, @PathVariable Long id,
-                                        @RequestBody GiveawayForm form,
-                                        @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                        Authentication authentication) {
+    @GetMapping(POST_GIVEAWAY + "/form")
+    @Operation(summary = "나눔·사다리 수정 값", description = "글쓴이만, 신청한 회원이 없고 고칠 수 있는 시간(사이트 설정 poll.edit_minutes) 안일 때만(아니면 거부 이유)")
+    public GiveawayForm form(@PathVariable String code, @PathVariable Long id,
+                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+        return giveaways.editing(access.openReadable(code, authentication), id, principal.getUserId());
+    }
+
+    @PutMapping(value = POST_GIVEAWAY, consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "나눔·사다리 수정", description = "글쓰기의 giveaway와 같은 값. 수정 값 조회에서 받은 shown을 함께 보내면 "
+            + "그사이 바뀐 것은 저장하지 않습니다(409)")
+    public AppDone<GiveawayView> edit(@PathVariable String code, @PathVariable Long id, @RequestBody GiveawayForm form,
+                                      @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                      Authentication authentication) {
         var board = access.openReadable(code, authentication);
-        try {
-            giveaways.create(board, id, principal.getUserId(), forms.checked(form));
-        } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(HttpStatus.CONFLICT, "이 글에는 이미 나눔이 있습니다.");
-        }
-        return done(board, id, principal, authentication, "나눔을 만들었습니다.");
+        giveaways.edit(board, id, principal.getUserId(), forms.checked(form));
+        return done(board, id, principal, authentication, form.isLadder() ? "사다리를 수정했습니다." : "나눔을 수정했습니다.");
     }
 
-    @PostMapping("/apply")
+    @PostMapping(POST_GIVEAWAY + "/apply")
     @Operation(summary = "나눔 신청", description = "한 번만. 조건이 안 되거나 포인트가 모자라면 409(detail에 이유)")
     public AppDone<GiveawayView> apply(@PathVariable String code, @PathVariable Long id,
                                        @AuthenticationPrincipal DatabaseUserPrincipal principal,
@@ -109,7 +111,7 @@ public class AppGiveawayController {
         return done(board, id, principal, authentication, message);
     }
 
-    @PostMapping("/withdraw")
+    @PostMapping(POST_GIVEAWAY + "/withdraw")
     @Operation(summary = "나눔 신청 취소", description = "신청을 받는 동안만")
     public AppDone<GiveawayView> withdraw(@PathVariable String code, @PathVariable Long id,
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
@@ -119,8 +121,8 @@ public class AppGiveawayController {
         return done(board, id, principal, authentication, message);
     }
 
-    @PostMapping("/cancel")
-    @Operation(summary = "나눔 취소", description = "글쓴이만, 당첨자가 정해지기 전. 신청한 사람이 없으면 나눔이 지워져 다시 만들 수 있음")
+    @PostMapping(POST_GIVEAWAY + "/cancel")
+    @Operation(summary = "나눔 취소", description = "글쓴이만, 당첨자가 정해지기 전. 신청한 사람이 없으면 나눔이 지워짐")
     public AppDone<GiveawayView> cancel(@PathVariable String code, @PathVariable Long id,
                                         @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                         Authentication authentication) {

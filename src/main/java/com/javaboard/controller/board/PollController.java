@@ -10,7 +10,7 @@ import com.javaboard.dto.poll.PollForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.poll.PollEditTime;
+import com.javaboard.service.board.PostPartEditTime;
 import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.service.poll.PollService;
 import com.javaboard.service.poll.PollVoteService;
@@ -50,11 +50,11 @@ public class PollController {
     private final PollService polls;
     private final PollQueryService query;
     private final PollVoteService votes;
-    private final PollEditTime editTime;
+    private final PostPartEditTime editTime;
     private final SmartValidator validator;
 
     public PollController(BoardAccess access, PollService polls, PollQueryService query, PollVoteService votes,
-                          PollEditTime editTime, SmartValidator validator) {
+                          PostPartEditTime editTime, SmartValidator validator) {
         this.editTime = editTime;
         this.access = access;
         this.polls = polls;
@@ -63,10 +63,10 @@ public class PollController {
         this.validator = validator;
     }
 
-    /** The form of a poll that goes with a new post, for the window over the post form (site-ui/post-poll.js). */
+    /** The form of a poll that goes with a new post, for the window over the post form (site-ui/post-part.js). */
     @GetMapping("/boards/{code}/write/poll")
     public String newForm(@PathVariable String code, Authentication authentication, Model model) {
-        return form(model, writable(code, authentication), null, false, new PollForm());
+        return form(model, access.openWritable(code, authentication), null, false, new PollForm());
     }
 
     /** Checks that poll; nothing is stored, the post form keeps it until the post is sent. */
@@ -74,8 +74,8 @@ public class PollController {
     @ResponseBody
     public ResponseEntity<SentAnswer> check(@PathVariable String code, @Valid @ModelAttribute("form") PollForm form,
                                             BindingResult result, Authentication authentication, HttpServletRequest request) {
-        var board = writable(code, authentication);
-        return answer(result, request, () -> {
+        var board = access.openWritable(code, authentication);
+        return SentAnswer.of(result, request, () -> {
             polls.check(board, form);
             return "/boards/" + board.getCode() + "/write";
         });
@@ -108,7 +108,7 @@ public class PollController {
                                                   Authentication authentication, HttpServletRequest request) {
         var board = readable(code, authentication);
         var editing = checkEdited(board, id, principal, form, result);
-        return answer(result, request, () -> {
+        return SentAnswer.of(result, request, () -> {
             change(editing, board, id, principal, form);
             return pollPath(board, id);
         });
@@ -131,13 +131,6 @@ public class PollController {
     private void change(PollEditing editing, Board board, Long id, DatabaseUserPrincipal principal, PollForm form) {
         editing.requireShownBy(form);
         polls.edit(board, id, principal.getUserId(), form);
-    }
-
-    private static ResponseEntity<SentAnswer> answer(BindingResult result, HttpServletRequest request, Supplier<String> act) {
-        if (result.hasErrors()) {
-            return ResponseEntity.badRequest().body(new SentAnswer(null, result.getAllErrors().getFirst().getDefaultMessage()));
-        }
-        return SentAnswer.of(act, request);
     }
 
     @PostMapping("/boards/{code}/{id}/poll/close")
@@ -176,13 +169,6 @@ public class PollController {
             flash.addFlashAttribute("pollError", PollVoteService.ALREADY_VOTED);
         }
         return backToPoll(board, id);
-    }
-
-    private Board writable(String code, Authentication authentication) {
-        var board = access.open(code);
-        var permissions = access.permissions(authentication, board);
-        BoardAccess.require(permissions.write() || permissions.reply(), "이 게시판에 글을 쓸 권한이 없습니다.");
-        return board;
     }
 
     private Board readable(String code, Authentication authentication) {
@@ -229,7 +215,7 @@ public class PollController {
         model.addAttribute("articleId", id);
         model.addAttribute("editing", id != null);
         model.addAttribute("locked", locked);
-        model.addAttribute("editMinutes", editTime.minutes());
+        model.addAttribute("editTime", editTime.words());
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", form);
         }

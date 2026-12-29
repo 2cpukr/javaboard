@@ -220,19 +220,68 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         return page.url().substring(page.url().indexOf("/boards/"));
     }
 
+    /** The ladder's form in a window over the post form: only its own boxes, and a sentence with the misses that fill it up. */
+    private void fillLadder() {
+        var window = page.locator("dialog.form-window[open]");
+        assertThat(window.locator("#form-window-title")).hasText("사다리 넣기");
+        assertThat(window.locator("input[name=method]")).hasValue("LADDER");
+        assertThat(window.locator(".ladder-says")).isHidden();
+        window.getByLabel("참가 인원").fill("2");
+        window.locator("[name=ladderResults]").fill("커피\n치킨\n피자");
+        assertThat(window.locator(".ladder-says")).hasText("결과가 3개로 참가 인원 2명보다 많습니다.");
+        window.getByLabel("참가 인원").fill("5");
+        window.locator("[name=ladderResults]").fill("커피\n치킨");
+        assertThat(window.locator(".ladder-says")).hasText("5명이 나눠 갖는 결과: 커피, 치킨, 꽝 3개");
+        window.getByLabel("가입한 지 며칠 이상").fill("1");
+    }
+
     @Test
     void aWriterMakesALadderAndEveryoneSeesItDrawn() {
-        open("browser-feat-writer", false);
-        var post = write("brf_ladder", "커피 사다리", false);
-        page.locator(".giveaway-new-link").click();
-        page.locator("input[name=method][value=LADDER]").check();
-        page.locator("#ladderResults").fill("커피\n꽝\n꽝");
-        page.locator(".when-length:has-text('하루')").click();
-        page.locator("#minJoinDays").fill("1");
-        screenshot("ladder-new");
-        page.locator("main form[method=post] button[type=submit]").click();
-        page.waitForURL("**" + post + "**");
-        assertThat(page.locator(".giveaway-ladder-results")).containsText("커피, 꽝, 꽝");
+        String post = null;
+        for (var phone : new boolean[]{true, false}) {
+            var name = phone ? "ladder-%s-phone" : "ladder-%s";
+            open("browser-feat-writer", phone);
+            page.navigate("/boards/brf_ladder/write");
+            page.locator("main #title").fill("커피 사다리");
+            page.locator("#article-body").fill("같이 타요.");
+            expectNoSidewaysScroll("ladder-buttons");
+            screenshot(name.formatted("buttons"));
+            page.locator(".post-part-add:has-text('사다리')").click();
+            fillLadder();
+            expectNoSidewaysScroll("ladder-window");
+            screenshot(name.formatted("window"));
+            var window = page.locator("dialog.form-window[open]");
+            window.locator("button[type=submit]").click();
+            assertThat(window).hasCount(0);
+            assertThat(page.locator(".post-part-title")).hasText("사다리: 커피, 치킨, 꽝 3개");
+            assertThat(page.locator(".post-part-about")).containsText("5명");
+            assertThat(page.locator(".post-part-add:visible")).hasCount(0);
+            assertThat(page.locator("main #title")).hasValue("커피 사다리");
+            expectNoSidewaysScroll("ladder-line");
+            screenshot(name.formatted("with-post"));
+            // Taken out, a giveaway may go in instead, in its own window.
+            page.locator(".post-part-remove").click();
+            page.locator(".post-part-add:has-text('나눔')").click();
+            assertThat(window.locator("#form-window-title")).hasText("나눔 넣기");
+            screenshot(name.formatted("giveaway-window"));
+            page.keyboard().press("Escape");
+            page.locator(".post-part-add:has-text('사다리')").click();
+            assertThat(window.locator("[name=ladderResults]")).hasValue("커피\n치킨");
+            window.locator("button[type=submit]").click();
+            page.locator("main form[method=post] button[type=submit]").click();
+            page.waitForURL(url -> url.matches(".*/boards/brf_ladder/\\d+$"));
+            post = page.url().substring(page.url().indexOf("/boards/"));
+            screenshot(name.formatted("post"));
+
+            page.locator(".giveaway-edit").click();
+            assertThat(window.locator("#form-window-title")).hasText("사다리 수정");
+            assertThat(window.locator("[name=ladderResults]")).hasValue("커피\n치킨");
+            window.getByLabel("참가 인원").fill("3");
+            window.locator("[name=ladderResults]").fill("커피");
+            screenshot(name.formatted("edit"));
+            window.locator("button[type=submit]").click();
+            assertThat(page.locator(".giveaway-ladder-results")).containsText("커피, 꽝, 꽝");
+        }
 
         open("browser-feat-reader", true);
         page.navigate(post);
@@ -305,8 +354,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("main #title").fill("점심 메뉴 투표");
         page.locator("#article-body").fill("골라 주세요.");
         var window = page.locator("dialog.form-window");
-        var add = page.locator(".post-poll-add");
-        assertThat(page.locator(".post-poll")).isHidden();
+        var add = page.locator(".post-part-add");
+        assertThat(page.locator(".post-part")).isHidden();
         add.click();
         assertThat(window.locator("#form-window-title")).hasText("투표 넣기");
         assertThat(window.locator(".when-length[aria-pressed=true]")).hasText("1주일");
@@ -315,7 +364,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("main #title")).hasValue("점심 메뉴 투표");
         page.keyboard().press("Escape");
         assertThat(window).isHidden();
-        assertThat(page.locator(".post-poll")).isHidden();
+        assertThat(page.locator(".post-part")).isHidden();
         add.click();
         assertThat(window.getByLabel("투표 제목")).hasValue("오늘 점심은?");
 
@@ -345,21 +394,21 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("poll-new");
         window.locator("button[type=submit]").click();
         assertThat(window).isHidden();
-        assertThat(page.locator(".post-poll-title")).hasText("오늘 점심은?");
-        assertThat(page.locator(".post-poll-about")).containsText("항목 2개, ");
+        assertThat(page.locator(".post-part-title")).hasText("오늘 점심은?");
+        assertThat(page.locator(".post-part-about")).containsText("항목 2개, ");
         assertThat(add).isHidden();
         screenshot("poll-with-post");
 
-        page.locator(".post-poll-remove").click();
-        assertThat(page.locator(".post-poll")).isHidden();
+        page.locator(".post-part-remove").click();
+        assertThat(page.locator(".post-part")).isHidden();
         assertThat(add).isFocused();
         add.click();
         window.locator("button[type=submit]").click();
-        page.locator(".post-poll-change").click();
+        page.locator(".post-part-change").click();
         window.locator(".poll-option-add").click();
         window.locator("input[name=options]").nth(2).fill("우동");
         window.locator("button[type=submit]").click();
-        assertThat(page.locator(".post-poll-about")).containsText("항목 3개, ");
+        assertThat(page.locator(".post-part-about")).containsText("항목 3개, ");
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL(url -> url.matches(".*/boards/brf_poll/\\d+$"));
         assertThat(page.locator("#poll-title")).containsText("오늘 점심은?");
@@ -374,7 +423,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.navigate("/boards/brf_poll/write");
         page.locator("main #title").fill("가".repeat(201));
         page.locator("#article-body").fill("골라 주세요.");
-        page.locator(".post-poll-add").click();
+        page.locator(".post-part-add").click();
         var window = page.locator("dialog.form-window");
         window.getByLabel("투표 제목").fill("남아 있는 투표");
         var options = window.locator("input[name=options]");
@@ -388,10 +437,10 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(window).isHidden();
         page.locator("main form[method=post] button[type=submit]").click();
         assertThat(page.locator("#title-error")).hasText("제목은 200자 이하로 입력하세요.");
-        assertThat(page.locator(".post-poll-title")).hasText("남아 있는 투표");
+        assertThat(page.locator(".post-part-title")).hasText("남아 있는 투표");
         assertThat(window).hasCount(0);
 
-        page.locator(".post-poll-title").click();
+        page.locator(".post-part-title").click();
         assertThat(window.getByLabel("투표 제목")).hasValue("남아 있는 투표");
         assertThat(options.nth(1)).hasValue("둘, 셋");
         assertThat(window.getByLabel("여러 개 선택")).isChecked();
@@ -404,7 +453,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.navigate("/boards/brf_poll/write");
         page.route("**/write/poll", route -> route.fulfill(new com.microsoft.playwright.Route.FulfillOptions()
                 .setContentType("text/html").setBody("<p>로그인</p>")));
-        page.locator(".post-poll-add").click();
+        page.locator(".post-part-add").click();
         assertThat(page.locator(".site-toast")).containsText("창을 열지 못했습니다.");
     }
 
@@ -415,7 +464,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.navigate("/boards/brf_poll/write");
         page.locator("main #title").fill("다시 온 글");
         page.locator("#article-body").fill("골라 주세요.");
-        page.locator(".post-poll-add").click();
+        page.locator(".post-part-add").click();
         var window = page.locator("dialog.form-window");
         window.getByLabel("투표 제목").fill("같이 온 투표");
         window.locator("input[name=options]").nth(0).fill("하나");
@@ -428,7 +477,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         signInAs("browser-feat-writer", PASSWORD);
         page.navigate("/boards/brf_poll/write");
         assertThat(page.locator(".post-restored")).isVisible();
-        assertThat(page.locator(".post-poll-title")).hasText("같이 온 투표");
+        assertThat(page.locator(".post-part-title")).hasText("같이 온 투표");
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL(url -> url.matches(".*/boards/brf_poll/\\d+$"));
         assertThat(page.locator("#poll-title")).containsText("같이 온 투표");
@@ -443,7 +492,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("poll-button-phone");
         screenshot("poll-button-phone");
         var window = page.locator("dialog.form-window");
-        page.locator(".post-poll-add").click();
+        page.locator(".post-part-add").click();
         window.getByLabel("투표 제목").fill("어디서 볼까요? 제목이 길어도 한 줄로 보이고 버튼을 밀어내지 않습니다");
         window.locator("input[name=options]").nth(0).fill("서울");
         window.locator("input[name=options]").nth(1).fill("부산");
@@ -452,8 +501,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("poll-window-phone");
         screenshot("poll-window-phone");
         window.locator("button[type=submit]").click();
-        assertThat(page.locator(".post-poll-about")).hasText("항목 2개", new com.microsoft.playwright.assertions.LocatorAssertions.HasTextOptions().setUseInnerText(true));
-        assertThat(page.locator(".post-poll").boundingBox().height).as("one line").isLessThan(60);
+        assertThat(page.locator(".post-part-about")).hasText("항목 2개", new com.microsoft.playwright.assertions.LocatorAssertions.HasTextOptions().setUseInnerText(true));
+        assertThat(page.locator(".post-part").boundingBox().height).as("one line").isLessThan(60);
         expectNoSidewaysScroll("poll-with-post-phone");
         screenshot("poll-with-post-phone");
         page.locator("main form[method=post] button[type=submit]").click();

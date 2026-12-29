@@ -5,38 +5,44 @@ import com.javaboard.domain.giveaway.Giveaway;
 import com.javaboard.domain.giveaway.GiveawayMethod;
 import com.javaboard.domain.giveaway.GiveawayRules;
 import com.javaboard.domain.giveaway.GiveawayStatus;
-import com.javaboard.dto.giveaway.GiveawayForm;
+import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.common.MisleadingText;
+import com.javaboard.dto.common.ShownValues;
+import com.javaboard.dto.giveaway.GiveawayForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.giveaway.GiveawayEntryRepository;
 import com.javaboard.repository.giveaway.GiveawayRepository;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.PostPartEditTime;
 import com.javaboard.service.point.PointSettings;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.InputPeriods;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Making and calling off a post's giveaway (나눔). Only the post's author makes one, on boards that allow it, one per
- * post; its rules never change afterwards. The author calls it off (and may make a new one when nobody applied) only
- * before it is drawn; nothing was charged yet, since points move only at the draw. Deleting the post deletes the
- * giveaway with its applications and refunds nothing (user decision 2026-12-19: after the draw the items were given).
- * Not audited: the giveaway, its applications and the point history are the record.
+ * Making, changing and calling off a post's giveaway or ladder (나눔·사다리). It is made with the post only (user decision
+ * 2026-12-29), on boards that allow it: {@link ArticleForm#getGiveaway} of a new post, in its transaction. Its author
+ * changes it for a while ({@link PostPartEditTime}) and while nobody applied; afterwards its rules stay, and it may
+ * only be called off before it is drawn. Nothing was charged by then, since points move only at the draw. Deleting the post
+ * deletes the giveaway with its applications and refunds nothing (user decision 2026-12-19: after the draw the items
+ * were given). Not audited: the giveaway, its applications and the point history are the record.
  */
 @Service
 public class GiveawayService {
 
     public static final Duration MAX_LENGTH = Duration.ofDays(366);
-    /** A ladder's lanes (results): enough to read on a phone. */
-    public static final int MIN_LANES = 2;
-    public static final int MAX_LANES = 10;
     public static final int MAX_RESULT_LENGTH = 20;
 
     private final GiveawayRepository giveaways;
@@ -46,9 +52,14 @@ public class GiveawayService {
     private final PointSettings points;
     private final GiveawaySettings settings;
     private final GiveawayDraw draw;
+    private final PostPartEditTime editTime;
+    private final DisplayTime displayTime;
 
     public GiveawayService(GiveawayRepository giveaways, GiveawayEntryRepository entries, ArticleQueryService articles,
-                           InputPeriods periods, PointSettings points, GiveawaySettings settings, GiveawayDraw draw) {
+                           InputPeriods periods, PointSettings points, GiveawaySettings settings, GiveawayDraw draw,
+                           PostPartEditTime editTime, DisplayTime displayTime) {
+        this.editTime = editTime;
+        this.displayTime = displayTime;
         this.draw = draw;
         this.giveaways = giveaways;
         this.entries = entries;
@@ -58,33 +69,117 @@ public class GiveawayService {
         this.settings = settings;
     }
 
-    @Transactional
-    public void create(Board board, Long articleId, Long memberId, GiveawayForm form) {
-        requireNew(board, articleId, memberId);
-        giveaways.saveAndFlush(new Giveaway(board.getId(), articleId, memberId, rules(form, Instant.now())));
+    /** A new post's giveaway; refused, the post is not written either. An edit's is not looked at. */
+    @EventListener
+    @Order(ArticleSavedEvent.AFTER_FIELDS)
+    public void onArticleSaved(ArticleSavedEvent event) {
+        var form = event.form().getGiveaway();
+        if (!event.created() || form == null) {
+            return;
+        }
+        requireAllowed(event.board()); // Said above the form, which has no place for a giveaway then.
+        try {
+            giveaways.save(new Giveaway(event.board().getId(), event.articleId(), event.memberId(),
+                    rules(form, Instant.now())));
+        } catch (BusinessException e) {
+            // What is about no single box (the conditions) stands on one the form has.
+            var field = "conditions".equals(e.getField()) ? "minJoinDays" : e.getField();
+            throw new BusinessException(e.getStatus(), "giveaway." + field, e.getMessage());
+        }
     }
 
-    /** Whether the member may make a giveaway on the post (also the form page). */
-    @Transactional(readOnly = true)
-    public void requireNew(Board board, Long articleId, Long memberId) {
+    /** Refuses what a new post could not be written with, before it is (the giveaway's window on the post form). */
+    public void check(Board board, GiveawayForm form) {
+        requireAllowed(board);
+        rules(form, Instant.now());
+    }
+
+    private static void requireAllowed(Board board) {
         if (!board.allowsGiveaways()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "이 게시판은 나눔 신청을 쓰지 않습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "이 게시판은 나눔·사다리를 쓰지 않습니다.");
         }
-        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 쓴 글에만 나눔을 만들 수 있습니다.");
-        if (giveaways.existsByArticleId(articleId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "이 글에는 이미 나눔이 있습니다.");
+    }
+
+    /** The values the author may still change; refused once they may not. */
+    @Transactional(readOnly = true)
+    public GiveawayForm editing(Board board, Long articleId, Long memberId) {
+        requireAuthor(board, articleId, memberId);
+        var giveaway = giveaways.findByArticleId(articleId).orElseThrow(GiveawayService::missing);
+        requireChangeable(giveaway);
+        return stored(giveaway);
+    }
+
+    /** Changes every rule of a giveaway nobody applied for yet; a ladder stays a ladder. */
+    @Transactional
+    public void edit(Board board, Long articleId, Long memberId, GiveawayForm form) {
+        requireAuthor(board, articleId, memberId);
+        var giveaway = giveaways.lockByArticleId(articleId).orElseThrow(GiveawayService::missing);
+        requireChangeable(giveaway);
+        if (ShownValues.changed(form.getShown(), stored(giveaway).mark())) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "그사이 다른 곳에서 바뀌어 저장하지 않았습니다. 글로 돌아가 다시 열면 지금 값이 보입니다.");
         }
+        if (form.isLadder() != (giveaway.getMethod() == GiveawayMethod.LADDER)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "나눔과 사다리는 서로 바꿀 수 없습니다.");
+        }
+        giveaway.change(rules(form, Instant.now()));
+    }
+
+    /** Whether its author may change it now ({@code applied}: whether anyone applied). */
+    public boolean changeable(Giveaway giveaway, boolean applied, Instant now) {
+        return giveaway.getStatus() == GiveawayStatus.OPEN && now.isBefore(giveaway.getEndsAt())
+                && !editTime.over(giveaway.getCreatedAt(), applied, now);
+    }
+
+    private void requireChangeable(Giveaway giveaway) {
+        if (!changeable(giveaway, entries.countByGiveawayId(giveaway.getId()) > 0, Instant.now())) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "신청한 회원이 있거나 고칠 수 있는 시간이 지나 수정할 수 없습니다. 취소만 할 수 있습니다.");
+        }
+    }
+
+    private void requireAuthor(Board board, Long articleId, Long memberId) {
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 나눔만 수정할 수 있습니다.");
+    }
+
+    private static BusinessException missing() {
+        return new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다.");
+    }
+
+    /** The giveaway as its form shows it; of a ladder only what the author wrote, not the misses added to it. */
+    private GiveawayForm stored(Giveaway giveaway) {
+        var form = new GiveawayForm();
+        form.setMethod(giveaway.getMethod());
+        form.setWinners(giveaway.getWinners());
+        form.setStartsAt(displayTime.toInput(giveaway.getStartsAt()));
+        form.setEndsAt(displayTime.toInput(giveaway.getEndsAt()));
+        form.setCostPoints(giveaway.getCostPoints());
+        form.setLadderResults(form.isLadder() ? String.join("\n", written(giveaway.ladderResultList())) : null);
+        form.setMinJoinDays(giveaway.getMinJoinDays());
+        form.setMinPoints(giveaway.getMinPoints());
+        form.setMinArticles(giveaway.getMinArticles());
+        form.setMinComments(giveaway.getMinComments());
+        form.setShown(form.mark());
+        return form;
+    }
+
+    private static List<String> written(List<String> results) {
+        int end = results.size();
+        while (end > 0 && results.get(end - 1).equals(GiveawayForm.MISS)) {
+            end--;
+        }
+        return results.subList(0, end);
     }
 
     /**
-     * Calls the giveaway off before its draw. With no applications it is deleted (a new one may be made); otherwise it
+     * Calls the giveaway off before its draw. With no applications it is deleted; otherwise it
      * stays as called off and its applications go.
      */
     @Transactional
     public void cancel(Board board, Long articleId, Long memberId) {
         BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 나눔만 취소할 수 있습니다.");
         var giveaway = giveaways.lockByArticleId(articleId)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다."));
+                .orElseThrow(GiveawayService::missing);
         if (giveaway.getStatus() != GiveawayStatus.OPEN) {
             throw new BusinessException(HttpStatus.CONFLICT, giveaway.getStatus() == GiveawayStatus.DRAWN
                     ? "당첨자가 정해진 나눔은 취소할 수 없습니다." : "이미 취소한 나눔입니다.");
@@ -132,7 +227,7 @@ public class GiveawayService {
             if (cost > 0) {
                 throw new BusinessException(HttpStatus.CONFLICT, "costPoints", "사다리 타기는 포인트를 쓰지 않습니다. 차감 포인트를 비우세요.");
             }
-            var results = ladderResults(form.getLadderResults());
+            var results = ladderResults(form.getWinners(), form.getLadderResults());
             return new GiveawayRules(GiveawayMethod.LADDER, results.size(), start, end, 0, 0, form.getMinJoinDays(),
                     form.getMinPoints(), form.getMinArticles(), form.getMinComments(), String.join("\n", results));
         }
@@ -140,13 +235,20 @@ public class GiveawayService {
                 form.getMinJoinDays(), form.getMinPoints(), form.getMinArticles(), form.getMinComments(), null);
     }
 
-    /** A ladder's results: one per line, {@value #MIN_LANES}..{@value #MAX_LANES} lines of plain text. */
-    static java.util.List<String> ladderResults(String text) {
-        var results = text == null ? java.util.List.<String>of()
-                : text.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
-        if (results.size() < MIN_LANES || results.size() > MAX_LANES) {
-            throw new BusinessException(HttpStatus.CONFLICT, "ladderResults",
-                    "사다리 결과를 한 줄에 하나씩 " + MIN_LANES + "~" + MAX_LANES + "개 쓰세요. 결과 수가 참가 인원입니다.");
+    /** A ladder's results, one for each entrant: the author's, one per line of plain text, then misses. */
+    static List<String> ladderResults(int entrants, String text) {
+        if (entrants < GiveawayForm.MIN_LANES || entrants > GiveawayForm.MAX_LANES) {
+            throw new BusinessException(HttpStatus.CONFLICT, "winners", "사다리 참가 인원은 "
+                    + GiveawayForm.MIN_LANES + "~" + GiveawayForm.MAX_LANES + "명으로 입력하세요.");
+        }
+        var results = new ArrayList<>(text == null ? List.<String>of()
+                : text.lines().map(String::strip).filter(line -> !line.isEmpty()).toList());
+        if (results.isEmpty()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ladderResults", "사다리 결과를 하나 이상 쓰세요.");
+        }
+        if (results.size() > entrants) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ladderResults", "사다리 결과가 " + results.size()
+                    + "개로 참가 인원(" + entrants + "명)보다 많습니다. 인원을 늘리거나 결과를 줄이세요.");
         }
         if (results.stream().anyMatch(result -> result.codePointCount(0, result.length()) > MAX_RESULT_LENGTH
                 || result.chars().anyMatch(Character::isISOControl))) {
@@ -156,6 +258,9 @@ public class GiveawayService {
         var misleading = MisleadingText.refusal(String.join("\n", results));
         if (misleading != null) {
             throw new BusinessException(HttpStatus.CONFLICT, "ladderResults", misleading);
+        }
+        while (results.size() < entrants) {
+            results.add(GiveawayForm.MISS);
         }
         return results;
     }

@@ -19,7 +19,8 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
                            @Schema(description = "신청한 사람 수") long applicants,
                            @Schema(description = "내가 신청했는지") boolean applied,
                            @Schema(description = "내가 당첨됐는지") boolean won,
-                           boolean canApply, boolean canWithdraw, boolean canCancel,
+                           boolean canApply, boolean canWithdraw,
+                           @Schema(description = "글쓴이가 지금 고칠 수 있는지") boolean canEdit, boolean canCancel,
                            @Schema(description = "당첨자(추첨 뒤)") List<Winner> winnerList,
                            @Schema(description = "사다리 타기(방법이 LADDER일 때만, 아니면 null)") LadderPanel ladder) {
 

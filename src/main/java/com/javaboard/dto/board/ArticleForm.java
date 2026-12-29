@@ -6,6 +6,7 @@ import com.javaboard.service.board.MinimumLengths;
 import com.javaboard.service.board.WithinContentLimit;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.PlainText;
+import com.javaboard.dto.giveaway.GiveawayForm;
 import com.javaboard.dto.poll.PollForm;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -21,8 +22,8 @@ import java.util.Map;
  * are new attachments (empty parts are left out) and {@code removeFiles} the ids of attachments to take off on edit;
  * the attachment module checks them against the board's rules. On a board with the web editor {@code contentDoc} is the
  * editor's document (JSON) and {@code content} its plain text as the browser saw it; the editor module checks the
- * document and sets the text the server derives from it. {@code extras} holds the board skin's own fields, {@code poll} the
- * poll made with a new post ({@code null}: none; the poll module makes it).
+ * document and sets the text the server derives from it. {@code extras} holds the board skin's own fields, {@code poll} and
+ * {@code giveaway} the poll and the giveaway or ladder made with a new post ({@code null}: none; their modules make them).
  */
 public class ArticleForm {
 
@@ -65,6 +66,9 @@ public class ArticleForm {
     @Valid
     private PollForm poll;
 
+    @Valid
+    private GiveawayForm giveaway;
+
     public ArticleForm() {
     }
 
@@ -106,6 +110,8 @@ public class ArticleForm {
     public void setExtras(Map<String, String> extras) { this.extras = extras == null ? new LinkedHashMap<>() : new LinkedHashMap<>(extras); }
     public PollForm getPoll() { return poll; }
     public void setPoll(PollForm poll) { this.poll = poll; }
+    public GiveawayForm getGiveaway() { return giveaway; }
+    public void setGiveaway(GiveawayForm giveaway) { this.giveaway = giveaway; }
     public List<Long> getRemoveFiles() { return removeFiles; }
     public void setRemoveFiles(List<Long> removeFiles) {
         this.removeFiles = removeFiles == null ? new ArrayList<>() : new ArrayList<>(removeFiles);

@@ -200,7 +200,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/social/exchange", AppSocialSignupController.WAITING, AppSocialSignupController.REGISTER,
                                 AppSocialSignupController.LINK, "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
-                        .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppGiveawayController.FORM_PATH,
+                        .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppGiveawayController.FORM_PATH, AppGiveawayController.LIMITS_PATH,
                                 AppEditorController.PATH, AppInquiryController.PATH, AppMarketRelistController.PATH,
                                 AppPostWaitController.PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
@@ -365,7 +365,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
         // Writing on boards (form pages and every board POST) is for signed-in accounts, administrators included;
         // reading is open and decided per board by the member ACL (BoardAccess).
-        RequestMatcher boardWriting = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/boards/*/write"),
+        RequestMatcher boardWriting = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/boards/*/write/**"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/reply"), paths.matcher(HttpMethod.GET, "/boards/*/*/edit"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/relist"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/report"), paths.matcher(HttpMethod.GET, "/boards/*/*/comments/*/report"),

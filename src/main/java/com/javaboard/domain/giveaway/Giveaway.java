@@ -15,7 +15,8 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 
 /**
- * A post's giveaway (V77 {@code giveaways}), at most one per post. Its rules never change once made; only its status
+ * A post's giveaway (V77 {@code giveaways}), at most one per post. Its rules may change for a while and until
+ * the first application ({@code GiveawayService}); then only its status
  * moves on: OPEN, then DRAWN (winners picked) or CANCELED (before the draw: by its
  * author, or at the draw when nobody offers it any more).
  */
@@ -39,38 +40,38 @@ public class Giveaway {
     private Long authorId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20, updatable = false)
+    @Column(nullable = false, length = 20)
     private GiveawayMethod method;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false)
     private Integer winners;
 
-    @Column(name = "starts_at", nullable = false, updatable = false)
+    @Column(name = "starts_at", nullable = false)
     private Instant startsAt;
 
-    @Column(name = "ends_at", nullable = false, updatable = false)
+    @Column(name = "ends_at", nullable = false)
     private Instant endsAt;
 
-    @Column(name = "cost_points", nullable = false, updatable = false)
+    @Column(name = "cost_points", nullable = false)
     private Long costPoints;
 
-    @Column(name = "loser_fee", nullable = false, updatable = false)
+    @Column(name = "loser_fee", nullable = false)
     private Long loserFee;
 
-    @Column(name = "min_join_days", updatable = false)
+    @Column(name = "min_join_days")
     private Integer minJoinDays;
 
-    @Column(name = "min_points", updatable = false)
+    @Column(name = "min_points")
     private Long minPoints;
 
-    @Column(name = "min_articles", updatable = false)
+    @Column(name = "min_articles")
     private Integer minArticles;
 
-    @Column(name = "min_comments", updatable = false)
+    @Column(name = "min_comments")
     private Integer minComments;
 
     /** A ladder's results, one per line (V79); {@code null} for the other ways. */
-    @Column(name = "ladder_results", updatable = false)
+    @Column(name = "ladder_results")
     private String ladderResults;
 
     /** A drawn ladder's rungs ({@link Ladder#text()}). */
@@ -97,6 +98,12 @@ public class Giveaway {
         this.boardId = boardId;
         this.articleId = articleId;
         this.authorId = authorId;
+        this.status = GiveawayStatus.OPEN;
+        change(rules);
+    }
+
+    /** Other rules, while nobody applied yet ({@code GiveawayService}). */
+    public void change(GiveawayRules rules) {
         this.method = rules.method();
         this.winners = rules.winners();
         this.startsAt = rules.startsAt();
@@ -108,7 +115,6 @@ public class Giveaway {
         this.minArticles = rules.minArticles();
         this.minComments = rules.minComments();
         this.ladderResults = rules.ladderResults();
-        this.status = GiveawayStatus.OPEN;
     }
 
     /** The same giveaway on a post moved to another board: same rules, status and draw. */
@@ -118,12 +124,16 @@ public class Giveaway {
         moved.status = status;
         moved.ladderRungs = ladderRungs;
         moved.drawnAt = drawnAt;
+        moved.createdAt = createdAt;
         return moved;
     }
 
     @PrePersist
     protected void onCreate() {
-        createdAt = updatedAt = Instant.now();
+        updatedAt = Instant.now();
+        if (createdAt == null) {
+            createdAt = updatedAt;
+        }
     }
 
     @PreUpdate
@@ -174,6 +184,8 @@ public class Giveaway {
     public Long getMinPoints() { return minPoints; }
     public Integer getMinArticles() { return minArticles; }
     public Integer getMinComments() { return minComments; }
+    public String getLadderResults() { return ladderResults; }
+    public Instant getCreatedAt() { return createdAt; }
     public GiveawayStatus getStatus() { return status; }
     public Instant getDrawnAt() { return drawnAt; }
 }

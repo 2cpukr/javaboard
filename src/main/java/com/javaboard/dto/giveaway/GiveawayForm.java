@@ -1,6 +1,7 @@
 package com.javaboard.dto.giveaway;
 
 import com.javaboard.domain.giveaway.GiveawayMethod;
+import com.javaboard.dto.common.ShownValues;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -8,19 +9,28 @@ import jakarta.validation.constraints.NotNull;
 /**
  * The giveaway form (web and app). Times are {@code yyyy-MM-ddTHH:mm} in the service time zone; an empty start means
  * now. The {@code min*} conditions are optional each, but at least one is required; empty means none. A ladder
- * (사다리 타기) takes its results, one per line, and its lane count from them ({@code winners} is not used).
+ * (사다리 타기) takes {@code winners} entrants and the author's results, one per line; the places left are {@link #MISS}.
+ * {@code shown} is the mark of the values an edit started from ({@link ShownValues}).
  */
 public class GiveawayForm {
 
     public static final int MAX_WINNERS = 100;
     public static final long MAX_POINTS = 1_000_000;
 
+    /** A ladder's lanes: enough to read on a phone. */
+    public static final int MIN_LANES = 2;
+    public static final int MAX_LANES = 10;
+    /** What a ladder's place without a result of the author's gives. */
+    public static final String MISS = "꽝";
+    /** The entrants a new ladder's form starts with. */
+    private static final int FIRST_LANES = 5;
+
     @NotNull(message = "나눔 방법을 선택하세요.")
     private GiveawayMethod method = GiveawayMethod.FIRST_COME;
 
-    @NotNull(message = "나눔 인원을 입력하세요.")
-    @Min(value = 1, message = "나눔 인원은 1명 이상이어야 합니다.")
-    @Max(value = MAX_WINNERS, message = "나눔 인원은 " + MAX_WINNERS + "명 이하로 입력하세요.")
+    @NotNull(message = "인원을 입력하세요.")
+    @Min(value = 1, message = "인원은 1명 이상이어야 합니다.")
+    @Max(value = MAX_WINNERS, message = "인원은 " + MAX_WINNERS + "명 이하로 입력하세요.")
     private Integer winners = 1;
 
     private String startsAt;
@@ -50,11 +60,33 @@ public class GiveawayForm {
     @Max(value = 100_000, message = "댓글 수 조건이 너무 큽니다.")
     private Integer minComments;
 
+    private String shown;
+
+    /** An empty form of a new giveaway, or of a new ladder. */
+    public static GiveawayForm starting(boolean ladder) {
+        var form = new GiveawayForm();
+        if (ladder) {
+            form.method = GiveawayMethod.LADDER;
+            form.winners = FIRST_LANES;
+        }
+        return form;
+    }
+
+    public boolean isLadder() { return method == GiveawayMethod.LADDER; }
+
+    /** The mark of these values, for {@code shown}. */
+    public String mark() {
+        return ShownValues.mark(method, winners, startsAt, endsAt, costPoints, ladderResults, minJoinDays, minPoints,
+                minArticles, minComments);
+    }
+
     /** Whether the author set at least one condition. */
     public boolean hasCondition() {
         return minJoinDays != null || minPoints != null || minArticles != null || minComments != null;
     }
 
+    public String getShown() { return shown; }
+    public void setShown(String shown) { this.shown = shown; }
     public GiveawayMethod getMethod() { return method; }
     public void setMethod(GiveawayMethod method) { this.method = method; }
     public Integer getWinners() { return winners; }

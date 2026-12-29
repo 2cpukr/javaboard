@@ -14,7 +14,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.poll.PollCloseNotices;
-import com.javaboard.service.poll.PollEditTime;
+import com.javaboard.service.board.PostPartEditTime;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -103,7 +103,7 @@ class PollTest extends BoardWebTest {
     }
 
     private void editMinutes(int minutes) {
-        siteSettings().set(PollEditTime.KEY, minutes);
+        siteSettings().set(PostPartEditTime.KEY, minutes);
     }
 
     private int posts(String title) {
@@ -132,11 +132,11 @@ class PollTest extends BoardWebTest {
     @Test
     void aPollIsMadeWithItsPostAndEachMemberVotesOnce() throws Exception {
         var writer = member("poll-writer");
-        assertThat(page(writer, "/boards/poll_on/write")).contains("data-form-window=\"/boards/poll_on/write/poll\"", "class=\"post-poll ");
+        assertThat(page(writer, "/boards/poll_on/write")).contains("data-form-window=\"/boards/poll_on/write/poll\"", "class=\"post-part ");
         long article = postId(sendWithPoll(writer, polls, "점심 메뉴", poll("오늘 점심", List.of("김밥", "라면", " ", "우동"), 1, "ALWAYS")));
         assertThat(page(writer, post(polls, article))).contains("까지</span>", "0명 참여").doesNotContain("poll/new", "개 선택")
                 // Above the text, so that nobody misses it.
-                .satisfies(inOrder("id=\"article-title\"", "id=\"poll\"", "오늘 점심", "투표하기", "투표가 있는 글의 본문"));
+                .satisfies(inOrder("id=\"article-title\"", "id=\"poll\"", "오늘 점심", "투표하기", "점심 메뉴의 본문"));
         var options = optionIds(article);
         assertThat(options).hasSize(3);  // the empty box is left out
 
@@ -148,7 +148,7 @@ class PollTest extends BoardWebTest {
         assertThat(page(writer, post(polls, without))).doesNotContain("data-form-window");
         assertThat(get(writer, post(polls, without) + "/poll/new").statusCode()).isGreaterThanOrEqualTo(400).isLessThan(500);
         var edit = post(polls, without) + "/edit";
-        assertThat(page(writer, edit)).doesNotContain("post-poll");
+        assertThat(page(writer, edit)).doesNotContain("post-part");
         var late = new LinkedHashMap<String, Object>(fields("투표 없는 글", "고친 본문", false));
         poll("늦은 투표", List.of("가", "나"), 1, "ALWAYS").forEach((name, value) -> late.put("poll." + name, value));
         postId(submitForm(writer, edit, edit, late));
@@ -431,7 +431,7 @@ class PollTest extends BoardWebTest {
     @Test
     void aRefusedPollLeavesThePostUnwrittenAndSaysWhyOnItsForm() throws Exception {
         var writer = member("poll-writer");
-        assertThat(page(writer, "/boards/poll_off/write")).doesNotContain("post-poll", "write/poll");
+        assertThat(page(writer, "/boards/poll_off/write")).doesNotContain("post-part", "write/poll");
         assertThat(submitInPlace(writer, "/", "/boards/poll_off/write/poll", poll("없음", List.of("가", "나"), 1, "ALWAYS")).body())
                 .contains("이 게시판은 투표를 쓰지 않습니다.");
         assertThat(sendWithPoll(writer, plain, "안 올라갈 글", poll("없음", List.of("가", "나"), 1, "ALWAYS")).body())
