@@ -15,6 +15,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
@@ -29,7 +30,7 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
 
     /** No AI can answer now (busy, down, not reached): the same question may be asked again later. */
     public static class Unavailable extends RuntimeException {
-        Unavailable(String reason) {
+        protected Unavailable(String reason) {
             super(reason);
         }
     }
@@ -45,11 +46,12 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
     public static final String SECOND_KEY = "ai.second";
     static final String ALERT = "AI_REFUSED";
     private static final String NONE = "none";
-    private static final Choice OPENAI = new Choice("openai", "OpenAI");
-    private static final Choice DEEPSEEK = new Choice("deepseek", "DeepSeek");
-    private static final Choice CLAUDE = new Choice("claude", "Claude");
+    static final Choice OPENAI = new Choice("openai", "OpenAI");
+    static final Choice DEEPSEEK = new Choice("deepseek", "DeepSeek");
+    static final Choice CLAUDE = new Choice("claude", "Claude");
+    private static final List<Choice> ALL = List.of(OPENAI, DEEPSEEK, CLAUDE);
     private static final SiteSettingDefinition FIRST = SiteSettingDefinition.choice(FIRST_KEY, OPENAI.value(),
-            "먼저 쓸 AI (링크 AI 요약에 씀. 키는 서버 .env에 두고, 키가 없는 AI는 건너뜀)", List.of(OPENAI, DEEPSEEK, CLAUDE));
+            "먼저 쓸 AI (링크 AI 요약에 씀. 키는 서버 .env에 두고, 키가 없는 AI는 건너뜀)", ALL);
     private static final SiteSettingDefinition SECOND = SiteSettingDefinition.choice(SECOND_KEY, DEEPSEEK.value(),
             "안 될 때 대신 쓸 AI (먼저 쓸 AI가 답하지 않거나 거절할 때. 하나만 쓰려면 \"쓰지 않음\")",
             List.of(new Choice(NONE, "쓰지 않음"), OPENAI, DEEPSEEK, CLAUDE));
@@ -58,9 +60,10 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
     private final CachedSetting<String> first;
     private final CachedSetting<String> second;
     private final AdminAlerts alerts;
+    private final AiUsage usage;
 
     @Autowired
-    public AiChat(SettingCache settings, AdminAlerts alerts,
+    public AiChat(SettingCache settings, AdminAlerts alerts, AiUsage usage,
                   @Value("${javaboard.ai.openai.url:https://api.openai.com/v1}") String openAiUrl,
                   @Value("${javaboard.ai.openai.model:gpt-6-luna}") String openAiModel,
                   @Value("${javaboard.ai.openai.api-key:}") String openAiKey,
@@ -70,27 +73,29 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
                   @Value("${javaboard.ai.claude.url:https://api.anthropic.com/v1}") String claudeUrl,
                   @Value("${javaboard.ai.claude.model:claude-haiku-5-5}") String claudeModel,
                   @Value("${javaboard.ai.claude.api-key:}") String claudeKey) {
-        this(settings.text(FIRST), settings.text(SECOND), alerts, List.of(
+        this(settings.text(FIRST), settings.text(SECOND), alerts, usage, List.of(
                 new AiService(OPENAI.value(), OPENAI.label(), openAiUrl, openAiModel, openAiKey),
                 new AiService(DEEPSEEK.value(), DEEPSEEK.label(), deepSeekUrl, deepSeekModel, deepSeekKey),
                 new AiService(CLAUDE.value(), CLAUDE.label(), claudeUrl, claudeModel, claudeKey)));
     }
 
-    AiChat(CachedSetting<String> first, CachedSetting<String> second, AdminAlerts alerts, List<AiService> services) {
+    AiChat(CachedSetting<String> first, CachedSetting<String> second, AdminAlerts alerts, AiUsage usage,
+           List<AiService> services) {
         this.first = first;
         this.second = second;
         this.alerts = alerts;
+        this.usage = usage;
         this.services = services;
     }
 
     @Override
     public String settingGroup() {
-        return SettingGroups.BOARD;
+        return SettingGroups.AI;
     }
 
     @Override
-    public boolean superAdminOnly(String key) {
-        return true;
+    public String settingsPage() {
+        return "/admin/ai";
     }
 
     @Override
@@ -115,14 +120,15 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
      * The AI's answer as a JSON object; an empty object when it wrote something else. {@code rules} must ask for JSON.
      * An AI that refuses the site is reported to the administrators even when the other answered.
      *
+     * @param rules     what each AI is told, by its id: they need different words
      * @param maxTokens the longest answer paid for
      */
-    public JsonNode ask(String rules, String question, int maxTokens) {
+    public JsonNode ask(UnaryOperator<String> rules, String question, int maxTokens) {
         RuntimeException failure = new Unavailable("no AI is set");
         boolean busy = false;
         for (var service : chosen()) {
             try {
-                return service.ask(rules, question, maxTokens);
+                return counted(service, rules.apply(service.id()), question, maxTokens).json();
             } catch (Unavailable e) {
                 busy = true;
                 failure = e;
@@ -133,6 +139,58 @@ public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning 
             }
         }
         throw failure;
+    }
+
+    /**
+     * One AI's answer, chosen or not, for an administrator trying it out: no other stands in and nobody is alerted.
+     *
+     * @throws Unavailable also when it has no key
+     */
+    public AiAnswer askOne(String id, String rules, String question, int maxTokens) {
+        var service = named(id).filter(AiService::configured).findFirst()
+                .orElseThrow(() -> new Unavailable("no key"));
+        return counted(service, rules, question, maxTokens);
+    }
+
+    private AiAnswer counted(AiService service, String rules, String question, int maxTokens) {
+        try {
+            var answer = service.ask(rules, question, maxTokens);
+            usage.answered(service.id(), answer);
+            return answer;
+        } catch (Unavailable | Refused e) {
+            usage.failed(service.id());
+            throw e;
+        }
+    }
+
+    /** An AI the site knows, for the admin screens; its key is never shown. */
+    public record Known(String id, String name, String model, boolean hasKey, String keyName) {
+    }
+
+    public List<Known> known() {
+        return services.stream().map(service -> new Known(service.id(), service.name(), service.model(), service.configured(),
+                service.keyName())).toList();
+    }
+
+    /** The name of the AI {@code id}. */
+    public static String nameOf(String id) {
+        return ALL.stream().filter(ai -> ai.value().equals(id)).map(Choice::label).findFirst().orElse(id);
+    }
+
+    String first() {
+        return first.get();
+    }
+
+    String second() {
+        return second.get();
+    }
+
+    static List<Choice> firstChoices() {
+        return FIRST.choices();
+    }
+
+    static List<Choice> secondChoices() {
+        return SECOND.choices();
     }
 
     private List<AiService> chosen() {

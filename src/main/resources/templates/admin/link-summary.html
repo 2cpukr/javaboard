@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'link-summary')}">
+<head>
+    <title th:text="'링크 요약 | ' + ${@generalSiteSettings.title()}">링크 요약 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/ai-ui/link-summary.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
+      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
+               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
+               secondary='rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="admin-title">링크 요약</h1>
+            <span id="summary-state" class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
+                  th:classappend="${links.enabled()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
+                  th:text="${links.enabled()} ? '켜짐' : '꺼짐'">꺼짐</span>
+        </header>
+
+        <form id="settings-form" class="admin-card admin-form" aria-labelledby="settings-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="settings-title" class="text-base font-semibold text-slate-900">설정</h2>
+            </div>
+            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
+                <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" name="enabled" th:checked="${links.enabled()}" class="admin-checkbox mt-0.5">
+                    <span><span class="font-medium text-slate-700">글 속 링크를 AI로 요약해 보여 주기</span>
+                        <span class="block text-xs text-slate-500">켠 뒤에 올리거나 고친 글부터, 비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냅니다.</span></span>
+                </label>
+                <label class="block text-sm"><span class="font-medium text-slate-700">하루 한도(개)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="dailyLimit" type="number" min="1" max="100000" required th:value="${links.dailyLimit()}" th:class="${input}"></label>
+                <label class="block text-sm"><span class="font-medium text-slate-700">요약하지 않을 사이트(한 줄에 하나)</span>
+                    <textarea name="excluded" rows="2" spellcheck="false" placeholder="example.com" th:text="${links.excluded()}" th:class="${input} + ' resize-y'"></textarea></label>
+            </div>
+            <div class="space-y-3 px-5 pb-5">
+                <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
+                    <button type="submit" th:class="${button}">저장</button></div>
+            </div>
+        </form>
+
+        <section class="admin-card" aria-labelledby="prompts-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="prompts-title" class="text-base font-semibold text-slate-900">프롬프트와 시험</h2>
+                <p class="mt-0.5 text-xs text-slate-500">아래 칸에 적힌 그대로 물어봅니다. 저장해야 글에 쓰입니다. 시험한 요약은 남기지 않고, 이미 글에 붙은 요약은 바뀌지 않습니다.</p>
+            </div>
+            <div class="space-y-5 px-5 py-5">
+                <form id="try-form" novalidate>
+                    <div class="admin-filter">
+                        <label class="block min-w-[16rem] flex-1 text-sm"><span class="font-medium text-slate-700">시험할 링크</span>
+                            <input name="address" type="url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://" th:class="${input}"></label>
+                        <button type="submit" th:class="${button}">시험하기</button>
+                    </div>
+                    <div class="mt-3"><div th:replace="~{admin/dialogs :: errors('try-errors')}"></div></div>
+                </form>
+                <div class="grid gap-6 lg:grid-cols-3">
+                    <form th:each="one : ${links.prompts()}" th:id="${'prompt-' + one.ai()}" th:data-ai="${one.ai()}" class="prompt-form min-w-0 space-y-3"
+                          th:aria-label="|${one.name()} 프롬프트|">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-semibold text-slate-900" th:text="${one.name()}">OpenAI</h3>
+                            <span class="key-state shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
+                                  th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
+                                  th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span>
+                        </div>
+                        <label class="block text-sm"><span class="font-medium text-slate-700">프롬프트</span>
+                            <textarea name="prompt" rows="8" maxlength="2000" required th:data-first="${one.first()}" th:text="${one.prompt()}" th:class="${input} + ' resize-y leading-6'"></textarea></label>
+                        <div th:replace="~{admin/dialogs :: errors(${'prompt-errors-' + one.ai()})}"></div>
+                        <div class="flex justify-end gap-2"><button type="button" data-first-prompt th:class="${secondary}">처음 값으로</button>
+                            <button type="submit" th:class="${button}">저장</button></div>
+                        <div class="try-result" aria-live="polite" hidden>
+                            <div class="border-t border-slate-200 pt-3 text-sm">
+                                <div class="flex justify-between gap-2 text-xs text-slate-500"><span class="try-source"></span><span class="try-seconds"></span></div>
+                                <p class="try-title font-semibold text-slate-900"></p>
+                                <p class="try-summary text-slate-700"></p>
+                                <p class="try-failure text-red-700"></p>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

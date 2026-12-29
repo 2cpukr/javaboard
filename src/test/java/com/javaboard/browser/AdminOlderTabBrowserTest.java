@@ -36,6 +36,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
 
     /** Every form that is part of a page itself and saved by a script. {@link #everyFormOfAPageIsListed} finds one that is missing. */
     private static final List<Form> PAGE_FORMS = List.of(
+            form("ai", "prices-form", "[name=openai-input]", "0.7"),
             form("attendance", "attendance-settings", "[name=pageSize]", "25"),
             form("banner-slots", "blocked-form", "[name=text]", "다른 탭 문구"),
             form("banners", "settings-form", "[name=flushSeconds]", "65"),
@@ -43,6 +44,8 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             form("bot-block", "turnstile-form", "[name=passHours]", "28"),
             form("editor", "editor-policy-form", "[name=allowed]", ANOTHER),
             form("emergency-alerts", "rules-form", "[name=repeatMinutes]", "34"),
+            form("link-summary", "settings-form", "[name=dailyLimit]", "299"),
+            form("link-summary", "prompt-openai", "[name=prompt]", "- 다른 탭 프롬프트"),
             form("mail", "server-form", "[name=host]", "smtp.example.net"),
             form("mail", "verification-form", "[name=hours]", "28"),
             form("mail", "template-reauth", "[name=subject]", "다른 탭 제목"),
@@ -64,6 +67,8 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
 
     /** The other forms of a page without an address of their own, and why nothing stored is saved over, or where that is tested. */
     private static final Map<String, String> SAVES_OVER_NOTHING = Map.of(
+            "ai#choice-form", "refused as the others are: anAiChosenElsewhereStays",
+            "link-summary#try-form", "asks about a link",
             "mail#test-form", "sends a mail",
             "marketing-edit#marketing-form", "adds a sending",
             "word-filter#word-scan-form", "looks for words",
@@ -178,6 +183,19 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
         leaveAndLoadAgain(page::reload);
         assertThat(page.locator(".phone-first li")).hasText(new String[]{"⋮⋮링크"});
         call("PUT", "editor/phone-tools", "{\"tools\":[\"image\",\"bold\",\"link\",\"youtube\",\"bulletList\"]}");
+    }
+
+    /** Of radio buttons, taking one leaves the others: more than one box changes. */
+    @Test
+    void anAiChosenElsewhereStays() throws Exception {
+        siteSettings().keep("ai.first", "ai.second");
+        page.navigate("/admin/ai");
+        page.locator("#choice-form [name=second][value=claude]").check();
+        call("PUT", "ai/choice", "{\"first\":\"openai\",\"second\":\"none\"}");
+        page.locator("#choice-form button[type=submit]").click();
+        assertThat(page.getByText(REFUSED)).isVisible();
+        leaveAndLoadAgain(page::reload);
+        assertThat(page.locator("#choice-form [name=second][value=none]")).isChecked();
     }
 
     /** Its days are chosen with buttons over the boxes that are saved (site-ui/when-pick.js). */

@@ -82,7 +82,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         siteSettings().put(LinkSummarySettings.LIMIT_KEY, 300);
         when(ai.configured()).thenReturn(true);
         when(pages.read(any(), any())).thenReturn(Optional.of("<title>신문</title><article>" + "기사 본문입니다. ".repeat(40) + "</article>"));
-        when(ai.ask(anyString(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
+        when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
                 "{\"readable\":true,\"source\":\"가나신문\",\"title\":\"메모리 <값> 오름\",\"summary\":\"서버용 메모리 가격 15% 오름\"}"));
         clearInvocations(pages, ai);
     }
@@ -118,7 +118,7 @@ class LinkSummaryWebTest extends BoardWebTest {
 
         post(writer, open, "같은 링크", link("one"));
         var again = post(member("linksum-reader"), open, "같은 링크 또", link("one?utm_medium=x&utm_source=y"));
-        verify(ai, times(1)).ask(anyString(), anyString(), anyInt());
+        verify(ai, times(1)).ask(any(), anyString(), anyInt());
         assertThat(page(browser(), again)).contains(BOX);
         var app = appCall("GET", "/api/v1" + again.replace("linksum_open/", "linksum_open/articles/"), null, null);
         assertThat(JsonPath.<List<String>>read(app.body(), "$..links[0].title")).containsExactly("메모리 <값> 오름");
@@ -166,7 +166,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
         siteSettings().put(LinkSummarySettings.LIMIT_KEY, 1);
         assertThat(page(writer, post(writer, open, "한도 넘음", link("too-many")))).doesNotContain(BOX);
-        verify(ai, times(1)).ask(anyString(), anyString(), anyInt());
+        verify(ai, times(1)).ask(any(), anyString(), anyInt());
     }
 
     @Test
@@ -176,7 +176,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         assertThat(page(writer, post(writer, open, "못 읽음", link("broken")))).doesNotContain(BOX);
         post(writer, open, "못 읽음 또", link("broken"));
         verify(pages, times(1)).read(any(), any());
-        verify(ai, never()).ask(anyString(), anyString(), anyInt());
+        verify(ai, never()).ask(any(), anyString(), anyInt());
         jdbcTemplate.update("UPDATE link_summaries SET tried_at = ? WHERE title IS NULL",
                 Timestamp.from(Instant.now().minus(Duration.ofDays(2))));
         post(writer, open, "못 읽음 다음 날", link("broken"));
