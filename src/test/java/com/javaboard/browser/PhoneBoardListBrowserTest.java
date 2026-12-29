@@ -532,6 +532,17 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         rest.forEach(each -> assertThat(each).isHidden());
     }
 
+    /** User decision 2026-12-29: a visitor has no 스크랩 and 신고, which only led to signing in, so no "…" with nothing else behind it. */
+    @Test
+    void aVisitorSeesOnlyTheButtonsTheyCanUse() {
+        openPhone(360);
+        page.navigate(TALK + "/" + posts.getFirst());
+        assertThat(page.locator(".post-end .share-button:visible")).hasCount(1);
+        assertThat(page.locator("#content :is(.scrap-button, .report-link, .comment-report-link)")).hasCount(0);
+        assertThat(page.locator("#content .more-button:visible")).hasCount(0);
+        screenshot("phone-post-visitor");
+    }
+
     /** The box with the words is open again, at the top of the list, and the reason right under it. */
     @ParameterizedTest
     @ValueSource(strings = {"phone", "desktop"})
