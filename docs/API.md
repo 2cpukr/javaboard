@@ -344,7 +344,9 @@
 |---|---|
 | `PUT /api/admin/minigames/{game}` | 미니 게임 설정 저장 |
 | `GET /api/admin/minigames/{game}/nickname` | 닉네임 확인 |
-| `POST /api/admin/minigames/vote/questions` | 질문 추가 |
+| `POST /api/admin/minigames/vote/questions` | 질문 추가(사진 포함, multipart) |
+| `POST /api/admin/minigames/vote/questions/{id}` | 질문의 글자와 사진 고치기(multipart) |
+| `GET /api/admin/minigames/vote/questions/photos/{photoId}` | 질문의 사진 |
 | `DELETE /api/admin/minigames/vote/questions/{id}` | 질문 삭제 |
 | `POST /api/admin/minigames/vote/questions/{id}/again` | 이미 쓴 질문 다시 넣기 |
 | `POST /api/admin/minigames/vote/questions/{id}/move` | 질문 순서 바꾸기 |

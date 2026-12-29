@@ -40,8 +40,8 @@ class DailyVoteTextTest {
     @ParameterizedTest
     @CsvSource({"0, 0일", "3, 21일", "8, 56일", "9, 약 2개월", "97, 약 1년 10개월", "105, 약 2년"})
     void howLongTheKeptQuestionsLast(int waiting, String lasts) {
-        var row = new DailyVoteQuestionList.Row(1L, "산", "바다", null);
-        assertThat(new DailyVoteQuestionList(Collections.nCopies(waiting, row), List.of(), 7, 15).lasts()).isEqualTo(lasts);
+        var row = new DailyVoteQuestionList.Row(1L, "산", "바다", null, null, null);
+        assertThat(new DailyVoteQuestionList(Collections.nCopies(waiting, row), List.of(), 7, 15, 0).lasts()).isEqualTo(lasts);
     }
 
     @Test
