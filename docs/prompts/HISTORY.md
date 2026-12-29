@@ -1044,3 +1044,4 @@
 - [x] A vs B에 미리 넣어 둔 질문을 관리자 화면에서 고치기 (2026-12-29-vote-questions-admin.txt)
 - [x] 투표 제목은 보통 굵기, 마감 시각과 참여 인원은 작고 흐리게 (2026-12-29-poll-head-plain.txt)
 - [x] 휴대폰 글 보기의 뒤로 가기·돋보기가 제목과 겹치던 것 고치기 (2026-12-29-phone-post-top-line.txt)
+- [x] A vs B에 미리 넣어 둔 질문의 글자를 고치고 A·B 사진 붙이기 (2026-12-29-vote-questions-edit.txt)
