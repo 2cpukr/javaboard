@@ -4,9 +4,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.minigame.MiniGamePlay;
 import com.javaboard.domain.minigame.MiniGamePlayId;
 import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.minigame.MiniGamePlayRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.minigame.MiniGamePlays;
 import com.javaboard.service.minigame.MiniGameRankings;
 import com.javaboard.service.minigame.snail.SnailSettings;
@@ -44,8 +42,6 @@ class MiniGameRankingTest extends BoardWebTest {
     @Autowired
     private MiniGamePlayRepository rows;
     @Autowired
-    private AdminUserRepository adminUsers;
-    @Autowired
     private MiniGamePlays plays;
     @Autowired
     private MiniGameRankings rankings;
@@ -53,7 +49,7 @@ class MiniGameRankingTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(IntStream.rangeClosed(1, 13).boxed().collect(Collectors.toMap(n -> "gamerank-" + n, n -> "게임순위" + n + "번")));
-        adminUsers.save(new AdminUser(userRepository.findByUsername("gamerank-13").orElseThrow(), AdminRole.ADMIN));
+        members().appoint("gamerank-13", AdminRole.ADMIN);
         siteSettings().set("point.enabled", "true");
         siteSettings().set(SnailSettings.ENABLED_KEY, "true");
         siteSettings().set(SutdaSettings.ENABLED_KEY, "true");

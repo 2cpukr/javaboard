@@ -119,15 +119,15 @@ class JobBoardTest extends BoardWebTest {
 
     @Test
     void aPostPastItsDateIsClosedToOthersAndLeftOutOfSearchSnippets() throws Exception {
-        // "xyz", not hex letters: the page links scripts by content hash (e.g. common-…abc….js).
         long id = post("기한 지난 구인공고", "비밀 연락처 xyz", today().plusDays(3));
         jdbcTemplate.update("UPDATE articles SET extra_date_1 = ? WHERE id = ?", java.sql.Date.valueOf(today().minusDays(1)), id);
         var other = member("job-other");
         assertThat(page(other, path(id))).contains(JobBoardSkin.EXPIRED_NOTICE).doesNotContain("비밀 연락처");
         assertThat(page(other, LIST)).contains("기간 만료");
         // Found by its title only: its text cannot be guessed by searching either (PostLeakSecurityTest).
+        // The Korean words, not "xyz": the form tokens in the page are random letters and can hold those by chance.
         var search = "/search?q=" + URLEncoder.encode("구인공고", StandardCharsets.UTF_8);
-        assertThat(page(other, search)).contains(path(id)).doesNotContain("xyz");
+        assertThat(page(other, search)).contains(path(id)).doesNotContain("비밀 연락처");
         assertThat(page(member("job-poster"), path(id))).contains("비밀 연락처 xyz", "기간 만료").doesNotContain("job-close\"");
 
         var edit = path(id) + "/edit";
