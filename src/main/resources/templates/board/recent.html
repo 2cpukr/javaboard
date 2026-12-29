@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='BOARD_TOP')}">
 <head>
     <title th:text="'최근 게시글' + ${recent.navigation.current > 1 ? ' - ' + recent.navigation.current + '쪽' : ''} + ' | ' + ${@generalSiteSettings.title()}">최근 게시글 | Javaboard</title>
     <th:block th:fragment="assets">
@@ -14,7 +14,7 @@
        home page's box. It looks like a board's list (fragments/board :: row, board/skins/basic.html; its rows: fragments/board-lists) with the board's
        name where the number stands; a notice is a post like the others here. */-->
 <main id="content" class="space-y-4">
-    <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
+    <th:block th:replace="~{fragments/banner :: top('BOARD_TOP')}"></th:block>
     <h1 id="recent-title" class="page-name box-title ml-4 w-fit sm:ml-5"><a th:href="@{/recent}" class="hover:text-indigo-700 hover:underline">최근 게시글</a></h1>
     <section class="recent-box overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="recent-title">
         <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
