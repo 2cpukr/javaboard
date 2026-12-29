@@ -36,10 +36,13 @@ public class SnailController {
         if (!game.enabled()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        var snail = game.page(principal == null ? null : principal.getUserId());
         if (!model.containsAttribute("form")) {
-            model.addAttribute("form", new SnailForm());
+            var form = new SnailForm();
+            form.setBet((long) snail.minBet());
+            model.addAttribute("form", form);
         }
-        model.addAttribute("snail", game.page(principal == null ? null : principal.getUserId()));
+        model.addAttribute("snail", snail);
         return "games/snail";
     }
 
