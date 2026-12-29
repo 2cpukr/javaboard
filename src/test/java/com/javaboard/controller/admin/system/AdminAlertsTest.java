@@ -5,11 +5,13 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.domain.system.AdminAlert;
+import com.javaboard.domain.system.JobRun;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.system.AdminAlertRepository;
 import com.javaboard.security.menu.AdminMenuRegistry;
 import com.javaboard.service.partition.LogRetention;
+import com.javaboard.service.poll.PollCloseNotices;
 import com.javaboard.service.system.AdminAlertLink;
 import com.javaboard.service.system.AdminAlertLinkSource;
 import com.javaboard.service.system.AdminAlerts;
@@ -60,6 +62,9 @@ class AdminAlertsTest extends WebIntegrationTest {
 
     @Autowired
     private LogRetention logRetention;
+
+    @Autowired
+    private PollCloseNotices pollCloseNotices;
 
     @Autowired
     private JobRuns runs;
@@ -199,6 +204,26 @@ class AdminAlertsTest extends WebIntegrationTest {
         assertThat(run.getJobLabel()).isEqualTo("보관 기간 지난 로그 파티션 지우기");
         assertThat(run.getFinishedAt()).isAfterOrEqualTo(run.getStartedAt());
         assertThat(repository.count()).isEqualTo(before);
+    }
+
+    @Test
+    void aJobThatRunsEveryMinuteLeavesOnlyItsFailures() throws Exception {
+        var method = PollCloseNotices.class.getMethod("noticeClosed");
+        var newest = runs.latest().stream().findFirst().map(JobRun::getId);
+        var quiet = new ScheduledTaskObservationContext(pollCloseNotices, method);
+        failures.onStart(quiet);
+        failures.onStop(quiet);
+        assertThat(runs.latest().stream().findFirst().map(JobRun::getId)).isEqualTo(newest);
+
+        var broken = new ScheduledTaskObservationContext(pollCloseNotices, method);
+        failures.onStart(broken);
+        broken.setError(new IllegalStateException("시험 실패"));
+        failures.onStop(broken);
+        var failed = runs.latest().getFirst();
+        assertThat(failed.getJobKey()).isEqualTo("PollCloseNotices.noticeClosed");
+        assertThat(failed.isSuccess()).isFalse();
+        assertThat(repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(AdminAlerts.JOB_FAILED,
+                "PollCloseNotices.noticeClosed")).isPresent();
     }
 
     private String html(String path, String username) throws Exception {

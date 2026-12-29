@@ -177,6 +177,7 @@ class ReadPostsBrowserTest extends BrowserTestSupport {
         row(post).locator("a").click();
         page.waitForURL("**" + post);
         assertThat(page.locator(".comment .fresh-mark")).hasCount(2);
+        assertThat(page.locator(".comment-author + .fresh-mark")).hasCount(2); // After the name, where the site's own are.
         assertThat(page.locator("[data-new-comments]:visible a")).hasText("새 댓글 2");
         screenshot("read-posts-post");
         page.locator("[data-new-comments]:visible a").click();

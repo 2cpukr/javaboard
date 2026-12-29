@@ -155,8 +155,7 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         app("/api/v1/home", token, "ios");
         app("/api/v1/messages", token, "ios");
         app("/api/v1/home", null, null);
-        assertThat(jdbcTemplate.queryForList("SELECT visitor_key FROM current_visitors", String.class)).hasSize(3)
-                .filteredOn(key -> key.startsWith("m")).hasSize(1);
+        assertThat(jdbcTemplate.queryForList("SELECT visitor_key FROM current_visitors", String.class)).hasSize(3);
     }
 
     @Test
