@@ -11,6 +11,7 @@
 .ask-box.has-note #ask-box-text { font-weight: 600; }
 .ask-box.has-note .ask-box-buttons { flex-wrap: wrap; }
 .ask-box.has-note .ask-box-button { padding: 0 0.75rem; white-space: nowrap; }
+.ask-box.has-picture { max-width: calc(100vw - 1rem); }
 .ask-box.has-fields { width: min(20rem, calc(100vw - 1rem)); max-width: none; }
 .ask-box.has-fields #ask-box-text { font-weight: 600; }
 .ask-box::backdrop { background: transparent; }
