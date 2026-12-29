@@ -1050,4 +1050,5 @@
 - [x] PC에서 댓글 사진을 크게(기본 480px), 크기는 사이트 설정으로 (2026-12-29-comment-photo-size.txt)
 - [x] 매분 도는 정기 작업은 실패만 기록, 안 쓰는 접속 회원 수 세기와 코드 지우기 (2026-12-29-quiet-minute-jobs.txt)
 - [x] 휴대폰 댓글의 날짜를 새 댓글 "N" 높이로 올리기 (2026-12-29-comment-date-height.txt)
+- [x] PC 프로필 카드에 스크랩 아이콘 (2026-12-29-login-box-scrap.txt)
 - [x] 사이트 설정에서 찾은 설정을 저장해도 찾던 화면 그대로 (2026-12-29-setting-search-kept.txt)
