@@ -1,0 +1,22 @@
+그리고 갑자기 트래픽이 늘어나면 처리하는 것이 있쟎아. 캐쉬시간 늘이고 하는거
+그런 상황이 되면 클라우드 플레어도 키는게 맞는거 같아. 처음 방문에 대해서
+(시안을 보고)
+메뉴를 2개로 만들었으면 해. 1개는 바쁠때 자동으로 실행하기 - 바쁘지 않으면 자동으로 끄고 = 기본으로 체크. 2번째는 바쁘지 않더라도 켜는거 = 기본으로 off.
+사이트 첫방문을 선택하면 로그인한 회원에게는 묻지 않게.
+그러면, 첫방문을 2개로 만들어줘. 비회원+회원 모두 적용하는거와 비회원만 적용하는거로
+사이트 첫방문의 순서를 가장 밑으로 해줘. 가장 위에 있으니 뭔가 중요한 것 같아
+
+사용자 결정:
+- "확인할 곳"의 첫 방문은 세 칸: "비회원만" 기본 끔, "비회원+회원" 기본 끔, "바쁠 때 비회원만" 기본 켬. 목록의 맨 아래에 둠.
+- 한가해지고 10분 뒤에 꺼짐.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 접속이 몰려 바쁨이 되면 Turnstile을 쓰는 사이트는 비회원의 첫 방문을 저절로 확인하고, 마지막으로 바빴던 때부터 10분 뒤에 끔.
+- 늘 확인하는 첫 방문은 비회원만(SITE)과 회원까지(SITE_ALL)로 나눔.
+- 바쁠 때 로그인한 회원, 이미 통과한 사람, 예외 User-Agent(검색 엔진), 앱은 묻지 않음. Cloudflare 장애 때는 "사이트 첫 방문"의 장애 설정을 따름.
+- 새 설정 turnstile.site_when_busy(기본 true). 표에 없는 설정은 기본값을 쓰므로 마이그레이션 없음.
+
+재사용: BusyTimes, ConnectionPressure, TurnstileGate, 장애 때 짧은 통과.
+테스트: TurnstileTest, ConnectionPressureTest, BusyTimesTest, BotBlockTest, FlywayMigrationTest, AdminSettingsBrowserTest, TurnstileBrowserTest, AdminOlderTabBrowserTest PASS
+함께 고친 문서: docs/features/01-busy-times.md, 04-turnstile.md, manual/blocks.md(사진 포함), manual/site.md, FAQ.md, INSTALL.md, README.md.

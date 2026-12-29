@@ -500,7 +500,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         }
         // The bar at the bottom of the window would lie across the middle of a picture of the whole page.
         page.evaluate("document.querySelectorAll('.admin-page-actions').forEach(bar => bar.style.position = 'static')");
-        boolean tall = (Boolean) page.evaluate("document.documentElement.scrollHeight > 2 * window.innerHeight");
+        boolean tall = (Boolean) page.evaluate("document.documentElement.scrollHeight > 2.1 * window.innerHeight");
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve(name + ".png")).setFullPage(!tall)
                 .setMask(List.of(page.locator(".otp-qr img, .otp-secret"))).setMaskColor("#cbd5e1"));
     }

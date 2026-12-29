@@ -34,4 +34,18 @@ class ConnectionPressureTest {
         assertThat(pressure.pressed(at(39.9))).isTrue();
         assertThat(pressure.pressed(at(40))).isFalse();
     }
+
+    @Test
+    void itIsRememberedForAsLongAsAsked() {
+        var tenMinutes = Duration.ofMinutes(10);
+        assertThat(pressure.pressedWithin(tenMinutes, at(1))).as("never pressed").isFalse();
+        pressure.waiting(at(10));
+        pressure.over(at(11));
+        assertThat(pressure.pressedWithin(tenMinutes, at(12))).as("only a short wait").isFalse();
+        pressure.waiting(at(20));
+        pressure.over(at(30));
+        assertThat(pressure.pressedWithin(tenMinutes, at(30 + 599))).isTrue();
+        assertThat(pressure.pressed(at(30 + 599))).as("no longer busy").isFalse();
+        assertThat(pressure.pressedWithin(tenMinutes, at(30 + 600))).isFalse();
+    }
 }

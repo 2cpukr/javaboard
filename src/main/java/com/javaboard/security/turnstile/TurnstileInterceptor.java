@@ -13,7 +13,7 @@ import java.util.Set;
 /**
  * Sends a request to the Turnstile check when it is one of the chosen places and its IP and browser have no pass:
  * {@link TurnstilePlace#SITE} is a GET of any {@link SitePage} page (search engines on the exempt list go through),
- * the others match their own pages and form posts. A strict place among them needs a real pass.
+ * chosen or for now, because the site is busy ({@link TurnstileGate#checksFirstVisit}); the others match their own pages and form posts. A strict place among them needs a real pass.
  */
 class TurnstileInterceptor implements HandlerInterceptor {
 
@@ -40,7 +40,7 @@ class TurnstileInterceptor implements HandlerInterceptor {
         return false;
     }
 
-    /** The chosen places this request belongs to. */
+    /** The places to check this request belongs to. */
     private Set<TurnstilePlace> placesOf(HttpServletRequest request, Object handler) {
         var chosen = settings.places();
         var found = EnumSet.noneOf(TurnstilePlace.class);
@@ -49,9 +49,10 @@ class TurnstileInterceptor implements HandlerInterceptor {
                 found.add(place);
             }
         }
-        if (chosen.contains(TurnstilePlace.SITE) && "GET".equals(request.getMethod())
+        if ("GET".equals(request.getMethod())
                 && handler instanceof HandlerMethod method && method.getBeanType().isAnnotationPresent(SitePage.class)
-                && !settings.exempt(request.getHeader(HttpHeaders.USER_AGENT))) {
+                && !settings.exempt(request.getHeader(HttpHeaders.USER_AGENT))
+                && gate.checksFirstVisit(request)) {
             found.add(TurnstilePlace.SITE);
         }
         return found;

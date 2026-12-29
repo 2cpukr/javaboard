@@ -16,7 +16,7 @@ public record TurnstileRequest(
         @Schema(description = "Cloudflare에서 받은 비밀 키. 비우면 저장된 키를 그대로 둡니다(저장된 키는 다시 보이지 않음).")
         String secretKey,
         @NotNull(message = "확인할 곳을 보내세요(없으면 빈 목록).")
-        @Schema(description = "확인할 곳: SITE(사이트 첫 방문), REGISTER, LOGIN, FIND_ACCOUNT, ADMIN_LOGIN, WRITE, GUEST_INQUIRY(비회원 상담 문의)", example = "[\"REGISTER\",\"LOGIN\"]")
+        @Schema(description = "확인할 곳: SITE(사이트 첫 방문, 비회원만), SITE_ALL(사이트 첫 방문, 회원도), REGISTER, LOGIN, FIND_ACCOUNT, ADMIN_LOGIN, WRITE, GUEST_INQUIRY(비회원 상담 문의)", example = "[\"REGISTER\",\"LOGIN\"]")
         List<String> places,
         @Schema(description = "통과한 IP+브라우저를 다시 확인할 시간(1~720시간)", example = "24") int passHours,
         @NotNull(message = "확인 없이 통과할 User-Agent를 보내세요(없으면 빈 문자열).")
@@ -27,6 +27,8 @@ public record TurnstileRequest(
                 + "보내지 않으면 저장된 값을 그대로 둡니다.", example = "[\"SITE\",\"LOGIN\",\"FIND_ACCOUNT\",\"WRITE\"]")
         List<String> failOpenPlaces,
         @Schema(description = "장애 때 준 통과를 다시 확인할 시간(1~180분). 보내지 않으면 저장된 값을 그대로 둡니다.", example = "10")
-        Integer failOpenMinutes
+        Integer failOpenMinutes,
+        @Schema(description = "접속이 몰려 바쁠 때만 사이트 첫 방문 확인. 보내지 않으면 저장된 값을 그대로 둡니다.", example = "true")
+        Boolean siteWhenBusy
 ) {
 }
