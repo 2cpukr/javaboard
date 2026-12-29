@@ -77,6 +77,15 @@ class MiniGameAdminTest extends WebIntegrationTest {
         assertThat(saveBot("댓글봇")).isEqualTo(204);
     }
 
+    @Test
+    void theCommentBotsDailyCountSaysWhatToTypeForNoLimit() throws Exception {
+        assertThat(screen()).contains("댓글 봇 하루 당첨 횟수 (회원마다 1~1000, 0은 안 됨, 제한 없이 주려면 1000)");
+        var refused = sendJson("PUT", "/api/admin/minigames/comment-bot", "minigame-admin", PASSWORD,
+                "{\"" + CommentBotSettings.DAILY_KEY + "\":\"0\"}");
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat(refused.body()).contains("제한 없이 주려면 1000을 넣어 주세요.");
+    }
+
     private String checkedBot(String key, String nickname) throws Exception {
         return send(request("/api/admin/minigames/comment-bot/nickname?key=" + key + "&nickname="
                 + java.net.URLEncoder.encode(nickname, java.nio.charset.StandardCharsets.UTF_8), "minigame-admin", PASSWORD).GET()).body();
