@@ -43,7 +43,7 @@ public interface SiteSettingDefinitions {
 
     /**
      * Whether {@code key}, one of {@link #siteSettings()}, is in the file the settings are downloaded to and put back
-     * from ({@link SiteSettingsFile}). An owner whose value is changed only by steps of its own (a policy's versions)
+     * from ({@link SettingValuesFile}). An owner whose value is changed only by steps of its own (a policy's versions)
      * keeps it out. Secrets never are.
      */
     default boolean inFile(String key) {

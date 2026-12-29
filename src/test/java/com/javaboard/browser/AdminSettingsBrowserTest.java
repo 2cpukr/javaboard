@@ -107,32 +107,48 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
-    void theSettingsAreDownloadedAndOnlyTheCheckedOnesPutBack() throws Exception {
+    void theSettingsFileIsDownloadedAndWhatDiffersPutBack() throws Exception {
         siteSettings().keep("footer.text", "site.description");
-        page.navigate("/admin/settings");
-        var download = page.waitForDownload(() -> page.locator("#settings-download").click());
+        boardForVisitors("browser_file", "파일 게시판");
+        openFromMenu("settings-file");
+        assertThat(page.locator("#settings-upload")).isHidden();
+        assertThat(page.locator("[name=part][value=ipBlocks]")).not().isChecked();
+        page.locator("#all-groups").uncheck();
+        assertThat(page.locator("[name=group]").first()).not().isChecked();
+        page.locator("#all-groups").check();
+        screenshot("admin-settings-file-download");
+        var download = page.waitForDownload(() -> page.locator("#download-submit").click());
         var saved = java.nio.file.Files.readString(download.path());
-        assertThat(saved).contains("\"format\":\"javaboard-site-settings\"");
+        org.assertj.core.api.Assertions.assertThat(saved).contains("\"format\":\"javaboard-site-settings\"", "\"boards\"")
+                .doesNotContain("ipBlocks");
 
-        choose(saved);
-        assertThat(page.locator(".site-toast")).containsText("바꿀 것이 없습니다");
+        page.locator("#settings-file-tabs [data-tab=upload]").click();
         choose("no settings");
         assertThat(page.locator(".site-toast").last()).containsText("내려받은 파일이 아닙니다");
+        choose(saved);
+        assertThat(page.locator("#upload-note")).containsText("게시판 설정 말고는 바뀔 것이 없습니다");
+        assertThat(page.locator("#upload-apply")).isDisabled();
+        page.locator("#upload-cancel").click();
 
         choose("""
                 {"format":"javaboard-site-settings","savedAt":"2026-12-20T00:12:00Z",
-                 "settings":{"footer.text":"<b>파일의 바닥글</b>","site.description":"파일의 설명","site.icon":"gone.png"}}""");
-        var dialog = page.locator("#settings-file-dialog");
-        assertThat(dialog.locator("#settings-file-note")).containsText("지금과 다른 설정이 2개 있습니다");
-        assertThat(dialog.locator("#settings-file-refused")).containsText("바꿀 수 없는 설정 1개");
-        assertThat(dialog.locator("#settings-file-submit")).hasText("2개 바꾸기");
-        dialog.locator("label:has-text('site.description') input").uncheck();
-        assertThat(dialog.locator("#settings-file-submit")).hasText("1개 바꾸기");
-        screenshot("admin-settings-file");
-        dialog.locator("#settings-file-submit").click();
-        expectNotice("설정 1개를 바꿨습니다.");
-        assertThat(settingRepository.findById("footer.text").orElseThrow().getSettingValue()).isEqualTo("<b>파일의 바닥글</b>");
-        assertThat(settingRepository.findById("site.description").orElseThrow().getSettingValue()).isNotEqualTo("파일의 설명");
+                 "settings":{"footer.text":"<b>파일의 바닥글</b>","site.icon":"gone.png"},
+                 "parts":{"emailDomainBlocks":{"blocks":[{"value":"browser-file.example"}]},
+                  "boards":{"boards":[{"name":"옛 게시판","settings":{"pageRows":33},"categories":[],"skinOptions":{},
+                   "points":{"enabled":false,"write":0,"read":0,"comment":0,"articleDelete":0,"commentDelete":0,"recommended":0},
+                   "texts":{"template":null,"templateEnabled":false,"notice":null,"noticePosition":"NONE"}}]}}}""");
+        assertThat(page.locator("#upload-settings h3")).hasText("사이트 설정 1개");
+        assertThat(page.locator("#upload-refused")).containsText("적용하지 않는 것 1개");
+        assertThat(page.locator("#upload-parts")).containsText("이메일 도메인 차단 1개 더하기");
+        var board = page.locator("#upload-board-list > div:has-text('/browser_file')");
+        assertThat(board.locator("select")).hasValue("");
+        board.locator("select").selectOption("0");
+        assertThat(board.locator("[data-lines]")).hasText("목록 글 수 15 → 33");
+        screenshot("admin-settings-file-upload");
+        page.locator("#upload-apply").click();
+        expectNotice("설정 파일을 적용했습니다.");
+        org.assertj.core.api.Assertions.assertThat(settingRepository.findById("footer.text").orElseThrow().getSettingValue()).isEqualTo("<b>파일의 바닥글</b>");
+        assertThat(page.locator("#settings-upload")).isVisible();
     }
 
     private void choose(String content) {

@@ -144,7 +144,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     @Test
     void menusStartInTheirGroupsAndTheSidebarShowsThemInOrder() throws Exception {
         assertThat(keysIn(null)).containsExactly("dashboard", "menus");
-        assertThat(keysIn(groupOf("settings"))).containsExactly("settings", "policies", "word-filter", "mail",
+        assertThat(keysIn(groupOf("settings"))).containsExactly("settings", "settings-file", "policies", "word-filter", "mail",
                 "restrictions");
         assertThat(keysIn(groupOf("ip-blocks"))).containsExactly("ip-blocks", "bot-block", "email-domain-blocks",
                 "rate-limits", "reports", "error-logs");

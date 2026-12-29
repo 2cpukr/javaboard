@@ -9,9 +9,12 @@ import com.javaboard.repository.common.OrderedGroupRepository;
 import org.springframework.http.HttpStatus;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The rules of an admin screen arranged in groups (settings, admin menus): groups are made last, renamed (a name is
@@ -130,6 +133,50 @@ public final class GroupedLayout<G extends OrderedGroup, T extends GroupedItem> 
     /** Deletes every group, for a screen starting over (its items must be gone from them first). */
     public void deleteAllGroups() {
         groups.deleteAllInBatch();
+    }
+
+    /** How these items, given in the order of their places, are arranged now. */
+    public Arrangement arrangement(List<T> ordered) {
+        return Arrangement.of(groups(), ordered);
+    }
+
+    /**
+     * What arranging these items like {@code wanted} (it may come from another site) would change; {@code labels} names
+     * an item to administrators.
+     */
+    public Rearrangement rearrangement(Arrangement wanted, List<T> ordered, Function<String, String> labels) {
+        var now = arrangement(ordered);
+        var target = wanted.fitting(now);
+        return new Rearrangement(target, ArrangementChanges.between(now, target, labels));
+    }
+
+    /** An arrangement that fits the site ({@link #arrange}) and what it changes there. */
+    public record Rearrangement(Arrangement target, List<ArrangementChanges.Change> changes) {
+    }
+
+    /**
+     * Arranges the items as {@code target} says, which names each of them once ({@link Arrangement#fitting}): its groups
+     * are made where missing and put in its order, the others deleted.
+     */
+    public void arrange(Arrangement target, List<T> items) {
+        var byKey = items.stream().collect(Collectors.toMap(GroupedItem::itemKey, Function.identity()));
+        var others = new LinkedHashMap<String, G>();
+        groups().forEach(group -> others.put(group.getName(), group));
+        int order = 0;
+        for (var wanted : target.groups()) {
+            var present = others.remove(wanted.name());
+            var group = present != null ? present : groups.save(newGroup.apply(wanted.name(), order));
+            group.moveTo(order++);
+            placeAll(wanted.items(), byKey, group.getId());
+        }
+        placeAll(target.ungrouped(), byKey, null);
+        others.values().forEach(this::deleteGroup);
+    }
+
+    private void placeAll(List<String> keys, Map<String, T> byKey, Long groupId) {
+        for (int index = 0; index < keys.size(); index++) {
+            byKey.get(keys.get(index)).placeIn(groupId, index);
+        }
     }
 
     private String requireName(GroupRequest request, G current) {

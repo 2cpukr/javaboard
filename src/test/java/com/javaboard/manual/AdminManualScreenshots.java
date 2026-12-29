@@ -69,6 +69,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"upload-usage", "/admin/upload-usage"},
             new String[]{"mcp", "/admin/mcp"},
             new String[]{"settings", "/admin/settings"},
+            new String[]{"settings-file", "/admin/settings-file"},
             new String[]{"word-filter", "/admin/word-filter"},
             new String[]{"policies", "/admin/policies"},
             new String[]{"mail", "/admin/mail"},

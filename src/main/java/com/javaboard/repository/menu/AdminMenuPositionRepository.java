@@ -15,6 +15,9 @@ public interface AdminMenuPositionRepository extends JpaRepository<AdminMenuPosi
             + "ORDER BY p.sortOrder, p.menuKey")
     List<AdminMenuPosition> findInGroup(@Param("groupId") Long groupId);
 
+    /** Every menu in its order within its group (one query for the whole sidebar). */
+    List<AdminMenuPosition> findAllByOrderBySortOrderAscMenuKeyAsc();
+
     /** Every placed menu key (one query at startup instead of one per menu, {@code AdminMenuPlacement}). */
     @Query("SELECT p.menuKey FROM AdminMenuPosition p")
     Set<String> findAllKeys();
