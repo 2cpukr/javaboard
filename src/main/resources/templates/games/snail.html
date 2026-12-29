@@ -86,6 +86,8 @@
         </form>
     </section>
 
+    <th:block th:if="${gameRanking != null}"><section th:replace="~{fragments/game-ranking :: box(${gameRanking})}"></section></th:block>
+
     <section class="snail-rules rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-rules-title">
         <h2 id="snail-rules-title" class="box-title">게임 방법</h2>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">

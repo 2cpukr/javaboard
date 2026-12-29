@@ -12,11 +12,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 
 /**
- * The daily limit of rounds of each game per member: a day (storage time zone) is one counted row per member and game,
- * and rows of past days are deleted every night just after midnight, so no history of who played stays.
+ * The daily limit of rounds of each game per member: a day (storage time zone) is one counted row per member and game.
+ * The row also sums what the member won and lost that day ({@link #score}) for the ranking of today and last week
+ * ({@link MiniGameRankings}); every night just after midnight the rows no ranking needs are deleted, so no longer history
+ * of who played stays.
  */
 @Component
 public class MiniGamePlays {
@@ -62,6 +66,21 @@ public class MiniGamePlays {
         return row.play();
     }
 
+    /**
+     * Adds points won (above 0) or lost (below 0) in a round of the game on {@code day}, in the transaction that moves
+     * them.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void score(Long userId, String game, LocalDate day, long points) {
+        var id = new MiniGamePlayId(userId, day, game);
+        plays.findLocked(id).orElseGet(() -> plays.save(new MiniGamePlay(id))).score(points);
+    }
+
+    /** The Monday of the week before {@code day}'s. */
+    static LocalDate lastMonday(LocalDate day) {
+        return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(1);
+    }
+
     @JobLabel("미니 게임 지난 판 수 지우기")
     @Scheduled(cron = "${javaboard.minigame.purge-cron:0 9 0 * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     @Transactional
@@ -69,9 +88,9 @@ public class MiniGamePlays {
         purgeBefore(today());
     }
 
-    /** Deletes the counts of days before {@code day}; returns how many rows went. */
+    /** Deletes the rows of days before {@code day}, those of a ranking only before the week before it; returns how many. */
     @Transactional
     public int purgeBefore(LocalDate day) {
-        return plays.deleteBefore(day);
+        return plays.deleteBefore(day, lastMonday(day));
     }
 }

@@ -207,6 +207,7 @@
 - V92: 게시판 "글 아래 목록" `boards.list_under_post` BOOLEAN NOT NULL DEFAULT FALSE(기본 꺼짐)
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
+- V183: 미니 게임의 게임 순위. `minigame_plays.net_points` BIGINT NULL(그날 그 게임에서 딴 포인트 - 잃은 포인트, 순위가 없는 댓글 봇은 NULL). 이 값이 있는 행은 지난주 월요일 것부터 남김
 - V78: 미니 게임 하루 판 수. `minigame_plays`(`user_id` FK `fk_minigame_plays_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `game` VARCHAR(30), `plays` INT, `updated_at`), 기본 키 `(user_id, play_date, game)`, 인덱스 `idx_minigame_plays_date (play_date)`(지난 날 지우기). 수만 두고 지난 날 행은 매일 지움
 - V151: 메뉴 권한 주기를 맡은 관리자. `admin_users.menu_granter` BOOLEAN NOT NULL DEFAULT FALSE(FEATURES "관리자 메뉴 권한")
 - V80: 관리자 알림 `admin_alerts`(id, `kind` 30(문자열, CHECK 없음 — 종류를 더해도 마이그레이션 없음), `alert_key` 200, `title` 200, `message` 1000, `occurrences`, `first_at`, `last_at`, `confirmed_at` NULL; 인덱스 `idx_admin_alerts_open (confirmed_at, kind, alert_key)`; 같은 kind·key의 열린 행 하나에 횟수를 셈)와 예약 작업 실행 기록 `job_runs`(id, `job_key`, `job_label`, `started_at`, `finished_at`, `success`, `message` 1000; 인덱스 `idx_job_runs_started`, `idx_job_runs_job (job_key, started_at)`; 달력 작업만). 회원 정보 없음, 확인한 알림은 90일 뒤 지움
