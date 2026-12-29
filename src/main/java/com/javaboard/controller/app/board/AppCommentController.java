@@ -112,10 +112,28 @@ public class AppCommentController {
 
     @PutMapping(value = "/{commentId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "댓글 수정", description = "댓글 글쓴이만")
+    @Operation(summary = "댓글 수정", description = "댓글 글쓴이만. content, removePhoto(true면 댓글의 사진을 지움, 없으면 그대로)")
     public void edit(@PathVariable String code, @PathVariable Long id, @PathVariable Long commentId,
                      @Valid @RequestBody CommentForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                      Authentication authentication) {
+        form.setPhoto(null);
+        edited(code, id, commentId, form, principal, authentication);
+    }
+
+    @PutMapping(value = "/{commentId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "댓글 수정(사진과 함께)", description = "multipart: comment(JSON, 댓글 수정과 같은 칸)와 photo(새 사진 "
+            + "한 장, 게시판이 댓글 사진을 받을 때). 있던 사진은 지우고 새 사진을 넣습니다. 동영상 링크가 있는 댓글에는 넣을 수 없습니다")
+    public void editWithPhoto(@PathVariable String code, @PathVariable Long id, @PathVariable Long commentId,
+                              @RequestPart("comment") CommentForm form,
+                              @RequestPart(value = "photo", required = false) MultipartFile photo,
+                              @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+        form.setPhoto(photo);
+        edited(code, id, commentId, forms.checked(form), principal, authentication);
+    }
+
+    private void edited(String code, Long id, Long commentId, CommentForm form, DatabaseUserPrincipal principal,
+                        Authentication authentication) {
         var board = access.openReadable(code, authentication);
         service.edit(board, id, commentId, principal.getUserId(), form);
     }
