@@ -241,14 +241,16 @@
         </p>
     </div>
 </div>
-<!--/* A comment's photo (its small copy, opening the larger one, or the one uploaded where the board offers originals to
+<!--/* A comment's photo (its small copy on phones, from 640px as large as CommentPhoto says; opening the larger one, or the one uploaded where the board offers originals to
        this viewer) or its video playing in the site's own player, with the video's address under it (CommentView.imageId,
        CommentView.video). */-->
 <th:block th:fragment="commentMedia(comment, postUrl)" th:with="original=${board.originalView and permissions.download}">
     <a th:if="${comment.imageId != null}" th:href="${postUrl + '/comment-images/' + comment.imageId + (original ? '/original' : '')}"
        target="_blank" th:rel="${original} ? 'nofollow noopener' : 'noopener'" th:title="${original} ? '원본 보기'"
-       class="comment-photo mt-2 block w-fit"><img th:src="${postUrl + '/comment-images/' + comment.imageId + '?size=small'}"
-       alt="댓글 사진" loading="lazy" class="max-h-80 max-w-full rounded-lg ring-1 ring-slate-200 sm:max-w-xs"></a>
+       class="comment-photo mt-2 block w-fit" th:with="address=${postUrl + '/comment-images/' + comment.imageId}, photo=${comment.photo}"><picture><source
+       th:if="${photo.hasLargerCopy()}" media="(min-width: 640px)" th:srcset="${photo.sources(address)}" th:sizes="|${photo.shownWidth}px|"><img th:src="${address + '?size=small'}"
+       th:width="${photo.shownWidth}" th:height="${photo.shownHeight}" th:data-width="${original ? photo.width : photo.copyWidth}"
+       alt="댓글 사진" loading="lazy" class="max-w-full rounded-lg ring-1 ring-slate-200 max-sm:max-h-80 max-sm:w-auto"></picture></a>
     <div th:if="${comment.video != null}" class="comment-video mt-2">
         <div class="overflow-hidden rounded-lg bg-slate-100"
              th:classappend="${comment.video.vertical()} ? 'aspect-[9/16] w-full max-w-[16rem]' : 'aspect-video w-full max-w-md'">

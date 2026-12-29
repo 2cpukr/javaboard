@@ -101,7 +101,7 @@ class CommentPhotoOriginalTest extends BoardWebTest {
 
         var reader = member("cpo-reader");
         assertThat(page(reader, post)).containsPattern("<a href=\"" + photo + "/original\"\\s+target=\"_blank\" rel=\"nofollow noopener\" "
-                + "title=\"원본 보기\"\\s+class=\"comment-photo[^\"]*\"><img src=\"" + photo + "\\?size=small\"");
+                + "title=\"원본 보기\"\\s+class=\"comment-photo[^\"]*\"><picture>.*<img src=\"" + photo + "\\?size=small\"[^>]* data-width=\"600\"");
         var original = fetch(reader, photo + "/original");
         assertThat(width(original)).isEqualTo(600);
         assertThat(original.headers().firstValue(HttpHeaders.CONTENT_DISPOSITION).orElseThrow()).startsWith("inline");

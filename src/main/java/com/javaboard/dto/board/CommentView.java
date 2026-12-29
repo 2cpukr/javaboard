@@ -32,6 +32,7 @@ import java.util.List;
  *                  {@code null} for none. {@code content} still starts with it.
  * @param imageId   its photo, shown from the post's comment photo address; {@code null} for none (or not the viewer's
  *                  to see)
+ * @param photo     how large that photo is shown on the web, {@code null} for none
  * @param video     its video link, {@code null} for none (or not the viewer's to see)
  * @param note      the site's note on a copied or moved post, not an answer to choose
  * @param byWriter  written by the post's own author: a dot after the name (never for one the viewer blocked)
@@ -42,7 +43,7 @@ import java.util.List;
 public record CommentView(Long id, boolean reply, boolean deleted, String author, @JsonIgnore Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
                           String authorKey, boolean authorProfile, String authorIcon, @JsonIgnore boolean authorGone,
-                          @JsonIgnore boolean repliesFull, @JsonIgnore String mention, Long imageId, VideoLink video, boolean note,
+                          @JsonIgnore boolean repliesFull, @JsonIgnore String mention, Long imageId, @JsonIgnore CommentPhoto photo, VideoLink video, boolean note,
                           boolean byWriter, List<String> siteRules) {
 
     /**
@@ -52,7 +53,7 @@ public record CommentView(Long id, boolean reply, boolean deleted, String author
     public CommentView blocked(String name, String text) {
         return new CommentView(id, reply, deleted, name, authorLevel, writtenAt, fresh, edited, hidden ? content : text,
                 mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull, hidden ? mention : null,
-                null, null, note, false, siteRules);
+                null, null, null, note, false, siteRules);
     }
 
     /** Written by the site itself, not a member: no member menu, and nothing to report. */
