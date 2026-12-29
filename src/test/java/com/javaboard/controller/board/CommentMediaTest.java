@@ -212,6 +212,79 @@ class CommentMediaTest extends BoardWebTest {
         assertThat(comments.findById(id).orElseThrow().getVideoUrl()).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     }
 
+    private String videoOf(long comment) {
+        return comments.findById(comment).orElseThrow().getVideoUrl();
+    }
+
+    @Test
+    void anEditPutsInChangesOrDeletesTheVideoLink() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "링크 고칠 글", "본문입니다");
+        long id = commentId(comment(writer, media, article, Map.of("content", "링크 없는 댓글입니다"), List.of()));
+        edit(writer, media, article, id, Map.of("content", "링크를 넣었습니다", "videoUrl", "https://youtu.be/dQw4w9WgXcQ"), List.of());
+        assertThat(videoOf(id)).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+        assertThat(page(writer, post(media, article))).contains("name=\"removeVideo\"", "aria-label=\"동영상 링크 삭제\"",
+                "data-video=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"");
+        assertThat(page(member("cm-other"), post(media, article))).as("only for its author").doesNotContain("removeVideo");
+
+        edit(writer, media, article, id, Map.of("content", "글자만 고쳤습니다", "removeVideo", "false", "videoUrl", ""), List.of());
+        assertThat(videoOf(id)).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+        var stolen = edit(member("cm-other"), media, article, id, Map.of("content", "남의 링크 지우기", "removeVideo", "true"), List.of());
+        assertThat(stolen.statusCode()).isEqualTo(403);
+        var unknown = edit(writer, media, article, id, Map.of("content", "다른 사이트", "removeVideo", "true",
+                "videoUrl", "https://evil.example/watch?v=dQw4w9WgXcQ"), List.of());
+        assertThat(refusal(writer, unknown)).contains("동영상 주소만 넣을 수 있습니다");
+        assertThat(videoOf(id)).as("refused, nothing changes").isNotNull();
+
+        edit(writer, media, article, id, Map.of("content", "사진으로 바꿨습니다", "removeVideo", "true"), List.of(photo()));
+        assertThat(videoOf(id)).isNull();
+        var picture = imageOf(id);
+        assertThat(picture).isNotNull();
+        var both = edit(writer, media, article, id, Map.of("content", "링크도 넣기", "videoUrl", "https://youtu.be/dQw4w9WgXcQ"), List.of());
+        assertThat(refusal(writer, both)).contains("사진이 있는 댓글에는 동영상 링크를 넣을 수 없습니다");
+        edit(writer, media, article, id, Map.of("content", "링크로 바꿨습니다", "removePhoto", "true",
+                "videoUrl", "https://www.youtube.com/shorts/dQw4w9WgXcQ"), List.of());
+        assertThat(videoOf(id)).isEqualTo("https://www.youtube.com/shorts/dQw4w9WgXcQ");
+        assertThat(images.findById(picture)).as("the photo before is deleted").isEmpty();
+        edit(writer, media, article, id, Map.of("content", "링크를 뺐습니다", "removeVideo", "true"), List.of());
+        assertThat(videoOf(id)).isNull();
+    }
+
+    @Test
+    void whereTheBoardStoppedTakingLinksAnEditOnlyDeletesOne() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, plain, "링크를 끈 게시판 글", "본문입니다");
+        jdbcTemplate.update("UPDATE boards SET comment_videos = TRUE WHERE id = ?", plain.getId());
+        long id;
+        try {
+            id = commentId(comment(writer, plain, article, Map.of("content", "예전에 넣은 링크", "videoUrl", "https://youtu.be/dQw4w9WgXcQ"), List.of()));
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET comment_videos = FALSE WHERE id = ?", plain.getId());
+        }
+        assertThat(page(writer, post(plain, article))).contains("aria-label=\"동영상 링크 삭제\"", "/site-ui/comment-media")
+                .doesNotContain("aria-label=\"동영상 링크 넣기\"");
+        var added = edit(writer, plain, article, id, Map.of("content", "바꿔 보기", "removeVideo", "true",
+                "videoUrl", "https://youtu.be/aaaaaaaaaaa"), List.of());
+        assertThat(refusal(writer, added)).contains("이 게시판 댓글에는 동영상 링크를 넣을 수 없습니다");
+        edit(writer, plain, article, id, Map.of("content", "링크를 뺐습니다", "removeVideo", "true"), List.of());
+        assertThat(videoOf(id)).isNull();
+    }
+
+    @Test
+    void theAppChangesAndDeletesAVideoLink() throws Exception {
+        var token = appToken("cm-writer", PASSWORD);
+        var writer = member("cm-writer");
+        long article = write(writer, media, "앱에서 링크 고칠 글", "본문입니다");
+        long id = commentId(comment(writer, media, article, Map.of("content", "앱에서 고칠 링크"), List.of()));
+        var address = "/api/v1/boards/" + media.getCode() + "/articles/" + article + "/comments/" + id;
+        assertThat(appCall("PUT", address, token, "{\"content\":\"앱에서 넣은 링크\",\"videoUrl\":\"https://youtu.be/dQw4w9WgXcQ\"}").statusCode()).isEqualTo(204);
+        assertThat(videoOf(id)).isNotNull();
+        assertThat(appCall("PUT", address, token, "{\"content\":\"옛 앱은 글자만\"}").statusCode()).isEqualTo(204);
+        assertThat(videoOf(id)).isNotNull();
+        assertThat(appCall("PUT", address, token, "{\"content\":\"앱에서 뺀 링크\",\"removeVideo\":true}").statusCode()).isEqualTo(204);
+        assertThat(videoOf(id)).isNull();
+    }
+
     @Test
     void theAppChangesAndDeletesAPhoto() throws Exception {
         var token = appToken("cm-writer", PASSWORD);

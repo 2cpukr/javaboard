@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -35,6 +36,7 @@ public class CommentMedia {
     static final Set<String> FIELDS = Set.of("photo", "videoUrl");
 
     private static final String NO_PHOTOS = "이 게시판 댓글에는 사진을 넣을 수 없습니다.";
+    private static final String NO_VIDEOS = "이 게시판 댓글에는 동영상 링크를 넣을 수 없습니다.";
 
     private final CommentPhotoStore photos;
     private final ArticleCommentRepository comments;
@@ -72,30 +74,32 @@ public class CommentMedia {
             require(board.allowsCommentPhotos(), "photo", NO_PHOTOS);
             comment.attach(photos.store(board, memberId, form.getPhoto()), null);
         } else {
-            require(form.getVideoUrl() == null || board.allowsCommentVideos(), "videoUrl",
-                    "이 게시판 댓글에는 동영상 링크를 넣을 수 없습니다.");
+            require(form.getVideoUrl() == null || board.allowsCommentVideos(), "videoUrl", NO_VIDEOS);
             form.video().ifPresent(video -> comment.attach(null, video.url()));
         }
     }
 
     /**
-     * Takes the photo off an edited comment or puts a new one on it, as the form says; a form that says neither leaves it.
-     * Gives the photo the comment no longer points at, for {@link #drop} once the comment is saved, or null. A photo may
-     * be taken off also where the board takes no new ones.
+     * Takes the photo or video link off an edited comment or puts a new one on it, as the form says; a form that says
+     * nothing of them leaves both. One of the other kind goes in only once the old one is taken off (a comment has one
+     * thing). Gives the photo the comment no longer points at, for {@link #drop} once the comment is saved, or null.
+     * Taking off works also where the board takes no new ones.
      */
     Long edit(Board board, Long memberId, CommentForm form, ArticleComment comment) {
         var before = comment.getImageId();
+        var photo = form.isRemovePhoto() ? null : before;
+        var video = form.isRemoveVideo() ? null : comment.getVideoUrl();
         if (form.hasPhoto()) {
             require(board.allowsCommentPhotos(), "photo", NO_PHOTOS);
-            require(comment.getVideoUrl() == null, "photo", "동영상 링크가 있는 댓글에는 사진을 넣을 수 없습니다.");
-            comment.attach(photos.store(board, memberId, form.getPhoto()), null);
-            return before;
+            require(video == null, "photo", "동영상 링크가 있는 댓글에는 사진을 넣을 수 없습니다.");
+            photo = photos.store(board, memberId, form.getPhoto());
+        } else if (form.getVideoUrl() != null) {
+            require(board.allowsCommentVideos(), "videoUrl", NO_VIDEOS);
+            require(photo == null, "videoUrl", "사진이 있는 댓글에는 동영상 링크를 넣을 수 없습니다.");
+            video = form.video().map(VideoLink::url).orElse(video);
         }
-        if (form.isRemovePhoto() && before != null) {
-            comment.attach(null, comment.getVideoUrl());
-            return before;
-        }
-        return null;
+        comment.attach(photo, video);
+        return Objects.equals(before, photo) ? null : before;
     }
 
     /** Deletes a photo no comment points at any more. */

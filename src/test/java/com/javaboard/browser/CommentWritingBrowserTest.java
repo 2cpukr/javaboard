@@ -680,7 +680,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         var chosen = form.locator(".comment-media-chosen");
         assertThat(chosen).isVisible();
         assertThat(camera).isHidden();
-        assertThat(form.locator(".comment-media-video")).hasCount(0);
+        assertThat(form.locator(".comment-media-video")).isHidden();
         screenshot("comment-edit-photo-1-" + screen);
 
         form.locator(".comment-media-clear").click();
@@ -703,6 +703,43 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         form.locator("button[type=submit]").click();
         assertThat(mine.locator(".comment-photo")).hasCount(0);
         assertThat(mine).containsText("사진을 잘못 넣었습니다.");
+    }
+
+    /** 수정: a video link goes in, stands there with "✕", and is taken off again (user decision 2026-12-29). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aVideoLinkIsPutInAndDeletedWhileEditing(String screen) {
+        openAsWriter(screen);
+        page.navigate(post("링크 고치기 " + screen, 1).path());
+        newComment().fill("링크를 빠뜨렸습니다.");
+        send().click();
+        page.waitForURL("**?c=*");
+        var mine = page.locator(".comment").last();
+        var form = mine.locator("form[id^='edit-form-']");
+        var buttons = form.locator(".comment-media-buttons");
+        openMore(mine);
+        mine.locator(".comment-edit-button").click();
+        assertThat(form.locator(".comment-media-photo")).isVisible();
+        form.locator(".comment-media-video").click();
+        form.locator(".comment-media-url input").fill("https://www.youtube.com/shorts/dQw4w9WgXcQ");
+        form.locator(".comment-media-add").click();
+        assertThat(form.locator(".comment-media-name")).hasText("▶ 유튜브 쇼츠");
+        assertThat(buttons).isHidden();
+        form.locator("button[type=submit]").click();
+        assertThat(mine.locator(".comment-video")).hasCount(1);
+
+        openMore(mine);
+        mine.locator(".comment-edit-button").click();
+        assertThat(form.locator(".comment-media-name")).hasText("▶ 유튜브 쇼츠");
+        assertThat(buttons).isHidden();
+        screenshot("comment-edit-video-1-" + screen);
+        form.locator(".comment-media-clear").click();
+        assertThat(buttons).isVisible();
+        assertThat(mine.locator(".comment-video")).hasCSS("opacity", "0.35");
+        screenshot("comment-edit-video-2-" + screen);
+        form.locator("button[type=submit]").click();
+        assertThat(mine.locator(".comment-video")).hasCount(0);
+        assertThat(mine).containsText("링크를 빠뜨렸습니다.");
     }
 
     @Test

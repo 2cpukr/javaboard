@@ -183,7 +183,7 @@
     }
 
     // A comment being written is asked about before it is lost (unsent-text.js): in an open form, changed from what the
-    // form began with ("@닉네임 " of a reply is not the writer's), with its photo changed (comment-media.js) or refused.
+    // form began with ("@닉네임 " of a reply is not the writer's), with its photo or video changed (comment-media.js) or refused.
     const forms = () => [...section.querySelectorAll(".comment-form")];
     function written(form) {
         const box = form.elements.content;
