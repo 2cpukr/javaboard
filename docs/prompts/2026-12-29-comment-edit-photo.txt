@@ -1,0 +1,13 @@
+댓글 수정할때, 사진은 못 건드림? 교체나 삭제
+
+사용자 결정(시안 A "입력칸 아래 카메라와 ✕"):
+- 바꾸기 두지말고, 삭제 선택만. 바꾸고 싶으면 삭제하고 사진을 다시 선택하게
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 댓글을 수정할 때 입력칸 아래에 지금 사진과 ✕가 보입니다. 지우면 카메라가 나와 새 사진을 고릅니다. 저장해야 바뀌고, 그때 옛 사진 파일도 지워집니다.
+- 게시판이 댓글 사진을 껐어도 이미 넣은 사진은 지울 수 있습니다. 동영상 링크는 수정에서 바꾸지 않습니다.
+- 앱 API: 댓글 수정에 removePhoto와 multipart photo를 더했습니다(없으면 그대로라 옛 앱도 됨).
+재사용한 공통 코드: fragments/board :: commentMediaInput, comment-media.js, CommentPhotoStore
+새로 분리한 공통 코드: 없음
+테스트: CommentMediaTest, CommentWritingBrowserTest
+남은 일: 앱 화면(javaboard-flutter, 시안 먼저)

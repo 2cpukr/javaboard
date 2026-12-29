@@ -15,5 +15,7 @@
 .photo-window-photo > [hidden] { display: none; }
 .photo-window.is-shrunk img { cursor: zoom-in; }
 .photo-window.is-full img { max-width: none; max-height: none; cursor: zoom-out; }
+/* Deleted or changed in the comment's open form, until that is sent (site-ui/comment-media.js). */
+.comment:has(.comment-form:not([hidden])[data-media-changed]) .comment-photo.is-leaving { opacity: 0.35; }
 .comment-photo[href], .photo-shrunk { cursor: zoom-in; }
 .photo-shrunk:focus-visible { outline: 2px solid var(--brand-500, #6366f1); outline-offset: 2px; }
