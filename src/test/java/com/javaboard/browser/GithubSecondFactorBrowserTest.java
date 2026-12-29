@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.github.GithubAccounts;
+import com.javaboard.security.otp.OtpSecretCipher;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -31,6 +33,9 @@ class GithubSecondFactorBrowserTest extends BrowserTestSupport {
 
     @MockitoBean
     private GithubAccounts github;
+
+    @MockitoSpyBean
+    private OtpSecretCipher otpKey;
 
     @Autowired
     private UserRepository userRepository;
@@ -105,6 +110,38 @@ class GithubSecondFactorBrowserTest extends BrowserTestSupport {
             // On a phone the header keeps both links and the sign-out button within the screen.
             assertThat(page.locator("header form.logout button")).isInViewport(
                     new LocatorAssertions.IsInViewportOptions().setRatio(1));
+        } finally {
+            jdbcTemplate.update("UPDATE admin_users SET admin_role = 'ADMIN' WHERE user_id = (SELECT id FROM users WHERE username = ?)", ADMIN);
+        }
+    }
+
+    @Test
+    void withoutTheServerKeyTheOtpBoxSaysHowToSetItUp() {
+        when(otpKey.available()).thenReturn(false);
+        signIn();
+        page.waitForURL("**/admin/dashboard");
+        page.locator("header a[href$='#otp-app']").click();
+        page.waitForURL("**/admin/otp#otp-app");
+        assertThat(page.locator("#otp-app .otp-unavailable")).containsText("최고 관리자에게");
+        assertThat(page.locator("#otp-setup")).hasCount(0);
+        assertThat(page.locator("#otp-enable")).hasCount(0);
+        screenshot("admin-otp-no-key-admin");
+
+        jdbcTemplate.update("UPDATE admin_users SET admin_role = 'SUPER_ADMIN' WHERE user_id = (SELECT id FROM users WHERE username = ?)", ADMIN);
+        try {
+            page.context().clearCookies();
+            signIn();
+            page.waitForURL("**/admin/dashboard");
+            page.navigate("/admin/otp#otp-app");
+            assertThat(page.locator("#otp-setup")).containsText("JAVABOARD_OTP_ENCRYPTION_KEY=");
+            screenshot("admin-otp-no-key");
+            when(otpKey.available()).thenReturn(true);
+            page.reload();
+            assertThat(page.locator("#otp-setup")).hasCount(0);
+            assertThat(page.locator("#otp-app .otp-steps img")).isVisible();
+            screenshot("admin-otp-steps");
+            page.setViewportSize(360, 740);
+            screenshot("admin-otp-steps-phone");
         } finally {
             jdbcTemplate.update("UPDATE admin_users SET admin_role = 'ADMIN' WHERE user_id = (SELECT id FROM users WHERE username = ?)", ADMIN);
         }
