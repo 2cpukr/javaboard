@@ -33,7 +33,7 @@ import java.util.Objects;
  * A comment is secret as the board's {@link com.javaboard.domain.board.SecretMode} says; a reply does not take its
  * parent's secrecy, and nobody replies to a secret comment they cannot see. Who else sees it while secret is noted when
  * it is written, as the board shares secret comments then ({@code ArticleComment.shareSecret}). A new comment may carry a photo or a
- * video link ({@link CommentMedia}); an edit changes the text and may take the photo off or put one on.
+ * video link ({@link CommentMedia}); an edit changes the text and may take either off or put one on.
  */
 @Service
 public class CommentService {
@@ -149,14 +149,19 @@ public class CommentService {
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
         comment.edit(form.getContent());
-        var before = comment.getImageId();
+        var photo = comment.getImageId();
+        var video = comment.getVideoUrl();
         var gone = media.edit(board, editorId, form, comment);
         comments.flush();
         media.drop(gone); // after the comment no longer points at it
-        var photo = Objects.equals(before, comment.getImageId()) ? "" : ", photo=" + (comment.getImageId() == null ? "removed" : "new");
         events.publishEvent(new CommentTextChangedEvent(board.getId(), commentId, readable(comment.isSecret(), comment.getContent())));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_UPDATE, member(editorId), board.getId(), commentId,
-                detail(board, articleId) + photo);
+                detail(board, articleId) + changed("photo", photo, comment.getImageId()) + changed("video", video, comment.getVideoUrl()));
+    }
+
+    /** That an edit put in or took off the comment's photo or video link, for the audit log (not which one). */
+    private static String changed(String what, Object before, Object after) {
+        return Objects.equals(before, after) ? "" : ", " + what + "=" + (after == null ? "removed" : "new");
     }
 
     @Transactional

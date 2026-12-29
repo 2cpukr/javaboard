@@ -1056,3 +1056,4 @@
 - [x] 사이트 설정에서 찾은 설정을 저장해도 찾던 화면 그대로 (2026-12-29-setting-search-kept.txt)
 - [x] 성능 검사(check-jar.sh)가 가끔 실패하던 것: 켠 뒤의 준비 작업이 끝날 때까지 기다린 뒤 화면을 열고 끔 (2026-12-29-check-jar-wait-start.txt)
 - [x] 댓글을 수정할 때 사진을 지우고 다시 고르기 (2026-12-29-comment-edit-photo.txt)
+- [x] 댓글을 수정할 때 동영상 링크도 넣고 지우기 (2026-12-29-comment-edit-video.txt)
