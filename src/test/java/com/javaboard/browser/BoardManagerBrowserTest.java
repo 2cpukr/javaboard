@@ -302,6 +302,36 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("h1:has-text('신고된 글 2')")).isVisible();
     }
 
+    /** User decision 2026-12-29: what only managers may do is on a line of its own; on a phone behind "…" with the rest. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void whatOnlyManagersMayDoIsOnALineOfItsOwn(boolean phone) {
+        var board = phone ? "brm_line_phone" : "brm_line";
+        reportedPosts(board, 1);
+        openPage(phone
+                ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 800));
+        signInAs(manager.getUsername(), PASSWORD);
+        page.navigate("/boards/" + board);
+        page.locator("a:has-text('신고된 글 1')").first().click();
+        page.waitForURL(Pattern.compile(".*/boards/" + board + "/[0-9]+.*"));
+        var line = page.locator(".post-admin");
+        if (phone) {
+            assertThat(line).isHidden();
+            openMore();
+        }
+        assertThat(line).isVisible();
+        assertThat(line.locator(".admin-only-mark")).hasCount(1);
+        assertThat(page.locator(".post-actions .delete-button")).hasCount(0);
+        var above = page.locator(phone ? ".post-actions > .more-button" : ".post-actions .list-button").first().boundingBox();
+        for (var button : List.of(".delete-button", ".notice-button", ".secret-button")) {
+            assertThat(line.locator(button)).isVisible();
+            assertThat(line.locator(button).boundingBox().y).as(button).isGreaterThanOrEqualTo(above.y + above.height);
+        }
+        expectNoSidewaysScroll("post-admin-line");
+        screenshot(phone ? "post-admin-line-phone" : "post-admin-line");
+    }
+
     @Test
     void aPostWithAReplySaysBesideTheButtonWhyItCannotBeMoved() {
         reportedPosts("brm_stay", 1);
