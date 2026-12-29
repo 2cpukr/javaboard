@@ -1035,3 +1035,4 @@
 - [x] 글의 투표를 본문 위로 올리고 윗부분을 한 줄로 (2026-12-29-poll-on-top.txt)
 - [x] PC에서 게임 순위를 달팽이 경주와 섯다의 게임 옆으로 (2026-12-29-minigame-ranking-place.txt)
 - [x] 첫 화면 최근글·게시판 상자와 /recent의 공지에 목록과 같은 i 표시, 휴대폰 목록의 "공지" 글자도 i로 (2026-12-29-home-notice-mark.txt)
+- [x] 글쓰기 화면의 투표 줄 버튼 "고치기"를 "수정"으로 (2026-12-29-poll-change-button-name.txt)
