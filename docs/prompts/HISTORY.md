@@ -1024,4 +1024,5 @@
 - [x] Codex 기능 간 상호작용 검토(리뷰 PR #833) 교차 검토, 모두 보류로 결정하고 문서만 남김 (2026-12-29-feature-interactions-review.txt)
 - [x] A vs B 올리는 칸에서 고른 사진을 투표 화면과 같은 크기로 미리 보고 바꾸거나 빼기 (2026-12-29-vote-photo-preview.txt)
 - [x] Codex D02·D03 재검토(리뷰 PR #835) 교차 검토, 2cpu 안내만 보완하고 문서를 남김 (2026-12-29-member-recovery-review.txt)
+- [x] 달팽이 경주: 번호에 달팽이 그림, 포인트는 최저·1.5배·2배 버튼과 직접 입력 (2026-12-29-snail-bet-buttons.txt)
 - [x] 글 보기에서 없어도 되는 버튼 빼기: 내 글의 추천(수는 글자로)·스크랩, 비회원의 신고·스크랩 (2026-12-29-extra-buttons.txt)

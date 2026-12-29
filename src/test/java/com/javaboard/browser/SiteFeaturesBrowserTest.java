@@ -303,7 +303,17 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             page.locator(".snail-pick").nth(2).click();
             assertThat(style(page.locator(".snail-pick").nth(2), "backgroundColor")).as("the picked number is tinted")
                     .isNotEqualTo(style(page.locator(".snail-pick").first(), "backgroundColor"));
-            page.locator("#bet").fill("300");
+            // The least bet waits in the box; a points button fills it, and points of one's own press none.
+            var bets = page.locator(".snail-bet");
+            assertThat(page.locator("#bet")).hasValue("200");
+            bets.nth(1).click();
+            assertThat(page.locator("#bet")).hasValue("300");
+            assertThat(bets.nth(1)).hasAttribute("aria-pressed", "true");
+            assertThat(bets.first()).hasAttribute("aria-pressed", "false");
+            page.locator("#bet").fill("350");
+            assertThat(page.locator(".snail-bet[aria-pressed=true]")).hasCount(0);
+            screenshot("snail-bet-mobile");
+            bets.nth(1).click();
             page.locator(".snail-form button[type=submit]").click();
             page.waitForURL("**/games/snail");
             // The result shows once every snail has reached the line (a few seconds of running).
@@ -320,8 +330,8 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             signIn("/login", "browser-site-member", ":" + port + "/");
             page.navigate("/games/snail");
             assertThat((Boolean) page.evaluate("""
-                    () => new Set([".snail-pick", "#bet", ".snail-form button"].map(part =>
-                        Math.round(document.querySelector(part).getBoundingClientRect().top))).size === 1""")).as("one row").isTrue();
+                    () => new Set([".snail-bet", "#bet", ".snail-form button[type=submit]"].map(part =>
+                        Math.round(document.querySelector(part).getBoundingClientRect().top))).size === 1""")).as("the points in one row").isTrue();
             screenshot("snail-desktop");
         } finally {
             set(Map.of(SnailSettings.ENABLED_KEY, "false"));

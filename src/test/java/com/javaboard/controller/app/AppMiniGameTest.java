@@ -79,6 +79,7 @@ class AppMiniGameTest extends BoardWebTest {
         assertThat(rules.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<Integer>read(rules.body(), "$.snails")).isEqualTo(5);
         assertThat(JsonPath.<Integer>read(rules.body(), "$.minBet")).isEqualTo(200);
+        assertThat(JsonPath.<List<Integer>>read(rules.body(), "$.bets")).containsExactly(200, 300, 400);
         assertThat(rules.body()).contains("\"firstTimes\":2.5", "\"secondTimes\":1.5", "\"thirdTimes\":0.5");
         assertThat(JsonPath.<Boolean>read(rules.body(), "$.pointsOn")).isTrue();
         assertThat(JsonPath.<Object>read(rules.body(), "$.left")).isNull();
