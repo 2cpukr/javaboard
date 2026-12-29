@@ -6,6 +6,8 @@ import com.javaboard.service.board.MinimumLengths;
 import com.javaboard.service.board.WithinContentLimit;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.PlainText;
+import com.javaboard.dto.poll.PollForm;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -19,7 +21,8 @@ import java.util.Map;
  * are new attachments (empty parts are left out) and {@code removeFiles} the ids of attachments to take off on edit;
  * the attachment module checks them against the board's rules. On a board with the web editor {@code contentDoc} is the
  * editor's document (JSON) and {@code content} its plain text as the browser saw it; the editor module checks the
- * document and sets the text the server derives from it. {@code extras} holds the board skin's own fields.
+ * document and sets the text the server derives from it. {@code extras} holds the board skin's own fields, {@code poll} the
+ * poll made with a new post ({@code null}: none; the poll module makes it).
  */
 public class ArticleForm {
 
@@ -58,6 +61,9 @@ public class ArticleForm {
 
     /** The values of the board skin's own fields by field name ({@code extras[price]}), checked by {@code SkinFields}. */
     private Map<String, String> extras = new LinkedHashMap<>();
+
+    @Valid
+    private PollForm poll;
 
     public ArticleForm() {
     }
@@ -98,6 +104,8 @@ public class ArticleForm {
     public void setFiles(List<MultipartFile> files) { this.files = files == null ? new ArrayList<>() : new ArrayList<>(files); }
     public Map<String, String> getExtras() { return extras; }
     public void setExtras(Map<String, String> extras) { this.extras = extras == null ? new LinkedHashMap<>() : new LinkedHashMap<>(extras); }
+    public PollForm getPoll() { return poll; }
+    public void setPoll(PollForm poll) { this.poll = poll; }
     public List<Long> getRemoveFiles() { return removeFiles; }
     public void setRemoveFiles(List<Long> removeFiles) {
         this.removeFiles = removeFiles == null ? new ArrayList<>() : new ArrayList<>(removeFiles);

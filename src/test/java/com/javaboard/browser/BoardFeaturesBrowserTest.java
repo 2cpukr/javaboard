@@ -296,19 +296,28 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment-reply .comment-photo img")).isVisible();
     }
 
-    /** In a window over the post: closed and opened again it keeps what was written, and a refusal shows in it. */
-    private void aPollIsMadeOverThePost(String post) {
+    /**
+     * In a window over the post form: closed and opened again it keeps what was written, and a refusal shows in it. Taken,
+     * the poll is a line under the title, which changes it and takes it out, and goes with the post.
+     */
+    private String aPollGoesWithThePost() {
+        page.navigate("/boards/brf_poll/write");
+        page.locator("main #title").fill("점심 메뉴 투표");
+        page.locator("#article-body").fill("골라 주세요.");
         var window = page.locator("dialog.form-window");
-        page.locator(".poll-new-link").click();
-        assertThat(window.locator(".form-window-post")).hasText("점심 메뉴 투표");
-        assertThat(page.locator("#article-title")).isVisible();
+        var add = page.locator(".post-poll-add");
+        assertThat(page.locator(".post-poll")).isHidden();
+        add.click();
+        assertThat(window.locator("#form-window-title")).hasText("투표 넣기");
         assertThat(window.locator(".when-length[aria-pressed=true]")).hasText("1주일");
         assertThat(window.locator(".when-says")).containsText("지금부터 ");
-        window.locator("#title").fill("오늘 점심은?");
+        window.getByLabel("투표 제목").fill("오늘 점심은?");
+        assertThat(page.locator("main #title")).hasValue("점심 메뉴 투표");
         page.keyboard().press("Escape");
         assertThat(window).isHidden();
-        page.locator(".poll-new-link").click();
-        assertThat(window.locator("#title")).hasValue("오늘 점심은?");
+        assertThat(page.locator(".post-poll")).isHidden();
+        add.click();
+        assertThat(window.getByLabel("투표 제목")).hasValue("오늘 점심은?");
 
         expectStatus(409);
         window.locator("button[type=submit]").click();
@@ -335,19 +344,107 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(window.locator("[name=startsAt]")).hasValue("");
         screenshot("poll-new");
         window.locator("button[type=submit]").click();
-        page.waitForURL("**" + post + "#poll");
+        assertThat(window).isHidden();
+        assertThat(page.locator(".post-poll-title")).hasText("오늘 점심은?");
+        assertThat(page.locator(".post-poll-about")).containsText("항목 2개, ");
+        assertThat(add).isHidden();
+        screenshot("poll-with-post");
+
+        page.locator(".post-poll-remove").click();
+        assertThat(page.locator(".post-poll")).isHidden();
+        assertThat(add).isFocused();
+        add.click();
+        window.locator("button[type=submit]").click();
+        page.locator(".post-poll-change").click();
+        window.locator(".poll-option-add").click();
+        window.locator("input[name=options]").nth(2).fill("우동");
+        window.locator("button[type=submit]").click();
+        assertThat(page.locator(".post-poll-about")).containsText("항목 3개, ");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(url -> url.matches(".*/boards/brf_poll/\\d+$"));
         assertThat(page.locator("#poll-title")).containsText("오늘 점심은?");
-        assertThat(page.locator(".site-toast")).hasText("투표를 만들었습니다.");
+        assertThat(page.locator(".poll-vote label")).hasCount(3);
+        return page.url().substring(page.url().indexOf("/boards/"));
+    }
+
+    /** A post refused with its poll comes back with it, and its window with what the poll holds. */
+    @Test
+    void aPollStaysWithAPostThatIsRefused() {
+        open("browser-feat-writer", false);
+        page.navigate("/boards/brf_poll/write");
+        page.locator("main #title").fill("가".repeat(201));
+        page.locator("#article-body").fill("골라 주세요.");
+        page.locator(".post-poll-add").click();
+        var window = page.locator("dialog.form-window");
+        window.getByLabel("투표 제목").fill("남아 있는 투표");
+        var options = window.locator("input[name=options]");
+        options.nth(0).fill("하나");
+        options.nth(1).fill("둘, 셋");
+        window.getByLabel("여러 개 선택").check();
+        window.getByLabel("최대 선택 개수").fill("2");
+        window.locator(".when-length:has-text('하루')").click();
+        var ends = window.locator("[name=endsAt]").inputValue();
+        window.locator("button[type=submit]").click();
+        assertThat(window).isHidden();
+        page.locator("main form[method=post] button[type=submit]").click();
+        assertThat(page.locator("#title-error")).hasText("제목은 200자 이하로 입력하세요.");
+        assertThat(page.locator(".post-poll-title")).hasText("남아 있는 투표");
+        assertThat(window).hasCount(0);
+
+        page.locator(".post-poll-title").click();
+        assertThat(window.getByLabel("투표 제목")).hasValue("남아 있는 투표");
+        assertThat(options.nth(1)).hasValue("둘, 셋");
+        assertThat(window.getByLabel("여러 개 선택")).isChecked();
+        assertThat(window.getByLabel("최대 선택 개수")).hasValue("2");
+        assertThat(window.locator("[name=endsAt]")).hasValue(ends);
+        assertThat(window.locator(".when-says")).not().hasClass("is-wrong");
+        window.locator(".form-window-close").click();
+
+        // The form does not come (signed out by now): the page stays as it is.
+        page.navigate("/boards/brf_poll/write");
+        page.route("**/write/poll", route -> route.fulfill(new com.microsoft.playwright.Route.FulfillOptions()
+                .setContentType("text/html").setBody("<p>로그인</p>")));
+        page.locator(".post-poll-add").click();
+        assertThat(page.locator(".site-toast")).containsText("창을 열지 못했습니다.");
+    }
+
+    /** Sent after the sign-in ran out, the post comes back to its form with its poll (site-ui/post-keep.js). */
+    @Test
+    void aPollComesBackWithAPostThatDidNotGoUp() {
+        open("browser-feat-writer", false);
+        page.navigate("/boards/brf_poll/write");
+        page.locator("main #title").fill("다시 온 글");
+        page.locator("#article-body").fill("골라 주세요.");
+        page.locator(".post-poll-add").click();
+        var window = page.locator("dialog.form-window");
+        window.getByLabel("투표 제목").fill("같이 온 투표");
+        window.locator("input[name=options]").nth(0).fill("하나");
+        window.locator("input[name=options]").nth(1).fill("둘");
+        window.locator("button[type=submit]").click();
+        assertThat(window).isHidden();
+        context.clearCookies();
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/login?expired");
+        signInAs("browser-feat-writer", PASSWORD);
+        page.navigate("/boards/brf_poll/write");
+        assertThat(page.locator(".post-restored")).isVisible();
+        assertThat(page.locator(".post-poll-title")).hasText("같이 온 투표");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(url -> url.matches(".*/boards/brf_poll/\\d+$"));
+        assertThat(page.locator("#poll-title")).containsText("같이 온 투표");
     }
 
     @Test
     void thePollWindowFitsAPhoneAndChangesThePoll() {
         open("browser-feat-writer", true);
-        var post = write("brf_poll", "휴대폰 투표", false);
+        page.navigate("/boards/brf_poll/write");
+        page.locator("main #title").fill("휴대폰 투표");
+        page.locator("#article-body").fill("골라 주세요.");
+        expectNoSidewaysScroll("poll-button-phone");
+        screenshot("poll-button-phone");
         var window = page.locator("dialog.form-window");
-        openMore();
-        page.locator(".poll-new-link").click();
-        window.locator("#title").fill("어디서 볼까요?");
+        page.locator(".post-poll-add").click();
+        window.getByLabel("투표 제목").fill("어디서 볼까요? 제목이 길어도 한 줄로 보이고 버튼을 밀어내지 않습니다");
         window.locator("input[name=options]").nth(0).fill("서울");
         window.locator("input[name=options]").nth(1).fill("부산");
         var day = window.getByLabel("끝 날짜").boundingBox();
@@ -355,10 +452,16 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("poll-window-phone");
         screenshot("poll-window-phone");
         window.locator("button[type=submit]").click();
-        page.waitForURL("**" + post + "#poll");
+        assertThat(page.locator(".post-poll-about")).hasText("항목 2개", new com.microsoft.playwright.assertions.LocatorAssertions.HasTextOptions().setUseInnerText(true));
+        assertThat(page.locator(".post-poll").boundingBox().height).as("one line").isLessThan(60);
+        expectNoSidewaysScroll("poll-with-post-phone");
+        screenshot("poll-with-post-phone");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(url -> url.matches(".*/boards/brf_poll/\\d+$"));
+        var post = page.url().substring(page.url().indexOf("/boards/"));
 
         page.locator(".poll-edit").click();
-        assertThat(window.locator("#title")).hasValue("어디서 볼까요?");
+        assertThat(window.locator("#title")).hasValue("어디서 볼까요? 제목이 길어도 한 줄로 보이고 버튼을 밀어내지 않습니다");
         window.locator("#title").fill("어디가 좋을까요?");
         window.locator("button[type=submit]").click();
         assertThat(page.locator("#poll-title")).containsText("어디가 좋을까요?");
@@ -394,8 +497,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     @Test
     void aWriterMakesAPollAndAnotherMemberVotes() {
         open("browser-feat-writer", false);
-        var post = write("brf_poll", "점심 메뉴 투표", false);
-        aPollIsMadeOverThePost(post);
+        var post = aPollGoesWithThePost();
         screenshot("poll-made");
 
         open("browser-feat-reader", false);

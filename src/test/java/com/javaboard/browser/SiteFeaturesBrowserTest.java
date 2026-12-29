@@ -324,6 +324,13 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(result).isVisible(new com.microsoft.playwright.assertions.LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
             assertThat(result).containsText("3번 달팽이가");
             assertThat(page.locator(".snail-place").first()).isVisible();
+            // 게임 순위: today first, last week by its button.
+            var ranking = page.locator(".game-ranking");
+            assertThat(ranking.locator("[data-list=today]")).isVisible();
+            assertThat(ranking.locator("[data-list=week]")).isHidden();
+            ranking.getByText("지난주", new com.microsoft.playwright.Locator.GetByTextOptions().setExact(true)).click();
+            assertThat(ranking.locator("[data-list=today]")).isHidden();
+            assertThat(ranking.locator("[data-list=week]")).hasText("지난주에는 게임을 한 회원이 없어요.");
             expectNoSidewaysScroll("snail-mobile");
             screenshot("snail-mobile");
             open(false);

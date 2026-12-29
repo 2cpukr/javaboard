@@ -1,11 +1,13 @@
 package com.javaboard.controller.app.site;
 
 import com.javaboard.dto.app.AppMiniGameView;
+import com.javaboard.dto.minigame.MiniGameRankingView;
 import com.javaboard.dto.minigame.SnailPage;
 import com.javaboard.dto.minigame.SnailResult;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.minigame.MiniGamePlays;
+import com.javaboard.service.minigame.MiniGameRankings;
 import com.javaboard.service.minigame.MiniGames;
 import com.javaboard.service.minigame.snail.SnailGame;
 import com.javaboard.service.request.RequestKeys;
@@ -16,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -36,9 +39,11 @@ public class AppMiniGameController {
 
     private final MiniGames games;
     private final SnailGame snail;
+    private final MiniGameRankings rankings;
     private final RequestKeys once;
 
-    public AppMiniGameController(MiniGames games, SnailGame snail, RequestKeys once) {
+    public AppMiniGameController(MiniGames games, SnailGame snail, MiniGameRankings rankings, RequestKeys once) {
+        this.rankings = rankings;
         this.once = once;
         this.games = games;
         this.snail = snail;
@@ -63,6 +68,17 @@ public class AppMiniGameController {
             throw new BusinessException(HttpStatus.NOT_FOUND, SnailGame.OFF);
         }
         return snail.page(principal == null ? null : principal.getUserId());
+    }
+
+    @GetMapping(value = "/api/v1/games/{game}/ranking", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "게임 순위", description = "로그인한 회원만. today(오늘)와 lastWeek(지난주, 월요일부터 일요일까지)마다 "
+            + "[rank, name, key, icon, score] 최대 10명: score는 딴 포인트에서 잃은 포인트를 뺀 값(마이너스일 수 있음), 동점은 같은 순위. "
+            + "꺼져 있거나 앱에 없는 게임이면 404")
+    public MiniGameRankingView ranking(@PathVariable String game) {
+        if (games.enabledInApp().stream().noneMatch(on -> on.key().equals(game))) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "게임을 찾을 수 없습니다.");
+        }
+        return rankings.view(game);
     }
 
     @PostMapping(value = "/api/v1/games/snail", consumes = MediaType.APPLICATION_JSON_VALUE,

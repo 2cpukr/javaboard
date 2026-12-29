@@ -199,7 +199,9 @@ public class SutdaGame implements MiniGame {
         }
     }
 
+    /** Moves the points and counts them for the ranking of the day the cards were dealt. */
     private PointHistory move(SutdaRound round, long points, String what) {
+        plays.score(round.getUserId(), KEY, round.getPlayDate(), points);
         return ledger.apply(new PointChange(round.getUserId(), points < 0 ? PointEntryType.USE : PointEntryType.EARN,
                 points, PointReason.MINIGAME, KEY + ":" + round.key(), null,
                 NAME + " " + what, false, points < 0)).orElseThrow();

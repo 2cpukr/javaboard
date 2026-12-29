@@ -143,6 +143,8 @@ class SutdaGameTest extends BoardWebTest {
         assertThat(entries).allSatisfy(entry -> assertThat(entry).containsEntry("REF_ACTION", "MINIGAME"));
         assertThat((String) entries.getFirst().get("REF_ID")).startsWith("sutda:").endsWith(":1");
         assertThat((String) entries.getLast().get("REF_ID")).endsWith(":4");
+        assertThat(jdbcTemplate.queryForObject("SELECT net_points FROM minigame_plays WHERE user_id = ? AND game = 'sutda'",
+                Long.class, userId("sutda-player"))).as("won less lost, for the ranking").isEqualTo(-120);
     }
 
     /** Two tabs: the round of the older one is over, and the member holds the cards of the next (design review PR 810, D01). */
