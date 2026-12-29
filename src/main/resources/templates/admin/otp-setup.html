@@ -14,11 +14,7 @@
         <p th:replace="~{admin/sign-in-parts :: githubError}"></p>
     </div>
     <th:block th:if="${enrollment != null}">
-        <div th:replace="~{admin/sign-in-parts :: qr(${enrollment})}"></div>
-        <form th:action="@{/admin/login/otp-setup}" method="post" class="mt-6 space-y-5">
-            <div th:replace="~{admin/sign-in-parts :: codeInput('OTP 코드', 'one-time-code')}"></div>
-            <button th:replace="~{fragments/form :: submit('등록')}"></button>
-        </form>
+        <div th:replace="~{admin/sign-in-parts :: enroll(${enrollment}, @{/admin/login/otp-setup})}"></div>
     </th:block>
     <th:block th:if="${githubAvailable}">
         <p class="mt-6 text-center text-sm text-slate-500">또는 OTP 앱 대신</p>

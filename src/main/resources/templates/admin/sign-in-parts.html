@@ -19,7 +19,21 @@
            class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-center font-mono text-lg tracking-widest text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
 </div>
 
-<!--/* The QR code to scan with an authenticator app, and the same secret as text for typing it in. */-->
+<!--/* Setting an OTP app up, step by step: the app, the QR code (with the same secret as text for typing it in), the code
+       it shows. On the own page and at sign-in; the code is posted to action. */-->
+<div th:fragment="enroll(enrollment, action)" class="otp-steps mt-4 space-y-4 text-sm text-slate-700">
+    <p><strong>1.</strong> 휴대폰에 인증 앱을 준비합니다. 아이폰은 기본 <strong>암호</strong> 앱, 안드로이드는 <strong>Google Authenticator</strong>나 <strong>Microsoft Authenticator</strong>를 씁니다.</p>
+    <div>
+        <p><strong>2.</strong> 앱에서 계정 추가를 눌러 아래 QR 코드를 찍습니다. 찍을 수 없으면 QR 코드 아래의 글자를 앱에 직접 넣습니다(종류는 시간 기반).</p>
+        <div th:replace="~{admin/sign-in-parts :: qr(${enrollment})}"></div>
+    </div>
+    <form id="otp-enable" th:action="${action}" method="post" class="space-y-5">
+        <p><strong>3.</strong> 앱에 나온 6자리 코드를 넣고 <strong>등록</strong>을 누릅니다. 코드는 30초마다 바뀝니다.</p>
+        <div th:replace="~{admin/sign-in-parts :: codeInput('OTP 코드', 'one-time-code')}"></div>
+        <button th:replace="~{fragments/form :: submit('등록')}"></button>
+    </form>
+</div>
+
 <div th:fragment="qr(enrollment)" class="otp-qr mt-4 flex flex-col items-center gap-3">
     <img th:src="${enrollment.qrImage()}" alt="OTP 등록 QR 코드" width="200" height="200" class="h-48 w-48 rounded-lg border border-slate-200">
     <code class="otp-secret select-all break-all rounded bg-slate-100 px-2 py-1 text-center font-mono text-sm text-slate-700"

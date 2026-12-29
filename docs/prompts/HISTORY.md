@@ -1063,4 +1063,5 @@
 - [x] Turnstile "확인할 곳"에 "비회원 상담 문의"를 회원의 쓰기와 따로 (2026-12-29-guest-inquiry-turnstile.txt)
 - [x] 접속이 몰려 바쁠 때만 Cloudflare 첫 방문 확인을 저절로 켜기 (2026-12-29-busy-first-visit.txt)
 - [x] 매뉴얼 사진 도구가 바꾼 설정을 되돌리고, 배너 미리보기는 다 불러온 뒤에 누름 (2026-12-29-manual-screenshots-tool.txt)
+- [x] 관리자 2단계 인증 화면의 OTP 앱 상자에 설정 방법을 순서대로 (2026-12-29-admin-otp-guide.txt)
 - [x] 관리자 머리글의 이름을 로그아웃 옆으로, 지난번과 이번 로그인 시각을 두 줄로 (2026-12-29-admin-sign-in-times.txt)

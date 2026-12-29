@@ -17,7 +17,7 @@
         </header>
         <p class="text-sm text-slate-600">관리자 로그인 때 비밀번호 다음에 한 번 더 확인하는 방법을 하나 고릅니다.</p>
         <div class="space-y-2 empty:hidden">
-            <p th:replace="~{admin/sign-in-parts :: noKey}"></p>
+            <th:block th:if="${enabled}"><p th:replace="~{admin/sign-in-parts :: noKey}"></p></th:block>
             <p th:replace="~{admin/sign-in-parts :: wrongCode}"></p>
             <p th:replace="~{admin/sign-in-parts :: githubError}"></p>
             <p th:if="${disableError}" class="otp-error rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" role="alert" th:text="${disableError}">OTP 코드가 올바르지 않습니다.</p>
@@ -28,15 +28,29 @@
                  th:classappend="${enabled} ? 'border-2 border-indigo-500' : 'border border-slate-200'">
             <h2 class="text-base font-semibold text-slate-900">1안 OTP 앱</h2>
             <p class="mt-1 text-sm text-slate-600">휴대폰 인증 앱(Google Authenticator 등)의 6자리 코드를 넣습니다.</p>
+            <th:block th:if="${!available and !enabled}">
+                <p class="otp-unavailable mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">
+                    <strong>아직 쓸 수 없습니다.</strong> 이 서버에 OTP 암호화 키가 없습니다.
+                    <th:block th:unless="${superAdmin}">최고 관리자에게 설정을 부탁하세요.</th:block></p>
+                <!--/* Only for a super administrator: how to set the server up (INSTALL.md, 부록 A). */-->
+                <div th:if="${superAdmin}" id="otp-setup" class="mt-4 space-y-4 text-sm text-slate-700">
+                    <div>
+                        <p><strong>1.</strong> 서버에서 아래 명령으로 암호화 키를 만듭니다. 한 줄이 나옵니다.</p>
+                        <p class="mt-2 rounded-lg bg-slate-50 px-4 py-3 font-mono text-xs text-slate-700"><span class="block select-all break-all">openssl rand -base64 32</span></p>
+                    </div>
+                    <div>
+                        <p><strong>2.</strong> 나온 한 줄을 서버의 <code class="font-mono">.env</code>에 넣습니다.</p>
+                        <p class="mt-2 rounded-lg bg-slate-50 px-4 py-3 font-mono text-xs text-slate-700"><span class="block break-all">JAVABOARD_OTP_ENCRYPTION_KEY=</span></p>
+                        <p class="mt-2 text-xs text-slate-500">비밀번호처럼 다루고, 한 번 정하면 바꾸지 마세요. 바꾸면 모든 관리자가 OTP를 다시 등록해야 합니다.</p>
+                    </div>
+                    <p><strong>3.</strong> 서버를 다시 켜면 이 자리에 휴대폰으로 찍을 <strong>QR 코드</strong>가 나옵니다.</p>
+                </div>
+            </th:block>
             <th:block th:if="${enrollment != null}">
-                <div th:replace="~{admin/sign-in-parts :: qr(${enrollment})}"></div>
-                <form id="otp-enable" th:action="@{/admin/otp}" method="post" class="mt-6 space-y-5">
-                    <div th:replace="~{admin/sign-in-parts :: codeInput('OTP 코드', 'one-time-code')}"></div>
-                    <button th:replace="~{fragments/form :: submit('등록')}"></button>
-                </form>
+                <div th:replace="~{admin/sign-in-parts :: enroll(${enrollment}, @{/admin/otp})}"></div>
                 <p th:if="${githubLogin != null}" class="mt-3 text-xs text-slate-500">등록하면 GitHub 연결은 풀리고 OTP로 확인합니다.</p>
             </th:block>
-            <form id="otp-switch" th:if="${enrollment == null and githubLogin != null and githubAvailable}"
+            <form id="otp-switch" th:if="${available and enrollment == null and githubLogin != null and githubAvailable}"
                   th:action="@{/admin/otp/github/confirm(then='otp')}" method="post" class="mt-4">
                 <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">OTP로 바꾸기</button>
                 <span class="ml-2 text-xs text-slate-500">연결한 GitHub 계정으로 먼저 확인합니다.</span>
@@ -54,9 +68,9 @@
             <th:block th:unless="${githubAvailable}">
                 <p class="github-unavailable mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">
                     <strong>아직 쓸 수 없습니다.</strong> 이 서버에 GitHub 로그인이 설정되지 않았습니다.
-                    <th:block th:unless="${githubSetup}">최고 관리자에게 설정을 부탁하세요. 그동안 1안 OTP 앱을 쓸 수 있습니다.</th:block></p>
+                    <th:block th:unless="${superAdmin}">최고 관리자에게 설정을 부탁하세요.<th:block th:if="${available}"> 그동안 1안 OTP 앱을 쓸 수 있습니다.</th:block></th:block></p>
                 <!--/* Only for a super administrator: how to set the server up (INSTALL.md, 부록 A). */-->
-                <div th:if="${githubSetup}" id="github-setup" class="mt-4 space-y-4 text-sm text-slate-700">
+                <div th:if="${superAdmin}" id="github-setup" class="mt-4 space-y-4 text-sm text-slate-700">
                     <div>
                         <p><strong>1.</strong> GitHub에서 로그인 앱(OAuth App)을 만듭니다. 아래 두 주소를 그대로 넣으세요.</p>
                         <div class="mt-2 space-y-3 rounded-lg bg-slate-50 px-4 py-3">

@@ -48,8 +48,8 @@ OTP를 켜면 비밀번호 다음에 휴대폰 인증 앱(Google Authenticator, 
 
 ![OTP 등록]({{ '/assets/images/otp.png' | relative_url }})
 
-1. 서버에 OTP 암호화 키가 있어야 합니다([INSTALL.md 부록 A](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md#부록-a-관리자-otp-2단계-로그인)).
-2. 화면 위의 **OTP**를 눌러, 인증 앱으로 QR 코드를 찍고 앱의 6자리 코드를 넣어 등록합니다. 아직 등록하지 않았으면 위의 OTP 글자에 빨간 가운뎃줄과 **미설정**이 보이고, 등록하면 그냥 **OTP**로 바뀝니다.
+1. 서버에 OTP 암호화 키가 있어야 합니다([INSTALL.md 부록 A](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md#부록-a-관리자-otp-2단계-로그인)). 없으면 화면 위의 **OTP**를 눌렀을 때 **1안 OTP 앱** 상자에 "아직 쓸 수 없습니다"가 보이고, 최고 관리자에게는 키를 만들어 넣는 순서가 함께 나옵니다.
+2. 화면 위의 **OTP**를 눌러, 화면에 적힌 순서대로 인증 앱(아이폰은 기본 **암호** 앱)으로 QR 코드를 찍고 앱의 6자리 코드를 넣어 등록합니다. 아직 등록하지 않았으면 위의 OTP 글자에 빨간 가운뎃줄과 **미설정**이 보이고, 등록하면 그냥 **OTP**로 바뀝니다.
 3. 모든 관리자에게 OTP를 강제하려면 사이트 설정의 `security.admin_otp_required`를 켭니다. 켜는 관리자 본인이 먼저 OTP를 등록해야 켜집니다. 켜진 뒤 OTP가 없는 관리자는 다음 로그인 때 등록 화면으로 갑니다.
 
 {: .warning }
