@@ -6,16 +6,16 @@
        the author's edit, close and delete buttons. Bars are <progress> elements, so no inline styles (CSP). Its look:
        src/main/tailwind/poll.css. */-->
 <section th:fragment="panel(poll, postUrl, visitor)" id="poll" aria-labelledby="poll-title" class="poll">
-    <!--/* One line: the title, and faint the end, how many to choose when more than one, and the voters. The rest stands
+    <!--/* One line: the title in plain weight, and small and faint the end, how many to choose when more than one, and the number of voters. The rest stands
            behind the question mark, none of it around the button (user decisions 2026-12-29). A poll lasts a year at most,
            so its end needs no year. */-->
     <header class="poll-head relative -my-2 flex flex-wrap items-center justify-between gap-x-4 sm:my-0">
-        <h2 id="poll-title" class="poll-title min-w-0 break-words text-base font-bold text-slate-900"><span class="sr-only">투표: </span><span th:text="${poll.title}">투표 제목</span></h2>
-        <div class="ml-auto flex items-center gap-x-3 text-sm text-slate-500">
-            <p class="flex flex-wrap gap-x-3">
+        <h2 id="poll-title" class="poll-title min-w-0 break-words"><span class="sr-only">투표: </span><span th:text="${poll.title}">투표 제목</span></h2>
+        <div class="ml-auto flex items-center gap-x-3 text-slate-500">
+            <p class="flex flex-wrap gap-x-3 text-mark text-slate-400">
                 <span class="poll-state" th:text="${poll.stateLine}">01-05 11:00까지</span>
                 <span th:if="${poll.maxChoices > 1}" class="poll-method" th:text="|최대 ${poll.maxChoices}개 선택|">최대 2개 선택</span>
-                <span class="poll-voters" th:text="|${poll.voters}명 참여|">0명 참여</span>
+                <span class="poll-voters"><span th:text="${poll.voters}">0</span><span class="sr-only">명 참여</span></span>
             </p>
             <th:block th:replace="~{fragments/form :: pressNote('poll-about', '투표', ${poll.about}, 'press-note-open')}"></th:block>
         </div>

@@ -134,7 +134,7 @@ class PollTest extends BoardWebTest {
         var writer = member("poll-writer");
         assertThat(page(writer, "/boards/poll_on/write")).contains("data-form-window=\"/boards/poll_on/write/poll\"", "class=\"post-poll ");
         long article = postId(sendWithPoll(writer, polls, "점심 메뉴", poll("오늘 점심", List.of("김밥", "라면", " ", "우동"), 1, "ALWAYS")));
-        assertThat(page(writer, post(polls, article))).contains("까지</span>", "0명 참여").doesNotContain("poll/new", "개 선택")
+        assertThat(page(writer, post(polls, article))).contains("까지</span>", voters(0)).doesNotContain("poll/new", "개 선택")
                 // Above the text, so that nobody misses it.
                 .satisfies(inOrder("id=\"article-title\"", "id=\"poll\"", "오늘 점심", "투표하기", "투표가 있는 글의 본문"));
         var options = optionIds(article);
@@ -240,7 +240,7 @@ class PollTest extends BoardWebTest {
 
         assertThat(page(voter, location(vote(voter, article, options.subList(0, 2))))).contains("투표했습니다.", count(1, 100));
         vote(member("poll-other"), article, List.of(options.get(0)));
-        assertThat(page(voter, post(polls, article))).contains(count(2, 100), count(1, 50), count(0, 0), "2명");
+        assertThat(page(voter, post(polls, article))).contains(count(2, 100), count(1, 50), count(0, 0), voters(2));
     }
 
     @Test
@@ -493,7 +493,7 @@ class PollTest extends BoardWebTest {
         assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "poll-admin", PASSWORD, "")
                 .statusCode()).isEqualTo(204);
         assertThat(votes(article)).isEqualTo(1);
-        assertThat(page(writer, post(polls, article))).contains("1명");
+        assertThat(page(writer, post(polls, article))).contains(voters(1));
 
         // A post whose poll only its author voted on goes with the poll and its votes.
         long own = postWithPoll("혼자 투표", List.of("가", "나"), 1, "ALWAYS");
@@ -505,5 +505,10 @@ class PollTest extends BoardWebTest {
     /** An option's votes and share as its row shows them. */
     private static String count(int votes, int percent) {
         return "<span>%d표</span><b>%d%%</b>".formatted(votes, percent);
+    }
+
+    /** How many voted: only the number is seen, the rest is for screen readers. */
+    private static String voters(int count) {
+        return "<span>%d</span><span class=\"sr-only\">명 참여</span>".formatted(count);
     }
 }
