@@ -1053,3 +1053,4 @@
 - [x] PC 프로필 카드에 스크랩 아이콘 (2026-12-29-login-box-scrap.txt)
 - [x] A vs B에 미리 넣어 둔 질문의 글자를 고치고 A·B 사진 붙이기 (2026-12-29-vote-questions-edit.txt)
 - [x] 사이트 설정에서 찾은 설정을 저장해도 찾던 화면 그대로 (2026-12-29-setting-search-kept.txt)
+- [x] 성능 검사(check-jar.sh)가 가끔 실패하던 것: 켠 뒤의 준비 작업이 끝날 때까지 기다린 뒤 화면을 열고 끔 (2026-12-29-check-jar-wait-start.txt)
