@@ -38,7 +38,10 @@ public class CommentForm {
     /** Takes the photo off an edited comment; left out, the comment keeps it. */
     private boolean removePhoto;
 
-    /** A video link for a new comment or reply ({@link VideoLink}), where the board takes them. */
+    /** Takes the video link off an edited comment; left out, the comment keeps it. */
+    private boolean removeVideo;
+
+    /** A video link for a new comment or reply, or a new one for an edited comment ({@link VideoLink}), where the board takes them. */
     private String videoUrl;
 
     @AssertTrue(message = "사진과 동영상 링크는 함께 넣을 수 없습니다. 하나만 넣어 주세요.")
@@ -64,6 +67,8 @@ public class CommentForm {
     public void setPhoto(MultipartFile photo) { this.photo = photo; }
     public boolean isRemovePhoto() { return removePhoto; }
     public void setRemovePhoto(boolean removePhoto) { this.removePhoto = removePhoto; }
+    public boolean isRemoveVideo() { return removeVideo; }
+    public void setRemoveVideo(boolean removeVideo) { this.removeVideo = removeVideo; }
     public String getVideoUrl() { return videoUrl; }
     public void setVideoUrl(String videoUrl) { this.videoUrl = videoUrl == null || videoUrl.isBlank() ? null : videoUrl.strip(); }
 

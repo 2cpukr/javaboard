@@ -63,6 +63,10 @@ class TiktokShortLinkWebTest extends BoardWebTest {
         var path = "/boards/" + videos.getCode() + "/" + article;
         var sent = submitMultipart(writer, path, path + "/comments", Map.of("content", "폰에서 공유", "videoUrl", SHORT), List.of());
         assertThat(location(sent)).contains("?c=");
+        var written = path + "/comments/" + location(sent).replaceFirst(".*\\?c=", "") + "/edit";
+        submitMultipart(writer, path, written, Map.of("content", "지웠다가", "removeVideo", "true"), List.of());
+        assertThat(comments.findByArticle(videos.getId(), article)).allSatisfy(c -> assertThat(c.getVideoUrl()).isNull());
+        submitMultipart(writer, path, written, Map.of("content", "고치며 다시 공유", "videoUrl", SHORT), List.of());
         var token = appToken("tt-writer", PASSWORD);
         var fromApp = appCall("POST", "/api/v1/boards/" + videos.getCode() + "/articles/" + article + "/comments", token,
                 "{\"content\":\"앱에서 공유\",\"videoUrl\":\"" + SHORT + "\"}");

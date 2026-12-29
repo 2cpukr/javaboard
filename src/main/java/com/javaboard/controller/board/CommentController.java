@@ -100,6 +100,7 @@ public class CommentController {
         var board = access.open(code);
         BoardAccess.require(access.permissions(authentication, board).read(), "이 게시판의 글을 볼 권한이 없습니다.");
         return save(result, () -> {
+            media.readShortLink(board, form);
             service.edit(board, id, commentId, principal.getUserId(), form);
             return commentId;
         });
