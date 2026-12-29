@@ -28,14 +28,7 @@
     padding: 0.25rem 0.75rem; overflow: hidden; border: 1px solid var(--vote-line); border-radius: 0.25rem; text-align: center; }
 .vote-pick:hover { border-color: var(--brand-800); background-color: var(--brand-50); }
 .vote-result { justify-content: space-between; text-align: left; }
-.vote-result > :not(progress) { position: relative; }
-.vote-result > progress { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; border: 0; background: none; color: var(--jb-slate-200); }
-.vote-result > progress::-webkit-progress-bar { background: none; }
-.vote-result > progress::-webkit-progress-value { background-color: var(--jb-slate-200); }
-.vote-result > progress::-moz-progress-bar { background-color: var(--jb-slate-200); }
-.vote-result.is-mine { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
-.vote-result.is-mine > progress::-webkit-progress-value { background-color: var(--brand-100); }
-.vote-result.is-mine > progress::-moz-progress-bar { background-color: var(--brand-100); }
+.vote-result.is-mine { --share: var(--brand-100); border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
 
 /* The photos under their choices, cut to one shape; a single one as wide as the box, a tall one no higher than this; pressed when shown smaller than it is (photo-window.js). */
 .vote-photo { padding-bottom: 1rem; }

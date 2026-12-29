@@ -513,7 +513,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-toast")).hasText("투표했습니다.");
         assertThat(page.locator(".poll-message")).isHidden();
         assertThat(page.locator(".poll-option", new Page.LocatorOptions().setHasText("라면")).locator(".poll-mine"))
-                .hasText("내 선택");
+                .hasText("나의 선택");
         screenshot("poll-voted");
     }
 

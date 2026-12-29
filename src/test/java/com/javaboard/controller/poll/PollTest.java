@@ -161,14 +161,14 @@ class PollTest extends BoardWebTest {
                         "투표 전에도 누구나 결과를 볼 수 있습니다.")
                 .doesNotContain("무기명 투표이며");
         var voted = page(voter, location(vote(voter, article, List.of(options.get(1)))));
-        assertThat(voted).contains("투표했습니다.", "1표 (100%)", "내 선택").doesNotContain("투표하기");
+        assertThat(voted).contains("투표했습니다.", count(1, 100), "나의 선택").doesNotContain("투표하기");
         assertThat(page(voter, location(vote(voter, article, List.of(options.get(0)))))).contains("이미 투표했습니다.");
         assertThat(votes(article)).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM poll_vote_options vo JOIN poll_votes v ON v.id = vo.vote_id "
                 + "JOIN polls p ON p.id = v.poll_id WHERE p.article_id = ?", Integer.class, article)).isEqualTo(1);
 
         // Anonymous: the counts show, never who chose what.
-        assertThat(page(browser(), post(polls, article))).contains("1표 (100%)", "로그인</a>하면 투표할 수 있습니다.")
+        assertThat(page(browser(), post(polls, article))).contains(count(1, 100), "로그인</a>하면 투표할 수 있습니다.")
                 .doesNotContain("투표한이");
     }
 
@@ -238,9 +238,9 @@ class PollTest extends BoardWebTest {
         assertThat(page(voter, location(vote(voter, article, List.of()))) ).contains("투표할 항목을 선택하세요.");
         assertThat(votes(article)).isZero();
 
-        assertThat(page(voter, location(vote(voter, article, options.subList(0, 2))))).contains("투표했습니다.", "1표 (100%)");
+        assertThat(page(voter, location(vote(voter, article, options.subList(0, 2))))).contains("투표했습니다.", count(1, 100));
         vote(member("poll-other"), article, List.of(options.get(0)));
-        assertThat(page(voter, post(polls, article))).contains("2표 (100%)", "1표 (50%)", "0표 (0%)", "2명");
+        assertThat(page(voter, post(polls, article))).contains(count(2, 100), count(1, 50), count(0, 0), "2명");
     }
 
     @Test
@@ -249,16 +249,16 @@ class PollTest extends BoardWebTest {
         var voter = member("poll-voter");
         assertThat(page(browser(), post(polls, afterVote))).contains("투표한 회원만 결과를 볼 수 있고, 마감 후에는 누구나 볼 수 있습니다.")
                 .doesNotContain("poll-count");
-        assertThat(page(voter, location(vote(voter, afterVote, List.of(optionIds(afterVote).get(0)))))).contains("1표 (100%)");
+        assertThat(page(voter, location(vote(voter, afterVote, List.of(optionIds(afterVote).get(0)))))).contains(count(1, 100));
         assertThat(page(member("poll-other"), post(polls, afterVote))).doesNotContain("poll-count");
         endPoll(afterVote);
-        assertThat(page(browser(), post(polls, afterVote))).contains("마감", "1표 (100%)");
+        assertThat(page(browser(), post(polls, afterVote))).contains("마감", count(1, 100));
 
         long afterClose = postWithPoll("마감 후 공개", List.of("예", "아니오"), 1, "AFTER_CLOSE");
         var counted = page(voter, location(vote(voter, afterClose, List.of(optionIds(afterClose).get(1)))));
-        assertThat(counted).contains("투표했습니다.", "마감 전에는 누구도 결과를 볼 수 없습니다.", "내 선택").doesNotContain("poll-count");
+        assertThat(counted).contains("투표했습니다.", "마감 전에는 누구도 결과를 볼 수 없습니다.", "나의 선택").doesNotContain("poll-count");
         endPoll(afterClose);
-        assertThat(page(browser(), post(polls, afterClose))).contains("1표 (100%)");
+        assertThat(page(browser(), post(polls, afterClose))).contains(count(1, 100));
         var other = member("poll-other");
         assertThat(page(other, location(vote(other, afterClose, List.of(optionIds(afterClose).get(0)))))).contains("마감된 투표입니다.");
     }
@@ -500,5 +500,10 @@ class PollTest extends BoardWebTest {
         vote(writer, own, List.of(optionIds(own).get(0)));
         assertThat(location(submitForm(writer, post(polls, own), post(polls, own) + "/delete", Map.of()))).contains("?deleted");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM polls WHERE article_id = ?", Integer.class, own)).isZero();
+    }
+
+    /** An option's votes and share as its row shows them. */
+    private static String count(int votes, int percent) {
+        return "<span>%d표</span><b>%d%%</b>".formatted(votes, percent);
     }
 }
