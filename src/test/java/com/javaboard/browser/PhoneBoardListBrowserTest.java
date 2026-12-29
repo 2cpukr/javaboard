@@ -216,6 +216,30 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** The mark is as high as the title's letters in every list, whatever the font and whatever stands beside them (user request 2026-12-29). */
+    @ParameterizedTest
+    @ValueSource(ints = {360, 820, 1280})
+    @SuppressWarnings("unchecked")
+    void aNoticesMarkStandsLevelWithItsTitle(int width) {
+        openPhone(width);
+        for (var list : List.of("/", "/recent", TALK, TALK + "?field=TITLE&q=서버실을")) {
+            page.navigate(list);
+            var middles = (List<Number>) page.evaluate("""
+                    () => [...document.querySelectorAll(".title-notice")].filter(mark => mark.getClientRects().length).map(mark => {
+                        const title = mark.closest(".title-line").querySelector(".post-title"), foot = document.createElement("i");
+                        foot.style.display = "inline-block";
+                        title.prepend(foot);
+                        const box = mark.getBoundingClientRect(), base = foot.getBoundingClientRect().bottom;
+                        foot.remove();
+                        return (base - (box.top + box.bottom) / 2) / parseFloat(getComputedStyle(title).fontSize);
+                    })""");
+            assertThat(middles).as(list + " " + width).allSatisfy(middle -> assertThat(middle.doubleValue()).isCloseTo(0.35, within(0.03)));
+            if (!list.equals(TALK) || width < 768) {
+                assertThat(middles).as(list + " " + width).isNotEmpty();
+            }
+        }
+    }
+
     /** User decision 2026-12-27: the same step from post to post, the same small faint line under a title; a faint line parts them (2026-12-28). */
     @Test
     @SuppressWarnings("unchecked")
