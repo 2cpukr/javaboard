@@ -19,4 +19,4 @@
 재사용한 공통 코드: form-window.js, when-pick.js, poll-form.js, SentAnswer, ArticleSavedEvent, NumberSetting, ShownValues
 새 파일: PollEditTime, site-ui/post-poll.js
 테스트: PollTest, PollAdminTest, ArticleCopyTest, AppBoardActionsTest, ApiListTest, ModuleBoundaryTest, BoardFeaturesBrowserTest의 투표
-앱: javaboard-flutter의 글쓰기 화면도 같은 방식으로 바꿈(따로 PR). 앱은 이 서버 버전(0.6.93)부터 맞음
+앱: javaboard-flutter의 글쓰기 화면도 같은 방식으로 바꿈(따로 PR). 앱은 이 서버 버전(0.6.95)부터 맞음
