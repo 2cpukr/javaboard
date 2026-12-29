@@ -149,17 +149,22 @@
     #content article > header .post-share { display: none; }
     #content article .article-content { padding-top: 1rem; line-height: 1.7; }
 
-    /* 추천 in a frame, 스크랩 and URL at the start of the line, "…" at its end; what "…" opens stands in lines of its own under them. */
+    /* One line of icons: 추천 with its count, 스크랩 and URL at its start, 답글, 수정, 목록 and "…" at its end. What "…" opens stands in
+       lines of its own under them. */
     .post-end { display: flex; flex-wrap: wrap; align-items: center; padding: 0.75rem 1rem; }
     .post-end > *, .post-end .post-actions > div:last-of-type > * { order: 2; }
     .post-end > p, .post-end > div:not(.post-actions) { order: 1; flex: 1 0 100%; margin-inline: -1rem; }
     .post-end::after { content: ""; order: 1; flex: 1 0 100%; height: 0; }
-    #content .post-end > #votes { order: 0; padding: 0; }
+    #content .post-end > #votes { order: -5; padding: 0; }
     .post-end .post-actions, .post-end .post-actions > div:last-of-type { display: contents; }
-    .post-end .post-actions > div:first-of-type, .post-end .post-actions > div .list-button { display: none; }
-    #content .post-end > .post-actions :is(#scrap, .share-line) { order: 0; }
-    #content .post-end > .post-actions > .more-button { order: 0; margin: 0 -0.75rem 0 auto; }
-    .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-actions > div:last-of-type > :not(#scrap, .share-line) { display: none; }
+    .post-end .post-actions > div:first-of-type { display: none; }
+    #content .post-end > .post-actions :is(#scrap, .share-line) { order: -4; }
+    #content .post-end .share-line { margin-right: auto; }
+    #content .post-end .reply-link { order: -3; }
+    #content .post-end .edit-link { order: -2; }
+    #content .post-end .list-button { order: -1; }
+    #content .post-end > .post-actions > .more-button { order: 0; }
+    .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-actions > div:last-of-type > :not(#scrap, .share-line, .reply-link, .edit-link, .list-button) { display: none; }
     /* The managers' line (fragments/post-admin) comes last and is behind "…" too, with the form it opens. */
     #content .post-end > .post-admin { order: 3; flex: 1 0 100%; column-gap: 0; margin-top: 0.25rem; padding: 0.25rem 0 0; }
     .post-admin > .admin-only-mark { margin-right: 0.625rem; }
@@ -167,15 +172,19 @@
     .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-admin { display: none; }
     .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) + #wide-notice { display: none; }
     /* Nothing behind it for this reader. */
-    #content .post-actions:not(:has(> div:last-of-type > :not(#scrap, .share-line, .list-button)), :has(+ .post-admin)) > .more-button { display: none; }
+    #content .post-actions:not(:has(> div:last-of-type > :not(#scrap, .share-line, .reply-link, .edit-link, .list-button)), :has(+ .post-admin)) > .more-button { display: none; }
     #content .post-end :is(a, button) {
         display: inline-flex; align-items: center; min-width: 0; min-height: 2.75rem; margin: 0 1.25rem 0 0; padding: 0; border: 0; border-radius: 0;
         background: none; box-shadow: none; font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);
     }
-    #content .post-end #votes button { gap: 0.4375rem; margin-right: 0.5rem; padding-inline: 1rem; border: 1px solid var(--jb-slate-300); border-radius: 4px; color: var(--jb-slate-900); }
-    #content .post-end :is(#scrap, .share-line) button { justify-content: center; width: 2.75rem; margin-right: 0.25rem; }
-    #content .post-end #votes button > svg, .scrap-icon { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
-    #content .post-end #votes button[aria-pressed="true"] { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
+    #content .post-end #votes button { gap: 0.375rem; min-width: 2.75rem; margin-right: 0.25rem; }
+    #content .post-end :is(.scrap-button, .share-line button, .reply-link, .edit-link, .list-button, .more-button):not([hidden]) { justify-content: center; width: min(2.75rem, 11.5vw); margin: 0; }
+    /* The last one's picture ends where the text does. */
+    #content .post-end > .post-actions > .more-button:not([hidden]) { margin-right: -0.6875rem; }
+    #content .post-actions:not(:has(> div:last-of-type > :not(#scrap, .share-line, .reply-link, .edit-link, .list-button)), :has(+ .post-admin)) .list-button { margin-right: -0.6875rem; }
+    #content .post-end #votes button > svg, .phone-icon > svg, .scrap-icon { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
+    #content .post-end #votes button[aria-pressed="true"] { font-weight: 700; color: var(--brand-800); }
+    #votes button[aria-pressed="true"] > svg { fill: currentColor; }
     .post-end #votes form { gap: 0; }
     .post-end .own-votes { min-height: 2.75rem; margin-right: 0.25rem; }
     .scrap-icon { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }

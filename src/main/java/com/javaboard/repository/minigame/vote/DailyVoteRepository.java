@@ -37,10 +37,6 @@ public interface DailyVoteRepository extends JpaRepository<DailyVote, Long> {
     /** Past votes, the latest first. */
     List<DailyVote> findByVoteDateBeforeOrderByVoteDateDesc(LocalDate day, Limit limit);
 
-    /** The last question taken from the stock. */
-    @Query("select max(v.stockNo) from DailyVote v")
-    Optional<Integer> lastStockNo();
-
     @Modifying
     @Query("update DailyVote v set v.votesA = v.votesA + 1 where v.id = :id")
     int countA(@Param("id") Long id);

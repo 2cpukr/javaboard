@@ -48,7 +48,7 @@ public class PollCloseNotices {
     }
 
     @Scheduled(cron = "${javaboard.poll.close-notice-cron:15 * * * * *}")
-    @JobLabel("투표 마감 알림")
+    @JobLabel(value = "투표 마감 알림", frequent = true)
     public void noticeClosed() {
         var now = Instant.now();
         for (var id : polls.findCloseUnnoticed(now.minus(Duration.ofDays(CATCH_UP_DAYS)), now, PageRequest.of(0, BATCH))) {
