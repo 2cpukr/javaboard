@@ -1023,3 +1023,4 @@
 - [x] 댓글 봇을 회원 계정 없이 이름만으로, 이름을 누르면 동작 원칙 안내 (2026-12-29-comment-bot-name.txt)
 - [x] Codex 기능 간 상호작용 검토(리뷰 PR #833) 교차 검토, 모두 보류로 결정하고 문서만 남김 (2026-12-29-feature-interactions-review.txt)
 - [x] A vs B 올리는 칸에서 고른 사진을 투표 화면과 같은 크기로 미리 보고 바꾸거나 빼기 (2026-12-29-vote-photo-preview.txt)
+- [x] Codex D02·D03 재검토(리뷰 PR #835) 교차 검토, 2cpu 안내만 보완하고 문서를 남김 (2026-12-29-member-recovery-review.txt)
