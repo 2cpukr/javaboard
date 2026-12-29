@@ -134,4 +134,4 @@ D08은 투표에 끝났다는 표시 한 칸을 두는 방법으로 한다. 회�
 
 ## 구현·검증 결과
 
-작업 기록은 [2026-12-29-vote-ended.txt](../prompts/2026-12-29-vote-ended.txt)이다. `DailyVotePicker.purge()`가 개인 선택을 지우는 트랜잭션에서 `daily_votes.ended`(V182)를 적고, `running()`이 그 투표를 다시 열지 않는다. 이 표시가 붙은 뒤 기간을 늘리면 다음 vs가 걸린다. 위의 재현 순서와, 걸려 있는 투표의 기간을 늘리는 경우를 `DailyVoteTest`가 확인한다. 화면 모양, 공개 API, 설정, 보관하는 개인정보는 바뀌지 않았다.
+개선 PR은 [#841](https://github.com/2cpukr/javaboard/pull/841), 작업 기록은 [2026-12-29-vote-ended.txt](../prompts/2026-12-29-vote-ended.txt)이다. `DailyVotePicker.purge()`가 개인 선택을 지우는 트랜잭션에서 `daily_votes.ended`(V182)를 적고, `running()`이 그 투표를 다시 열지 않는다. 이 표시가 붙은 뒤 기간을 늘리면 다음 vs가 걸린다. 위의 재현 순서와, 걸려 있는 투표의 기간을 늘리는 경우를 `DailyVoteTest`가 확인한다. 화면 모양, 공개 API, 설정, 보관하는 개인정보는 바뀌지 않았다.
