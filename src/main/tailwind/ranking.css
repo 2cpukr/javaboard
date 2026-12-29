@@ -62,7 +62,7 @@
     .ranking-box:has([value="comments"]:checked) .ranking-lists > :not(#ranking-comments) { display: none; }
 }
 
-/* 게임 순위 under a mini game (fragments/game-ranking.html): the list of the button pressed, 1 to 5 beside 6 to 10. */
+/* 게임 순위 of a mini game (fragments/game-ranking.html): the list of the button pressed, 1 to 5 beside 6 to 10. */
 .game-ranking { font-size: var(--jb-text-size); line-height: 1.25rem; }
 .game-ranking-head { display: flex; align-items: center; }
 .game-ranking .ranking-periods > label { position: relative; cursor: pointer; }
@@ -74,3 +74,13 @@
 .game-ranking:has([value="today"]:checked) > [data-list="week"],
 .game-ranking:has([value="week"]:checked) > [data-list="today"] { display: none; }
 @media (max-width: 639px) { .game-ranking-list { display: block; } }
+/* On a PC it is a narrow box beside the game (.game-top holds both, user decision 2026-12-29), ten in one column, as tall as the
+   boxes on its left; on a phone it stays under the game. The page keeps the phone's order: only the place on the screen differs. */
+@media (min-width: 1024px) {
+    #content > .game-top:has(> .game-ranking) { display: grid; grid-template-columns: minmax(0, 1fr) 17.5rem; gap: 1rem; }
+    #content > .game-top:has(> .game-ranking) > section { margin: 0; }
+    .game-top > .game-ranking { grid-area: 1 / 2; }
+    .game-top > .game-ranking:nth-child(3) { grid-row: 1 / span 2; }
+    .game-top .game-ranking-list { display: block; }
+    .game-top .game-ranking-none { word-break: keep-all; }
+}

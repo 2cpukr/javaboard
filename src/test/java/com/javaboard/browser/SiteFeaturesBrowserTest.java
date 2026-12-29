@@ -281,10 +281,18 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
                     () => { const [have, bet, again] = [".sutda-have", "#bet", ".sutda-go"].map(part => document.querySelector(part).getBoundingClientRect());
                         return have.right < bet.left && bet.right < again.left && Math.abs(bet.top - again.top) < 1; }"""))
                     .as("what is left first, the bet and the button at the right end").isTrue();
+            assertThat(rankingBesideTheGame()).as("beside the game on a PC").isTrue();
             screenshot("sutda-desktop");
         } finally {
             set(Map.of(SutdaSettings.ENABLED_KEY, "false"));
         }
+    }
+
+    /** Whether 게임 순위 stands right of the game's own box, level with it. */
+    private boolean rankingBesideTheGame() {
+        return (Boolean) page.evaluate("""
+                () => { const [game, ranking] = [".game-top > section", ".game-ranking"].map(part => document.querySelector(part).getBoundingClientRect());
+                    return game.right < ranking.left && Math.abs(game.top - ranking.top) < 1; }""");
     }
 
     private com.microsoft.playwright.Locator rules() {
@@ -331,6 +339,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             ranking.getByText("지난주", new com.microsoft.playwright.Locator.GetByTextOptions().setExact(true)).click();
             assertThat(ranking.locator("[data-list=today]")).isHidden();
             assertThat(ranking.locator("[data-list=week]")).hasText("지난주에는 게임을 한 회원이 없어요.");
+            assertThat(rankingBesideTheGame()).as("under the game on a phone").isFalse();
             expectNoSidewaysScroll("snail-mobile");
             screenshot("snail-mobile");
             open(false);
@@ -339,6 +348,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             assertThat((Boolean) page.evaluate("""
                     () => new Set([".snail-bet", "#bet", ".snail-form button[type=submit]"].map(part =>
                         Math.round(document.querySelector(part).getBoundingClientRect().top))).size === 1""")).as("the points in one row").isTrue();
+            assertThat(rankingBesideTheGame()).as("beside the game on a PC").isTrue();
             screenshot("snail-desktop");
         } finally {
             set(Map.of(SnailSettings.ENABLED_KEY, "false"));

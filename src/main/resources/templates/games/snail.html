@@ -11,6 +11,8 @@
        shows the snails running, then reveals the places (invisible, so the lanes keep their width) and the result
        (hidden until then). */-->
 <main id="content" class="space-y-4">
+    <!--/* On a PC 게임 순위 stands beside the game (ranking.css, user decision 2026-12-29). */-->
+    <div class="game-top space-y-4">
     <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-title">
         <h1 id="snail-title" class="page-name box-title">달팽이 경주</h1>
 
@@ -87,6 +89,7 @@
     </section>
 
     <th:block th:if="${gameRanking != null}"><section th:replace="~{fragments/game-ranking :: box(${gameRanking})}"></section></th:block>
+    </div>
 
     <section class="snail-rules rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-rules-title">
         <h2 id="snail-rules-title" class="box-title">게임 방법</h2>
