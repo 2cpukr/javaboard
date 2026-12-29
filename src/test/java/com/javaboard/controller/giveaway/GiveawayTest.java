@@ -309,7 +309,7 @@ class GiveawayTest extends BoardWebTest {
         var writer = member("ga-writer");
         var write = "/boards/ga_on/write";
         assertThat(page(writer, write)).contains("data-form-window=\"/boards/ga_on/write/giveaway\"");
-        assertThat(page(writer, write + "/giveaway")).as("one form, a tab for each method").contains("나눔·사다리 넣기",
+        assertThat(page(writer, write + "/giveaway")).as("one form, a tab for each method").contains("뽑기 넣기",
                 "value=\"FIRST_COME\"", "value=\"RANDOM\"", "value=\"LADDER\"", "차감 포인트", "ladderResults");
 
         var noCondition = form("FIRST_COME", 1, 0);

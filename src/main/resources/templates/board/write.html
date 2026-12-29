@@ -88,12 +88,8 @@
                 <th:block th:unless="${mode.name() == 'EDIT'}">
                     <th:block th:if="${board.polls}"><button th:replace="~{fragments/post-part :: add('poll', '투표',
                         @{/boards/{code}/write/poll(code=${board.code})}, ~{fragments/poll :: icon})}"></button></th:block>
-                    <th:block th:if="${board.giveaways}">
-                        <button th:replace="~{fragments/post-part :: add('giveaway', '나눔',
-                            @{/boards/{code}/write/giveaway(code=${board.code})}, ~{fragments/giveaway :: icon})}"></button>
-                        <button th:replace="~{fragments/post-part :: add('giveaway', '사다리',
-                            null, ~{fragments/giveaway :: ladderIcon})}"></button>
-                    </th:block>
+                    <th:block th:if="${board.giveaways}"><button th:replace="~{fragments/post-part :: add('giveaway', '뽑기',
+                        @{/boards/{code}/write/giveaway(code=${board.code})}, ~{fragments/giveaway :: icon})}"></button></th:block>
                 </th:block>
                 <th:block th:if="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>
                 <div class="post-send at-name">

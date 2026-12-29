@@ -220,10 +220,15 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         return page.url().substring(page.url().indexOf("/boards/"));
     }
 
+    private void chooseTab(String method) {
+        page.locator("dialog.form-window[open] .giveaway-tabs label",
+                new Page.LocatorOptions().setHasText(method)).click();
+    }
+
     /** The ladder's form in a window over the post form: only its own boxes, and a sentence with the misses that fill it up. */
     private void fillLadder() {
         var window = page.locator("dialog.form-window[open]");
-        assertThat(window.locator("#form-window-title")).hasText("나눔·사다리 넣기");
+        assertThat(window.locator("#form-window-title")).hasText("뽑기 넣기");
         assertThat(window.locator("[name=method]:checked")).hasValue("LADDER");
         assertThat(window.locator("[name=winners]")).hasValue("5");
         assertThat(window.locator(".for-giveaway:visible")).hasCount(0);
@@ -248,7 +253,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.locator("#article-body").fill("같이 타요.");
             expectNoSidewaysScroll("ladder-buttons");
             screenshot(name.formatted("buttons"));
-            page.locator(".post-part-add:has-text('사다리')").click();
+            page.locator(".post-part-add:has-text('뽑기')").click();
+            chooseTab("사다리");
             fillLadder();
             expectNoSidewaysScroll("ladder-window");
             screenshot(name.formatted("window"));
@@ -261,22 +267,23 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("main #title")).hasValue("커피 사다리");
             expectNoSidewaysScroll("ladder-line");
             screenshot(name.formatted("with-post"));
-            // Taken out, a giveaway may go in instead, in its own window.
+            // Taken out, a giveaway may go in instead: the same window, at another tab.
             page.locator(".post-part-remove").click();
-            page.locator(".post-part-add:has-text('나눔')").click();
+            page.locator(".post-part-add:has-text('뽑기')").click();
+            chooseTab("선착순");
             assertThat(window.locator("[name=method]:checked")).hasValue("FIRST_COME");
             assertThat(window.locator("[name=winners]")).hasValue("1");
             assertThat(window.locator("[name=ladderResults]")).isHidden();
             // What every method has stays from tab to tab, and each kind keeps its own number.
             assertThat(window.getByLabel("가입한 지 며칠 이상")).hasValue("1");
             window.locator("[name=winners]").fill("3");
-            window.locator(".giveaway-tabs label", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("추첨")).click();
+            chooseTab("추첨");
             assertThat(window.locator("[name=winners]")).hasValue("3");
-            window.locator(".giveaway-tabs label", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("사다리")).click();
+            chooseTab("사다리");
             assertThat(window.locator("[name=winners]")).hasValue("5");
             screenshot(name.formatted("tabs"));
             page.keyboard().press("Escape");
-            page.locator(".post-part-add:has-text('사다리')").click();
+            page.locator(".post-part-add:has-text('뽑기')").click();
             assertThat(window.locator("[name=ladderResults]")).hasValue("커피\n치킨");
             window.locator("button[type=submit]").click();
             page.locator("main form[method=post] button[type=submit]").click();
@@ -285,7 +292,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             screenshot(name.formatted("post"));
 
             page.locator(".giveaway-edit").click();
-            assertThat(window.locator("#form-window-title")).hasText("나눔·사다리 수정");
+            assertThat(window.locator("#form-window-title")).hasText("뽑기 수정");
             assertThat(window.locator("[name=ladderResults]")).hasValue("커피\n치킨");
             window.locator("[name=winners]").fill("3");
             window.locator("[name=ladderResults]").fill("커피");

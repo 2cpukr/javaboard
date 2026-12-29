@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title th:text="'나눔·사다리' + (${editing} ? ' 수정' : ' 넣기') + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">나눔·사다리 넣기 | Javaboard</title>
+    <title th:text="'뽑기' + (${editing} ? ' 수정' : ' 넣기') + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">뽑기 넣기 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/stored-forms.js}"></script>
         <th:block th:replace="~{fragments/form :: whenScripts}"></th:block>
@@ -22,7 +22,7 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <a th:href="${postUrl}" class="at-name text-xs font-medium text-indigo-600 hover:underline">글로 돌아가기</a>
-            <h1 id="form-title" class="page-name box-title mt-1" th:text="'나눔·사다리' + (${editing} ? ' 수정' : ' 넣기')">나눔·사다리 넣기</h1>
+            <h1 id="form-title" class="page-name box-title mt-1" th:text="'뽑기' + (${editing} ? ' 수정' : ' 넣기')">뽑기 넣기</h1>
         </header>
         <form th:action="${action}" th:object="${form}" method="post" novalidate data-window-form class="space-y-5 px-4 py-5 sm:px-5">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
