@@ -11,7 +11,6 @@ import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberWriteGate;
-import com.javaboard.service.posting.NewMemberSettings;
 import com.javaboard.service.report.KindReports;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,12 +27,11 @@ import java.util.Optional;
 public class DailyVoteCandidates {
 
     static final String GONE = "이미 걸렸거나 없어진 후보입니다.";
-    static final Duration BETWEEN = Duration.ofDays(7);
 
     private final DailyVoteGame game;
     private final DailyVoteCandidateRepository candidates;
     private final MemberRecords members;
-    private final NewMemberSettings newMembers;
+    private final DailyVoteWaits waits;
     private final MemberWriteGate gate;
     private final AuditRecorder auditRecorder;
     private final DailyVoteMarkRepository marks;
@@ -43,13 +41,13 @@ public class DailyVoteCandidates {
     private final DailyVotePhotos photos;
 
     public DailyVoteCandidates(DailyVoteGame game, DailyVoteCandidateRepository candidates, MemberRecords members,
-                               NewMemberSettings newMembers, MemberWriteGate gate, AuditRecorder auditRecorder,
+                               DailyVoteWaits waits, MemberWriteGate gate, AuditRecorder auditRecorder,
                                DailyVoteMarkRepository marks, KindReports reports, DailyVotePoints points,
                                DailyVoteSettings settings, DailyVotePhotos photos) {
         this.game = game;
         this.candidates = candidates;
         this.members = members;
-        this.newMembers = newMembers;
+        this.waits = waits;
         this.gate = gate;
         this.auditRecorder = auditRecorder;
         this.marks = marks;
@@ -63,11 +61,8 @@ public class DailyVoteCandidates {
     public void add(Long userId, String typedA, String typedB, List<DailyVotePhotoChange> photoChanges) {
         game.requireOn();
         var words = DailyVoteText.Choices.of(typedA, typedB);
-        requireNotNew(userId);
         gate.hold(userId);
-        if (candidates.existsByAuthorIdAndCreatedAtAfter(userId, Instant.now().minus(BETWEEN))) {
-            throw new BusinessException(HttpStatus.CONFLICT, "후보는 " + BETWEEN.toDays() + "일에 하나만 올릴 수 있습니다.");
-        }
+        waits.requireCandidate(userId);
         requireNew(words, 0L);
         var saved = candidates.save(new DailyVoteCandidate(userId, words.a(), words.b()));
         change(saved.getId(), userId, photoChanges);
@@ -160,15 +155,6 @@ public class DailyVoteCandidates {
 
     private Instant reportsSince() {
         return Instant.now().minus(Duration.ofDays(settings.reportDays()));
-    }
-
-    /** 409 for a member who signed up within the days a member counts as new. */
-    void requireNotNew(Long userId) {
-        int days = newMembers.days();
-        if (days > 0 && members.joinedAt(userId)
-                .map(joined -> joined.isAfter(Instant.now().minus(Duration.ofDays(days)))).orElse(true)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "가입하고 " + days + "일이 지나면 할 수 있습니다.");
-        }
     }
 
     static BusinessException gone() {

@@ -128,8 +128,15 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("dialog.photo-window[open]")).isVisible();
         page.keyboard().press("Escape");
 
+        // One a week: from when instead of the form, which is there to change the one put up, also after voting in place.
+        assertThat(page.locator(".write-wait")).containsText("후보는 7일에 하나만");
+        assertThat(page.locator("#vote-new")).isHidden();
         row.locator("a.vote-small").click();
         assertThat(page.locator("#choiceB")).hasValue("두 화면");
+        page.locator(".vote-pick").first().click();
+        assertThat(page.locator(".vote-result.is-mine")).hasCount(1);
+        assertThat(page.locator("#vote-new")).isVisible();
+        assertThat(page.locator(".write-wait")).isHidden();
         assertThat(photoA.locator("img")).isVisible();
         photoA.locator("[data-remove]").click();
         assertThat(photoA).isHidden();
@@ -138,6 +145,13 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-toast")).containsText("후보를 고쳤습니다.");
         assertThat(row.locator(".vote-thumb img")).hasCount(1);
         assertThat(row.locator(".vote-thumb img")).hasAttribute("alt", "큰 화면 vs 두 화면 사진");
+
+        assertThat(page.locator(".write-wait")).isVisible();
+        row.locator("form button.vote-small").click();
+        agree();
+        assertThat(row).hasCount(0);
+        assertThat(page.locator("#vote-new")).isVisible();
+        assertThat(page.locator(".write-wait")).hasCount(0);
     }
 
     private static double widthOf(Locator picture) {
