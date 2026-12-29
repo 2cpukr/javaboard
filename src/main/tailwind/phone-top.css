@@ -9,8 +9,8 @@
     #site-top > #board-strip { top: 3rem; background: var(--jb-page); }
     #site-top > .site-slot { width: 100%; max-width: 72rem; margin-inline: auto; padding: 0.25rem 1rem; }
     .post-top, .post-top + .board-name-link { transition: transform 0.2s; }
-    body:has(> .phone-bar.is-away) :is(.post-top, .post-top + .board-name-link):not(:has(:focus-visible), :focus-visible) { transform: translateY(-100%); }
-    body:has(> .phone-bar.is-away) .post-top:not(:has(:focus-visible)) { transform: translateY(-2.75rem); }
+    /* The two are one line: while either is in use both stay, or 목록 and 검색 would stand over the title without the line's ground. */
+    body:has(> .phone-bar.is-away):not(:has(.post-top :focus-visible, .post-top + .board-name-link:focus-visible)) :is(.post-top, .post-top + .board-name-link) { transform: translateY(-2.75rem); }
     body:has(> .phone-bar.is-away) #site-top:has(> #board-strip):not(:has(:focus-visible)) > :is(#site-header, .top-tools) { transform: translateY(-3rem); }
     body:has(> .phone-bar.is-away) #site-top:not(:has(:focus-visible)) > #board-strip { transform: translateY(calc(-100% - 3rem)); }
     html:has(#board-strip) { scroll-padding-top: 5.625rem; }

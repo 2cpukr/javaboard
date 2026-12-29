@@ -23,7 +23,7 @@ public class GiveawayForm {
     /** What a ladder's place without a result of the author's gives. */
     public static final String MISS = "꽝";
     /** The entrants a new ladder's form starts with. */
-    private static final int FIRST_LANES = 5;
+    public static final int FIRST_LANES = 5;
 
     @NotNull(message = "나눔 방법을 선택하세요.")
     private GiveawayMethod method = GiveawayMethod.FIRST_COME;
@@ -61,16 +61,6 @@ public class GiveawayForm {
     private Integer minComments;
 
     private String shown;
-
-    /** An empty form of a new giveaway, or of a new ladder. */
-    public static GiveawayForm starting(boolean ladder) {
-        var form = new GiveawayForm();
-        if (ladder) {
-            form.method = GiveawayMethod.LADDER;
-            form.winners = FIRST_LANES;
-        }
-        return form;
-    }
 
     public boolean isLadder() { return method == GiveawayMethod.LADDER; }
 
