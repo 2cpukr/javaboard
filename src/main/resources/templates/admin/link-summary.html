@@ -68,11 +68,12 @@
                                   th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
                                   th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span>
                         </div>
-                        <label class="block text-sm"><span class="font-medium text-slate-700">프롬프트</span>
+                        <label class="block text-sm"><span class="font-medium text-slate-700">프롬프트<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                             <textarea name="prompt" rows="8" maxlength="2000" required th:data-first="${one.first()}" th:text="${one.prompt()}" th:class="${input} + ' resize-y leading-6'"></textarea></label>
                         <div th:replace="~{admin/dialogs :: errors(${'prompt-errors-' + one.ai()})}"></div>
-                        <div class="flex justify-end gap-2"><button type="button" data-first-prompt th:class="${secondary}">처음 값으로</button>
-                            <button type="submit" th:class="${button}">저장</button></div>
+                        <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
+                            <span class="ml-auto flex gap-2"><button type="button" data-first-prompt th:class="${secondary}">처음 값으로</button>
+                                <button type="submit" th:class="${button}">저장</button></span></div>
                         <div class="try-result" aria-live="polite" hidden>
                             <div class="border-t border-slate-200 pt-3 text-sm">
                                 <div class="flex justify-between gap-2 text-xs text-slate-500"><span class="try-source"></span><span class="try-seconds"></span></div>

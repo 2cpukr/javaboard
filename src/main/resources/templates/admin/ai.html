@@ -58,9 +58,11 @@
                         <td class="px-4 py-3" th:title="${one.keyName()}"><span class="key-state shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
                                   th:classappend="${one.hasKey()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
                                   th:text="${one.hasKey()} ? '키 있음' : '키 없음'">키 있음</span></td>
-                        <td class="px-4 py-3"><input th:name="|${one.id()}-input|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.inputPrice()}"
+                        <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
+                            <input th:name="|${one.id()}-input|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.inputPrice()}"
                                    th:aria-label="|${one.name()} 입력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
-                        <td class="px-4 py-3"><input th:name="|${one.id()}-output|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.outputPrice()}"
+                        <td class="whitespace-nowrap px-4 py-3"><span th:replace="~{fragments/form :: requiredMark}"></span>
+                            <input th:name="|${one.id()}-output|" inputmode="decimal" autocomplete="off" size="6" maxlength="9" required th:value="${one.outputPrice()}"
                                    th:aria-label="|${one.name()} 출력 100만 토큰 단가(달러)|" class="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></td>
                     </tr>
                     </tbody>
@@ -68,7 +70,8 @@
             </div>
             <div class="space-y-3 border-t border-slate-200 px-5 py-4">
                 <div th:replace="~{admin/dialogs :: errors('prices-errors')}"></div>
-                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
+                    <button type="submit" th:class="${button}">저장</button></div>
             </div>
         </form>
     </div>
