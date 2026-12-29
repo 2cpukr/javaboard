@@ -8,6 +8,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.support.BrowserTestSupport;
 import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.FrameLocator;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.BeforeAll;
@@ -258,8 +259,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
         }
 
         // AI connector (MCP): both addresses open and a month of calls by members, an address and boards.
-        jdbc.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key IN "
-                + "('mcp.guest_enabled', 'mcp.member_enabled')");
+        siteSettings().set("mcp.guest_enabled", "true");
+        siteSettings().set("mcp.member_enabled", "true");
         var month = now.toLocalDate().withDayOfMonth(1);
         Object[][] calls = {{"hong01", null, "free", 132}, {"minji", null, "qna", 41}, {null, "198.51.100.23", "free", 870},
                 {null, "198.51.100.23", "notice", 214}, {null, "192.0.2.10", "free", 18}};
@@ -307,6 +308,11 @@ class AdminManualScreenshots extends BrowserTestSupport {
         return day == null ? "null" : "\"" + day.atStartOfDay() + "\"";
     }
 
+    /** The page beside a banner form, once loaded: while the next one loads, the one before is still there and then goes. */
+    private FrameLocator bannerPreview() {
+        return page.frameLocator("#banner-preview-screen:not([aria-busy]) iframe:last-child");
+    }
+
     @Test
     void captureTheAdminScreens() throws Exception {
         visitNow();
@@ -321,7 +327,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
         go("/admin/banner-groups");
         page.locator(".edit-group").first().click();
-        page.frameLocator("#banner-preview-screen iframe").locator(".place-draft").waitFor();
+        bannerPreview().locator(".place-draft").waitFor();
         page.waitForTimeout(500);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-group-new.png")));
         page.locator(".slot-owner:visible").click(); // The place the other group has.
@@ -330,12 +336,12 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.locator(".ask-box button:text-is('닫기')").click();
         closeDialog();
         page.locator(".edit-group").first().click();
-        page.frameLocator("#banner-preview-screen iframe").locator(".place-gap[data-row='1'][data-side=WIDE]").click();
+        bannerPreview().locator(".place-gap[data-row='1'][data-side=WIDE]").click();
         page.waitForTimeout(500);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-group-home.png")));
         go("/admin/banners");
         page.locator(".edit-banner").first().click();
-        page.frameLocator("#banner-preview-screen iframe").locator(".place-draft").waitFor();
+        bannerPreview().locator(".place-draft").waitFor();
         page.waitForTimeout(500);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("banner-new.png")));
         page.locator("#banner-submit").click();
@@ -378,7 +384,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
     /** Last: what it turns on is not in the other pictures. */
     private void captureTheSiteCollections() throws Exception {
         jdbc.update("UPDATE boards SET use_collection = true WHERE code IN ('free', 'qna')");
-        jdbc.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'site.collection_enabled'");
+        siteSettings().set("site.collection_enabled", "true");
         long picked = id(api("POST", "/api/admin/site-collections", """
                 {"title":"회원들이 남긴 좋은 글","manager":"hong01"}"""));
         api("POST", "/api/admin/site-collections", """
