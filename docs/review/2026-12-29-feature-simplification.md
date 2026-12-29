@@ -1,6 +1,6 @@
 # 불필요한 기능과 과도한 설계 검토
 
-**결정 완료(R01·R02·R05만 고침)** · 2026-12-29 · [javaboard 0.7.03-beta (#854)](https://github.com/2cpukr/javaboard/commit/ba9866e72b74e984bcf706055529e4389defc12d) · [2cpu-custom #114](https://github.com/2cpukr/2cpu-custom/commit/0b8339924872aadd81360412ea3a3da8990c70e7)
+**구현 완료(R01·R02·R05)** · 2026-12-29 · [javaboard 0.7.03-beta (#854)](https://github.com/2cpukr/javaboard/commit/ba9866e72b74e984bcf706055529e4389defc12d) · [2cpu-custom #114](https://github.com/2cpukr/2cpu-custom/commit/0b8339924872aadd81360412ea3a3da8990c70e7)
 
 **R01과 R02를 먼저 검토할 것을 권한다.** 처리 대상이 없는 정기 작업 세 개가 각각 매분 결과를 남긴다. 관리자 대시보드에서 사용하지 않게 된 회원 수 집계도 계속 실행된다. 두 항목 모두 이용자가 쓰는 기능을 유지하면서 저장과 집계를 줄일 여지가 있다.
 
@@ -142,7 +142,7 @@ Claude Code가 코어·2cpu-custom·javashop의 소스와 대조하고 저장소
 
 ## 구현·검증 결과
 
-개선 PR은 [#864](https://github.com/2cpukr/javaboard/pull/864), 작업 기록은 [2026-12-29-quiet-minute-jobs.txt](../prompts/2026-12-29-quiet-minute-jobs.txt)이다.
+개선 PR은 [#864](https://github.com/2cpukr/javaboard/pull/864), 작업 기록은 [2026-12-29-quiet-minute-jobs.txt](../prompts/2026-12-29-quiet-minute-jobs.txt)이다. 전체 검사를 통과해 0.7.13으로 머지했고, 리뷰 PR [#856](https://github.com/2cpukr/javaboard/pull/856)은 이 문서로 옮긴 뒤 닫았다.
 
 - **R01** `@JobLabel(frequent = true)`를 붙인 작업은 실패만 `job_runs`에 남는다. 실패 알림은 그대로다. 한 시간에 두 번 이상 도는 `cron` 작업에 이 표시가 빠지면 `JobLabelTest`가 실패한다.
 - **쌓인 기록** V185가 세 작업의 성공 기록만 지운다. 실패 기록과 다른 작업의 기록은 남는다(`V185FrequentJobRunsTest`).
