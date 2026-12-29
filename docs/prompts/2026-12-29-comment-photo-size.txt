@@ -6,7 +6,7 @@ pc에서는 공간이 큰데 이미지를 이렇게 작게 만들어야 해?
 
 - PC 폭(640px부터)에서 댓글 사진을 너비와 높이 모두 480px까지 보임(전에는 320px). 이 크기는 사이트 설정(게시판 그룹) "comment.photo_max_size"로 200~1000px 사이에서 조정.
 - 보일 크기를 서버가 저장된 너비·높이로 정해, 사진이 뒤늦게 떠도 아래 댓글이 밀리지 않음.
-- 보일 너비가 400px를 넘을 때만 게시판 너비 사본을 받음(작은 사본은 400px라 흐려짐). 세로로 긴 사진은 대부분 지금처럼 작은 사본.
+- 보일 너비가 400px를 넘을 때만 게시판 너비 사본을 받음(작은 사본은 400px라 흐려짐). 400px 이하로 보이는 세로 사진 등은 화면이 아주 선명한 PC가 아니면 작은 사본도 받음.
 - 휴대폰 폭은 크기와 받는 사본 모두 그대로. 눌러서 창으로 크게 보기는 그대로 줄어서 보이는 사진만.
 
 변경 파일: CommentPhotoSizes·CommentPhoto(새로), CommentQueryService, CommentView, CommentImageRepository, fragments/board.html, site-ui/photo-window.js, site.css(다시 빌드), docs/features/05-comments.md, manual/site.md
