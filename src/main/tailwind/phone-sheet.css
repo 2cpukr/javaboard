@@ -197,6 +197,11 @@
     #content .comment-list > .comment { margin-inline: 1rem; padding: 0.75rem 0; border-top-width: 1px; }
     #content .comment-list > .comment-reply { margin-left: 2.125rem; }
     .comment span:has(> .comment-author) { flex-grow: 0; }
+    /* When, and "수정됨", as high as the "N" after the name (.fresh-mark; user decision 2026-12-29). The row gap keeps a
+       time that goes under a long name clear of it. */
+    .comment div:has(> span > .comment-author) { row-gap: 0.3rem; }
+    .comment span:has(> .comment-time) { position: relative; top: -0.3rem; align-self: center; }
+    .comment :is(.comment-time, .comment-edited) { line-height: 1; }
     .comment .reply-arrow { display: none; }
     #content .comment .comment-author { font-size: var(--jb-mark-size); font-weight: 700; color: var(--jb-slate-900); }
     #content .comment .comment-content { margin-top: 1px; line-height: 1.3125rem; }

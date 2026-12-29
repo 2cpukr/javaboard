@@ -140,7 +140,7 @@
             comment.querySelector(".fresh-mark")?.remove();
             const since = !comment.dataset.known && Number(comment.id.slice("comment-".length)) > last;
             if (since) {
-                comment.querySelector(".comment-time")?.after(mark("fresh-mark", "N", "새 댓글"));
+                comment.querySelector(".comment-author")?.after(mark("fresh-mark", "N", "새 댓글"));
             }
             return since;
         });

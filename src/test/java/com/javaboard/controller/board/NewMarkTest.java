@@ -49,7 +49,7 @@ class NewMarkTest extends BoardWebTest {
                 .as("default").isEqualTo(24);
 
         assertThat(marks(page(browser(), "/boards/nm_board"))).as("list").isEqualTo(1);
-        assertThat(page(browser(), post)).as("the comment, after its time").satisfies(inOrder("새글쓴이", "class=\"fresh-mark", "새 댓글"));
+        assertThat(page(browser(), post)).as("the comment, after its name").satisfies(inOrder("새글쓴이", "class=\"fresh-mark", "새 댓글"));
         assertThat(page(browser(), "/")).satisfies(inOrder("새 글 표시 글", "class=\"fresh-mark"));
 
         // Older than the board's hours: no mark.
