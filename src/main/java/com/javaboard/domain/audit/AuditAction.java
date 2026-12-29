@@ -130,6 +130,11 @@ public enum AuditAction implements AuditActionType {
     DAILY_VOTE_ADMIN_PHOTO("POST", "/games/vote/photos", "DAILY_VOTE"),
     /** An administrator took only the photo down. */
     DAILY_VOTE_ADMIN_PHOTO_REMOVE("POST", "/games/vote/photos/{id}/remove", "DAILY_VOTE"),
+    /** The kept questions of the daily vote: one added, deleted, put in another place, or a used one put back. */
+    DAILY_VOTE_QUESTION_CREATE("POST", "/api/admin/minigames/vote/questions", "DAILY_VOTE_QUESTION"),
+    DAILY_VOTE_QUESTION_DELETE("DELETE", "/api/admin/minigames/vote/questions/{id}", "DAILY_VOTE_QUESTION"),
+    DAILY_VOTE_QUESTION_MOVE("POST", "/api/admin/minigames/vote/questions/{id}/move", "DAILY_VOTE_QUESTION"),
+    DAILY_VOTE_QUESTION_REUSE("POST", "/api/admin/minigames/vote/questions/{id}/again", "DAILY_VOTE_QUESTION"),
     /**
      * SNS sign-up and links (detail: {@code provider=<id>}). Both finish where the provider sends the browser back, or
      * on the page that asks what was missing (sign-up details, or the existing account's password).

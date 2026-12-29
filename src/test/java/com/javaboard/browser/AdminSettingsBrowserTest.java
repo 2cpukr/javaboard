@@ -145,6 +145,63 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
     }
 
     /** The comment bot's name goes in on Enter without saving the card, a member's nickname is refused, and it is kept. */
+    /** The site's own hundred questions are there from the start. */
+    @Test
+    void theKeptQuestionsOfAVsBAreAddedPutInOrderAndDeletedInPlace() {
+        page.navigate("/admin/minigames");
+        var rows = page.locator("#vote-questions .vote-questions > li:visible");
+        assertThat(rows).hasCount(10);
+        var days = page.locator("input[name='minigame.vote.days']");
+        days.fill("9");
+        page.locator("#vote-question-new [name=choiceA]").fill("브라우저 하나");
+        page.locator("#vote-question-new [name=choiceB]").fill("브라우저 둘");
+        page.locator("#vote-question-new button").click();
+        expectNotice("맨 위에 추가했습니다.");
+        assertThat(rows.first()).containsText("브라우저 하나 vs 브라우저 둘");
+        assertThat(rows.first().locator(".vote-question-next")).isVisible();
+        assertThat(days).hasValue("9");
+        screenshot("admin-vote-questions");
+
+        expectStatus(409);
+        page.locator("#vote-question-new [name=choiceA]").fill("브라우저 둘");
+        page.locator("#vote-question-new [name=choiceB]").fill("브라우저 하나");
+        page.locator("#vote-question-new button").click();
+        assertThat(page.locator("#vote-question-errors")).containsText("같은 질문이 이미 있습니다.");
+
+        // Dragged below everything shown, it stays among the ten: those not shown keep their place.
+        var grip = rows.first().locator(".pc-grip");
+        grip.scrollIntoViewIfNeeded();
+        var from = grip.boundingBox();
+        page.mouse().move(from.x + 5, from.y + 10);
+        page.mouse().down();
+        page.mouse().move(from.x + 5, from.y + 80);
+        page.mouse().up();
+        assertThat(page.locator(".site-toast")).containsText("번째로 옮겼습니다.");
+        assertThat(rows.first()).not().containsText("브라우저 하나");
+        rows.nth(8).locator(".pc-grip").press("ArrowDown");
+        expectNotice("10번째로 옮겼습니다.");
+        rows.nth(9).locator(".pc-grip").press("ArrowDown");
+        assertThat(rows).hasCount(10);
+        page.reload();
+        var mine = page.locator("#vote-questions li[data-text='브라우저 하나 vs 브라우저 둘']");
+        assertThat(mine).isVisible();
+        page.setViewportSize(390, 844);
+        expectNoSidewaysScroll("questions on a phone");
+        screenshot("admin-vote-questions-phone");
+        page.setViewportSize(1280, 900);
+        mine.locator("[value=TOP]").click();
+        expectNotice("맨 위로 옮겼습니다.");
+        assertThat(rows.first()).containsText("브라우저 하나");
+
+        page.locator("#vote-questions [data-more=WAITING]").click();
+        org.assertj.core.api.Assertions.assertThat(rows.count()).isGreaterThan(90);
+        rows.first().locator("[data-delete]").click();
+        page.locator(".ask-box-yes").click();
+        expectNotice("질문을 삭제했습니다.");
+        assertThat(mine).hasCount(0);
+        org.assertj.core.api.Assertions.assertThat(rows.count()).as("still all of them").isGreaterThan(90);
+    }
+
     @Test
     void theCommentBotIsGivenANameThatNoMemberHas() {
         members().member("browser-comment-bot", PASSWORD, "댓글봇회원");

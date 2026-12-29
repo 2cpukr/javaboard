@@ -62,7 +62,7 @@ public class DailyVoteCandidates {
     @Transactional
     public void add(Long userId, String typedA, String typedB, List<DailyVotePhotoChange> photoChanges) {
         game.requireOn();
-        var words = Words.of(typedA, typedB);
+        var words = DailyVoteText.Choices.of(typedA, typedB);
         requireNotNew(userId);
         gate.hold(userId);
         if (candidates.existsByAuthorIdAndCreatedAtAfter(userId, Instant.now().minus(BETWEEN))) {
@@ -73,20 +73,8 @@ public class DailyVoteCandidates {
         change(saved.getId(), userId, photoChanges);
     }
 
-    /** The two choices as they are kept; 400 when they cannot be. */
-    private record Words(String a, String b) {
-
-        static Words of(String typedA, String typedB) {
-            var words = new Words(DailyVoteText.clean(typedA, "choiceA"), DailyVoteText.clean(typedB, "choiceB"));
-            if (words.a.equalsIgnoreCase(words.b)) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, "choiceB", "서로 다른 둘을 적어 주세요.");
-            }
-            return words;
-        }
-    }
-
     /** 409 when another candidate ({@code but}: not this one) says the same. */
-    private void requireNew(Words words, Long but) {
+    private void requireNew(DailyVoteText.Choices words, Long but) {
         if (candidates.existsSame(Status.WAITING, words.a().toLowerCase(Locale.ROOT), words.b().toLowerCase(Locale.ROOT), but)) {
             throw new BusinessException(HttpStatus.CONFLICT, "같은 후보가 이미 있습니다. 목록에 있으면 그 후보를 추천해 주세요.");
         }
@@ -105,7 +93,7 @@ public class DailyVoteCandidates {
     @Transactional
     public void edit(Long userId, Long id, String typedA, String typedB, List<DailyVotePhotoChange> photoChanges) {
         game.requireOn();
-        var words = Words.of(typedA, typedB);
+        var words = DailyVoteText.Choices.of(typedA, typedB);
         gate.hold(userId);
         var candidate = editable(candidates.findLocked(id), userId);
         requireNew(words, id);

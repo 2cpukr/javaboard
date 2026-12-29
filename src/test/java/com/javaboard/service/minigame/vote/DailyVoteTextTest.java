@@ -1,14 +1,17 @@
 package com.javaboard.service.minigame.vote;
 
+import com.javaboard.dto.minigame.vote.DailyVoteQuestionList;
 import com.javaboard.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.ByteArrayResource;
 
 import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,14 +32,16 @@ class DailyVoteTextTest {
     }
 
     @Test
-    void theStockHasAHundredDifferentQuestionsAndBeginsAgain() {
+    void theStockHasAHundredDifferentQuestions() {
         var stock = new DailyVoteStock(new ClassPathResource("minigame/daily-vote-questions.txt"));
-        assertThat(stock.size()).isGreaterThanOrEqualTo(100);
-        var seen = new HashSet<DailyVoteStock.Question>();
-        for (int number = 1; number <= stock.size(); number++) {
-            assertThat(seen.add(stock.at(number))).as("question %d", number).isTrue();
-        }
-        assertThat(stock.at(stock.size() + 1)).isEqualTo(stock.at(1));
+        assertThat(stock.questions()).hasSizeGreaterThanOrEqualTo(100).doesNotHaveDuplicates();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 0일", "3, 21일", "8, 56일", "9, 약 2개월", "97, 약 1년 10개월", "105, 약 2년"})
+    void howLongTheKeptQuestionsLast(int waiting, String lasts) {
+        var row = new DailyVoteQuestionList.Row(1L, "산", "바다", null);
+        assertThat(new DailyVoteQuestionList(Collections.nCopies(waiting, row), List.of(), 7, 15).lasts()).isEqualTo(lasts);
     }
 
     @Test
