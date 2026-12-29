@@ -3,9 +3,12 @@ package com.javaboard.security.turnstile;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.support.FakeTurnstileServer;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
@@ -221,6 +224,39 @@ class TurnstileTest extends BoardWebTest {
             assertThat(location(submitForm(fresh, "/challenge?next=" + commentBox.replace("#", "%23"), "/challenge",
                     Map.of("next", commentBox, "cf-turnstile-response", "good")))).isEqualTo(commentBox);
             assertThat(page(fresh, "/boards/tsl_board/" + post)).contains("id=\"comment-form\"");
+        } finally {
+            off();
+        }
+    }
+
+    @Test
+    void aVisitorsInquiryIsCheckedApartFromMembersWriting() throws Exception {
+        var form = "/boards/tsl_desk/contact";
+        var desk = board(openGroup("tsl_desk_group", "확인 문의 그룹"), "tsl_desk", "확인 문의", true);
+        grantDefaults("BOARD", desk.getId());
+        allow("BOARD", desk.getId(), AclPermission.WRITE, AclSubjectType.LEVEL, "1");
+        jdbcTemplate.update("UPDATE boards SET skin = ?, secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE id = ?",
+                GuestInquiryBoardSkin.ID, desk.getId());
+        try {
+            off();
+            var member = member("tsl-writer");
+            on("GUEST_INQUIRY");
+            var visitor = browser();
+            assertThat(location(get(visitor, form))).as("a visitor").isEqualTo("/challenge?next=" + form);
+            assertThat(location(submitForm(visitor, "/challenge?next=" + form, form, Map.of("title", "문의"))))
+                    .as("sending without the pass").startsWith("/challenge?next=");
+            assertThat(get(member, form).statusCode()).as("a member is not asked").isEqualTo(200);
+            assertThat(get(member, "/boards/tsl_board/write").statusCode()).isEqualTo(200);
+            assertThat(location(challenge(visitor, form, "good"))).isEqualTo(form);
+            assertThat(get(visitor, form).statusCode()).as("not asked again").isEqualTo(200);
+
+            var outage = browser();
+            assertThat(location(challenge(outage, form, "down"))).as("let through while Cloudflare is down").isEqualTo(form);
+            assertThat(get(outage, form).statusCode()).isEqualTo(200);
+
+            on("WRITE");
+            assertThat(get(browser(), form).statusCode()).as("members' writing leaves visitors alone").isEqualTo(200);
+            assertThat(location(get(member, form))).as("a member's inquiry is writing").isEqualTo("/challenge?next=" + form);
         } finally {
             off();
         }
