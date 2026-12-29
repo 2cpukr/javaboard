@@ -1,0 +1,18 @@
+PR #835의 D02·D03을 교차 검토하고 항목별 의견을 PR 댓글로 남겨줘. 아직 구현하지 말고
+
+(검토 뒤 결정 카드 "PR 835의 의견을 어떻게 처리할까요?"에서) 안내만 보완
+
+ㅇㅇ. pr 835 닫아줘. 리뷰문서 결정 남기고
+
+사용자 결정:
+- 2cpu-custom의 안내(MANUAL.md)만 보완한다. D02와 D03은 그대로 둔다.
+- 리뷰 PR #835는 병합하지 않고 닫되 리뷰 문서와 결정은 남긴다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- D02·D03을 저장소 밖 사본의 임시 테스트(H2)로 다시 실행하고 PR #835에 항목별 의견을 남겼다. 이관 전 백업으로 되돌린 뒤 다시 이관하면 다른 회원이 완전 삭제될 수 있는 경우(N1)를 새로 찾았다.
+- 2cpu-custom PR #114에서 MANUAL.md "8"에 그때 할 순서를 더했다. 두 저장소의 코드는 바꾸지 않았다.
+- 리뷰 문서에 교차 검토 요약, 최종 결정, 결과를 더해 docs/review에 옮기고 목록과 "하지 않기로 한 것"에 적었다.
+- 변경 파일: docs/review/2026-12-29-member-recovery-reimport.md, docs/review/README.md, docs/prompts/README.md, docs/prompts/HISTORY.md, README.md, build.gradle(버전).
+- 테스트: 검토 때 MemberLedgerTest 10, UnverifiedSignupTest 3, MemberAutoPurgeTest 2, PurgedMemberRecordsTest 1, 2cpu-custom LegacyImportWebTest 2 PASS. 이 문서 변경에는 돌리지 않았다.
+- 확인하지 못한 것: 실제 백업 파일 복원과 PostgreSQL·MySQL에서의 재현.
