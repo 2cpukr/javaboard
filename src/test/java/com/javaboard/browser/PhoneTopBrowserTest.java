@@ -6,12 +6,14 @@ import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.popular.PopularHomeArticles;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
+import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import jakarta.persistence.EntityManager;
@@ -23,6 +25,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -34,13 +40,14 @@ import static org.assertj.core.api.Assertions.within;
 
 /**
  * The top of a phone in headless Chromium (fragments/phone-top, phone-top.css, user decision 2026-12-28): the row of board
- * names over every list, 검색 and 글쓰기 at the end of the logo's line, the board's name with 목록 and 검색 over a post, and how
+ * names over every list, 검색 and 글쓰기 at the end of the logo's line, the board's name with 목록 and 검색 over a post, the banner over them, and how
  * they go and come back with the bar at the bottom. Usernames start with "browser-top-", board codes with "btp_".
  */
 @BrowserTest
 class PhoneTopBrowserTest extends BrowserTestSupport {
 
     private static final String WRITER = "browser-top-writer";
+    private static final String ADMIN = "browser-top-admin";
     private static final String PASSWORD = "Br0wser!top";
     private static final String TALK = "/boards/btp_talk";
     private static final String LAST = "/boards/btp_last";
@@ -244,6 +251,71 @@ class PhoneTopBrowserTest extends BrowserTestSupport {
         page.navigate(TALK + "/" + post);
         name.click();
         page.waitForURL("**" + TALK);
+    }
+
+    /** Between the names and the posts it was in the way (user decision 2026-12-29). */
+    @Test
+    void theBannerStandsUnderTheLogoOrOverAPostsBoardNameAndGoesByWithThePage() throws Exception {
+        members().admin(ADMIN, PASSWORD, AdminRole.SUPER_ADMIN);
+        var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
+                "{\"code\":\"browser_top\",\"name\":\"꼭대기 배너\",\"slots\":[\"HOME_TOP\",\"BOARD_TOP\",\"ARTICLE_TOP\"],\"active\":true}");
+        assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
+        var image = JsonPath.<String>read(uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "top.png", "image/png", wideImage()).body(), "$.imageFile");
+        var banner = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
+                {"groupId":%d,"name":"꼭대기","type":"IMAGE","device":"ALL","imageFile":"%s","imageAlt":"꼭대기 배너","linkUrl":"https://example.com/",
+                 "sortOrder":0,"active":true}""".formatted(JsonPath.<Integer>read(group.body(), "$.id"), image));
+        assertThat(banner.statusCode()).as(banner.body()).isEqualTo(201);
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                    .setUserAgent("Mozilla/5.0 (Linux; Android 15) Chrome/131.0 Mobile Safari/537.36"));
+            for (var address : List.of("/", "/recent", "/popular", TALK)) {
+                page.navigate(address);
+                var shown = page.locator(".site-slot");
+                assertThat(shown).hasCount(1);
+                var box = shown.boundingBox();
+                assertThat(box.y).as("under the logo of " + address).isCloseTo(48, within(1.0));
+                assertThat(strip().boundingBox().y).as("the names of " + address).isCloseTo(box.y + box.height, within(1.0));
+                expectNoSidewaysScroll("banner on " + address);
+            }
+            screenshot("phone-top-banner");
+            // Read on, it all goes; pulled back a little, the logo, its tools and the names come without the banner.
+            pull(600);
+            expectTopAt("#board-strip", -43);
+            pull(-60);
+            expectTopAt("#board-strip", 48);
+            expectTopAt("#site-header", 0);
+            assertThat(tool("검색")).isInViewport();
+            assertThat(page.locator(".site-slot")).not().isInViewport();
+
+            page.navigate(TALK + "/" + post);
+            var over = page.locator(".site-slot[data-slot=ARTICLE_TOP]").boundingBox();
+            var name = page.locator(".board-name-link").boundingBox();
+            assertThat(over.y + over.height).as("over the board's name").isLessThanOrEqualTo(name.y);
+            assertThat(page.locator(".post-top").boundingBox().y).as("목록 and 검색 on its line").isCloseTo(name.y, within(1.0));
+            screenshot("phone-top-banner-post");
+            pull(1500);
+            expectTopAt(".board-name-link", -44);
+            pull(-60);
+            expectTopAt(".board-name-link", 0);
+
+            // A computer has it over the list, as before.
+            open(1280);
+            page.navigate(TALK);
+            assertThat(page.locator("#content > .site-slot")).isVisible();
+            assertThat(page.locator(".site-slot")).hasCount(1);
+        } finally {
+            // Through the site, so that it is not shown from memory any more.
+            sendJson("DELETE", "/api/admin/banners/" + JsonPath.<Integer>read(banner.body(), "$.id"), ADMIN, PASSWORD, "");
+            for (var table : List.of("banner_daily_stats", "banners", "banner_group_slots", "banner_groups")) {
+                jdbcTemplate.update("DELETE FROM " + table);
+            }
+        }
+    }
+
+    private static byte[] wideImage() throws IOException {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(984, 120, BufferedImage.TYPE_INT_RGB), "png", out);
+        return out.toByteArray();
     }
 
     @Test

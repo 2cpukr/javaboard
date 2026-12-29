@@ -162,6 +162,9 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(days).hasValue("9");
         screenshot("admin-vote-questions");
 
+        expectStatus(400);
+        page.locator("#vote-question-new button").click();
+        assertThat(page.locator("#vote-question-errors")).isVisible();
         expectStatus(409);
         page.locator("#vote-question-new [name=choiceA]").fill("브라우저 둘");
         page.locator("#vote-question-new [name=choiceB]").fill("브라우저 하나");

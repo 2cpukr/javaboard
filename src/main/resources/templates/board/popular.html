@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='BOARD_TOP')}">
 <head>
     <title th:text="'인기글 | ' + ${@generalSiteSettings.title()}">인기글 | Javaboard</title>
     <th:block th:fragment="assets">
@@ -13,7 +13,7 @@
 <!--/* 인기글 (PopularPostsController): the newest popular posts of every board the visitor may list, 인기 in a phone's row of
        board names. It looks like 최근 게시글 (board/recent.html). */-->
 <main id="content" class="space-y-4">
-    <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
+    <th:block th:replace="~{fragments/banner :: top('BOARD_TOP')}"></th:block>
     <h1 id="popular-title" class="page-name box-title ml-4 w-fit sm:ml-5"><a th:href="@{/popular}" class="hover:text-indigo-700 hover:underline">인기글</a></h1>
     <section class="recent-box overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="popular-title">
         <th:block th:replace="~{fragments/board-lists :: list(${posts}, null, true)}"></th:block>

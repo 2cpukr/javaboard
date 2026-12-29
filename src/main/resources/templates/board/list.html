@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='BOARD_TOP')}">
 <head>
     <!--/* Page 2 on says its page, so each page of the list has a title of its own (design review 21, R01). */-->
     <title th:text="${board.name} + ${list.navigation != null and list.navigation.current > 1 ? ' - ' + list.navigation.current + '쪽' : ''} + ' | ' + ${@generalSiteSettings.title()}">게시판 | Javaboard</title>
@@ -17,7 +17,7 @@
        search. On phones each post is two lines (title, then author, date, views). */-->
 <main id="content" class="space-y-4">
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
-    <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
+    <th:block th:replace="~{fragments/banner :: top('BOARD_TOP')}"></th:block>
 
     <!--/* Its first line, over the box, has the board's name at the very place it has on a post's page (board/view.html). */-->
     <section th:replace="~{board/list-box :: box(false)}"></section>

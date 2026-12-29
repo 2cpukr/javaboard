@@ -16,10 +16,10 @@
         <p th:if="${list.waiting().isEmpty()}" class="mt-1 text-slate-500">모두 썼습니다. 회원 후보도 없으면 1년 전에 걸린 vs나 이미 쓴 질문이 다시 걸립니다.</p>
 
         <form data-manage id="vote-question-new" class="mt-4 flex items-center gap-2" autocomplete="off">
-            <input name="choiceA" required placeholder="A" aria-label="새 질문의 A" th:maxlength="${list.maxLength()}" th:class="${side}">
+            <input name="choiceA" placeholder="A" aria-label="새 질문의 A" th:maxlength="${list.maxLength()}" th:class="${side}">
             <span class="text-slate-500">vs</span>
-            <input name="choiceB" required placeholder="B" aria-label="새 질문의 B" th:maxlength="${list.maxLength()}" th:class="${side}">
-            <button type="submit" class="shrink-0 rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">추가</button>
+            <input name="choiceB" placeholder="B" aria-label="새 질문의 B" th:maxlength="${list.maxLength()}" th:class="${side}">
+            <button type="submit" class="shrink-0 rounded-md border border-transparent bg-indigo-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">추가</button>
         </form>
         <div class="mt-2" th:replace="~{admin/dialogs :: errors('vote-question-errors')}"></div>
 
