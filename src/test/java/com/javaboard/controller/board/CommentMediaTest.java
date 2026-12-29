@@ -140,6 +140,96 @@ class CommentMediaTest extends BoardWebTest {
         assertThat(get(browser(), address).statusCode()).isEqualTo(404);
     }
 
+    private HttpResponse<String> edit(HttpClient client, Board board, long article, long comment, Map<String, String> fields,
+                                      List<Part> parts) throws Exception {
+        return submitMultipart(client, post(board, article), post(board, article) + "/comments/" + comment + "/edit", fields, parts);
+    }
+
+    private Long imageOf(long comment) {
+        return comments.findById(comment).orElseThrow().getImageId();
+    }
+
+    @Test
+    void anEditKeepsDeletesOrPutsInThePhoto() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "고칠 사진 글", "본문입니다");
+        long id = commentId(comment(writer, media, article, Map.of("content", "고칠 사진입니다"), List.of(photo())));
+        var first = imageOf(id);
+        var page = page(writer, post(media, article));
+        assertThat(page).contains("name=\"removePhoto\"", "aria-label=\"사진 삭제\"");
+        assertThat(page(member("cm-other"), post(media, article))).as("only for its author").doesNotContain("removePhoto");
+
+        edit(writer, media, article, id, Map.of("content", "글자만 고쳤습니다", "removePhoto", "false"), List.of());
+        assertThat(imageOf(id)).isEqualTo(first);
+
+        edit(writer, media, article, id, Map.of("content", "사진도 바꿨습니다", "removePhoto", "true"), List.of(photo()));
+        var second = imageOf(id);
+        assertThat(second).isNotNull().isNotEqualTo(first);
+        assertThat(images.findById(first)).as("the photo before is deleted").isEmpty();
+
+        var stolen = edit(member("cm-other"), media, article, id, Map.of("content", "남의 사진 지우기", "removePhoto", "true"), List.of());
+        assertThat(stolen.statusCode()).isEqualTo(403);
+        var fake = edit(writer, media, article, id, Map.of("content", "가짜 사진", "removePhoto", "true"),
+                List.of(new Part("photo", "가짜.png", "image/png", "그림 아님".getBytes())));
+        assertThat(refusal(writer, fake)).contains("이미지 파일(PNG, JPEG, GIF, WebP)만");
+        assertThat(imageOf(id)).as("refused, nothing changes").isEqualTo(second);
+        assertThat(images.findById(second)).isPresent();
+
+        edit(writer, media, article, id, Map.of("content", "사진을 뺐습니다", "removePhoto", "true"), List.of());
+        assertThat(imageOf(id)).isNull();
+        assertThat(images.findById(second)).isEmpty();
+        assertThat(get(browser(), post(media, article) + "/comment-images/" + second).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void whereTheBoardStoppedTakingPhotosAnEditOnlyDeletesOne() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, plain, "사진을 끈 게시판 글", "본문입니다");
+        jdbcTemplate.update("UPDATE boards SET comment_photos = TRUE WHERE id = ?", plain.getId());
+        long id;
+        try {
+            id = commentId(comment(writer, plain, article, Map.of("content", "예전에 넣은 사진"), List.of(photo())));
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET comment_photos = FALSE WHERE id = ?", plain.getId());
+        }
+        assertThat(page(writer, post(plain, article))).contains("aria-label=\"사진 삭제\"", "/site-ui/comment-media")
+                .doesNotContain("aria-label=\"사진 넣기\"");
+        var added = edit(writer, plain, article, id, Map.of("content", "바꿔 보기"), List.of(photo()));
+        assertThat(refusal(writer, added)).contains("이 게시판 댓글에는 사진을 넣을 수 없습니다");
+        edit(writer, plain, article, id, Map.of("content", "사진을 뺐습니다", "removePhoto", "true"), List.of());
+        assertThat(imageOf(id)).isNull();
+    }
+
+    @Test
+    void aCommentWithAVideoTakesNoPhotoWhenEdited() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "영상 댓글 고치기 글", "본문입니다");
+        long id = commentId(comment(writer, media, article, Map.of("content", "영상 댓글입니다", "videoUrl", "https://youtu.be/dQw4w9WgXcQ"), List.of()));
+        var refused = edit(writer, media, article, id, Map.of("content", "사진도 넣기"), List.of(photo()));
+        assertThat(refusal(writer, refused)).contains("동영상 링크가 있는 댓글에는 사진을 넣을 수 없습니다");
+        edit(writer, media, article, id, Map.of("content", "글자만", "removePhoto", "true"), List.of());
+        assertThat(comments.findById(id).orElseThrow().getVideoUrl()).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    }
+
+    @Test
+    void theAppChangesAndDeletesAPhoto() throws Exception {
+        var token = appToken("cm-writer", PASSWORD);
+        var writer = member("cm-writer");
+        long article = write(writer, media, "앱에서 고칠 글", "본문입니다");
+        long id = commentId(comment(writer, media, article, Map.of("content", "앱에서 고칠 사진"), List.of(photo())));
+        var first = imageOf(id);
+        var address = "/api/v1/boards/" + media.getCode() + "/articles/" + article + "/comments/" + id;
+        assertThat(appCall("PUT", address, token, "{\"content\":\"옛 앱은 글자만\"}").statusCode()).isEqualTo(204);
+        assertThat(imageOf(id)).isEqualTo(first);
+        var changed = appMultipart("PUT", address, token, List.of(new Part("comment", null, "application/json",
+                "{\"content\":\"앱에서 바꾼 사진\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8)), photo()));
+        assertThat(changed.statusCode()).as(changed.body()).isEqualTo(204);
+        assertThat(imageOf(id)).isNotNull().isNotEqualTo(first);
+        assertThat(images.findById(first)).isEmpty();
+        assertThat(appCall("PUT", address, token, "{\"content\":\"앱에서 뺀 사진\",\"removePhoto\":true}").statusCode()).isEqualTo(204);
+        assertThat(imageOf(id)).isNull();
+    }
+
     @Test
     void deletingThePostDeletesItsCommentsPhotos() throws Exception {
         var writer = member("cm-writer");

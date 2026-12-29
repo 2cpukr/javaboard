@@ -629,6 +629,52 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         assertThat(newComment()).hasValue("");
     }
 
+    /** 수정: the photo stands under the box with "✕" and no camera; deleted, the camera comes to choose another (user decision 2026-12-29). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aPhotoIsDeletedAndChosenAgainWhileEditing(String screen) {
+        openAsWriter(screen);
+        page.navigate(post("사진 고치기 " + screen, 1).path());
+        newComment().fill("사진을 잘못 넣었습니다.");
+        page.locator("#comment-form .comment-media-file").setInputFiles(new FilePayload("앞.png", "image/png", TestPictures.png(600, 400)));
+        assertThat(page.locator("#comment-form .comment-media-name")).hasText("사진 1장");
+        send().click();
+        page.waitForURL("**?c=*");
+        var mine = page.locator(".comment").last();
+        var before = mine.locator(".comment-photo img").getAttribute("src");
+
+        openMore(mine);
+        mine.locator(".comment-edit-button").click();
+        var form = mine.locator("form[id^='edit-form-']");
+        var camera = form.locator(".comment-media-photo");
+        var chosen = form.locator(".comment-media-chosen");
+        assertThat(chosen).isVisible();
+        assertThat(camera).isHidden();
+        assertThat(form.locator(".comment-media-video")).hasCount(0);
+        screenshot("comment-edit-photo-1-" + screen);
+
+        form.locator(".comment-media-clear").click();
+        assertThat(chosen).isHidden();
+        assertThat(camera).isVisible();
+        assertThat(mine.locator(".comment-photo")).hasCSS("opacity", "0.35");
+        screenshot("comment-edit-photo-2-" + screen);
+
+        form.locator(".comment-media-file").setInputFiles(new FilePayload("뒤.png", "image/png", TestPictures.png(300, 500)));
+        assertThat(form.locator(".comment-media-thumb[src^='data:'], .comment-media-thumb[src^='blob:']")).isVisible();
+        assertThat(camera).isHidden();
+        screenshot("comment-edit-photo-3-" + screen);
+        form.locator("button[type=submit]").click();
+        assertThat(mine.locator(".comment-photo img")).not().hasAttribute("src", before);
+        assertThat(mine.locator(".comment-photo")).hasCSS("opacity", "1");
+
+        openMore(mine);
+        mine.locator(".comment-edit-button").click();
+        form.locator(".comment-media-clear").click();
+        form.locator("button[type=submit]").click();
+        assertThat(mine.locator(".comment-photo")).hasCount(0);
+        assertThat(mine).containsText("사진을 잘못 넣었습니다.");
+    }
+
     @Test
     void aShrunkPhotoOpensInAWindowOverThePost() {
         openAsWriter("desktop");
