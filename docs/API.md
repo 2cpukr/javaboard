@@ -79,10 +79,10 @@
 | `DELETE /api/v1/boards/{code}/articles/{id}/comments/{commentId}` | 댓글 삭제 | 로그인 |
 | `GET /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 화면 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 | 로그인 |
-| `POST /api/v1/boards/{code}/articles/{id}/giveaway` | 나눔 만들기 | 로그인 |
+| `PUT /api/v1/boards/{code}/articles/{id}/giveaway` | 나눔·사다리 수정 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/apply` | 나눔 신청 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/cancel` | 나눔 취소 | 로그인 |
-| `GET /api/v1/boards/{code}/articles/{id}/giveaway/form` | 나눔 만들기 값 | 로그인 |
+| `GET /api/v1/boards/{code}/articles/{id}/giveaway/form` | 나눔·사다리 수정 값 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/withdraw` | 나눔 신청 취소 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/market-status` | 중고장터: 거래 상태 바꾸기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/poll` | 투표 수정 | 로그인 |
@@ -105,6 +105,7 @@
 | `GET /api/v1/boards/{code}/contact` | 상담 문의 폼 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/contact` | 상담 문의 보내기 | 로그인 |
 | `GET /api/v1/boards/{code}/editor` | 편집기 값 | 로그인 |
+| `GET /api/v1/boards/{code}/giveaway/limits` | 나눔·사다리 넣기의 한도 | 로그인 |
 | `POST /api/v1/boards/{code}/images` | 편집기 본문 이미지 올리기 | 로그인 |
 | `GET /api/v1/boards/{code}/images/{imageId}` | 본문 이미지 받기 | 누구나 |
 | `POST /api/v1/boards/{code}/lines` | 한줄 게시판: 한 줄 쓰기 | 로그인 |

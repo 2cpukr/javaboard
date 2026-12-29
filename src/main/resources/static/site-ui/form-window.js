@@ -1,13 +1,13 @@
 "use strict";
 
-// A post's button that opens a form (a[data-form-window]: 투표 수정) shows it in a window over the post, which stays in
+// A post's button that opens a form (a[data-form-window]: 투표 수정, 나눔 수정) shows it in a window over the post, which stays in
 // view, instead of going to the form's page. The form is that page's own (form[data-window-form], its heading #form-title),
 // which still opens in a new tab, without scripts, or when the window cannot be made. It is sent in place
 // (board.js sendInPlace): why it is refused shows above its buttons with all that was written, and once done the post is
 // loaded again at the answer's address with data-done of the link as a toast. A window that is closed keeps what was
 // written in it for the next press, but for one whose stored values were changed elsewhere by then (another mark in the
 // form's box "shown", dto/common/ShownValues): it could not be saved, and opens with those of now. A button
-// (button[data-form-window="address"]: 투표 on the post form, post-poll.js) has no page to go to instead: it takes the form
+// (button[data-form-window="address"]: 투표 on the post form, post-part.js) has no page to go to instead: it takes the form
 // itself once the server found nothing wrong with it (event "javaboard:form-taken", the form as its detail) and may fill
 // it as its window is made ("javaboard:form-opening"). Loaded after board.js and the scripts of the forms.
 for (const link of document.querySelectorAll("[data-form-window]")) {
@@ -61,8 +61,12 @@ function ownIds(form) {
     for (const box of form.querySelectorAll("[id]")) {
         const {id} = box;
         if (document.getElementById(id)) {
-            form.querySelectorAll(`label[for="${id}"]`).forEach(label => { label.htmlFor = `window-${id}`; });
-            box.id = `window-${id}`;
+            let own = `window-${id}`;
+            while (document.getElementById(own)) { // Another window's, as a poll's and a giveaway's periods.
+                own += "-";
+            }
+            form.querySelectorAll(`label[for="${id}"]`).forEach(label => { label.htmlFor = own; });
+            box.id = own;
         }
     }
 }
@@ -99,6 +103,7 @@ function formWindow(link, page) {
     link.dispatchEvent(new CustomEvent("javaboard:form-opening", {detail: form}));
     window.javaboardWhen?.start(dialog);
     window.javaboardPollForm?.(dialog);
+    window.javaboardLadder?.start(dialog);
 
     close.addEventListener("click", () => dialog.close());
     foot.querySelector("a").addEventListener("click", event => {

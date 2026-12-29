@@ -9,10 +9,11 @@
             <th:block th:replace="~{fragments/read-posts :: script(${shown})}"></th:block>
         </th:block>
         <th:block th:replace="~{fragments/comment-scripts :: scripts}"></th:block>
-        <th:block th:with="pollForm=${poll != null and poll.canEdit}">
-            <th:block th:if="${pollForm or !noticeScopes.isEmpty()}"><th:block th:replace="~{fragments/form :: whenScripts}"></th:block></th:block>
+        <th:block th:with="pollForm=${poll != null and poll.canEdit}, giveawayForm=${giveaway != null and giveaway.canEdit}">
+            <th:block th:if="${pollForm or giveawayForm or !noticeScopes.isEmpty()}"><th:block th:replace="~{fragments/form :: whenScripts}"></th:block></th:block>
             <script defer th:if="${pollForm}" th:src="@{/site-ui/poll-form.js}"></script>
-            <script defer th:if="${pollForm}" th:src="@{/site-ui/form-window.js}"></script>
+            <script defer th:if="${giveawayForm}" th:src="@{/site-ui/ladder-form.js}"></script>
+            <script defer th:if="${pollForm or giveawayForm}" th:src="@{/site-ui/form-window.js}"></script>
         </th:block>
         <script defer th:if="${giveaway != null and giveaway.ladder != null and giveaway.ladder.drawn()}" th:src="@{/site-ui/ladder.js}"></script>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
@@ -186,8 +187,6 @@
                 </form>
                 <a th:if="${board.reports and !article.mine and siteMember != null and !siteMember.admin}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
-                <a th:if="${board.giveaways and article.mine and giveaway == null}" th:href="${postUrl + '/giveaway/new'}"
-                   class="giveaway-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">나눔·사다리 만들기</a>
                 <th:block th:if="${article.mine and siteMember != null and !siteMember.admin}"
                           th:with="inCollection=${@collectionButton.state(board.code, article.id, article.secret)}">
                 <form th:if="${inCollection != null}" id="collection-button" method="post"

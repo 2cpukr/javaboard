@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The line of the post form for what is made with the post (its poll, its giveaway or ladder; site-ui/post-part.js fills
+       it from the hidden boxes kind.*, whose values are sent with the post): what it is, a little about it, and the buttons
+       to change it and to take it out. Hidden while there is none; what is wrong with it stands under it. icon and values
+       are fragments of its kind. */-->
+<div th:fragment="line(kind, name, given, icon, values)" class="post-part form-field" th:data-part="${kind}"
+     th:attr="hidden=${given == null} ? 'hidden' : null" th:with="hasError=${#fields.hasErrors(kind + '*')}">
+    <th:block th:replace="${icon}"></th:block>
+    <button type="button" class="post-part-title" th:title="|${name} 수정|" th:attr="aria-describedby=${hasError} ? |${kind}-error|"></button>
+    <span class="post-part-about"></span>
+    <button type="button" class="post-part-change" aria-hidden="true" tabindex="-1">수정</button>
+    <button type="button" class="post-part-remove" th:attr="aria-label=|${name} 빼기|" th:title="|${name} 빼기|"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <span class="post-part-values" hidden><th:block th:if="${given != null}"><th:block th:replace="${values}"></th:block></th:block></span>
+    <ul th:if="${hasError}" th:id="|${kind}-error|" class="post-part-error space-y-0.5 text-sm text-rose-700">
+        <li th:each="message : ${#fields.errors(kind + '*')}" th:text="${message}">오류</li>
+    </ul>
+</div>
+
+<!--/* A button in the last line of the post form that opens the form of one (site-ui/form-window.js). */-->
+<button th:fragment="add(kind, name, address, icon)" type="button" hidden th:data-part="${kind}" th:data-form-window="${address}"
+        class="post-part-add rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block
+        th:replace="${icon}"></th:block><th:block th:text="${name}">투표</th:block></button>
+</body>
+</html>
