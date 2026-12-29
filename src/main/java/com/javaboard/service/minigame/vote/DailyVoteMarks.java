@@ -28,6 +28,7 @@ public class DailyVoteMarks {
     private final DailyVoteGame game;
     private final DailyVoteSettings settings;
     private final DailyVoteCandidates owners;
+    private final DailyVoteWaits waits;
     private final DailyVoteCandidateRepository candidates;
     private final DailyVoteMarkRepository marks;
     private final DailyVotePicker picker;
@@ -37,13 +38,14 @@ public class DailyVoteMarks {
     private final KindReports reports;
     private final DailyVoteDesk desk;
 
-    public DailyVoteMarks(DailyVoteGame game, DailyVoteSettings settings, DailyVoteCandidates owners,
+    public DailyVoteMarks(DailyVoteGame game, DailyVoteSettings settings, DailyVoteCandidates owners, DailyVoteWaits waits,
                           DailyVoteCandidateRepository candidates, DailyVoteMarkRepository marks, DailyVotePicker picker,
                           DailyVotePoints points, MemberWriteGate gate, ReportLimits reportLimits, KindReports reports,
                           DailyVoteDesk desk) {
         this.game = game;
         this.settings = settings;
         this.owners = owners;
+        this.waits = waits;
         this.candidates = candidates;
         this.marks = marks;
         this.picker = picker;
@@ -73,7 +75,7 @@ public class DailyVoteMarks {
             return;
         }
         requireSeen(candidate, seen);
-        owners.requireNotNew(userId);
+        waits.requireNotNew(userId);
         int daily = settings.dailyRecommends();
         if (marks.countByUserIdAndKindAndCreatedAtGreaterThanEqual(userId, Kind.RECOMMEND, picker.startOfToday()) >= daily) {
             throw new BusinessException(HttpStatus.CONFLICT, "추천은 하루에 " + daily + "번까지 할 수 있습니다.");
@@ -92,7 +94,7 @@ public class DailyVoteMarks {
         if (reports.reported(ReportTarget.VOTE, id, userId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 신고했습니다.");
         }
-        owners.requireNotNew(userId);
+        waits.requireNotNew(userId);
         reportLimits.require(userId, candidate.getAuthorId());
         candidate.reported();
         points.reported(id, userId);

@@ -11,6 +11,7 @@ import com.javaboard.service.minigame.vote.DailyVoteCandidates;
 import com.javaboard.service.minigame.vote.DailyVoteDesk;
 import com.javaboard.service.minigame.vote.DailyVoteMarks;
 import com.javaboard.service.minigame.vote.DailyVoteQueryService;
+import com.javaboard.service.minigame.vote.DailyVoteWaits;
 import com.javaboard.service.minigame.vote.DailyVoting;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -43,16 +44,18 @@ public class DailyVoteController {
     private final DailyVoteQueryService query;
     private final DailyVoting voting;
     private final DailyVoteCandidates candidates;
+    private final DailyVoteWaits waits;
     private final DailyVoteMarks marks;
     private final DailyVoteDesk desk;
     private final DailyVoteAdministrators administrators;
 
     public DailyVoteController(DailyVoteQueryService query, DailyVoting voting, DailyVoteCandidates candidates,
-                               DailyVoteMarks marks, DailyVoteDesk desk,
+                               DailyVoteWaits waits, DailyVoteMarks marks, DailyVoteDesk desk,
                                DailyVoteAdministrators administrators) {
         this.query = query;
         this.voting = voting;
         this.candidates = candidates;
+        this.waits = waits;
         this.marks = marks;
         this.desk = desk;
         this.administrators = administrators;
@@ -63,6 +66,9 @@ public class DailyVoteController {
         var view = query.view(principal == null ? null : principal.getUserId(), administrators.are(authentication), at.number(), at.onMissed(), at.morePast());
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", new DailyVoteForm());
+        }
+        if (principal != null && !at.onMissed()) {
+            waits.candidate(principal.getUserId()).ifPresent(wait -> model.addAttribute("candidateWait", wait));
         }
         model.addAttribute("vote", view.page());
         model.addAttribute("nav", view.nav());
