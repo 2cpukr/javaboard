@@ -101,6 +101,40 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
+    void theSettingsAreDownloadedAndOnlyTheCheckedOnesPutBack() throws Exception {
+        siteSettings().keep("footer.text", "site.description");
+        page.navigate("/admin/settings");
+        var download = page.waitForDownload(() -> page.locator("#settings-download").click());
+        var saved = java.nio.file.Files.readString(download.path());
+        assertThat(saved).contains("\"format\":\"javaboard-site-settings\"");
+
+        choose(saved);
+        assertThat(page.locator(".site-toast")).containsText("바꿀 것이 없습니다");
+        choose("no settings");
+        assertThat(page.locator(".site-toast").last()).containsText("내려받은 파일이 아닙니다");
+
+        choose("""
+                {"format":"javaboard-site-settings","savedAt":"2026-12-20T00:12:00Z",
+                 "settings":{"footer.text":"<b>파일의 바닥글</b>","site.description":"파일의 설명","site.icon":"gone.png"}}""");
+        var dialog = page.locator("#settings-file-dialog");
+        assertThat(dialog.locator("#settings-file-note")).containsText("지금과 다른 설정이 2개 있습니다");
+        assertThat(dialog.locator("#settings-file-refused")).containsText("바꿀 수 없는 설정 1개");
+        assertThat(dialog.locator("#settings-file-submit")).hasText("2개 바꾸기");
+        dialog.locator("label:has-text('site.description') input").uncheck();
+        assertThat(dialog.locator("#settings-file-submit")).hasText("1개 바꾸기");
+        screenshot("admin-settings-file");
+        dialog.locator("#settings-file-submit").click();
+        expectNotice("설정 1개를 바꿨습니다.");
+        assertThat(settingRepository.findById("footer.text").orElseThrow().getSettingValue()).isEqualTo("<b>파일의 바닥글</b>");
+        assertThat(settingRepository.findById("site.description").orElseThrow().getSettingValue()).isNotEqualTo("파일의 설명");
+    }
+
+    private void choose(String content) {
+        page.locator("#settings-file").setInputFiles(new FilePayload("site-settings.json", "application/json",
+                content.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Test
     void attendanceSettingsAreSavedFromTheirScreen() {
         siteSettings().keep("attendance.arrival_bonuses");
         page.navigate("/admin/attendance");

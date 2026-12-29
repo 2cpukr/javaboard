@@ -95,10 +95,16 @@ public class SiteSettingService {
         store(definition, repository.findById(key), value);
     }
 
-    private SiteSetting store(SiteSettingDefinition definition, Optional<SiteSetting> existing, String requested) {
+    /** The value in its standard form, as it would be saved; refuses (400) one that cannot be. */
+    public String checked(SiteSettingDefinition definition, String requested) {
         String value = definition.normalize(requested).orElseThrow(() ->
                 new BusinessException(HttpStatus.BAD_REQUEST, definition.invalidMessage()));
         checks.forEach(check -> check.check(definition.key(), value));
+        return value;
+    }
+
+    private SiteSetting store(SiteSettingDefinition definition, Optional<SiteSetting> existing, String requested) {
+        String value = checked(definition, requested);
         SiteSetting setting = existing.orElseGet(() ->
                 new SiteSetting(definition.key(), definition.defaultValue(), definition.valueType(), definition.description()));
         var before = setting.getSettingValue();

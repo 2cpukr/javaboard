@@ -1,11 +1,13 @@
 package com.javaboard.controller.admin.settings;
 
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.service.settings.SiteSettingLayoutService;
 import com.javaboard.service.settings.sharepicture.SharePicture;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
@@ -25,10 +27,11 @@ public class SiteSettingPageController {
     }
 
     @GetMapping(value = "/admin/settings", produces = MediaType.TEXT_HTML_VALUE)
-    public String settingsPage(Model model) {
+    public String settingsPage(Model model, Authentication signedIn) {
         model.addAttribute("settingsPage", layout.page());
         model.addAttribute("siteIconUrl", siteIcon.url());
         model.addAttribute("sharePictureUrl", sharePicture.url());
+        model.addAttribute("settingsFile", AdminMenuAccess.isSuperAdmin(signedIn));
         return "admin/site-settings";
     }
 }
