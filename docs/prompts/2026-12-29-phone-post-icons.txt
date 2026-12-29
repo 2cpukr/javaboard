@@ -1,0 +1,18 @@
+답글 목록도 아이콘으로 해서 1줄에 다 넣어줘
+(휴대폰 글 보기 사진: "…"을 누르면 아랫줄에 답글·목록이 글자로 나옴)
+(시안을 보고 고름: A-1. 오른쪽 끝, 삭제는 … 안)
+추천 버튼은 글자와 테두리 삭제
+
+사용자 결정:
+- 휴대폰의 글 아래는 아이콘 한 줄. 답글·수정(내 글)·목록은 오른쪽 끝, 삭제·댓글 닫기·신고 등은 "…" 안에.
+- 추천·비추천은 글자와 테두리 없이 그림과 수만.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- "…" 안에 있던 답글·수정·목록을 아이콘으로 꺼내 추천·스크랩·주소 복사와 한 줄에 둠. "…"에 남는 것이 없으면 "…"도 없음. 관리자만의 버튼은 전처럼 "…"을 누르면 아랫줄에. 폭 320px에서도 한 줄.
+- 추천·비추천은 그림과 수만, 누른 것은 채운 그림과 굵은 수. 이름(추천·답글 등)은 낭독기에 그대로.
+- 함께 고침: A vs B의 .vote-up 모양이 글 보기의 추천 버튼에도 걸려 PC에서 비추천보다 낮고 눌린 테두리가 달랐음. 그 화면의 줄(.vote-row) 안으로 좁힘.
+- 공통 조각: 답글·수정 그림을 fragments/comment-actions의 reply·edit으로 나누어 댓글과 글이 함께 씀.
+
+변경 파일: board/view.html, fragments/comment-actions.html, phone-sheet.css, daily-vote.css, site.css, docs/features/02-phone-pages.md, 05-posts.md
+테스트: BoardScreensBrowserTest, PhoneBoardListBrowserTest, BoardManagerBrowserTest, DailyVoteBrowserTest, ReadPostsBrowserTest, BoardReadingBrowserTest PASS
