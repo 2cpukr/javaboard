@@ -184,8 +184,8 @@
     <div th:each="side : ${ {'A', 'B'} }" hidden th:with="photo=${editingPhotos != null and !form['photoGone' + side]} ? ${vote.on(editingPhotos, side)}"
          th:attr="data-side=${side},data-kept=${photo != null} ? @{/games/vote/photos/{id}(id=${photo?.id()})}">
         <img alt="">
-        <p class="vote-chosen-line"><span class="vote-chosen-name" th:text="|${side} 사진|">중고 서버</span>
-            <button type="button" class="vote-small" data-change>바꾸기</button><button type="button" class="vote-small" data-remove>빼기</button></p>
+        <p class="vote-chosen-over"><button type="button" data-change th:aria-label="|${side} 사진 바꾸기|">바꾸기</button><button
+                type="button" data-remove th:aria-label="|${side} 사진 빼기|">빼기</button></p>
         <input th:if="${editing}" type="hidden" th:name="|photoGone${side}|" data-gone th:value="${form['photoGone' + side]}">
     </div>
 </div>

@@ -88,10 +88,13 @@
 .vote-chosen.is-two img { width: 100%; max-height: none; aspect-ratio: 4 / 3; object-fit: cover; }
 .ask-box > .vote-chosen { width: var(--vote-wide); max-width: 100%; margin-top: 0.625rem; }
 .ask-box > .vote-chosen.is-two { display: block; }
-.vote-chosen-line { display: flex; align-items: center; gap: 0.75rem; padding: 0.375rem 0.5rem 0 0; }
-.vote-chosen-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vote-chosen-line > button { flex: none; }
-.vote-chosen-none { padding-block: 1.5rem; text-align: center; color: var(--jb-slate-500); }
+.vote-chosen > [data-side] { position: relative; width: fit-content; margin-inline: auto; }
+.vote-chosen.is-two > [data-side] { width: auto; margin-inline: 0; }
+.vote-chosen-over { position: absolute; top: 0.375rem; right: 0.375rem; display: flex; gap: 0.25rem; }
+.vote-chosen-over > button { min-height: 2rem; padding: 0 0.625rem; border: 1px solid var(--vote-line); border-radius: 0.25rem; background-color: var(--jb-page);
+    font-size: var(--jb-mark-size, 0.75rem); }
+.vote-chosen-over > button:hover { border-color: var(--brand-800); }
+.vote-chosen-none { min-width: 12rem; padding-block: 3rem 1.5rem; text-align: center; color: var(--jb-slate-500); }
 label.vote-photo-add:focus-within, .vote-photo-put > label:focus-within { outline: 2px solid var(--brand-500); outline-offset: 1px; }
 /* An administrator's "사진": opens a small box over the page, closed by a press elsewhere (daily-vote.js). */
 .vote-desk { position: relative; }

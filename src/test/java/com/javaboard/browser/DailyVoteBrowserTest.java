@@ -109,7 +109,6 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         page.locator("#filesA").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
         // Alone as large as it will hang, beside the other one cut to the same shape.
         assertThat(photoA.locator("img")).isVisible();
-        assertThat(photoA).containsText("큰 화면");
         Assertions.assertThat(widthOf(photoA.locator("img"))).isGreaterThan(300);
         page.locator(".vote-new-row button[type=submit]").click();
         assertThat(page.locator(".vote-error")).containsText("서로 다른 둘을");

@@ -112,16 +112,10 @@
     chosen?.querySelectorAll("[data-side]").forEach(box => {
         const side = box.dataset.side;
         const input = document.getElementById(`files${side}`);
-        const choice = document.getElementById(`choice${side}`);
-        const name = box.querySelector(".vote-chosen-name");
         const gone = box.querySelector("[data-gone]");
         const label = input.ariaLabel;
         let last = null;
         let working = Promise.resolve(true);
-
-        const names = () => {
-            name.textContent = choice.value.trim() || `${side} 사진`;
-        };
 
         async function show(src) {
             if (src) {
@@ -156,7 +150,6 @@
             // One that could not be taken holds back only a submit already waiting for it: the one before stays.
             working.then(() => { working = Promise.resolve(true); });
         });
-        choice.addEventListener("input", names);
         box.querySelector("[data-change]").addEventListener("click", () => input.click());
         box.querySelector("[data-remove]").addEventListener("click", () => {
             last = null;
@@ -167,7 +160,6 @@
             show(null);
             input.focus();
         });
-        names();
         if (input.files.length) {
             working = take();
         } else {
