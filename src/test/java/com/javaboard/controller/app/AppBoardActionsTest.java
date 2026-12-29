@@ -148,20 +148,24 @@ class AppBoardActionsTest extends BoardWebTest {
     }
 
     @Test
-    void theAuthorMakesAPollAndMembersVoteOnce() throws Exception {
+    void aPollIsMadeWithItsPostAndMembersVoteOnce() throws Exception {
         var writer = appToken("appact-writer", PASSWORD);
         var reader = appToken("appact-reader", PASSWORD);
-        long id = post(writer, "{\"title\":\"투표 글\",\"content\":\"골라 주세요\"}");
+        var lunch = "{\"title\":\"점심 메뉴\",\"options\":[\"국수\",\"비빔밥\"],\"endsAt\":\"" + inDays(30)
+                + "\",\"resultVisibility\":\"ALWAYS\"}";
+        var refused = appCall("POST", articles(), writer, "{\"title\":\"투표 글\",\"content\":\"골라 주세요\",\"poll\":"
+                + lunch.replace(",\"비빔밥\"", "") + "}");
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(409);
+        assertThat(refused.body()).contains("투표 항목은 2~10개를 입력하세요.");
+        assertThat(appCall("POST", articles(), writer, "{\"title\":\"투표 글\",\"content\":\"골라 주세요\",\"poll\":"
+                + lunch.replace("점심 메뉴", "") + "}").body()).contains("투표 제목을 입력하세요.");
+        long id = post(writer, "{\"title\":\"투표 글\",\"content\":\"골라 주세요\",\"poll\":" + lunch + "}");
         var poll = articles() + "/" + id + "/poll";
 
-        var notMine = appCall("POST", poll, reader, "{\"title\":\"남의 투표\",\"options\":[\"a\",\"b\"],"
-                + "\"endsAt\":\"" + inDays(30) + "\",\"resultVisibility\":\"ALWAYS\"}");
-        assertThat(notMine.statusCode()).as(notMine.body()).isEqualTo(403);
-        var created = appCall("POST", poll, writer, "{\"title\":\"점심 메뉴\",\"options\":[\"국수\",\"비빔밥\"],"
-                + "\"endsAt\":\"" + inDays(30) + "\",\"resultVisibility\":\"ALWAYS\"}");
-        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        assertThat((String) JsonPath.read(created.body(), "$.state.title")).isEqualTo("점심 메뉴");
-        assertThat((Boolean) JsonPath.read(created.body(), "$.state.canEdit")).isTrue();
+        assertThat(appCall("POST", poll, writer, lunch).statusCode()).as("not once the post is up").isEqualTo(405);
+        var mine = appCall("GET", articles() + "/" + id, writer, null);
+        assertThat((String) JsonPath.read(mine.body(), "$.poll.title")).isEqualTo("점심 메뉴");
+        assertThat((Boolean) JsonPath.read(mine.body(), "$.poll.editLocked")).isFalse();
 
         var seen = appCall("GET", articles() + "/" + id, reader, null);
         assertThat((Boolean) JsonPath.read(seen.body(), "$.poll.canVote")).isTrue();
@@ -194,7 +198,8 @@ class AppBoardActionsTest extends BoardWebTest {
     void aReplyIsWrittenUnderAPostAndAPollNobodyVotedOnIsDeleted() throws Exception {
         var writer = appToken("appact-writer", PASSWORD);
         var reader = appToken("appact-reader", PASSWORD);
-        long id = post(writer, "{\"title\":\"답글 받을 글\",\"content\":\"내용\"}");
+        var form = "{\"title\":\"지울 투표\",\"options\":[\"a\",\"b\"],\"endsAt\":\"" + inDays(3) + "\",\"resultVisibility\":\"ALWAYS\"}";
+        long id = post(writer, "{\"title\":\"답글 받을 글\",\"content\":\"내용\",\"poll\":" + form + "}");
 
         var replied = appCall("POST", articles() + "/" + id + "/replies", reader, "{\"title\":\"앱 답글\",\"content\":\"답\"}");
         assertThat(replied.statusCode()).as(replied.body()).isEqualTo(201);
@@ -209,9 +214,6 @@ class AppBoardActionsTest extends BoardWebTest {
                 .as("a title is needed").isEqualTo(400);
 
         var poll = articles() + "/" + id + "/poll";
-        var form = "{\"title\":\"지울 투표\",\"options\":[\"a\",\"b\"],\"endsAt\":\"" + inDays(3) + "\",\"resultVisibility\":\"ALWAYS\"}";
-        assertThat(appCall("POST", poll, writer, form).statusCode()).isEqualTo(201);
-        assertThat(appCall("POST", poll, writer, form).statusCode()).as("one per post").isEqualTo(409);
         assertThat(appCall("DELETE", poll, reader, null).statusCode()).as("not the author").isEqualTo(403);
         assertThat(appCall("DELETE", poll, writer, null).statusCode()).isEqualTo(204);
         assertThat(appCall("GET", articles() + "/" + id, reader, null).body()).doesNotContain("\"poll\"");

@@ -71,11 +71,37 @@
             <button type="submit" class="poll-close rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50">지금 마감</button>
         </form>
         <form th:if="${poll.canDelete}" th:action="${postUrl + '/poll/delete'}" method="post"
-              data-confirm="투표를 삭제할까요? 되돌릴 수 없습니다.">
+              data-confirm="투표를 삭제할까요? 되돌릴 수 없고, 올린 글에는 투표를 다시 넣을 수 없습니다.">
             <button type="submit" class="poll-delete rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">투표 삭제</button>
         </form>
     </div>
 </section>
+
+<svg th:fragment="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 16.5v-4M12 16.5v-9M16 16.5v-6"/></svg>
+
+<!--/* The line of the post form for the poll made with the post (site-ui/post-poll.js fills it from the hidden boxes, whose
+       values are sent with the post): its title, how many options and until when, and the buttons to change it and to take
+       it out. Hidden while there is none; what is wrong with it stands under it. */-->
+<div th:fragment="withPost(poll)" class="post-poll form-field" th:attr="hidden=${poll == null} ? 'hidden' : null"
+     th:with="hasError=${#fields.hasErrors('poll*')}">
+    <svg th:replace="~{fragments/poll :: icon}"></svg>
+    <button type="button" id="post-poll-title" class="post-poll-title" title="투표 고치기" th:attr="aria-describedby=${hasError} ? 'poll-error' : null"></button>
+    <span class="post-poll-about"></span>
+    <button type="button" class="post-poll-change" aria-hidden="true" tabindex="-1">고치기</button>
+    <button type="button" class="post-poll-remove" aria-label="투표 빼기" title="투표 빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <span class="post-poll-values" hidden><th:block th:if="${poll != null}">
+        <input type="hidden" name="poll.title" th:value="${poll.title}">
+        <input type="hidden" name="poll.startsAt" th:value="${poll.startsAt}">
+        <input type="hidden" name="poll.endsAt" th:value="${poll.endsAt}">
+        <input th:each="option : ${poll.filledOptions()}" type="hidden" name="poll.options" th:value="${option}">
+        <input type="hidden" name="poll.multiple" th:value="${poll.multiple}">
+        <input type="hidden" name="poll.maxChoices" th:value="${poll.maxChoices}">
+        <input type="hidden" name="poll.resultVisibility" th:value="${poll.resultVisibility}">
+    </th:block></span>
+    <ul th:if="${hasError}" id="poll-error" class="space-y-0.5 text-sm text-rose-700">
+        <li th:each="message : ${#fields.errors('poll*')}" th:text="${message}">오류</li>
+    </ul>
+</div>
 
 </body>
 </html>

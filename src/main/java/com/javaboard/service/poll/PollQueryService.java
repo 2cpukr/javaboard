@@ -34,9 +34,11 @@ public class PollQueryService {
     private final PollTallies tallies;
     private final ArticleQueryService articles;
     private final DisplayTime displayTime;
+    private final PollEditTime editTime;
 
     public PollQueryService(PollRepository polls, PollVoteRepository votes, PollTallies tallies,
-                            ArticleQueryService articles, DisplayTime displayTime) {
+                            ArticleQueryService articles, DisplayTime displayTime, PollEditTime editTime) {
+        this.editTime = editTime;
         this.tallies = tallies;
         this.polls = polls;
         this.votes = votes;
@@ -67,12 +69,12 @@ public class PollQueryService {
         Map<Long, Long> counts = shown ? tally.byOption() : Map.of();
         var options = poll.getOptions().stream().map(option -> option(option, shown, counts, voters, mine)).toList();
         var state = closed ? "CLOSED" : poll.hasStarted(now) ? "OPEN" : "UPCOMING";
-        boolean locked = voters > 0;
         return new PollView(poll.getTitle(), displayTime.formatMinutes(poll.getStartsAt()),
                 displayTime.formatMinutes(poll.getEndsAt()), state, stateLabel(state), method(poll.getMaxChoices()),
                 poll.getMaxChoices(), poll.getResultVisibility().label(), visibilityNote(poll, closed, voted, shown),
                 voters, shown, options, voted, viewerId != null && permissions.read() && poll.isOpen(now) && !voted,
-                author && !closed, locked, author && poll.isOpen(now), (author && !locked) || permissions.manage());
+                author && !closed, editTime.onlyEnd(poll, voters > 0, now), author && poll.isOpen(now),
+                (author && voters == 0) || permissions.manage());
     }
 
     /** The poll's values for its edit form; only its author while it is not over. */
@@ -81,26 +83,14 @@ public class PollQueryService {
         BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 투표만 수정할 수 있습니다.");
         var poll = polls.findByArticleId(articleId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "투표를 찾을 수 없습니다."));
-        if (poll.isClosed(Instant.now())) {
+        var now = Instant.now();
+        if (poll.isClosed(now)) {
             throw new BusinessException(HttpStatus.CONFLICT, "마감된 투표는 수정할 수 없습니다.");
         }
         var form = new PollForm(poll.getTitle(), displayTime.toInput(poll.getStartsAt()),
                 displayTime.toInput(poll.getEndsAt()), poll.getOptions().stream().map(PollOption::getLabel).toList(),
                 poll.getMaxChoices(), poll.getResultVisibility());
-        form.setShown(form.mark());
-        return new PollEditing(form, votes.existsByPollId(poll.getId()));
-    }
-
-    /** Checks that the member may make a poll on the post (the form page); the save checks again. */
-    @Transactional(readOnly = true)
-    public void requireNew(Board board, Long articleId, Long memberId) {
-        if (!board.allowsPolls()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "이 게시판은 투표를 쓰지 않습니다.");
-        }
-        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 쓴 글에만 투표를 만들 수 있습니다.");
-        if (polls.existsByArticleId(articleId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "이 글에는 이미 투표가 있습니다.");
-        }
+        return PollEditing.of(form, editTime.onlyEnd(poll, votes.existsByPollId(poll.getId()), now));
     }
 
     /** Whether the post has a poll. */

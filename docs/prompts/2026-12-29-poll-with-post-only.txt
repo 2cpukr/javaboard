@@ -1,0 +1,22 @@
+그리고, 투표를 아무때나 넣고, 삭제할 수 있네? 이거는 제한이 필요할 것 같아
+참여자가 있으면 못 지운다 = 맞음. 글쓴뒤 1시간까지만 = 애매. A는 더 이상하고.
+글쓸때만 넣고, 잘못쓰면 다시 쓰게. 아니면 조횟수 없을때만 수정하게?
+(글쓰기 화면에서 넣은 투표를 보일 자리 시안 A 아래 줄, B 제목 바로 아래 가운데 B)
+투표를 언제 수정하게 할까? 투표자 없을때+글 작성후 1시간 이내. 이러면 어때? 1시간은 관리자가 설정에서 조정되고 0이면 작성후 수정불가 되겠지
+
+사용자 결정:
+- 투표는 글을 쓸 때만 넣고, 올린 글에는 새로 넣지 못함
+- 넣은 투표는 글쓰기 화면의 제목 바로 아래 한 줄로 보임(B안)
+- 수정은 투표한 회원이 없고 글을 올린 지 1시간 안일 때만. 시간은 관리자 설정, 0이면 올린 뒤 수정 불가
+- 마감 일시 변경과 지금 마감은 그대로, 참여한 회원이 있으면 글쓴이가 못 지움(그대로)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 글쓰기·답글·다시 올리기 화면 아래 줄에 "투표" 버튼. 지금 쓰던 투표 창이 글쓰기 화면 위에 뜨고, 넣으면 제목 아래 줄에서 고치거나 뺍니다.
+- 글과 투표는 한 트랜잭션에서 저장됩니다(ArticleForm.poll, PollService.onArticleSaved). 투표가 거절되면 글도 올라가지 않고 이유가 그 줄 아래에 보입니다.
+- 올린 글의 "투표" 버튼과 POST /boards/{code}/{id}/poll/new, 앱 POST /api/v1/boards/{code}/articles/{id}/poll을 없앴습니다. 앱은 글쓰기 JSON의 poll로 보냅니다.
+- 사이트 설정 poll.edit_minutes(기본 60, 0~10080). 시간이 지나면 투표한 회원이 있을 때처럼 마감 일시만 바뀝니다.
+- 고칠 수 있을 때 연 창을 늦게 보내면 제목·항목이 말없이 빠지던 것을 409로 알립니다.
+재사용한 공통 코드: form-window.js, when-pick.js, poll-form.js, SentAnswer, ArticleSavedEvent, NumberSetting, ShownValues
+새 파일: PollEditTime, site-ui/post-poll.js
+테스트: PollTest, PollAdminTest, ArticleCopyTest, AppBoardActionsTest, ApiListTest, ModuleBoundaryTest, BoardFeaturesBrowserTest의 투표
+앱: javaboard-flutter의 글쓰기 화면도 같은 방식으로 바꿈(따로 PR). 앱은 이 서버 버전(0.6.92)부터 맞음
