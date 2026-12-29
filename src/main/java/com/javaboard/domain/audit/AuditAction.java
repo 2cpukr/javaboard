@@ -26,6 +26,8 @@ public enum AuditAction implements AuditActionType {
     MARKETING_LINK_REFUSED(AuditLogKind.SECURITY, "GET", "/marketing/{id}/{token}", null),
 
     SITE_SETTING_UPDATE("PUT", "/api/admin/settings", "SITE_SETTING"),
+    /** A super administrator downloaded the settings as a file (no target: all of them). */
+    SITE_SETTING_FILE_DOWNLOAD("GET", "/api/admin/settings/file", "SITE_SETTING"),
     SITE_SETTING_PLACE("PATCH", "/api/admin/settings/{key}/place", "SITE_SETTING"),
     /** A policy document's draft saved (seen only by administrators); target the document id. */
     POLICY_DRAFT_SAVE("PUT", "/api/admin/policies/{id}", "POLICY"),

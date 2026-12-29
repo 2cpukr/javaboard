@@ -417,6 +417,9 @@
 |---|---|
 | `GET /api/admin/settings` | 사이트 설정 전체 조회 |
 | `PUT /api/admin/settings` | 사이트 설정 수정 또는 등록 |
+| `GET /api/admin/settings/file` | 설정 파일 내려받기(최고 관리자) |
+| `PUT /api/admin/settings/file` | 설정 파일에서 고른 설정 바꾸기(최고 관리자) |
+| `POST /api/admin/settings/file/compare` | 설정 파일을 지금 설정과 비교(최고 관리자) |
 | `POST /api/admin/settings/groups` | 그룹 만들기 |
 | `PATCH /api/admin/settings/groups/{id}` | 그룹 이름 변경 또는 이동 |
 | `DELETE /api/admin/settings/groups/{id}` | 그룹 삭제 |

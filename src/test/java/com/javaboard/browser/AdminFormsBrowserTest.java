@@ -35,6 +35,7 @@ class AdminFormsBrowserTest extends AdminFormsTestSupport {
             "boards#copy-dialog", "적용 only fills the board's form, which asks",
             "mail#preview-dialog", "a mail to look at; all one types is where to send it to see it",
             "mcp-written#found-dialog", "the number typed there only confirms the deleting",
+            "site-settings#settings-file-dialog", "only checks of what to change; choosing the file again shows them all again",
             "site-settings#site-icon", "a picked picture is stored at once",
             "site-settings#share-picture", "a picked picture is stored at once",
             "withdrawn-members#purge-dialog", "the number typed there only confirms the purge");

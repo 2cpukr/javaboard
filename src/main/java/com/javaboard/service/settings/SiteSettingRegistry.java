@@ -20,6 +20,7 @@ public class SiteSettingRegistry {
     private final Map<String, String> groups;
     private final Map<String, String> pages;
     private final Set<String> superAdminOnly;
+    private final Set<String> inFile;
     private final Map<String, Integer> listedPlaces = new HashMap<>();
 
     public SiteSettingRegistry(List<SiteSettingDefinitions> owners) {
@@ -36,6 +37,9 @@ public class SiteSettingRegistry {
         this.superAdminOnly = owners.stream().flatMap(owner -> owner.siteSettings().stream()
                         .map(SiteSettingDefinition::key).filter(owner::superAdminOnly))
                 .collect(Collectors.toUnmodifiableSet());
+        this.inFile = owners.stream().flatMap(owner -> owner.siteSettings().stream()
+                        .filter(definition -> !definition.isSecret() && owner.inFile(definition.key())))
+                .map(SiteSettingDefinition::key).collect(Collectors.toUnmodifiableSet());
         owners.stream().flatMap(owner -> owner.startingOrder().stream()).forEach(key -> {
             if (!definitions.containsKey(key) || listedPlaces.putIfAbsent(key, listedPlaces.size()) != null) {
                 throw new IllegalStateException("Starting order names an unknown setting or one twice: " + key);
@@ -59,6 +63,11 @@ public class SiteSettingRegistry {
     /** Whether only super administrators see and change the setting ({@link SiteSettingDefinitions#superAdminOnly}). */
     public boolean superAdminOnly(String key) {
         return superAdminOnly.contains(key);
+    }
+
+    /** Whether the setting is in the downloaded settings file ({@link SiteSettingDefinitions#inFile}; never a secret). */
+    public boolean inFile(String key) {
+        return inFile.contains(key);
     }
 
     /** Whether the application defines the key (a system setting: its value may change, it is never deleted). */
