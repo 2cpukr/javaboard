@@ -34,7 +34,6 @@ settings controller/search/SearchHidingTest.java
 settings controller/search/SiteSearchTest.java
 settings controller/wordfilter/WordFilterWebTest.java
 settings db/PostgresDatabaseTimeoutsTest.java
-settings manual/AdminManualScreenshots.java
 settings security/HotlinkFilterTest.java
 settings security/LoginThrottleTest.java
 settings security/PasswordRevealTest.java
