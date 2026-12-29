@@ -362,7 +362,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".post-poll-about")).containsText("항목 3개, ");
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL(url -> url.matches(".*/boards/brf_poll/\\d+$"));
-        assertThat(page.locator("#poll-title")).hasText("오늘 점심은?");
+        assertThat(page.locator("#poll-title")).containsText("오늘 점심은?");
         assertThat(page.locator(".poll-vote label")).hasCount(3);
         return page.url().substring(page.url().indexOf("/boards/"));
     }
@@ -431,7 +431,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".post-poll-title")).hasText("같이 온 투표");
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL(url -> url.matches(".*/boards/brf_poll/\\d+$"));
-        assertThat(page.locator("#poll-title")).hasText("같이 온 투표");
+        assertThat(page.locator("#poll-title")).containsText("같이 온 투표");
     }
 
     @Test
@@ -464,7 +464,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(window.locator("#title")).hasValue("어디서 볼까요? 제목이 길어도 한 줄로 보이고 버튼을 밀어내지 않습니다");
         window.locator("#title").fill("어디가 좋을까요?");
         window.locator("button[type=submit]").click();
-        assertThat(page.locator("#poll-title")).hasText("어디가 좋을까요?");
+        assertThat(page.locator("#poll-title")).containsText("어디가 좋을까요?");
         thePollWindowPutsNothingOlderBack(post);
     }
 
@@ -478,7 +478,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         tab.navigate(post + "/poll/edit");
         tab.locator("#title").fill("다른 탭의 제목");
         tab.locator("main form[method=post] button[type=submit]").click();
-        assertThat(tab.locator("#poll-title")).hasText("다른 탭의 제목");
+        assertThat(tab.locator("#poll-title")).containsText("다른 탭의 제목");
         tab.close();
 
         expectStatus(409);
@@ -491,7 +491,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(window.locator("#title")).hasValue("다른 탭의 제목");
         window.locator("#title").fill("마지막 제목");
         window.locator("button[type=submit]").click();
-        assertThat(page.locator("#poll-title")).hasText("마지막 제목");
+        assertThat(page.locator("#poll-title")).containsText("마지막 제목");
     }
 
     @Test
@@ -502,9 +502,14 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
 
         open("browser-feat-reader", false);
         page.navigate(post);
+        assertThat(page.locator("#poll-about")).isHidden();
+        page.locator(".poll .press-note-ask").click();
+        assertThat(page.locator("#poll-about")).containsText("하나만 고를 수 있습니다.");
+        page.keyboard().press("Escape");
+        assertThat(page.locator("#poll-about")).isHidden();
         page.locator(".poll-vote label", new Page.LocatorOptions().setHasText("라면")).click();
         page.locator(".poll-submit").click();
-        assertThat(page.locator(".poll-voters")).hasText("1명");
+        assertThat(page.locator(".poll-voters")).hasText("1명 참여");
         assertThat(page.locator(".site-toast")).hasText("투표했습니다.");
         assertThat(page.locator(".poll-message")).isHidden();
         assertThat(page.locator(".poll-option", new Page.LocatorOptions().setHasText("라면")).locator(".poll-mine"))

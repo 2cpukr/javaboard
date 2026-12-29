@@ -69,9 +69,10 @@ public class PollQueryService {
         Map<Long, Long> counts = shown ? tally.byOption() : Map.of();
         var options = poll.getOptions().stream().map(option -> option(option, shown, counts, voters, mine)).toList();
         var state = closed ? "CLOSED" : poll.hasStarted(now) ? "OPEN" : "UPCOMING";
-        return new PollView(poll.getTitle(), displayTime.formatMinutes(poll.getStartsAt()),
-                displayTime.formatMinutes(poll.getEndsAt()), state, stateLabel(state), method(poll.getMaxChoices()),
-                poll.getMaxChoices(), poll.getResultVisibility().label(), visibilityNote(poll, closed, voted, shown),
+        var startsAt = displayTime.formatMinutes(poll.getStartsAt());
+        var endsAt = displayTime.formatMinutes(poll.getEndsAt());
+        return new PollView(poll.getTitle(), startsAt, endsAt, state, stateLabel(state), stateLine(state, startsAt, endsAt),
+                about(poll, startsAt, endsAt), poll.getMaxChoices(),
                 voters, shown, options, voted, viewerId != null && permissions.read() && poll.isOpen(now) && !voted,
                 author && !closed, editTime.onlyEnd(poll, voters > 0, now), author && poll.isOpen(now),
                 (author && voters == 0) || permissions.manage());
@@ -115,18 +116,21 @@ public class PollQueryService {
         };
     }
 
-    private static String method(int maxChoices) {
-        return maxChoices == 1 ? "1개 선택" : "최대 " + maxChoices + "개 선택";
+    /** What the poll's head says beside its title; a poll lasts a year at most, so a time needs no year. */
+    private static String stateLine(String state, String startsAt, String endsAt) {
+        return switch (state) {
+            case "CLOSED" -> stateLabel(state);
+            case "OPEN" -> endsAt.substring(5) + "까지";
+            default -> startsAt.substring(5) + "부터";
+        };
     }
 
-    private static String visibilityNote(Poll poll, boolean closed, boolean voted, boolean shown) {
-        if (shown) {
-            return null;
-        }
-        return switch (poll.getResultVisibility()) {
-            case AFTER_VOTE -> voted || closed ? null : "결과는 투표한 뒤에 볼 수 있습니다.";
-            case AFTER_CLOSE -> "결과는 마감 후에 공개됩니다.";
-            case ALWAYS -> null;
-        };
+    /** The explanation behind the poll's question mark, a line each. */
+    private static String about(Poll poll, String startsAt, String endsAt) {
+        int max = poll.getMaxChoices();
+        return String.join("\n", startsAt + " ~ " + endsAt,
+                max == 1 ? "하나만 고를 수 있습니다." : "최대 " + max + "개까지 고를 수 있습니다.",
+                "무기명이고, 한 번 투표하면 바꿀 수 없습니다.",
+                poll.getResultVisibility().description());
     }
 }
