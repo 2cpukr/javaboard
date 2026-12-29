@@ -15,6 +15,7 @@ import com.javaboard.security.turnstile.AppHumanCheck;
 import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSocialService;
 import com.javaboard.service.member.SocialLinkConfirmService;
+import com.javaboard.service.restriction.SiteRestrictions;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,10 +48,12 @@ public class AppSocialSignupController {
     private final CheckedForms forms;
     private final AppSignIn signIn;
     private final AppHumanCheck humanCheck;
+    private final SiteRestrictions restrictions;
 
     public AppSocialSignupController(AppSocialSignups signups, MemberSocialService members, SocialLinkConfirmService links,
                                      SocialProviders providers, MemberEmailCheck emailCheck, CheckedForms forms, AppSignIn signIn,
-                                     AppHumanCheck humanCheck) {
+                                     AppHumanCheck humanCheck, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.humanCheck = humanCheck;
         this.signups = signups;
         this.members = members;
@@ -67,9 +70,12 @@ public class AppSocialSignupController {
             + "물을 약관과 칸의 규칙은 GET /api/v1/auth/register와 같습니다. 기다리는 시간이 지났으면 401(SNS 로그인부터 다시).")
     public AppSocialSignupView waiting(@Valid @RequestBody AppSocialSignupRequest request) {
         var profile = signups.account(request.ticket(), request.verifier());
-        var form = members.suggestedForm(profile);
         var account = links.candidate(profile)
                 .map(found -> new AppSocialSignupView.Account(found.maskedUsername(), refusal(found)));
+        if (account.isEmpty()) {
+            restrictions.requireSignupOpen();
+        }
+        var form = members.suggestedForm(profile);
         return new AppSocialSignupView(providers.label(profile.provider()), form.getNickname(), form.getEmail(), account.orElse(null));
     }
 
@@ -86,6 +92,7 @@ public class AppSocialSignupController {
             + "선택 동의 optionalConsents)에 만 14세 이상 확인(over14)을 더합니다. 아이디는 자동으로 만들고, 가입하면 바로 로그인된 토큰을 줍니다. "
             + "틀린 칸이 있으면 400(errors), 같은 ticket으로 고쳐서 다시 보냅니다. 사람 확인이 필요하면 회원가입과 같은 403(HUMAN_CHECK_REQUIRED).")
     public AppSignInView register(@RequestBody AppSocialRegisterRequest form, HttpServletRequest request) {
+        restrictions.requireSignupOpen();
         humanCheck.require(request);
         var profile = signups.account(form.getTicket(), form.getVerifier());
         forms.checked(form);

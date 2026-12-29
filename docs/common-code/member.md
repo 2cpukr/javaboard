@@ -10,6 +10,7 @@
   - 관리자 로그인 화면 틀은 `admin/sign-in :: page(title, content)`, OTP 화면 조각은 `admin/sign-in-parts`
 - 내 정보 본인 확인: 계정을 바꾸는 `/my` POST에는 `security/ReauthRequired`만 붙이면 `ReauthRequiredInterceptor`가 10분 안의 확인(`ReauthSession`)이나 폼에 함께 온 비밀번호(`fragments/my :: currentPassword`, `service/member/reauth/PasswordReauth`)를 검사하고, 아니면 폼의 `edit`가 가리키는 줄(`ReauthTarget`)로 돌려보냄. 비밀번호가 없는 계정의 확인 화면은 `controller/member/MyReauthPage.ask`(`my/confirm.html`)
 - 화면을 방문자에게 열기(GET): `security/SitePublicPages` 빈(주소 패턴). 코어 기능은 그 컨트롤러가 구현(예: `SiteSearchController`, `MiniGamesController`), 사이트 저장소는 빈으로
+- 관리자가 잠시 막은 것(가입, 쓰기, 회원 로그인): `service/restriction/SiteRestrictions`. 저절로 포인트나 수를 바꾸는 코드는 `readOnly()`를 보고 기다리고, 요청은 `SiteRestrictionFilter`가 이미 막음. 읽기 전용에도 받아야 하는 주소는 `security/restriction/OpenWhileReadOnly` 빈
 - 다른 게시판에서 옮겨 온 회원의 비밀번호: 저장 값은 `security/password/MigratedPasswordEncoder.migrated(종류, 옛 해시)`, 종류는 `MigratedPasswordHash` 빈(코어 `mysql`·`mysql-old`), 첫 로그인에 bcrypt로 바뀜(`MigratedPasswordUpgrade`)
 - SNS 로그인: 새 SNS는 `security/social`에 `ConfiguredSocialProvider` 구현 빈 + application.yml 설정 + `site.css`의 `.social-<id>` 색만 추가(관리자 사용 설정 `social.<id>.enabled`는 `SocialLoginSettings`가 자동 생성). SNS 서버를 부르는 일은 `SocialCalls`(제한 시간 있음).
 - 회원이 아이디를 바꾸기(SNS 가입 때 만든 아이디, 한 번): 웹·앱 모두 `service/app/UsernameChange`(바꾼 뒤 옛 아이디의 웹 로그인 정리)

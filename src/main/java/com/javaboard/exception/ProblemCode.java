@@ -22,6 +22,15 @@ public final class ProblemCode {
     /** 403: signing up in the app needs the check for people first ({@code /challenge/app}, header {@code X-Human-Ticket}). */
     public static final String HUMAN_CHECK_REQUIRED = "HUMAN_CHECK_REQUIRED";
 
+    /** 403: administrators closed signing up for now; {@code detail} has their notice. */
+    public static final String SIGNUP_CLOSED = "SIGNUP_CLOSED";
+
+    /** 403: members may only read for now; {@code detail} has the administrators' notice. */
+    public static final String READ_ONLY = "READ_ONLY";
+
+    /** 403: members may not sign in for now; a sign-in the app keeps works again afterwards. */
+    public static final String SIGN_IN_CLOSED = "SIGN_IN_CLOSED";
+
     /** 503: the app is under maintenance. */
     public static final String MAINTENANCE = "MAINTENANCE";
 

@@ -1,0 +1,17 @@
+사이트를 이전할 동안은 회원가입 자체를 막고 싶은데, 이런 기능이 가능할까? 일부 사이트들도 일정기간 회원가입 중단 같은 기능이 있어
+아이디, sns 등 모두 다 가입을 중단하는거야
+그리고 일정기간 모든 회원의 상태를 read only로 바꾸는 것이 가능할까? 읽는 것은 가능하지만, 글쓰기 댓글쓰기 미니게임 등등 아무 것도 할 수 없는 상태. 글을 읽어도 포인트도 안쌓이고.
+아니면 사이트에 폴리티컬 이슈가 있어서, 일시 쓰기 금지를 시켜야 할 수도 있어. 경우에 따라서
+관리자만 로그인 가능하고, 관리자만 글 쓸 수 있게
+ㅇㅇ. 3개로 나누는거 좋네
+(시안) 이대로 만들기
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 관리자 메뉴 "이용 제한"(최고 관리자만)에서 회원가입 중단, 읽기 전용, 회원 로그인 막기를 따로 켭니다. 안내 글과 끝나는 때는 함께 쓰고, 그때 저절로 풀기는 처음에 꺼져 있습니다.
+- 웹과 앱의 쓰기와 로그인은 서버 한 곳(SiteRestrictionFilter)에서 막아 새 기능도 저절로 막힙니다. 관리자로 로그인한 관리자는 막히지 않습니다. AI 앱의 쓰기도 막힙니다.
+- 읽기 전용이면 조회수와 포인트가 그대로이고 포인트 소멸, 추첨, 예약 발송은 기다립니다. 비밀번호 찾기와 탈퇴는 됩니다.
+- 회원 로그인을 막아도 세션과 앱 토큰은 지우지 않아, 풀면 로그인된 채로 돌아옵니다. 새 회원도 로그인할 수 없으므로 가입도 함께 막힙니다.
+재사용한 공통 코드: SettingCache, SettingChanges, DisplayTime, PageErrors, SecurityProblemWriter, adminApi.saveForm
+새로 분리한 공통 코드: OpenWhileReadOnly(읽기 전용에도 받을 주소), DisplayTime.spoken
+테스트: SiteRestrictionTest, SocialSignupClosedTest, RestrictionAdminTest, ReadOnlyWaitsTest, SiteRestrictionBrowserTest, McpWritingSecurityTest, ArticleViewsTest, DisplayTimeTest
+남은 일: 없음(앱은 막힐 때 이유를 보이고, 앱 화면 위 안내 줄은 없음)

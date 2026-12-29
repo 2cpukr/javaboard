@@ -8,6 +8,7 @@ import com.javaboard.repository.marketing.MarketingCampaignRepository;
 import com.javaboard.repository.marketing.MarketingFailureRepository;
 import com.javaboard.service.member.MarketingRecipients;
 import com.javaboard.service.member.MemberAudience;
+import com.javaboard.service.restriction.SiteRestrictions;
 import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,13 +50,15 @@ public class MarketingWorker {
     private final MarketingFooter footer;
     private final TransactionTemplate transaction;
     private final boolean scheduled;
+    private final SiteRestrictions restrictions;
 
     /** {@code javaboard.marketing.scheduled=false} leaves sending to {@link #work()} calls (tests). */
     public MarketingWorker(MarketingCampaignRepository campaigns, MarketingFailureRepository failures,
                            MarketingRecipients recipients, MemberAudience audiences, MarketingSenders senders,
-                           MarketingFooter footer, TransactionTemplate transaction,
+                           MarketingFooter footer, TransactionTemplate transaction, SiteRestrictions restrictions,
                            @org.springframework.beans.factory.annotation.Value("${javaboard.marketing.scheduled:true}") boolean scheduled) {
         this.scheduled = scheduled;
+        this.restrictions = restrictions;
         this.campaigns = campaigns;
         this.failures = failures;
         this.recipients = recipients;
@@ -73,8 +76,11 @@ public class MarketingWorker {
         }
     }
 
-    /** Sends every mailing whose time has come. */
+    /** Sends every mailing whose time has come; while the site is read-only they wait. */
     public void work() {
+        if (restrictions.readOnly()) {
+            return;
+        }
         var now = Instant.now();
         for (var id : campaigns.findDue(now, now.minus(CLAIM_FOR), Limit.of(10))) {
             Integer claimed = transaction.execute(status -> campaigns.claim(id, Instant.now(), Instant.now().minus(CLAIM_FOR)));

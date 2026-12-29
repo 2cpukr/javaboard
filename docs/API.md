@@ -332,6 +332,12 @@
 | `POST /api/admin/mail/test` | 테스트 메일 보내기 |
 | `PUT /api/admin/mail/verification` | 가입 이메일 인증·양식 저장 |
 
+### 이용 제한 (`restrictions`, 최고 관리자만)
+
+| 주소 | 하는 일 |
+|---|---|
+| `PUT /api/admin/restrictions` | 이용 제한 저장 |
+
 ### 메일 요청 기록 (`mail-requests`)
 
 | 주소 | 하는 일 |

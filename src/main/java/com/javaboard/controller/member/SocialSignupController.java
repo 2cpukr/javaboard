@@ -13,6 +13,7 @@ import com.javaboard.security.social.SocialSession;
 import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSocialService;
 import com.javaboard.service.member.SocialLinkConfirmService;
+import com.javaboard.service.restriction.SiteRestrictions;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -34,6 +35,8 @@ public class SocialSignupController {
 
     /** Back to the login page when the waiting SNS account is gone. */
     private static final String EXPIRED = "redirect:/login?error=social-expired";
+    /** While signing up is closed: the sign-up page says so. */
+    private static final String CLOSED = "redirect:/register";
     private static final String SIGNUP_VIEW = "register-social";
     private static final String LINK_VIEW = "login-social-link";
 
@@ -42,10 +45,12 @@ public class SocialSignupController {
     private final SocialLoginHandler socialLoginHandler;
     private final SocialProviders providers;
     private final MemberEmailCheck emailCheck;
+    private final SiteRestrictions restrictions;
 
     public SocialSignupController(MemberSocialService memberSocialService, SocialLinkConfirmService linkConfirmService,
                                   SocialLoginHandler socialLoginHandler, SocialProviders providers,
-                                  MemberEmailCheck emailCheck) {
+                                  MemberEmailCheck emailCheck, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.emailCheck = emailCheck;
         this.memberSocialService = memberSocialService;
         this.linkConfirmService = linkConfirmService;
@@ -55,6 +60,9 @@ public class SocialSignupController {
 
     @GetMapping(SocialLoginHandler.SIGNUP_PAGE)
     public String signupPage(HttpServletRequest request, Model model) {
+        if (restrictions.signupClosed()) {
+            return CLOSED;
+        }
         var profile = SocialSession.pending(request);
         if (profile.isEmpty()) {
             return EXPIRED;
@@ -66,6 +74,9 @@ public class SocialSignupController {
     @PostMapping(SocialLoginHandler.SIGNUP_PAGE)
     public String signup(@Valid @ModelAttribute("form") SocialSignupForm form, BindingResult result, Model model,
                          HttpServletRequest request, HttpServletResponse response) {
+        if (restrictions.signupClosed()) {
+            return CLOSED;
+        }
         var profile = SocialSession.pending(request);
         if (profile.isEmpty()) {
             return EXPIRED;

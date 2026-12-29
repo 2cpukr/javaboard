@@ -35,8 +35,10 @@
         </div>
 
         <div class="mt-6 space-y-2 border-t border-slate-200 pt-5 text-center text-sm">
-            <p class="text-slate-600">다른 이메일로 새 계정을 만들 수도 있습니다.</p>
-            <a th:href="@{/register/social}" class="inline-block py-2 font-semibold text-indigo-600 hover:text-indigo-500">새 계정으로 가입</a>
+            <th:block th:unless="${@siteRestrictions.signupClosed()}">
+                <p class="text-slate-600">다른 이메일로 새 계정을 만들 수도 있습니다.</p>
+                <a th:href="@{/register/social}" class="inline-block py-2 font-semibold text-indigo-600 hover:text-indigo-500">새 계정으로 가입</a>
+            </th:block>
             <form th:action="@{/login/social/cancel}" method="post">
                 <button type="submit" class="w-full rounded-lg px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50">취소</button>
             </form>

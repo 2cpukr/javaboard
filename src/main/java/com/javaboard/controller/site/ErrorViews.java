@@ -40,7 +40,7 @@ class ErrorViews implements ErrorViewResolver {
     public ModelAndView resolveErrorView(HttpServletRequest request, HttpStatus status, Map<String, Object> model) {
         boolean admin = AccountKind.ADMINISTRATOR.matches(SecurityContextHolder.getContext().getAuthentication())
                 && entrances.failedInAdminArea(request, access);
-        var words = PageErrors.said(request).map(said -> new Words(said, null)).orElseGet(() -> words(request, status, admin));
+        var words = PageErrors.said(request).map(said -> new Words(said, PageErrors.help(request))).orElseGet(() -> words(request, status, admin));
         var shown = new HashMap<String, Object>();
         shown.put("errorCode", status.value());
         shown.put("errorMessage", words.message());

@@ -12,5 +12,6 @@
   - 실제로 있는 다른 도메인으로 잘못 쓴 것과 `@` 앞이 틀린 것은 못 거릅니다. SNS가 확인한 이메일, 바꾸지 않은 이메일, 관리자의 회원 관리는 묻지 않습니다.
   - DNS를 기다리는 동안 DB 연결을 잡지 않게 컨트롤러가 서비스(트랜잭션)보다 먼저 부릅니다. 바깥 도메인을 모르는 폐쇄망은 `JAVABOARD_EMAIL_DOMAIN_CHECK=false`. 테스트는 꺼 두고(`WebIntegrationTest`) `support/FakeDns`로 확인합니다.
 - 제출 제한: 같은 IP의 가입 제출은 설정 `member.signup_limits`(그룹 회원, 한 줄에 "기간 개수" `RateRule`, 기본 `1분 3`·`1시간 10`, 비우면 없음, `security/SignupLimit`)까지. 틀린 제출도 세고 서버 메모리에 서버마다 셉니다. 테스트는 제한 없이 시작합니다(`javaboard.member.default-signup-limits=false`).
+- 관리자가 가입을 막아 둔 동안 `/register`는 안내만 보입니다([이용 제한](01-site-restrictions.md)).
 - 가입 회원그룹: 관리자가 코드 `INDIVIDUAL` 그룹을 만들어 두고 활성일 때만 넣습니다. 없거나 비활성이면 그룹 없이 가입(가입이 그룹을 만들지 않음).
 - 감사: `MEMBER_REGISTER`(비밀번호는 남기지 않음).

@@ -1,6 +1,7 @@
 package com.javaboard.controller.mcp;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.service.restriction.SiteRestrictions;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,6 +106,25 @@ class McpWritingSecurityTest extends McpTestSupport {
         setting("mcp.member_write_enabled", "true");
         refused(JsonPath.read(answer.body(), "$.access_token"), post("mcpx_free", "꺼진 때의 글", ""));
         assertThat(posts("꺼진 때의 글")).isZero();
+    }
+
+    @Test
+    void whileTheSiteIsRestrictedAppsWriteNothingAndWithoutSigningInReadNothingOfTheMember() throws Exception {
+        try {
+            setting(SiteRestrictions.READ_ONLY_KEY, "true");
+            assertThat(tools(MEMBER, writer)).contains("read_post").doesNotContain("write_post", "write_comment");
+            refused(writer, post("mcpx_free", "읽기 전용 때의 앱 글", ""));
+            setting(SiteRestrictions.SIGN_IN_CLOSED_KEY, "true");
+            var answer = modern(MEMBER, writer, "tools/list", null, null);
+            assertThat(answer.statusCode()).as(answer.body()).isEqualTo(403);
+            assertThat(answer.body()).contains("SIGN_IN_CLOSED");
+            assertThat(tools(GUEST, null)).contains("read_post");
+        } finally {
+            setting(SiteRestrictions.READ_ONLY_KEY, "false");
+            setting(SiteRestrictions.SIGN_IN_CLOSED_KEY, "false");
+        }
+        assertThat(tools(MEMBER, writer)).contains("write_post");
+        assertThat(posts("읽기 전용 때의 앱 글")).isZero();
     }
 
     @Test

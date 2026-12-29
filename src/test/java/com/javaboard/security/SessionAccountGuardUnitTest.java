@@ -2,6 +2,7 @@ package com.javaboard.security;
 
 import com.javaboard.repository.member.SessionAccount;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.restriction.SiteRestrictions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
@@ -35,7 +36,7 @@ class SessionAccountGuardUnitTest {
     private static final long USER_ID = 11L;
 
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final SessionAccountGuard guard = new SessionAccountGuard(userRepository);
+    private final SessionAccountGuard guard = new SessionAccountGuard(userRepository, mock(SiteRestrictions.class));
 
     @AfterEach
     void reset() {

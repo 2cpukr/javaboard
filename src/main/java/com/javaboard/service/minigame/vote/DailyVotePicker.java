@@ -9,6 +9,7 @@ import com.javaboard.repository.minigame.vote.DailyVoteBallotRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteRepository;
+import com.javaboard.service.restriction.SiteRestrictions;
 import com.javaboard.service.system.JobLabel;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -52,10 +53,13 @@ public class DailyVotePicker {
     private final DailyVotePhotos photos;
     private final StorageTimeZone storageTimeZone;
     private final TransactionTemplate transactions;
+    private final SiteRestrictions restrictions;
 
     public DailyVotePicker(DailyVoteSettings settings, DailyVoteRepository votes, DailyVoteCandidateRepository candidates,
                            DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, DailyVoteQuestions questions,
-                           DailyVotePoints points, DailyVotePhotos photos, StorageTimeZone storageTimeZone, TransactionTemplate transactions) {
+                           DailyVotePoints points, DailyVotePhotos photos, StorageTimeZone storageTimeZone, TransactionTemplate transactions,
+                           SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.settings = settings;
         this.votes = votes;
         this.candidates = candidates;
@@ -118,6 +122,10 @@ public class DailyVotePicker {
     }
 
     private DailyVote hang(LocalDate day) {
+        // Read-only: a member's candidate would be paid points and get no votes, so it waits.
+        if (restrictions.readOnly()) {
+            return hangFromStock(day);
+        }
         for (var id : candidates.best(Status.WAITING, settings.minRecommends(), Limit.of(TRIES))) {
             var candidate = candidates.findLocked(id).filter(found -> found.isWaiting() && !found.isHidden()).orElse(null);
             if (candidate != null) {
