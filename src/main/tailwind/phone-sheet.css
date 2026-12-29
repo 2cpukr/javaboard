@@ -115,6 +115,9 @@
     .article-row.notice-row :is(.comment-mark, .since-mark, .row-facts, .row-badge) { display: none; }
     .line-row > div > .row-facts { flex-wrap: wrap; row-gap: 0; min-width: 0; flex-shrink: 1; word-spacing: 0; }
     .notice-word { display: block; flex: none; margin-right: 0.5rem; font-size: var(--jb-mark-size); color: var(--jb-slate-400); }
+    /* A notice in its own place among the posts of several boards (fragments/notice-mark :: beforeTitle): the word runs on into its title. */
+    .title-line > .title-notice { display: none; }
+    .title-line > .title-notice ~ .notice-word { display: inline; margin-right: 0.125rem; }
 }
 
 /* What stands at the end of the line of a page's name: .page-side only on a phone, .at-name in its own place on a wide screen. */
