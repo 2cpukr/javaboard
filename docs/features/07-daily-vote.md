@@ -5,7 +5,7 @@
 - 화면 `/games/vote`(`DailyVoteController`, `templates/games/vote.html`, `src/main/tailwind/daily-vote.css`): 지금 걸린 둘(제목은 "12월 28일 ~ 1월 3일"), 다음 후보(추천 많은 순, 10개씩, 탭 "미진행"은 `?missed=true`), 지난 투표("지난 vs" 상자, 5개, 더보기 30개, 회원이 올린 것은 지금 것도 닉네임을 보임). 누구나 보고, 하는 것은 로그인한 회원입니다. 미니 게임 틀(`MiniGame`·`MiniGameSettings`)에 붙고, 순서(`order()`)가 0보다 작아 바로가기 아이콘이 출석체크 왼쪽에 섭니다. 규칙은 PC에서는 두 상자 아래 "투표 방법"에 늘 보이고, 휴대폰에서는 물음표 뒤에 있습니다(숫자는 설정값, 문구는 사용자 결정). 신고 몇 번에 내려가는지는 일부러 노리지 못하게 적지 않습니다.
 - 추천·투표·신고·삭제는 누른 자리에서 보내고 바뀐 부분만 바꿉니다(`swap-parts.js`). 한 일과 거절된 까닭은 토스트(`voteNotice`).
 - 투표(`DailyVoting`): vs 하나에 한 번, 바꿀 수 없음. 결과는 고른 뒤에만 보입니다. 누른 화면의 투표 번호를 함께 보내, 그사이 vs가 바뀌었으면 세지 않고 알립니다(409).
-- 걸기(`DailyVotePicker`, 매일 저장 시간대 00:00:01에 기간이 끝났는지 보고 끝났으면 다음 것, 서버가 꺼져 있었으면 처음 연 사람이 걸게 함, 날짜 UNIQUE라 한 번만). `daily_votes.vote_date`는 걸린 첫날이고 끝나는 날은 지금 설정으로 셉니다. 기간을 줄이면 걸려 있는 것이 바로 끝날 수 있습니다:
+- 걸기(`DailyVotePicker`, 매일 저장 시간대 00:00:01에 기간이 끝났는지 보고 끝났으면 다음 것, 서버가 꺼져 있었으면 처음 연 사람이 걸게 함, 날짜 UNIQUE라 한 번만). `daily_votes.vote_date`는 걸린 첫날이고 끝나는 날은 지금 설정으로 셉니다. 기간을 줄이면 걸려 있는 것이 바로 끝날 수 있습니다. 끝나서 개인 선택을 지운 것은 `daily_votes.ended`(V182)에 적어, 다음 것이 걸리기 전에 기간을 늘려도 다시 열리지 않고 다음 것이 걸립니다(같은 회원이 두 번 세어지지 않게, [설계 검토](../review/2026-12-29-points-and-vote-followup.md) D08):
   1. 추천을 `min_recommends`개(기본 10) 이상 받은 후보 중 가장 많은 것(같으면 먼저 올린 것)
   2. 없으면 쌓아 둔 질문의 다음 것(`DailyVoteStock`, `resources/minigame/daily-vote-questions.txt` 100개). 사이트는 `javaboard.daily-vote.questions`에 자기 파일(예: `classpath:minigame/my-questions.txt`, 한 줄에 `A | B`)을 적음
   3. 쌓아 둔 것을 다 쓰면 1년 전에 걸려 있던 투표, 그것도 없으면 쌓아 둔 것을 처음부터
@@ -21,6 +21,6 @@
 - 미진행(상태 `MISSED`, 사용자 결정 2026-12-28): 기간 안에 걸리지 못한 후보는 지우지 않고 미진행 탭에 최근 순으로 남깁니다. 추천·신고는 할 수 없고, 추천한 회원은 지우고 수만, 사진은 그대로 남깁니다. 돌려주는 포인트는 없습니다. 올린 회원은 지울 수 있고 관리자는 닫거나 내릴 수 있으며, 같은 내용을 새 후보로 올릴 수 있습니다. 비밀로 닫힌 것은 미진행이 되어도 비밀입니다.
 - 포인트(`DailyVotePoints`, 사유 `DAILY_VOTE`, 대상 `걸린 첫날:vote|pick|photo|recommend`와 `report:후보`, 한 번씩만): 투표 2, 걸린 후보를 올린 회원 100(자기 사진까지 올렸으면 한 장이든 두 장이든 합쳐서 150, 관리자가 넣은 사진은 100), 그 후보를 먼저 추천한 5명 10, 나머지 추천한 회원 2(걸 때 `PointLedger.applyAll`로 한꺼번에). 걸려 있는 동안 회원의 사진만 내려가 하나도 남지 않으면 더 받은 50만 회수합니다. 포인트가 꺼져 있으면 포인트 없이 돌아갑니다. 포인트 정책 화면에 규칙이 나옵니다(`DailyVotePointPolicy`).
 - 설정(관리자 "미니 게임", 기본 꺼짐): `minigame.vote.enabled`, `days`, `vote_points`, `pick_points`, `photo_points`, `recommend_points`, `recommenders`, `others_points`, `min_recommends`, `daily_recommends`, `reports`, `report_days`, `report_points`.
-- 표(V171, `hidden`은 V176): `daily_votes`(걸린 투표와 표 수), `daily_vote_candidates`(후보), `daily_vote_marks`(추천), `daily_vote_ballots`(지금 걸린 것에서 누가 무엇을 골랐는지).
+- 표(V171, `hidden`은 V176, `ended`는 V182): `daily_votes`(걸린 투표와 표 수), `daily_vote_candidates`(후보), `daily_vote_marks`(추천), `daily_vote_ballots`(지금 걸린 것에서 누가 무엇을 골랐는지).
 - 개인정보: 누가 무엇을 골랐는지는 그 vs가 끝나면 지우고 표 수만 남깁니다(그때 서버가 꺼져 있었으면 켜질 때, 투표를 꺼 두었어도). 추천한 회원은 걸린 기간이 끝나면, 내려간 후보는 7일 뒤에, 걸린 후보(올린 회원의 이름을 보이려고)는 더보기에 나오는 동안(교체 기간의 31배)이 지나면 지웁니다. 회원을 완전히 지우면 `DailyVoteMemberCleaner`가 함께 지웁니다. 신고 기록은 글 신고와 똑같이 남고 회원 번호만 비웁니다. 금지어의 "저장된 것에서 찾기"에 후보도 들어갑니다(`DailyVoteWordScan`).
 - 앱에는 아직 화면이 없습니다(`inApp()` false).
