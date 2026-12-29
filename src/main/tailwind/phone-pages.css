@@ -41,7 +41,7 @@
     .post-foot > .title-marks > .press-note { top: auto; bottom: calc(100% + 0.25rem); right: auto; left: 0; max-width: min(20rem, 100vw - 8rem); }
     .post-foot > .title-marks > .press-note::before { content: none; }
     .post-foot .attachment-rows { order: 1; flex-basis: 100%; padding-bottom: 0.625rem; }
-    /* The count stands at the end of that last line, unless something is said between them or 나눔 and 사다리 take the room:
+    /* The count stands at the end of that last line, unless something is said between them or 추첨 takes the room:
        then it stays in the corner of the text. */
     .post-form .text-box.field-box { overflow: visible; }
     .post-form:not(:has([data-part="giveaway"])) .form-field:not(:has(> [id$="-error"])) > .text-box > .char-count { position: absolute; right: 0; bottom: -2.75rem; display: flex; align-items: center; height: 2.75rem; padding: 0; }
