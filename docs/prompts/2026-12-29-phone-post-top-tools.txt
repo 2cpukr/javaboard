@@ -14,4 +14,4 @@
 - "댓글 쓰기" 아이콘은 쓰기 제한에 걸린 회원에게도 보이고, 누르면 맨 아래로 내려가지 않고 까닭과 언제부터 쓸 수 있는지를 그 자리에서 알림. 이름은 낭독기에 "댓글 쓰기" 그대로.
 
 변경 파일: board/view.html, fragments/phone-top.html, fragments/comments.html, board.js, comments.js, phone-sheet.css, phone-top.css, site.css, docs/features/02-phone-pages.md, 05-comments.md
-테스트: PhoneBoardListBrowserTest(새 테스트 1), PhoneTopBrowserTest, BoardScreensBrowserTest, CommentWritingBrowserTest, BoardReadingBrowserTest, TemplateContentSecurityPolicyTest, ArticleScrapTest PASS
+테스트: PhoneBoardListBrowserTest(새 테스트 1), PhoneTopBrowserTest, BoardScreensBrowserTest, CommentWritingBrowserTest, BoardReadingBrowserTest, TemplateContentSecurityPolicyTest, ArticleScrapTest, PostShareTest PASS
