@@ -69,9 +69,9 @@
 <div th:fragment="withPost(poll)" class="post-poll form-field" th:attr="hidden=${poll == null} ? 'hidden' : null"
      th:with="hasError=${#fields.hasErrors('poll*')}">
     <svg th:replace="~{fragments/poll :: icon}"></svg>
-    <button type="button" id="post-poll-title" class="post-poll-title" title="투표 고치기" th:attr="aria-describedby=${hasError} ? 'poll-error' : null"></button>
+    <button type="button" id="post-poll-title" class="post-poll-title" title="투표 수정" th:attr="aria-describedby=${hasError} ? 'poll-error' : null"></button>
     <span class="post-poll-about"></span>
-    <button type="button" class="post-poll-change" aria-hidden="true" tabindex="-1">고치기</button>
+    <button type="button" class="post-poll-change" aria-hidden="true" tabindex="-1">수정</button>
     <button type="button" class="post-poll-remove" aria-label="투표 빼기" title="투표 빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
     <span class="post-poll-values" hidden><th:block th:if="${poll != null}">
         <input type="hidden" name="poll.title" th:value="${poll.title}">
