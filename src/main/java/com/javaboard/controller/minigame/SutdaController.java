@@ -7,6 +7,7 @@ import com.javaboard.dto.minigame.SutdaResult;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.minigame.MiniGamePlays;
+import com.javaboard.service.minigame.MiniGameRankings;
 import com.javaboard.service.minigame.sutda.SutdaGame;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -32,9 +33,11 @@ public class SutdaController {
     private static final String PAGE = "redirect:/games/sutda";
 
     private final SutdaGame game;
+    private final MiniGameRankings rankings;
 
-    public SutdaController(SutdaGame game) {
+    public SutdaController(SutdaGame game, MiniGameRankings rankings) {
         this.game = game;
+        this.rankings = rankings;
     }
 
     @GetMapping("/games/sutda")
@@ -47,6 +50,9 @@ public class SutdaController {
             model.addAttribute("form", new SutdaForm((long) sutda.minBet()));
         }
         model.addAttribute("sutda", sutda);
+        if (principal != null) {
+            model.addAttribute("gameRanking", rankings.view(SutdaGame.KEY));
+        }
         return "games/sutda";
     }
 

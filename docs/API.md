@@ -173,6 +173,7 @@
 | `GET /api/v1/banners` | 배너 | 누구나 |
 | `GET /api/v1/games` | 미니 게임 목록 | 누구나 |
 | `GET /api/v1/games/snail` | 달팽이 경주 규칙 | 누구나 |
+| `GET /api/v1/games/{game}/ranking` | 게임 순위 | 로그인 |
 | `POST /api/v1/games/snail` | 달팽이 경주 하기 | 로그인 |
 | `GET /api/v1/home` | 첫 화면 | 누구나 |
 | `GET /api/v1/popups` | 팝업 | 누구나 |

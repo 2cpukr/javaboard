@@ -1,0 +1,16 @@
+달팽이, 섯다 미니게임에도 순위를 넣어줘. 오늘, 지난주 순위
+(시안 A 함께 5등까지, B 단추로 바꿔 10등까지, C 함께 3등까지 가운데 고름)
+
+사용자 결정:
+- B안: 게임 아래 상자, 오늘과 지난주를 단추로 바꿔 보고 10등까지
+- 포인트 순위를 그냥 마이너스도 넣어주고, 제목을 "딴 포인트 순위"에서 "게임 순위"로 바꿔주고. 그러면 처음에는 -10이 1등 하다가 점점 밑으로 내려가겠지? 그게 더 나음
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+게임마다 딴 포인트에서 잃은 포인트를 뺀 값으로 오늘과 지난주(월~일) 순위를 보입니다.
+- minigame_plays에 net_points를 더하고(V182) 포인트를 옮기는 트랜잭션에서 함께 셉니다. 포인트 내역은 읽지 않습니다.
+- 순위에 필요한 행만 지난주 월요일 것부터 남기고, 나머지는 전처럼 매일 지웁니다.
+- 마이너스도 넣어 10명, 동점은 같은 등수, 관리자와 탈퇴 회원 제외, 로그인한 회원에게만 보입니다.
+- 앱 API GET /api/v1/games/{game}/ranking을 더했습니다. 앱 화면은 javaboard-flutter에서 바꿉니다.
+- 등수 매기기는 회원순위와 함께 쓰도록 SharedRanks로 옮겼습니다.
+변경 파일: V182, MiniGameRankings, MiniGamePlays, SnailGame, SutdaGame, SnailController, SutdaController, AppMiniGameController, SharedRanks, fragments/game-ranking.html, ranking.css, site.css(다시 빌드), 문서
+테스트: MiniGameRankingTest(새로), SnailGameTest, SutdaGameTest, SiteFeaturesBrowserTest의 달팽이 경주

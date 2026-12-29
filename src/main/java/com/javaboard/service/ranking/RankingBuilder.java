@@ -6,6 +6,7 @@ import com.javaboard.domain.ranking.RankingCategory;
 import com.javaboard.domain.ranking.RankingPeriod;
 import com.javaboard.repository.ranking.MemberRankingPeriodRepository;
 import com.javaboard.repository.ranking.MemberRankingRepository;
+import com.javaboard.service.common.SharedRanks;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,20 +83,7 @@ public class RankingBuilder {
 
     /** Places with shared ranks for ties, up to {@link RankingSettings#MAX_SIZE} (ties at the last place included). */
     static List<MemberRanking> places(Long periodId, RankingCategory category, List<Object[]> rows) {
-        var places = new ArrayList<MemberRanking>();
-        int rank = 0;
-        long previous = Long.MIN_VALUE;
-        for (int i = 0; i < rows.size(); i++) {
-            long score = ((Number) rows.get(i)[1]).longValue();
-            if (score != previous) {
-                rank = i + 1;
-                previous = score;
-            }
-            if (rank > RankingSettings.MAX_SIZE) {
-                break;
-            }
-            places.add(new MemberRanking(periodId, category, rank, (Long) rows.get(i)[0], score));
-        }
-        return places;
+        return SharedRanks.of(rows, RankingSettings.MAX_SIZE,
+                (rank, userId, score) -> new MemberRanking(periodId, category, rank, userId, score));
     }
 }

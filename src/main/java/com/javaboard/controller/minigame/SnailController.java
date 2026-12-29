@@ -6,6 +6,7 @@ import com.javaboard.dto.minigame.SnailForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.minigame.MiniGamePlays;
+import com.javaboard.service.minigame.MiniGameRankings;
 import com.javaboard.service.minigame.snail.SnailGame;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -26,9 +27,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class SnailController {
 
     private final SnailGame game;
+    private final MiniGameRankings rankings;
 
-    public SnailController(SnailGame game) {
+    public SnailController(SnailGame game, MiniGameRankings rankings) {
         this.game = game;
+        this.rankings = rankings;
     }
 
     @GetMapping("/games/snail")
@@ -43,6 +46,9 @@ public class SnailController {
             model.addAttribute("form", form);
         }
         model.addAttribute("snail", snail);
+        if (principal != null) {
+            model.addAttribute("gameRanking", rankings.view(SnailGame.KEY));
+        }
         return "games/snail";
     }
 

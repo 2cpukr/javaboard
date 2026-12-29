@@ -1026,3 +1026,4 @@
 - [x] Codex D02·D03 재검토(리뷰 PR #835) 교차 검토, 2cpu 안내만 보완하고 문서를 남김 (2026-12-29-member-recovery-review.txt)
 - [x] 달팽이 경주: 번호에 달팽이 그림, 포인트는 최저·1.5배·2배 버튼과 직접 입력 (2026-12-29-snail-bet-buttons.txt)
 - [x] 댓글 봇 하루 당첨 횟수 설명에 넣을 수 있는 값과 제한 없이 주는 법 안내 (2026-12-29-comment-bot-daily-hint.txt)
+- [x] 달팽이 경주와 섯다에 게임 순위(오늘, 지난주, 10등까지) (2026-12-29-minigame-ranking.txt)

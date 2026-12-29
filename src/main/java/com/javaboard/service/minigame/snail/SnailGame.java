@@ -115,6 +115,7 @@ public class SnailGame implements MiniGame {
             balance = ledger.apply(new PointChange(userId, PointEntryType.EARN, payout, PointReason.MINIGAME, refId, null,
                     NAME + " " + place + "등", false, false)).orElseThrow().getBalanceAfter();
         }
+        plays.score(userId, KEY, plays.today(), payout - bet);
         return new SnailResult(snail, bet, order, place, payout, balance, daily - round);
     }
 }
