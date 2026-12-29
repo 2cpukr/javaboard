@@ -19,3 +19,4 @@
 새로 분리한 공통 코드: SettingsFilePart(설정 파일에 담는 부분), Arrangement·ArrangementChanges(그룹 배치 옮기기)
 테스트: SettingsFileTest, BoardFileTest, BoardFileSettingsTest, ArrangementTest, AdminSettingsBrowserTest
 남은 일: 없음
+함께 고침: 메뉴 관리에서 그룹을 끌 때 놓을 자리를 보이는 선 위에서 놓으면 옮겨지지 않던 것(menus.js, AdminMenusBrowserTest)
