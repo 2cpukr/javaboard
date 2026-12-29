@@ -1062,3 +1062,4 @@
 - [x] 휴대폰 글 보기의 스크랩·주소 복사를 맨 위 검색 왼쪽으로, "댓글 쓰기"는 말풍선 아이콘으로 (2026-12-29-phone-post-top-tools.txt)
 - [x] Turnstile "확인할 곳"에 "비회원 상담 문의"를 회원의 쓰기와 따로 (2026-12-29-guest-inquiry-turnstile.txt)
 - [x] 접속이 몰려 바쁠 때만 Cloudflare 첫 방문 확인을 저절로 켜기 (2026-12-29-busy-first-visit.txt)
+- [x] 관리자 2단계 인증 화면의 OTP 앱 상자에 설정 방법을 순서대로 (2026-12-29-admin-otp-guide.txt)

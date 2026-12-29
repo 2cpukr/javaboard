@@ -1,0 +1,18 @@
+otp 설정하는 방법을 써줘야지!
+(화면 사진: 관리자 화면 위의 "OTP 미설정"을 누르면 가는 "1안 OTP 앱" 상자에 설명 한 줄만 있음)
+(시안 두 장을 보고 "이대로 넣기"를 고름)
+
+사용자 결정:
+- 서버에 OTP 암호화 키가 없을 때와 있을 때 모두 설정 방법을 순서대로 보임(시안대로).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 원인: 서버에 OTP 암호화 키가 없으면 QR 코드가 안 나오는데, 그 안내가 화면 맨 위에만 있어 "OTP 미설정"으로 상자까지 내려가면 보이지 않았음.
+- 키가 없으면 "1안 OTP 앱" 상자에 "아직 쓸 수 없습니다"와, 최고 관리자에게는 키 만들기·.env에 넣기·다시 켜기 순서를, 다른 관리자에게는 최고 관리자에게 부탁하라고 보임.
+- 키가 있으면 앱 준비·QR 찍기·코드 등록 순서를 보임. 로그인 때 나오는 OTP 등록 화면도 같음.
+- 함께 고침: 키가 없을 때 GitHub 상자가 "그동안 1안 OTP 앱을 쓸 수 있습니다"라고 하지 않고, GitHub를 쓰는 관리자에게 "OTP로 바꾸기"를 보이지 않음.
+
+재사용: admin/sign-in-parts의 qr·codeInput. 새 공통 조각: admin/sign-in-parts :: enroll(본인 화면과 로그인 때 등록 화면).
+함께 고친 문서: INSTALL.md 부록 A, manual/start.md(사진 otp.png), docs/features/02-administrator-otp.md.
+테스트: AdminOtpTest 7, GithubSecondFactorBrowserTest 4(새 1), AdminAccountsBrowserTest 4, TemplateContentSecurityPolicyTest 3 PASS.
+AdminManualScreenshots는 사진을 찍은 뒤 설정 검사(SettingsLeakCheck)에서 실패함(이 변경과 무관, PR 880에서 고침).
