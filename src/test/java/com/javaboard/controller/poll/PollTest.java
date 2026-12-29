@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.javaboard.support.TestHtml.hidden;
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -126,15 +127,21 @@ class PollTest extends BoardWebTest {
 
         var made = create(writer, polls, article, poll("오늘 점심", List.of("김밥", "라면", " ", "우동"), 1, "ALWAYS"));
         assertThat(location(made)).endsWith(post(polls, article) + "#poll");
-        assertThat(page(writer, location(made))).contains("투표를 만들었습니다.", "오늘 점심", "진행 중", "1개 선택")
-                .doesNotContain("poll-new-link");
+        assertThat(page(writer, location(made))).contains("투표를 만들었습니다.", "까지</span>", "0명 참여")
+                .doesNotContain("poll-new-link", "개 선택")
+                // Above the text, so that nobody misses it.
+                .satisfies(inOrder("id=\"article-title\"", "id=\"poll\"", "오늘 점심", "투표하기", "골라 주세요"));
         var options = optionIds(article);
         assertThat(options).hasSize(3);  // the empty box is left out
 
         var voter = member("poll-voter");
-        assertThat(page(voter, post(polls, article))).contains("poll-vote", "type=\"radio\"", "투표하기");
+        assertThat(page(voter, post(polls, article))).contains("poll-vote", "type=\"radio\"", "투표하기")
+                // What a vote means stands behind the question mark, not written around it.
+                .contains("id=\"poll-about\"", "하나만 고를 수 있습니다.", "무기명이고, 한 번 투표하면 바꿀 수 없습니다.",
+                        "투표 전에도 누구나 결과를 볼 수 있습니다.")
+                .doesNotContain("무기명 투표이며");
         var voted = page(voter, location(vote(voter, article, List.of(options.get(1)))));
-        assertThat(voted).contains("투표했습니다.", "1표 (100%)", "내 선택", "투표에 참여했습니다.").doesNotContain("투표하기");
+        assertThat(voted).contains("투표했습니다.", "1표 (100%)", "내 선택").doesNotContain("투표하기");
         assertThat(page(voter, location(vote(voter, article, List.of(options.get(0)))))).contains("이미 투표했습니다.");
         assertThat(votes(article)).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM poll_vote_options vo JOIN poll_votes v ON v.id = vo.vote_id "
@@ -207,7 +214,8 @@ class PollTest extends BoardWebTest {
     void resultsShowAfterVotingOrClosingAsTheAuthorChose() throws Exception {
         long afterVote = postWithPoll("참여 후 공개", List.of("예", "아니오"), 1, "AFTER_VOTE");
         var voter = member("poll-voter");
-        assertThat(page(browser(), post(polls, afterVote))).contains("결과는 투표한 뒤에 볼 수 있습니다.").doesNotContain("poll-count");
+        assertThat(page(browser(), post(polls, afterVote))).contains("투표한 회원만 결과를 볼 수 있고, 마감 후에는 누구나 볼 수 있습니다.")
+                .doesNotContain("poll-count");
         assertThat(page(voter, location(vote(voter, afterVote, List.of(optionIds(afterVote).get(0)))))).contains("1표 (100%)");
         assertThat(page(member("poll-other"), post(polls, afterVote))).doesNotContain("poll-count");
         endPoll(afterVote);
@@ -215,7 +223,7 @@ class PollTest extends BoardWebTest {
 
         long afterClose = postWithPoll("마감 후 공개", List.of("예", "아니오"), 1, "AFTER_CLOSE");
         var counted = page(voter, location(vote(voter, afterClose, List.of(optionIds(afterClose).get(1)))));
-        assertThat(counted).contains("투표했습니다.", "결과는 마감 후에 공개됩니다.", "내 선택").doesNotContain("poll-count");
+        assertThat(counted).contains("투표했습니다.", "마감 전에는 누구도 결과를 볼 수 없습니다.", "내 선택").doesNotContain("poll-count");
         endPoll(afterClose);
         assertThat(page(browser(), post(polls, afterClose))).contains("1표 (100%)");
         var other = member("poll-other");
@@ -378,7 +386,7 @@ class PollTest extends BoardWebTest {
         upcoming.put("startsAt", input(Instant.now().plus(Duration.ofDays(1))));
         upcoming.put("endsAt", input(Instant.now().plus(Duration.ofDays(2))));
         create(writer, polls, article, upcoming);
-        assertThat(page(writer, post(polls, article))).contains("시작 전", "에 시작합니다.");
+        assertThat(page(writer, post(polls, article))).contains("부터</span>").doesNotContain("까지</span>");
         assertThat(get(writer, post(polls, article) + "/poll/new").statusCode()).isEqualTo(409);
         var voter = member("poll-voter");
         assertThat(page(voter, post(polls, article))).doesNotContain("poll-vote\"");
