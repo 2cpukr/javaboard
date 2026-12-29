@@ -160,8 +160,14 @@
     #content .post-end > .post-actions :is(#scrap, .share-line) { order: 0; }
     #content .post-end > .post-actions > .more-button { order: 0; margin: 0 -0.75rem 0 auto; }
     .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-actions > div:last-of-type > :not(#scrap, .share-line) { display: none; }
+    /* The managers' line (fragments/post-admin) comes last and is behind "…" too, with the form it opens. */
+    #content .post-end > .post-admin { order: 3; flex: 1 0 100%; column-gap: 0; margin-top: 0.25rem; padding: 0.25rem 0 0; }
+    .post-admin > .admin-only-mark { margin-right: 0.625rem; }
+    #content .post-end > .post-admin :is(a, button) { margin-right: 0.875rem; }
+    .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) .post-admin { display: none; }
+    .post-end:has(> .post-actions > .more-button[aria-expanded="false"]:not([hidden])) + #wide-notice { display: none; }
     /* Nothing behind it for this reader. */
-    #content .post-actions:not(:has(> div:last-of-type > :not(#scrap, .share-line, .list-button))) > .more-button { display: none; }
+    #content .post-actions:not(:has(> div:last-of-type > :not(#scrap, .share-line, .list-button)), :has(+ .post-admin)) > .more-button { display: none; }
     #content .post-end :is(a, button) {
         display: inline-flex; align-items: center; min-width: 0; min-height: 2.75rem; margin: 0 1.25rem 0 0; padding: 0; border: 0; border-radius: 0;
         background: none; box-shadow: none; font-weight: 400; white-space: nowrap; color: var(--jb-slate-500);

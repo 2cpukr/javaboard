@@ -103,11 +103,12 @@ class GlobalNoticeTest extends BoardWebTest {
         assertThat(mark(writer, source, post, "GROUP", "", "").statusCode()).isEqualTo(403);
 
         // A group manager: group notices only, on the other boards of the group.
-        assertThat(page(manager, view(source, post))).contains("id=\"wide-notice\"", "value=\"GROUP\"")
+        assertThat(page(manager, view(source, post))).contains("id=\"wide-notice\"", "value=\"GROUP\"", ">그룹·전체 공지</button>")
                 .doesNotContain("value=\"SITE\"");
         assertThat(mark(manager, source, post, "SITE", "", "").statusCode()).isEqualTo(403);
         assertThat(location(mark(manager, source, post, "GROUP", "", ""))).isEqualTo(view(source, post));
         assertThat(lastAudit("ARTICLE_GLOBAL_NOTICE").get("detail").toString()).contains("board=gnt_source", "scope=GROUP");
+        assertThat(page(manager, view(source, post))).as("the button tells the scope").contains(">그룹 공지 중</button>");
         assertThat(list(sibling)).satisfies(inOrder("notice-row", "href=\"" + view(source, post) + "\"", "notice-mark", "모두 보세요"));
         // The app's list carries them too, with their own board.
         var app = com.jayway.jsonpath.JsonPath.parse(appCall("GET", "/api/v1/boards/gnt_sibling/articles", null, null).body());

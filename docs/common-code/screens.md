@@ -13,7 +13,7 @@
 - 흐린 삭제 버튼의 휴지통 그림은 `fragments/trash-icon :: icon`(댓글, 스크랩, 알림). 지우기 전에 묻는 것은 폼의 `data-confirm`(`site-ui/common.js`).
 - 버튼 이름(사용자 결정 2026-12-26): 무엇인지만 짧게 쓰고("댓글", "신청", "문의"), 앱(javaboard-flutter)의 같은 버튼과 똑같이 짓습니다. 지우기 전에 묻는 말은 "삭제할까요?"입니다.
 - 버튼 색(사용자 결정 2026-12-25): 삭제·해제·차단·중지·탈퇴도 빨갛게 하지 않고 옆 버튼과 같은 모양으로 둡니다. 누르면 한 번 더 묻기 때문입니다. 묻는 창의 실행 버튼은 저장과 같은 대표 색(`admin/dialogs :: confirmActions`). `TemplateThemeColorTest`가 템플릿의 `<button>`에 빨간 클래스가 들어오면 실패합니다.
-- 관리자(게시판 "관리" 권한)만 보는 버튼 표시: 버튼 글자 앞에 `fragments/board :: adminMark`(작은 방패, 툴팁·화면 낭독 "관리자 전용"). 조건(`th:if`)은 감싸는 `th:block`에 둠(같은 요소의 `th:replace`가 먼저 돎). 댓글 메뉴는 이름·날짜 줄 오른쪽 끝 아이콘 버튼 `fragments/comment-actions :: actions`
+- 관리자(게시판 "관리" 권한)만 보는 버튼 표시: 버튼 글자 앞에 `fragments/board :: adminMark`(작은 방패, 툴팁·화면 낭독 "관리자 전용"). 글 아래에는 버튼마다 붙이지 않고, 관리자만 할 수 있는 것(남의 글의 삭제·댓글 닫기 포함)을 따로 한 줄(`fragments/post-admin :: line`)에 모아 맨 앞에 하나만 붙임(사용자 결정 2026-12-29). 조건(`th:if`)은 감싸는 `th:block`에 둠(같은 요소의 `th:replace`가 먼저 돎). 댓글 메뉴는 이름·날짜 줄 오른쪽 끝 아이콘 버튼 `fragments/comment-actions :: actions`
 - 공지 표시(i 아이콘, 관리자 화면도 함께 씀): `fragments/notice-mark :: icon(classes, label)`. 크기·색·자리는 `classes`로(예: `h-5 w-5 text-indigo-600`). 글 목록과 첫 화면 상자의 제목 앞에는 늘 `:: beforeTitle(classes)`(크기·자리는 `site.css`의 `.title-notice` 한 곳, `classes`는 보이는 때만, 예: `md:hidden`)
 - 파일 크기 글자(사이트 JS): `site-ui/byte-size.js`의 `window.javaboardByteSize(bytes)`(서버 `ByteSizes`와 같은 글자, 올리는 중처럼 계속 바뀌는 수는 `(bytes, true)`)
 

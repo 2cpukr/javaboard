@@ -252,7 +252,9 @@ class BoardArticleTest extends BoardWebTest {
         var view = "/boards/art_free/" + ignored;
         jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('HOUR', -1, created_at), "
                 + "updated_at = DATEADD('HOUR', -1, created_at) WHERE id = ?", ignored);
-        assertThat(page(manager, view)).contains("class=\"delete-button", "공지로");
+        assertThat(page(manager, view)).contains("class=\"delete-button", "공지로")
+                .as("on somebody else's post 삭제 too is on the managers' line, under the buttons everyone knows")
+                .satisfies(inOrder("class=\"list-button", "class=\"post-admin", "class=\"admin-only-mark", "class=\"delete-button", "class=\"notice-button"));
         assertThat(location(submitForm(manager, view, view + "/notice", Map.of("notice", "true")))).isEqualTo(view);
         assertThat(jdbcTemplate.queryForObject("SELECT updated_at = created_at FROM articles WHERE id = ?", Boolean.class, ignored))
                 .as("a notice is not an edit").isTrue();
