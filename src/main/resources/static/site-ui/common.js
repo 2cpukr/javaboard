@@ -57,10 +57,11 @@ function askFirst(form) {
 // empty in the page and its contents are fetched from that address the first time it is opened (the footer of a
 // phone's page, /site-footer), or at once when the button is not shown (a phone browser on a wide screen).
 // With data-fold-away the part is a small box over the page, closed again by a press elsewhere, moving on or Escape.
-for (const toggle of document.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle, button[aria-controls][aria-expanded][data-fold-toggle]")) {
+// window.javaboardFolds(root) starts those of a part that came later (a form's window, form-window.js).
+window.javaboardFolds = root => root.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle, button[aria-controls][aria-expanded][data-fold-toggle]").forEach(toggle => {
     const part = document.getElementById(toggle.getAttribute("aria-controls"));
     if (!part) {
-        continue;
+        return;
     }
     let loading = null;
     const load = () => {
@@ -102,7 +103,8 @@ for (const toggle of document.querySelectorAll("button[aria-controls][aria-expan
             }
         });
     }
-}
+});
+window.javaboardFolds(document);
 
 // Signing out leads home, or leaves the member on a page everyone sees (MemberSignOut), so a toast says it is done, unless
 // the button is still there: then the sign-out was refused (a page left open since an earlier sign-in). What was typed on

@@ -3,7 +3,6 @@ package com.javaboard.controller.admin.board;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.LatestSkins;
 import com.javaboard.controller.admin.AdminPage;
-import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.domain.security.AdminRoles;
@@ -44,7 +43,6 @@ public class BoardPageController {
         var all = groups.findAll();
         model.addAttribute("groups", all);
         model.addAttribute("openGroups", all.stream().filter(BoardGroupAdminView::active).map(BoardGroupAdminView::id).toList());
-        model.addAttribute("commentDisplays", DeletedCommentDisplay.values());
         model.addAttribute("attachmentServerMax", AttachmentNames.size(attachmentLimits.serverMaxBytes()));
         model.addAttribute("fileLimitKey", AttachmentLimits.FILE_KEY);
         model.addAttribute("skins", skins.all());

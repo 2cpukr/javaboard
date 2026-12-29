@@ -45,7 +45,7 @@ class SitemapCacheTest {
     void twoBoardsAndThreeFiles() {
         for (long id : new long[]{1, 2}) {
             when(directory.byId(id)).thenReturn(Optional.of(new BoardEntry(id, "b" + id, "게시판", ListScope.ALL, true, 1L,
-                    "그룹", true, false, false, "basic", false, false)));
+                    "그룹", true, false, false, "basic", false, false, false)));
         }
         visitorsRead(1, 2);
         when(summaries.findLastId()).thenReturn(Optional.of(25_000L));
