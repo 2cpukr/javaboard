@@ -34,7 +34,7 @@ public class SuperAdminChangeAlert {
     @EventListener
     public void onSetting(SuperAdminSettingChangedEvent event) {
         var definition = event.definition();
-        var name = cut(definition.description().split(" \\(|: ", 2)[0], MAX_NAME) + " (" + definition.key() + ")";
+        var name = cut(definition.title(), MAX_NAME) + " (" + definition.key() + ")";
         changed(definition.isSecret() ? name + ": 바뀜(비밀값이라 내용은 보내지 않음)"
                 : name + ": " + shown(event.before()) + " → " + shown(event.after()));
     }

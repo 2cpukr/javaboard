@@ -42,6 +42,7 @@ class AdminSaveRulesTest {
             Map.entry("members-ui/block.js", 1),
             // They look for themselves (adminApi.requireSame, requireDrawn).
             Map.entry("common-ui/acl.js", 1), Map.entry("menus-ui/permissions.js", 1), Map.entry("settings-ui/settings.js", 1),
+            Map.entry("settings-ui/settings-file.js", 1), // sent with the values shown, and the server looks (SiteSettingsFile)
             Map.entry("member-levels-ui/member-levels.js", 1), // the highest level
             Map.entry("policies-ui/policies.js", 3), // the draft; 사용 (one value); the ways to receive marketing
             Map.entry("popups-ui/popup-edit.js", 1),
@@ -49,7 +50,8 @@ class AdminSaveRulesTest {
             Map.entry("members-ui/members.js", 3), Map.entry("members-ui/member-profile.js", 1), Map.entry("members-ui/member-account.js", 1)));
 
     /** The template and how many forms without an id it has: single choices, saved at once by the scripts above. */
-    private static final Map<String, Integer> WITHOUT_AN_ID = Map.of("badges.html", 1, "banner-slots.html", 3);
+    private static final Map<String, Integer> WITHOUT_AN_ID = Map.of("badges.html", 1, "banner-slots.html", 3,
+            "minigame-vote-questions.html", 1);
 
     @Test
     void whatIsSavedOverIsLookedAtFirst() throws IOException {

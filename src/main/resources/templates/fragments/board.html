@@ -173,7 +173,9 @@
        why it was refused (error, null for none) under the box; "비밀글" then stays as it was sent (commentSecret).
        folded keeps it closed until its "답글"/"수정" button opens it (site-ui/board.js). */-->
 <form th:fragment="commentForm(formId, action, parentId, content, submit, folded, error)" th:id="${formId}" th:action="${action}"
-      th:with="media=${#strings.endsWith(action, '/comments') and board.commentMedia()}"
+      th:with="editing=${#strings.endsWith(action, '/edit')}, photo=${editing and comment.imageId != null ? postUrl + '/comment-images/' + comment.imageId + '?size=small' : null},
+               video=${editing and comment.video != null ? comment.video.url() : null},
+               media=${editing ? (photo != null or video != null or board.commentMedia()) : #strings.endsWith(action, '/comments') and board.commentMedia()}"
       th:attr="enctype=${media} ? 'multipart/form-data'"
       method="post" th:hidden="${folded}" class="comment-form mt-2">
     <input th:if="${parentId != null}" type="hidden" name="parentId" th:value="${parentId}">
@@ -207,23 +209,27 @@
     </div>
     <p th:if="${error != null}" th:id="${formId + '-content-error'}" role="alert" class="comment-error mt-1 text-sm text-rose-700"
        th:text="${error}">오류</p>
-    <th:block th:if="${media}"><div th:replace="~{fragments/board :: commentMediaInput(${formId})}"></div></th:block>
+    <th:block th:if="${media}"><div th:replace="~{fragments/board :: commentMediaInput(${formId}, ${board.commentPhotos}, ${board.commentVideos}, ${photo}, ${video})}"></div></th:block>
 </form>
 <!--/* A new comment's photo or video link (게시판 설정 "댓글에 넣기"): icon buttons for what the board takes, one of
        them at a time (site-ui/comment-media.js picks the file or opens the address box, then shows what was chosen, and
-       makes a photo fit data-max-bytes). */-->
-<div th:fragment="commentMediaInput(formId)" class="comment-media mt-2" data-comment-media
-     th:with="maxBytes=${board.commentPhotos ? @attachmentLimits.maxBytes(board.fileMaxBytes) : null}" th:data-max-bytes="${maxBytes}">
-    <div class="flex items-center gap-1.5">
-        <button th:if="${board.commentPhotos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+       makes a photo fit data-max-bytes). While a comment is edited, what it has ({@code photo}, its small copy's
+       address, or {@code video}, the link) with "✕", and the buttons once there is none (user decision 2026-12-29). */-->
+<div th:fragment="commentMediaInput(formId, photos, videos, photo, video)" class="comment-media mt-2" data-comment-media
+     th:with="maxBytes=${photos ? @attachmentLimits.maxBytes(board.fileMaxBytes) : null}, has=${photo != null or video != null}"
+     th:data-max-bytes="${maxBytes}" th:data-video="${video}">
+    <input th:if="${photo != null}" type="hidden" name="removePhoto" value="false" class="comment-media-removal">
+    <input th:if="${video != null}" type="hidden" name="removeVideo" value="false" class="comment-media-removal">
+    <div class="comment-media-buttons flex items-center gap-1.5" th:hidden="${has}">
+        <button th:if="${photos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="사진 넣기" title="사진"><svg th:replace="~{fragments/message :: camera}"></svg></button>
-        <button th:if="${board.commentVideos}" type="button" aria-expanded="false" th:attr="aria-controls=${formId + '-video-box'}"
+        <button th:if="${videos}" type="button" aria-expanded="false" th:attr="aria-controls=${formId + '-video-box'}"
                 class="comment-media-video inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="동영상 링크 넣기" title="동영상 링크"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>
     </div>
-    <input th:if="${board.commentPhotos}" type="file" name="photo" th:id="${formId + '-photo'}" tabindex="-1" aria-hidden="true"
+    <input th:if="${photos}" type="file" name="photo" th:id="${formId + '-photo'}" tabindex="-1" aria-hidden="true"
            accept="image/png,image/jpeg,image/gif,image/webp" class="comment-media-file sr-only">
-    <div th:if="${board.commentVideos}" th:id="${formId + '-video-box'}" class="comment-media-url" hidden>
+    <div th:if="${videos}" th:id="${formId + '-video-box'}" class="comment-media-url" hidden>
         <div class="mt-2 flex gap-1.5">
             <label th:for="${formId + '-video'}" class="sr-only">동영상 주소</label>
             <input type="url" name="videoUrl" th:id="${formId + '-video'}" maxlength="300" inputmode="url"
@@ -233,11 +239,11 @@
         </div>
         <p class="mt-1 text-xs text-slate-500">유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스 주소. 댓글 하나에 사진 1장 또는 링크 1개.</p>
     </div>
-    <div class="comment-media-chosen" hidden>
+    <div class="comment-media-chosen" th:hidden="${!has}">
         <p class="mt-2 inline-flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-sm text-slate-700">
-            <img class="comment-media-thumb h-8 w-11 rounded object-cover" alt="" hidden>
-            <span class="comment-media-name">사진 1장</span>
-            <button type="button" class="comment-media-clear inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-600" aria-label="넣은 것 빼기">✕</button>
+            <img class="comment-media-thumb h-8 w-11 rounded object-cover" alt="" loading="lazy" th:src="${photo}" th:hidden="${photo == null}">
+            <span class="comment-media-name" th:text="${video != null} ? '▶ 동영상' : '사진 1장'">사진 1장</span>
+            <button type="button" class="comment-media-clear inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-600" th:aria-label="${photo != null} ? '사진 삭제' : (${video != null} ? '동영상 링크 삭제' : '넣은 것 빼기')">✕</button>
         </p>
     </div>
 </div>

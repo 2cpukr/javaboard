@@ -67,6 +67,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             "marketing-edit#marketing-form", "adds a sending",
             "word-filter#word-scan-form", "looks for words",
             "minigame-vote-questions#vote-question-new", "adds a question",
+            "minigame-vote-questions#", "refused as the others are: DailyVoteQuestionsTest.aWaitingOneIsChangedUnlessItSaysSomethingElseByNow",
             "badges#", "one switch",
             "banner-slots#", "one choice each, saved at once",
             "editor#phone-tools-form", "refused as the others are: aPhonesToolsChosenElsewhereStay");

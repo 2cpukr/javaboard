@@ -222,7 +222,7 @@ public class DailyVoteQueryService {
     /** What a member may do with candidates, in sentences. How many reports close one is not told, so nobody aims for it. */
     private List<String> limits() {
         var lines = new ArrayList<String>();
-        lines.add("후보는 " + DailyVoteCandidates.BETWEEN.toDays() + "일에 하나만 올릴 수 있고, 추천을 받기 전까지 고칠 수 있습니다.");
+        lines.add("후보는 " + DailyVoteWaits.BETWEEN.toDays() + "일에 하나만 올릴 수 있고, 추천을 받기 전까지 고칠 수 있습니다.");
         lines.add("추천은 하루에 " + settings.dailyRecommends() + "번까지 할 수 있습니다.");
         if (newMembers.days() > 0) {
             lines.add("가입하고 " + newMembers.days() + "일이 지나면 후보를 올리고 추천할 수 있습니다.");

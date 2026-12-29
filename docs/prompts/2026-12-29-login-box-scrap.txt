@@ -1,0 +1,12 @@
+아이콘 5개가 안정적이네, 1개 더 넣을거 추천해줘
+(스크랩을 추천) ㅇㅇ. 스크랩 ㄱㄱ
+(시안을 보고 승인: 시안대로 넣기)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- PC 프로필 카드의 아이콘에 스크랩(글 보기와 같은 책갈피, /my/scraps)을 더함: 쪽지, 알림, 스크랩, 마이페이지, 로그아웃.
+- 메뉴에 보이는 게시판 중 스크랩을 쓰는 곳이 없으면 나오지 않고, 스크랩을 못 하는 관리자 계정과 좁은 화면은 그대로.
+- 2cpu 테마에서 아래 바로가기 다섯과 세로로 맞추는 것은 2cpu-custom에서.
+
+변경 파일: fragments/member-actions.html, site.css, service/board/ScrapBoards.java, BoardEntry·BoardRepository, docs/features(02-site-pages, 02-scraps, 09-custom-screens)
+테스트: ScrapBoardsTest, ArticleScrapTest, MessageScreensBrowserTest

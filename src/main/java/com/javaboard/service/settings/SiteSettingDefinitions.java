@@ -42,6 +42,15 @@ public interface SiteSettingDefinitions {
     }
 
     /**
+     * Whether {@code key}, one of {@link #siteSettings()}, is in the file the settings are downloaded to and put back
+     * from ({@link SiteSettingsFile}). An owner whose value is changed only by steps of its own (a policy's versions)
+     * keeps it out. Secrets never are.
+     */
+    default boolean inFile(String key) {
+        return true;
+    }
+
+    /**
      * The admin screen where these settings are changed (e.g. {@code /admin/editor}), or {@code null} when only the
      * settings screen changes them; its "수정" then opens that screen.
      */

@@ -1,0 +1,10 @@
+관리자 시스템 설정에서, 댓글 단어로 검색해서 폭을 수정 선택, 창이 뜸, 변경후 저장. 검색하던 화면이 아닌 전체 화면으로 돌아가버림.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 원인: 저장하면 화면이 새로 열리는데, "설정 찾기"에 넣은 낱말은 어디에도 남지 않아 찾기가 풀리고 그 설정의 그룹이 보였음.
+- 넣은 낱말을 그 화면의 방문 기록(history.state)에 두어, 저장한 뒤와 다른 화면에서 뒤로 돌아왔을 때 찾던 목록과 보던 자리가 그대로. 탭을 누르거나 낱말을 지우면 전처럼 찾기가 끝남.
+- 다른 관리자 화면: 회원·로그 등의 찾기는 낱말이 주소에 있어 저장해도 그대로고, 메뉴 관리는 화면을 새로 열지 않아 같은 문제가 없음(코드로 확인).
+
+변경 파일: admin/settings-ui/settings.js, admin/common-ui/tabs.js(탭을 주소에 적을 때 history.state를 지우지 않음), docs/features/10-site-settings-screen.md, manual/site.md
+테스트: AdminSettingsBrowserTest(저장·뒤로 가기 뒤 찾기 유지 새로), SiteCollectionBrowserTest

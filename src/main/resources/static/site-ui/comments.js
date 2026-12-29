@@ -183,12 +183,12 @@
     }
 
     // A comment being written is asked about before it is lost (unsent-text.js): in an open form, changed from what the
-    // form began with ("@닉네임 " of a reply is not the writer's) or refused.
+    // form began with ("@닉네임 " of a reply is not the writer's), with its photo or video changed (comment-media.js) or refused.
     const forms = () => [...section.querySelectorAll(".comment-form")];
     function written(form) {
         const box = form.elements.content;
         return !form.hidden && box.value.trim() !== ""
-            && (box.value !== box.defaultValue || box.getAttribute("aria-invalid") === "true");
+            && (box.value !== box.defaultValue || form.hasAttribute("data-media-changed") || box.getAttribute("aria-invalid") === "true");
     }
     if (forms().length > 0) {
         window.javaboardUnsentText?.({

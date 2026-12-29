@@ -11,7 +11,8 @@
     <script defer th:src="@{/site-ui/comments.js}"></script>
     <script defer th:src="@{/site-ui/photo-window.js}"></script>
     <script defer th:unless="${visitor}" th:src="@{/site-ui/comment-send.js}"></script>
-    <th:block th:if="${!visitor and board.commentMedia()}">
+    <!--/* Also where the board takes no photos or video links any more and the member can still delete one of their own. */-->
+    <th:block th:if="${!visitor and (board.commentMedia() or comments != null and !#lists.isEmpty(comments.items.?[mine and (imageId != null or video != null)]))}">
         <script defer th:src="@{/site-ui/byte-size.js}"></script>
         <script defer th:src="@{/site-ui/photo-turn.js}"></script>
         <script defer th:src="@{/site-ui/picture-thumb.js}"></script>

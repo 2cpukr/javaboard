@@ -15,6 +15,12 @@ public interface DailyVotePhotoRepository extends StoredFileRepository<DailyVote
 
     List<DailyVotePhoto> findByCandidateIdAndSide(Long candidateId, VoteChoice side);
 
+    List<DailyVotePhoto> findByQuestionId(Long questionId);
+
+    List<DailyVotePhoto> findByQuestionIdAndSide(Long questionId, VoteChoice side);
+
+    List<DailyVotePhoto> findByQuestionIdIsNotNull();
+
     boolean existsByCandidateIdAndSide(Long candidateId, VoteChoice side);
 
     boolean existsByVoteIdAndSide(Long voteId, VoteChoice side);

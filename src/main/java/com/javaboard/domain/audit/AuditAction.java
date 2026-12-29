@@ -26,6 +26,8 @@ public enum AuditAction implements AuditActionType {
     MARKETING_LINK_REFUSED(AuditLogKind.SECURITY, "GET", "/marketing/{id}/{token}", null),
 
     SITE_SETTING_UPDATE("PUT", "/api/admin/settings", "SITE_SETTING"),
+    /** A super administrator downloaded the settings as a file (no target: all of them). */
+    SITE_SETTING_FILE_DOWNLOAD("GET", "/api/admin/settings/file", "SITE_SETTING"),
     SITE_SETTING_PLACE("PATCH", "/api/admin/settings/{key}/place", "SITE_SETTING"),
     /** A policy document's draft saved (seen only by administrators); target the document id. */
     POLICY_DRAFT_SAVE("PUT", "/api/admin/policies/{id}", "POLICY"),
@@ -130,8 +132,9 @@ public enum AuditAction implements AuditActionType {
     DAILY_VOTE_ADMIN_PHOTO("POST", "/games/vote/photos", "DAILY_VOTE"),
     /** An administrator took only the photo down. */
     DAILY_VOTE_ADMIN_PHOTO_REMOVE("POST", "/games/vote/photos/{id}/remove", "DAILY_VOTE"),
-    /** The kept questions of the daily vote: one added, deleted, put in another place, or a used one put back. */
+    /** The kept questions of the daily vote: one added, changed (words or photos), deleted, put in another place, or a used one put back. */
     DAILY_VOTE_QUESTION_CREATE("POST", "/api/admin/minigames/vote/questions", "DAILY_VOTE_QUESTION"),
+    DAILY_VOTE_QUESTION_UPDATE("POST", "/api/admin/minigames/vote/questions/{id}", "DAILY_VOTE_QUESTION"),
     DAILY_VOTE_QUESTION_DELETE("DELETE", "/api/admin/minigames/vote/questions/{id}", "DAILY_VOTE_QUESTION"),
     DAILY_VOTE_QUESTION_MOVE("POST", "/api/admin/minigames/vote/questions/{id}/move", "DAILY_VOTE_QUESTION"),
     DAILY_VOTE_QUESTION_REUSE("POST", "/api/admin/minigames/vote/questions/{id}/again", "DAILY_VOTE_QUESTION"),

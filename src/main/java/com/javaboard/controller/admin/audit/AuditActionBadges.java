@@ -28,6 +28,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.MARKETING_LINK_REFUSED, "bg-amber-50 text-amber-800 ring-amber-200");
         CLASSES.put(AuditAction.TURNSTILE_UNAVAILABLE, "bg-slate-100 text-slate-700 ring-slate-300");
         CLASSES.put(AuditAction.SITE_SETTING_UPDATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
+        CLASSES.put(AuditAction.SITE_SETTING_FILE_DOWNLOAD, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.SITE_SETTING_PLACE, "bg-slate-50 text-slate-700 ring-slate-200");
         CLASSES.put(AuditAction.SITE_SETTING_GROUP_CREATE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.SITE_SETTING_GROUP_UPDATE, "bg-violet-50 text-violet-700 ring-violet-200");
@@ -88,6 +89,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.DAILY_VOTE_ADMIN_PHOTO_REMOVE, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.DAILY_VOTE_QUESTION_CREATE, "bg-emerald-50 text-emerald-700 ring-emerald-200");
         CLASSES.put(AuditAction.DAILY_VOTE_QUESTION_DELETE, "bg-rose-50 text-rose-700 ring-rose-200");
+        CLASSES.put(AuditAction.DAILY_VOTE_QUESTION_UPDATE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.DAILY_VOTE_QUESTION_MOVE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.DAILY_VOTE_QUESTION_REUSE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.MEMBER_SOCIAL_REGISTER, "bg-emerald-50 text-emerald-800 ring-emerald-300");

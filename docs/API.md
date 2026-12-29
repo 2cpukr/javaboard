@@ -344,7 +344,9 @@
 |---|---|
 | `PUT /api/admin/minigames/{game}` | 미니 게임 설정 저장 |
 | `GET /api/admin/minigames/{game}/nickname` | 닉네임 확인 |
-| `POST /api/admin/minigames/vote/questions` | 질문 추가 |
+| `POST /api/admin/minigames/vote/questions` | 질문 추가(사진 포함, multipart) |
+| `POST /api/admin/minigames/vote/questions/{id}` | 질문의 글자와 사진 고치기(multipart) |
+| `GET /api/admin/minigames/vote/questions/photos/{photoId}` | 질문의 사진 |
 | `DELETE /api/admin/minigames/vote/questions/{id}` | 질문 삭제 |
 | `POST /api/admin/minigames/vote/questions/{id}/again` | 이미 쓴 질문 다시 넣기 |
 | `POST /api/admin/minigames/vote/questions/{id}/move` | 질문 순서 바꾸기 |
@@ -415,6 +417,9 @@
 |---|---|
 | `GET /api/admin/settings` | 사이트 설정 전체 조회 |
 | `PUT /api/admin/settings` | 사이트 설정 수정 또는 등록 |
+| `GET /api/admin/settings/file` | 설정 파일 내려받기(최고 관리자) |
+| `PUT /api/admin/settings/file` | 설정 파일에서 고른 설정 바꾸기(최고 관리자) |
+| `POST /api/admin/settings/file/compare` | 설정 파일을 지금 설정과 비교(최고 관리자) |
 | `POST /api/admin/settings/groups` | 그룹 만들기 |
 | `PATCH /api/admin/settings/groups/{id}` | 그룹 이름 변경 또는 이동 |
 | `DELETE /api/admin/settings/groups/{id}` | 그룹 삭제 |
