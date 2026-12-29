@@ -1067,3 +1067,4 @@
 - [x] 관리자 머리글의 이름을 로그아웃 옆으로, 지난번과 이번 로그인 시각을 두 줄로 (2026-12-29-admin-sign-in-times.txt)
 - [x] 나눔과 사다리 버튼을 "추첨" 하나로 합치고, 방식은 선착순·무작위·사다리 (2026-12-29-draw-one-button.txt)
 - [x] 관리자 "이용 제한": 회원가입 중단, 읽기 전용, 회원 로그인 막기를 따로 켜고 끔 (2026-12-29-site-restrictions.txt)
+- [x] 편집기 번들(editor.js·code-view.js·phone-picker.js) 맨 윗줄에 저작권자 이름, 전문은 BUNDLED-NOTICES.txt (2026-12-29-editor-bundle-copyright.txt)
