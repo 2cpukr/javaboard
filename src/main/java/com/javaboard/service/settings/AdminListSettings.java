@@ -53,8 +53,4 @@ public class AdminListSettings implements SiteSettingDefinitions {
     public void evict() {
         setting.evict();
     }
-
-    static int parsePageSize(String value) {
-        return PAGE_SIZE.read(value);
-    }
 }

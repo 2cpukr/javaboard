@@ -12,8 +12,6 @@ import java.time.Instant;
 class RedisPresenceStore implements PresenceStore {
 
     static final String KEY = "javaboard:presence";
-    /** The members among {@link #KEY}, kept the same way so they can be counted on their own. */
-    static final String MEMBERS_KEY = "javaboard:presence:members";
 
     private final StringRedisTemplate redis;
 
@@ -24,18 +22,11 @@ class RedisPresenceStore implements PresenceStore {
     @Override
     public void touch(String visitorKey, Instant at) {
         redis.opsForZSet().add(KEY, visitorKey, at.toEpochMilli());
-        if (PresenceStore.member(visitorKey)) {
-            redis.opsForZSet().add(MEMBERS_KEY, visitorKey, at.toEpochMilli());
-        }
     }
 
     @Override
-    public Count countWithMembersSince(Instant since) {
-        return new Count(count(KEY, since), count(MEMBERS_KEY, since));
-    }
-
-    private long count(String key, Instant since) {
-        Long count = redis.opsForZSet().count(key, since.toEpochMilli(), Double.POSITIVE_INFINITY);
+    public long countSince(Instant since) {
+        Long count = redis.opsForZSet().count(KEY, since.toEpochMilli(), Double.POSITIVE_INFINITY);
         return count == null ? 0 : count;
     }
 
@@ -44,6 +35,5 @@ class RedisPresenceStore implements PresenceStore {
         // Exclusive upper end: a visitor seen exactly at "before" is still counted.
         double end = Math.nextDown((double) before.toEpochMilli());
         redis.opsForZSet().removeRangeByScore(KEY, Double.NEGATIVE_INFINITY, end);
-        redis.opsForZSet().removeRangeByScore(MEMBERS_KEY, Double.NEGATIVE_INFINITY, end);
     }
 }

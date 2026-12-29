@@ -27,11 +27,6 @@ public final class LinkedText {
     private LinkedText() {
     }
 
-    /** Whether there may be an address to cut out; text without one can be printed as it is. */
-    public static boolean hasAddress(String text) {
-        return text != null && ADDRESS.matcher(text).find();
-    }
-
     public static List<Part> of(String text) {
         var parts = new ArrayList<Part>();
         if (text == null || text.isEmpty()) {

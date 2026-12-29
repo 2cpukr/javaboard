@@ -77,7 +77,7 @@ public class GiveawayDraw {
 
     /** Draws every giveaway whose period is over, each in its own transaction. */
     @Scheduled(cron = "${javaboard.giveaway.draw-cron:30 * * * * *}")
-    @JobLabel("나눔 추첨")
+    @JobLabel(value = "나눔 추첨", frequent = true)
     public void drawDue() {
         for (var id : giveaways.findDue(GiveawayStatus.OPEN, Instant.now(), Limit.of(BATCH))) {
             try {
