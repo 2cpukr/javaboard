@@ -563,6 +563,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".poll-message")).isHidden();
         assertThat(page.locator(".poll-option", new Page.LocatorOptions().setHasText("라면")).locator(".poll-mine"))
                 .hasText("나의 선택");
+        // The title is plain, what stands beside it smaller.
+        assertThat(page.locator("#poll-title")).hasCSS("font-weight", "400");
+        assertThat(page.locator(".poll-state")).hasCSS("font-size", "12px");
         // Not as wide as the page, so a name and its count stand close.
         assertThat(page.locator(".poll-option").first().boundingBox().width).isLessThan(420);
         screenshot("poll-voted");
