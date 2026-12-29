@@ -308,12 +308,9 @@ class GiveawayTest extends BoardWebTest {
     void itIsMadeWithTheNewPostOnly() throws Exception {
         var writer = member("ga-writer");
         var write = "/boards/ga_on/write";
-        assertThat(page(writer, write)).contains("data-form-window=\"/boards/ga_on/write/giveaway\"",
-                "data-form-window=\"/boards/ga_on/write/giveaway?ladder=true\"");
-        assertThat(page(writer, write + "/giveaway")).contains("나눔 넣기", "value=\"RANDOM\"", "차감 포인트")
-                .doesNotContain("LADDER", "ladderResults");
-        assertThat(page(writer, write + "/giveaway?ladder=true")).contains("사다리 넣기", "참가 인원", "ladderResults")
-                .doesNotContain("value=\"RANDOM\"", "차감 포인트");
+        assertThat(page(writer, write)).contains("data-form-window=\"/boards/ga_on/write/giveaway\"");
+        assertThat(page(writer, write + "/giveaway")).as("one form, a tab for each method").contains("나눔·사다리 넣기",
+                "value=\"FIRST_COME\"", "value=\"RANDOM\"", "value=\"LADDER\"", "차감 포인트", "ladderResults");
 
         var noCondition = form("FIRST_COME", 1, 0);
         noCondition.put("minJoinDays", "");
@@ -343,6 +340,10 @@ class GiveawayTest extends BoardWebTest {
         assertThat(get(browser(), write + "/giveaway").statusCode()).as("a visitor signs in first").isEqualTo(302);
     }
 
+    private static String shownIn(String form) {
+        return form.replaceAll("(?s).*name=\"shown\" value=\"(\\w+)\".*", "$1");
+    }
+
     /** Everything changes until the first application or an hour after the post (the polls' setting), then nothing does. */
     @Test
     void itsAuthorChangesItForAWhileAndUntilTheFirstApplication() throws Exception {
@@ -353,14 +354,20 @@ class GiveawayTest extends BoardWebTest {
         assertThat(get(member("ga-a"), edit).statusCode()).isEqualTo(403);
         var form = page(writer, edit);
         assertThat(form).as("what was written, not the misses added").contains("커피\n치킨</textarea>", "value=\"4\"");
-        var shown = form.replaceAll("(?s).*name=\"shown\" value=\"(\\w+)\".*", "$1");
+        var shown = shownIn(form);
 
         var changed = ladder(3, "피자");
         changed.put("shown", shown);
         assertThat(location(submitForm(writer, edit, edit, changed))).endsWith("#giveaway");
         assertThat(page(writer, post(giving, article))).contains("사다리 타기 3명", "피자, 꽝, 꽝");
         assertThat(submitForm(writer, edit, edit, changed).body()).as("from before that change").contains("그사이 다른 곳에서 바뀌어");
-        assertThat(submitForm(writer, edit, edit, form("RANDOM", 3, 0)).body()).contains("나눔과 사다리는 서로 바꿀 수 없습니다.");
+        // Its method too, while nobody applied.
+        var other = form("RANDOM", 3, 0);
+        other.put("shown", shownIn(page(writer, edit)));
+        submitForm(writer, edit, edit, other);
+        assertThat(page(writer, post(giving, article))).contains("나눔 수정").doesNotContain("피자");
+        changed.put("shown", shownIn(page(writer, edit)));
+        submitForm(writer, edit, edit, changed);
         assertThat(submitForm(member("ga-a"), post(giving, article), edit, ladder(3, "내 것")).statusCode()).isEqualTo(403);
 
         var a = member("ga-a");

@@ -109,7 +109,7 @@ public class GiveawayService {
         return stored(giveaway);
     }
 
-    /** Changes every rule of a giveaway nobody applied for yet; a ladder stays a ladder. */
+    /** Changes every rule of a giveaway nobody applied for yet, its method too. */
     @Transactional
     public void edit(Board board, Long articleId, Long memberId, GiveawayForm form) {
         requireAuthor(board, articleId, memberId);
@@ -118,9 +118,6 @@ public class GiveawayService {
         if (ShownValues.changed(form.getShown(), stored(giveaway).mark())) {
             throw new BusinessException(HttpStatus.CONFLICT,
                     "그사이 다른 곳에서 바뀌어 저장하지 않았습니다. 글로 돌아가 다시 열면 지금 값이 보입니다.");
-        }
-        if (form.isLadder() != (giveaway.getMethod() == GiveawayMethod.LADDER)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "나눔과 사다리는 서로 바꿀 수 없습니다.");
         }
         giveaway.change(rules(form, Instant.now()));
     }

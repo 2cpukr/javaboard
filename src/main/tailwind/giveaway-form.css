@@ -1,0 +1,22 @@
+/* The form of a giveaway or a ladder (templates/board/giveaway.html): a tab for each method, and only the boxes of the one
+   chosen. */
+.giveaway-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--jb-slate-200); }
+.giveaway-tabs > label { position: relative; cursor: pointer; }
+.giveaway-tabs input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.giveaway-tabs span { display: flex; align-items: center; justify-content: center; height: 2.75rem; margin-bottom: -1px;
+    border-bottom: 2px solid transparent; font-size: var(--jb-text-size); color: var(--jb-slate-500); }
+.giveaway-tabs label:hover span { color: var(--jb-slate-900); }
+.giveaway-tabs input:checked + span { border-color: var(--brand-600); font-weight: 600; color: var(--brand-700); }
+.giveaway-tabs input:focus-visible + span { outline: 2px solid var(--brand-500); outline-offset: -2px; border-radius: 0.25rem; }
+.giveaway-winners { position: relative; }
+/* What the method is: a line under the tabs, on a phone behind a question mark at the end of the line of the first name. */
+.giveaway-about { margin-bottom: 1.25rem; font-size: var(--jb-text-size); color: var(--jb-slate-500); }
+@media (max-width: 639px) and (scripting: enabled) {
+    .giveaway-about { position: absolute; z-index: 1; top: -0.75rem; right: 0; left: 6rem; display: flex; justify-content: flex-end; margin: 0; }
+}
+.form-window .giveaway-tabs { margin: 0 -1.25rem; padding: 0 1.25rem; }
+.form-window form > :not(.giveaway-tabs, [hidden]) + .giveaway-tabs { margin-top: 0; }
+form:has(.giveaway-tabs [value="LADDER"]:checked) .for-giveaway,
+form:has(.giveaway-tabs):not(:has(.giveaway-tabs [value="LADDER"]:checked)) .for-ladder,
+form:not(:has(.giveaway-tabs [value="FIRST_COME"]:checked)) .for-first,
+form:not(:has(.giveaway-tabs [value="RANDOM"]:checked)) .for-random { display: none; }
