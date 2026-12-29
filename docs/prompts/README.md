@@ -22,6 +22,7 @@
 - AI 연결(MCP): 문서 찾기·읽기 도구(jar 안 INSTALL·FAQ·manual·docs, 기본 끔). javaboard 공식 사이트를 만들지 정한 뒤에(2026-12-21-ask-ai-docs.txt)
 
 ### 2.3 실제 서버·계정이 있어야 확인되는 것
+- 링크 AI 요약: DeepSeek 키를 넣고 실제 기사·블로그 링크로 요약이 맞는지, 하루 비용. 쿠팡·알리·아마존의 짧은 제휴 링크가 실제로 상품 주소로 바뀌는지(2026-12-29-link-summaries.txt).
 - 애드센스 ads.txt와 애드몹 app-ads.txt: 실제 계정의 줄을 넣고 애드센스·애드몹에서 ads.txt 상태가 "승인됨"이 되는지. 네이버 서치어드바이저·구글 서치 콘솔의 소유 확인(2026-12-28-ads-txt.txt).
 - 앱의 구글 애널리틱스: Firebase 값을 넣은 앱을 진짜 폰에서 켜고 DebugView에 첫 화면·글 목록·글 보기만 나오는지(2026-12-28-app-google-analytics.txt).
 - 휴대폰 편집기의 도구 한 줄과 "더보기": 실제 아이폰·갤럭시의 브라우저와 앱에서, 자판이 올라온 채로(2026-12-27-phone-editor-tools.txt).

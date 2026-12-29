@@ -19,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 public class BasicParts {
 
     public static final String BLOCKQUOTE = "blockquote";
+    public static final String CODE_BLOCK = "codeBlock";
 
     @Bean
     @Order(10)
@@ -96,7 +97,7 @@ public class BasicParts {
     @Bean
     @Order(34)
     DocumentNode codeBlock() {
-        return new SimpleNode("codeBlock", new EditorFeature("codeBlock", "코드 블록", "여러 줄 코드(서식 없음)", "<pre><code>"),
+        return new SimpleNode(CODE_BLOCK, new EditorFeature(CODE_BLOCK, "코드 블록", "여러 줄 코드(서식 없음)", "<pre><code>"),
                 Content.INLINE, "pre") {
             @Override
             public boolean keepsMarks() {

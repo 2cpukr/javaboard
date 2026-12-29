@@ -1,5 +1,6 @@
 # 게시판·글·댓글·첨부·포인트
 
+- 회원이 쓴 주소: 추적·제휴 꼬리 떼기 `dto/common/CoreAddress`(이름을 더하려면 그 목록에), 짧은 제휴 링크를 상품 주소로 `service/web/ProductLinks.replaceIn(폼)`(트랜잭션 밖, 폼은 `HoldsLinks`), 글 아래 요약 `service/board/PostLinks`·`dto/board/LinkBoxes`
 - 글 복사: 다른 모듈의 글 데이터는 `ArticleCopiedEvent`를 받아 각 모듈이 복사(첨부·편집기 이미지·설문). 저장된 파일 복사는 `AttachmentStore.duplicate`(새 이름, 롤백 시 삭제), 편집기 문서의 이미지 번호 바꾸기는 `RichDocuments.renumberImages`, 관리하는 게시판 목록은 `BoardAccess.managed`(그 게시판을 뺀 옮길 곳은 `managedBeside`), 글 삭제 공통 처리는 `ArticleService.remove`·`requireNoReplies`
 - 포인트: 회원 포인트를 바꾸는 일은 모두 `service/point/PointLedger`(`apply(PointChange)`·여러 회원을 한 번에 `applyAll`(잠금·사용할 포인트를 묶어 읽음, 추첨처럼 많은 회원)·`takeBack`·`expire`, 회원 행 잠금·한 번만·잔액 검사·사용 순서·유효기간). 여러 회원 잔액은 `PointQueryService.balances`. 새 적립 사유는 `PointReason` 상수와 이벤트 리스너만 추가
 - 미니 게임: 새 게임은 `service/minigame/MiniGame` 빈(게임 목록 `/games`·사이드바 바로가기가 따라옴, 그림은 그 게임 화면의 조각 `icon()`, `order()`가 0보다 작으면 출석체크 왼쪽), 그 설정은 `MiniGameSettings` 빈(관리자 "미니 게임" 화면에 카드로 붙음), 회원별 하루 판 수는 `MiniGamePlays.take`(업무 트랜잭션 안에서 잠가 셈)·`left`

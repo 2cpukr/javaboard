@@ -100,6 +100,7 @@
 | `PUT /api/v1/boards/{code}/articles/{id}/secret` | 내 글 비밀글로 바꾸기·해제 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/comments-closed` | 댓글 닫기 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/comments-closed` | 댓글 열기 | 로그인 |
+| `DELETE /api/v1/boards/{code}/articles/{id}/link-summary` | 내 글의 링크 AI 요약 지우기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 정하기 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/vote` | 추천·비추천 취소 | 로그인 |
 | `GET /api/v1/boards/{code}/contact` | 상담 문의 폼 정보 | 로그인 |

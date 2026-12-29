@@ -3,6 +3,7 @@ package com.javaboard.service.board.comment;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.LinkChangeLog;
 import com.javaboard.service.board.SecretAccess;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Article;
@@ -91,7 +92,9 @@ public class CommentService {
         }
         media.attach(board, authorId, form, comment);
         comment.writtenWith(AppTokenAuthentication.currentMcpClientId());
-        return save(board, article, comment, to);
+        var id = save(board, article, comment, to);
+        events.publishEvent(new LinkChangeLog.CommentSaved(board, article.isSecret(), comment, form));
+        return id;
     }
 
     /**
@@ -145,7 +148,8 @@ public class CommentService {
 
     @Transactional
     public void edit(Board board, Long articleId, Long commentId, Long editorId, CommentForm form) {
-        CommentClosing.requireOpen(articles.head(board, articleId));
+        var article = articles.head(board, articleId);
+        CommentClosing.requireOpen(article);
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
         comment.edit(form.getContent());
@@ -157,6 +161,7 @@ public class CommentService {
         events.publishEvent(new CommentTextChangedEvent(board.getId(), commentId, readable(comment.isSecret(), comment.getContent())));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_UPDATE, member(editorId), board.getId(), commentId,
                 detail(board, articleId) + changed("photo", photo, comment.getImageId()) + changed("video", video, comment.getVideoUrl()));
+        events.publishEvent(new LinkChangeLog.CommentSaved(board, article.isSecret(), comment, form));
     }
 
     /** That an edit put in or took off the comment's photo or video link, for the audit log (not which one). */

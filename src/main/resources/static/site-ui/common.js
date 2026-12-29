@@ -271,7 +271,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
                     link.textContent = part.text;
                     link.target = "_blank";
                     link.rel = "nofollow ugc noopener noreferrer";
-                    link.className = "text-indigo-700 underline";
+                    link.className = "short-address text-indigo-700 underline";
                     text.append(link);
                 } else {
                     text.append(document.createTextNode(part.text));

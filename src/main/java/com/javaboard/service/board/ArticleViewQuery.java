@@ -29,10 +29,12 @@ public class ArticleViewQuery {
     private final EditedMark editedMark;
     private final VisitorCache visitorCache;
     private final BoardCategories categories;
+    private final PostLinks links;
 
     public ArticleViewQuery(ArticleQueryService posts, ArticleBodyRenderer bodyRenderer, PostAuthors authors,
                             DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
-                            EditedMark editedMark, VisitorCache visitorCache, BoardCategories categories) {
+                            EditedMark editedMark, VisitorCache visitorCache, BoardCategories categories, PostLinks links) {
+        this.links = links;
         this.categories = categories;
         this.authors = authors;
         this.visitorCache = visitorCache;
@@ -92,7 +94,7 @@ public class ArticleViewQuery {
                 author.showsProfile(), authors.signature(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
                 displayTime.toInput(article.getNoticeEndsAt()), article.getCommentsClosed(),
-                CommentsClosed.changeable(board, article, viewerId, permissions.moderate()));
+                CommentsClosed.changeable(board, article, viewerId, permissions.moderate()), links.of(board, article));
     }
 
     private static boolean sameMinute(Instant one, Instant other) {

@@ -163,6 +163,11 @@ javaboard:
   # without it no emergency alert is sent. Recipients and alert kinds are set on the admin screen 긴급 알림.
   telegram:
     bot-token: ${JAVABOARD_TELEGRAM_BOT_TOKEN:}
+  # The AI that summarises links in posts (site setting link_summary.enabled): any that takes OpenAI's chat completions.
+  ai:
+    url: ${JAVABOARD_AI_URL:https://api.deepseek.com}
+    model: ${JAVABOARD_AI_MODEL:deepseek-flash}
+    api-key: ${JAVABOARD_AI_API_KEY:}
   presence:
     # Where current visitors are kept: db (the current_visitors table, default) or redis (spring.data.redis.*, for
     # many servers or heavy traffic). The counting window is the site setting presence.window_minutes.

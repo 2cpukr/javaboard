@@ -1,0 +1,150 @@
+package com.javaboard.service.linksummary;
+
+import com.javaboard.dto.common.CoreAddress;
+import com.javaboard.service.web.PublicAddresses;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+/**
+ * Reads the web page behind a link a member posted, to be summarised. The address is a stranger's, so each one, also
+ * where a redirect leads (at most {@value #MAX_HOPS}), is checked before it is called ({@link PublicAddresses}): http(s)
+ * on its usual port, never this server's own network. Only HTML of at most {@value #MAX_BYTES} bytes, an answer within
+ * {@value #TIMEOUT_SECONDS} seconds; nothing about the member is sent. Uses no database: call it outside a transaction.
+ * Tests replace this bean.
+ */
+@Component
+public class PageReader {
+
+    static final int MAX_HOPS = 4;
+    static final int TIMEOUT_SECONDS = 8;
+    static final int MAX_BYTES = 3 * 1024 * 1024;
+    private static final int MAX_ADDRESS = 2000;
+    private static final String AGENT = "Mozilla/5.0 (compatible; JavaboardLinkSummary/1.0)";
+    private static final Pattern CHARSET = Pattern.compile("charset\\s*=\\s*[\"']?([A-Za-z0-9_:.-]{1,40})", Pattern.CASE_INSENSITIVE);
+
+    /** Whether a checked address may be called: its host's addresses are all public. */
+    private final Predicate<URI> callable;
+    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
+            .connectTimeout(Duration.ofSeconds(TIMEOUT_SECONDS)).build();
+
+    public PageReader() {
+        this(PageReader::publicHost);
+    }
+
+    PageReader(Predicate<URI> callable) {
+        this.callable = callable;
+    }
+
+    /** The address without its fragment and marks ({@link CoreAddress}), when it may be read by its look; empty for anything else. */
+    public static Optional<URI> checked(String address) {
+        if (address == null || address.length() > MAX_ADDRESS) {
+            return Optional.empty();
+        }
+        try {
+            var uri = URI.create(URI.create(CoreAddress.of(address.replaceFirst("#.*$", ""))).toASCIIString());
+            var scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            boolean usualPort = uri.getPort() == -1 || uri.getPort() == (scheme.equals("https") ? 443 : 80);
+            return (scheme.equals("https") || scheme.equals("http")) && usualPort && PublicAddresses.namesHost(uri)
+                    ? Optional.of(uri) : Optional.empty();
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static boolean publicHost(URI address) {
+        try {
+            return checked(address.toString()).isPresent() && PublicAddresses.callable(address.getHost());
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * The page's HTML; empty when it cannot be read (refused address, error, not HTML, too big, too slow).
+     *
+     * @param refused hosts not to be read, also when a redirect leads there
+     */
+    public Optional<String> read(URI start, Predicate<String> refused) {
+        var next = start;
+        for (int hop = 0; hop <= MAX_HOPS; hop++) {
+            if (refused.test(next.getHost()) || !callable.test(next)) {
+                return Optional.empty();
+            }
+            var answer = ask(next);
+            if (answer.isEmpty()) {
+                return Optional.empty();
+            }
+            var response = answer.get();
+            if (response.statusCode() == 200) {
+                return html(response);
+            }
+            var leads = response.headers().firstValue("Location");
+            if (response.statusCode() / 100 != 3 || leads.isEmpty()) {
+                return Optional.empty();
+            }
+            try {
+                next = next.resolve(leads.get());
+            } catch (IllegalArgumentException e) {
+                return Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The whole answer within the time limit: a page that trickles in is cut off. */
+    private Optional<HttpResponse<byte[]>> ask(URI address) {
+        var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(TIMEOUT_SECONDS))
+                .header("User-Agent", AGENT).header("Accept", "text/html").header("Accept-Language", "ko,en;q=0.7").GET().build();
+        var answer = http.sendAsync(request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), MAX_BYTES));
+        try {
+            return Optional.of(answer.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Optional.empty();
+        } catch (ExecutionException | TimeoutException e) {
+            return Optional.empty();
+        } finally {
+            answer.cancel(true);
+        }
+    }
+
+    private static Optional<String> html(HttpResponse<byte[]> response) {
+        var type = response.headers().firstValue("Content-Type").orElse("");
+        if (!type.toLowerCase(Locale.ROOT).startsWith("text/html")) {
+            return Optional.empty();
+        }
+        var body = response.body();
+        // A page says its charset in the header or near its top; older Korean sites still use EUC-KR.
+        var top = new String(body, 0, Math.min(body.length, 4096), StandardCharsets.ISO_8859_1);
+        return Optional.of(new String(body, charset(type).or(() -> charset(top)).orElse(StandardCharsets.UTF_8)));
+    }
+
+    private static Optional<Charset> charset(String text) {
+        var named = CHARSET.matcher(text);
+        if (!named.find()) {
+            return Optional.empty();
+        }
+        var name = named.group(1).toLowerCase(Locale.ROOT);
+        try {
+            // Pages said to be EUC-KR use the letters of its larger form too.
+            return Optional.of(Charset.forName(name.equals("euc-kr") || name.startsWith("ks_c_5601") ? "MS949" : name));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+}

@@ -188,6 +188,8 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.ARTICLE_COMMENTS_CLOSE, "bg-slate-100 text-slate-700 ring-slate-300");
         CLASSES.put(AuditAction.ARTICLE_SETTLE, "bg-emerald-50 text-emerald-700 ring-emerald-200");
         CLASSES.put(AuditAction.ARTICLE_PERSONAL_VIEW, "bg-amber-50 text-amber-700 ring-amber-200");
+        CLASSES.put(AuditAction.ARTICLE_LINK_CHANGE, "bg-teal-50 text-teal-700 ring-teal-200");
+        CLASSES.put(AuditAction.COMMENT_LINK_CHANGE, "bg-teal-50 text-teal-700 ring-teal-200");
         CLASSES.put(AuditAction.REPORT_HANDLE, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.COMMENT_SECRET, "bg-slate-100 text-slate-700 ring-slate-300");
         CLASSES.put(AuditAction.COMMENT_CREATE, "bg-green-50 text-green-700 ring-green-200");

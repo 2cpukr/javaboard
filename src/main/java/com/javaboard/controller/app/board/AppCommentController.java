@@ -105,7 +105,7 @@ public class AppCommentController {
                                Authentication authentication) {
         var board = access.openReadable(code, authentication);
         var permissions = access.permissions(authentication, board);
-        media.readShortLink(board, form);
+        media.readShortLinks(board, form);
         return once.once(principal.getUserId(), key, "comment:" + board.getCode() + ":" + id, AppCreated.class, () ->
                 new AppCreated(service.write(board, id, principal.getUserId(), form, permissions, permissions.manage())));
     }
@@ -136,7 +136,7 @@ public class AppCommentController {
     private void edited(String code, Long id, Long commentId, CommentForm form, DatabaseUserPrincipal principal,
                         Authentication authentication) {
         var board = access.openReadable(code, authentication);
-        media.readShortLink(board, form);
+        media.readShortLinks(board, form);
         service.edit(board, id, commentId, principal.getUserId(), form);
     }
 

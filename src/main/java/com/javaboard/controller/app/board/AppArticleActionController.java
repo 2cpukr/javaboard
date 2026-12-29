@@ -11,6 +11,7 @@ import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentClosing;
+import com.javaboard.service.linksummary.RemovedLinkSummaries;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -45,9 +47,11 @@ public class AppArticleActionController {
     private final ArticleScrapService scraps;
     private final OwnPosts ownPosts;
     private final CommentClosing closing;
+    private final RemovedLinkSummaries linkSummaries;
 
     public AppArticleActionController(BoardAccess access, ArticleVoteService votes, ArticleScrapService scraps,
-                                     OwnPosts ownPosts, CommentClosing closing) {
+                                     OwnPosts ownPosts, CommentClosing closing, RemovedLinkSummaries linkSummaries) {
+        this.linkSummaries = linkSummaries;
         this.ownPosts = ownPosts;
         this.closing = closing;
         this.access = access;
@@ -104,6 +108,15 @@ public class AppArticleActionController {
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 처리 중입니다. 잠시 후 다시 확인해 주세요.");
         }
+    }
+
+    @DeleteMapping("/link-summary")
+    @Operation(summary = "내 글의 링크 요약 지우기", description = "글쓴이만. address는 글 보기의 links에서 받은 주소. 이미 지웠으면 그대로")
+    public Map<String, Boolean> removeLinkSummary(@PathVariable String code, @PathVariable Long id, @RequestParam String address,
+                                                  @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                                  Authentication authentication) {
+        linkSummaries.remove(access.openReadable(code, authentication), id, principal.getUserId(), address);
+        return Map.of("removed", true);
     }
 
     @PutMapping("/scrap")

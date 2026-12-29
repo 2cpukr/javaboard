@@ -30,7 +30,8 @@
 - 첨부 파일(V22): `article_attachments`, `attachment_downloads`, `boards.use_attachment`·`attachment_*`
 - 업로드 사용량(V54): `upload_usage`
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
-- 보낼 메일·푸시(V59): `outbox_jobs`
+- 글 속 링크의 AI 요약(V188): `link_summaries`, `link_summary_removals`
+- 보낼 메일·푸시(V59), 요약할 링크: `outbox_jobs`
 - AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`, 글·댓글을 쓴 AI 앱(V159) `articles`·`article_comments`·`board_audit_logs`의 `mcp_client_id`, `mcp_clients.has_written`, AI 앱의 쓰기 허락(V160) `mcp_auth_codes.write_allowed`·`app_sessions.mcp_write`·`boards.mcp_writable`
 - 웹편집기(V23): `editor_images`, `boards.content_editor`·`editor_image_max_kb`, `articles.content_format`·`content_doc`
 - 새 글 표시(V24): `boards.new_mark_hours`
@@ -186,6 +187,7 @@
 - V170: 섯다에서 가기·죽기를 아직 고르지 않은 판 `sutda_rounds`(`user_id` 기본 키·FK `fk_sutda_rounds_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `round_no` INT, `bet` BIGINT, `cards` VARCHAR(20) 회원의 두 장과 컴퓨터의 두 장 번호). 고르면 지우고, 그제까지의 것은 매일 지움
 - V169: 관리자마다 늘 펼쳐 두는 왼쪽 메뉴 그룹 `admin_menu_pins`(id, `admin_user_id` FK `fk_admin_menu_pins_admin`, `group_id` FK `fk_admin_menu_pins_group`, 둘 다 ON DELETE CASCADE, UNIQUE `uk_admin_menu_pins`(admin_user_id, group_id)). 별을 켠 것만 한 줄
 - V171: A vs B. `daily_votes`(`vote_date` UNIQUE `uk_daily_votes_date`, `choice_a`·`choice_b` VARCHAR(30), `votes_a`·`votes_b`, `candidate_id` FK ON DELETE SET NULL, `stock_no` 쌓아 둔 질문의 순서), `daily_vote_candidates`(`author_id` FK CASCADE, `status` WAITING·PICKED·REMOVED, `recommends`·`reports` 수, `closed_at`), `daily_vote_marks`(후보·회원·`kind` RECOMMEND·REPORT, UNIQUE `uk_daily_vote_marks`), `daily_vote_ballots`(투표·회원·`choice`, UNIQUE `uk_daily_vote_ballots`, 날이 바뀌면 지움)
+- V188: 글 속 링크의 AI 요약. `link_summaries`(id, `address_key` VARCHAR(64) 주소의 SHA-256, UNIQUE `uk_link_summaries_address`, `source`·`title`·`summary`(읽지 못했으면 NULL), `tried_at`, `asked_at` AI에 물은 때, 인덱스 `idx_link_summaries_asked`), `link_summary_removals`(id, `article_id`, `address_key`, UNIQUE `uk_link_summary_removals`) 글쓴이가 자기 글에서 지운 요약, 글과 함께 지움
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음
 - V184: A vs B에 미리 넣어 둔 질문 `daily_vote_questions`(`choice_a`·`choice_b` VARCHAR(30), UNIQUE `uk_daily_vote_questions_choices`, `position` 걸리는 순서, `used_on` DATE 걸린 날, NULL이면 아직 안 씀). 처음 질문은 서버가 켜질 때 파일에서 넣음. `daily_votes.stock_no` 삭제

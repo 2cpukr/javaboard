@@ -1,0 +1,20 @@
+# 글 속 링크 (Links in posts)
+
+## 핵심 주소만 저장 (`CoreAddress`)
+- 글·댓글을 저장할 때 주소에서 유입 추적·광고·제휴 표시를 뗍니다(사용자 결정 2026-12-29). `dto/common/CoreAddress`가 규칙이고 `ArticleForm`·`CommentForm`이 값을 받을 때 부르므로 웹·앱·MCP가 같습니다. 편집기 문서는 링크 주소와 본문 글자를 고치고 코드 블록은 그대로 둡니다(`RichDocuments.check`).
+- 아무 기능이 없다고 알려진 이름만 뗍니다: 어디서나 `utm_*`·`fbclid`·`gclid`·`NaPm`·`n_*`(네이버 광고)·`aff_*` 등, 유튜브·X·아마존·알리는 그 사이트의 이름. 쿠팡 상품·구글 검색·네이버 검색은 반대로 필요한 이름만 남깁니다. 모르는 이름은 떼지 않습니다(링크가 안 열릴 수 있음). 이미 저장된 글은 고치지 않습니다.
+- 짧은 제휴 링크(`link.coupang.com`, `coupa.ng`, `s.click.aliexpress.com`, `a.aliexpress.com`, `amzn.to` 등)는 상점에 어디로 가는지 물어 상품 주소로 바꿔 저장합니다(`service/web/ProductLinks`). 목록에 있는 상점에만 묻고 답의 `Location`만 읽으며, 같은 상점의 주소가 아니면 쓰지 않습니다. 폼 하나에 링크 5개·6초까지. 상점이 답하지 않으면 쓴 그대로 저장됩니다(글을 막지 않음). 트랜잭션 밖에서 부릅니다: 웹 글 `PostFormPage.submit`, 한줄 `OneLinePosts.form`, 댓글 `CommentMedia.readShortLinks`, 앱·MCP `CheckedForms.checked`. 비회원 상담 문의(웹)는 꼬리만 뗍니다.
+- 바꾼 주소는 게시판 감사 로그 `ARTICLE_LINK_CHANGE`·`COMMENT_LINK_CHANGE`에 `쓴 주소 → 저장한 주소`로 남습니다(`LinkChangeLog`, 10개까지). 비밀글·비밀 댓글과 "본인 글만" 게시판은 개수만 남깁니다.
+
+## 긴 주소
+- 화면에서만 "…"으로 줄입니다(`.short-address`, CSS). 복사하거나 누르면 주소 전체입니다. 글자 글·댓글·소개는 `fragments/linked-text`, 편집기 글은 `LinkBoxes.shortAddresses`.
+
+## AI 요약 (`service/linksummary`)
+- 설정 `link_summary.enabled`(그룹 게시판, **기본 끔**, 최고 관리자만)를 켜고 서버에 `JAVABOARD_AI_API_KEY`가 있으면, 한 줄에 홀로 있는 링크 아래에 세로줄과 함께 출처 → 제목 → 짧은 요약과 "AI 요약" 표시를 보입니다. 주소는 누르고 요약은 읽기만 합니다(사용자 결정 2026-12-29). 문장 속 링크와 동영상, 우리 사이트 주소에는 붙이지 않습니다. 글 하나에 3개까지.
+- **비회원도 읽을 수 있는 글만** 합니다: 비밀글과 회원 전용 게시판의 링크는 열어 보지도 않습니다(주소 자체가 비밀일 수 있음).
+- 저장하면(`ArticleSavedEvent`) `outbox_jobs`에 `LINK_SUMMARY`로 넣고 커밋 뒤 뒤에서 읽습니다(`LinkSummaryWriter`). 결과는 `link_summaries`(V188)에 주소의 SHA-256으로 한 번만 저장해 같은 링크를 올린 모든 글이 함께 씁니다. 읽지 못한 링크는 하루 뒤 누가 다시 올리면 다시 읽습니다.
+- 페이지 읽기(`PageReader`): http(s) 기본 포트의 이름 주소만, 주소마다·옮겨 갈 때마다 공인 IP인지 확인(`service/web/PublicAddresses`), 이동 4번·8초·3MB, HTML만. 본문은 `PageText`가 메뉴·스크립트를 빼고 8,000자까지, 150자가 안 되면 묻지 않습니다. 사이트가 스스로 적은 설명(og)은 쓰지 않습니다.
+- AI(`service/ai/AiChat`): OpenAI 방식 chat completions. 기본 DeepSeek이고 `JAVABOARD_AI_URL`·`JAVABOARD_AI_MODEL`·`JAVABOARD_AI_API_KEY`로 바꿉니다. 주소를 관리자 화면에 두지 않은 까닭은, 주소를 바꿀 수 있는 사람이 키를 받게 되기 때문입니다. 페이지의 제목과 본문만 보내고 주소·회원·글은 보내지 않습니다. 답은 길이를 자르고 글자로만 보입니다. 바쁘면 큐가 다시 묻고, 거부(키·잔액·모델)는 관리자 알림 `AI_REFUSED`.
+- 하루 한도 `link_summary.daily_limit`(기본 300), 뺄 사이트 `link_summary.excluded_hosts`(이미 만든 요약도 바로 안 보임).
+- 글쓴이는 자기 글의 "AI 요약" 옆 ×로 그 요약을 지웁니다(`POST /boards/{code}/{id}/link-summary/remove`, 앱 `DELETE /api/v1/boards/{code}/articles/{id}/link-summary?address=`, `RemovedLinkSummaries`, `link_summary_removals`). 글 수정이 아니고 다른 글의 같은 링크는 그대로입니다. 글을 옮기거나 복사하면 따라가고 지우면 함께 지웁니다.
+- 앱: 글 보기의 `article.links`(`address`, `source`, `title`, `summary`).

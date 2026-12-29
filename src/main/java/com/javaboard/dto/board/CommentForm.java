@@ -1,6 +1,7 @@
 package com.javaboard.dto.board;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.javaboard.dto.common.CoreAddress;
 import com.javaboard.dto.common.VisibleText;
 import com.javaboard.service.board.LongEnough;
 import com.javaboard.service.board.MinimumLengths;
@@ -11,9 +12,13 @@ import com.javaboard.service.board.WithinContentLimit;
 import jakarta.validation.constraints.AssertTrue;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.UnaryOperator;
+
 
 /** The comment form under a post: a new comment, a reply ({@code parentId}) or an edit. */
-public class CommentForm {
+public class CommentForm implements HoldsLinks {
 
     @VisibleText(message = "댓글 내용을 입력하세요.")
     @LongEnough(MinimumLengths.Kind.COMMENT)
@@ -21,6 +26,8 @@ public class CommentForm {
     @PlainText(multiline = true, message = "댓글에 입력할 수 없는 문자(제어 문자)가 들어 있습니다.")
     @NoBannedWords
     private String content;
+
+    private final Map<String, String> changedLinks = new LinkedHashMap<>();
 
     private Long parentId;
 
@@ -54,7 +61,7 @@ public class CommentForm {
         return videoUrl == null || hasKnownVideo();
     }
 
-    /** A video's address, or TikTok's short one (which {@code CommentMedia.readShortLink} turns into the video's). */
+    /** A video's address, or TikTok's short one (which {@code CommentMedia.readShortLinks} turns into the video's). */
     private boolean hasKnownVideo() {
         return VideoLink.parse(videoUrl).isPresent() || VideoLink.shortAddress(videoUrl).isPresent();
     }
@@ -76,7 +83,11 @@ public class CommentForm {
     public void setSecret(boolean secret) { this.secret = secret; }
 
     public String getContent() { return content; }
-    public void setContent(String content) { this.content = content == null ? null : content.strip(); }
+    public void setContent(String content) { this.content = content == null ? null : CoreAddress.in(content.strip(), changedLinks::putIfAbsent); }
+    @Override
+    public void changeLinks(UnaryOperator<String> change) { setContent(change.apply(content)); }
+    @Override
+    public Map<String, String> changedLinks() { return changedLinks; }
     public Long getParentId() { return parentId; }
     public void setParentId(Long parentId) { this.parentId = parentId; }
 }

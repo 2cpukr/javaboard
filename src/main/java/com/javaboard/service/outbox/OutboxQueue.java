@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
- * Messages to other servers (mails, app pushes) kept in the database (V59 {@code outbox_jobs}) until sent, so a slow
+ * Messages to other servers (mails, app pushes, links for an AI to summarise) kept in the database (V59 {@code outbox_jobs}) until sent, so a slow
  * or failing mail or push server never holds a request, and nothing is lost when it fails or this server restarts.
  * {@link #add} writes the message in the caller's transaction (a message about something that was rolled back is
  * never sent); after the commit a background thread sends what is due, and a scheduled task
@@ -184,7 +184,7 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
                 // One open alert per kind (repeats counted on it): the mail or push server is likely down.
                 synchronized (alerts) {
                     alerts.raise(DROPPED_ALERT, "outbox:" + job.getKind(), "보내기 포기: " + job.getKind(),
-                            MAX_ATTEMPTS + "번 실패해 버렸습니다(" + e.getClass().getSimpleName() + "). 메일·푸시 서버 설정과 앱 로그를 확인하세요.");
+                            MAX_ATTEMPTS + "번 실패해 버렸습니다(" + e.getClass().getSimpleName() + "). " + handler.advice());
                 }
             } else {
                 log.info("Sending a {} message failed ({}), trying again later", job.getKind(), e.getClass().getSimpleName());

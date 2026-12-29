@@ -1,0 +1,215 @@
+package com.javaboard.controller.linksummary;
+
+import com.jayway.jsonpath.JsonPath;
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.link.LinkSummaryRemovalRepository;
+import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.linksummary.LinkSummarySettings;
+import com.javaboard.service.linksummary.PageReader;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static com.javaboard.support.TextOrder.inOrder;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Links in posts shown as what they lead to: off until an administrator turns it on, only in posts every visitor may
+ * read, one question to the AI for an address however often it is posted, and the author may take a summary off.
+ * Usernames start with "linksum-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class LinkSummaryWebTest extends BoardWebTest {
+
+    private static final String BOX = "class=\"link-box-about\"";
+
+    @MockitoBean
+    private PageReader pages;
+
+    @MockitoBean
+    private AiChat ai;
+
+    @Autowired
+    private LinkSummaryRemovalRepository removals;
+
+    private Board open;
+    private Board closed;
+    private Board target;
+
+    @BeforeAll
+    void seed() {
+        members(Map.of("linksum-writer", "링크올림", "linksum-reader", "링크봄", "linksum-manager", "링크지기"));
+        var group = openGroup("linksum_group", "링크 그룹");
+        open = board(group, "linksum_open", "링크 공개", true);
+        target = board(group, "linksum_target", "링크 옮길 곳", true);
+        closed = board(group, "linksum_closed", "링크 회원만", true);
+        grantDefaults("BOARD", open.getId());
+        grantDefaults("BOARD", target.getId());
+        for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ, AclPermission.WRITE}) {
+            allow("BOARD", closed.getId(), permission, AclSubjectType.LEVEL, "2");
+        }
+    }
+
+    @BeforeEach
+    void turnOn() {
+        siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
+        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
+        siteSettings().put(LinkSummarySettings.LIMIT_KEY, 300);
+        when(ai.configured()).thenReturn(true);
+        when(pages.read(any(), any())).thenReturn(Optional.of("<title>신문</title><article>" + "기사 본문입니다. ".repeat(40) + "</article>"));
+        when(ai.ask(anyString(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
+                "{\"readable\":true,\"source\":\"가나신문\",\"title\":\"메모리 <값> 오름\",\"summary\":\"서버용 메모리 가격 15% 오름\"}"));
+        clearInvocations(pages, ai);
+    }
+
+    private static String link(String page) {
+        return "https://news.linksum.example.com/" + page;
+    }
+
+    private String post(HttpClient client, Board board, String title, String content) throws Exception {
+        var post = "/boards/" + board.getCode() + "/" + write(client, board, title, content);
+        summarised();
+        return post;
+    }
+
+    /** Waits for the links queued so far: they are read in the background. */
+    private void summarised() throws InterruptedException {
+        var giveUp = Instant.now().plusSeconds(10);
+        while (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs WHERE kind = 'LINK_SUMMARY'", Integer.class) > 0) {
+            assertThat(Instant.now()).as("a link still waits").isBefore(giveUp);
+            Thread.sleep(20);
+        }
+    }
+
+    @Test
+    void aLinkAloneOnItsLineIsShownAsWhatItLeadsTo() throws Exception {
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "링크 하나", "이거 보세요\n" + link("one?utm_source=kakao") + "\n문장 속 " + link("two") + " 링크");
+        assertThat(page(browser(), post)).satisfies(inOrder("이거 보세요", ">" + link("one") + "</a>", BOX, "가나신문",
+                "AI 요약", "메모리 &lt;값&gt; 오름", "서버용 메모리 가격 15% 오름", "문장 속", link("two")))
+                .doesNotContain("link-box-remove", "id=\"link-remove\"");
+        verify(pages, times(1)).read(any(), any());
+        verify(pages).read(eq(URI.create(link("one"))), any());
+
+        post(writer, open, "같은 링크", link("one"));
+        var again = post(member("linksum-reader"), open, "같은 링크 또", link("one?utm_medium=x&utm_source=y"));
+        verify(ai, times(1)).ask(anyString(), anyString(), anyInt());
+        assertThat(page(browser(), again)).contains(BOX);
+        var app = appCall("GET", "/api/v1" + again.replace("linksum_open/", "linksum_open/articles/"), null, null);
+        assertThat(JsonPath.<List<String>>read(app.body(), "$..links[0].title")).containsExactly("메모리 <값> 오름");
+    }
+
+    @Test
+    void offUntilAnAdministratorTurnsItOn() throws Exception {
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM site_settings WHERE setting_key = ?", Integer.class,
+                LinkSummarySettings.ENABLED_KEY)).isOne();
+        siteSettings().put(LinkSummarySettings.ENABLED_KEY, false);
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "꺼짐", link("off"));
+        assertThat(page(writer, post)).contains(link("off")).doesNotContain(BOX);
+        siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
+        when(ai.configured()).thenReturn(false);
+        assertThat(page(writer, post(writer, open, "키 없음", link("off")))).doesNotContain(BOX);
+        verify(pages, never()).read(any(), any());
+    }
+
+    @Test
+    void whatNotEveryoneMayReadIsNotOpened() throws Exception {
+        var writer = member("linksum-writer");
+        post(writer, open, "모두가 아는 링크", link("known"));
+        clearInvocations(pages);
+        var members = post(writer, closed, "회원만", link("members") + "\n" + link("known"));
+        jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", open.getId());
+        var form = fields("비밀", link("secret") + "\n" + link("known"), false);
+        form.put("secret", "true");
+        var path = "/boards/linksum_open/write";
+        var secret = "/boards/linksum_open/" + postId(submitForm(writer, path, path, form));
+        summarised();
+        for (var post : new String[]{members, secret}) {
+            assertThat(page(writer, post)).as(post).contains(link("known")).doesNotContain(BOX);
+        }
+        verify(pages, never()).read(any(), any());
+    }
+
+    @Test
+    void theLimitAndTheSitesLeftOut() throws Exception {
+        var writer = member("linksum-writer");
+        var post = post(writer, open, "뺄 사이트", link("left-out"));
+        assertThat(page(writer, post)).contains(BOX);
+        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "linksum.example.com");
+        assertThat(page(writer, post)).as("already made ones too").doesNotContain(BOX);
+        siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
+        siteSettings().put(LinkSummarySettings.LIMIT_KEY, 1);
+        assertThat(page(writer, post(writer, open, "한도 넘음", link("too-many")))).doesNotContain(BOX);
+        verify(ai, times(1)).ask(anyString(), anyString(), anyInt());
+    }
+
+    @Test
+    void aPageThatCannotBeReadIsLeftForADay() throws Exception {
+        when(pages.read(any(), any())).thenReturn(Optional.empty());
+        var writer = member("linksum-writer");
+        assertThat(page(writer, post(writer, open, "못 읽음", link("broken")))).doesNotContain(BOX);
+        post(writer, open, "못 읽음 또", link("broken"));
+        verify(pages, times(1)).read(any(), any());
+        verify(ai, never()).ask(anyString(), anyString(), anyInt());
+        jdbcTemplate.update("UPDATE link_summaries SET tried_at = ? WHERE title IS NULL",
+                Timestamp.from(Instant.now().minus(Duration.ofDays(2))));
+        post(writer, open, "못 읽음 다음 날", link("broken"));
+        verify(pages, times(2)).read(any(), any());
+    }
+
+    @Test
+    void anAuthorTakesASummaryOffTheirOwnPost() throws Exception {
+        var writer = member("linksum-writer");
+        var reader = member("linksum-reader");
+        var post = post(writer, open, "요약 지우기", link("remove?a=1&b=2") + "\n" + link("stay"));
+        var other = post(reader, open, "남의 글", link("remove?a=1&b=2"));
+        var remove = post + "/link-summary/remove";
+        assertThat(page(writer, post)).contains("id=\"link-remove\"", "value=\"" + link("remove?a=1&amp;b=2") + "\"");
+        assertThat(page(reader, post)).contains(BOX).doesNotContain("link-box-remove", "id=\"link-remove\"");
+
+        assertThat(submitForm(reader, post, remove, Map.of("address", link("stay"))).statusCode()).isEqualTo(403);
+        assertThat(submitForm(writer, post, remove, Map.of("address", link("other"))).statusCode()).isEqualTo(404);
+        for (int press = 0; press < 2; press++) {
+            assertThat(location(submitForm(writer, post, remove, Map.of("address", link("remove?a=1&b=2"))))).isEqualTo(post);
+        }
+        assertThat(page(reader, post)).satisfies(inOrder(">" + link("remove?a=1&amp;b=2") + "</a>", ">" + link("stay") + "</a>", BOX));
+        assertThat(page(reader, other)).as("the same link elsewhere").contains(BOX);
+
+        var id = Long.parseLong(post.substring(post.lastIndexOf('/') + 1));
+        var api = "/api/v1/boards/linksum_open/articles/" + id + "/link-summary?address=" + link("stay");
+        assertThat(appCall("DELETE", api, appToken("linksum-reader", PASSWORD), null).statusCode()).isEqualTo(403);
+        assertThat(appCall("DELETE", api, null, null).statusCode()).isEqualTo(401);
+        assertThat(appCall("DELETE", api, appToken("linksum-writer", PASSWORD), null).body()).contains("\"removed\":true");
+        assertThat(page(reader, post)).doesNotContain(BOX);
+        assertThat(removals.findByArticleId(id)).hasSize(2);
+
+        submitForm(writer, post, post + "/delete", Map.of());
+        assertThat(removals.findByArticleId(id)).isEmpty();
+    }
+}

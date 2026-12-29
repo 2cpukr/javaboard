@@ -1,5 +1,7 @@
 package com.javaboard.dto.common;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -15,8 +17,15 @@ import java.util.regex.Pattern;
  */
 public final class LinkedText {
 
-    /** One piece: {@code href} is {@code null} for plain text. */
-    public record Part(String text, String href) {
+    /**
+     * One piece: {@code href} is {@code null} for plain text. {@code box} is HTML the site wrote to show in place of a
+     * link, {@code null} for none ({@code LinkBoxes}).
+     */
+    public record Part(String text, String href, @JsonIgnore String box) {
+
+        public Part(String text, String href) {
+            this(text, href, null);
+        }
     }
 
     // The possessive "++" keeps a very long address linear and off the stack.

@@ -20,6 +20,11 @@ public interface OutboxHandler {
      */
     void send(String payload);
 
+    /** What an administrator should look at once the queue gave a message up (the end of the alert's text). */
+    default String advice() {
+        return "메일·푸시 서버 설정과 앱 로그를 확인하세요.";
+    }
+
     /** The queue gave the message up after its last failed try (nothing by default). */
     default void dropped(String payload) {
     }
