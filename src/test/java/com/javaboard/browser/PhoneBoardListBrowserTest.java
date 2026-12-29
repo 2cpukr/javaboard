@@ -516,7 +516,6 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         var rest = page.locator(".post-actions .report-link");
         var list = page.locator(".post-actions .list-button:visible");
         assertThat(more).hasAccessibleName("더보기");
-        assertThat(page.locator(".scrap-button")).hasAccessibleName("스크랩");
         var line = page.locator(".post-end :is(a, button):visible");
         expectOneLine("post buttons", line);
         for (var button : line.all()) {
@@ -539,13 +538,55 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         assertThat(rest).isHidden();
     }
 
+    /** User decision 2026-12-29: 스크랩 and URL stand before 검색 over the post, a long board name gives way to them. */
+    @ParameterizedTest
+    @ValueSource(ints = {320, 360})
+    void scrapAndUrlStandBeforeTheSearchOverThePost(int width) {
+        var name = jdbcTemplate.queryForObject("SELECT name FROM boards WHERE code = 'bpl_talk'", String.class);
+        jdbcTemplate.update("UPDATE boards SET name = '서버와 네트워크 장비를 묻고 답하는 긴 이름의 게시판' WHERE code = 'bpl_talk'");
+        try {
+            openPhone(width);
+            signInAs(READER, PASSWORD);
+            page.navigate(TALK + "/" + posts.getFirst());
+            var tools = page.locator(".post-top :is(a, button):visible");
+            assertThat(tools).hasCount(4);
+            expectOneLine("the tools over a post", tools);
+            var scrap = tools.nth(1);
+            var url = tools.nth(2);
+            assertThat(scrap).hasAccessibleName("스크랩");
+            assertThat(url).hasAccessibleName("URL");
+            assertThat(tools.nth(3)).hasAccessibleName("검색");
+            for (var tool : tools.all()) {
+                assertThat(Math.min(tool.boundingBox().width, tool.boundingBox().height)).as("room for a finger").isGreaterThanOrEqualTo(44);
+            }
+            var end = (Number) page.locator(".board-name-link").evaluate("e => e.getBoundingClientRect().right - parseFloat(getComputedStyle(e).paddingRight)");
+            assertThat(end.doubleValue()).as("the name ends before them").isLessThanOrEqualTo(scrap.boundingBox().x + 1);
+            assertThat(page.locator(".post-end :is(.scrap-button, .share-button):visible")).hasCount(0);
+            expectNoSidewaysScroll("the tools over a post");
+            page.evaluate("window.samePage = true");
+            var toast = page.locator(".site-toast");
+            scrap.click();
+            assertThat(toast).hasText("스크랩했습니다.");
+            assertThat(scrap).hasAccessibleName("스크랩 취소");
+            screenshot("phone-post-tools-" + width);
+            scrap.click();
+            assertThat(toast).hasText("스크랩을 취소했습니다.");
+            assertThat(scrap).hasAccessibleName("스크랩");
+            url.click();
+            assertThat(toast).containsText("복사");
+            assertThat(page.evaluate("window.samePage")).as("the page was not loaded again").isEqualTo(true);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET name = ? WHERE code = 'bpl_talk'", name);
+        }
+    }
+
     /** User decision 2026-12-29: a visitor has no 스크랩 and 신고, which only led to signing in, so no "…" with nothing else behind it. */
     @Test
     void aVisitorSeesOnlyTheButtonsTheyCanUse() {
         openPhone(360);
         page.navigate(TALK + "/" + posts.getFirst());
-        assertThat(page.locator(".post-end .share-button:visible")).hasCount(1);
-        assertThat(page.locator("#content :is(.scrap-button, .report-link, .comment-report-link)")).hasCount(0);
+        assertThat(page.locator(".post-top .share-button:visible")).hasCount(1);
+        assertThat(page.locator("#content :is(.scrap-button, .scrap-top, .report-link, .comment-report-link)")).hasCount(0);
         assertThat(page.locator(".post-actions .list-button:visible")).hasCount(1);
         assertThat(page.locator("#content .more-button:visible")).hasCount(0);
         screenshot("phone-post-visitor");

@@ -37,10 +37,19 @@
     body:has(#board-strip) .list-head.page-name :is(.search-open, .write-link):not([hidden]) { display: none; }
     body:has(#board-strip) > div { padding-top: 0; }
 
-    /* A post's: the board's name fills the line, 목록 and 검색 stand on it. */
+    /* A post's: the board's name fills the line, 목록 and what is at its end stand on it. */
     /* Its banner stands over that line, not between the board's name and the title. */
     #content:has(> .post-top) > .site-slot[data-slot="ARTICLE_TOP"] { order: -3; margin: 0.75rem 0 0.25rem; }
     #site-columns .post-top { order: -2; position: sticky; top: 0; z-index: 11; display: flex; justify-content: space-between; height: 0; margin: 0 -0.6875rem 0 -0.875rem; }
-    #site-columns .post-top + .board-name-link { position: sticky; top: 0; z-index: 10; align-self: stretch; max-width: none; margin-inline: -1rem; padding: 0 3.75rem 0 2.5rem; border-bottom: 1px solid var(--jb-slate-300); background: var(--jb-page); }
+    #site-columns .post-top + .board-name-link { position: sticky; top: 0; z-index: 10; align-self: stretch; display: block; max-width: none; overflow: hidden; margin-inline: -1rem; padding: 0 3.0625rem 0 2.5rem; line-height: 2.75rem; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--jb-slate-300); background: var(--jb-page); }
+    #site-columns .post-top > :first-child { margin-right: auto; }
+}
+/* On a phone 스크랩 and the ways to share stand before 검색; the name leaves room for each. */
+@media (max-width: 639px) {
+    #site-columns .post-top + .board-name-link { padding-right: calc(3.0625rem + 2.75rem * var(--more-tools, 1)); }
+    #site-columns .post-top:has(> .scrap-top) + .board-name-link { --more-tools: 2; }
+    .share-top > .post-share { margin: 0; gap: 0; }
+    #content .share-top .share-button { display: flex; align-items: center; justify-content: center; min-width: 2.75rem; height: 2.75rem; padding: 0; border: 0; color: var(--jb-slate-700); }
+    .share-top svg { width: 1.375rem; height: 1.375rem; }
 }
 @media (prefers-reduced-motion: reduce) { #site-header, .top-tools, #board-strip, .post-top, .post-top + .board-name-link { transition: none !important; } }
