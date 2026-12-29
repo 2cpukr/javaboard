@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(title=~{::title}, assets=~{::assets}, content=~{::main}, bannerSlot='HOME_TOP')}">
 <head>
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
     <th:block th:fragment="assets">
@@ -14,7 +14,7 @@
        board/latest/*.html), or the rows the administrator placed (HomeLayout). */-->
 <main id="content" class="space-y-4" th:with="onPhone=${@phoneRequest.phone()},one=${onPhone ? @homeLayout.phone(home) : null},
                                               placed=${one == null ? @homeLayout.sections(home, onPhone) : null}">
-    <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
+    <th:block th:replace="~{fragments/banner :: top('HOME_TOP')}"></th:block>
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
     <!--/* A phone's: the newest posts of every board in one list, and the banners placed for a phone (user decision
            2026-12-28; HomeLayout.phone). The boards are behind 게시판 on the bar. */-->

@@ -1,7 +1,7 @@
 "use strict";
 
 // Keeps an unsent post (fragments/head.html, every site page). Sending the post form (board/write.html, marked
-// data-keep-post) copies its title, text, the board skin's fields (extras[...]), its poll and choices into this tab's
+// data-keep-post) copies its title, text, the board skin's fields (extras[...]), its poll, giveaway and choices into this tab's
 // sessionStorage. When the post does not go up because the Turnstile pass or the sign-in ran out, the check or the
 // login page sends the member back, and the form gets the copy again; a page in between (the home page after signing
 // in) links back to the form. The copy goes once the post or an inquiry's receipt is shown, when it is put back, after six
@@ -33,12 +33,12 @@
 
     function save(form) {
         const kept = { at: Date.now(), action: form.getAttribute("action"), page: location.pathname + location.search,
-            fields: {}, choices: {}, poll: [] };
+            fields: {}, choices: {}, parts: [] };
         for (const field of form.elements) {
             if (FIELDS.includes(field.name) || field.name.startsWith("extras[")) {
                 kept.fields[field.name] = field.value;
-            } else if (field.name.startsWith("poll.")) {
-                kept.poll.push([field.name, field.value]);
+            } else if (/^(poll|giveaway)\./.test(field.name)) {
+                kept.parts.push([field.name, field.value]);
             }
         }
         for (const name of CHOICES) {
@@ -67,9 +67,12 @@
                 box.checked = checked === true;
             }
         }
-        // Shown by site-ui/post-poll.js.
-        form.querySelector(".post-poll-values")?.replaceChildren(...(kept.poll || []).map(([name, value]) =>
-            Object.assign(document.createElement("input"), { type: "hidden", name, value })));
+        // Shown by site-ui/post-part.js.
+        for (const line of form.querySelectorAll(".post-part")) {
+            line.querySelector(".post-part-values").replaceChildren(...(kept.parts || [])
+                .filter(([name]) => name.startsWith(`${line.dataset.part}.`))
+                .map(([name, value]) => Object.assign(document.createElement("input"), { type: "hidden", name, value })));
+        }
         const notice = document.createElement("p");
         notice.className = "post-restored rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800";
         notice.setAttribute("role", "status");

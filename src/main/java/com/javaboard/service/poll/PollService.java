@@ -13,6 +13,7 @@ import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.PostPartEditTime;
 import com.javaboard.service.settings.InputPeriods;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
@@ -28,7 +29,7 @@ import java.util.List;
 /**
  * Making and changing a post's poll. It is made with the post only (user decision 2026-12-29), on boards that allow
  * polls: {@link ArticleForm#getPoll} of a new post, in its transaction. Its author changes it:
- * everything for a while and until the first vote ({@link PollEditTime}), then only the end (later, or now to close it),
+ * everything for a while and until the first vote ({@link PostPartEditTime}), then only the end (later, or now to close it),
  * nothing once it ended.
  * The author deletes it while nobody voted; a board manager deletes it any time. Deleting the post deletes its poll,
  * but its author cannot while other members voted on it (like other members' comments). Not audited: the poll and its
@@ -45,10 +46,10 @@ public class PollService {
     private final PollVoteRepository votes;
     private final ArticleQueryService articles;
     private final InputPeriods periods;
-    private final PollEditTime editTime;
+    private final PostPartEditTime editTime;
 
     public PollService(PollRepository polls, PollVoteRepository votes, ArticleQueryService articles,
-                       InputPeriods periods, PollEditTime editTime) {
+                       InputPeriods periods, PostPartEditTime editTime) {
         this.polls = polls;
         this.votes = votes;
         this.articles = articles;
@@ -88,12 +89,12 @@ public class PollService {
         }
     }
 
-    /** Everything, or only the end ({@code endsAt}) once {@link PollEditTime#onlyEnd}. */
+    /** Everything, or only the end ({@code endsAt}) once the time to change it is over. */
     @Transactional
     public void edit(Board board, Long articleId, Long memberId, PollForm form) {
         var poll = changeable(board, articleId, memberId);
         var now = Instant.now();
-        if (editTime.onlyEnd(poll, votes.existsByPollId(poll.getId()), now)) {
+        if (editTime.over(poll.getCreatedAt(), votes.existsByPollId(poll.getId()), now)) {
             var end = periods.end(form.getEndsAt(), END);
             if (!end.isAfter(now)) {
                 throw new BusinessException(HttpStatus.CONFLICT, "endsAt",

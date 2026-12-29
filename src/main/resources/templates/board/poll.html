@@ -95,8 +95,8 @@
                     </div>
                 </fieldset>
                 <p class="text-xs text-slate-500">투표는 무기명입니다. 누가 어떤 항목을 골랐는지는 아무에게도 보이지 않고, 한 번 투표하면 바꿀 수 없습니다.
-                    <span th:text="${editMinutes == 0} ? '글을 올린 뒤에는 마감 일시만 바꿀 수 있습니다.'
-                        : |글을 올린 지 ${editMinutes % 60 == 0 ? (editMinutes / 60) + '시간' : editMinutes + '분'}이 지나거나 참여한 회원이 생기면 마감 일시만 바꿀 수 있습니다.|">글을 올린 지 1시간이 지나거나 참여한 회원이 생기면 마감 일시만 바꿀 수 있습니다.</span></p>
+                    <span th:text="${editTime == null} ? '글을 올린 뒤에는 마감 일시만 바꿀 수 있습니다.'
+                        : |글을 올린 지 ${editTime}이 지나거나 참여한 회원이 생기면 마감 일시만 바꿀 수 있습니다.|">글을 올린 지 1시간이 지나거나 참여한 회원이 생기면 마감 일시만 바꿀 수 있습니다.</span></p>
             </th:block>
 
             <div data-window-foot class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">

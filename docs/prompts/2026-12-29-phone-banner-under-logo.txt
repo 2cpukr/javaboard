@@ -1,0 +1,15 @@
+배너를 로고 밑의 위치로 올려줘. 게시판 이름과 글 사이에 끼여서 더 헷갈림
+(휴대폰 웹 화면 사진과 함께)
+
+사용자 결정:
+- 시안대로 목록·첫 화면·글 보기 모두 올림.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 휴대폰의 첫 화면·게시판 목록·최근·인기: 배너가 로고 줄과 게시판 이름 줄 사이에 나옴. 글 보기는 로고가 없어 "‹ 게시판 이름" 줄 위에 나옴.
+- 배너는 글을 내리면 함께 지나가고, 조금 올리면 로고 줄과 이름 줄만 돌아옴. 배너가 없으면 전과 같음.
+- PC와 앱은 그대로. 세운 태블릿의 목록은 서버가 PC 화면으로 보아 배너가 전 자리에 있음(글 보기는 휴대폰과 같음).
+- 바뀐 기본 템플릿(custom/에 복사해 쓰는 사람용): layouts/default.html(bannerSlot, underLogo), fragments/phone-top.html(strip에 banner), fragments/banner.html(top 조각), index.html, board/list.html·recent.html·popular.html, collection/site.html.
+
+함께 고친 문서: docs/features/02-phone-pages.md, docs/features/04-banners.md, manual/banners.md.
+테스트: PhoneTopBrowserTest(배너 자리 더함), BannerSlotsTest PASS.

@@ -29,9 +29,11 @@ public class GiveawayQueryService {
     private final GiveawayEntryRepository entries;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
+    private final GiveawayService giveawayService;
 
     public GiveawayQueryService(GiveawayRepository giveaways, GiveawayEntryRepository entries, MemberDisplayNames names,
-                                DisplayTime displayTime) {
+                                DisplayTime displayTime, GiveawayService giveawayService) {
+        this.giveawayService = giveawayService;
         this.giveaways = giveaways;
         this.entries = entries;
         this.names = names;
@@ -68,7 +70,8 @@ public class GiveawayQueryService {
                 GiveawayEligibility.describe(giveaway), applicants(giveaway), mine.isPresent(),
                 mine.map(GiveawayEntry::isWinner).orElse(false),
                 taking && viewerId != null && !author && permissions.read() && mine.isEmpty(),
-                taking && mine.isPresent(), author && giveaway.getStatus() == GiveawayStatus.OPEN, winners,
+                taking && mine.isPresent(),
+                author && giveawayService.changeable(giveaway, entries.countByGiveawayId(giveaway.getId()) > 0, now), author && giveaway.getStatus() == GiveawayStatus.OPEN, winners,
                 ladder(giveaway, viewerId));
     }
 

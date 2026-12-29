@@ -91,12 +91,17 @@ class GiveawayTest extends BoardWebTest {
     }
 
     private long postWithGiveaway(String author, String method, int winners, long cost) throws Exception {
-        var writer = member(author);
-        long article = write(writer, giving, "나눔 " + method, "본문");
-        var path = post(giving, article) + "/giveaway/new";
-        assertThat(location(submitForm(writer, path, path, form(method, winners, cost))))
-                .endsWith(post(giving, article) + "#giveaway");
-        return article;
+        return postWith(author, "나눔 " + method, form(method, winners, cost));
+    }
+
+    private long postWith(String author, String title, Map<String, Object> giveaway) throws Exception {
+        return postId(sendWith(member(author), giving, title, "giveaway", giveaway));
+    }
+
+    private static Map<String, Object> ladder(int entrants, String results) {
+        var fields = form("LADDER", entrants, 0);
+        fields.put("ladderResults", results);
+        return fields;
     }
 
     private HttpResponse<String> act(HttpClient client, long article, String action) throws Exception {
@@ -236,11 +241,7 @@ class GiveawayTest extends BoardWebTest {
             for (long article : List.of(over, random, filling)) {
                 act(gone, article, "apply");
             }
-            var ladder = form("LADDER", 1, 0);
-            ladder.put("ladderResults", "커피\n꽝");
-            var writer = member("ga-writer");
-            long climbing = write(writer, giving, "떠난 사다리", "본문");
-            submitForm(writer, post(giving, climbing) + "/giveaway/new", post(giving, climbing) + "/giveaway/new", ladder);
+            long climbing = postWith("ga-writer", "떠난 사다리", ladder(2, "커피"));
             act(gone, climbing, "apply");
             jdbcTemplate.update("UPDATE users SET status = ? WHERE username = 'ga-gone'", status);
             try {
@@ -291,37 +292,98 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(poor, post(giving, article))).contains("포인트가 부족합니다.");
         assertThat(page(browser(), post(giving, article))).contains("0명", "로그인</a>하면 신청할 수 있습니다.");
 
-        // Called off with nobody applied: gone, and a new one may be made.
+        // Called off with nobody applied: gone. With an application it stays as called off.
         act(writer, article, "cancel");
-        assertThat(page(writer, post(giving, article))).contains("나눔을 취소했습니다.", "giveaway-new-link");
-        var path = post(giving, article) + "/giveaway/new";
-        submitForm(writer, path, path, form("RANDOM", 1, 0));
+        assertThat(page(writer, post(giving, article))).contains("나눔을 취소했습니다.").doesNotContain("giveaway-apply");
+        long applied = postWithGiveaway("RANDOM", 1, 0);
         var a = member("ga-a");
-        act(a, article, "apply");
-        act(writer, article, "cancel");
-        assertThat(page(a, post(giving, article))).contains("나눔이 취소되었습니다.")
+        act(a, applied, "apply");
+        act(writer, applied, "cancel");
+        assertThat(page(a, post(giving, applied))).contains("나눔이 취소되었습니다.")
                 .doesNotContain("giveaway-apply");
+    }
 
-        // A condition is required; boards that do not allow giveaways refuse the form.
-        long other = write(writer, giving, "조건 없음", "본문");
+    /** Only with a new post: its form checks it, and a refused one keeps the post from going up. */
+    @Test
+    void itIsMadeWithTheNewPostOnly() throws Exception {
+        var writer = member("ga-writer");
+        var write = "/boards/ga_on/write";
+        assertThat(page(writer, write)).contains("data-form-window=\"/boards/ga_on/write/giveaway\"",
+                "data-form-window=\"/boards/ga_on/write/giveaway?ladder=true\"");
+        assertThat(page(writer, write + "/giveaway")).contains("나눔 넣기", "value=\"RANDOM\"", "차감 포인트")
+                .doesNotContain("LADDER", "ladderResults");
+        assertThat(page(writer, write + "/giveaway?ladder=true")).contains("사다리 넣기", "참가 인원", "ladderResults")
+                .doesNotContain("value=\"RANDOM\"", "차감 포인트");
+
         var noCondition = form("FIRST_COME", 1, 0);
         noCondition.put("minJoinDays", "");
-        var otherPath = post(giving, other) + "/giveaway/new";
-        assertThat(submitForm(writer, otherPath, otherPath, noCondition).body()).contains("신청 조건");
-        long off = write(writer, plain, "나눔 없음", "본문");
-        assertThat(get(writer, post(plain, off) + "/giveaway/new").statusCode()).isEqualTo(400);
+        var checked = submitInPlace(writer, write, write + "/giveaway", noCondition);
+        assertThat(checked.statusCode()).isEqualTo(409);
+        assertThat(checked.body()).contains("신청 조건");
+        assertThat(submitInPlace(writer, write, write + "/giveaway", form("RANDOM", 1, 0)).statusCode()).isEqualTo(200);
+        assertThat(submitInPlace(writer, write, write + "/giveaway", form("RANDOM", 0, 0)).body())
+                .contains("인원은 1명 이상이어야 합니다.");
+
+        var refused = sendWith(writer, giving, "조건 없는 나눔", "giveaway", noCondition);
+        assertThat(refused.body()).contains("id=\"giveaway-error\"", "신청 조건", "name=\"giveaway.method\" value=\"FIRST_COME\"");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE title = '조건 없는 나눔'", Integer.class)).isZero();
+
+        // An edit of the post adds none, and a board without giveaways takes none.
+        long bare = write(writer, giving, "나눔 없이 쓴 글", "본문");
+        var edit = post(giving, bare) + "/edit";
+        assertThat(page(writer, edit)).doesNotContain("post-part");
+        var fields = new LinkedHashMap<String, Object>(fields("고친 글", "본문", false));
+        form("RANDOM", 1, 0).forEach((name, value) -> fields.put("giveaway." + name, value));
+        submitForm(writer, edit, edit, fields);
+        assertThat(page(writer, post(giving, bare))).contains("고친 글").doesNotContain("id=\"giveaway\"");
+        assertThat(get(writer, post(giving, bare) + "/giveaway/edit").statusCode()).isEqualTo(404);
+        assertThat(page(writer, "/boards/ga_off/write")).doesNotContain("write/giveaway");
+        assertThat(sendWith(writer, plain, "안 되는 나눔", "giveaway", form("RANDOM", 1, 0)).body())
+                .contains("이 게시판은 나눔·사다리를 쓰지 않습니다.");
+        assertThat(get(browser(), write + "/giveaway").statusCode()).as("a visitor signs in first").isEqualTo(302);
+    }
+
+    /** Everything changes until the first application or an hour after the post (the polls' setting), then nothing does. */
+    @Test
+    void itsAuthorChangesItForAWhileAndUntilTheFirstApplication() throws Exception {
+        long article = postWith("ga-writer", "고칠 사다리", ladder(4, "커피\n치킨"));
+        var writer = member("ga-writer");
+        var edit = post(giving, article) + "/giveaway/edit";
+        assertThat(page(writer, post(giving, article))).contains("사다리 수정", edit);
+        assertThat(get(member("ga-a"), edit).statusCode()).isEqualTo(403);
+        var form = page(writer, edit);
+        assertThat(form).as("what was written, not the misses added").contains("커피\n치킨</textarea>", "value=\"4\"");
+        var shown = form.replaceAll("(?s).*name=\"shown\" value=\"(\\w+)\".*", "$1");
+
+        var changed = ladder(3, "피자");
+        changed.put("shown", shown);
+        assertThat(location(submitForm(writer, edit, edit, changed))).endsWith("#giveaway");
+        assertThat(page(writer, post(giving, article))).contains("사다리 타기 3명", "피자, 꽝, 꽝");
+        assertThat(submitForm(writer, edit, edit, changed).body()).as("from before that change").contains("그사이 다른 곳에서 바뀌어");
+        assertThat(submitForm(writer, edit, edit, form("RANDOM", 3, 0)).body()).contains("나눔과 사다리는 서로 바꿀 수 없습니다.");
+        assertThat(submitForm(member("ga-a"), post(giving, article), edit, ladder(3, "내 것")).statusCode()).isEqualTo(403);
+
+        var a = member("ga-a");
+        act(a, article, "apply");
+        assertThat(page(writer, post(giving, article))).contains("giveaway-cancel").doesNotContain("사다리 수정");
+        assertThat(submitInPlace(writer, post(giving, article), edit, ladder(2, "늦음")).statusCode()).isEqualTo(409);
+        act(a, article, "withdraw");
+        assertThat(page(writer, post(giving, article))).contains("사다리 수정");
+
+        jdbcTemplate.update("UPDATE giveaways SET created_at = ? WHERE article_id = ?", Instant.now().minus(Duration.ofMinutes(61)), article);
+        assertThat(page(writer, post(giving, article))).contains("giveaway-cancel").doesNotContain("사다리 수정");
+        assertThat(get(writer, edit).statusCode()).isEqualTo(409);
     }
 
     @Test
     void theAdministratorCapsTheCost() throws Exception {
         var writer = member("ga-writer");
-        long article = write(writer, giving, "상한", "본문");
-        var path = post(giving, article) + "/giveaway/new";
+        var path = "/boards/ga_on/write/giveaway";
         siteSettings().set("giveaway.max_cost_points", 50);
         try {
             assertThat(page(writer, path)).contains("최대 50점");
-            assertThat(submitForm(writer, path, path, form("RANDOM", 1, 51)).body()).contains("차감 포인트는 50점 이하로 입력하세요.");
-            assertThat(location(submitForm(writer, path, path, form("RANDOM", 1, 50)))).endsWith(post(giving, article) + "#giveaway");
+            assertThat(sendWith(writer, giving, "상한 넘음", "giveaway", form("RANDOM", 1, 51)).body()).contains("차감 포인트는 50점 이하로 입력하세요.");
+            assertThat(postWithGiveaway("RANDOM", 1, 50)).isPositive();
         } finally {
             siteSettings().set("giveaway.max_cost_points", 10000);
         }
@@ -335,10 +397,7 @@ class GiveawayTest extends BoardWebTest {
         board.changeGiveaways(true);
         var later = boardRepository.save(board);
         var writer = member("ga-writer");
-        long article = write(writer, later, "끄기 전 나눔", "본문");
-        var path = post(later, article) + "/giveaway/new";
-        submitForm(writer, path, path, form("RANDOM", 1, 0));
-        long other = write(writer, later, "끈 뒤 글", "본문");
+        long article = postId(sendWith(writer, later, "끄기 전 나눔", "giveaway", form("RANDOM", 1, 0)));
 
         later = boardRepository.findById(later.getId()).orElseThrow();
         later.changeGiveaways(false);
@@ -351,8 +410,7 @@ class GiveawayTest extends BoardWebTest {
         var token = appToken("ga-c", PASSWORD);
         var api = "/api/v1/boards/" + later.getCode() + "/articles/" + article;
         assertThat((Object) JsonPath.read(appCall("GET", api, token, null).body(), "$.giveaway")).isNotNull();
-        assertThat(page(writer, post(later, other))).as("no new ones").doesNotContain("giveaway-new-link", "id=\"giveaway\"");
-        assertThat(get(writer, post(later, other) + "/giveaway/new").statusCode()).isEqualTo(400);
+        assertThat(page(writer, "/boards/ga_later/write")).as("no new ones").doesNotContain("write/giveaway");
     }
 
     @Test
@@ -375,28 +433,37 @@ class GiveawayTest extends BoardWebTest {
     void theAuthorMakesAndCallsOffAGiveawayInTheAppAndMembersWithdraw() throws Exception {
         var writer = appToken("ga-writer", PASSWORD);
         var a = appToken("ga-a", PASSWORD);
-        long article = write(member("ga-writer"), giving, "앱에서 만든 나눔", "본문");
-        var path = "/api/v1/boards/" + giving.getCode() + "/articles/" + article + "/giveaway";
+        var boardPath = "/api/v1/boards/" + giving.getCode();
         var ends = LocalDateTime.ofInstant(Instant.now().plus(Duration.ofDays(1)), SERVICE_ZONE).format(INPUT);
         var form = "{\"method\":\"RANDOM\",\"winners\":1,\"endsAt\":\"" + ends + "\",\"costPoints\":0,\"minJoinDays\":30}";
+        var post = "{\"title\":\"앱에서 만든 나눔\",\"content\":\"본문\",\"giveaway\":" + form + "}";
 
-        var limits = appCall("GET", path + "/form", writer, null);
+        var limits = appCall("GET", boardPath + "/giveaway/limits", writer, null);
         assertThat(limits.statusCode()).as(limits.body()).isEqualTo(200);
         assertThat((Integer) JsonPath.read(limits.body(), "$.maxWinners")).isEqualTo(100);
+        assertThat((Integer) JsonPath.read(limits.body(), "$.maxLanes")).isEqualTo(10);
         assertThat((Boolean) JsonPath.read(limits.body(), "$.pointsOn")).isTrue();
-        assertThat(appCall("GET", path + "/form", a, null).statusCode()).as("not the author").isEqualTo(403);
-        assertThat(appCall("GET", path + "/form", null, null).statusCode()).isEqualTo(401);
-        assertThat(appCall("POST", path, a, form).statusCode()).as("not the author").isEqualTo(403);
-        assertThat(appCall("POST", path, null, form).statusCode()).isEqualTo(401);
-        var noCondition = appCall("POST", path, writer, form.replace(",\"minJoinDays\":30", ""));
+        assertThat(appCall("GET", boardPath + "/giveaway/limits", null, null).statusCode()).isEqualTo(401);
+        var noCondition = appCall("POST", boardPath + "/articles", writer, post.replace(",\"minJoinDays\":30", ""));
         assertThat(noCondition.statusCode()).as(noCondition.body()).isEqualTo(409);
         assertThat((String) JsonPath.read(noCondition.body(), "$.detail")).contains("신청 조건");
-        var created = appCall("POST", path, writer, form);
+        var created = appCall("POST", boardPath + "/articles", writer, post);
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        assertThat((String) JsonPath.read(created.body(), "$.message")).isEqualTo("나눔을 만들었습니다.");
-        assertThat((String) JsonPath.read(created.body(), "$.state.state")).isEqualTo("OPEN");
-        assertThat((Boolean) JsonPath.read(created.body(), "$.state.canCancel")).isTrue();
-        assertThat(appCall("POST", path, writer, form).statusCode()).as("one per post").isEqualTo(409);
+        long article = ((Number) JsonPath.read(created.body(), "$.id")).longValue();
+        var path = boardPath + "/articles/" + article + "/giveaway";
+        var seen = appCall("GET", boardPath + "/articles/" + article, writer, null).body();
+        assertThat((String) JsonPath.read(seen, "$.giveaway.state")).isEqualTo("OPEN");
+        assertThat((Boolean) JsonPath.read(seen, "$.giveaway.canCancel")).isTrue();
+        assertThat((Boolean) JsonPath.read(seen, "$.giveaway.canEdit")).isTrue();
+
+        // Its author changes it while nobody applied.
+        assertThat(appCall("GET", path + "/form", a, null).statusCode()).as("not the author").isEqualTo(403);
+        assertThat(appCall("GET", path + "/form", null, null).statusCode()).isEqualTo(401);
+        assertThat((Integer) JsonPath.read(appCall("GET", path + "/form", writer, null).body(), "$.winners")).isEqualTo(1);
+        assertThat(appCall("PUT", path, a, form).statusCode()).as("not the author").isEqualTo(403);
+        var edited = appCall("PUT", path, writer, form.replace("\"winners\":1", "\"winners\":2"));
+        assertThat(edited.statusCode()).as(edited.body()).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(edited.body(), "$.state.winners")).isEqualTo(2);
 
         // A member applies once, withdraws while it is open, and cannot call it off.
         var applied = appCall("POST", path + "/apply", a, null);
@@ -410,7 +477,7 @@ class GiveawayTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(withdrawn.body(), "$.state.applied")).isFalse();
         assertThat((Integer) JsonPath.read(withdrawn.body(), "$.state.applicants")).isZero();
 
-        // With an applicant the giveaway stays as canceled; without one it is removed and can be made again.
+        // With an applicant the giveaway stays as canceled; without one it is removed.
         appCall("POST", path + "/apply", a, null);
         var canceled = appCall("POST", path + "/cancel", writer, null);
         assertThat(canceled.statusCode()).as(canceled.body()).isEqualTo(200);
@@ -418,26 +485,20 @@ class GiveawayTest extends BoardWebTest {
         assertThat((String) JsonPath.read(canceled.body(), "$.state.state")).isEqualTo("CANCELED");
         assertThat(appCall("POST", path + "/cancel", writer, null).statusCode()).as("already").isEqualTo(409);
 
-        long empty = write(member("ga-writer"), giving, "신청 없는 나눔", "본문");
-        var emptyPath = "/api/v1/boards/" + giving.getCode() + "/articles/" + empty + "/giveaway";
-        assertThat(appCall("POST", emptyPath, writer, form).statusCode()).isEqualTo(201);
+        var emptyPath = boardPath + "/articles/" + postWithGiveaway("RANDOM", 1, 0) + "/giveaway";
         var removed = appCall("POST", emptyPath + "/cancel", writer, null);
         assertThat(removed.statusCode()).as(removed.body()).isEqualTo(200);
         assertThat((Object) JsonPath.read(removed.body(), "$.state")).isNull();
-        assertThat(appCall("POST", emptyPath, writer, form).statusCode()).as("again").isEqualTo(201);
     }
 
     @Test
     void conditionsOnPointsPostsAndCommentsAreShownAndKeepOthersOut() throws Exception {
-        var writer = member("ga-writer");
-        long article = write(writer, giving, "조건이 여럿인 나눔", "본문");
-        var path = post(giving, article) + "/giveaway/new";
         var fields = form("RANDOM", 1, 0);
         fields.put("minJoinDays", "");
         fields.put("minPoints", "500");
         fields.put("minArticles", "1");
         fields.put("minComments", "1");
-        assertThat(location(submitForm(writer, path, path, fields))).endsWith(post(giving, article) + "#giveaway");
+        long article = postWith("ga-writer", "조건이 여럿인 나눔", fields);
 
         // ga-poor holds 10 points; ga-quiet has the points but has written nothing yet.
         var poor = member("ga-poor");
@@ -466,9 +527,7 @@ class GiveawayTest extends BoardWebTest {
             grantDefaults("BOARD", board.getId());
         }
         var writer = member("ga-writer");
-        long article = write(writer, from, "옮길 나눔", "본문");
-        var path = post(from, article) + "/giveaway/new";
-        assertThat(location(submitForm(writer, path, path, form("RANDOM", 1, 0)))).endsWith("#giveaway");
+        long article = postId(sendWith(writer, from, "옮길 나눔", "giveaway", form("RANDOM", 1, 0)));
         var a = member("ga-a");
         submitForm(a, post(from, article), post(from, article) + "/giveaway/apply", Map.of());
 
@@ -496,13 +555,8 @@ class GiveawayTest extends BoardWebTest {
     }
 
     @Test
-    void aLadderTakesAsManyAsItsResultsThenShowsWhoReachedWhat() throws Exception {
-        var writer = member("ga-writer");
-        long article = write(writer, giving, "사다리 타기", "본문");
-        var path = post(giving, article) + "/giveaway/new";
-        var fields = form("LADDER", 1, 0);
-        fields.put("ladderResults", "커피\n꽝\n꽝");
-        assertThat(location(submitForm(writer, path, path, fields))).endsWith(post(giving, article) + "#giveaway");
+    void aLadderFillsThePlacesLeftWithMissesThenShowsWhoReachedWhat() throws Exception {
+        long article = postWith("ga-writer", "사다리 타기", ladder(3, "\n커피 \n"));
         long before = points("ga-a");
         var a = member("ga-a");
         assertThat(page(a, post(giving, article))).contains("사다리 타기 3명", "커피, 꽝, 꽝", "사다리 참가")
@@ -528,15 +582,17 @@ class GiveawayTest extends BoardWebTest {
     }
 
     @Test
-    void aLadderNeedsTwoToTenResultsAndTakesNoPoints() throws Exception {
-        var writer = member("ga-writer");
-        long article = write(writer, giving, "사다리 실패", "본문");
-        var path = post(giving, article) + "/giveaway/new";
-        var one = form("LADDER", 1, 0);
-        one.put("ladderResults", "커피");
-        assertThat(submitForm(writer, path, path, one).body()).contains("사다리 결과를 한 줄에 하나씩 2~10개 쓰세요.");
-        var paid = form("LADDER", 1, 100);
-        paid.put("ladderResults", "커피\n꽝");
-        assertThat(submitForm(writer, path, path, paid).body()).contains("사다리 타기는 포인트를 쓰지 않습니다.");
+    void aLadderNeedsTwoToTenEntrantsNoMoreResultsAndNoPoints() throws Exception {
+        assertThat(refusal(ladder(1, "커피"))).contains("사다리 참가 인원은 2~10명으로 입력하세요.");
+        assertThat(refusal(ladder(11, "커피"))).contains("사다리 참가 인원은 2~10명으로 입력하세요.");
+        assertThat(refusal(ladder(5, " \n"))).contains("사다리 결과를 하나 이상 쓰세요.");
+        assertThat(refusal(ladder(2, "커피\n치킨\n피자"))).contains("사다리 결과가 3개로 참가 인원(2명)보다 많습니다.");
+        var paid = ladder(2, "커피");
+        paid.put("costPoints", "100");
+        assertThat(refusal(paid)).contains("사다리 타기는 포인트를 쓰지 않습니다.");
+    }
+
+    private String refusal(Map<String, Object> giveaway) throws Exception {
+        return sendWith(member("ga-writer"), giving, "안 되는 사다리", "giveaway", giveaway).body();
     }
 }

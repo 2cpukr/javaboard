@@ -5,7 +5,7 @@ const request = window.adminApi.client("../api/admin/boards");
 const labels = {
     groupId: "게시판 그룹", code: "영문 주소", name: "이름", description: "설명", pageRows: "목록 글 수",
     deletedCommentDisplay: "삭제된 댓글 표시", active: "게시판 열기",
-    useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔 신청 사용", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useCollection: "내 글 모음에 넣기 허용", useScrap: "스크랩 가능", secretMode: "비밀글", secretPostsShared: "비밀글을 볼 수 있는 사람", secretCommentsShared: "비밀 댓글을 볼 수 있는 사람", lockAnsweredPosts: "댓글이 달리면 수정 막기", authorClosesComments: "글쓴이가 댓글 닫기", closeCommentsFrom: "글쓴이가 닫을 수 있는 댓글 수", listScope: "목록 범위",
+    useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔·사다리 사용", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useCollection: "내 글 모음에 넣기 허용", useScrap: "스크랩 가능", secretMode: "비밀글", secretPostsShared: "비밀글을 볼 수 있는 사람", secretCommentsShared: "비밀 댓글을 볼 수 있는 사람", lockAnsweredPosts: "댓글이 달리면 수정 막기", authorClosesComments: "글쓴이가 댓글 닫기", closeCommentsFrom: "글쓴이가 닫을 수 있는 댓글 수", listScope: "목록 범위",
     useAttachment: "첨부 사용", attachmentMaxCount: "글당 파일 수", attachmentMaxMb: "파일당 최대 크기",
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
     attachmentImageWidth: "이미지 최대 너비", attachmentOriginalView: "원본 보기 허용",
