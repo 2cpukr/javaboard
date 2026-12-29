@@ -63,7 +63,7 @@ public class SignInForms {
         var landing = new LastLoginSuccessHandler(lastLoginService, auditRecorder, kind.loginAudit(),
                 new LandingPageSuccessHandler());
         var signedIn = sessionAccountGuard.rememberOnLogin(otpSignIn.gate(kind,
-                kind == AccountKind.MEMBER ? landing : keepSignedIn.notKept(landing)), failure);
+                kind == AccountKind.MEMBER ? landing : keepSignedIn.notKept(AdminSignInTimes.noting(lastLoginService, landing))), failure);
         // Members may ask to stay signed in on this browser ("로그인 유지"); administrators are never offered it.
         var success = kind == AccountKind.MEMBER ? keepSignedIn.onLogin(signedIn) : signedIn;
         return form -> form
