@@ -171,6 +171,9 @@ class TurnstileTest extends BoardWebTest {
             on("SITE");
             assertThat(location(get(browser(), "/"))).as("chosen for good").startsWith("/challenge");
             assertThat(get(member, "/").statusCode()).as("chosen for good, a member is not asked either").isEqualTo(200);
+            on("SITE_ALL");
+            assertThat(location(get(browser(), "/"))).as("everyone").startsWith("/challenge");
+            assertThat(location(get(member, "/"))).as("everyone, without strict").isEqualTo("/challenge?next=/");
             on("LOGIN");
             set(TurnstileSettings.SITE_WHEN_BUSY_KEY, "false");
             assertThat(get(browser(), "/").statusCode()).as("switched off").isEqualTo(200);
@@ -332,7 +335,7 @@ class TurnstileTest extends BoardWebTest {
             assertThat(jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
                     TurnstileSettings.SECRET_KEY_KEY)).as("an empty box keeps the key").isEqualTo(SECRET);
             assertThat(jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
-                    TurnstileSettings.PLACES_KEY)).isEqualTo("SITE,WRITE");
+                    TurnstileSettings.PLACES_KEY)).isEqualTo("WRITE,SITE");
             assertThat(setting(TurnstileSettings.FAIL_OPEN_PLACES_KEY)).as("left out, kept")
                     .isEqualTo(TurnstileSettings.DEFAULT_FAIL_OPEN_PLACES);
             assertThat(page(adminClient(), "/admin/bot-block")).contains("id=\"turnstile-fail-open-minutes\"", "turnstile-fail-open");

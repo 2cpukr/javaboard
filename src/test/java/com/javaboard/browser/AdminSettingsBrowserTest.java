@@ -93,6 +93,8 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         form.locator("#turnstile-pass-hours").fill("12");
         assertThat(form.locator("#turnstile-site-when-busy")).isChecked();
         form.locator("#turnstile-site-when-busy").uncheck();
+        assertThat(form.locator(".turnstile-place[value=SITE_ALL]")).not().isChecked();
+        assertThat(form.locator(".turnstile-fail-open[value=SITE_ALL]")).hasCount(0);
         screenshot("admin-turnstile");
         form.locator("button[type=submit]").click();
         expectNotice("Cloudflare Turnstile 설정을 저장했습니다.");

@@ -61,13 +61,14 @@ public class TurnstileGate {
     }
 
     /**
-     * Whether this request for a site page is checked as a first visit: always when administrators chose
-     * {@link TurnstilePlace#SITE}, otherwise while the site is busy or was within {@link #AFTER_BUSY}. Only visitors
-     * are asked: who is signed in goes on undisturbed (user decision 2026-12-29).
+     * Whether this request for a site page is checked as a first visit: everyone's when administrators chose
+     * {@link TurnstilePlace#SITE_ALL}; otherwise only visitors' (who is signed in goes on undisturbed), always with
+     * {@link TurnstilePlace#SITE}, or while the site is busy or was within {@link #AFTER_BUSY}.
      */
     boolean checksFirstVisit(HttpServletRequest request) {
-        return (checks(TurnstilePlace.SITE) || settings.active() && settings.siteWhenBusy()
-                && busyTimes.busyWithin(AFTER_BUSY)) && request.getUserPrincipal() == null;
+        return checks(TurnstilePlace.SITE_ALL) || request.getUserPrincipal() == null
+                && (checks(TurnstilePlace.SITE)
+                || settings.active() && settings.siteWhenBusy() && busyTimes.busyWithin(AFTER_BUSY));
     }
 
     /** Whether the place takes only a real pass (it does not let visitors through while Cloudflare cannot answer). */
