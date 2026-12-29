@@ -1,0 +1,13 @@
+행운의 댓글 봇은 1명에게 하루 1번 동작하는거야?
+(답: 기본값은 회원마다 하루 1번, 새 글마다 10% 확률)
+0으로 하면 제한이 없는거네?
+(답: 0은 넣을 수 없고 1~1000만 됨. 제한 없이 쓰려면 1000)
+아. 그런 내용을 관리자 사이트 설정에 넣어줘. 그냥 넣으라고 하니, 0을 넣고 싶었어
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 댓글 봇 하루 당첨 횟수(minigame.comment_bot.daily)의 설명에 넣을 수 있는 값(1~1000), 0은 안 된다는 것, 제한 없이 주려면 1000이라는 것을 적음. 미니 게임 화면과 사이트 설정 화면에 함께 보임.
+- 0을 넣고 저장하면 나오는 오류에도 1000을 넣으라고 알려 줌. 받는 값의 범위와 동작은 그대로.
+
+변경 파일: CommentBotSettings, MiniGameAdminTest, manual/members.md, build.gradle·README.md(버전).
+테스트: MiniGameAdminTest, CommentBotTest, AdminSettingsBrowserTest(댓글 봇 이름) PASS. 전체는 PR의 검사에서.
