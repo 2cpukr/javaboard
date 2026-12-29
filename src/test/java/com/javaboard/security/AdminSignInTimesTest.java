@@ -1,15 +1,9 @@
 package com.javaboard.security;
 
-import com.javaboard.domain.member.User;
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -24,21 +18,11 @@ class AdminSignInTimesTest extends WebIntegrationTest {
     private static final String PASSWORD = "Seen!pass12";
 
     @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
     private DisplayTime displayTime;
 
     @Test
     void theHeaderTellsThisAdminSignInAndTheOneBefore() throws Exception {
-        var user = userRepository.save(new User(NAME, passwordEncoder.encode(PASSWORD)));
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(user, AdminRole.ADMIN)));
+        var user = menuAdmin(NAME, PASSWORD).getUser();
 
         var first = browser();
         login(first, NAME, PASSWORD);
