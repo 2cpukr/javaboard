@@ -95,12 +95,15 @@ public class AiChat {
         messages.addObject().put("role", "system").put("content", rules);
         messages.addObject().put("role", "user").put("content", question);
         body.putObject("response_format").put("type", "json_object");
-        // The one place the two forms differ: DeepSeek thinks (and is paid for it) unless told not to.
+        // The one place the forms differ: DeepSeek and OpenAI think (and are paid for it, out of the same limit) unless told not to.
         if (url.contains("deepseek")) {
             body.put("max_tokens", maxTokens);
             body.putObject("thinking").put("type", "disabled");
         } else {
             body.put("max_completion_tokens", maxTokens);
+            if (url.contains("openai.com")) {
+                body.put("reasoning_effort", "none");
+            }
         }
         return json.writeValueAsString(body);
     }

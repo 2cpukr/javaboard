@@ -60,6 +60,9 @@ class AiChatTest {
         ai("/v1").ask("규칙", "질문", 300);
         assertThat(asked.has("thinking")).isFalse();
         assertThat(asked.path("max_completion_tokens").asInt()).isEqualTo(300);
+        assertThat(asked.has("reasoning_effort")).isFalse();
+        ai("/api.openai.com/v1").ask("규칙", "질문", 300);
+        assertThat(asked.path("reasoning_effort").asString()).isEqualTo("none");
     }
 
     @Test
