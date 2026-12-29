@@ -65,7 +65,7 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
             "Cloudflare Turnstile 사용 (관리자 > 봇 차단 화면에서 수정)");
     private static final SiteSettingDefinition SITE_WHEN_BUSY = SiteSettingDefinition.bool(SITE_WHEN_BUSY_KEY, true,
-            "접속이 몰려 바쁠 때만 사이트 첫 방문을 Cloudflare Turnstile로 확인 (로그인한 회원은 묻지 않고, 한가해지고 10분 뒤에 꺼짐. "
+            "접속이 몰려 바쁠 때만 사이트 첫 방문을 Cloudflare Turnstile로 확인 (한가해지고 10분 뒤에 꺼짐. "
                     + "turnstile.places에 SITE가 있으면 늘 확인)");
 
     private final boolean disabledOnServer;

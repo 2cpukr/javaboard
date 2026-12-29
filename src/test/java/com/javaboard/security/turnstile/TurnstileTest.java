@@ -169,7 +169,8 @@ class TurnstileTest extends BoardWebTest {
             assertThat(get(outage, "/").statusCode()).as("Cloudflare unreachable: the short pass").isEqualTo(200);
 
             on("SITE");
-            assertThat(location(get(member, "/"))).as("chosen for good: everyone").startsWith("/challenge");
+            assertThat(location(get(browser(), "/"))).as("chosen for good").startsWith("/challenge");
+            assertThat(get(member, "/").statusCode()).as("chosen for good, a member is not asked either").isEqualTo(200);
             on("LOGIN");
             set(TurnstileSettings.SITE_WHEN_BUSY_KEY, "false");
             assertThat(get(browser(), "/").statusCode()).as("switched off").isEqualTo(200);
