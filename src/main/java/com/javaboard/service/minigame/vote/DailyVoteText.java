@@ -33,4 +33,16 @@ public final class DailyVoteText {
         }
         return text;
     }
+
+    /** The two choices as they are kept; 400 when they cannot be. */
+    record Choices(String a, String b) {
+
+        static Choices of(String typedA, String typedB) {
+            var choices = new Choices(clean(typedA, "choiceA"), clean(typedB, "choiceB"));
+            if (choices.a.equalsIgnoreCase(choices.b)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "choiceB", "서로 다른 둘을 적어 주세요.");
+            }
+            return choices;
+        }
+    }
 }

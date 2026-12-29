@@ -28,6 +28,11 @@ public interface MiniGameSettings extends SiteSettingDefinitions {
         return null;
     }
 
+    /** What its card on the admin screen has below the settings: a template whose fragment {@code part} is shown, or {@code null}. */
+    default String adminPart() {
+        return null;
+    }
+
     /** Its place on the admin screen, smallest first. */
     default int gameOrder() {
         return 0;

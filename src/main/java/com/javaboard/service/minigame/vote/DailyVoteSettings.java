@@ -95,12 +95,17 @@ public class DailyVoteSettings implements MiniGameSettings {
     @Override
     public String gameDescription() {
         return "둘 중 하나를 고르는 투표입니다. 회원이 올린 후보 가운데 추천이 가장 많은 것이 교체 기간마다 밤 12시에 저절로 걸리고, "
-                + "후보가 없으면 미리 쌓아 둔 질문이 걸립니다.";
+                + "후보가 없으면 미리 넣어 둔 질문이 걸립니다.";
     }
 
     @Override
     public String gamePage() {
         return DailyVoteGame.PATH;
+    }
+
+    @Override
+    public String adminPart() {
+        return "admin/minigame-vote-questions";
     }
 
     @Override
