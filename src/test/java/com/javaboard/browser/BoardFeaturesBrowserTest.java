@@ -563,6 +563,8 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".poll-message")).isHidden();
         assertThat(page.locator(".poll-option", new Page.LocatorOptions().setHasText("라면")).locator(".poll-mine"))
                 .hasText("나의 선택");
+        // Not as wide as the page, so a name and its count stand close.
+        assertThat(page.locator(".poll-option").first().boundingBox().width).isLessThan(420);
         screenshot("poll-voted");
     }
 
