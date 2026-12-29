@@ -134,6 +134,8 @@
                 <nav th:replace="~{fragments/board :: pagination(${nav}, @{/games/vote}, ${vote})}"></nav>
             </div>
         </div>
+        <!--/* While the member may not put one up: why and from when, in place of the form (daily-vote.css), which comes back when they delete theirs. */-->
+        <div th:if="${siteMember != null and !vote.missed()}" id="vote-wait" data-part><th:block th:if="${candidateWait != null}"><p th:replace="~{fragments/form :: writeWait(${candidateWait})}"></p></th:block></div>
         <form th:if="${siteMember != null and !vote.missed()}" id="vote-new" th:object="${form}" method="post" novalidate class="vote-new px-4 sm:px-5" enctype="multipart/form-data" data-upload="사진"
               th:action="${editing} ? @{/games/vote/candidates/{id}/edit(id=${editing})} : @{/games/vote/candidates}" th:attr="data-max-bytes=${vote.photoMaxBytes()}">
             <p th:if="${editing}" class="vote-editing">내 후보 수정<a class="vote-small" th:href="@{/games/vote}">취소</a></p>

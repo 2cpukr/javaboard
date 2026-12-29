@@ -92,7 +92,10 @@ class DailyVoteTest extends DailyVoteWebTest {
         assertThat(add(author, "공랭", "")).contains("두 칸을 모두 적어 주세요.");
         assertThat(add(author, "공랭", "공랭")).contains("서로 다른 둘을 적어 주세요.");
         assertThat(add(author, "spam.com", "수랭")).contains("링크는 넣을 수 없습니다.", "value=\"수랭\"");
-        assertThat(add(author, "공랭", "수랭")).contains("후보를 올렸습니다.", "공랭 vs 수랭", "한표올린이", "삭제");
+        assertThat(page(author, PAGE)).contains("id=\"vote-new\"").doesNotContain("write-wait");
+        assertThat(add(author, "공랭", "수랭")).contains("후보를 올렸습니다.", "공랭 vs 수랭", "한표올린이", "삭제")
+                .satisfies(TextOrder.inOrder("write-wait", "후보는 7일에 하나만 올릴 수 있습니다.", "부터</b>", "다시 올릴 수 있습니다."));
+        assertThat(page(author, PAGE + "?missed=true")).doesNotContain("write-wait");
         assertThat(add(author, "산", "바다")).contains("후보는 7일에 하나만 올릴 수 있습니다.");
         assertThat(add(member("vote-one"), "수랭", "공랭")).contains("같은 후보가 이미 있습니다.");
         assertThat(page(browser(), PAGE)).contains("공랭 vs 수랭").doesNotContain(">신고</button>", ">삭제</button>");
@@ -100,7 +103,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         long id = candidate("공랭");
         assertThat(send(member("vote-one"), PAGE + "/candidates/" + id + "/delete", Map.of())).contains("이미 걸렸거나 없어진 후보");
         assertThat(send(author, PAGE + "/candidates/" + id + "/delete", Map.of())).contains("후보를 지웠습니다.")
-                .doesNotContain("공랭 vs 수랭");
+                .doesNotContain("공랭 vs 수랭", "write-wait");
         assertThat(number("SELECT count(*) FROM member_audit_logs WHERE action = 'DAILY_VOTE_DELETE' AND detail LIKE ?", "%id=" + id + "%"))
                 .isEqualTo(1);
     }
@@ -109,7 +112,10 @@ class DailyVoteTest extends DailyVoteWebTest {
     void newMembersOnlyVote() throws Exception {
         set(NewMemberSettings.DAYS_KEY, "7");
         try {
-            assertThat(add(member("vote-one"), "공랭", "수랭")).contains("가입하고 7일이 지나면 할 수 있습니다.");
+            assertThat(page(member("vote-one"), PAGE)).contains("write-wait", "가입하고 7일이 지나면 올릴 수 있습니다.", "부터</b>");
+            assertThat(page(browser(), PAGE)).doesNotContain("write-wait");
+            assertThat(add(member("vote-one"), "공랭", "수랭")).contains("가입하고 7일이 지나면 올릴 수 있습니다.");
+            assertThat(number("SELECT count(*) FROM daily_vote_candidates")).isZero();
             jdbcTemplate.update("INSERT INTO daily_vote_candidates (author_id, choice_a, choice_b, status, recommends, reports, edits, hidden, created_at) "
                     + "VALUES (?, '산', '바다', 'WAITING', 0, 0, 0, FALSE, ?)", id("vote-author"), java.sql.Timestamp.from(Instant.now()));
             assertThat(recommend("vote-one", candidate("산"), true)).contains("가입하고 7일이 지나면 할 수 있습니다.");
