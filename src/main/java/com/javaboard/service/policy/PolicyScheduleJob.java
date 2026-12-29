@@ -19,7 +19,7 @@ public class PolicyScheduleJob {
         this.publishing = publishing;
     }
 
-    @JobLabel("약관 예약 게시 시행")
+    @JobLabel(value = "약관 예약 게시 시행", frequent = true)
     @Scheduled(cron = "${javaboard.policy.promote-cron:0 * * * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     public void promoteDue() {
         publishing.due().forEach(publishing::promote);

@@ -39,6 +39,12 @@ public interface DailyVoteQuestionRepository extends JpaRepository<DailyVoteQues
     @Query("update DailyVoteQuestion q set q.position = :position where q.id = :id and q.position <> :position")
     int place(@Param("id") Long id, @Param("position") int position);
 
+    /** Changes the words of a waiting one that still says what the administrator saw. */
+    @Modifying
+    @Query("update DailyVoteQuestion q set q.choiceA = :a, q.choiceB = :b "
+            + "where q.id = :id and q.usedOn is null and q.choiceA = :seenA and q.choiceB = :seenB")
+    int reword(@Param("id") Long id, @Param("a") String a, @Param("b") String b, @Param("seenA") String seenA, @Param("seenB") String seenB);
+
     @Modifying
     @Query("update DailyVoteQuestion q set q.usedOn = :day where q.id = :id and q.usedOn is null")
     int use(@Param("id") Long id, @Param("day") LocalDate day);

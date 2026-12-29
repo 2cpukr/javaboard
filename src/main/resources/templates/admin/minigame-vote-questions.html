@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* Below A vs B's settings on 미니 게임 (MiniGameSettings.adminPart): the questions hung when no candidate can be. Rows are
-       dragged by site-ui/sort-rows.js; vote-questions.js does the rest and takes this part anew from the server afterwards.
+       dragged by site-ui/sort-rows.js and unfold to be changed; vote-questions.js does the rest and takes this part anew from the server afterwards.
        The numbers and what only the first row shows come from admin.css, so they are right while a row is dragged. */-->
 <div th:fragment="part" id="vote-questions" class="admin-form border-t border-slate-200 text-sm"
      th:with="list=${@dailyVoteQuestionDesk.list()},
@@ -15,22 +15,42 @@
         <p th:unless="${list.waiting().isEmpty()}" class="mt-1 text-slate-500" th:text="|추천을 다 채운 회원 후보가 없을 때 위에서부터 하나씩 걸립니다. ${list.days()}일마다 하나면 ${list.lasts()} 동안 씁니다.|">설명</p>
         <p th:if="${list.waiting().isEmpty()}" class="mt-1 text-slate-500">모두 썼습니다. 회원 후보도 없으면 1년 전에 걸린 vs나 이미 쓴 질문이 다시 걸립니다.</p>
 
-        <form data-manage id="vote-question-new" class="mt-4 flex items-center gap-2" autocomplete="off">
+        <form data-manage id="vote-question-new" class="vote-question-two mt-4" autocomplete="off" th:attr="data-max-bytes=${list.maxBytes()}">
             <input name="choiceA" placeholder="A" aria-label="새 질문의 A" th:maxlength="${list.maxLength()}" th:class="${side}">
             <span class="text-slate-500">vs</span>
             <input name="choiceB" placeholder="B" aria-label="새 질문의 B" th:maxlength="${list.maxLength()}" th:class="${side}">
             <button type="submit" class="shrink-0 rounded-md border border-transparent bg-indigo-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">추가</button>
+            <th:block th:replace="~{:: photo('A', '새 질문의 A', false)}"></th:block>
+            <th:block th:replace="~{:: photo('B', '새 질문의 B', false)}"></th:block>
         </form>
         <div class="mt-2" th:replace="~{admin/dialogs :: errors('vote-question-errors')}"></div>
 
+        <template id="vote-question-edit">
+            <form class="vote-question-edit" autocomplete="off" th:attr="data-max-bytes=${list.maxBytes()}">
+                <div class="vote-question-two">
+                    <input name="choiceA" placeholder="A" aria-label="A" th:maxlength="${list.maxLength()}" th:class="${side}">
+                    <span class="text-slate-500">vs</span>
+                    <input name="choiceB" placeholder="B" aria-label="B" th:maxlength="${list.maxLength()}" th:class="${side}">
+                    <th:block th:replace="~{:: photo('A', 'A', true)}"></th:block>
+                    <th:block th:replace="~{:: photo('B', 'B', true)}"></th:block>
+                </div>
+                <div class="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert" hidden></div>
+                <div class="mt-3 flex justify-end gap-2">
+                    <button type="button" data-cancel class="rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">취소</button>
+                    <button type="submit" class="rounded-md border border-transparent bg-indigo-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
+                </div>
+            </form>
+        </template>
+
         <ol th:unless="${list.waiting().isEmpty()}" data-sort class="vote-questions mt-4 rounded-lg border border-slate-200">
-            <li th:each="row, each : ${list.waiting()}" th:attr="data-id=${row.id()},data-text=${row.text()}" th:hidden="${each.index >= shown}">
+            <li th:each="row, each : ${list.waiting()}" th:attr="data-id=${row.id()},data-text=${row.text()},data-a=${row.choiceA()},data-b=${row.choiceB()}" th:hidden="${each.index >= shown}">
                 <button data-manage type="button" class="pc-grip" th:aria-label="|${row.text()} 순서 바꾸기 (위아래 화살표 키)|"><svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="3" r="1.3"/><circle cx="10.5" cy="3" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="13" r="1.3"/><circle cx="10.5" cy="13" r="1.3"/></svg></button>
-                <span class="vote-question-text"><th:block th:text="${row.choiceA()}">인텔</th:block> <span class="px-1 text-slate-500">vs</span> <th:block th:text="${row.choiceB()}">AMD</th:block></span>
+                <div class="vote-question-text"><span class="vote-question-words"><th:block th:text="${row.choiceA()}">인텔</th:block> <span class="px-1 text-slate-500">vs</span> <th:block th:text="${row.choiceB()}">AMD</th:block></span><th:block th:replace="~{:: photos(${row})}"></th:block></div>
                 <span class="vote-question-next rounded bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">다음 차례</span>
                 <form data-manage class="pc-order" method="post" th:action="@{/api/admin/minigames/vote/questions/{id}/move(id=${row.id()})}">
                     <button name="to" value="TOP" title="맨 위로" th:aria-label="|${row.text()} 맨 위로|" th:class="${icon}"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4h14M12 20V8m0 0-5 5m5-5 5 5"/></svg></button>
                 </form>
+                <button data-manage type="button" data-edit title="수정" th:aria-label="|${row.text()} 수정|" th:class="${icon}"><svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.9 4.5 2.6 2.6M18.2 3.2a1.8 1.8 0 0 1 2.6 2.6L7.5 19.1 3 21l1.9-4.5L18.2 3.2Z"/></svg></button>
                 <button data-manage type="button" data-delete title="삭제" th:aria-label="|${row.text()} 삭제|" th:class="${icon}"><svg th:replace="~{fragments/trash-icon :: icon}"></svg></button>
             </li>
         </ol>
@@ -40,13 +60,28 @@
             <h3 class="mt-6 font-semibold text-slate-900">이미 쓴 질문 <span class="text-slate-500" th:text="${list.used().size()}">3</span></h3>
             <ul class="vote-questions-used mt-2 rounded-lg border border-slate-200">
                 <li th:each="row, each : ${list.used()}" th:attr="data-id=${row.id()},data-text=${row.text()}" th:hidden="${each.index >= usedShown}">
-                    <span class="vote-question-text"><th:block th:text="${row.choiceA()}">인텔</th:block> <span class="px-1 text-slate-500">vs</span> <th:block th:text="${row.choiceB()}">AMD</th:block></span>
+                    <div class="vote-question-text"><span class="vote-question-words"><th:block th:text="${row.choiceA()}">인텔</th:block> <span class="px-1 text-slate-500">vs</span> <th:block th:text="${row.choiceB()}">AMD</th:block></span><th:block th:replace="~{:: photos(${row})}"></th:block></div>
                     <span class="shrink-0 text-slate-500" th:text="${row.usedOn()}">12월 28일</span>
                     <button data-manage type="button" data-again th:class="${small}">다시 넣기</button>
                 </li>
             </ul>
             <button th:if="${list.used().size() > usedShown}" type="button" data-more="USED" class="mt-3" th:classappend="${small}" th:text="|더 보기 (${list.used().size() - usedShown})|">더 보기</button>
         </th:block>
+    </div>
+</div>
+
+<!--/* The photos of a question in its row; the form that changes it takes their addresses from here. */-->
+<span th:fragment="photos(row)" class="vote-question-photos" th:if="${row.photoA() != null or row.photoB() != null}"><th:block
+        th:each="side : ${ {'A', 'B'} }" th:with="id=${side == 'A' ? row.photoA() : row.photoB()}"><img th:if="${id != null}" th:src="@{/api/admin/minigames/vote/questions/photos/{id}(id=${id},size='small')}"
+        th:attr="data-photo=${side}" width="36" height="36" loading="lazy" th:alt="|${side == 'A' ? row.choiceA() : row.choiceB()} 사진|"></th:block></span>
+
+<!--/* One side's photo in a form: where it is chosen, and the box that shows it then (site-ui/chosen-photo.js). */-->
+<div th:fragment="photo(side, name, editing)" class="vote-question-photo">
+    <label class="vote-question-photo-add"><input type="file" th:name="|files${side}|" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only" th:aria-label="|${name} 사진 넣기|"><svg aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg> 사진 넣기</label>
+    <div class="vote-question-chosen" th:attr="data-side=${side}" hidden>
+        <img alt="">
+        <p><button type="button" data-change th:aria-label="|${name} 사진 바꾸기|">바꾸기</button><button type="button" data-remove th:aria-label="|${name} 사진 빼기|">빼기</button></p>
+        <input th:if="${editing}" type="hidden" th:name="|photoGone${side}|" data-gone>
     </div>
 </div>
 </body>

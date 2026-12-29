@@ -16,4 +16,7 @@ import java.lang.annotation.Target;
 public @interface JobLabel {
 
     String value();
+
+    /** For a {@code cron} job that runs every few minutes: {@link JobRuns} keeps only its failures. */
+    boolean frequent() default false;
 }
