@@ -4,12 +4,12 @@ import java.util.List;
 
 /**
  * The kept questions of A vs B on the admin screen: those that wait, the next one first, and those used, the latest first.
- * {@code maxLength}: of one choice.
+ * {@code maxLength}: of one choice; {@code maxBytes}: of a photo.
  */
-public record DailyVoteQuestionList(List<Row> waiting, List<Row> used, int days, int maxLength) {
+public record DailyVoteQuestionList(List<Row> waiting, List<Row> used, int days, int maxLength, long maxBytes) {
 
-    /** {@code usedOn}: "12월 28일", with the year when it is another one; {@code null} while it waits. */
-    public record Row(Long id, String choiceA, String choiceB, String usedOn) {
+    /** {@code usedOn}: "12월 28일", with the year when it is another one; {@code null} while it waits. The ids of its photos, if any. */
+    public record Row(Long id, String choiceA, String choiceB, String usedOn, Long photoA, Long photoB) {
 
         public String text() {
             return choiceA + " vs " + choiceB;

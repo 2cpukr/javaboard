@@ -1,0 +1,10 @@
+N과 날짜의 높이가 다르니 어샥하게 보임. 날짜를 N 높이로 올려줘
+(사진을 보고 고름: 1안. 모든 댓글의 날짜 올리기)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 휴대폰 웹 댓글의 날짜와 "수정됨"을 새 댓글 표시 "N"과 같은 높이로 올림. "N"이 없는 댓글도 같음. PC 댓글은 날짜가 오른쪽 버튼과 나란하므로 그대로.
+- 읽은 글을 다시 열 때 붙는 "N"이 날짜 뒤에 있던 것을 처음 여는 글과 같이 이름 뒤로 옮김(PC와 휴대폰).
+
+변경 파일: src/main/tailwind/phone-sheet.css, static/site-ui/read-posts.js, docs/features/05-boards.md
+테스트: CommentWritingBrowserTest(날짜와 "N"의 높이, 긴 이름), ReadPostsBrowserTest("N"의 자리)

@@ -127,19 +127,21 @@ public class DailyVotePicker {
                 return vote;
             }
         }
-        return votes.saveAndFlush(fromStock(day));
+        return hangFromStock(day);
     }
 
-    private DailyVote fromStock(LocalDate day) {
+    private DailyVote hangFromStock(LocalDate day) {
         var question = questions.take(day);
         if (question.isEmpty()) {
             var yearAgo = votes.findFirstByHiddenFalseAndVoteDateLessThanEqualOrderByVoteDateDesc(day.minusYears(1));
             if (yearAgo.isPresent()) {
-                return DailyVote.ofStock(day, yearAgo.get().getChoiceA(), yearAgo.get().getChoiceB());
+                return votes.saveAndFlush(DailyVote.ofStock(day, yearAgo.get().getChoiceA(), yearAgo.get().getChoiceB()));
             }
         }
         var next = question.orElseGet(() -> questions.takeAgain(day));
-        return DailyVote.ofStock(day, next.getChoiceA(), next.getChoiceB());
+        var vote = votes.saveAndFlush(DailyVote.ofStock(day, next.getChoiceA(), next.getChoiceB()));
+        photos.copyToVote(next.getId(), vote.getId());
+        return vote;
     }
 
     /**
@@ -154,7 +156,7 @@ public class DailyVotePicker {
             votes.delete(vote);
             votes.flush();
             if (hung) {
-                votes.saveAndFlush(fromStock(vote.getVoteDate()));
+                hangFromStock(vote.getVoteDate());
             }
         });
     }

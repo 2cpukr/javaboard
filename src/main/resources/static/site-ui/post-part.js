@@ -12,8 +12,16 @@ for (const line of document.querySelectorAll(".post-part")) {
     const box = name => values.querySelector(`[name="${kind}.${name}"]`);
     const value = name => box(name)?.value ?? "";
     const isLadder = () => value("method") === "LADDER";
-    /** The button whose form it has: a ladder's is the second one. */
+    /** The button it was made with: a ladder's is the second one. */
     const button = () => adds[isLadder() ? 1 : 0];
+
+    /** Opens the window, the first button's, at the tab of a method; at the one it has without. */
+    let opening = null;
+    function open(method) {
+        opening = {method};
+        adds[0].click();
+        opening = null;
+    }
 
     /** Its name, a little about it, and the word after its last day. */
     const described = {
@@ -49,7 +57,7 @@ for (const line of document.querySelectorAll(".post-part")) {
         line.dispatchEvent(new Event("input", {bubbles: true}));
     }
 
-    for (const add of adds) {
+    for (const add of adds.slice(0, 1)) { // The one with the window.
         add.addEventListener("javaboard:form-taken", event => {
             put([...new FormData(event.detail)].filter(([name, value]) => !name.startsWith("_")
                 && !(name === "options" && value.trim() === "")));
@@ -77,8 +85,15 @@ for (const line of document.querySelectorAll(".post-part")) {
         });
     }
 
-    title.addEventListener("click", () => button().click());
-    line.querySelector(".post-part-change").addEventListener("click", () => button().click());
+    if (kind === "giveaway") {
+        let wanted = null;
+        // Captured, to be before form-window.js opens it.
+        adds[0].addEventListener("click", () => { wanted = opening ? opening.method : "FIRST_COME"; }, true);
+        adds[1].addEventListener("click", () => open("LADDER"));
+        adds[0].addEventListener("javaboard:form-shown", event => window.javaboardLadder.choose(event.detail, wanted));
+    }
+    title.addEventListener("click", () => open());
+    line.querySelector(".post-part-change").addEventListener("click", () => open());
     line.querySelector(".post-part-remove").addEventListener("click", () => {
         const back = button();
         put([]);

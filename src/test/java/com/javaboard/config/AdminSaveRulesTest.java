@@ -49,7 +49,8 @@ class AdminSaveRulesTest {
             Map.entry("members-ui/members.js", 3), Map.entry("members-ui/member-profile.js", 1), Map.entry("members-ui/member-account.js", 1)));
 
     /** The template and how many forms without an id it has: single choices, saved at once by the scripts above. */
-    private static final Map<String, Integer> WITHOUT_AN_ID = Map.of("badges.html", 1, "banner-slots.html", 3);
+    private static final Map<String, Integer> WITHOUT_AN_ID = Map.of("badges.html", 1, "banner-slots.html", 3,
+            "minigame-vote-questions.html", 1);
 
     @Test
     void whatIsSavedOverIsLookedAtFirst() throws IOException {

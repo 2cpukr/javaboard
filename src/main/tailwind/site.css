@@ -41,6 +41,7 @@
 @import "./poll.css";
 /* A vs B: today's vote, the coming ones and past ones. */
 @import "./daily-vote.css";
+@import "./giveaway-form.css";
 /* The form a post is written in. */
 @import "./post-form.css";
 @import "./press-note.css";
@@ -411,7 +412,7 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
    the sign-in or profile card, the shortcut icons and 사이트 정보 show only while the menu (#board-menu) is open, and
    the page itself is hidden meanwhile, so the open menu is a screen of its own (site-ui/common.js switches only the
    menu's "hidden" class; a page without a menu keeps its cards). Messages and notifications are on the bar at the
-   bottom, so the card leaves them out and names its account buttons (마이페이지, 로그아웃). Member groups, the visitor counts
+   bottom and scraps are in 마이페이지, so the card leaves them out and names its account buttons (마이페이지, 로그아웃). Member groups, the visitor counts
    and the sidebar banner are for wide screens. Sized by the cards' fixed ids, so a site's own name lines
    (fragments/profile-name) fit as well. */
 @media (max-width: 1023px) {
@@ -424,7 +425,7 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
     #login-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
     #login-card > a { flex: 1 1 auto; padding-top: 0.5rem; padding-bottom: 0.5rem; white-space: nowrap; }
     #login-card > div { margin-top: 0; gap: 0.75rem; flex: 0 0 auto; }
-    #profile-card > ul, #profile-card > .member-actions > :is(.message-link, .notification-link) { display: none; }
+    #profile-card > ul, #profile-card > .member-actions > :is(.message-link, .notification-link, .scrap-link) { display: none; }
     #profile-card > .member-actions { margin-top: 0.75rem; width: max-content; }
     #profile-card > .member-actions :is(a, button) { gap: 0.375rem; padding: 0.5rem 0.75rem; font-size: var(--jb-text-size, 0.8125rem); }
     #profile-card > .member-actions .sr-only {

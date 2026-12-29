@@ -284,6 +284,36 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
                 .as("nothing runs off the side").isLessThanOrEqualTo(0);
     }
 
+    /** On a phone the time is as high as the "N" after the name, without one too; a wide screen's stays level with the buttons (user decision 2026-12-29). */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void timesAreAsHighAsTheNewMarkOnAPhone(String screen) {
+        var post = post("날짜 높이", 2);
+        jdbcTemplate.update("UPDATE article_comments SET created_at = DATEADD('DAY', -3, created_at) WHERE id = ?", post.comments().getLast());
+        open(screen);
+        page.navigate(post.path());
+
+        var fresh = comment(post.comments().getFirst());
+        var old = comment(post.comments().getLast());
+        assertThat(old.locator(".fresh-mark")).hasCount(0);
+        double raised = middle(fresh.locator(".comment-author")) - middle(fresh.locator(".comment-time"));
+        assertThat(middle(old.locator(".comment-author")) - middle(old.locator(".comment-time"))).as("all alike").isCloseTo(raised, within(0.5));
+        if ("mobile".equals(screen)) {
+            assertThat(middle(fresh.locator(".comment-time"))).isCloseTo(middle(fresh.locator(".fresh-mark")), within(1.0));
+            // Under a name that leaves it no room, it is clear of the name.
+            fresh.locator(".comment-author").evaluate("name => name.style.width = '300px'");
+            var name = fresh.locator(".comment-author").boundingBox();
+            assertThat(top(fresh.locator(".comment-time"))).isGreaterThanOrEqualTo(name.y + name.height - 1);
+        } else {
+            assertThat(raised).isCloseTo(0, within(2.0));
+        }
+    }
+
+    private static double middle(Locator element) {
+        var box = element.boundingBox();
+        return box.y + box.height / 2;
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void aRefusedSecretCommentStaysSecret(String screen) {
@@ -644,6 +674,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         }
         var window = page.locator("dialog.photo-window");
         var photos = page.locator(".comment-photo");
+        // A wide screen shows the board-width copy up to the site's size, a phone the small one.
+        var shown = photos.first().locator("img");
+        shown.scrollIntoViewIfNeeded();
+        page.waitForFunction("() => document.querySelector('.comment-photo img').naturalWidth === 1600");
+        assertThat(shown.boundingBox().width).isEqualTo(480);
+        assertThat(shown.boundingBox().height).isEqualTo(300);
         // Shown whole: nothing to open.
         assertThat(photos.last()).not().hasAttribute("href", Pattern.compile(".*"));
         photos.last().click();
@@ -661,6 +697,13 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.mouse().click(5, 340);
         assertThat(window).isHidden();
         assertThat(page.context().pages()).as("no new tab").hasSize(1);
+
+        page.setViewportSize(390, 800);
+        page.navigate(path);
+        photos.first().scrollIntoViewIfNeeded();
+        page.waitForFunction("() => document.querySelector('.comment-photo img').naturalWidth === 400");
+        assertThat(shown.boundingBox().height).isLessThanOrEqualTo(320);
+        expectNoSidewaysScroll("comment-photo-phone");
     }
 
     @Test
