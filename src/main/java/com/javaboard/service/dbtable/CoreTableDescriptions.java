@@ -31,6 +31,7 @@ class CoreTableDescriptions implements TableDescriptions {
             daily_votes=A vs B
             daily_vote_candidates=A vs B 후보
             daily_vote_photos=A vs B 사진
+            daily_vote_questions=A vs B에 미리 넣어 둔 질문
             daily_vote_marks=후보를 추천하거나 신고한 회원
             daily_vote_ballots=오늘 투표한 회원
             point_histories=포인트 내역

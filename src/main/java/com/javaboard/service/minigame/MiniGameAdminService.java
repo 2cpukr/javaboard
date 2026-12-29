@@ -32,7 +32,7 @@ public class MiniGameAdminService {
     }
 
     /** One game's card. */
-    public record Game(String key, String label, String description, String page, List<Field> fields,
+    public record Game(String key, String label, String description, String page, String part, List<Field> fields,
                        MiniGameSettings.Payback payback) {
     }
 
@@ -53,7 +53,7 @@ public class MiniGameAdminService {
         var stored = settings.values(games.stream().flatMap(game -> game.siteSettings().stream())
                 .map(SiteSettingDefinition::key).toList());
         return games.stream().map(game -> new Game(game.gameKey(), game.gameLabel(), game.gameDescription(),
-                game.gamePage(), game.siteSettings().stream().map(definition -> field(game, definition,
+                game.gamePage(), game.adminPart(), game.siteSettings().stream().map(definition -> field(game, definition,
                         stored.getOrDefault(definition.key(), definition.defaultValue()))).toList(),
                 game.payback())).toList();
     }
