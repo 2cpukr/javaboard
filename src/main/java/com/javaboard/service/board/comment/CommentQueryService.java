@@ -8,6 +8,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.dto.board.ArticleComments;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.CommentPhoto;
 import com.javaboard.dto.board.CommentView;
 import com.javaboard.dto.board.VideoLink;
 import com.javaboard.dto.common.PageNavigation;
@@ -28,6 +29,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -49,10 +51,12 @@ public class CommentQueryService {
     private final VisitorComments visitors;
     private final CommentReplyLimit replyLimit;
     private final SiteCommentWriters siteWriters;
+    private final CommentPhotoSizes photoSizes;
 
     public CommentQueryService(ArticleCommentRepository comments, MemberDisplayNames names, DisplayTime displayTime,
                                CommentPageSize pageSize, EditedMark editedMark, CommentOrder order, VisitorComments visitors,
-                               CommentReplyLimit replyLimit, SiteCommentWriters siteWriters) {
+                               CommentReplyLimit replyLimit, SiteCommentWriters siteWriters, CommentPhotoSizes photoSizes) {
+        this.photoSizes = photoSizes;
         this.siteWriters = siteWriters;
         this.replyLimit = replyLimit;
         this.order = order;
@@ -103,11 +107,12 @@ public class CommentQueryService {
         boolean hideDeleted = board.getDeletedCommentDisplay() == DeletedCommentDisplay.HIDE;
         var full = fullThreads(all);
         var names = threadNames(all, authors);
+        var photos = photoSizes(board, all);
         var items = new ArrayList<CommentView>();
         var now = Instant.now();
         for (var comment : inDisplayOrder(all)) {
             if (!(comment.isDeleted() && hideDeleted)) {
-                items.add(view(comment, authors, writerId, viewerId, moderator, permissions,
+                items.add(view(comment, photos, authors, writerId, viewerId, moderator, permissions,
                         board.getNewMark().shows(comment.getCreatedAt(), now),
                         editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now),
                         full.contains(root(comment)), names.getOrDefault(root(comment), java.util.Set.of())));
@@ -133,7 +138,7 @@ public class CommentQueryService {
             return here.filter(comment -> !comment.deleted());
         }
         return comments.findOne(board.getId(), post.getId(), commentId).filter(comment -> !comment.isDeleted())
-                .map(comment -> view(comment, names.authors(java.util.Collections.singletonList(comment.getAuthorId())), post.getAuthorId(), viewerId,
+                .map(comment -> view(comment, photoSizes(board, List.of(comment)), names.authors(java.util.Collections.singletonList(comment.getAuthorId())), post.getAuthorId(), viewerId,
                         permissions.moderate(), permissions, false, false, false, java.util.Set.of()));
     }
 
@@ -186,6 +191,10 @@ public class CommentQueryService {
     /** The comment a row belongs to: itself, or its parent for a reply. */
     private static Long root(ArticleComment comment) {
         return comment.getParentId() == null ? comment.getId() : comment.getParentId();
+    }
+
+    private Map<Long, CommentPhoto> photoSizes(Board board, List<ArticleComment> comments) {
+        return photoSizes.of(board, comments.stream().map(ArticleComment::getImageId).filter(Objects::nonNull).toList());
     }
 
     private MemberDisplayNames.Author author(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors) {
@@ -241,13 +250,13 @@ public class CommentQueryService {
         return threads.values().stream().flatMap(List::stream).toList();
     }
 
-    private CommentView view(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors, Long writerId, Long viewerId,
+    private CommentView view(ArticleComment comment, Map<Long, CommentPhoto> photos, Map<Long, MemberDisplayNames.Author> authors, Long writerId, Long viewerId,
                              boolean moderator, BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull,
                              java.util.Set<String> threadNames) {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull, null, null, null, false, false, null);
+                    false, false, null, false, null, false, repliesFull, null, null, null, null, false, false, null);
         }
         var author = author(comment, authors);
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
@@ -256,7 +265,7 @@ public class CommentQueryService {
                 mine || permissions.manage(), comment.isSecret(), hidden, author.key(),
                 author.showsProfile(), author.icon(), author.gone(), repliesFull,
                 hidden || comment.getParentId() == null ? null : mention(comment.getContent(), threadNames),
-                hidden ? null : comment.getImageId(),
+                hidden ? null : comment.getImageId(), hidden || comment.getImageId() == null ? null : photos.get(comment.getImageId()),
                 hidden ? null : VideoLink.parse(comment.getVideoUrl()).orElse(null), comment.isNote(),
                 writerId != null && comment.isWrittenBy(writerId),
                 comment.getSiteWriter() == null ? null : siteWriters.rules(comment.getSiteWriter()));

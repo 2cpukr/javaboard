@@ -41,6 +41,7 @@
 @import "./poll.css";
 /* A vs B: today's vote, the coming ones and past ones. */
 @import "./daily-vote.css";
+@import "./giveaway-form.css";
 /* The form a post is written in. */
 @import "./post-form.css";
 @import "./press-note.css";

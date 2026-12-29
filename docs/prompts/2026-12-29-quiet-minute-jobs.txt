@@ -1,0 +1,20 @@
+R01·R02·R05를 PR 하나로 고쳐줘
+이미 쌓인 기록도 한번 지우줘
+개발 사이트니, 지워도 상관 없슴
+
+(R01~R06은 docs/review/2026-12-29-feature-simplification.md, 교차 검토는 PR 856 댓글)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- R01: 매분 도는 약관 예약 게시·투표 마감 알림·나눔 추첨은 실패만 정기 작업 결과에 남김. 실패 알림과 시스템 상태의 마지막 실행은 그대로.
+- 쌓인 기록: V185가 세 작업의 성공 기록만 한 번 지움. 실패 기록과 다른 작업의 기록은 그대로.
+- R02: 쓰는 곳 없는 접속 회원 수 세기(DB의 조건부 합산, Redis의 회원 전용 집합, 키의 "m" 표시)를 지움.
+- R05: 안 쓰는 코드 네 가지(commentDisplays, parsePageSize, nicknameOf와 쿼리, hasAddress)를 지움. MemberRecords.idOfUsername은 javashop이 쓰므로 남김.
+- R04는 보류, R03·R06은 그대로(사용자 결정).
+
+공통 코드: JobLabel에 frequent를 더함. 새 매분 작업에 표시가 빠지면 JobLabelTest가 실패.
+변경 파일: JobLabel, ScheduledJobWatch, PolicyScheduleJob, PollCloseNotices, GiveawayDraw, PresenceStore와 두 저장소, CurrentVisitors, CurrentVisitorRepository, BoardPageController, AdminListSettings, MemberRecords, UserProfileRepository, LinkedText, V185__Frequent_job_runs.sql
+문서: docs/features/04-current-visitors.md, docs/features/08-system-status.md, docs/common-code/base.md, docs/DB_DESIGN.md, manual/admins.md, docs/review, README.md
+테스트: AdminAlertsTest(성공은 안 남고 실패는 남음), JobLabelTest(표시 확인), V185FrequentJobRunsTest(지우는 범위)
+분류마다: 기능 실패 기록·알림 유지 확인 / 성능 하루 4,320줄 저장이 없어짐 / 화면 바뀐 것 없음 / 보안 없음 / 데이터 V185가 지우는 범위 확인
+남은 일: Redis를 쓰는 사이트는 javaboard:presence:members 키를 한 번 지우면 됨(안 지워도 동작에는 영향 없음). 업데이트 직후 몇 분은 접속 회원이 두 번 셀 수 있음.
