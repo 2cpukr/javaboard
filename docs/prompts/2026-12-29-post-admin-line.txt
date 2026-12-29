@@ -1,0 +1,14 @@
+관리자만 가능한 버튼을 다른 줄에 분리하는거 괜챦은데?
+관리자도 가능한 버튼은 그냥 두더라도, 관리자만 가능한 버튼은 밑에 줄에 분리하는게 더 깔끔할 듯
+(시안에서 고름: B-1 선 아래 글자 한 줄, 남의 글의 삭제와 댓글 닫기도 아래. 고르지 않은 것: A 버튼 모양 그대로 아랫줄, B-2 삭제와 댓글 닫기는 윗줄)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 글 아래 버튼 줄에는 글쓴이와 회원이 쓰는 것만 두고, 관리자(게시판을 맡은 사람 포함)만 쓰는 공지로·비밀글로·복사·이동·그룹·전체 공지는 선 아래 한 줄로 옮김. 방패는 버튼마다가 아니라 줄 맨 앞에 하나.
+- 삭제와 댓글 닫기는 내 글이면 윗줄, 남의 글이면 아랫줄.
+- "그룹·전체 공지로 올리기"는 "그룹·전체 공지"로 줄이고(올라가 있으면 "전체 공지 중"), 누르면 줄 아래에 설정 칸이 열림. 이미 올라가 있는 글도 이제 접힌 채로 보임.
+- 휴대폰은 "…"을 누르면 회원 버튼 아래 선 밑에 나옴.
+- 할 수 있는 사람과 주소, 서버 규칙은 그대로.
+
+변경 파일: board/view.html, fragments/post-admin.html(새로), src/main/tailwind/phone-sheet.css, site.css(다시 빌드), docs/features/02-phone-pages.md, 05-notices.md, docs/common-code/screens.md, manual/boards.md
+테스트: BoardArticleTest, GlobalNoticeTest, BoardManagerBrowserTest

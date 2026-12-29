@@ -68,7 +68,8 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
     /** A board of its own for a test, with this many reported posts; the oldest one has a reply. */
     private void reportedPosts(String code, int count) {
         transactionTemplate.executeWithoutResult(status -> {
-            var group = new BoardGroup(code + "_group", "맡김 " + code, 0, true);
+            // After the other tests' groups: the home page they share has widgets for the first boards only.
+            var group = new BoardGroup(code + "_group", "맡김 " + code, 9, true);
             entityManager.persist(group);
             var board = new Board(group, code, new BoardSettings("맡김 게시판", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0,
                     true, BoardVoting.OFF, true));
@@ -94,7 +95,7 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
     /** A question that was answered and thanked for, on a 1:1 문의 board of its own for a test: its address. */
     private String thankedQuestion(String code) {
         var path = transactionTemplate.execute(status -> {
-            var group = new BoardGroup(code + "_group", "맡김 " + code, 0, true);
+            var group = new BoardGroup(code + "_group", "맡김 " + code, 9, true);
             entityManager.persist(group);
             var board = new Board(group, code, new BoardSettings("맡김 문의", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true));
             entityManager.persist(board);
@@ -300,6 +301,36 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
         agree();
         page.waitForURL(Pattern.compile(".*/boards/" + to + "/[0-9]+$"));
         assertThat(page.locator("h1:has-text('신고된 글 2')")).isVisible();
+    }
+
+    /** User decision 2026-12-29: what only managers may do is on a line of its own; on a phone behind "…" with the rest. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void whatOnlyManagersMayDoIsOnALineOfItsOwn(boolean phone) {
+        var board = phone ? "brm_line_phone" : "brm_line";
+        reportedPosts(board, 1);
+        openPage(phone
+                ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 800));
+        signInAs(manager.getUsername(), PASSWORD);
+        page.navigate("/boards/" + board);
+        page.locator("a:has-text('신고된 글 1')").first().click();
+        page.waitForURL(Pattern.compile(".*/boards/" + board + "/[0-9]+.*"));
+        var line = page.locator(".post-admin");
+        if (phone) {
+            assertThat(line).isHidden();
+            openMore();
+        }
+        assertThat(line).isVisible();
+        assertThat(line.locator(".admin-only-mark")).hasCount(1);
+        assertThat(page.locator(".post-actions .delete-button")).hasCount(0);
+        var above = page.locator(phone ? ".post-actions > .more-button" : ".post-actions .list-button").first().boundingBox();
+        for (var button : List.of(".delete-button", ".notice-button", ".secret-button")) {
+            assertThat(line.locator(button)).isVisible();
+            assertThat(line.locator(button).boundingBox().y).as(button).isGreaterThanOrEqualTo(above.y + above.height);
+        }
+        expectNoSidewaysScroll("post-admin-line");
+        screenshot(phone ? "post-admin-line-phone" : "post-admin-line");
     }
 
     @Test

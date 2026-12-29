@@ -144,33 +144,11 @@
             <!--/* 삭제 is the first of these buttons, at the far end from the ones people use most. A post that cannot be deleted
                    stays open, with the reason beside the button (data-act). More than fit go on to a second line, at the right end too. */-->
             <div class="flex flex-wrap items-center justify-end gap-2">
-                <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
-                      data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
-                    <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block
-                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
-                </form>
-                <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
-                    <input type="hidden" name="notice" th:value="${!article.notice}">
-                    <button type="submit" class="notice-button inline-flex items-center gap-1 rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
-                            th:text="${article.notice} ? '공지 해제' : '공지로'">공지로</span></button>
-                </form>
-                <form th:if="${canLock}" th:action="${postUrl + '/secret'}" method="post">
-                    <input type="hidden" name="secret" th:value="${!article.secret}">
-                    <button type="submit" class="secret-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
-                            th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</span></button>
-                </form>
+                <th:block th:if="${article.mine}"><form th:replace="~{fragments/post-admin :: delete('rounded-lg border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50')}"></form></th:block>
                 <!--/* Ends a quarrel under one post: its author's or a moderator's (CommentClosing). */-->
                 <button th:if="${own?.closeRefusal != null}" type="button" th:data-refused="${own.closeRefusal}"
                         class="comments-close-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">댓글 닫기</button>
-                <form th:if="${article.canCloseComments and own?.closeRefusal == null}" th:action="${postUrl + '/comments-closed'}" method="post" data-act
-                      th:attr="data-confirm=${article.commentsClosed == null} ? '댓글을 닫을까요? 다시 열 때까지 아무도 댓글과 답글을 쓰지 못합니다.'">
-                    <input type="hidden" name="closed" th:value="${article.commentsClosed == null}">
-                    <button type="submit" class="comments-close-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block
-                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block><span
-                            th:text="${article.commentsClosed == null} ? '댓글 닫기' : '댓글 열기'">댓글 닫기</span></button>
-                </form>
-                <a th:if="${canCopy}" th:href="${postUrl + '/copy'}"
-                   class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>복사·이동</a>
+                <th:block th:if="${article.mine and article.canCloseComments and own?.closeRefusal == null}"><form th:replace="~{fragments/post-admin :: closeComments('rounded-lg border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50')}"></form></th:block>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">답글</a>
                 <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
@@ -214,46 +192,45 @@
             </div>
             <button type="button" class="more-button sm:hidden" aria-expanded="false" aria-label="더보기" title="더보기" hidden><svg th:replace="~{fragments/comment-actions :: dots}"></svg></button>
         </footer>
+        <!--/* What only the board's managers and administrators may do, on a line of its own (user decision 2026-12-29). */-->
+        <th:block th:if="${canLock or permissions.manage or (article.canCloseComments and !article.mine) or (article.firstPost and !noticeScopes.isEmpty())}"><section th:replace="~{fragments/post-admin :: line}"></section></th:block>
         </div>
-        <!--/* 그룹·전체 공지 (GlobalNoticeController): the scopes the visitor may give (noticeScopes) and the period. */-->
-        <details th:if="${!noticeScopes.isEmpty() and article.firstPost}" id="wide-notice"
-                 class="border-t border-slate-200 px-4 py-3 sm:px-5" th:open="${article.noticeScope != null}">
-            <summary class="cursor-pointer text-sm font-medium text-amber-800"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>
-                <span th:text="${article.noticeScope == null} ? '그룹·전체 공지로 올리기' : |${article.noticeScope.label()} 중 (바꾸기·내리기)|">그룹·전체 공지로 올리기</span></summary>
-            <form th:action="${postUrl + '/global-notice'}" method="post" class="mt-3 space-y-3 text-sm">
-                <fieldset>
-                    <legend class="font-medium text-slate-700">범위</legend>
-                    <div class="mt-2 flex flex-wrap gap-4">
-                        <label class="flex items-center gap-2">
-                            <input type="radio" name="scope" value="" th:checked="${article.noticeScope == null}"
-                                   class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span>없음(내리기)</span>
-                        </label>
-                        <label th:each="choice : ${noticeScopes}" class="flex items-center gap-2">
-                            <input type="radio" name="scope" th:value="${choice}" th:checked="${article.noticeScope == choice}"
-                                   class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span th:text="${choice.name() == 'SITE' and noticeSiteLimited} ? '전체 공지(내가 관리하는 게시판)' : ${choice.label()}">그룹 공지</span>
-                        </label>
-                    </div>
-                    <p class="mt-1 text-xs text-slate-500">그룹 공지는 이 게시판 그룹의 다른 게시판, 전체 공지는 모든 게시판(최고 관리자가 아니면 그 관리자가 "관리" 권한을 가진 게시판) 목록 맨 위에 보입니다.</p>
-                </fieldset>
-                <div class="space-y-4" th:with="now=${@displayTime.nowInput()}" th:data-when="${now}" data-when-says="목록 위에 보입니다" data-when-open="내릴 때까지">
-                    <div>
-                        <label for="notice-startsAt" class="text-sm font-medium text-slate-700">시작</label>
-                        <input id="notice-startsAt" name="startsAt" type="datetime-local" th:value="${article.noticeStartsAt}"
-                               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
-                        <p id="notice-startsAt-hint" class="mt-1 text-xs text-slate-500">비우면 바로 보입니다.</p>
-                    </div>
-                    <div>
-                        <label for="notice-endsAt" class="text-sm font-medium text-slate-700">끝</label>
-                        <input id="notice-endsAt" name="endsAt" type="datetime-local" th:value="${article.noticeEndsAt}"
-                               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
-                        <p id="notice-endsAt-hint" class="mt-1 text-xs text-slate-500">비우면 내릴 때까지 보입니다.</p>
-                    </div>
+        <!--/* 그룹·전체 공지 (GlobalNoticeController): the scopes the visitor may give (noticeScopes) and the period,
+               opened by the button of the managers' line above (fragments/post-admin). */-->
+        <form th:if="${!noticeScopes.isEmpty() and article.firstPost}" id="wide-notice" th:action="${postUrl + '/global-notice'}" method="post"
+              class="hidden space-y-3 px-4 pb-4 pt-1 text-sm sm:px-5">
+            <fieldset>
+                <legend class="font-medium text-slate-700">범위</legend>
+                <div class="mt-2 flex flex-wrap gap-4">
+                    <label class="flex items-center gap-2">
+                        <input type="radio" name="scope" value="" th:checked="${article.noticeScope == null}"
+                               class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span>없음(내리기)</span>
+                    </label>
+                    <label th:each="choice : ${noticeScopes}" class="flex items-center gap-2">
+                        <input type="radio" name="scope" th:value="${choice}" th:checked="${article.noticeScope == choice}"
+                               class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span th:text="${choice.name() == 'SITE' and noticeSiteLimited} ? '전체 공지(내가 관리하는 게시판)' : ${choice.label()}">그룹 공지</span>
+                    </label>
                 </div>
-                <button type="submit" class="global-notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50">저장</button>
-            </form>
-        </details>
+                <p class="mt-1 text-xs text-slate-500">그룹 공지는 이 게시판 그룹의 다른 게시판, 전체 공지는 모든 게시판(최고 관리자가 아니면 그 관리자가 "관리" 권한을 가진 게시판) 목록 맨 위에 보입니다.</p>
+            </fieldset>
+            <div class="space-y-4" th:with="now=${@displayTime.nowInput()}" th:data-when="${now}" data-when-says="목록 위에 보입니다" data-when-open="내릴 때까지">
+                <div>
+                    <label for="notice-startsAt" class="text-sm font-medium text-slate-700">시작</label>
+                    <input id="notice-startsAt" name="startsAt" type="datetime-local" th:value="${article.noticeStartsAt}"
+                           class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
+                    <p id="notice-startsAt-hint" class="mt-1 text-xs text-slate-500">비우면 바로 보입니다.</p>
+                </div>
+                <div>
+                    <label for="notice-endsAt" class="text-sm font-medium text-slate-700">끝</label>
+                    <input id="notice-endsAt" name="endsAt" type="datetime-local" th:value="${article.noticeEndsAt}"
+                           class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
+                    <p id="notice-endsAt-hint" class="mt-1 text-xs text-slate-500">비우면 내릴 때까지 보입니다.</p>
+                </div>
+            </div>
+            <button type="submit" class="global-notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50">저장</button>
+        </form>
 
         <section th:replace="~{fragments/comments :: section(${postUrl})}"></section>
     </article>

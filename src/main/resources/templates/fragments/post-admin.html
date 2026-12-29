@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The buttons under a post (board/view.html) that manage it. They read the page's own values: article, postUrl, permissions,
+       canLock, canCopy, noticeScopes. */-->
+
+<!--/* What only the board's managers and administrators may do with the post: words on one line under the buttons everyone knows,
+       with the mark once before them (user decision 2026-12-29). 삭제 and 댓글 닫기 are here on somebody else's post, and among the
+       buttons above on one's own, where any author has them. On a phone the line is behind "…" (phone-sheet.css). */-->
+<section th:fragment="line" class="post-admin flex flex-wrap items-center gap-x-6 border-t border-slate-200 px-4 py-1.5 sm:px-5" aria-label="관리자 전용"
+         th:with="word='-mx-2 rounded px-2 text-slate-700 hover:bg-slate-100 inline-flex items-center py-2 text-sm font-medium'">
+    <span th:replace="~{fragments/board :: adminMark}"></span>
+    <th:block th:if="${permissions.manage and !article.mine}"><form th:replace="~{fragments/post-admin :: delete('-mx-2 rounded px-2 text-slate-700 hover:bg-slate-100 py-2')}"></form></th:block>
+    <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
+        <input type="hidden" name="notice" th:value="${!article.notice}">
+        <button type="submit" class="notice-button" th:classappend="${word}" th:text="${article.notice} ? '공지 해제' : '공지로'">공지로</button>
+    </form>
+    <form th:if="${canLock}" th:action="${postUrl + '/secret'}" method="post">
+        <input type="hidden" name="secret" th:value="${!article.secret}">
+        <button type="submit" class="secret-button" th:classappend="${word}" th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</button>
+    </form>
+    <a th:if="${canCopy}" th:href="${postUrl + '/copy'}" class="copy-link" th:classappend="${word}">복사·이동</a>
+    <th:block th:if="${article.canCloseComments and !article.mine}"><form th:replace="~{fragments/post-admin :: closeComments('-mx-2 rounded px-2 text-slate-700 hover:bg-slate-100 py-2')}"></form></th:block>
+    <!--/* Opens the form right under the line (#wide-notice, common.js data-fold-toggle). */-->
+    <button th:if="${!noticeScopes.isEmpty() and article.firstPost}" type="button" data-fold-toggle aria-controls="wide-notice" aria-expanded="false" hidden
+            class="wide-notice-button" th:classappend="${word}"
+            th:text="${article.noticeScope == null} ? '그룹·전체 공지' : |${article.noticeScope.label()} 중|">그룹·전체 공지</button>
+</section>
+
+<form th:fragment="delete(look)" th:action="${postUrl + '/delete'}" method="post" data-act="leave"
+      data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
+    <button type="submit" class="delete-button inline-flex items-center text-sm font-medium" th:classappend="${look}">삭제</button>
+</form>
+
+<!--/* Ends a quarrel under one post: its author's or a moderator's (CommentClosing). */-->
+<form th:fragment="closeComments(look)" th:action="${postUrl + '/comments-closed'}" method="post" data-act
+      th:attr="data-confirm=${article.commentsClosed == null} ? '댓글을 닫을까요? 다시 열 때까지 아무도 댓글과 답글을 쓰지 못합니다.'">
+    <input type="hidden" name="closed" th:value="${article.commentsClosed == null}">
+    <button type="submit" class="comments-close-button inline-flex items-center text-sm font-medium" th:classappend="${look}"
+            th:text="${article.commentsClosed == null} ? '댓글 닫기' : '댓글 열기'">댓글 닫기</button>
+</form>
+</body>
+</html>
