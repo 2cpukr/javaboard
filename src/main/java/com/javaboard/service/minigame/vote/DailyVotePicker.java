@@ -94,10 +94,11 @@ public class DailyVotePicker {
         return Math.max(WAITING_LEAST_DAYS, WAITING_VOTES * settings.days());
     }
 
-    /** The vote whose days are not over; empty until the next one is hung. */
+    /** The vote whose days are not over by the setting of now, nor were at a {@link #purge}; empty until the next one is hung. */
     Optional<DailyVote> running() {
         var day = today();
-        return votes.findFirstByVoteDateLessThanEqualOrderByVoteDateDesc(day).filter(vote -> !lastDay(vote).isBefore(day));
+        return votes.findFirstByVoteDateLessThanEqualOrderByVoteDateDesc(day)
+                .filter(vote -> !vote.isEnded() && !lastDay(vote).isBefore(day));
     }
 
     LocalDate lastDay(DailyVote vote) {
@@ -174,7 +175,10 @@ public class DailyVotePicker {
             // Nothing runs just after midnight, before the next one is hung: all are over then.
             var hung = running();
             var hungOn = hung.map(DailyVote::getVoteDate);
-            ballots.deleteBefore(hungOn.orElse(today().plusDays(1)));
+            var over = hungOn.orElse(today().plusDays(1));
+            // Without the choices nobody could tell who voted: these do not run again when the days are made longer.
+            votes.endBefore(over);
+            ballots.deleteBefore(over);
             var now = Instant.now();
             // A picked one's recommends and reports are kept while it hangs: taken down then, its points go back.
             marks.deleteOfClosed(startOf(hungOn.orElse(today())));
