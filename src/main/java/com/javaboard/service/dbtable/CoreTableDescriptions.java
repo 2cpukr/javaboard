@@ -72,7 +72,9 @@ class CoreTableDescriptions implements TableDescriptions {
             notification_group_offs=회원이 끈 알림 종류
             marketing_campaigns=마케팅·공지 발송
             marketing_failures=발송하지 못한 회원
-            outbox_jobs=메일·푸시 보내기 대기
+            outbox_jobs=메일·푸시·링크 요약 대기
+            link_summaries=글에 올라온 링크의 AI 요약
+            link_summary_removals=글쓴이가 자기 글에서 지운 링크 요약
             mail_request_logs=메일 요청 기록
             post_collections=내 모음
             post_collection_items=내 모음에 담은 글

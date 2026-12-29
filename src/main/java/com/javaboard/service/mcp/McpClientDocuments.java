@@ -1,20 +1,16 @@
 package com.javaboard.service.mcp;
 
+import com.javaboard.service.web.PublicAddresses;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.net.Inet4Address;
-import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.security.Security;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.Callable;
@@ -75,13 +71,10 @@ public class McpClientDocuments {
         }
         try {
             var uri = new URI(value);
-            var host = uri.getHost();
             var path = uri.getRawPath();
-            if (host == null || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null
+            if (!PublicAddresses.namesHost(uri) || uri.getRawQuery() != null || uri.getRawFragment() != null
                     || uri.getPort() != -1 || path == null || path.length() < 2 || path.contains("/./")
-                    || path.contains("/../") || path.endsWith("/.") || path.endsWith("/..")
-                    || host.startsWith("[") || host.matches("[0-9.]+") || !host.contains(".")
-                    || host.toLowerCase(Locale.ROOT).endsWith(".localhost")) {
+                    || path.contains("/../") || path.endsWith("/.") || path.endsWith("/..")) {
                 return Optional.empty();
             }
             return Optional.of(uri);
@@ -90,42 +83,15 @@ public class McpClientDocuments {
         }
     }
 
-    /** Whether an address is on the public internet (not this computer, a private network or a special range). */
-    static boolean publicAddress(InetAddress address) {
-        if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress()
-                || address.isSiteLocalAddress() || address.isMulticastAddress()) {
-            return false;
-        }
-        var bytes = address.getAddress();
-        if (address instanceof Inet4Address) {
-            int first = bytes[0] & 0xff;
-            int second = bytes[1] & 0xff;
-            return first != 0 && first < 224 && !(first == 100 && second >= 64 && second < 128) // 100.64/10 shared
-                    && !(first == 192 && second == 0 && (bytes[2] & 0xff) == 0) // 192.0.0/24 protocol assignments
-                    && !(first == 198 && (second == 18 || second == 19)); // 198.18/15 benchmarking
-        }
-        return (bytes[0] & 0xfe) != 0xfc; // fc00::/7 unique local
-    }
-
-    /** Whether Java keeps looked-up addresses, so the connection uses the ones {@link #read} checked. */
-    static boolean keepsCheckedAddresses() {
-        return !"0".equals(strip(Security.getProperty("networkaddress.cache.ttl")))
-                && !"0".equals(strip(System.getProperty("sun.net.inetaddr.ttl")));
-    }
-
-    private static String strip(String value) {
-        return value == null ? null : value.strip();
-    }
-
     /**
      * The document at a checked address; empty when it cannot be read (refused address, error, too big, too slow, not
      * 200, too many read at once).
      */
     public Optional<Document> read(URI address) {
-        if (!keepsCheckedAddresses()) {
+        if (!PublicAddresses.keepsChecked()) {
             return Optional.empty();
         }
-        return inTime(() -> allPublic(address.getHost()) ? fetch(address) : Optional.empty());
+        return inTime(() -> PublicAddresses.callable(address.getHost()) ? fetch(address) : Optional.empty());
     }
 
     /**
@@ -154,10 +120,6 @@ public class McpClientDocuments {
         } finally {
             task.cancel(true);
         }
-    }
-
-    private static boolean allPublic(String host) throws UnknownHostException {
-        return Arrays.stream(InetAddress.getAllByName(host)).allMatch(McpClientDocuments::publicAddress);
     }
 
     Optional<Document> fetch(URI address) throws IOException, InterruptedException {

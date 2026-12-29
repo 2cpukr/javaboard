@@ -1,5 +1,6 @@
 package com.javaboard.service.mcp;
 
+import com.javaboard.service.web.PublicAddresses;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -38,19 +39,19 @@ class McpClientDocumentsTest {
     void privateAndSpecialNetworksAreNeverCalled() throws Exception {
         for (var refused : new String[]{"127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.132", "169.254.169.254",
                 "100.64.0.1", "0.0.0.0", "224.0.0.1", "198.18.0.1", "::1", "fd00::1", "fe80::1"}) {
-            assertThat(McpClientDocuments.publicAddress(InetAddress.getByName(refused))).as(refused).isFalse();
+            assertThat(PublicAddresses.isPublic(InetAddress.getByName(refused))).as(refused).isFalse();
         }
         for (var allowed : new String[]{"8.8.8.8", "203.0.113.5", "2606:4700::1111"}) {
-            assertThat(McpClientDocuments.publicAddress(InetAddress.getByName(allowed))).as(allowed).isTrue();
+            assertThat(PublicAddresses.isPublic(InetAddress.getByName(allowed))).as(allowed).isTrue();
         }
     }
 
     @Test
     void readsNothingWhenJavaDoesNotKeepLookedUpAddresses() {
-        assertThat(McpClientDocuments.keepsCheckedAddresses()).isTrue();
+        assertThat(PublicAddresses.keepsChecked()).isTrue();
         System.setProperty("sun.net.inetaddr.ttl", "0");
         try {
-            assertThat(McpClientDocuments.keepsCheckedAddresses()).isFalse();
+            assertThat(PublicAddresses.keepsChecked()).isFalse();
             assertThat(new McpClientDocuments().read(URI.create("https://app.example.com/client.json"))).isEmpty();
         } finally {
             System.clearProperty("sun.net.inetaddr.ttl");

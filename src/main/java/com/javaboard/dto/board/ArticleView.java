@@ -33,6 +33,7 @@ import java.util.List;
  * @param noticeEndsAt   that notice's end, the same way ("" for no end)
  * @param commentsClosed who closed its comments (nobody writes one then), {@code null} while they are open
  * @param canCloseComments the viewer may close its comments, or open them again
+ * @param links what its links lead to, shown under their addresses where they stand alone on a line
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, @JsonIgnore Integer authorLevel,
@@ -42,7 +43,7 @@ public record ArticleView(Long id, String title, String content, String contentH
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorSignature,
                           String authorIcon, @JsonIgnore boolean authorGone, @JsonIgnore NoticeScope noticeScope,
                           @JsonIgnore String noticeStartsAt, @JsonIgnore String noticeEndsAt,
-                          CommentsClosed commentsClosed, boolean canCloseComments) {
+                          CommentsClosed commentsClosed, boolean canCloseComments, List<LinkBox> links) {
 
     /**
      * This post for a viewer who blocked the author: named "차단한 회원", its text, skin values and the author's
@@ -51,18 +52,23 @@ public record ArticleView(Long id, String title, String content, String contentH
     public ArticleView blocked(String name, String text) {
         return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, List.of(), authorKey, false, null, null, authorGone,
-                noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments);
+                noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments, List.of());
     }
 
     /** This post with its editor HTML replaced (e.g. its image addresses moved under the app's API). */
     public ArticleView withContentHtml(String html) {
         return new ArticleView(id, title, content, html, author, authorLevel, writtenAt, editedAt, editedAtOnce, views, depth, notice,
                 firstPost, mine, canReply, secret, extras, authorKey, authorProfile, authorSignature,
-                authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments);
+                authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt, commentsClosed, canCloseComments, links);
     }
 
-    /** A text post's text as the page shows it: a program's output in a box, web addresses as links. */
+    /** A text post's text as the page shows it: a program's output in a box, web addresses as links, with what they lead to. */
     public List<TextBlocks.Block> blocks() {
-        return TextBlocks.of(content);
+        return LinkBoxes.in(TextBlocks.of(content), links, mine);
+    }
+
+    /** A web editor post's HTML as the page shows it, with the boxes of its links and long addresses cut short; the app gets both and draws its own. */
+    public String shownHtml() {
+        return LinkBoxes.shortAddresses(LinkBoxes.in(contentHtml, links, mine));
     }
 }

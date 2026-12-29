@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.dto.common.CoreAddress;
 import com.javaboard.dto.common.VisibleText;
 import com.javaboard.service.board.LongEnough;
 import com.javaboard.service.board.MinimumLengths;
@@ -16,6 +17,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The post form (new post, reply, edit). {@code notice} counts only for board managers on a first post. {@code files}
@@ -25,7 +29,10 @@ import java.util.Map;
  * document and sets the text the server derives from it. {@code extras} holds the board skin's own fields, {@code poll} and
  * {@code giveaway} the poll and the giveaway or ladder made with a new post ({@code null}: none; their modules make them).
  */
-public class ArticleForm {
+public class ArticleForm implements HoldsLinks {
+
+    /** A link's address in the editor's document. */
+    private static final Pattern HREF = Pattern.compile("\"href\"\\s*:\\s*\"https?://[^\"\\\\]{1,2000}\"");
 
     @VisibleText(message = "제목을 입력하세요.")
     @LongEnough(MinimumLengths.Kind.TITLE)
@@ -43,6 +50,8 @@ public class ArticleForm {
 
     @WithinContentLimit(document = true)
     private String contentDoc;
+
+    private final Map<String, String> changedLinks = new LinkedHashMap<>();
 
     private boolean notice;
 
@@ -74,16 +83,27 @@ public class ArticleForm {
 
     public ArticleForm(String title, String content, boolean notice) {
         this.title = title;
-        this.content = content;
+        setContent(content);
         this.notice = notice;
     }
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title == null ? null : title.strip(); }
     public String getContent() { return content; }
-    public void setContent(String content) { this.content = content == null ? null : content.stripTrailing(); }
+    public void setContent(String content) { this.content = content == null ? null : CoreAddress.in(content.stripTrailing(), changedLinks::putIfAbsent); }
+    @Override
+    public void changeLinks(UnaryOperator<String> change) {
+        setContent(change.apply(content));
+        setContentDoc(change.apply(contentDoc));
+    }
+    @Override
+    public Map<String, String> changedLinks() { return changedLinks; }
     public String getContentDoc() { return contentDoc; }
-    public void setContentDoc(String contentDoc) { this.contentDoc = contentDoc; }
+    /** The addresses of its links stripped here too, as those behind words are not in {@code content}. */
+    public void setContentDoc(String contentDoc) {
+        this.contentDoc = contentDoc == null ? null : HREF.matcher(contentDoc)
+                .replaceAll(href -> Matcher.quoteReplacement(CoreAddress.in(href.group(), changedLinks::putIfAbsent)));
+    }
     public boolean isNotice() { return notice; }
     public boolean isSecret() { return secret; }
     public void setSecret(boolean secret) { this.secret = secret; }

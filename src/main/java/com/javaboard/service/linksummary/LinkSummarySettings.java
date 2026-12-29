@@ -1,0 +1,84 @@
+package com.javaboard.service.linksummary;
+
+import com.javaboard.service.ai.AiChat;
+import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.HostList;
+import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.SettingLines;
+import com.javaboard.service.settings.SiteSettingChangeWarning;
+import com.javaboard.service.settings.SiteSettingDefinition;
+import com.javaboard.service.settings.SiteSettingDefinitions;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Whether links in posts are summarised by an AI ({@value #ENABLED_KEY}, off by default, user decision 2026-12-29), how
+ * many a day at most ({@value #LIMIT_KEY}) and the sites left out ({@value #EXCLUDED_KEY}). It costs money and sends
+ * pages to an outside service, so only super administrators change it.
+ */
+@Component
+public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingChangeWarning {
+
+    public static final String ENABLED_KEY = "link_summary.enabled";
+    public static final String LIMIT_KEY = "link_summary.daily_limit";
+    public static final String EXCLUDED_KEY = "link_summary.excluded_hosts";
+    static final String NO_KEY = "서버 .env에 고른 AI(ai.first, ai.second)의 키가 없어서 켜도 요약하지 않습니다. 키를 넣고 다시 시작하세요.";
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
+            "링크 AI 요약 (한 줄에 링크만 있으면 주소 아래에 출처·제목·짧은 요약을 보여 줌. 켠 뒤에 올리거나 고친 글부터, "
+                    + "비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냄)");
+    private static final NumberSetting LIMIT = new NumberSetting(LIMIT_KEY, 300, 1, 100_000);
+
+    private final AiChat ai;
+    private final CachedSetting<Boolean> enabled;
+    private final CachedSetting<Integer> limit;
+    private final CachedSetting<List<String>> excluded;
+
+    public LinkSummarySettings(SettingCache settings, AiChat ai) {
+        this.ai = ai;
+        this.enabled = settings.flag(ENABLED);
+        this.limit = settings.number(LIMIT);
+        this.excluded = settings.of(EXCLUDED_KEY, HostList::parse, List.of());
+    }
+
+    @Override
+    public String settingGroup() {
+        return SettingGroups.BOARD;
+    }
+
+    @Override
+    public boolean superAdminOnly(String key) {
+        return true;
+    }
+
+    @Override
+    public List<SiteSettingDefinition> siteSettings() {
+        return List.of(ENABLED,
+                LIMIT.definition("링크 AI 요약 하루 한도(개) (1~100000, 기본 300, 넘으면 그날은 주소만 보임)",
+                        "링크 AI 요약 하루 한도는 1~100000 사이의 정수로 입력하세요."),
+                new SiteSettingDefinition(EXCLUDED_KEY, "STRING", "",
+                        "링크 AI 요약에서 뺄 사이트 (한 줄에 하나, 예: example.com, 하위 도메인 포함. 이미 만든 요약도 바로 안 보임)",
+                        value -> HostList.parse(value).map(SettingLines::join),
+                        "뺄 사이트는 한 줄에 하나씩 example.com처럼 주소(호스트)만 " + HostList.MAX_HOSTS + "개까지 입력하세요."));
+    }
+
+    @Override
+    public Optional<String> warning(String key, String value) {
+        return ENABLED_KEY.equals(key) && "true".equals(value) && !ai.configured() ? Optional.of(NO_KEY) : Optional.empty();
+    }
+
+    public boolean enabled() {
+        return enabled.get();
+    }
+
+    int dailyLimit() {
+        return limit.get();
+    }
+
+    boolean excludes(String host) {
+        return HostList.covers(excluded.get(), host);
+    }
+}

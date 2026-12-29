@@ -12,6 +12,7 @@ import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.OwnPosts;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.editor.EditorContentService;
+import com.javaboard.service.web.ProductLinks;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -32,9 +33,11 @@ class PostFormPage {
     private final EditorContentService editor;
     private final SkinFields skinFields;
     private final BoardCategories categories;
+    private final ProductLinks products;
 
     PostFormPage(AttachmentQueryService attachments, EditorContentService editor, SkinFields skinFields,
-                 BoardCategories categories) {
+                 BoardCategories categories, ProductLinks products) {
+        this.products = products;
         this.attachments = attachments;
         this.editor = editor;
         this.skinFields = skinFields;
@@ -90,6 +93,7 @@ class PostFormPage {
     String submit(BindingResult result, Model model, Board board, BoardPermissions permissions, Mode mode,
                           Long id, boolean firstPost, ArticleForm form, Supplier<Long> save) {
         if (!result.hasErrors()) {
+            products.replaceIn(form);
             try {
                 return "redirect:/boards/" + board.getCode() + "/" + save.get();
             } catch (BusinessException e) {

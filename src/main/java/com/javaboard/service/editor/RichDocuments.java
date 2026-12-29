@@ -1,5 +1,6 @@
 package com.javaboard.service.editor;
 
+import com.javaboard.dto.common.CoreAddress;
 import com.javaboard.dto.common.MisleadingText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleContentLimit;
@@ -70,7 +71,26 @@ public class RichDocuments {
         }
         var check = new DocumentCheck(features.allowed());
         var doc = normalize(read(json), check);
+        stripAddresses(doc);
         return new Checked(JSON.writeValueAsString(doc), plainText(doc), Set.copyOf(check.images()));
+    }
+
+    /** Its links and the addresses written in it, as the site stores them ({@link CoreAddress}); code stays as written. */
+    private static void stripAddresses(JsonNode node) {
+        if (BasicParts.CODE_BLOCK.equals(string(node.get("type")))) {
+            return;
+        }
+        if (node instanceof ObjectNode written && string(node.get(TEXT)) != null) {
+            written.put(TEXT, CoreAddress.in(string(node.get(TEXT))));
+        }
+        if (node.get("marks") instanceof ArrayNode marks) {
+            marks.forEach(mark -> {
+                if (mark.get("attrs") instanceof ObjectNode attrs && string(attrs.get("href")) != null) {
+                    attrs.put("href", CoreAddress.of(string(attrs.get("href"))));
+                }
+            });
+        }
+        children(node).forEach(RichDocuments::stripAddresses);
     }
 
     /** The images a stored document shows (to tie them to the post). */

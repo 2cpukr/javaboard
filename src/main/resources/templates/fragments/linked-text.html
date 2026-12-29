@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* Plain text whose web addresses are links (LinkedText.of), each opening in a new tab: comments, text posts, a
-       signature, a board's post notice. No space between the tags: the text around it keeps its line breaks. */-->
-<th:block th:fragment="parts(parts)"><th:block th:each="part : ${parts}"><a th:if="${part.href() != null}" th:href="${part.href()}"
-        target="_blank" rel="nofollow ugc noopener noreferrer" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">주소</a><th:block
+<!--/* Plain text whose web addresses are links (LinkedText.of), each opening in a new tab, a long one cut
+       short on the screen only (.short-address): comments, text posts, a
+       signature, a board's post notice. A link's box is HTML the site wrote (LinkBox). No space between the tags: the text around it keeps its line breaks. */-->
+<th:block th:fragment="parts(parts)"><th:block th:each="part : ${parts}"><th:block th:if="${part.box() != null}" th:utext="${part.box()}">상자</th:block><a th:if="${part.href() != null and part.box() == null}" th:href="${part.href()}"
+        target="_blank" rel="nofollow ugc noopener noreferrer" th:title="${#strings.length(part.text()) > 50} ? ${part.text()}" class="short-address text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">주소</a><th:block
         th:if="${part.href() == null}" th:text="${part.text()}">글</th:block></th:block></th:block>
 <!--/* Plain text with a program's output in a box (TextBlocks.of): comments and text posts. */-->
 <th:block th:fragment="blocks(blocks)"><th:block th:each="block : ${blocks}"><pre th:if="${block.columns()}" class="text-columns" th:classappend="${blockStat.last} ? 'is-last'"><th:block

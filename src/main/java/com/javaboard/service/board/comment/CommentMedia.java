@@ -13,6 +13,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.service.storage.FileToSend;
 import com.javaboard.service.video.TiktokShortLinks;
+import com.javaboard.service.web.ProductLinks;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -43,9 +44,11 @@ public class CommentMedia {
     private final ArticleReading reading;
     private final VisitorComments visitors;
     private final TiktokShortLinks tiktok;
+    private final ProductLinks products;
 
     public CommentMedia(CommentPhotoStore photos, ArticleCommentRepository comments, ArticleReading reading,
-                        VisitorComments visitors, TiktokShortLinks tiktok) {
+                        VisitorComments visitors, TiktokShortLinks tiktok, ProductLinks products) {
+        this.products = products;
         this.tiktok = tiktok;
         this.visitors = visitors;
         this.photos = photos;
@@ -60,12 +63,14 @@ public class CommentMedia {
 
     /**
      * Turns TikTok's short address on the form into the video's own, where the board takes video links; refused with the
-     * reason when no video is found. Asks TikTok, so call it before the transaction that saves the comment.
+     * reason when no video is found, and affiliate links in its text into the product's ({@link ProductLinks}). Asks those
+     * sites, so call it before the transaction that saves the comment.
      */
-    public void readShortLink(Board board, CommentForm form) {
+    public void readShortLinks(Board board, CommentForm form) {
         if (board.allowsCommentVideos() && VideoLink.shortAddress(form.getVideoUrl()).isPresent()) {
             form.setVideoUrl(tiktok.video(form.getVideoUrl(), "videoUrl").url());
         }
+        products.replaceIn(form);
     }
 
     /** Puts the form's photo or video link (the form allows one at most) on a new comment. */

@@ -1,0 +1,75 @@
+package com.javaboard.domain.link;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+import java.time.Instant;
+
+/**
+ * What an AI wrote about the page behind a link members posted (V188 {@code link_summaries}); without a title the page
+ * could not be read. The address itself is not kept, only its SHA-256.
+ */
+@Entity
+@Table(name = "link_summaries", indexes = @Index(name = "idx_link_summaries_asked", columnList = "asked_at"),
+        uniqueConstraints = @UniqueConstraint(name = "uk_link_summaries_address", columnNames = "address_key"))
+public class LinkSummary {
+
+    public static final int MAX_SOURCE = 60;
+    public static final int MAX_TITLE = 150;
+    public static final int MAX_SUMMARY = 200;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "address_key", nullable = false, updatable = false, length = 64)
+    private String addressKey;
+
+    @Column(length = 100)
+    private String source;
+
+    @Column(length = 300)
+    private String title;
+
+    @Column(length = 500)
+    private String summary;
+
+    @Column(name = "tried_at", nullable = false)
+    private Instant triedAt;
+
+    @Column(name = "asked_at")
+    private Instant askedAt;
+
+    protected LinkSummary() {
+    }
+
+    public LinkSummary(String addressKey) {
+        this.addressKey = addressKey;
+    }
+
+    /** Notes a try; {@code askedAt} is {@code null} when the AI was not asked, {@code title} when nothing can be shown. */
+    public void tried(Instant at, Instant askedAt, String source, String title, String summary) {
+        this.triedAt = at;
+        this.askedAt = askedAt;
+        this.source = source;
+        this.title = title;
+        this.summary = summary;
+    }
+
+    /** Whether there is something to show. */
+    public boolean written() {
+        return title != null;
+    }
+
+    public String getAddressKey() { return addressKey; }
+    public String getSource() { return source; }
+    public String getTitle() { return title; }
+    public String getSummary() { return summary; }
+    public Instant getTriedAt() { return triedAt; }
+}

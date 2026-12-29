@@ -306,6 +306,14 @@ public enum AuditAction implements AuditActionType {
      */
     REPORT_HANDLE(AuditLogKind.BOARD, "POST", "/boards/{code}/reports/{id}/status", "REPORT"),
 
+    /**
+     * The site changed addresses in what a member wrote: advertising marks taken out, a short affiliate link replaced
+     * by the product's (detail {@code board=<code>, links=<count>} and each {@code <as written> → <as stored>}, left
+     * out where not everyone may read the post or comment).
+     */
+    ARTICLE_LINK_CHANGE(AuditLogKind.BOARD, "POST", "/boards/{code}/write", "ARTICLE"),
+    COMMENT_LINK_CHANGE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/comments", "COMMENT"),
+
     /** Comments by members (target: the comment; detail: {@code board=<code>, article=<id>}, {@code parent=<id>} for a reply). */
     COMMENT_CREATE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/comments", "COMMENT"),
     COMMENT_UPDATE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/comments/{commentId}/edit", "COMMENT"),

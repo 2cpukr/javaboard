@@ -2,8 +2,10 @@ package com.javaboard.service.board.skin;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
+import com.javaboard.dto.common.CoreAddress;
 import com.javaboard.dto.common.HiddenCharacters;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.web.ProductLinks;
 import jakarta.validation.Validator;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -17,8 +19,10 @@ public class OneLinePosts {
 
     private final BoardSkins skins;
     private final Validator validator;
+    private final ProductLinks products;
 
-    public OneLinePosts(BoardSkins skins, Validator validator) {
+    public OneLinePosts(BoardSkins skins, Validator validator, ProductLinks products) {
+        this.products = products;
         this.skins = skins;
         this.validator = validator;
     }
@@ -37,6 +41,7 @@ public class OneLinePosts {
      */
     public ArticleForm form(String text) {
         var line = text == null ? "" : text.strip();
+        line = CoreAddress.in(line);
         var form = new ArticleForm(line, line, false);
         if (HiddenCharacters.showsNothing(line)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내용을 입력하세요.");
@@ -47,6 +52,7 @@ public class OneLinePosts {
         validator.validateProperty(form, "title").stream().findFirst().ifPresent(violation -> {
             throw new BusinessException(HttpStatus.CONFLICT, violation.getMessage());
         });
+        products.replaceIn(form);
         return form;
     }
 }
