@@ -7,16 +7,19 @@
        #site-sidebar-column stay the same, so a site's CSS can size the columns without relying on the tags inside
        (for example a fixed sidebar width, DEVELOPMENT.md "4").
        One gap (gap-4, space-y-4) under the header, between the columns and between the boxes, the same on every page.
+       A page with a banner over its content names that slot (bannerSlot) and draws it with fragments/banner :: top: on a phone
+       with the row of board names the banner stands here instead, between the logo and that row.
        A page in its own colours (a site collection's) gives pageTheme and pagePalette. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
-<body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
-<!--/* On a phone's lists the header and the row of board names stay at the top of the screen (fragments/phone-top); elsewhere
-       this is no box of its own (phone-sheet.css). */-->
-<div id="site-top" th:with="places=${@boardStrip.places(siteBoards)}">
+<body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased"
+      th:with="stripPlaces=${@boardStrip.places(siteBoards)},underLogo=${bannerSlot != null and !stripPlaces.isEmpty() and @phoneRequest.phone()}">
+<!--/* On a phone's lists the header and the row of board names stay at the top of the screen and the banner between them is
+       read past (fragments/phone-top); this is no box of its own (phone-top.css). */-->
+<div id="site-top">
 <header th:replace="~{fragments/header :: header}"></header>
-<th:block th:if="${!places.isEmpty()}"><th:block th:replace="~{fragments/phone-top :: strip(${places})}"></th:block></th:block>
+<th:block th:if="${!stripPlaces.isEmpty()}"><th:block th:replace="~{fragments/phone-top :: strip(${stripPlaces}, ${underLogo ? bannerSlot : null})}"></th:block></th:block>
 </div>
 <div class="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6">
     <div id="site-columns" class="grid grid-cols-1 gap-4 lg:grid-cols-4">
