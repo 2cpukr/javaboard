@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* 게임 순위 under a mini game (MiniGameRankings): today and last week, one at a time by the buttons in its title line
+       (radio buttons, src/main/tailwind/ranking.css, no script), ten members, on a wide screen in two columns (user
+       decision 2026-12-29). Signed-in accounts only. */-->
+<section th:fragment="box(ranking)" class="game-ranking rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="game-ranking-title">
+    <div class="game-ranking-head">
+        <h2 id="game-ranking-title" class="box-title">게임 순위</h2>
+        <fieldset class="ranking-periods">
+            <legend class="sr-only">기간</legend>
+            <label><input type="radio" name="game-ranking" value="today" class="sr-only" checked><span>오늘</span></label>
+            <label><input type="radio" name="game-ranking" value="week" class="sr-only"><span>지난주</span></label>
+        </fieldset>
+    </div>
+    <th:block th:each="list : ${ {{'today', '오늘', ranking.today()}, {'week', '지난주', ranking.lastWeek()}} }">
+        <ol th:unless="${list[2].isEmpty()}" class="game-ranking-list" th:data-list="${list[0]}" th:aria-label="|${list[1]} 게임 순위|">
+            <li th:each="place : ${list[2]}" th:data-rank="${place.rank()}">
+                <span class="place-mark">[[${place.rank()}]]<span class="sr-only">위</span></span>
+                <span class="place-name" th:title="${place.name()}" th:text="${place.name()}">닉네임</span>
+                <span class="game-ranking-score" th:text="|${place.score() > 0 ? '+' : ''}${#numbers.formatInteger(place.score(), 1, 'COMMA')}점|">+1,200점</span>
+            </li>
+        </ol>
+        <p th:if="${list[2].isEmpty()}" class="game-ranking-none" th:data-list="${list[0]}" th:text="${list[0] == 'today'} ? '오늘은 아직 게임을 한 회원이 없어요.' : '지난주에는 게임을 한 회원이 없어요.'">없어요.</p>
+    </th:block>
+</section>
+</body>
+</html>

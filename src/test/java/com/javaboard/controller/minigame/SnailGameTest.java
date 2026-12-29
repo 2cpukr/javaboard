@@ -104,6 +104,8 @@ class SnailGameTest extends BoardWebTest {
         assertThat(entries).hasSize(payout > 0 ? 2 : 1);
         assertThat(entries.getFirst()).containsEntry("REF_ACTION", "MINIGAME").containsEntry("DELTA_POINTS", -300L);
         assertThat((String) entries.getFirst().get("REF_ID")).startsWith("snail:").endsWith(":1");
+        assertThat(jdbcTemplate.queryForObject("SELECT net_points FROM minigame_plays WHERE user_id = ? AND game = 'snail'",
+                Long.class, userId("snail-player"))).as("won less lost, for the ranking").isEqualTo(payout - 300);
     }
 
     @Test

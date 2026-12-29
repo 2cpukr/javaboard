@@ -77,6 +77,8 @@
         </div>
     </section>
 
+    <th:block th:if="${gameRanking != null}"><section th:replace="~{fragments/game-ranking :: box(${gameRanking})}"></section></th:block>
+
     <section id="sutda-rules" class="sutda-rules hidden rounded-2xl bg-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 sm:block sm:p-5" aria-label="게임 방법과 족보">
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
