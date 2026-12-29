@@ -10,11 +10,12 @@
 
 <!--/* An explanation that is not in sight on a phone (user decision 2026-12-27: room matters there): a small box that opens
        by a question mark (press-note.css) and closes by a press elsewhere (common.js data-fold-away). It hangs under the
-       nearest positioned part. wide: the box's classes, with sm:block where it stands open on a wide screen, or sm:hidden
-       where that shows it elsewhere. Without scripts it stays in sight. */-->
+       nearest positioned part. wide: the box's classes, with sm:block where it stands open on a wide screen, sm:hidden
+       where that shows it elsewhere, or press-note-open where a wide screen has the mark and the box too.
+       Without scripts it stays in sight. */-->
 <th:block th:fragment="pressNote(id, about, text, wide)">
     <button type="button" data-fold-toggle data-fold-away th:aria-controls="${id}" aria-expanded="false" hidden
-            class="press-note-ask list-tool sm:hidden" th:aria-label="|${about} 설명|" th:title="|${about} 설명|"><svg
+            class="press-note-ask list-tool" th:classappend="${wide} == 'press-note-open' ? '' : 'sm:hidden'" th:aria-label="|${about} 설명|" th:title="|${about} 설명|"><svg
             th:replace="~{fragments/form :: question}"></svg></button>
     <p th:id="${id}" class="press-note hidden" th:classappend="${wide}" th:text="${text}">안내</p>
 </th:block>
