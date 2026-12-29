@@ -19,9 +19,10 @@ public final class FormErrors {
         return error.getStatus() == HttpStatus.CONFLICT || error.getStatus() == HttpStatus.TOO_MANY_REQUESTS;
     }
 
-    /** Next to its field when the form has it ({@code extras[price]} counts as the form's {@code extras}), else above. */
+    /** Next to its field when the form has it ({@code extras[price]} and {@code poll.endsAt} count as the form's
+     * {@code extras} and {@code poll}), else above. */
     public static void reject(BindingResult result, BusinessException error) {
-        var property = error.getField() == null ? null : error.getField().replaceFirst("\\[.*$", "");
+        var property = error.getField() == null ? null : error.getField().replaceFirst("[\\[.].*$", "");
         if (property != null && result.getTarget() != null
                 && BeanUtils.getPropertyDescriptor(result.getTarget().getClass(), property) != null) {
             result.rejectValue(error.getField(), "business", error.getMessage());

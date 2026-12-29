@@ -74,8 +74,14 @@ class ArticleCopyTest extends BoardWebTest {
     }
 
     private long postWithFile(String title) throws Exception {
+        return postWithFile(title, Map.of());
+    }
+
+    private long postWithFile(String title, Map<String, ?> more) throws Exception {
+        var fields = new LinkedHashMap<String, Object>(fields(title, "복사할 내용", false));
+        fields.putAll(more);
         var path = "/boards/" + source.getCode() + "/write";
-        return postId(submitMultipart(member("copy-author"), path, path, fields(title, "복사할 내용", false),
+        return postId(submitMultipart(member("copy-author"), path, path, fields,
                 List.of(new Part("files", "note.txt", "text/plain", "파일 내용".getBytes(StandardCharsets.UTF_8)))));
     }
 
@@ -86,19 +92,17 @@ class ArticleCopyTest extends BoardWebTest {
 
     @Test
     void aCopyKeepsTheAuthorTextCountsCommentsFilesAndPollAndSaysWhereItCameFrom() throws Exception {
-        long article = postWithFile("복사할 글");
         var author = member("copy-author");
-        var pollPath = post(source, article) + "/poll/new";
         var poll = new LinkedHashMap<String, Object>();
-        poll.put("title", "복사 투표");
-        poll.put("startsAt", "");
-        poll.put("endsAt", java.time.LocalDateTime.ofInstant(Instant.now().plus(Duration.ofDays(1)),
+        poll.put("poll.title", "복사 투표");
+        poll.put("poll.startsAt", "");
+        poll.put("poll.endsAt", java.time.LocalDateTime.ofInstant(Instant.now().plus(Duration.ofDays(1)),
                 java.time.ZoneId.of("Asia/Seoul")).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
-        poll.put("options", List.of("가", "나"));
-        poll.put("multiple", false);
-        poll.put("maxChoices", "");
-        poll.put("resultVisibility", "ALWAYS");
-        assertThat(location(submitForm(author, pollPath, pollPath, poll))).endsWith("#poll");
+        poll.put("poll.options", List.of("가", "나"));
+        poll.put("poll.multiple", false);
+        poll.put("poll.maxChoices", "");
+        poll.put("poll.resultVisibility", "ALWAYS");
+        long article = postWithFile("복사할 글", poll);
         var firstOption = jdbcTemplate.queryForObject("SELECT o.id FROM poll_options o JOIN polls p ON p.id = o.poll_id "
                 + "WHERE p.article_id = ? AND o.position = 0", Long.class, article);
         submitForm(member("copy-voter"), post(source, article), post(source, article) + "/poll/vote",

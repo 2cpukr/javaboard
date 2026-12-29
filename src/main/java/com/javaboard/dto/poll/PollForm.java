@@ -14,8 +14,8 @@ import java.util.List;
 
 /**
  * The poll form (make and edit). Times are {@code yyyy-MM-ddTHH:mm} in the service time zone (an
- * {@code <input type="datetime-local">}); an empty start means now. Empty option boxes are left out. Once members
- * voted only {@code endsAt} counts. {@code shown} is the mark of the stored poll the edit page was opened with
+ * {@code <input type="datetime-local">}); an empty start means now. Empty option boxes are left out. Once only
+ * the end may change ({@code PollEditing.locked}) only {@code endsAt} counts. {@code shown} is the mark of the stored poll the edit page was opened with
  * ({@link ShownValues}).
  */
 public class PollForm {
@@ -64,7 +64,7 @@ public class PollForm {
         this.resultVisibility = resultVisibility;
     }
 
-    /** Takes every value but the end from {@code stored} (members voted, so only the end may change). */
+    /** Takes every value but the end from {@code stored} (only the end may change). */
     public void keepAllButEnd(PollForm stored) {
         title = stored.title;
         startsAt = stored.startsAt;
