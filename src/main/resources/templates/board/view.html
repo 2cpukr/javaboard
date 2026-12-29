@@ -51,7 +51,7 @@
 
         <th:block th:if="${giveaway != null}"><section th:replace="~{fragments/giveaway :: panel(${giveaway}, ${postUrl}, ${visitor})}"></section></th:block>
         <p th:if="${giveaway == null and giveawayMessage != null}" id="giveaway" role="status" data-toast
-           class="giveaway-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${giveawayMessage}">나눔을 취소했습니다.</p>
+           class="giveaway-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${giveawayMessage}">추첨을 취소했습니다.</p>
 
         <!--/* The author's signature (MemberBioService, read only when they have one); addresses are links. Their
                profile text is not here: it opens from their name ("프로필 보기"). */-->

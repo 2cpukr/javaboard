@@ -22,7 +22,7 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
                            boolean canApply, boolean canWithdraw,
                            @Schema(description = "글쓴이가 지금 고칠 수 있는지") boolean canEdit, boolean canCancel,
                            @Schema(description = "당첨자(추첨 뒤)") List<Winner> winnerList,
-                           @Schema(description = "사다리 타기(방법이 LADDER일 때만, 아니면 null)") LadderPanel ladder) {
+                           @Schema(description = "사다리(방식이 LADDER일 때만, 아니면 null)") LadderPanel ladder) {
 
     public record Winner(String name, String key) {
     }

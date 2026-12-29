@@ -11,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
  *
  * @param reports members may report its posts and comments
  * @param polls   authors may add a poll to their posts
- * @param giveaways authors may add a giveaway (나눔 신청) to their posts
+ * @param giveaways authors may add a giveaway (추첨) to their posts
  * @param listUnderPost a post's page shows the board's list under it
  * @param commentPhotos new comments may carry a photo
  * @param commentVideos new comments may carry a video link

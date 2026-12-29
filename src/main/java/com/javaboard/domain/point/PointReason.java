@@ -22,11 +22,11 @@ public enum PointReason {
     /** A Q&A reward paid to the chosen answer's author (less the board's fee); target the question. */
     QNA_REWARD("Q&A 답변 채택", "ARTICLE"),
     /** A giveaway's winner pays its cost (target: the post). */
-    GIVEAWAY_WIN("나눔 당첨", "ARTICLE"),
+    GIVEAWAY_WIN("추첨 당첨", "ARTICLE"),
     /** A giveaway's applicant who did not win pays its fee (target: the post). */
-    GIVEAWAY_FEE("나눔 신청(미당첨)", "ARTICLE"),
+    GIVEAWAY_FEE("추첨 신청(미당첨)", "ARTICLE"),
     /** A giveaway's author earns the fees of the applicants who did not win (target: the post). */
-    GIVEAWAY_INCOME("나눔 신청 수수료", "ARTICLE"),
+    GIVEAWAY_INCOME("추첨 신청 수수료", "ARTICLE"),
     /** A mini game's bet (negative) and what it paid back; target "game:date:round" (e.g. snail:2026-12-19:3). */
     MINIGAME("미니 게임", "MINIGAME"),
     /** The daily vote: voting, a candidate that was hung, having recommended it early; target "date:vote|pick|recommend"; reporting one, target "report:candidate". */

@@ -79,11 +79,11 @@
 | `DELETE /api/v1/boards/{code}/articles/{id}/comments/{commentId}` | 댓글 삭제 | 로그인 |
 | `GET /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 화면 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/comments/{commentId}/report` | 댓글 신고 | 로그인 |
-| `PUT /api/v1/boards/{code}/articles/{id}/giveaway` | 나눔·사다리 수정 | 로그인 |
-| `POST /api/v1/boards/{code}/articles/{id}/giveaway/apply` | 나눔 신청 | 로그인 |
-| `POST /api/v1/boards/{code}/articles/{id}/giveaway/cancel` | 나눔 취소 | 로그인 |
-| `GET /api/v1/boards/{code}/articles/{id}/giveaway/form` | 나눔·사다리 수정 값 | 로그인 |
-| `POST /api/v1/boards/{code}/articles/{id}/giveaway/withdraw` | 나눔 신청 취소 | 로그인 |
+| `PUT /api/v1/boards/{code}/articles/{id}/giveaway` | 추첨 수정 | 로그인 |
+| `POST /api/v1/boards/{code}/articles/{id}/giveaway/apply` | 추첨 신청 | 로그인 |
+| `POST /api/v1/boards/{code}/articles/{id}/giveaway/cancel` | 추첨 취소 | 로그인 |
+| `GET /api/v1/boards/{code}/articles/{id}/giveaway/form` | 추첨 수정 값 | 로그인 |
+| `POST /api/v1/boards/{code}/articles/{id}/giveaway/withdraw` | 추첨 신청 취소 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/market-status` | 중고장터: 거래 상태 바꾸기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/poll` | 투표 수정 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/poll` | 투표 삭제 | 로그인 |
@@ -105,7 +105,7 @@
 | `GET /api/v1/boards/{code}/contact` | 상담 문의 폼 정보 | 로그인 |
 | `POST /api/v1/boards/{code}/contact` | 상담 문의 보내기 | 로그인 |
 | `GET /api/v1/boards/{code}/editor` | 편집기 값 | 로그인 |
-| `GET /api/v1/boards/{code}/giveaway/limits` | 나눔·사다리 넣기의 한도 | 로그인 |
+| `GET /api/v1/boards/{code}/giveaway/limits` | 추첨 넣기의 한도 | 로그인 |
 | `POST /api/v1/boards/{code}/images` | 편집기 본문 이미지 올리기 | 로그인 |
 | `GET /api/v1/boards/{code}/images/{imageId}` | 본문 이미지 받기 | 누구나 |
 | `POST /api/v1/boards/{code}/lines` | 한줄 게시판: 한 줄 쓰기 | 로그인 |
@@ -606,7 +606,7 @@
 | `POST /boards/{code}/reports/{id}/delete` | 신고된 글·댓글 지우기 | 로그인 |
 | `POST /boards/{code}/reports/{id}/status` | 신고 처리 상태 바꾸기 | 로그인 |
 | `GET /boards/{code}/write` | 글쓰기를 열 수 없는 까닭 | 로그인 |
-| `POST /boards/{code}/write/giveaway` | 새 글과 함께 넣을 나눔·사다리 확인(저장 안 함) | 로그인 |
+| `POST /boards/{code}/write/giveaway` | 새 글과 함께 넣을 추첨 확인(저장 안 함) | 로그인 |
 | `POST /boards/{code}/write/poll` | 새 글과 함께 넣을 투표 확인(저장 안 함) | 로그인 |
 | `GET /boards/{code}/{id}` | 글을 열 수 없는 까닭 | 누구나 |
 | `GET /boards/{code}/{id}/comment-images/{imageId}` | 댓글 사진 보기 | 누구나 |
@@ -622,7 +622,7 @@
 | `GET /boards/{code}/{id}/files/{fileId}/image` | 첨부 사진 보기 | 누구나 |
 | `GET /boards/{code}/{id}/files/{fileId}/original` | 첨부 사진 원본 | 누구나 |
 | `POST /boards/{code}/{id}/personal` | 문의한 사람의 연락처 보기 | 로그인 |
-| `POST /boards/{code}/{id}/giveaway/edit` | 나눔·사다리 수정 | 로그인 |
+| `POST /boards/{code}/{id}/giveaway/edit` | 추첨 수정 | 로그인 |
 | `POST /boards/{code}/{id}/poll/edit` | 투표 수정 | 로그인 |
 | `GET /boards/{code}/{id}/relist` | 다시 올릴 수 없는 까닭 | 로그인 |
 | `GET /boards/{code}/{id}/reply` | 답글을 쓸 수 없는 까닭 | 로그인 |

@@ -1,6 +1,6 @@
 "use strict";
 
-// A post's button that opens a form (a[data-form-window]: 투표 수정, 나눔 수정) shows it in a window over the post, which stays in
+// A post's button that opens a form (a[data-form-window]: 투표 수정, 추첨 수정) shows it in a window over the post, which stays in
 // view, instead of going to the form's page. The form is that page's own (form[data-window-form], its heading #form-title),
 // which still opens in a new tab, without scripts, or when the window cannot be made. It is sent in place
 // (board.js sendInPlace): why it is refused shows above its buttons with all that was written, and once done the post is

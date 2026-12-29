@@ -45,13 +45,13 @@ public class GiveawaySettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(FEE.definition(
-                "나눔에 당첨되지 않은 신청자가 내는 포인트 (당첨자 차감 포인트의 %, 글쓴이에게 감, 이미 만든 나눔은 그대로, 기본 "
+                "추첨에 당첨되지 않은 신청자가 내는 포인트 (당첨자 차감 포인트의 %, 글쓴이에게 감, 이미 만든 추첨은 그대로, 기본 "
                         + DEFAULT_FEE_PERCENT + ")",
-                "나눔 미당첨 비율은 0~100 사이의 정수로 입력하세요."),
+                "추첨 미당첨 비율은 0~100 사이의 정수로 입력하세요."),
                 MAX_COST.definition(
-                        "나눔 차감 포인트 상한 (글쓴이가 정할 수 있는 당첨자 차감 포인트 최대, 0이면 차감 포인트 없이만, 기본 "
+                        "추첨 차감 포인트 상한 (글쓴이가 정할 수 있는 당첨자 차감 포인트 최대, 0이면 차감 포인트 없이만, 기본 "
                                 + DEFAULT_MAX_COST + ")",
-                        "나눔 차감 포인트 상한은 0~" + MAX_COST_LIMIT + " 사이의 정수로 입력하세요."));
+                        "추첨 차감 포인트 상한은 0~" + MAX_COST_LIMIT + " 사이의 정수로 입력하세요."));
     }
 
     /** The site's rate, in percent. */

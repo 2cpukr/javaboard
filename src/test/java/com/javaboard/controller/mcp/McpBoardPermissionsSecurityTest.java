@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class McpBoardPermissionsSecurityTest extends McpTestSupport {
 
-    private static final String TITLE = "그래픽카드 나눔";
+    private static final String TITLE = "그래픽카드 추첨";
     private static final String IN_TEXT = "비밀번호본문";
     private static final String IN_COMMENT = "비밀댓글내용";
 

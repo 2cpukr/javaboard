@@ -93,7 +93,7 @@
 - [인기글 (Popular posts)](features/05-popular-posts.md)
 - [신고 (Reports)](features/05-reports.md)
 - [투표 (Polls)](features/05-polls.md)
-- [나눔 신청 (Giveaways)](features/05-giveaways.md)
+- [추첨 (Giveaways)](features/05-giveaways.md)
 - [첨부 파일 (Attachments)](features/05-attachments.md)
 - [첨부 고르기와 올리기 (Attachment form)](features/05-attachment-form.md)
 - [웹편집기 (Web editor)](features/05-web-editor.md)

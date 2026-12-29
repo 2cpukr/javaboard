@@ -19,7 +19,7 @@ import java.util.Map;
  * show); a text post has only {@code article.content}. {@code votes}, {@code scrapped}, {@code poll} and {@code giveaway} are
  * {@code null} where the board or the post has none, as on the web page.
  */
-@Schema(description = "글 보기: 글, 내 권한, 댓글, 첨부 파일, 추천, 스크랩, 투표, 나눔")
+@Schema(description = "글 보기: 글, 내 권한, 댓글, 첨부 파일, 추천, 스크랩, 투표, 추첨")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AppArticleView(ArticleView article, BoardPermissions permissions, ArticleComments comments,
                              PostAttachments attachments,
@@ -27,7 +27,7 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                              ArticleVotes votes,
                              @Schema(description = "내가 스크랩했는지(스크랩할 수 없으면 null)") Boolean scrapped,
                              @Schema(description = "투표(없으면 null)") PollView poll,
-                             @Schema(description = "나눔 신청(없거나 게시판이 쓰지 않으면 null)") GiveawayView giveaway,
+                             @Schema(description = "추첨 신청(없거나 게시판이 쓰지 않으면 null)") GiveawayView giveaway,
                              @Schema(description = "게시판 스킨의 글 상태(없으면 빈 값): 질문답변 question{reward, chosenId, asker, "
                                      + "feePercent, payout, note(마지막 날이나 기간 지남), overReward(기간이 지나 못 받는 포인트), "
                                      + "chooseNote(채택 전에 알릴 말)}, 중고장터 trade{status(RELISTED는 다시 올려서 닫힌 글), seller, reopens(판매중으로 되돌릴 수 있는지), completed, relist}, 구인 job{deadline, closed, expired, poster}")

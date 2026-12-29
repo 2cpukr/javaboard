@@ -16,8 +16,8 @@ for (const line of document.querySelectorAll(".post-part")) {
     /** Its name, a little about it, and the word after its last day. */
     const described = {
         poll: () => [value("title") || "제목 없는 투표", `항목 ${values.querySelectorAll('[name="poll.options"]').length}개`, "마감"],
-        giveaway: () => [isLadder() ? `사다리: ${window.javaboardLadder.words(value("ladderResults"), Number(value("winners")))}`
-            : `나눔: ${value("method") === "RANDOM" ? "추첨" : "선착순"}`, `${value("winners")}명`, "까지"]
+        giveaway: () => [isLadder() ? `추첨: 사다리(${window.javaboardLadder.words(value("ladderResults"), Number(value("winners")))})`
+            : `추첨: ${value("method") === "RANDOM" ? "무작위" : "선착순"}`, `${value("winners")}명`, "까지"]
     };
 
     function show() {

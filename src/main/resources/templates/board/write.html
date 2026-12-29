@@ -62,7 +62,7 @@
             <th:block th:if="${board.polls and mode.name() != 'EDIT'}"><div
                     th:replace="~{fragments/post-part :: line('poll', '투표', ${form.poll}, ~{fragments/poll :: icon}, ~{fragments/poll :: values(${form.poll})})}"></div></th:block>
             <th:block th:if="${board.giveaways and mode.name() != 'EDIT'}"><div
-                    th:replace="~{fragments/post-part :: line('giveaway', ${form.giveaway != null and form.giveaway.ladder} ? '사다리' : '나눔', ${form.giveaway}, ~{fragments/giveaway :: icon}, ~{fragments/giveaway :: values(${form.giveaway})})}"></div></th:block>
+                    th:replace="~{fragments/post-part :: line('giveaway', '추첨', ${form.giveaway}, ~{fragments/giveaway :: icon}, ~{fragments/giveaway :: values(${form.giveaway})})}"></div></th:block>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
             <div th:replace="~{fragments/board :: contentBox(${editor}, true)}"></div>
             <!--/* What was chosen with it, small and faint as few posts are (faint-choice). */-->
@@ -88,7 +88,7 @@
                 <th:block th:unless="${mode.name() == 'EDIT'}">
                     <th:block th:if="${board.polls}"><button th:replace="~{fragments/post-part :: add('poll', '투표',
                         @{/boards/{code}/write/poll(code=${board.code})}, ~{fragments/poll :: icon})}"></button></th:block>
-                    <th:block th:if="${board.giveaways}"><button th:replace="~{fragments/post-part :: add('giveaway', '뽑기',
+                    <th:block th:if="${board.giveaways}"><button th:replace="~{fragments/post-part :: add('giveaway', '추첨',
                         @{/boards/{code}/write/giveaway(code=${board.code})}, ~{fragments/giveaway :: icon})}"></button></th:block>
                 </th:block>
                 <th:block th:if="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>

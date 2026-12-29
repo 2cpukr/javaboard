@@ -28,7 +28,7 @@ public record AppArticleRequest(
         @Schema(description = "수정할 때 뗄 첨부 파일 id") List<Long> removeFiles,
         @Schema(description = "새 글·답글과 함께 만들 투표(없으면 비움, 올린 뒤에는 넣을 수 없음). title, startsAt·endsAt(yyyy-MM-ddTHH:mm, "
                 + "서비스 시간대, 시작이 비면 지금), options(2~10개), multiple, maxChoices, resultVisibility. 수정에서는 무시") PollForm poll,
-        @Schema(description = "새 글·답글과 함께 만들 나눔이나 사다리(없으면 비움, 올린 뒤에는 넣을 수 없음). method(FIRST_COME|RANDOM|LADDER), "
+        @Schema(description = "새 글·답글과 함께 만들 추첨(없으면 비움, 올린 뒤에는 넣을 수 없음). method(FIRST_COME|RANDOM|LADDER), "
                 + "winners(사다리는 참가 인원 2~10), ladderResults(사다리만, 한 줄에 하나씩, 모자란 자리는 꽝), startsAt·endsAt(yyyy-MM-ddTHH:mm, "
                 + "서비스 시간대, 시작이 비면 지금), costPoints, 조건 minJoinDays·minPoints·minArticles·minComments 중 하나 이상. "
                 + "수정에서는 무시") GiveawayForm giveaway) {

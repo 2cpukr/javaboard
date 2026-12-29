@@ -38,7 +38,7 @@ import java.util.Map;
  * minute); nobody may draw again. A winner must still hold what the giveaway costs, or the next applicant takes the
  * place. Then the points move (user decision 2026-12-19): each winner pays the cost, which is gone; each other
  * applicant pays the fee fixed on the giveaway (what they still hold at most), and the author earns what was paid.
- * Winners get a notification; the post shows their names. A ladder (사다리 타기) instead gives every entrant one of its
+ * Winners get a notification; the post shows their names. A ladder (사다리) instead gives every entrant one of its
  * results by a ladder drawn here, without points, and tells every entrant. Members who withdrew or were blocked after
  * applying are left out: they win nothing and pay nothing. When its author has withdrawn or is blocked,
  * or its post has become secret, there is nobody to give and nothing the applicants can read: it is called off instead,
@@ -77,7 +77,7 @@ public class GiveawayDraw {
 
     /** Draws every giveaway whose period is over, each in its own transaction. */
     @Scheduled(cron = "${javaboard.giveaway.draw-cron:30 * * * * *}")
-    @JobLabel(value = "나눔 추첨", frequent = true)
+    @JobLabel(value = "추첨", frequent = true)
     public void drawDue() {
         for (var id : giveaways.findDue(GiveawayStatus.OPEN, Instant.now(), Limit.of(BATCH))) {
             try {

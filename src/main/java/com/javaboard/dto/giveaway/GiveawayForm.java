@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 /**
  * The giveaway form (web and app). Times are {@code yyyy-MM-ddTHH:mm} in the service time zone; an empty start means
  * now. The {@code min*} conditions are optional each, but at least one is required; empty means none. A ladder
- * (사다리 타기) takes {@code winners} entrants and the author's results, one per line; the places left are {@link #MISS}.
+ * (사다리) takes {@code winners} entrants and the author's results, one per line; the places left are {@link #MISS}.
  * {@code shown} is the mark of the values an edit started from ({@link ShownValues}).
  */
 public class GiveawayForm {
@@ -25,7 +25,7 @@ public class GiveawayForm {
     /** The entrants a new ladder's form starts with. */
     public static final int FIRST_LANES = 5;
 
-    @NotNull(message = "나눔 방법을 선택하세요.")
+    @NotNull(message = "추첨 방식을 선택하세요.")
     private GiveawayMethod method = GiveawayMethod.FIRST_COME;
 
     @NotNull(message = "인원을 입력하세요.")

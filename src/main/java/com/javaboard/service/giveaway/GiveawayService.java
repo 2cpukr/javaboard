@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Making, changing and calling off a post's giveaway or ladder (나눔·사다리). It is made with the post only (user decision
+ * Making, changing and calling off a post's giveaway or ladder (추첨). It is made with the post only (user decision
  * 2026-12-29), on boards that allow it: {@link ArticleForm#getGiveaway} of a new post, in its transaction. Its author
  * changes it for a while ({@link PostPartEditTime}) and while nobody applied; afterwards its rules stay, and it may
  * only be called off before it is drawn. Nothing was charged by then, since points move only at the draw. Deleting the post
@@ -96,7 +96,7 @@ public class GiveawayService {
 
     private static void requireAllowed(Board board) {
         if (!board.allowsGiveaways()) {
-            throw new BusinessException(HttpStatus.CONFLICT, "이 게시판은 나눔·사다리를 쓰지 않습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "이 게시판은 추첨을 쓰지 않습니다.");
         }
     }
 
@@ -136,11 +136,11 @@ public class GiveawayService {
     }
 
     private void requireAuthor(Board board, Long articleId, Long memberId) {
-        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 나눔만 수정할 수 있습니다.");
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 추첨만 수정할 수 있습니다.");
     }
 
     private static BusinessException missing() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다.");
+        return new BusinessException(HttpStatus.NOT_FOUND, "추첨을 찾을 수 없습니다.");
     }
 
     /** The giveaway as its form shows it; of a ladder only what the author wrote, not the misses added to it. */
@@ -174,12 +174,12 @@ public class GiveawayService {
      */
     @Transactional
     public void cancel(Board board, Long articleId, Long memberId) {
-        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 나눔만 취소할 수 있습니다.");
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 추첨만 취소할 수 있습니다.");
         var giveaway = giveaways.lockByArticleId(articleId)
                 .orElseThrow(GiveawayService::missing);
         if (giveaway.getStatus() != GiveawayStatus.OPEN) {
             throw new BusinessException(HttpStatus.CONFLICT, giveaway.getStatus() == GiveawayStatus.DRAWN
-                    ? "당첨자가 정해진 나눔은 취소할 수 없습니다." : "이미 취소한 나눔입니다.");
+                    ? "당첨자가 정해진 추첨은 취소할 수 없습니다." : "이미 취소한 추첨입니다.");
         }
         if (entries.countByGiveawayId(giveaway.getId()) == 0) {
             giveaways.delete(giveaway);
@@ -207,7 +207,7 @@ public class GiveawayService {
         var start = period.startsAt();
         var end = period.endsAt();
         if (end.isAfter(start.plus(MAX_LENGTH))) {
-            throw new BusinessException(HttpStatus.CONFLICT, "endsAt", "나눔 기간은 1년을 넘을 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "endsAt", "추첨 기간은 1년을 넘을 수 없습니다.");
         }
         long cost = form.getCostPoints() == null ? 0 : form.getCostPoints();
         if (cost > 0 && !points.enabled()) {
@@ -222,7 +222,7 @@ public class GiveawayService {
         }
         if (form.getMethod() == GiveawayMethod.LADDER) {
             if (cost > 0) {
-                throw new BusinessException(HttpStatus.CONFLICT, "costPoints", "사다리 타기는 포인트를 쓰지 않습니다. 차감 포인트를 비우세요.");
+                throw new BusinessException(HttpStatus.CONFLICT, "costPoints", "사다리는 포인트를 쓰지 않습니다. 차감 포인트를 비우세요.");
             }
             var results = ladderResults(form.getWinners(), form.getLadderResults());
             return new GiveawayRules(GiveawayMethod.LADDER, results.size(), start, end, 0, 0, form.getMinJoinDays(),
@@ -235,7 +235,7 @@ public class GiveawayService {
     /** A ladder's results, one for each entrant: the author's, one per line of plain text, then misses. */
     static List<String> ladderResults(int entrants, String text) {
         if (entrants < GiveawayForm.MIN_LANES || entrants > GiveawayForm.MAX_LANES) {
-            throw new BusinessException(HttpStatus.CONFLICT, "winners", "사다리 참가 인원은 "
+            throw new BusinessException(HttpStatus.CONFLICT, "winners", "사다리 인원은 "
                     + GiveawayForm.MIN_LANES + "~" + GiveawayForm.MAX_LANES + "명으로 입력하세요.");
         }
         var results = new ArrayList<>(text == null ? List.<String>of()
@@ -245,7 +245,7 @@ public class GiveawayService {
         }
         if (results.size() > entrants) {
             throw new BusinessException(HttpStatus.CONFLICT, "ladderResults", "사다리 결과가 " + results.size()
-                    + "개로 참가 인원(" + entrants + "명)보다 많습니다. 인원을 늘리거나 결과를 줄이세요.");
+                    + "개로 인원(" + entrants + "명)보다 많습니다. 인원을 늘리거나 결과를 줄이세요.");
         }
         if (results.stream().anyMatch(result -> result.codePointCount(0, result.length()) > MAX_RESULT_LENGTH
                 || result.chars().anyMatch(Character::isISOControl))) {
