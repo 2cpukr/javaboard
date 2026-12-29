@@ -1,0 +1,9 @@
+여기 선이 있으니 답답해. 선을 지워줘
+(사진을 보고 승인: 사진대로 지우기)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 글의 투표와 본문 사이의 가로선을 지움(투표하기 전과 결과, PC와 휴대폰). 선 대신 간격을 본문의 문단 사이보다 조금 넓게.
+- 앱의 글 보기도 같게(javaboard-flutter에서 따로).
+
+변경 파일: src/main/tailwind/poll.css, site.css(다시 빌드), docs/features/05-polls.md
