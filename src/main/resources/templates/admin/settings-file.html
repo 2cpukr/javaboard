@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'settings-file')}">
+<head>
+    <title th:text="'설정 파일 | ' + ${@generalSiteSettings.title()}">설정 파일 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/settings-file-ui/settings-file.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="mb-6">
+            <h1 class="admin-title">설정 파일</h1>
+        </header>
+
+        <nav id="settings-file-tabs" hidden aria-label="설정 파일" class="mb-6">
+            <div class="flex flex-wrap gap-2">
+                <button th:replace="~{admin/tabs :: tab('download', '내려받기', ~{})}"></button>
+                <button th:replace="~{admin/tabs :: tab('upload', '올리기', ~{})}"></button>
+            </div>
+        </nav>
+
+        <div class="space-y-6">
+            <!--/* What goes into the file (SettingsFileChoices): a plain form the browser downloads from. */-->
+            <section class="settings-file-tab admin-card p-6" data-tab-id="download" aria-labelledby="download-title">
+                <h2 id="download-title" class="text-base font-semibold text-slate-900">내려받기</h2>
+                <p class="mt-1 text-sm text-slate-500">파일에 담을 것을 고르세요. 비밀 키와 약관·방침 본문은 담기지 않습니다.</p>
+                <form id="settings-download" method="get" th:action="@{/api/admin/settings-file}" autocomplete="off">
+                    <div class="mt-3 divide-y divide-slate-200">
+                        <div class="flex items-start gap-3 py-3 text-sm">
+                            <input type="checkbox" id="all-groups" checked class="admin-checkbox mt-0.5">
+                            <div class="min-w-0 flex-1">
+                                <label for="all-groups" class="text-slate-900">사이트 설정</label>
+                                <p class="text-slate-500">그룹마다 고를 수 있습니다.<th:block th:if="${choices.titleGroup() != null}"
+                                    th:text="| 다른 사이트에 올릴 파일이면 사이트 제목이 든 그룹(${choices.titleGroup()})은 빼세요.|"></th:block></p>
+                                <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-5">
+                                    <label th:each="group : ${choices.groups()}" class="flex items-start gap-2 text-slate-700">
+                                        <input type="checkbox" name="group" checked th:value="${group.id()}" class="admin-checkbox mt-0.5">
+                                        <span><span th:text="${group.name()}">회원</span> <span class="text-slate-500" th:text="${group.settings()}">14</span></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <label th:each="part : ${choices.parts()}" class="flex items-start gap-3 py-3 text-sm">
+                            <input type="checkbox" name="part" th:value="${part.key()}" th:checked="${part.checked()}" class="admin-checkbox mt-0.5">
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-slate-900" th:text="${part.title()}">이메일 도메인 차단 목록</span>
+                                <span th:if="${part.note() != null}" class="block text-slate-500" th:text="${part.note()}">120개</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                        <button type="submit" id="download-submit"
+                                class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">내려받기</button>
+                    </div>
+                </form>
+            </section>
+
+            <!--/* A chosen file is compared on the server; settings-file.js shows what differs and applies all of it. */-->
+            <section class="settings-file-tab admin-card p-6" data-tab-id="upload" aria-labelledby="upload-title">
+                <h2 id="upload-title" class="text-base font-semibold text-slate-900">올리기</h2>
+                <div id="upload-choose">
+                    <p class="mt-1 text-sm text-slate-500">파일을 고르면 지금과 다른 것만 찾아 보여 줍니다. 확인하고 적용하기 전에는 아무것도 바뀌지 않습니다.</p>
+                    <button type="button" id="settings-upload"
+                            class="mt-4 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">파일 고르기</button>
+                    <input type="file" id="settings-file" accept=".json,application/json" hidden aria-label="설정 파일">
+                </div>
+                <div id="upload-changes" hidden>
+                    <p id="upload-note" role="status" class="mt-1 break-all text-sm text-slate-500"></p>
+                    <div th:replace="~{admin/dialogs :: errors('upload-errors')}"></div>
+                    <div id="upload-boards" hidden class="mt-6">
+                        <h3 class="text-sm font-semibold text-slate-900">게시판 설정</h3>
+                        <p class="mt-1 text-sm text-slate-500">이 사이트의 게시판마다 파일에서 가져올 설정을 고르세요. 고르지 않은 게시판은 그대로입니다.</p>
+                        <div id="upload-board-list" class="mt-2 divide-y divide-slate-200"></div>
+                    </div>
+                    <div id="upload-settings" hidden class="mt-6">
+                        <h3 class="text-sm font-semibold text-slate-900"></h3>
+                        <div class="divide-y divide-slate-200"></div>
+                    </div>
+                    <div id="upload-parts"></div>
+                    <div id="upload-refused" hidden class="mt-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                        <p></p>
+                        <ul class="mt-1 space-y-0.5"></ul>
+                    </div>
+                    <div class="mt-6 flex justify-end gap-2">
+                        <button type="button" id="upload-cancel"
+                                class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">취소</button>
+                        <button data-manage type="button" id="upload-apply"
+                                class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">모두 적용</button>
+                    </div>
+                </div>
+
+                <template id="upload-board">
+                    <div class="py-3 text-sm">
+                        <label class="grid items-center gap-2 sm:grid-cols-[14rem_minmax(0,24rem)]">
+                            <span class="min-w-0"><span data-name class="block font-medium text-slate-900"></span><span data-code class="block break-all font-mono text-xs text-slate-500"></span></span>
+                            <select class="admin-input bg-white"></select>
+                        </label>
+                        <div data-lines class="mt-2 space-y-0.5 text-slate-500"></div>
+                    </div>
+                </template>
+                <template id="upload-setting">
+                    <div class="py-3 text-sm">
+                        <p data-name class="text-slate-900"></p>
+                        <p data-key class="break-all font-mono text-xs text-slate-500"></p>
+                        <p class="whitespace-pre-wrap break-all"><span data-now class="text-slate-500"></span><span class="text-slate-500"> → </span><span data-value class="font-semibold text-slate-900"></span></p>
+                        <p data-warning class="text-amber-800"></p>
+                    </div>
+                </template>
+                <template id="upload-part">
+                    <div class="mt-6 text-sm text-slate-500">
+                        <h3 class="font-semibold text-slate-900"></h3>
+                        <p data-note class="mt-1"></p>
+                        <div data-lines class="mt-2 space-y-0.5"></div>
+                    </div>
+                </template>
+                <template id="upload-folded">
+                    <details class="mt-1"><summary class="cursor-pointer text-indigo-600"></summary><div data-lines class="mt-1 space-y-0.5"></div></details>
+                </template>
+            </section>
+        </div>
+    </div>
+</main>
+</body>
+</html>

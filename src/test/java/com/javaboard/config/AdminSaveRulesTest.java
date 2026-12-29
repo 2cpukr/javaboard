@@ -42,7 +42,7 @@ class AdminSaveRulesTest {
             Map.entry("members-ui/block.js", 1),
             // They look for themselves (adminApi.requireSame, requireDrawn).
             Map.entry("common-ui/acl.js", 1), Map.entry("menus-ui/permissions.js", 1), Map.entry("settings-ui/settings.js", 1),
-            Map.entry("settings-ui/settings-file.js", 1), // sent with the values shown, and the server looks (SiteSettingsFile)
+            Map.entry("settings-file-ui/settings-file.js", 1), // sent with the mark of what was shown (SettingsFileService)
             Map.entry("member-levels-ui/member-levels.js", 1), // the highest level
             Map.entry("policies-ui/policies.js", 3), // the draft; 사용 (one value); the ways to receive marketing
             Map.entry("popups-ui/popup-edit.js", 1),

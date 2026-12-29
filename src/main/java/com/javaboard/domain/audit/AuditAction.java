@@ -26,8 +26,10 @@ public enum AuditAction implements AuditActionType {
     MARKETING_LINK_REFUSED(AuditLogKind.SECURITY, "GET", "/marketing/{id}/{token}", null),
 
     SITE_SETTING_UPDATE("PUT", "/api/admin/settings", "SITE_SETTING"),
-    /** A super administrator downloaded the settings as a file (no target: all of them). */
-    SITE_SETTING_FILE_DOWNLOAD("GET", "/api/admin/settings/file", "SITE_SETTING"),
+    /** A super administrator downloaded the settings file; detail {@code settings=<count>} and the other parts in it. */
+    SITE_SETTING_FILE_DOWNLOAD("GET", "/api/admin/settings-file", "SITE_SETTING"),
+    /** The groups of the settings screen arranged as in an uploaded settings file; no target. */
+    SITE_SETTING_ARRANGE("PUT", "/api/admin/settings-file", "SITE_SETTING"),
     SITE_SETTING_PLACE("PATCH", "/api/admin/settings/{key}/place", "SITE_SETTING"),
     /** A policy document's draft saved (seen only by administrators); target the document id. */
     POLICY_DRAFT_SAVE("PUT", "/api/admin/policies/{id}", "POLICY"),
@@ -47,6 +49,8 @@ public enum AuditAction implements AuditActionType {
     ADMIN_MENU_HIDE("PUT", "/api/admin/menus/{key}/hidden", "ADMIN_MENU"),
     /** Every group and menu put back as on a new site; no target. */
     ADMIN_MENU_RESET("POST", "/api/admin/menus/reset", "ADMIN_MENU"),
+    /** The admin sidebar arranged as in an uploaded settings file; no target. */
+    ADMIN_MENU_ARRANGE("PUT", "/api/admin/settings-file", "ADMIN_MENU"),
     ADMIN_MENU_GROUP_CREATE("POST", "/api/admin/menus/groups", "ADMIN_MENU_GROUP"),
     ADMIN_MENU_GROUP_UPDATE("PATCH", "/api/admin/menus/groups/{id}", "ADMIN_MENU_GROUP"),
     ADMIN_MENU_GROUP_DELETE("DELETE", "/api/admin/menus/groups/{id}", "ADMIN_MENU_GROUP"),
