@@ -13,6 +13,7 @@ import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.SQLTransientConnectionException;
+import java.time.Duration;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -89,6 +90,11 @@ public class SpareConnections implements BeanPostProcessor, Ordered {
         /** Whether requests have been waiting for a connection for a while ({@link ConnectionPressure}). */
         public boolean pressed() {
             return pressure.pressed(System.nanoTime());
+        }
+
+        /** Whether requests waited so at some moment of the last {@code lately}. */
+        public boolean pressedWithin(Duration lately) {
+            return pressure.pressedWithin(lately, System.nanoTime());
         }
 
         @Override

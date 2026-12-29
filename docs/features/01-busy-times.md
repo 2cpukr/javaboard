@@ -12,6 +12,8 @@
 | `traffic.busy_visitor_cache_seconds` | 60 (0~600) | 바쁠 때 비회원에게 보여 줄 수 있는 가장 오래된 화면. 평소 시간보다 짧으면 평소 시간을 씀 |
 | `traffic.busy_concurrent_searches` | 1 (0~100) | 바쁠 때 동시에 돌리는 검색 수. 0이면 줄이지 않음. `search.concurrent_limit`보다 크면 그 값을 씀 |
 
+- 바쁠 때는 Cloudflare Turnstile의 첫 방문 확인도 켜집니다(Turnstile을 쓰는 사이트만, `turnstile.site_when_busy`, [Turnstile](04-turnstile.md)). 이것만은 `busy()`가 아니라 `BusyTimes.busyWithin(10분)`을 봅니다.
+
 ## 비회원 화면 (`service/board/VisitorCache`)
 - 평소에 기억한 화면도 바쁠 때 쓸 수 있게 긴 쪽 시간만큼 남겨 두고, 얼마나 오래된 것까지 보일지만 그때그때 정합니다.
 - 바쁠 때는 기억한 화면이 있으면 아무도 기다리지 않습니다. 시간의 마지막 4분의 1에 온 요청 하나가 새로 읽고 나머지는 기억한 것을 봅니다. 그 읽기가 DB 연결을 못 얻으면 기억한 것을 시간이 다 될 때까지 씁니다.
