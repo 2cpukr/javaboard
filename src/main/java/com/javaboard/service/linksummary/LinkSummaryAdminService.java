@@ -29,6 +29,7 @@ public class LinkSummaryAdminService {
     public static final String MENU = "link-summary";
     static final String INVALID_ADDRESS = "http:// 또는 https://로 시작하는 주소를 입력하세요.";
     static final String UNREADABLE = "페이지를 읽지 못했습니다(로그인이 필요하거나, 봇을 막거나, 글이 거의 없는 페이지).";
+    static final String NO_ANSWER = "사이트가 답하지 않습니다. 잠시 뒤에 다시 해 보세요.";
     static final String WAIT = "앞의 시험이 끝난 뒤에 다시 누르세요.";
 
     private final LinkSummarySettings settings;
@@ -50,7 +51,7 @@ public class LinkSummaryAdminService {
     @Transactional(readOnly = true)
     public LinkSummaryAdminView view() {
         return new LinkSummaryAdminView(settings.enabled(), settings.dailyLimit(), settings.excludedLines(),
-                ai.known().stream().map(known -> new LinkSummaryAdminView.Prompt(known.id(), known.name(), known.hasKey(),
+                settings.retryTimes().toString(), ai.known().stream().map(known -> new LinkSummaryAdminView.Prompt(known.id(), known.name(), known.hasKey(),
                         prompts.saved(known.id()), prompts.first(known.id()))).toList());
     }
 
@@ -61,6 +62,8 @@ public class LinkSummaryAdminService {
                 request.dailyLimit() == null ? "" : request.dailyLimit().strip());
         changes.saveIfChanged(LinkSummarySettings.EXCLUDED_KEY, settings.excludedLines(),
                 request.excluded() == null ? "" : request.excluded());
+        changes.saveIfChanged(LinkSummarySettings.RETRY_KEY, settings.retryTimes().toString(),
+                request.retryTimes() == null ? "" : request.retryTimes().strip());
     }
 
     @Transactional
@@ -90,6 +93,8 @@ public class LinkSummaryAdminService {
             return ai.known().stream().map(known -> CompletableFuture.supplyAsync(
                             () -> ask(known, request.prompts().get(known.id()), question), asking))
                     .toList().stream().map(CompletableFuture::join).toList();
+        } catch (PageReader.NoAnswer e) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "address", NO_ANSWER);
         } finally {
             trying.set(false);
         }

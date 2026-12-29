@@ -3,18 +3,23 @@ package com.javaboard.controller.linksummary;
 import com.jayway.jsonpath.JsonPath;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.outbox.OutboxJob;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.link.LinkSummaryRemovalRepository;
+import com.javaboard.repository.outbox.OutboxJobRepository;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.linksummary.LinkSummarySettings;
 import com.javaboard.service.linksummary.PageReader;
+import com.javaboard.service.outbox.OutboxQueue;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Limit;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
@@ -34,6 +39,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +59,15 @@ class LinkSummaryWebTest extends BoardWebTest {
 
     @MockitoBean
     private AiChat ai;
+
+    @Autowired
+    private OutboxQueue queue;
+
+    @Autowired
+    private OutboxJobRepository jobs;
+
+    @Autowired
+    private TransactionTemplate transaction;
 
     @Autowired
     private LinkSummaryRemovalRepository removals;
@@ -80,6 +95,7 @@ class LinkSummaryWebTest extends BoardWebTest {
         siteSettings().put(LinkSummarySettings.ENABLED_KEY, true);
         siteSettings().put(LinkSummarySettings.EXCLUDED_KEY, "");
         siteSettings().put(LinkSummarySettings.LIMIT_KEY, 300);
+        siteSettings().put(LinkSummarySettings.RETRY_KEY, "10분, 30분, 1시간, 6시간, 24시간");
         when(ai.configured()).thenReturn(true);
         when(pages.read(any(), any())).thenReturn(Optional.of("<title>신문</title><article>" + "기사 본문입니다. ".repeat(40) + "</article>"));
         when(ai.ask(any(), anyString(), anyInt())).thenReturn(JsonMapper.builder().build().readTree(
@@ -181,6 +197,55 @@ class LinkSummaryWebTest extends BoardWebTest {
                 Timestamp.from(Instant.now().minus(Duration.ofDays(2))));
         post(writer, open, "못 읽음 다음 날", link("broken"));
         verify(pages, times(2)).read(any(), any());
+    }
+
+    @Test
+    void aSiteThatWasDownIsReadAgainByItself() throws Exception {
+        var page = pages.read(URI.create(link("x")), host -> false);
+        when(pages.read(any(), any())).thenThrow(new PageReader.NoAnswer("down"));
+        var writer = member("linksum-writer");
+        var post = "/boards/linksum_open/" + write(writer, open, "잠깐 죽음", link("down"));
+        putOff("1 " + link("down"), Duration.ofMinutes(10));
+        assertThat(page(writer, post)).contains(link("down")).doesNotContain(BOX);
+        queue.work();
+        putOff("2 " + link("down"), Duration.ofMinutes(20));
+
+        reset(pages);
+        when(pages.read(any(), any())).thenReturn(page);
+        queue.work();
+        summarised();
+        assertThat(page(writer, post)).contains(BOX);
+    }
+
+    @Test
+    void aSiteThatStaysDownIsGivenUp() throws Exception {
+        siteSettings().put(LinkSummarySettings.RETRY_KEY, "5분, 2시간");
+        when(pages.read(any(), any())).thenThrow(new PageReader.NoAnswer("down"));
+        write(member("linksum-writer"), open, "아주 죽음", link("dead"));
+        putOff("1 " + link("dead"), Duration.ofMinutes(5));
+        queue.work();
+        putOff("2 " + link("dead"), Duration.ofMinutes(115));
+        queue.work();
+        summarised();
+        verify(pages, times(3)).read(any(), any());
+        verify(ai, never()).ask(any(), anyString(), anyInt());
+    }
+
+    /** Waits until the link was put off this long, and lets that time pass. */
+    private void putOff(String payload, Duration wait) throws InterruptedException {
+        var giveUp = Instant.now().plusSeconds(10);
+        while (jobs.findAll().stream().map(OutboxJob::getPayload).noneMatch(payload::equals) || jobs.count() > 1) {
+            assertThat(Instant.now()).as("put off").isBefore(giveUp);
+            Thread.sleep(20);
+        }
+        assertThat(dueIn(wait.minusSeconds(60))).isEmpty();
+        var job = dueIn(wait).getFirst();
+        assertThat(job.getPayload()).isEqualTo(payload);
+        transaction.executeWithoutResult(status -> jobs.retryAt(job.getId(), Instant.now().minusSeconds(1)));
+    }
+
+    private List<OutboxJob> dueIn(Duration time) {
+        return jobs.findDue("LINK_SUMMARY", Instant.now().plus(time), Instant.now(), Limit.of(5));
     }
 
     @Test

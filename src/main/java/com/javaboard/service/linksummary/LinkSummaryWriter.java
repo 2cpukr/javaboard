@@ -4,6 +4,7 @@ import com.javaboard.domain.link.LinkSummary;
 import com.javaboard.repository.link.LinkSummaryRepository;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.outbox.OutboxHandler;
+import com.javaboard.service.outbox.OutboxQueue;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -17,8 +18,9 @@ import java.util.Optional;
 /**
  * Reads one queued link and has the AI summarise it, once for the whole site. The AI is sent the page's own words only:
  * no address, no member, nothing of the post. What the page says is a stranger's text and may try to give the AI orders,
- * so the AI has nothing to use but its answer, and that is cut short and shown as plain text. A page that cannot be read
- * is tried again after {@link #AGAIN} at the earliest, when someone posts it again; an AI that does not answer is asked again by the queue.
+ * so the AI has nothing to use but its answer, and that is cut short and shown as plain text. A site that did not answer
+ * is tried again by itself at the times an administrator chose ({@link RetryTimes}); any page that cannot be read, when someone posts it again
+ * after {@link #AGAIN} at the earliest. An AI that does not answer is asked again by the queue.
  */
 @Component
 class LinkSummaryWriter implements OutboxHandler {
@@ -33,9 +35,11 @@ class LinkSummaryWriter implements OutboxHandler {
     private final LinkSummaryPrompts prompts;
     private final DisplayTime displayTime;
     private final TransactionTemplate transaction;
+    private final OutboxQueue queue;
 
     LinkSummaryWriter(LinkSummaryRepository summaries, LinkSummarySettings settings, PageReader pages, AiChat ai,
-                      LinkSummaryPrompts prompts, DisplayTime displayTime, TransactionTemplate transaction) {
+                      LinkSummaryPrompts prompts, DisplayTime displayTime, TransactionTemplate transaction,
+                      OutboxQueue queue) {
         this.summaries = summaries;
         this.settings = settings;
         this.pages = pages;
@@ -43,6 +47,7 @@ class LinkSummaryWriter implements OutboxHandler {
         this.prompts = prompts;
         this.displayTime = displayTime;
         this.transaction = transaction;
+        this.queue = queue;
     }
 
     @Override
@@ -60,15 +65,27 @@ class LinkSummaryWriter implements OutboxHandler {
         return "AI 서비스가 답하지 않습니다. 관리자 > AI 설정의 먼저 쓸 AI와 앱 로그를 확인하세요.";
     }
 
-    /** No transaction while the page and the AI are waited for. */
+    /**
+     * No transaction while the page and the AI are waited for. The payload is the address, after the number of times it
+     * was put off and a space when it was.
+     */
     @Override
     public void send(String payload) {
-        var address = URI.create(payload);
+        int space = payload.indexOf(' ');
+        int putOff = space < 0 ? 0 : Integer.parseInt(payload.substring(0, space));
+        var address = URI.create(payload.substring(space + 1));
         var key = LinkSummaries.key(address);
-        if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key) || usedUp()) {
+        if (!settings.enabled() || !ai.configured() || settings.excludes(address.getHost()) || known(key, putOff > 0) || usedUp()) {
             return;
         }
-        var page = pages.read(address, settings::excludes).map(PageText::of).filter(PageText::readable);
+        Optional<PageText> page;
+        try {
+            page = pages.read(address, settings::excludes).map(PageText::of).filter(PageText::readable);
+        } catch (PageReader.NoAnswer e) {
+            save(key, null, Optional.empty());
+            settings.retryTimes().after(putOff).ifPresent(wait -> queue.addLater(KIND, (putOff + 1) + " " + address, wait));
+            return;
+        }
         if (page.isEmpty()) {
             save(key, null, Optional.empty());
             return;
@@ -83,9 +100,9 @@ class LinkSummaryWriter implements OutboxHandler {
         }
     }
 
-    private boolean known(String key) {
+    private boolean known(String key, boolean putOff) {
         return summaries.findByAddressKey(key)
-                .filter(link -> link.written() || link.getTriedAt().isAfter(Instant.now().minus(AGAIN))).isPresent();
+                .filter(link -> link.written() || !putOff && link.getTriedAt().isAfter(Instant.now().minus(AGAIN))).isPresent();
     }
 
     private boolean usedUp() {

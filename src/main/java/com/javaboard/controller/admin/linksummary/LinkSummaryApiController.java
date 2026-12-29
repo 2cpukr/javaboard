@@ -34,7 +34,7 @@ public class LinkSummaryApiController {
 
     @PutMapping(value = "/settings", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "링크 요약 설정 저장", description = "켜기, 하루 한도, 요약하지 않을 사이트. 바뀐 값마다 SITE_SETTING_UPDATE로 감사 기록됩니다.")
+    @Operation(summary = "링크 요약 설정 저장", description = "켜기, 하루 한도, 요약하지 않을 사이트, 다시 읽는 때. 바뀐 값마다 SITE_SETTING_UPDATE로 감사 기록됩니다.")
     public void update(@RequestBody LinkSummarySettingsRequest request) {
         service.update(request);
     }

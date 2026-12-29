@@ -8,12 +8,12 @@
     const settings = document.querySelector("#settings-form");
     window.adminApi.saveForm(settings, {
         errors: settings.querySelector("[role=alert]"),
-        labels: { enabled: "링크 요약", dailyLimit: "하루 한도", excluded: "요약하지 않을 사이트" },
+        labels: { enabled: "링크 요약", dailyLimit: "하루 한도", excluded: "요약하지 않을 사이트", retryTimes: "다시 읽는 때" },
         send: () => request("settings", {
             method: "PUT",
             json: {
                 enabled: settings.elements.enabled.checked, dailyLimit: settings.elements.dailyLimit.value,
-                excluded: settings.elements.excluded.value
+                excluded: settings.elements.excluded.value, retryTimes: settings.elements.retryTimes.value
             }
         }),
         done: "링크 요약 설정을 저장했습니다."

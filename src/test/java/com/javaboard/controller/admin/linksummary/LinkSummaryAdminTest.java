@@ -1,10 +1,7 @@
 package com.javaboard.controller.admin.linksummary;
 
 import com.javaboard.controller.board.BoardWebTest;
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.ai.AiAnswer;
 import com.javaboard.service.ai.AiChat;
 import com.javaboard.service.linksummary.LinkSummarySettings;
@@ -14,7 +11,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -44,15 +40,11 @@ class LinkSummaryAdminTest extends BoardWebTest {
     @MockitoBean
     private AiChat ai;
 
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-
     @BeforeAll
     void seed() {
         siteSettings().keep(LinkSummarySettings.ENABLED_KEY, LinkSummarySettings.LIMIT_KEY, LinkSummarySettings.EXCLUDED_KEY,
-                PROMPT + "openai", PROMPT + "deepseek");
-        adminUserRepository.save(new AdminUser(userRepository.save(new User("lsadm-super", passwordEncoder.encode(PASSWORD))),
-                AdminRole.SUPER_ADMIN));
+                LinkSummarySettings.RETRY_KEY, PROMPT + "openai", PROMPT + "deepseek");
+        members().admin("lsadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
     }
 
     @BeforeEach
@@ -76,9 +68,10 @@ class LinkSummaryAdminTest extends BoardWebTest {
 
     @Test
     void settingsAreSavedHere() throws Exception {
-        assertThat(send("PUT", "settings", "{\"enabled\":true,\"dailyLimit\":\"50\",\"excluded\":\"a.example.com\\nb.example.com\"}").statusCode())
+        assertThat(send("PUT", "settings", "{\"enabled\":true,\"dailyLimit\":\"50\",\"excluded\":\"a.example.com\\nb.example.com\",\"retryTimes\":\"5분,60분\"}").statusCode())
                 .isEqualTo(204);
-        assertThat(page()).contains(">켜짐</span>", "value=\"50\"", "a.example.com\nb.example.com");
+        assertThat(page()).contains(">켜짐</span>", "value=\"50\"", "a.example.com\nb.example.com", "value=\"5분, 1시간\"");
+        assertThat(send("PUT", "settings", "{\"enabled\":true,\"dailyLimit\":\"50\",\"excluded\":\"\",\"retryTimes\":\"1시간, 5분\"}").statusCode()).isEqualTo(400);
         assertThat(send("PUT", "settings", "{\"enabled\":true,\"dailyLimit\":\"0\",\"excluded\":\"\"}").statusCode()).isEqualTo(400);
         assertThat(send("PUT", "settings", "{\"enabled\":true}").statusCode()).isEqualTo(400);
     }

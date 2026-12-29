@@ -5,10 +5,12 @@ import com.javaboard.service.web.PublicAddresses;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.net.SocketException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -30,6 +32,14 @@ import java.util.regex.Pattern;
 @Component
 public class PageReader {
 
+    /** The site did not answer, or said that it cannot now: the page may well be there later. */
+    public static class NoAnswer extends RuntimeException {
+        public NoAnswer(String why) {
+            super(why, null, false, false);
+        }
+    }
+
+    private static final int TOO_MANY_REQUESTS = 429;
     static final int MAX_HOPS = 4;
     static final int TIMEOUT_SECONDS = 8;
     static final int MAX_BYTES = 3 * 1024 * 1024;
@@ -75,9 +85,10 @@ public class PageReader {
     }
 
     /**
-     * The page's HTML; empty when it cannot be read (refused address, error, not HTML, too big, too slow).
+     * The page's HTML; empty when it cannot be read (refused address, error, not HTML, too big).
      *
      * @param refused hosts not to be read, also when a redirect leads there
+     * @throws NoAnswer when the site is down, too slow or too busy
      */
     public Optional<String> read(URI start, Predicate<String> refused) {
         var next = start;
@@ -92,6 +103,9 @@ public class PageReader {
             var response = answer.get();
             if (response.statusCode() == 200) {
                 return html(response);
+            }
+            if (response.statusCode() >= 500 || response.statusCode() == TOO_MANY_REQUESTS) {
+                throw new NoAnswer("HTTP " + response.statusCode());
             }
             var leads = response.headers().firstValue("Location");
             if (response.statusCode() / 100 != 3 || leads.isEmpty()) {
@@ -115,8 +129,13 @@ public class PageReader {
             return Optional.of(answer.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return Optional.empty();
-        } catch (ExecutionException | TimeoutException e) {
+            throw new NoAnswer("stopped");
+        } catch (TimeoutException e) {
+            throw new NoAnswer("timeout");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof HttpTimeoutException || e.getCause() instanceof SocketException) {
+                throw new NoAnswer(e.getCause().getClass().getSimpleName());
+            }
             return Optional.empty();
         } finally {
             answer.cancel(true);

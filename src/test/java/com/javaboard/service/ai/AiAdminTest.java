@@ -2,11 +2,8 @@ package com.javaboard.service.ai;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.controller.board.BoardWebTest;
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.ai.AiUsageDayRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -35,14 +32,10 @@ class AiAdminTest extends BoardWebTest {
     @Autowired
     private StorageTimeZone storageTimeZone;
 
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-
     @BeforeAll
     void seed() {
         siteSettings().keep(AiChat.FIRST_KEY, AiChat.SECOND_KEY, AiPrices.inputKey("openai"), AiPrices.outputKey("openai"));
-        adminUserRepository.save(new AdminUser(userRepository.save(new User("aiadm-super", passwordEncoder.encode(PASSWORD))),
-                AdminRole.SUPER_ADMIN));
+        members().admin("aiadm-super", PASSWORD, AdminRole.SUPER_ADMIN);
     }
 
     private int put(String path, String json) throws Exception {

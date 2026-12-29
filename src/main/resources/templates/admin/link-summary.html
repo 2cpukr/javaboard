@@ -34,6 +34,9 @@
                     <input name="dailyLimit" type="number" min="1" max="100000" required th:value="${links.dailyLimit()}" th:class="${input}"></label>
                 <label class="block text-sm"><span class="font-medium text-slate-700">요약하지 않을 사이트(한 줄에 하나)</span>
                     <textarea name="excluded" rows="2" spellcheck="false" placeholder="example.com" th:text="${links.excluded()}" th:class="${input} + ' resize-y'"></textarea></label>
+                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">사이트가 답하지 않을 때 다시 읽는 때</span>
+                    <input name="retryTimes" placeholder="10분, 1시간" th:value="${links.retryTimes()}" th:class="${input}">
+                    <span class="mt-1 block text-xs text-slate-500">처음 못 읽은 때부터 잽니다. 읽으면 요약을 채우고 끝냅니다. 비우면 다시 읽지 않습니다.</span></label>
             </div>
             <div class="space-y-3 px-5 pb-5">
                 <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>

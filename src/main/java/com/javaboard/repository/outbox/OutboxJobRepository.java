@@ -19,6 +19,10 @@ public interface OutboxJobRepository extends JpaRepository<OutboxJob, Long> {
     List<OutboxJob> findDue(@Param("kind") String kind, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore,
                             Limit limit);
 
+    /** The messages that wait now: all but those put off that were not tried yet. */
+    @Query("select count(j) from OutboxJob j where j.attempts > 0 or j.nextTryAt <= :now")
+    long countWaiting(@Param("now") Instant now);
+
     /** Takes a message for this server; 0 when another server took it first. */
     @Modifying
     @Query("update OutboxJob j set j.claimedAt = :now, j.attempts = j.attempts + 1 where j.id = :id "
