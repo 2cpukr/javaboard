@@ -61,12 +61,6 @@ public class MemberRecords {
         return users.findIdByUsername(username);
     }
 
-    /** The nickname of the account with this username; empty for no such account or one without a nickname. */
-    @Transactional(readOnly = true)
-    public Optional<String> nicknameOf(String username) {
-        return profiles.findNicknameByUsername(username);
-    }
-
     /** The username of the account with this whole nickname. */
     @Transactional(readOnly = true)
     public Optional<String> usernameOf(String nickname) {

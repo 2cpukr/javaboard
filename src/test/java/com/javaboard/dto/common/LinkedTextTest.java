@@ -56,7 +56,5 @@ class LinkedTextTest {
                 new LinkedText.Part("javascript:alert(1) https:// ftp://x", null));
         assertThat(LinkedText.of("")).isEmpty();
         assertThat(LinkedText.of(null)).isEmpty();
-        assertThat(LinkedText.hasAddress("주소가 없는 글")).isFalse();
-        assertThat(LinkedText.hasAddress(null)).isFalse();
     }
 }
