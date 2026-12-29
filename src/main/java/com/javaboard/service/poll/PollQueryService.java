@@ -12,6 +12,7 @@ import com.javaboard.repository.poll.PollRepository;
 import com.javaboard.repository.poll.PollVoteRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.PostPartEditTime;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,10 +35,10 @@ public class PollQueryService {
     private final PollTallies tallies;
     private final ArticleQueryService articles;
     private final DisplayTime displayTime;
-    private final PollEditTime editTime;
+    private final PostPartEditTime editTime;
 
     public PollQueryService(PollRepository polls, PollVoteRepository votes, PollTallies tallies,
-                            ArticleQueryService articles, DisplayTime displayTime, PollEditTime editTime) {
+                            ArticleQueryService articles, DisplayTime displayTime, PostPartEditTime editTime) {
         this.editTime = editTime;
         this.tallies = tallies;
         this.polls = polls;
@@ -74,7 +75,7 @@ public class PollQueryService {
         return new PollView(poll.getTitle(), startsAt, endsAt, state, stateLabel(state), stateLine(state, startsAt, endsAt),
                 about(poll, startsAt, endsAt), poll.getMaxChoices(),
                 voters, shown, options, voted, viewerId != null && permissions.read() && poll.isOpen(now) && !voted,
-                author && !closed, editTime.onlyEnd(poll, voters > 0, now), author && poll.isOpen(now),
+                author && !closed, editTime.over(poll.getCreatedAt(), voters > 0, now), author && poll.isOpen(now),
                 (author && voters == 0) || permissions.manage());
     }
 
@@ -91,7 +92,7 @@ public class PollQueryService {
         var form = new PollForm(poll.getTitle(), displayTime.toInput(poll.getStartsAt()),
                 displayTime.toInput(poll.getEndsAt()), poll.getOptions().stream().map(PollOption::getLabel).toList(),
                 poll.getMaxChoices(), poll.getResultVisibility());
-        return PollEditing.of(form, editTime.onlyEnd(poll, votes.existsByPollId(poll.getId()), now));
+        return PollEditing.of(form, editTime.over(poll.getCreatedAt(), votes.existsByPollId(poll.getId()), now));
     }
 
     /** Whether the post has a poll. */

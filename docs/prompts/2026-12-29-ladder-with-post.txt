@@ -1,0 +1,25 @@
+아...나눔을 켜야 하는구나?
+사다리는 숫자와 입력값이 같아야 하네? 그냥 원하는 답 몇개만 적고 나머지는 꽝 하면 더 편하지 않을까?
+사다리도 등록 수정을 투표와 같게 만들어줘
+사다리 수정시간을 게시판 관리에 넣어야 하나? 아니면 관리자 시스템 설정에? (투표의 수정 시간 설정 하나를 같이 쓰기로 함)
+게시판 관리 문구도 조절해줘. 투표의 문구도. 설정은 사이트.관리자에서 가능하다고 써주고
+나눔 사다리도 투표처럼 팝업으로 가능하게 해줘. 링크 이동을 하니 글이 지워질까봐 당황
+
+사용자 결정:
+- 사다리는 참가 인원을 정하고 원하는 결과만 적음. 남는 자리는 "꽝"
+- 나눔과 사다리도 글을 쓸 때만 넣고, 신청한 회원이 없고 정해진 시간 안일 때만 고침
+- 고칠 수 있는 시간은 투표의 사이트 설정 poll.edit_minutes를 같이 씀(새 설정 없음)
+- 게시판 관리의 "나눔 신청 사용"은 "나눔·사다리 사용"으로
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 글쓰기 화면 아래 줄에 "나눔"과 "사다리" 버튼. 쓰던 글 위에 창이 뜨고, 넣으면 제목 아래 한 줄로 보이며 거기서 고치거나 뺍니다. 투표와 함께 넣을 수도 있습니다.
+- 글과 한 트랜잭션에서 저장됩니다(ArticleForm.giveaway, GiveawayService.onArticleSaved). 거절되면 글도 올라가지 않고 이유가 그 줄 아래에 보입니다.
+- 올린 글의 "나눔·사다리 만들기" 링크와 /boards/{code}/{id}/giveaway/new, 앱 POST /api/v1/boards/{code}/articles/{id}/giveaway를 없앴습니다. 앱은 글쓰기 JSON의 giveaway로 보내고 PUT으로 고칩니다.
+- 신청한 회원이 있거나 시간이 지나면 취소만 됩니다.
+- 포인트를 끈 사이트에서도 나눔 창에 포인트 칸이 보이던 것을 고쳤습니다(th:replace가 th:if보다 먼저 처리됨).
+- 휴대폰 글쓰기에서 나눔·사다리 버튼이 있으면 글자 수는 글 칸 구석에 둡니다(버튼과 겹치지 않게).
+재사용한 공통 코드: form-window.js, when-pick.js, post-keep.js, SentAnswer, ShownValues, ArticleSavedEvent
+새로 분리한 공통 코드: PostPartEditTime(PollEditTime에서), fragments/post-part, site-ui/post-part.js(post-poll.js에서), BoardAccess.openWritable
+custom/에 fragments/poll이나 board/write.html, board/view.html을 복사해 쓰는 사이트는 fragments/post-part와 post-part.js로 바꿔야 합니다.
+테스트: GiveawayTest, PollTest, BoardFeaturesBrowserTest의 투표·사다리
+남은 일: 앱(javaboard-flutter)의 글쓰기 화면도 같은 방식으로(따로 PR). 앱은 이 서버 버전부터 맞음

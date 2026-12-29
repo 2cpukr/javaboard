@@ -122,11 +122,16 @@ public abstract class BoardWebTest extends WebIntegrationTest {
         return postId(submitForm(client, path, path, fields(title, content, notice)));
     }
 
-    /** Sends a new post with a poll, whose own fields {@code poll} holds, as the post form does (site-ui/post-poll.js). */
     protected HttpResponse<String> sendWithPoll(HttpClient client, Board board, String title, Map<String, ?> poll) throws Exception {
+        return sendWith(client, board, title, "poll", poll);
+    }
+
+    /** Sends a new post with a {@code poll} or {@code giveaway}, whose own fields {@code values} holds, as the post form does (site-ui/post-part.js). */
+    protected HttpResponse<String> sendWith(HttpClient client, Board board, String title, String kind, Map<String, ?> values)
+            throws Exception {
         var path = "/boards/" + board.getCode() + "/write";
-        var fields = new LinkedHashMap<String, Object>(fields(title, "투표가 있는 글의 본문", false));
-        poll.forEach((name, value) -> fields.put("poll." + name, value));
+        var fields = new LinkedHashMap<String, Object>(fields(title, title + "의 본문", false));
+        values.forEach((name, value) -> fields.put(kind + "." + name, value));
         return submitForm(client, path, path, fields);
     }
 
