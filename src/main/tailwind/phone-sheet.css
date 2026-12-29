@@ -102,7 +102,9 @@
     :is(.row-board, .row-votes) { word-spacing: 0; }
     :is(.row-author, .recent-box) .row-name { display: none; }
     .row-badge { font-size: var(--jb-mark-size); }
-    .article-row > :is(.with-badge, .with-state) > .row-badge { margin-right: -2.25rem; }
+    /* Anywhere in a row opens the post, the author's name too, which stands too near the title to be missed by a finger; the
+       member menu is on the post (user decision 2026-12-29, as in the app). A row's badge stands left of the number. */
+    .article-row > a :is(.member-name, .member-plain) { pointer-events: none; }
 
     /* Notices: a line each, with their mark before them. */
     #content .notice-row { background: none; }
