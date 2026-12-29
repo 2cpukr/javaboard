@@ -298,6 +298,26 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
+    void theNameStandsBesideTheSignOutButtonWithBothSignInTimes() {
+        for (int width : new int[] {1440, 1280}) {
+            page.setViewportSize(width, 800);
+            page.navigate("/admin/dashboard");
+            assertThat(page.locator(".sign-in-times > span")).hasCount(2);
+            assertThat(page.locator(".sign-in-times")).isVisible();
+            var name = page.locator("header .user").boundingBox();
+            var signOut = page.locator("form.logout").boundingBox();
+            assertThat(signOut.x - (name.x + name.width)).as("gap at " + width).isBetween(0.0, 20.0);
+            assertThat(name.y).isGreaterThanOrEqualTo(0);
+            assertThat(name.y + name.height).isLessThanOrEqualTo(56);
+            expectNoSidewaysScroll(page.url());
+            screenshot("admin-header-sign-in-times-" + width);
+        }
+        page.setViewportSize(1100, 800);
+        assertThat(page.locator("header .admin-name")).isVisible();
+        assertThat(page.locator(".sign-in-times")).isHidden();
+    }
+
+    @Test
     void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
         page.setViewportSize(390, 800);
         page.navigate("/admin/members");

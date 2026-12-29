@@ -21,6 +21,7 @@ public class DisplayTime {
     private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter MONTH_DAY_FORMAT = DateTimeFormatter.ofPattern("MM-dd");
+    private static final DateTimeFormatter MONTH_DAY_TIME_FORMAT = DateTimeFormatter.ofPattern("MM-dd HH:mm");
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter MINUTE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     /** The value of an {@code <input type="datetime-local">}. */
@@ -130,8 +131,12 @@ public class DisplayTime {
         if (isToday(time)) {
             return format(time, TIME_FORMAT);
         }
-        var zone = timeZone.zone();
-        return format(time, time.atZone(zone).getYear() == LocalDate.now(zone).getYear() ? MONTH_DAY_FORMAT : DATE_FORMAT);
+        return format(time, isThisYear(time) ? MONTH_DAY_FORMAT : DATE_FORMAT);
+    }
+
+    /** The day and time where there is little room: {@code MM-dd HH:mm}, with the year when it is not this one; {@code null} when there is none. */
+    public String formatDayTime(Instant time) {
+        return time == null ? null : format(time, isThisYear(time) ? MONTH_DAY_TIME_FORMAT : MINUTE_FORMAT);
     }
 
     /**
@@ -158,6 +163,11 @@ public class DisplayTime {
      */
     public String formatOpen(Instant time) {
         return time != null && isToday(time) ? formatMinutes(time) : formatDate(time);
+    }
+
+    private boolean isThisYear(Instant time) {
+        var zone = timeZone.zone();
+        return time.atZone(zone).getYear() == LocalDate.now(zone).getYear();
     }
 
     private boolean isToday(Instant time) {

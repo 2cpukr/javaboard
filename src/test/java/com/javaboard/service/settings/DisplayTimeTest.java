@@ -49,4 +49,15 @@ class DisplayTimeTest {
         assertThat(displayTime.formatOpen(before)).isEqualTo(LocalDate.now(zone).minusDays(1).toString());
         assertThat(displayTime.formatOpen(null)).isNull();
     }
+
+    @Test
+    void aDayAndTimeHasItsYearOnlyWhenThatIsNotThisOne() {
+        var zone = ZoneId.of("Asia/Seoul");
+        when(timeZone.zone()).thenReturn(zone);
+        var newYear = LocalDate.now(zone).withDayOfYear(1).atStartOfDay(zone).toInstant();
+        assertThat(displayTime.formatDayTime(newYear)).isEqualTo("01-01 00:00");
+        assertThat(displayTime.formatDayTime(newYear.minusSeconds(60)))
+                .isEqualTo((LocalDate.now(zone).getYear() - 1) + "-12-31 23:59");
+        assertThat(displayTime.formatDayTime(null)).isNull();
+    }
 }

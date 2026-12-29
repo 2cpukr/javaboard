@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin;
 
+import com.javaboard.security.AdminSignInTimes;
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.github.GithubAccounts;
@@ -7,6 +8,7 @@ import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuInterceptor;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.SystemStatusService;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ServiceTimeZone;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -26,15 +28,18 @@ public class AdminLayoutAdvice {
     private final AdminAlerts alerts;
     private final AdminMenuAccess menuAccess;
     private final GithubAccounts github;
+    private final DisplayTime displayTime;
 
     private final List<AdminHelpLinks.Link> helpLinks;
 
     public AdminLayoutAdvice(ServiceTimeZone serviceTimeZone, AdminAlerts alerts, AdminMenuAccess menuAccess,
-                             GithubAccounts github, @Value("${javaboard.admin.help-links:}") String helpLinks) {
+                             GithubAccounts github, DisplayTime displayTime,
+                             @Value("${javaboard.admin.help-links:}") String helpLinks) {
         this.serviceTimeZone = serviceTimeZone;
         this.alerts = alerts;
         this.menuAccess = menuAccess;
         this.github = github;
+        this.displayTime = displayTime;
         this.helpLinks = AdminHelpLinks.parse(helpLinks);
     }
 
@@ -59,6 +64,19 @@ public class AdminLayoutAdvice {
     @ModelAttribute("adminName")
     public String adminName(Authentication authentication) {
         return authentication == null ? "" : authentication.getName();
+    }
+
+    /** The header's sign-in times; {@code previous} is {@code null} when there is none. */
+    public record SignInTimes(String previous, String current) {
+    }
+
+    /** This sign-in and the one before, beside the name ({@link AdminSignInTimes}); {@code null} when not known. */
+    @ModelAttribute("adminSignInTimes")
+    public SignInTimes adminSignInTimes(HttpServletRequest request) {
+        return AdminSignInTimes.of(request)
+                .map(times -> new SignInTimes(displayTime.formatDayTime(times.previous()),
+                        displayTime.formatDayTime(times.current())))
+                .orElse(null);
     }
 
     /**
