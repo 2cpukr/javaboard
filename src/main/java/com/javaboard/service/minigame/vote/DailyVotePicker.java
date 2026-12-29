@@ -47,21 +47,21 @@ public class DailyVotePicker {
     private final DailyVoteCandidateRepository candidates;
     private final DailyVoteMarkRepository marks;
     private final DailyVoteBallotRepository ballots;
-    private final DailyVoteStock stock;
+    private final DailyVoteQuestions questions;
     private final DailyVotePoints points;
     private final DailyVotePhotos photos;
     private final StorageTimeZone storageTimeZone;
     private final TransactionTemplate transactions;
 
     public DailyVotePicker(DailyVoteSettings settings, DailyVoteRepository votes, DailyVoteCandidateRepository candidates,
-                           DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, DailyVoteStock stock,
+                           DailyVoteMarkRepository marks, DailyVoteBallotRepository ballots, DailyVoteQuestions questions,
                            DailyVotePoints points, DailyVotePhotos photos, StorageTimeZone storageTimeZone, TransactionTemplate transactions) {
         this.settings = settings;
         this.votes = votes;
         this.candidates = candidates;
         this.marks = marks;
         this.ballots = ballots;
-        this.stock = stock;
+        this.questions = questions;
         this.points = points;
         this.photos = photos;
         this.storageTimeZone = storageTimeZone;
@@ -131,15 +131,15 @@ public class DailyVotePicker {
     }
 
     private DailyVote fromStock(LocalDate day) {
-        int number = votes.lastStockNo().orElse(0) + 1;
-        if (number > stock.size()) {
+        var question = questions.take(day);
+        if (question.isEmpty()) {
             var yearAgo = votes.findFirstByHiddenFalseAndVoteDateLessThanEqualOrderByVoteDateDesc(day.minusYears(1));
             if (yearAgo.isPresent()) {
-                return DailyVote.ofStock(day, yearAgo.get().getChoiceA(), yearAgo.get().getChoiceB(), null);
+                return DailyVote.ofStock(day, yearAgo.get().getChoiceA(), yearAgo.get().getChoiceB());
             }
         }
-        var question = stock.at(number);
-        return DailyVote.ofStock(day, question.a(), question.b(), number);
+        var next = question.orElseGet(() -> questions.takeAgain(day));
+        return DailyVote.ofStock(day, next.getChoiceA(), next.getChoiceB());
     }
 
     /**

@@ -257,3 +257,23 @@ body { font-size: var(--jb-text-size); }
 label:has(input:not(:required)) .when-required {
     display: none;
 }
+
+/* 미니 게임, A vs B: the kept questions (admin/minigame-vote-questions.html), dragged by site-ui/sort-rows.js. Only the first
+   one says that it is next, and only the others can be put first. */
+.vote-questions { counter-reset: question; }
+.vote-questions > li, .vote-questions-used > li { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.25rem 0.5rem; border-top: 1px solid var(--jb-slate-100); background: var(--jb-page); }
+.vote-questions > li[hidden], .vote-questions-used > li[hidden] { display: none; }
+.vote-questions > li:first-child, .vote-questions-used > li:first-child { border-top: 0; border-radius: 0.5rem 0.5rem 0 0; }
+.vote-questions > li:last-child, .vote-questions-used > li:last-child,
+.vote-questions > li:has(+ li[hidden]), .vote-questions-used > li:has(+ li[hidden]) { border-radius: 0 0 0.5rem 0.5rem; }
+.vote-questions > li { counter-increment: question; }
+.vote-question-text { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.vote-questions .vote-question-text { position: relative; padding-left: 2.5rem; }
+.vote-questions .vote-question-text::before { content: counter(question); position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 1.75rem; text-align: right; color: var(--jb-slate-500); font-variant-numeric: tabular-nums; }
+.vote-questions-used .vote-question-text { padding-left: 0.5rem; }
+.vote-question-next { flex: none; }
+.vote-questions > li:not(:first-child) .vote-question-next, .vote-questions > li:first-child .pc-order { display: none; }
+.vote-questions .pc-grip { flex: none; padding: 0.5rem 0.25rem; border-radius: 0.375rem; color: var(--jb-slate-400); cursor: grab; touch-action: none; }
+.vote-questions .pc-grip:hover { color: var(--jb-slate-700); }
+.vote-questions > .pc-dragged { position: relative; z-index: 1; border-radius: 0.5rem; box-shadow: 0 6px 20px rgb(15 23 42 / 0.16); }
+.pc-dragged .pc-grip { cursor: grabbing; }

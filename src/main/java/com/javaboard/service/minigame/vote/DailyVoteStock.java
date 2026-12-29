@@ -10,8 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * The questions kept in stock for days without a candidate: a text file, one "A | B" a line ({@code #} begins a note).
- * A site gives its own with {@code javaboard.daily-vote.questions} (a resource, e.g. {@code classpath:minigame/my.txt}).
+ * The questions a site starts with: a text file, one "A | B" a line ({@code #} begins a note). A site gives its own with
+ * {@code javaboard.daily-vote.questions} (a resource, e.g. {@code classpath:minigame/my.txt}). They are copied once into
+ * {@link DailyVoteQuestions}, where administrators change them.
  */
 @Component
 public class DailyVoteStock {
@@ -24,7 +25,7 @@ public class DailyVoteStock {
     public DailyVoteStock(@Value("${javaboard.daily-vote.questions:classpath:minigame/daily-vote-questions.txt}") Resource file) {
         try {
             questions = file.getContentAsString(StandardCharsets.UTF_8).lines().map(String::strip)
-                    .filter(line -> !line.isEmpty() && !line.startsWith("#")).map(DailyVoteStock::question).toList();
+                    .filter(line -> !line.isEmpty() && !line.startsWith("#")).map(DailyVoteStock::question).distinct().toList();
         } catch (IOException e) {
             throw new UncheckedIOException("The daily vote's questions cannot be read: " + file, e);
         }
@@ -42,12 +43,7 @@ public class DailyVoteStock {
         return new Question(sides[0].strip(), sides[1].strip());
     }
 
-    public int size() {
-        return questions.size();
-    }
-
-    /** The question of a number counted on from 1; after the last one they begin again. */
-    public Question at(int number) {
-        return questions.get(Math.floorMod(number - 1, questions.size()));
+    public List<Question> questions() {
+        return questions;
     }
 }
