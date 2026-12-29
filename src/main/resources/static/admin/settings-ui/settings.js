@@ -17,6 +17,7 @@ const settingTabs = window.adminTabs.attach({
 // 설정 찾기: while something is typed, every group shows only its settings that hold all the words (in the key, the
 // description or the group's name), without the buttons that arrange groups. The tabs stay: none is chosen meanwhile, and
 // choosing one (or emptying the box) ends the search and shows that group.
+// What is typed is kept with this place in the tab's history, so a page loaded again after a save, or on Back, still shows it.
 const settingSearch = document.querySelector("#setting-search");
 const settingQuery = document.querySelector("#setting-query");
 const settingFound = document.querySelector("#setting-found");
@@ -47,6 +48,7 @@ function findSettings() {
     } else {
         settingTabs.show(settingTabs.current());
     }
+    history.replaceState({ ...history.state, settingQuery: settingQuery.value }, "");
 }
 
 settingQuery.addEventListener("input", findSettings);
@@ -57,8 +59,9 @@ settingTabNav.addEventListener("click", event => {
     }
 });
 settingSearch.hidden = false;
+settingQuery.value = history.state?.settingQuery ?? "";
 if (settingQuery.value) {
-    findSettings(); // the browser brought back what was typed
+    findSettings();
 }
 const settingTitle = document.querySelector("#setting-title");
 const settingDialog = document.querySelector("#setting-dialog");

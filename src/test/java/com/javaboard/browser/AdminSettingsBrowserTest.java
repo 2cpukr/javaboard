@@ -1,5 +1,7 @@
 package com.javaboard.browser;
 
+import com.javaboard.support.TestPictures;
+import com.microsoft.playwright.options.FilePayload;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
@@ -16,6 +18,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /** Site settings, the features' own settings screens and the policy documents. */
 @BrowserTest
@@ -155,7 +158,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         days.fill("9");
         page.locator("#vote-question-new [name=choiceA]").fill("브라우저 하나");
         page.locator("#vote-question-new [name=choiceB]").fill("브라우저 둘");
-        page.locator("#vote-question-new button").click();
+        page.locator("#vote-question-new button[type=submit]").click();
         expectNotice("맨 위에 추가했습니다.");
         assertThat(rows.first()).containsText("브라우저 하나 vs 브라우저 둘");
         assertThat(rows.first().locator(".vote-question-next")).isVisible();
@@ -163,12 +166,12 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-vote-questions");
 
         expectStatus(400);
-        page.locator("#vote-question-new button").click();
+        page.locator("#vote-question-new button[type=submit]").click();
         assertThat(page.locator("#vote-question-errors")).isVisible();
         expectStatus(409);
         page.locator("#vote-question-new [name=choiceA]").fill("브라우저 둘");
         page.locator("#vote-question-new [name=choiceB]").fill("브라우저 하나");
-        page.locator("#vote-question-new button").click();
+        page.locator("#vote-question-new button[type=submit]").click();
         assertThat(page.locator("#vote-question-errors")).containsText("같은 질문이 이미 있습니다.");
 
         // Dragged below everything shown, it stays among the ten: those not shown keep their place.
@@ -203,6 +206,65 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("질문을 삭제했습니다.");
         assertThat(mine).hasCount(0);
         org.assertj.core.api.Assertions.assertThat(rows.count()).as("still all of them").isGreaterThan(90);
+    }
+
+    @Test
+    void aKeptQuestionOfAVsBUnfoldsToChangeItsWordsAndPhotos() {
+        page.navigate("/admin/minigames");
+        var add = page.locator("#vote-question-new");
+        add.locator("[name=choiceA]").fill("사진 하나");
+        add.locator("[name=choiceB]").fill("사진 둘");
+        add.locator("[name=filesA]").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
+        assertThat(add.locator("[data-side=A] img")).isVisible();
+        assertThat(add.locator(".vote-question-photo-add").first()).isHidden();
+        screenshot("admin-vote-question-add");
+        add.locator("button[type=submit]").click();
+        expectNotice("맨 위에 추가했습니다.");
+        assertThat(add.locator("[data-side=A]")).isHidden();
+        var row = page.locator(".vote-questions > li").first();
+        assertThat(row.locator(".vote-question-photos img")).hasCount(1);
+
+        // What is typed elsewhere stays while the list is taken anew.
+        add.locator("[name=choiceA]").fill("쓰던 것");
+        row.locator("[data-edit]").click();
+        var other = page.locator(".vote-questions > li").nth(1);
+        other.locator("[data-edit]").click();
+        other.locator("[name=choiceB]").fill("고치던 것");
+        var form = row.locator(".vote-question-edit");
+        assertThat(form.locator("[name=choiceA]")).hasValue("사진 하나");
+        assertThat(form.locator("[data-side=A] img")).isVisible();
+        form.locator("[name=choiceA]").fill("고친 하나");
+        form.locator("[data-side=A] [data-remove]").click();
+        assertThat(form.locator("[data-side=A]")).isHidden();
+        form.locator("[name=filesB]").setInputFiles(new FilePayload("b.png", "image/png", TestPictures.png(900, 1600)));
+        assertThat(form.locator("[data-side=B] img")).isVisible();
+        assertThat(form.locator(".vote-question-photo-add").last()).isHidden();
+        screenshot("admin-vote-question-edit");
+        page.setViewportSize(390, 844);
+        expectNoSidewaysScroll("a question being changed on a phone");
+        screenshot("admin-vote-question-edit-phone");
+        page.setViewportSize(1280, 900);
+        form.locator("button[type=submit]").click();
+        expectNotice("질문을 고쳤습니다.");
+        assertThat(row.locator(".vote-question-words")).hasText("고친 하나 vs 사진 둘");
+        assertThat(row.locator(".vote-question-photos img")).hasCount(1);
+        assertThat(row.locator("[data-photo=B]")).isVisible();
+        assertThat(other.locator("[name=choiceB]")).hasValue("고치던 것");
+        assertThat(add.locator("[name=choiceA]")).hasValue("쓰던 것");
+
+        other.locator("[data-cancel]").click();
+        assertThat(other.locator(".vote-question-edit")).hasCount(0);
+        assertThat(other.locator("[data-edit]")).isFocused();
+        expectStatus(409);
+        row.locator("[data-edit]").click();
+        form.locator("[name=choiceA]").fill(other.getAttribute("data-a"));
+        form.locator("[name=choiceB]").fill(other.getAttribute("data-b"));
+        form.locator("button[type=submit]").click();
+        assertThat(form.locator("[role=alert]")).containsText("같은 질문이 이미 있습니다.");
+        form.locator("[data-cancel]").click();
+        row.locator("[data-delete]").click();
+        page.locator(".ask-box-yes").click();
+        expectNotice("질문을 삭제했습니다.");
     }
 
     @Test
@@ -264,6 +326,38 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#delete-confirm").click();
         expectNotice("브라우저 운영자을(를) 삭제했습니다.");
         assertThat(row).hasCount(0);
+    }
+
+    @Test
+    void aSettingSavedFromASearchLeavesTheSearchWhereItWas() {
+        siteSettings().keep("message.page_size");
+        page.navigate("/admin/settings");
+        var query = page.locator("#setting-query");
+        query.fill("쪽지");
+        var found = page.locator("#setting-found").textContent();
+        var row = page.locator("tr.setting-row[data-key='message.page_size']");
+        row.evaluate("row => row.scrollIntoView({ block: 'center' })");
+        var top = ((Number) page.evaluate("Math.round(scrollY)")).intValue();
+        assertThat(top).isPositive();
+        row.locator(".edit-setting").click();
+        page.locator("#settingValue").fill("17");
+        page.locator("#setting-submit").click();
+        expectNotice("설정 'message.page_size'을(를) 저장했습니다.");
+
+        assertThat(query).hasValue("쪽지");
+        assertThat(page.locator("#setting-found")).hasText(found);
+        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isHidden();
+        assertThat(row.locator(".setting-value")).hasText("17");
+        assertThat(((Number) page.evaluate("Math.round(scrollY)")).intValue()).as("where it was").isCloseTo(top, within(2));
+
+        // Another screen and Back: still searched. The search ended by a tab stays ended.
+        page.navigate("/admin/dashboard");
+        page.goBack();
+        assertThat(query).hasValue("쪽지");
+        page.locator("#setting-tabs .setting-tab").first().click();
+        page.reload();
+        assertThat(query).hasValue("");
+        assertThat(page.locator("section.setting-group:visible")).hasCount(1);
     }
 
     @Test

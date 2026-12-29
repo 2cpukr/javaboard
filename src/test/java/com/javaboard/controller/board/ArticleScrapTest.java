@@ -99,6 +99,20 @@ class ArticleScrapTest extends BoardWebTest {
     }
 
     @Test
+    void theProfileCardOfAMemberLeadsToTheirScraps() throws Exception {
+        assertThat(card(member("scrap-keeper"))).satisfies(inOrder("notification-link", "href=\"/my/scraps\"", "href=\"/my\"",
+                "action=\"/logout\""));
+        var admin = browser();
+        login(admin, ADMIN, PASSWORD);
+        assertThat(card(admin)).as("administrators do not scrap").contains("관리자 포털").doesNotContain("/my/scraps");
+    }
+
+    private String card(HttpClient client) throws Exception {
+        var html = page(client, "/");
+        return html.substring(html.indexOf("id=\"profile-card\""), html.indexOf("</section>", html.indexOf("id=\"profile-card\"")));
+    }
+
+    @Test
     void aScrapSentInPlaceAnswersWithoutAPageLoad() throws Exception {
         var writer = member("scrap-writer");
         var path = post(allowed, write(writer, allowed, "제자리 스크랩 글", "본문"));
