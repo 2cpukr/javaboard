@@ -3,6 +3,7 @@ package com.javaboard.service.poll;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.poll.Poll;
 import com.javaboard.domain.poll.PollSettings;
+import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.poll.PollForm;
 import com.javaboard.exception.BusinessException;
@@ -10,9 +11,11 @@ import com.javaboard.repository.poll.PollRepository;
 import com.javaboard.repository.poll.PollVoteRepository;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.InputPeriods;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +26,10 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * Making and changing a post's poll. Only the post's author makes one (on boards that allow polls, one per post) and
- * changes it: everything until the first vote, then only the end (later, or now to close it), nothing once it ended.
+ * Making and changing a post's poll. It is made with the post only (user decision 2026-12-29), on boards that allow
+ * polls: {@link ArticleForm#getPoll} of a new post, in its transaction. Its author changes it:
+ * everything for a while and until the first vote ({@link PollEditTime}), then only the end (later, or now to close it),
+ * nothing once it ended.
  * The author deletes it while nobody voted; a board manager deletes it any time. Deleting the post deletes its poll,
  * but its author cannot while other members voted on it (like other members' comments). Not audited: the poll and its
  * votes are the record.
@@ -40,36 +45,55 @@ public class PollService {
     private final PollVoteRepository votes;
     private final ArticleQueryService articles;
     private final InputPeriods periods;
+    private final PollEditTime editTime;
 
     public PollService(PollRepository polls, PollVoteRepository votes, ArticleQueryService articles,
-                       InputPeriods periods) {
+                       InputPeriods periods, PollEditTime editTime) {
         this.polls = polls;
         this.votes = votes;
         this.articles = articles;
         this.periods = periods;
+        this.editTime = editTime;
     }
 
-    @Transactional
-    public void create(Board board, Long articleId, Long memberId, PollForm form) {
+    /** A new post's poll; refused, the post is not written either. An edit's is not looked at. */
+    @EventListener
+    @Order(ArticleSavedEvent.AFTER_FIELDS)
+    public void onArticleSaved(ArticleSavedEvent event) {
+        var form = event.form().getPoll();
+        if (!event.created() || form == null) {
+            return;
+        }
+        requireAllowed(event.board()); // Said above the form, which has no place for a poll then.
+        try {
+            var options = options(form);
+            var poll = new Poll(event.board().getId(), event.articleId(), settings(form, Instant.now()));
+            poll.addOptions(options);
+            polls.save(poll);
+        } catch (BusinessException e) {
+            throw new BusinessException(e.getStatus(), "poll." + e.getField(), e.getMessage());
+        }
+    }
+
+    /** Refuses what a new post could not be written with, before it is (the poll's window on the post form). */
+    public void check(Board board, PollForm form) {
+        requireAllowed(board);
+        options(form);
+        settings(form, Instant.now());
+    }
+
+    private static void requireAllowed(Board board) {
         if (!board.allowsPolls()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "이 게시판은 투표를 쓰지 않습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "이 게시판은 투표를 쓰지 않습니다.");
         }
-        authorsPost(board, articleId, memberId, "직접 쓴 글에만 투표를 만들 수 있습니다.");
-        if (polls.existsByArticleId(articleId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "이 글에는 이미 투표가 있습니다.");
-        }
-        var options = options(form);
-        var poll = new Poll(board.getId(), articleId, settings(form, Instant.now()));
-        poll.addOptions(options);
-        polls.saveAndFlush(poll);
     }
 
-    /** Everything until the first vote; afterwards only the end ({@code endsAt}). */
+    /** Everything, or only the end ({@code endsAt}) once {@link PollEditTime#onlyEnd}. */
     @Transactional
     public void edit(Board board, Long articleId, Long memberId, PollForm form) {
         var poll = changeable(board, articleId, memberId);
         var now = Instant.now();
-        if (votes.existsByPollId(poll.getId())) {
+        if (editTime.onlyEnd(poll, votes.existsByPollId(poll.getId()), now)) {
             var end = periods.end(form.getEndsAt(), END);
             if (!end.isAfter(now)) {
                 throw new BusinessException(HttpStatus.CONFLICT, "endsAt",

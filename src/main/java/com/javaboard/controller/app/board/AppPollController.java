@@ -33,8 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * A post's poll in the app, as on the web (PollController): its author makes, changes (only the end once members
- * voted), closes and deletes it; members vote once. Answers carry the poll as the member now sees it.
+ * A post's poll in the app, as on the web (PollController): its author changes (only the end once members
+ * voted or its time is over), closes and deletes it (it is made with the post, {@code AppArticleRequest}); members vote once. Answers carry the poll as the member now sees it.
  */
 @RestController
 @RequestMapping(value = "/api/v1/boards/{code}/articles/{id}/poll", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -66,30 +66,14 @@ public class AppPollController {
     }
 
     @GetMapping("/form")
-    @Operation(summary = "투표 수정 값", description = "글쓴이만, 마감 전. locked면 마감 일시만 바꿀 수 있음")
+    @Operation(summary = "투표 수정 값", description = "글쓴이만, 마감 전. locked(누가 투표했거나 고칠 수 있는 시간이 지남)면 마감 일시만 바꿀 수 있음")
     public PollEditing form(@PathVariable String code, @PathVariable Long id,
                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         return query.editing(access.openReadable(code, authentication), id, principal.getUserId());
     }
 
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "투표 만들기", description = "내 글에. title, startsAt·endsAt(yyyy-MM-ddTHH:mm, 서비스 시간대, 시작이 비면 지금), "
-            + "options(2~10개), multiple, maxChoices, resultVisibility")
-    public AppDone<PollView> create(@PathVariable String code, @PathVariable Long id, @RequestBody PollForm form,
-                                    @AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                    Authentication authentication) {
-        var board = access.openReadable(code, authentication);
-        try {
-            polls.create(board, id, principal.getUserId(), forms.checked(form));
-        } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(HttpStatus.CONFLICT, "이 글에는 이미 투표가 있습니다.");
-        }
-        return done(board, id, principal, authentication, "투표를 만들었습니다.");
-    }
-
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "투표 수정", description = "만들기와 같은 값. 누가 투표했으면 마감 일시(endsAt)만 바뀝니다. 수정 값 조회에서 받은 "
+    @Operation(summary = "투표 수정", description = "글쓰기의 poll과 같은 값. 누가 투표했거나 고칠 수 있는 시간(사이트 설정 poll.edit_minutes)이 지났으면 마감 일시(endsAt)만 바뀝니다. 수정 값 조회에서 받은 "
             + "shown을 함께 보내면 그사이 바뀐 투표는 저장하지 않습니다(409)")
     public AppDone<PollView> edit(@PathVariable String code, @PathVariable Long id, @RequestBody PollForm form,
                                   @AuthenticationPrincipal DatabaseUserPrincipal principal,

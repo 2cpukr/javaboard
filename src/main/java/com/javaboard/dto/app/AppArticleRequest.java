@@ -1,6 +1,7 @@
 package com.javaboard.dto.app;
 
 import com.javaboard.dto.board.ArticleForm;
+import com.javaboard.dto.poll.PollForm;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -23,7 +24,9 @@ public record AppArticleRequest(
         @Schema(description = "비밀글(작성자가 고를 수 있는 게시판에서만). 수정에서 비우면 그대로 둠") Boolean secret,
         @Schema(description = "공지(게시판 관리자, 첫 글에서만). 수정에서 비우면 그대로 둠") Boolean notice,
         @Schema(description = "게시판 스킨의 칸(예: price)") Map<String, String> extras,
-        @Schema(description = "수정할 때 뗄 첨부 파일 id") List<Long> removeFiles) {
+        @Schema(description = "수정할 때 뗄 첨부 파일 id") List<Long> removeFiles,
+        @Schema(description = "새 글·답글과 함께 만들 투표(없으면 비움, 올린 뒤에는 넣을 수 없음). title, startsAt·endsAt(yyyy-MM-ddTHH:mm, "
+                + "서비스 시간대, 시작이 비면 지금), options(2~10개), multiple, maxChoices, resultVisibility. 수정에서는 무시") PollForm poll) {
 
     public ArticleForm toForm() {
         return toForm(List.of());
@@ -40,6 +43,7 @@ public record AppArticleRequest(
         form.leaveUnsaid(notice == null, secret == null);
         form.setExtras(extras);
         form.setFiles(files);
+        form.setPoll(poll);
         form.setRemoveFiles(removeFiles == null ? List.of() : removeFiles);
         return form;
     }

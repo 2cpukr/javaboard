@@ -71,8 +71,6 @@ class PollAdminTest extends BoardWebTest {
     }
 
     private long postWithPoll(Board board, String title) throws Exception {
-        var writer = member("polladm-writer");
-        long article = write(writer, board, title, "본문");
         var fields = new LinkedHashMap<String, Object>();
         fields.put("title", title);
         fields.put("startsAt", "");
@@ -82,9 +80,7 @@ class PollAdminTest extends BoardWebTest {
         fields.put("multiple", false);
         fields.put("maxChoices", "");
         fields.put("resultVisibility", "ALWAYS");
-        assertThat(location(submitForm(writer, post(board, article) + "/poll/new", post(board, article) + "/poll/new",
-                fields))).endsWith(post(board, article) + "#poll");
-        return article;
+        return postId(sendWithPoll(member("polladm-writer"), board, title, fields));
     }
 
     private long pollId(long article) {

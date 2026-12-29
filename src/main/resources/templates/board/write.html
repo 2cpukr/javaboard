@@ -11,6 +11,13 @@
         <script defer th:src="@{/site-ui/upload-progress.js}"></script>
         <script th:if="${editor.enabled()}" defer th:src="@{/site-ui/editor.js}"></script>
         <script th:unless="${#strings.isEmpty(quote)}" defer th:src="@{/site-ui/quote-button.js}"></script>
+        <th:block th:if="${board.polls and mode.name() != 'EDIT'}">
+            <script defer th:src="@{/site-ui/board.js}"></script>
+            <th:block th:replace="~{fragments/form :: whenScripts}"></th:block>
+            <script defer th:src="@{/site-ui/poll-form.js}"></script>
+            <script defer th:src="@{/site-ui/form-window.js}"></script>
+            <script defer th:src="@{/site-ui/post-poll.js}"></script>
+        </th:block>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
         <script defer th:src="@{/site-ui/box-check.js}"></script>
         <script defer th:src="@{/site-ui/enter-next.js}"></script>
@@ -50,6 +57,8 @@
                 <th:block th:unless="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>
                 <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             </div>
+            <!--/* The poll that goes with a new post, under its title as it stands on the post (user decision 2026-12-29). */-->
+            <th:block th:if="${board.polls and mode.name() != 'EDIT'}"><div th:replace="~{fragments/poll :: withPost(${form.poll})}"></div></th:block>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
             <div th:replace="~{fragments/board :: contentBox(${editor}, true)}"></div>
             <!--/* What was chosen with it, small and faint as few posts are (faint-choice). */-->
@@ -72,6 +81,9 @@
             <div class="post-foot">
                 <th:block th:if="${attachments.enabled() or !#lists.isEmpty(attachments.existing()) or #fields.hasErrors('files')}"><fieldset
                         th:replace="~{fragments/attachment :: form(${attachments})}"></fieldset></th:block>
+                <button th:if="${board.polls and mode.name() != 'EDIT'}" type="button" hidden th:data-form-window="@{/boards/{code}/write/poll(code=${board.code})}"
+                        class="post-poll-add rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50"><svg
+                        th:replace="~{fragments/poll :: icon}"></svg>투표</button>
                 <th:block th:if="${@phoneRequest.phone()}"><div th:replace="~{board/write :: marks}"></div></th:block>
                 <div class="post-send at-name">
                     <a th:href="${cancel}" class="rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
