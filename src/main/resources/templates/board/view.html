@@ -209,8 +209,6 @@
                         class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</button>
                 <a th:if="${article.mine and postForm and own?.editRefusal == null}" th:href="${postUrl + '/edit'}"
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
-                <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}" data-write-link
-                   class="write-button rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">글쓰기</a>
                 <!--/* The button people press most, at both ends (user decision 2026-12-26). */-->
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
                    class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
