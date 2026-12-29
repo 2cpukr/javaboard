@@ -1061,3 +1061,4 @@
 - [x] 휴대폰 목록은 닉네임을 눌러도 글이 열리고, 채택됨·포인트는 댓글 수 왼쪽에 (2026-12-29-phone-list-press.txt)
 - [x] 휴대폰 글 보기의 스크랩·주소 복사를 맨 위 검색 왼쪽으로, "댓글 쓰기"는 말풍선 아이콘으로 (2026-12-29-phone-post-top-tools.txt)
 - [x] Turnstile "확인할 곳"에 "비회원 상담 문의"를 회원의 쓰기와 따로 (2026-12-29-guest-inquiry-turnstile.txt)
+- [x] 매뉴얼 사진 도구가 바꾼 설정을 되돌리고, 배너 미리보기는 다 불러온 뒤에 누름 (2026-12-29-manual-screenshots-tool.txt)

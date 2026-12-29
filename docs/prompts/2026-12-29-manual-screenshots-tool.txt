@@ -1,0 +1,9 @@
+매뉴얼 사진 도구(AdminManualScreenshots)가 배너 미리보기에서 멈춘 원인 찾기. 도구만의 문제면 고치기.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 늘 실패하던 원인: 도구가 MCP와 사이트 모음 설정을 켠 채로 끝나 설정 검사(SettingsLeakCheck)에 걸림. siteSettings().set으로 바꿔 끝나면 되돌림.
+- 배너 미리보기에서 멈춘 것: 같은 코드로 여러 번 다시 돌려도 나오지 않아 원인은 확인하지 못함. 미리보기를 다 불러온 뒤의 화면만 누르도록 브라우저 테스트와 같은 방법으로 맞춤.
+
+변경 파일: AdminManualScreenshots
+테스트: AdminManualScreenshots 전체 PASS
