@@ -26,6 +26,9 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     public static final String ENABLED_KEY = "link_summary.enabled";
     public static final String LIMIT_KEY = "link_summary.daily_limit";
     public static final String EXCLUDED_KEY = "link_summary.excluded_hosts";
+    public static final String RETRY_KEY = "link_summary.retry_times";
+    /** The admin screen where these are changed. */
+    static final String PAGE = "/admin/link-summary";
     static final String NO_KEY = "서버 .env에 고른 AI(ai.first, ai.second)의 키가 없어서 켜도 요약하지 않습니다. 키를 넣고 다시 시작하세요.";
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
             "링크 AI 요약 (한 줄에 링크만 있으면 주소 아래에 출처·제목·짧은 요약을 보여 줌. 켠 뒤에 올리거나 고친 글부터, "
@@ -36,22 +39,24 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> limit;
     private final CachedSetting<List<String>> excluded;
+    private final CachedSetting<RetryTimes> retryTimes;
 
     public LinkSummarySettings(SettingCache settings, AiChat ai) {
         this.ai = ai;
         this.enabled = settings.flag(ENABLED);
         this.limit = settings.number(LIMIT);
         this.excluded = settings.of(EXCLUDED_KEY, HostList::parse, List.of());
+        this.retryTimes = settings.of(RETRY_KEY, RetryTimes::parse, RetryTimes.parse(RetryTimes.FIRST).orElseThrow());
     }
 
     @Override
     public String settingGroup() {
-        return SettingGroups.BOARD;
+        return SettingGroups.AI;
     }
 
     @Override
-    public boolean superAdminOnly(String key) {
-        return true;
+    public String settingsPage() {
+        return PAGE;
     }
 
     @Override
@@ -60,9 +65,13 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
                 LIMIT.definition("링크 AI 요약 하루 한도(개) (1~100000, 기본 300, 넘으면 그날은 주소만 보임)",
                         "링크 AI 요약 하루 한도는 1~100000 사이의 정수로 입력하세요."),
                 new SiteSettingDefinition(EXCLUDED_KEY, "STRING", "",
-                        "링크 AI 요약에서 뺄 사이트 (한 줄에 하나, 예: example.com, 하위 도메인 포함. 이미 만든 요약도 바로 안 보임)",
+                        "링크를 요약하지 않을 사이트 (한 줄에 하나, 예: example.com, 하위 도메인 포함. 이미 만든 요약도 바로 안 보임)",
                         value -> HostList.parse(value).map(SettingLines::join),
-                        "뺄 사이트는 한 줄에 하나씩 example.com처럼 주소(호스트)만 " + HostList.MAX_HOSTS + "개까지 입력하세요."));
+                        "요약하지 않을 사이트는 한 줄에 하나씩 example.com처럼 주소(호스트)만 " + HostList.MAX_HOSTS + "개까지 입력하세요."),
+                new SiteSettingDefinition(RETRY_KEY, "STRING", RetryTimes.FIRST,
+                        "링크의 사이트가 답하지 않을 때 다시 읽는 때 (처음 읽은 때부터, 기본 " + RetryTimes.FIRST + ". 비우면 다시 읽지 않음)",
+                        value -> RetryTimes.parse(value).map(RetryTimes::toString),
+                        "다시 읽는 때는 10분, 1시간처럼 짧은 것부터 쉼표로 나눠 " + RetryTimes.MAX_TIMES + "개까지, 7일(168시간) 안으로 입력하세요."));
     }
 
     @Override
@@ -74,8 +83,17 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
         return enabled.get();
     }
 
+    /** The sites left out, one a line. */
+    String excludedLines() {
+        return SettingLines.join(excluded.get());
+    }
+
     int dailyLimit() {
         return limit.get();
+    }
+
+    RetryTimes retryTimes() {
+        return retryTimes.get();
     }
 
     boolean excludes(String host) {

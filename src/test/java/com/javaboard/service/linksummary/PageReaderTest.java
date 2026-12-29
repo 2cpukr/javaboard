@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Which addresses the server opens to summarise a link, and what it takes from there. */
 class PageReaderTest {
@@ -108,5 +109,19 @@ class PageReaderTest {
         }
         assertThat(asked).filteredOn("/loop"::equals).hasSize(PageReader.MAX_HOPS + 1);
         assertThat(reader.read(at("/page"), "127.0.0.1"::equals)).isEmpty();
+    }
+
+    @Test
+    void aSiteThatIsDownIsToldFromAPageThatIsNotThere() {
+        for (var status : new int[]{500, 503, 429}) {
+            server.createContext("/busy" + status, exchange -> {
+                exchange.sendResponseHeaders(status, -1);
+                exchange.close();
+            });
+            assertThatThrownBy(() -> reader.read(at("/busy" + status), host -> false)).isInstanceOf(PageReader.NoAnswer.class);
+        }
+        var page = at("/page");
+        server.stop(0);
+        assertThatThrownBy(() -> reader.read(page, host -> false)).isInstanceOf(PageReader.NoAnswer.class);
     }
 }

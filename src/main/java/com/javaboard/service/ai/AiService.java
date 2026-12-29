@@ -53,6 +53,10 @@ class AiService {
         return name;
     }
 
+    String model() {
+        return model;
+    }
+
     /** The environment variable its key is read from. */
     String keyName() {
         return "JAVABOARD_" + id.toUpperCase(Locale.ROOT) + "_API_KEY";
@@ -64,11 +68,11 @@ class AiService {
     }
 
     /**
-     * The AI's answer as a JSON object; an empty object when it wrote something else. {@code rules} must ask for JSON.
+     * Asks; {@code rules} must ask for JSON.
      *
      * @param maxTokens the longest answer paid for
      */
-    JsonNode ask(String rules, String question, int maxTokens) {
+    AiAnswer ask(String rules, String question, int maxTokens) {
         var response = send(body(rules, question, maxTokens));
         int status = response.statusCode();
         if (status == 429 || status >= 500) {
@@ -78,9 +82,17 @@ class AiService {
             log.warn("{} refused a question: HTTP {}", name, status);
             throw new AiChat.Refused(status);
         }
+        var body = parsed(response.body());
+        var used = body.path("usage");
+        return new AiAnswer(parsed(object(written(body))), used.path(claude() ? "input_tokens" : "prompt_tokens").asLong(0),
+                used.path(claude() ? "output_tokens" : "completion_tokens").asLong(0));
+    }
+
+    /** The JSON object {@code text} is; an empty one when it is something else. */
+    private JsonNode parsed(String text) {
         try {
-            var answer = json.readTree(object(written(json.readTree(response.body()))));
-            return answer != null && answer.isObject() ? answer : json.createObjectNode();
+            var node = json.readTree(text);
+            return node != null && node.isObject() ? node : json.createObjectNode();
         } catch (JacksonException e) {
             return json.createObjectNode();
         }

@@ -17,6 +17,7 @@ public final class SettingGroups {
     public static final String BANNER = "배너";
     public static final String COLLECTION = "모음";
     public static final String BOARD = "게시판·검색";
+    public static final String AI = "AI";
     public static final String ATTACHMENT = "첨부·이미지";
     public static final String POSTING = "작성 제한·금지어";
     public static final String NEW_MEMBER = "새 회원";
@@ -38,16 +39,16 @@ public final class SettingGroups {
     public static final String NOTIFICATION = "알림";
     public static final String DATABASE = "DB";
 
-    public static final List<String> ORDER = List.of(SITE, ANALYTICS, LAYOUT, BANNER, COLLECTION, BOARD, ATTACHMENT, POSTING,
-            NEW_MEMBER, REPORT, MEMBER, MESSAGE, POINT, ATTENDANCE, MINI_GAME, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT,
+    public static final List<String> ORDER = List.of(SITE, ANALYTICS, LAYOUT, BANNER, COLLECTION, BOARD, AI, ATTACHMENT,
+            POSTING, NEW_MEMBER, REPORT, MEMBER, MESSAGE, POINT, ATTENDANCE, MINI_GAME, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT,
             APP, MCP, ALERT, LOG, NOTIFICATION, DATABASE);
 
     /**
      * Groups whose settings only super administrators see and change
      * ({@link SiteSettingDefinitions#superAdminOnly}): they take down what protects the site, erase its records, open it
-     * to outside apps or can stop it (user decision 2026-12-23).
+     * to outside apps, can stop it, or (AI, 2026-12-29) cost money (user decision 2026-12-23).
      */
-    static final Set<String> SUPER_ADMIN_ONLY = Set.of(LOGIN, MAIL, RATE_LIMIT, MCP, ALERT, LOG, DATABASE);
+    static final Set<String> SUPER_ADMIN_ONLY = Set.of(AI, LOGIN, MAIL, RATE_LIMIT, MCP, ALERT, LOG, DATABASE);
 
     private SettingGroups() {
     }

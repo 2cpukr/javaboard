@@ -1072,3 +1072,4 @@
 - [x] 편집기 번들(editor.js·code-view.js·phone-picker.js) 맨 윗줄에 저작권자 이름, 전문은 BUNDLED-NOTICES.txt (2026-12-29-editor-bundle-copyright.txt)
 - [x] 관리자 화면 "설정 파일": 담을 것을 골라 내려받고, 올리면 달라지는 것만 보고 한 번에 적용(게시판 설정, 그룹·메뉴 순서, 차단 목록까지) (2026-12-29-settings-file-screen.txt)
 - [x] 글 속 링크: 추적·제휴 꼬리를 떼고 저장, 긴 주소 줄여 보이기, 바꾼 주소 기록, 링크 아래 AI 요약(기본 끔) (2026-12-29-link-summaries.txt)
+- [x] 관리자 "AI" 메뉴: 쓸 AI와 단가, 링크 요약의 AI별 프롬프트와 시험, 사용 통계(호출·토큰·추정 비용) (2026-12-29-ai-admin-menu.txt)

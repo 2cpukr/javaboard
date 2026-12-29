@@ -156,13 +156,24 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(keysIn(groupOf("banners"))).containsExactly("banner-groups", "banner-slots", "banners", "banner-stats");
         assertThat(keysIn(groupOf("users"))).containsExactly("users", "partitions", "db-tables", "system-status", "job-runs", "emergency-alerts");
         assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(group -> group.getName())
-                .startsWith("사이트", "차단", "회원", "게시판", "통계", "팝업", "배너", "관리자", "감사 기록");
+                .startsWith("사이트", "차단", "회원", "게시판", "통계", "AI", "팝업", "배너", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());
 
         assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</span>",
                 "href=\"/admin/settings\"", "href=\"/admin/policies\"", ">회원</span>", "href=\"/admin/members\"",
                 ">관리자</span>", "href=\"/admin/users\"", ">감사 기록</span>",
                 "href=\"/admin/security-logs\""));
+    }
+
+    /** Menus of a kind the site did not have come in a group of their own (user request 2026-12-29: AI). */
+    @Test
+    void aWholeNewGroupComesWithAnUpdateAsAGroup() throws Exception {
+        assertThat(keysIn(groupOf("ai"))).containsExactly("ai", "link-summary", "ai-usage");
+        jdbcTemplate.update("DELETE FROM admin_menu_positions WHERE menu_key IN ('ai', 'link-summary', 'ai-usage')");
+        transactions.executeWithoutResult(status -> placement.placeMissing());
+        events.publishEvent(new AdminMenuLayoutChangedEvent());
+        assertThat(keysIn(groupOf("ai"))).containsExactly("ai", "link-summary", "ai-usage");
+        assertThat(sidebar("layout-super")).doesNotContain(">미분류</span>").contains(">AI</span>");
     }
 
     /** A menu that came with an update, on a site already in use: above everything under 미분류 until it is put in a group. */

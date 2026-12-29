@@ -322,6 +322,21 @@
 |---|---|
 | `PUT /api/admin/menu-pins/{groupId}` | 왼쪽 메뉴 그룹 늘 펼치기·그만두기 |
 
+### AI 설정 (`ai`, 최고 관리자만)
+
+| 주소 | 하는 일 |
+|---|---|
+| `PUT /api/admin/ai/choice` | 먼저 쓸 AI와 대신 쓸 AI 저장 |
+| `PUT /api/admin/ai/prices` | AI별 단가 저장 |
+
+### 링크 요약 (`link-summary`, 최고 관리자만)
+
+| 주소 | 하는 일 |
+|---|---|
+| `PUT /api/admin/link-summary/settings` | 켜기, 하루 한도, 요약하지 않을 사이트, 다시 읽는 때 저장 |
+| `PUT /api/admin/link-summary/prompts/{ai}` | 그 AI의 프롬프트 저장(비우면 기본값) |
+| `POST /api/admin/link-summary/try` | 링크 하나를 키가 있는 AI마다 요약해 보기 |
+
 ### 메일 설정 (`mail`, 최고 관리자만)
 
 | 주소 | 하는 일 |

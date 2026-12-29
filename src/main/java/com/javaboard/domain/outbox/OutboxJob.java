@@ -46,14 +46,22 @@ public class OutboxJob {
     }
 
     public OutboxJob(String kind, String payload) {
+        this(kind, payload, null);
+    }
+
+    /** Not to be sent before {@code from} (null: at once). */
+    public OutboxJob(String kind, String payload, Instant from) {
         this.kind = kind;
         this.payload = payload;
+        this.nextTryAt = from;
     }
 
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
-        nextTryAt = createdAt;
+        if (nextTryAt == null) {
+            nextTryAt = createdAt;
+        }
     }
 
     public Long getId() { return id; }

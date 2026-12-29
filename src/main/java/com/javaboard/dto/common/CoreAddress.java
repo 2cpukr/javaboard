@@ -70,6 +70,9 @@ public final class CoreAddress {
 
     /** The address stripped, or as it is when it has nothing to take out. */
     public static String of(String address) {
+        if (!address.contains("://")) {
+            return address;
+        }
         int from = address.indexOf("://") + 3;
         int fragment = address.indexOf('#');
         var rest = fragment < 0 ? "" : address.substring(fragment);

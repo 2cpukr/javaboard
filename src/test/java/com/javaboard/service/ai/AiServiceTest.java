@@ -36,6 +36,7 @@ class AiServiceTest {
             claudeKey = exchange.getRequestHeaders().getFirst("x-api-key");
             version = exchange.getRequestHeaders().getFirst("anthropic-version");
             body.putArray("choices").addObject().putObject("message").put("content", content);
+            body.putObject("usage").put("prompt_tokens", 31).put("completion_tokens", 7).put("input_tokens", 41).put("output_tokens", 9);
             var bytes = json.writeValueAsString(body).getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(exchange.getRequestURI().getPath().endsWith(claudeKey == null ? "/chat/completions" : "/messages") ? status : 404, bytes.length);
             exchange.getResponseBody().write(bytes);
@@ -58,7 +59,7 @@ class AiServiceTest {
 
     @Test
     void deepseekIsToldNotToThinkAndOthersAreAskedTheirWay() {
-        assertThat(ai("/deepseek/").ask("규칙", "질문", 300).path("title").asString()).isEqualTo("제목");
+        assertThat(ai("/deepseek/").ask("규칙", "질문", 300).json().path("title").asString()).isEqualTo("제목");
         assertThat(key).isEqualTo("Bearer test-key");
         assertThat(asked.path("model").asString()).isEqualTo("small-model");
         assertThat(asked.path("messages").path(1).path("content").asString()).isEqualTo("질문");
@@ -75,7 +76,7 @@ class AiServiceTest {
     @Test
     void claudeIsAskedInItsOwnForm() {
         content = "```json\n{\"title\":\"제목\"}\n```";
-        assertThat(ai("/claude/v1").ask("규칙", "질문", 300).path("title").asString()).isEqualTo("제목");
+        assertThat(ai("/claude/v1").ask("규칙", "질문", 300).json().path("title").asString()).isEqualTo("제목");
         assertThat(claudeKey).isEqualTo("test-key");
         assertThat(key).isNull();
         assertThat(version).isNotBlank();
@@ -88,10 +89,16 @@ class AiServiceTest {
     }
 
     @Test
+    void theTokensAreThoseTheAiCounted() {
+        assertThat(ai("/v1").ask("규칙", "질문", 300)).extracting(AiAnswer::inputTokens, AiAnswer::outputTokens).containsExactly(31L, 7L);
+        assertThat(ai("/claude/v1").ask("규칙", "질문", 300)).extracting(AiAnswer::inputTokens, AiAnswer::outputTokens).containsExactly(41L, 9L);
+    }
+
+    @Test
     void anAnswerThatIsNoObjectIsEmpty() {
         for (var written : new String[]{"미안하지만", "[1]", "", "   "}) {
             content = written;
-            assertThat(ai("/v1").ask("규칙", "질문", 300).isEmpty()).as(written).isTrue();
+            assertThat(ai("/v1").ask("규칙", "질문", 300).json().isEmpty()).as(written).isTrue();
         }
     }
 

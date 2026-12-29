@@ -26,11 +26,12 @@ class AiChatTest {
     private final AiService openAi = service("openai");
     private final AiService deepSeek = service("deepseek");
     private final AdminAlerts alerts = mock();
+    private final AiUsage usage = mock();
     @SuppressWarnings("unchecked")
     private final CachedSetting<String> first = mock(CachedSetting.class);
     @SuppressWarnings("unchecked")
     private final CachedSetting<String> second = mock(CachedSetting.class);
-    private final AiChat ai = new AiChat(first, second, alerts, List.of(openAi, deepSeek));
+    private final AiChat ai = new AiChat(first, second, alerts, usage, List.of(openAi, deepSeek));
 
     private static AiService service(String id) {
         AiService service = mock();
@@ -45,7 +46,7 @@ class AiChatTest {
         for (var service : List.of(openAi, deepSeek)) {
             when(service.configured()).thenReturn(true);
             var answer = JsonMapper.builder().build().createObjectNode().put("by", service.id());
-            when(service.ask(any(), any(), anyInt())).thenReturn(answer);
+            when(service.ask(any(), any(), anyInt())).thenReturn(new AiAnswer(answer, 10, 2));
         }
     }
 
@@ -56,7 +57,7 @@ class AiChatTest {
 
     private String answeredBy(String one, String other) {
         choose(one, other);
-        return ai.ask("규칙", "질문", 100).path("by").asString();
+        return ai.ask(id -> "규칙 " + id, "질문", 100).path("by").asString();
     }
 
     @Test
@@ -73,6 +74,29 @@ class AiChatTest {
         assertThat(answeredBy("openai", "deepseek")).isEqualTo("deepseek");
         assertThatThrownBy(() -> answeredBy("openai", "none")).isInstanceOf(AiChat.Unavailable.class);
         verify(alerts, never()).raise(any(), any(), any(), any());
+    }
+
+    @Test
+    void eachIsToldItsOwnRulesAndEveryCallIsCounted() {
+        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 503"));
+        answeredBy("openai", "deepseek");
+        verify(openAi).ask("규칙 openai", "질문", 100);
+        verify(deepSeek).ask("규칙 deepseek", "질문", 100);
+        verify(usage).failed("openai");
+        verify(usage).answered(eq("deepseek"), any());
+    }
+
+    @Test
+    void tryingOneAsksOnlyThatOneAndAlertsNobody() {
+        choose("deepseek", "none");
+        assertThat(ai.askOne("openai", "시험", "질문", 100).json().path("by").asString()).isEqualTo("openai");
+        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Refused(401));
+        assertThatThrownBy(() -> ai.askOne("openai", "시험", "질문", 100)).isInstanceOf(AiChat.Refused.class);
+        when(openAi.configured()).thenReturn(false);
+        assertThatThrownBy(() -> ai.askOne("openai", "시험", "질문", 100)).isInstanceOf(AiChat.Unavailable.class);
+        verify(deepSeek, never()).ask(any(), any(), anyInt());
+        verify(alerts, never()).raise(any(), any(), any(), any());
+        verify(usage, times(1)).failed("openai");
     }
 
     @Test

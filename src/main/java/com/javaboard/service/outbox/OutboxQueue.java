@@ -75,7 +75,7 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
         if (lane == null) {
             throw new IllegalArgumentException("No sender for " + kind);
         }
-        transaction.executeWithoutResult(status -> jobs.save(new OutboxJob(kind, payload)));
+        put(new OutboxJob(kind, payload));
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -86,6 +86,15 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
         } else {
             lane.kick();
         }
+    }
+
+    /** Queues something for later: {@link #work} hands it out once {@code after} has passed. */
+    public void addLater(String kind, String payload, Duration after) {
+        put(new OutboxJob(kind, payload, Instant.now().plus(after)));
+    }
+
+    private void put(OutboxJob job) {
+        transaction.executeWithoutResult(status -> jobs.save(job));
     }
 
     @JobLabel("보낼 메일·푸시 다시 보내기")
@@ -211,7 +220,7 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
 
     @Override
     public List<Reading> readings() {
-        long waiting = jobs.count();
+        long waiting = jobs.countWaiting(Instant.now());
         return List.of(new Reading("보낼 메일·푸시", waiting + "개",
                 "보내지 못해 다시 보낼 것이 남아 있으면 메일 설정이나 푸시 설정, 서버 로그를 봅니다", waiting > 0));
     }

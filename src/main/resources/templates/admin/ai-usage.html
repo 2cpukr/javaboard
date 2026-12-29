@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'ai-usage')}">
+<head>
+    <title th:text="'AI 사용 통계 | ' + ${@generalSiteSettings.title()}">AI 사용 통계 | Javaboard</title>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:with="total=${usage.total()}">
+    <div class="admin-page space-y-6">
+        <header><h1 class="admin-title">AI 사용 통계</h1></header>
+
+        <form th:replace="~{admin/stats :: periodForm('/admin/ai-usage', ${period.from()}, ${period.to()})}"></form>
+
+        <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div class="admin-card p-4"><dt class="text-xs text-slate-500">호출</dt>
+                <dd class="total-calls mt-1 text-2xl font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(total.calls(), 1, 'COMMA')}">0</dd></div>
+            <div class="admin-card p-4"><dt class="text-xs text-slate-500">실패</dt>
+                <dd class="total-failures mt-1 text-2xl font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(total.failures(), 1, 'COMMA')}">0</dd></div>
+            <div class="admin-card p-4"><dt class="text-xs text-slate-500">토큰</dt>
+                <dd class="total-tokens mt-1 text-2xl font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(total.tokens(), 1, 'COMMA')}">0</dd></div>
+            <div class="admin-card p-4"><dt class="text-xs text-slate-500">추정 비용</dt>
+                <dd class="total-cost mt-1 text-2xl font-semibold tabular-nums text-slate-900" th:text="${total.cost()}">0</dd></div>
+        </dl>
+
+        <section class="admin-card" aria-labelledby="services-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="services-title" class="text-base font-semibold text-slate-900">AI별</h2>
+                <p class="mt-0.5 text-xs text-slate-500">비용은 <a th:href="@{/admin/ai}" class="text-indigo-700 underline">AI 설정</a>에 적은 단가로 부를 때마다 어림한 값이라 실제 청구액과 다를 수 있습니다. 실패한 호출의 토큰은 알 수 없어 세지 않습니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="services-title">
+                <table class="admin-table">
+                    <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                    <tr>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-left">AI</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">호출</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">실패</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">입력 토큰</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">출력 토큰</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">추정 비용</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${usage.services()}" class="service-row text-slate-700">
+                        <th scope="row" class="whitespace-nowrap px-4 py-2 text-left font-normal" th:text="${row.service()}">OpenAI</th>
+                        <td class="calls whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().calls(), 1, 'COMMA')}">0</td>
+                        <td class="failures whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().failures(), 1, 'COMMA')}">0</td>
+                        <td class="input-tokens whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().inputTokens(), 1, 'COMMA')}">0</td>
+                        <td class="output-tokens whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().outputTokens(), 1, 'COMMA')}">0</td>
+                        <td class="cost whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${row.sum().cost()}">0</td>
+                    </tr>
+                    <tr class="total-row font-semibold text-slate-900">
+                        <th scope="row" class="whitespace-nowrap px-4 py-2 text-left font-semibold">합계</th>
+                        <td class="calls whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(total.calls(), 1, 'COMMA')}">0</td>
+                        <td class="failures whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(total.failures(), 1, 'COMMA')}">0</td>
+                        <td class="input-tokens whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(total.inputTokens(), 1, 'COMMA')}">0</td>
+                        <td class="output-tokens whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(total.outputTokens(), 1, 'COMMA')}">0</td>
+                        <td class="cost whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${total.cost()}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="admin-card" aria-labelledby="days-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="days-title" class="text-base font-semibold text-slate-900">일별</h2>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="days-title">
+                <table class="admin-table">
+                    <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                    <tr>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-left">날짜</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-left">AI</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">호출</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">실패</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">입력 토큰</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">출력 토큰</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">추정 비용</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${usage.days()}" class="day-row text-slate-700">
+                        <th scope="row" class="whitespace-nowrap px-4 py-2 text-left font-normal tabular-nums" th:text="${row.day()}">2027-01-01</th>
+                        <td class="whitespace-nowrap px-4 py-2" th:text="${row.service()}">OpenAI</td>
+                        <td class="calls whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().calls(), 1, 'COMMA')}">0</td>
+                        <td class="failures whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().failures(), 1, 'COMMA')}">0</td>
+                        <td class="input-tokens whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().inputTokens(), 1, 'COMMA')}">0</td>
+                        <td class="output-tokens whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${#numbers.formatInteger(row.sum().outputTokens(), 1, 'COMMA')}">0</td>
+                        <td class="cost whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="${row.sum().cost()}">0</td>
+                    </tr>
+                    <tr th:if="${usage.days().isEmpty()}">
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">이 기간에 AI를 부르지 않았습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

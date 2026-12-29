@@ -74,8 +74,8 @@
 - 이미지 크기 읽기: `service/storage/ImageDimensions.of(경로)`(첨부·팝업·배너 이미지, 보이는 방향 기준), 이미지 리더 열기·줄여 읽기(작은 사본용)는 `service/storage/ImageReaders`(`withReader`, `readScaled`: 메모리에 4천만 화소 넘게 올려야 하면 읽지 않음, EXIF 방향대로 세워 줌 `PhotoOrientation`), 웹편집기 폼(허용 기능·색·업로드 주소)은 `EditorFeatures.form(문서, 업로드 주소, 최대 크기)`(게시판·팝업)
 - 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책, `allowAnalytics`를 표시한 화면은 그 정책에 구글 애널리틱스 주소를 더함 `withAnalytics`)
 - 회원이 적은 주소를 서버가 열기 전에: `service/web/PublicAddresses`(이름 주소인지 `namesHost`, 공인 IP뿐인지 `callable`; 옮겨 갈 때마다 다시). 웹 페이지 읽기는 `service/linksummary/PageReader`·`PageText`
-- AI에 묻기: `service/ai/AiChat.ask(규칙, 질문, 길이)`(JSON 답, 트랜잭션 밖, 다시 물을 `Unavailable`과 손봐야 할 `Refused`; 먼저 쓸 AI와 대신 쓸 AI는 설정 `ai.first`·`ai.second`가 정함)
-- 커밋 뒤 뒤에서 할 바깥 일(메일·푸시·링크 요약): `service/outbox/OutboxHandler` 빈과 `OutboxQueue.add(종류, 내용)`(실패하면 다시, 버릴 때 관리자 알림에 `advice`)
+- AI에 묻기: `service/ai/AiChat.ask(AI마다의 규칙, 질문, 길이)`(JSON 답, 트랜잭션 밖, 다시 물을 `Unavailable`과 손봐야 할 `Refused`; 먼저 쓸 AI와 대신 쓸 AI는 설정 `ai.first`·`ai.second`가 정함, 한 AI에만 물으려면 `askOne`). 호출·토큰·비용은 `AiUsage`가 저절로 셈
+- 커밋 뒤 뒤에서 할 바깥 일(메일·푸시·링크 요약): `service/outbox/OutboxHandler` 빈과 `OutboxQueue.add(종류, 내용)`(나중에 할 것은 `addLater`; 실패하면 다시, 버릴 때 관리자 알림에 `advice`)
 - 오류 응답: `BusinessException`(ProblemDetail로 변환, 입력 항목이 있으면 `field`; 앱이 구분해야 하는 거절이면 `getCode`를 바꾼 하위 클래스로, 이름은 `exception/ProblemCode`; 여러 칸이면 `InvalidFieldsException`), 서버 렌더링 폼에서는 `controller/FormErrors`로 항목 옆에 표시
 - 다시 보내도 한 번만 처리할 요청(글·포인트·주문처럼 두 번 되면 안 되는 것): `service/request/RequestKeys.once(회원, 머리글 값, 무슨 요청인지, 답 형식, 할 일)`. 컨트롤러가 `@RequestHeader(name = RequestKeys.HEADER, required = false) String key`(`Idempotency-Key`)를 받아 넘기고, 트랜잭션 밖에서 부름(할 일은 `once`가 연 트랜잭션에 들어감). 값이 없으면 그냥 하고, 거절·실패는 기억하지 않음. API 설명에는 `RequestKeys.DOCS`를 붙임
 - 보안 필터에서의 거부 응답(problem JSON, 더할 항목 포함): `security/SecurityProblemWriter.write(request, response, status, detail[, properties])`
