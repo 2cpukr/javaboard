@@ -1,0 +1,18 @@
+사이트 설정이 많은데, 이것을 down해서 저장하고, 저장된 것을 업로드할 방법이 없을까?
+(DB 백업만 쓰기, 설정마다 이전 값 되돌리기, 파일로 내려받고 올리기를 비교해 물음: 파일로 내려받고 올리기)
+(시안을 보고 고름: A. 버튼 두 개)
+
+사용자 결정:
+- 설정 화면 오른쪽 위에 "내려받기"와 "올리기" 버튼 두 개.
+- 올리면 지금 값과 파일 값을 먼저 보여 주고, 체크한 것만 바꿈.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 최고 관리자만 쓰는 설정 파일을 더함. 내려받기는 관리자 감사 로그(SITE_SETTING_FILE_DOWNLOAD)에 남음.
+- 올린 파일은 먼저 비교만 하고(아무것도 바꾸지 않음), 고른 설정을 한 트랜잭션으로 바꿈. 하나라도 거부되거나 그사이 값이 바뀌었으면 모두 그대로 둠. 검증·감사·긴급 알림은 설정 하나를 고칠 때와 같은 길.
+- 파일에서 뺀 것: Turnstile 비밀 키, 약관·방침 본문(버전으로 게시하므로 파일로 덮으면 이전 버전이 남지 않음), 그룹 이름과 순서.
+- 재사용: SiteSettingService, SiteSettingWarnings, adminDialogs·adminNotice. 새 공통: SiteSettingDefinitions.inFile(key), SiteSettingDefinition.title()(긴급 알림의 설정 이름과 함께 씀), SiteSettingService.checked.
+
+변경 파일: service/settings/SiteSettingsFile, SiteSettingsFileController, dto/settings/SettingsFile*, SiteSettingRegistry·SiteSettingDefinitions·SiteSettingDefinition·SiteSettingService, PolicyDocuments, AuditAction, admin/site-settings.html, settings-ui/settings-file.js, 문서(API, features/10-site-settings-screen, common-code/base, manual/site와 사진, README)
+테스트: SiteSettingsFileTest 4 PASS, AdminSettingsBrowserTest PASS, AdminSaveRulesTest·AdminDialogRulesTest·ApiListTest·AuditActionBadgesTest·SiteSettingAdminControllerTest·EmergencyAlertsTest PASS
+확인하지 못한 것: 매뉴얼 사진 찍기(AdminManualScreenshots)는 사진은 모두 찍히지만 끝에 설정 되돌리기 검사(SettingsLeakCheck)에서 실패함(이 작업과 상관없는 mcp.*, site.collection_enabled).

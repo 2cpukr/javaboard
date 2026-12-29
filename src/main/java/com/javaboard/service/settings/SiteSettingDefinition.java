@@ -79,6 +79,11 @@ public record SiteSettingDefinition(String key, String valueType, String default
         return new SiteSettingDefinition(key, SECRET, "", description, normalizer, invalidMessage);
     }
 
+    /** What the setting is, in short: its description up to the first bracket or colon. */
+    public String title() {
+        return description.split(" \\(|: ", 2)[0];
+    }
+
     public boolean isSecret() {
         return SECRET.equals(valueType);
     }

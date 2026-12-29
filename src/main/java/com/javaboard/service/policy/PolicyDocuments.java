@@ -73,6 +73,12 @@ public class PolicyDocuments implements SiteSettingDefinitions {
         return "/admin/policies";
     }
 
+    /** A text is published as a version ({@link PolicyPublishing}), never put back from a file; 사용 is one like any other. */
+    @Override
+    public boolean inFile(String key) {
+        return DOCUMENTS.stream().noneMatch(document -> document.settingKey().equals(key));
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var definitions = new ArrayList<SiteSettingDefinition>();
