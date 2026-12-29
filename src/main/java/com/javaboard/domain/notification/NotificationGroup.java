@@ -13,7 +13,7 @@ public enum NotificationGroup {
     COMMENTS("글과 댓글", "내 글의 댓글과 답글, 답변 채택", Announced.BY_CHOICE,
             NotificationType.COMMENT, NotificationType.COMMENT_REPLY, NotificationType.ARTICLE_REPLY, NotificationType.ANSWER_CHOSEN),
     MESSAGES("쪽지", "회원이나 사이트가 보낸 쪽지", Announced.BY_CHOICE, NotificationType.MESSAGE, NotificationType.SITE_MESSAGE),
-    JOINED("참여한 일", "나눔과 사다리 결과, 투표 마감, 거래 종료", Announced.BY_CHOICE,
+    JOINED("참여한 일", "추첨 결과, 투표 마감, 거래 종료", Announced.BY_CHOICE,
             NotificationType.GIVEAWAY, NotificationType.LADDER, NotificationType.POLL_CLOSED, NotificationType.TRADE_CLOSED),
     SITE_NEWS("사이트 소식", "공지, 소식, 안내", Announced.BY_CHOICE,
             NotificationType.NOTICE, NotificationType.MARKETING, NotificationType.MARKETING_CONSENT),

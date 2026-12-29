@@ -57,16 +57,16 @@ public class GiveawayEntryService {
     public String apply(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
         var giveaway = taking(board, articleId, memberId, permissions);
         if (giveaway.getAuthorId().equals(memberId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "내 나눔에는 신청할 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "내 추첨에는 신청할 수 없습니다.");
         }
         if (entries.findByGiveawayIdAndUserId(giveaway.getId(), memberId).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, ALREADY_APPLIED);
         }
         if (!giveaways.isOffered(giveaway)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "글쓴이가 없는 나눔이라 신청할 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "글쓴이가 없는 추첨이라 신청할 수 없습니다.");
         }
         if (blocks.hasBlocked(giveaway.getAuthorId(), memberId)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "이 나눔에는 신청할 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "이 추첨에는 신청할 수 없습니다.");
         }
         eligibility.refusal(giveaway, memberId, points.enabled()).ifPresent(reason -> {
             throw new BusinessException(HttpStatus.CONFLICT, reason);
@@ -76,7 +76,7 @@ public class GiveawayEntryService {
                 && entries.countActive(giveaway.getId()) >= giveaway.getWinners()) {
             draw.draw(giveaway, Instant.now());
             if (giveaway.getMethod() == GiveawayMethod.LADDER) {
-                return "참가했습니다. 자리가 다 차서 사다리를 탔습니다!";
+                return "신청했습니다. 자리가 다 차서 사다리를 탔습니다!";
             }
             return draw.won(giveaway.getId(), memberId) ? "신청했습니다. 당첨되었습니다!" : "신청했습니다.";
         }
@@ -88,7 +88,7 @@ public class GiveawayEntryService {
     public String withdraw(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
         var giveaway = taking(board, articleId, memberId, permissions);
         var entry = entries.findByGiveawayIdAndUserId(giveaway.getId(), memberId)
-                .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "신청하지 않은 나눔입니다."));
+                .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "신청하지 않은 추첨입니다."));
         entries.delete(entry);
         return "신청을 취소했습니다.";
     }
@@ -99,11 +99,11 @@ public class GiveawayEntryService {
         levels.requireMember(memberId);
         articles.findVisible(board, articleId, memberId, permissions.manage());
         var giveaway = giveaways.lockByArticleId(articleId)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "추첨을 찾을 수 없습니다."));
         var now = Instant.now();
         if (!giveaway.takesApplications(now)) {
             throw new BusinessException(HttpStatus.CONFLICT, now.isBefore(giveaway.getStartsAt())
-                    ? "아직 신청을 받지 않습니다." : "신청이 끝난 나눔입니다.");
+                    ? "아직 신청을 받지 않습니다." : "신청이 끝난 추첨입니다.");
         }
         return giveaway;
     }

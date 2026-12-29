@@ -84,7 +84,7 @@ public class Board {
     @Column(name = "show_global_notices", nullable = false)
     private Boolean showGlobalNotices = true;
 
-    /** Authors may add a giveaway (나눔 신청) to their posts (V77); existing ones stay when switched off. */
+    /** Authors may add a giveaway (추첨) to their posts (V77); existing ones stay when switched off. */
     @org.hibernate.annotations.ColumnDefault("false")
     @Column(name = "use_giveaway", nullable = false)
     private Boolean useGiveaway = false;

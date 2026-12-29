@@ -113,8 +113,8 @@ public class GiveawayQueryService {
     private static String label(String state, boolean ladder) {
         return switch (state) {
             case "UPCOMING" -> "시작 전";
-            case "OPEN" -> ladder ? "참가 중" : "신청 중";
-            case "DRAWING" -> ladder ? "사다리 타는 중" : "추첨 중";
+            case "OPEN" -> "신청 중";
+            case "DRAWING" -> "추첨 중";
             case "DRAWN" -> ladder ? "결과 발표" : "당첨자 발표";
             default -> "취소됨";
         };

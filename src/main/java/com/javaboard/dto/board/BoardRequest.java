@@ -114,7 +114,7 @@ public record BoardRequest(
         Integer popularMinViews,
         @Schema(description = "관리자가 정한 전체 공지를 이 게시판 목록 맨 위에 보임. 없으면 true.", example = "true")
         Boolean showGlobalNotices,
-        @Schema(description = "글쓴이가 글에 나눔 신청을 붙일 수 있음. 없으면 false.", example = "false")
+        @Schema(description = "글쓴이가 글에 추첨을 붙일 수 있음. 없으면 false.", example = "false")
         Boolean useGiveaway,
         @Schema(description = "글 보기 아래에 게시판 목록을 보임. 없으면 false.", example = "false")
         Boolean listUnderPost,

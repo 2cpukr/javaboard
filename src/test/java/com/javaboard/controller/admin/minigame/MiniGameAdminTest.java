@@ -57,7 +57,7 @@ class MiniGameAdminTest extends WebIntegrationTest {
                 .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("data-game=\"snail\"", "달팽이 경주", SnailSettings.SNAILS_KEY,
-                SnailSettings.DAILY_PLAYS_KEY, "/games/snail", "data-game=\"sutda\"", "/games/sutda", "minigame.sutda.win_times", "사다리 타기", "data-game=\"comment-bot\"", "댓글 봇",
+                SnailSettings.DAILY_PLAYS_KEY, "/games/snail", "data-game=\"sutda\"", "/games/sutda", "minigame.sutda.win_times", "사다리", "data-game=\"comment-bot\"", "댓글 봇",
                 CommentBotSettings.NAME_KEY);
         assertThat(registry.page(SnailSettings.ENABLED_KEY)).hasValue("/admin/minigames");
     }

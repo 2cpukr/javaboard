@@ -45,7 +45,7 @@
   - 본문을 쓰지 않는 곳은 본문을 읽지 않습니다(사용자 요청 2026-12-20, 설계 검토 03 R05): 비로그인 방문자의 글 화면은 요약(`ArticleSummary`)으로만 권한을 확인하고, 캐시(`VisitorCache`)에 있으면 본문을 읽지 않으며, 없을 때만 본문까지 한 번 읽습니다.
   - 스킨 값은 그 스킨이 `postExtras`를 구현할 때만(`BoardSkin.hasPostExtras`) 읽습니다.
   - 회원·관리자는 화면에 늘 본문이 있으므로 글을 한 번 읽습니다.
-  - 추천 칸, 투표·나눔의 글쓴이 확인, 댓글 수정·삭제의 글 확인, 공지·비밀글 지정, 답글 화면 제목, 글 복사 화면도 요약만 읽습니다(`ArticleQueryService.head`; `PostTextQueriesTest`).
+  - 추천 칸, 투표·추첨의 글쓴이 확인, 댓글 수정·삭제의 글 확인, 공지·비밀글 지정, 답글 화면 제목, 글 복사 화면도 요약만 읽습니다(`ArticleQueryService.head`; `PostTextQueriesTest`).
   - 글 하나는 게시판과 함께 찾습니다(`ArticleRepository.findOnBoard`, 파티션 하나만).
   - 글을 고치거나 스레드를 찾는 쿼리도 게시판 번호를 함께 줍니다(추천 수 `addVotes`, 비밀글·공지·그룹·전체 공지 지정 `markSecret`·`markNotice`·`markWideNotice`, 답글 자리 `lockThread`·`findReplyPaths`, 답글 있는지 확인; 스레드는 한 게시판 안에만 있음; `PageQueriesTest`).
   - 글 번호만 주면 PostgreSQL이 게시판 수만큼 파티션을 모두 찾습니다.
@@ -73,4 +73,4 @@
   - 웹편집기 글: 코드 상자의 글자는 글 속 코드와 같은 크기이고, 소제목은 위 글보다 아래 글에 가깝습니다.
 - 오류 화면은 `BoardErrorAdvice`(`board/message`): 권한 없음 403(비로그인이면 로그인 링크), 없는 게시판·글·비활성 게시판 404. 글 보기 주소의 글이 있다가 없어졌으면(지금까지 붙은 마지막 글 번호 이하, `DeletedPosts`; 지운 글을 기록하지 않음) 404 그림과 "없는 글입니다", "목록으로"(목록 권한이 있을 때)·"홈으로"가 있는 `board/deleted`(404)를 보입니다. 다른 게시판에 있는 글 번호도 똑같이 답해 그 글이 있는지 드러나지 않습니다. 마지막 번호보다 큰 번호는 `board/message` 그대로이고, 옮긴 글은 새 주소로 넘어갑니다.
 - 감사(`recordBoardAction`, `board_audit_logs`, 같은 트랜잭션, 회원이 행위자): `ARTICLE_CREATE`/`REPLY`/`UPDATE`/`DELETE`/`NOTICE`(게시판·글 id, 관리자가 남의 글을 지우면 `moderated=true`). 제목·내용은 기록하지 않습니다.
-- 구성: 공개 게시판 화면(`/boards/<코드>`, 글 보기·쓰기·답글·수정·삭제): `com.javaboard.controller.board`(`BoardReadController`(글 보기의 열기·조회수·본문은 `service/post/PostReader`, 아래 댓글·첨부·추천·스크랩·투표·나눔은 `service/post/PostPanels`; 앱 `AppArticleViewer`도 같은 둘을 씀), `ArticleWriteController`, 댓글 `CommentController`, 추천·비추천 `ArticleVoteController`(서비스 `service/board/ArticleVoteService`), 신고 `ReportController`(서비스 `com.javaboard.service.report`, 관리자 `controller/admin/report`), 오류 화면 `BoardErrorAdvice`), 템플릿 `board/`와 조각 `fragments/board.html`, 확인 창은 공통 `site-ui/common.js`(`form[data-confirm]`), 댓글 폼 여닫기 `site-ui/board.js`
+- 구성: 공개 게시판 화면(`/boards/<코드>`, 글 보기·쓰기·답글·수정·삭제): `com.javaboard.controller.board`(`BoardReadController`(글 보기의 열기·조회수·본문은 `service/post/PostReader`, 아래 댓글·첨부·추천·스크랩·투표·추첨은 `service/post/PostPanels`; 앱 `AppArticleViewer`도 같은 둘을 씀), `ArticleWriteController`, 댓글 `CommentController`, 추천·비추천 `ArticleVoteController`(서비스 `service/board/ArticleVoteService`), 신고 `ReportController`(서비스 `com.javaboard.service.report`, 관리자 `controller/admin/report`), 오류 화면 `BoardErrorAdvice`), 템플릿 `board/`와 조각 `fragments/board.html`, 확인 창은 공통 `site-ui/common.js`(`form[data-confirm]`), 댓글 폼 여닫기 `site-ui/board.js`

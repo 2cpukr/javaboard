@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
  *
  * @param ownRules whether the board has permissions of its own; otherwise it follows its group's
  * @param showGlobalNotices lists the site-wide notices (전체 공지) above its own
- * @param useGiveaway authors may add a giveaway (나눔 신청) to their posts
+ * @param useGiveaway authors may add a giveaway (추첨) to their posts
  * @param listUnderPost a post's page shows the board's list under it
  * @param photoFilter the list offers "사진 글만"
  * @param commentPhotos members may put a photo in a comment

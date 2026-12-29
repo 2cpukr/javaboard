@@ -3,8 +3,7 @@
 // The form of a giveaway or a ladder (board/giveaway.html), whose tabs are its methods, and a ladder in words for its line on
 // the post form too (post-part.js): what is written, one a line, and how many of its places are left and get 꽝, as the server
 // fills them (service/giveaway/GiveawayService). window.javaboardLadder.words(results, entrants) is that part of the sentence,
-// start(root) starts the form in root (form-window.js puts it on the page), and choose(form, method) turns to a method's tab,
-// unless it is null, or a giveaway's while one is shown.
+// start(root) starts the form in root (form-window.js puts it on the page).
 window.javaboardLadder = (() => {
     const lines = results => results.split("\n").map(line => line.trim()).filter(Boolean);
 
@@ -47,16 +46,6 @@ window.javaboardLadder = (() => {
         say();
     }
 
-    function choose(form, method) {
-        const shown = form.elements.method.value;
-        if (!method || (method === "LADDER") === (shown === "LADDER")) {
-            return;
-        }
-        const tab = form.querySelector(`[name=method][value=${method}]`);
-        tab.checked = true;
-        tab.dispatchEvent(new Event("input", {bubbles: true}));
-    }
-
     start(document);
-    return { words, start, choose };
+    return { words, start };
 })();

@@ -37,9 +37,9 @@ public class PostPartEditTime implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SETTING.definition(
-                "글쓴이가 글을 올린 뒤 몇 분 동안 투표·나눔·사다리를 고칠 수 있는지 (참여한 회원이 없을 때만, 0이면 올린 뒤 고칠 수 없음, 0~10080). "
-                        + "투표의 마감 일시 변경과 지금 마감, 나눔·사다리의 취소는 언제나 됩니다",
-                "투표·나눔·사다리를 고칠 수 있는 시간은 0~10080 사이의 정수(분)로 입력하세요."));
+                "글쓴이가 글을 올린 뒤 몇 분 동안 투표·추첨을 고칠 수 있는지 (참여한 회원이 없을 때만, 0이면 올린 뒤 고칠 수 없음, 0~10080). "
+                        + "투표의 마감 일시 변경과 지금 마감, 추첨의 취소는 언제나 됩니다",
+                "투표·추첨을 고칠 수 있는 시간은 0~10080 사이의 정수(분)로 입력하세요."));
     }
 
     /** The site setting. */

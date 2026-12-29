@@ -3,14 +3,14 @@
 <body>
 <!--/* A post's giveaway (GiveawayView) under its text: method, how many, period, what a winner pays, the conditions and
        how many applied (never who); the apply or withdraw button while it takes applications; once drawn the winners'
-       names; the author's button to call it off before the draw. A ladder (사다리 타기, giveaway.ladder) shows its
+       names; the author's button to call it off before the draw. A ladder (사다리, giveaway.ladder) shows its
        results before the draw, and after it the ladder (site-ui/ladder.js draws it from data-lanes, data-rows and
        data-rungs, then traces each entrant's way down) and the list of who reached what. */-->
 <section th:fragment="panel(giveaway, postUrl, visitor)" id="giveaway" aria-labelledby="giveaway-title"
          class="giveaway mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5 sm:p-5">
     <header class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0">
-            <p class="text-xs font-semibold text-indigo-700" th:text="${giveaway.ladder != null} ? '사다리 타기' : '나눔'">나눔</p>
+            <p class="text-xs font-semibold text-indigo-700">추첨</p>
             <h2 id="giveaway-title" class="box-title giveaway-title"
                 th:text="|${giveaway.methodLabel} ${giveaway.winners}명|">선착순 1명</h2>
         </div>
@@ -41,7 +41,7 @@
                 th:attr="data-lane=${lane.lane()},data-name=${lane.name()}"
                 th:text="|${lane.name()} → ${giveaway.ladder.results[lane.result()]}|">닉네임 → 커피</li>
         </ul>
-        <p th:if="${giveaway.ladder.lanes.isEmpty()}" class="text-sm text-slate-600">참가한 회원이 없습니다.</p>
+        <p th:if="${giveaway.ladder.lanes.isEmpty()}" class="text-sm text-slate-600">신청한 회원이 없습니다.</p>
     </div>
     <div th:if="${giveaway.drawn() and giveaway.ladder == null}" class="giveaway-winners mt-3">
         <p class="text-sm font-medium text-slate-800">당첨자</p>
@@ -53,12 +53,10 @@
         <p th:if="${giveaway.won}" class="giveaway-won mt-2 text-sm font-semibold text-emerald-700">당첨되었습니다! 받을 방법은 글쓴이와 쪽지로 이야기하세요.</p>
     </div>
     <p th:if="${giveaway.state == 'DRAWING'}" class="mt-2 text-sm text-slate-600"
-       th:text="${giveaway.ladder != null} ? '참가가 끝났습니다. 곧 사다리를 탑니다.' : '신청이 끝났습니다. 곧 당첨자를 발표합니다.'">신청이 끝났습니다.</p>
-    <p th:if="${giveaway.state == 'CANCELED'}" class="mt-2 text-sm text-slate-600"
-       th:text="${giveaway.ladder != null} ? '사다리 타기가 취소되었습니다.' : '나눔이 취소되었습니다.'">나눔이 취소되었습니다.</p>
+       th:text="${giveaway.ladder != null} ? '신청이 끝났습니다. 곧 사다리를 탑니다.' : '신청이 끝났습니다. 곧 당첨자를 발표합니다.'">신청이 끝났습니다.</p>
+    <p th:if="${giveaway.state == 'CANCELED'}" class="mt-2 text-sm text-slate-600">추첨이 취소되었습니다.</p>
     <p th:if="${giveaway.state == 'UPCOMING'}" class="mt-2 text-sm text-amber-700" th:text="|${giveaway.startsAt}부터 신청을 받습니다.|">시작 전</p>
-    <p th:if="${giveaway.applied and !giveaway.drawn()}" class="giveaway-applied mt-2 text-sm text-indigo-700"
-       th:text="${giveaway.ladder != null} ? '사다리 타기에 참가했습니다.' : '나눔을 신청했습니다.'">나눔을 신청했습니다.</p>
+    <p th:if="${giveaway.applied and !giveaway.drawn()}" class="giveaway-applied mt-2 text-sm text-indigo-700">추첨에 신청했습니다.</p>
     <p th:if="${visitor and giveaway.open()}" class="mt-2 text-sm text-slate-600">
         <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하면 신청할 수 있습니다.</p>
     <p th:if="${giveawayMessage}" role="status" data-toast class="giveaway-message mt-3 text-sm text-emerald-700" th:text="${giveawayMessage}">신청했습니다.</p>
@@ -66,27 +64,23 @@
 
     <div th:if="${giveaway.canApply or giveaway.canWithdraw or giveaway.canEdit or giveaway.canCancel}" class="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
         <form th:if="${giveaway.canApply}" th:action="${postUrl + '/giveaway/apply'}" method="post"
-              th:attr="data-confirm=${giveaway.costPoints > 0} ? |나눔을 신청할까요? 당첨되면 ${giveaway.costPoints}점, 안 되면 ${giveaway.loserFee}점이 빠집니다.| : null">
-            <button type="submit" class="giveaway-apply rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
-                    th:text="${giveaway.ladder != null} ? '사다리 참가' : '신청'">신청</button>
+              th:attr="data-confirm=${giveaway.costPoints > 0} ? |추첨에 신청할까요? 당첨되면 ${giveaway.costPoints}점, 안 되면 ${giveaway.loserFee}점이 빠집니다.| : null">
+            <button type="submit" class="giveaway-apply rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">신청</button>
         </form>
         <form th:if="${giveaway.canWithdraw}" th:action="${postUrl + '/giveaway/withdraw'}" method="post">
             <button type="submit" class="giveaway-withdraw rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">신청 취소</button>
         </form>
         <a th:if="${giveaway.canEdit}" th:href="${postUrl + '/giveaway/edit'}" data-form-window
-           th:data-done="${giveaway.ladder != null} ? '사다리를 수정했습니다.' : '나눔을 수정했습니다.'"
-           class="giveaway-edit rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-           th:text="${giveaway.ladder != null} ? '사다리 수정' : '나눔 수정'">나눔 수정</a>
+           data-done="추첨을 수정했습니다."
+           class="giveaway-edit rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">추첨 수정</a>
         <form th:if="${giveaway.canCancel}" th:action="${postUrl + '/giveaway/cancel'}" method="post"
               data-confirm="취소할까요? 되돌릴 수 없고, 올린 글에는 다시 넣을 수 없습니다.">
-            <button type="submit" class="giveaway-cancel rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                    th:text="${giveaway.ladder != null} ? '사다리 취소' : '나눔 취소'">나눔 취소</button>
+            <button type="submit" class="giveaway-cancel rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">추첨 취소</button>
         </form>
     </div>
 </section>
 
 <svg th:fragment="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7.5h18V11H3zM12 7.5v13M12 7.5C10.5 3.5 6.5 3 6.5 5.5c0 1.5 2 2 5.5 2 3.5 0 5.5-.5 5.5-2 0-2.5-4-2-5.5 2z"/></svg>
-<svg th:fragment="ladderIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5v17M17 3.5v17M7 8h10M7 12.5h10M7 17h10"/></svg>
 
 <!--/* The values of the giveaway or ladder that goes with a new post (fragments/post-part.html). */-->
 <th:block th:fragment="values(giveaway)">

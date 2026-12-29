@@ -1,6 +1,6 @@
 "use strict";
 
-// A post's button that opens a form (a[data-form-window]: 투표 수정, 나눔 수정) shows it in a window over the post, which stays in
+// A post's button that opens a form (a[data-form-window]: 투표 수정, 추첨 수정) shows it in a window over the post, which stays in
 // view, instead of going to the form's page. The form is that page's own (form[data-window-form], its heading #form-title),
 // which still opens in a new tab, without scripts, or when the window cannot be made. It is sent in place
 // (board.js sendInPlace): why it is refused shows above its buttons with all that was written, and once done the post is
@@ -9,8 +9,7 @@
 // form's box "shown", dto/common/ShownValues): it could not be saved, and opens with those of now. A button
 // (button[data-form-window="address"]: 투표 on the post form, post-part.js) has no page to go to instead: it takes the form
 // itself once the server found nothing wrong with it (event "javaboard:form-taken", the form as its detail) and may fill
-// it as its window is made ("javaboard:form-opening") or each time it is shown ("javaboard:form-shown"). Loaded after
-// board.js and the scripts of the forms.
+// it as its window is made ("javaboard:form-opening"). Loaded after board.js and the scripts of the forms.
 for (const link of document.querySelectorAll("[data-form-window]")) {
     let dialog = null;
     let busy = false;
@@ -32,7 +31,6 @@ for (const link of document.querySelectorAll("[data-form-window]")) {
         }
         busy = false;
         if (dialog) {
-            link.dispatchEvent(new CustomEvent("javaboard:form-shown", {detail: dialog.querySelector("form")}));
             dialog.showModal();
         } else if (link.href) {
             location.assign(link.href);

@@ -18,8 +18,7 @@
     </ul>
 </div>
 
-<!--/* A button in the last line of the post form that opens the form of one (site-ui/form-window.js). One without an address opens the
-       window of the one before it, at another tab (post-part.js). */-->
+<!--/* A button in the last line of the post form that opens the form of one (site-ui/form-window.js). */-->
 <button th:fragment="add(kind, name, address, icon)" type="button" hidden th:data-part="${kind}" th:data-form-window="${address}"
         class="post-part-add rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block
         th:replace="${icon}"></th:block><th:block th:text="${name}">투표</th:block></button>

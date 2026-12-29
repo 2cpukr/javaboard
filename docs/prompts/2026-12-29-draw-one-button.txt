@@ -1,0 +1,12 @@
+나눔 버튼과 사다리 버튼은 같은거 아냐?
+ㅇㅇ. 합쳐줘. 이름을 선착순, 나눔, 사다리 모두 가능하게 하려면...
+추첨으로 다 바꿔줘. 추첨의 방법들이니
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 글쓰기 아래 줄의 "나눔"과 "사다리" 버튼을 "추첨" 하나로 합쳤습니다. 방식은 창의 탭에서 선착순·무작위·사다리로 고릅니다.
+- 화면에 보이는 "나눔"·"사다리 타기"를 모두 "추첨"으로 바꿨습니다(창, 글 상자, 알림, 포인트 내역, 게시판·사이트 설정, 매뉴얼). 방식 "추첨"은 이름과 겹쳐 "무작위", 사다리의 "참가"는 "신청"으로 맞췄습니다.
+- 코드·표·주소의 이름(giveaway)과 하는 일은 그대로입니다.
+재사용한 공통 코드: fragments/post-part :: add, post-part.js, form-window.js
+새로 분리한 공통 코드: 없음
+테스트: GiveawayTest, BoardFeaturesBrowserTest, MiniGameAdminTest, SearchHidingTest, McpBoardPermissionsSecurityTest
+남은 일: 없음(앱은 javaboard-flutter에 함께)

@@ -58,8 +58,8 @@ class CoreTableDescriptions implements TableDescriptions {
             poll_options=투표 항목
             poll_votes=투표한 회원
             poll_vote_options=회원이 고른 투표 항목
-            giveaways=나눔
-            giveaway_entries=나눔 신청
+            giveaways=추첨
+            giveaway_entries=추첨 신청
             guest_inquiry_keys=상담 문의 비밀번호
             attachment_downloads=다운로드 기록
             upload_usage=업로드 사용량

@@ -45,7 +45,7 @@ class SearchHidingTest extends BoardWebTest {
         members(Map.of("shid-writer", "숨김쓴이"));
         var board = board(openGroup("shid_group", "숨김 그룹"), "shid_board", "숨김 게시판", true);
         var writer = member("shid-writer");
-        plain = write(writer, board, "두리안 나눔합니다", "맛있어요");
+        plain = write(writer, board, "두리안 추첨합니다", "맛있어요");
         hidden = write(writer, board, "두리안 판매", "도매가광고 문의 주세요");
     }
 

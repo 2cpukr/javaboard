@@ -33,7 +33,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.function.Supplier;
 
 /**
- * A post's giveaway (나눔 신청), for signed-in members only (SecurityConfig): its author fills it in
+ * A post's giveaway (추첨), for signed-in members only (SecurityConfig): its author fills it in
  * while writing the post and changes it later on one form page ({@code board/giveaway}, which the post form and the post show
  * in a window over themselves), and calls it off from the post; members apply and withdraw on the post. Every action goes
  * back to the post's giveaway with what happened ({@code giveawayMessage}) or why it was refused ({@code giveawayError}).
@@ -94,7 +94,7 @@ public class GiveawayController {
         if (!result.hasErrors()) {
             try {
                 giveaways.edit(board, id, principal.getUserId(), form);
-                flash.addFlashAttribute("giveawayMessage", form.isLadder() ? "사다리를 수정했습니다." : "나눔을 수정했습니다.");
+                flash.addFlashAttribute("giveawayMessage", "추첨을 수정했습니다.");
                 return back(board, id);
             } catch (BusinessException e) {
                 if (e.getStatus() != HttpStatus.CONFLICT) {
@@ -150,7 +150,7 @@ public class GiveawayController {
         var board = readable(code, authentication);
         return act(board, id, flash, () -> {
             giveaways.cancel(board, id, principal.getUserId());
-            return "나눔을 취소했습니다.";
+            return "추첨을 취소했습니다.";
         });
     }
 
