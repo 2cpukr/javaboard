@@ -1,7 +1,14 @@
 package com.javaboard.browser;
 
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.dto.message.MessageForm;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.message.MessageService;
@@ -55,6 +62,12 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
+            var group = new BoardGroup("brm_group", "쪽지 화면 그룹", 0, true);
+            entityManager.persist(group);
+            var board = new Board(group, "brm_scraps", new BoardSettings("스크랩 되는 곳", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true));
+            entityManager.persist(board);
+            entityManager.createQuery("update Board b set b.useScrap = true where b.id = :id").setParameter("id", board.getId()).executeUpdate();
+            entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), AclPermission.LIST, AclSubjectType.LEVEL, "2"));
             var restricted = userRepository.save(new User("browser-msg-level1", passwordEncoder.encode(PASSWORD)));
             restricted.changeMemberLevel(1);
             entityManager.persist(new UserProfile(restricted, "쪽지레벨일"));
@@ -83,13 +96,13 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     }
 
     /**
-     * 쪽지, 알림, 마이페이지 and 로그아웃 on the profile card: one even row of icons, also with unread counts on two of them.
+     * 쪽지, 알림, 스크랩, 마이페이지 and 로그아웃 on the profile card: one even row of icons, also with unread counts on two of them.
      * They are as faint as the level above them, so only the counts stand out, and dark under the mouse. The shortcut
      * below the card (회원순위) steps back in the same way; its name stays readable.
      */
     private void expectAnEvenAndFaintRowOfProfileButtons() {
         var buttons = page.locator("#profile-card :is(.message-link, .notification-link, .member-actions a, .member-actions button)");
-        assertThat(buttons).hasCount(4);
+        assertThat(buttons).hasCount(5);
         var first = buttons.first().boundingBox();
         var faint = style(page.locator("#profile-card .level-mark"), "color");
         for (var button : buttons.all()) {
