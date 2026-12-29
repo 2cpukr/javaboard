@@ -41,7 +41,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
 
     private long addWithPhoto() throws Exception {
         submitMultipart(member("votec-author"), PAGE, PAGE + "/candidates", Map.of("choiceA", "공랭", "choiceB", "수랭"),
-                List.of(new Part("files", "a.png", "image/png", png(900, 600))));
+                List.of(new Part("filesA", "a.png", "image/png", png(900, 600))));
         return candidate("공랭");
     }
 

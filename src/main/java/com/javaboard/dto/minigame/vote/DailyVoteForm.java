@@ -2,7 +2,10 @@ package com.javaboard.dto.minigame.vote;
 
 import com.javaboard.dto.common.PlainText;
 import com.javaboard.service.wordfilter.NoBannedWords;
+import com.javaboard.domain.minigame.vote.VoteChoice;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /** A candidate typed by a member, "A vs B" ({@code POST /games/vote/candidates}) or changed; lengths and links are {@code DailyVoteText}'s. */
 public class DailyVoteForm {
@@ -17,11 +20,13 @@ public class DailyVoteForm {
     @NoBannedWords
     private String choiceB;
 
-    /** Its photo, if any; checked where it is stored ({@code DailyVotePhotos}). */
-    private MultipartFile files;
+    /** The photo of each side, if any; checked where it is stored ({@code DailyVotePhotos}). */
+    private MultipartFile filesA;
+    private MultipartFile filesB;
 
-    /** A candidate being changed loses the photo it has. */
-    private boolean photoGone;
+    /** That side of a candidate being changed loses the photo it has. */
+    private boolean photoGoneA;
+    private boolean photoGoneB;
 
     public String getChoiceA() { return choiceA; }
 
@@ -31,11 +36,24 @@ public class DailyVoteForm {
 
     public void setChoiceB(String choiceB) { this.choiceB = choiceB; }
 
-    public MultipartFile getFiles() { return files; }
+    public MultipartFile getFilesA() { return filesA; }
 
-    public void setFiles(MultipartFile files) { this.files = files; }
+    public void setFilesA(MultipartFile filesA) { this.filesA = filesA; }
 
-    public boolean isPhotoGone() { return photoGone; }
+    public boolean isPhotoGoneA() { return photoGoneA; }
 
-    public void setPhotoGone(boolean photoGone) { this.photoGone = photoGone; }
+    public void setPhotoGoneA(boolean photoGoneA) { this.photoGoneA = photoGoneA; }
+
+    public MultipartFile getFilesB() { return filesB; }
+
+    public void setFilesB(MultipartFile filesB) { this.filesB = filesB; }
+
+    public boolean isPhotoGoneB() { return photoGoneB; }
+
+    public void setPhotoGoneB(boolean photoGoneB) { this.photoGoneB = photoGoneB; }
+
+    /** What is to be done with the photo of either side. */
+    public List<DailyVotePhotoChange> photos() {
+        return List.of(new DailyVotePhotoChange(VoteChoice.A, filesA, photoGoneA), new DailyVotePhotoChange(VoteChoice.B, filesB, photoGoneB));
+    }
 }

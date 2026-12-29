@@ -26,7 +26,7 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
      * {@code closed}: closed as secret; {@code a} and all else about it is {@code null} or 0 for who may not see it.
      */
     public record Today(Long id, String term, String a, String b, int votesA, int votesB, VoteChoice mine, String author,
-                        Long candidateId, Photo photo, boolean closed) {
+                        Long candidateId, List<Photo> photos, boolean closed) {
 
         /** Nobody votes any more, or the viewer has. */
         public boolean done() {
@@ -46,8 +46,18 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
         }
     }
 
-    /** The photo of a vote or candidate ({@code null} for none), with its own size. {@code pays}: its member got points for it. */
-    public record Photo(Long id, int width, int height, boolean pays) {
+    /** The photo of one side of a vote or candidate, with its own size. {@code pays}: its member got points for it, and has no other. */
+    public record Photo(Long id, VoteChoice side, int width, int height, boolean pays) {
+    }
+
+    /** The photo of that side ("A" or "B"), {@code null} for none. */
+    public Photo on(List<Photo> photos, String side) {
+        return photos.stream().filter(photo -> photo.side().name().equals(side)).findFirst().orElse(null);
+    }
+
+    /** What a photo shows: its side, or the whole vs when it is the only one, which may show both. */
+    public String words(List<Photo> photos, Photo photo, String a, String b) {
+        return (photos.size() == 1 ? a + " vs " + b : photo.side() == VoteChoice.A ? a : b) + " 사진";
     }
 
     /** What is asked before only the photo is taken down. */
@@ -76,7 +86,7 @@ public record DailyVotePage(Today today, List<Row> candidates, List<Past> past, 
 
     /** One candidate. {@code rank}: 0 for a closed one. {@code day}: when a missed one was put up, {@code null} while it waits. {@code editable}: its member may still change it; {@code edits}: how often they did. {@code next}: it is hung tomorrow if nothing changes. */
     public record Row(Long id, int rank, String a, String b, int recommends, String author, boolean mine,
-                      boolean recommended, boolean next, Photo photo, boolean editable, int edits, boolean closed,
+                      boolean recommended, boolean next, List<Photo> photos, boolean editable, int edits, boolean closed,
                       String day) {
     }
 

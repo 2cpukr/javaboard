@@ -62,8 +62,9 @@
     let sending = false;
     // On the document, so the web editor has filled the form first and a submit it held back is left alone.
     document.addEventListener("submit", async event => {
-        const files = form.querySelector("input[type=file][name=files]");
-        if (event.target !== form || event.defaultPrevented || !files || files.files.length === 0) {
+        // More than one box of files where each is for something else: filesA and filesB (games/vote.html).
+        const chosen = [...form.querySelectorAll("input[type=file][name^=files]")].filter(input => input.files.length > 0);
+        if (event.target !== form || event.defaultPrevented || chosen.length === 0) {
             return;
         }
         event.preventDefault();
@@ -85,9 +86,9 @@
             }
             form.dispatchEvent(new CustomEvent("javaboard:unsent"));
         };
-        const near = form.querySelector(":is(.attachment-add, .message-photo-add):not([hidden])") || files;
+        const near = form.querySelector(":is(.attachment-add, .message-photo-add):not([hidden])") || chosen[0];
         // A large photo may still be on its way to being smaller (site-ui/attachments.js).
-        if (await files.javaboardReady?.() === false) {
+        if ((await Promise.all(chosen.map(input => input.javaboardReady?.()))).includes(false)) {
             unlock();
             return;
         }
