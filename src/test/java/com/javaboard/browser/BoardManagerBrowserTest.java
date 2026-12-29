@@ -68,7 +68,8 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
     /** A board of its own for a test, with this many reported posts; the oldest one has a reply. */
     private void reportedPosts(String code, int count) {
         transactionTemplate.executeWithoutResult(status -> {
-            var group = new BoardGroup(code + "_group", "맡김 " + code, 0, true);
+            // After the other tests' groups: the home page they share has widgets for the first boards only.
+            var group = new BoardGroup(code + "_group", "맡김 " + code, 9, true);
             entityManager.persist(group);
             var board = new Board(group, code, new BoardSettings("맡김 게시판", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0,
                     true, BoardVoting.OFF, true));
@@ -94,7 +95,7 @@ class BoardManagerBrowserTest extends BrowserTestSupport {
     /** A question that was answered and thanked for, on a 1:1 문의 board of its own for a test: its address. */
     private String thankedQuestion(String code) {
         var path = transactionTemplate.execute(status -> {
-            var group = new BoardGroup(code + "_group", "맡김 " + code, 0, true);
+            var group = new BoardGroup(code + "_group", "맡김 " + code, 9, true);
             entityManager.persist(group);
             var board = new Board(group, code, new BoardSettings("맡김 문의", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true));
             entityManager.persist(board);

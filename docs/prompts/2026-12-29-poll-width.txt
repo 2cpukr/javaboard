@@ -1,0 +1,10 @@
+내용을 넣고 이뻐졌는데, 투표가 너무 넓어. 선택도 결과도. ux를 다시 제안해줘
+(시안에서 고름: 1안 왼쪽에 좁게. 고르지 않은 것: 2안 본문 오른쪽에, 3안 두 칸씩 나란히)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- PC에서 글의 투표와 결과(제목 줄, 항목, 버튼)를 본문 위 왼쪽에 26rem까지만 넓게. 투표 아래의 선은 본문 폭 그대로.
+- 휴대폰과 앱은 이미 좁아서 그대로.
+
+변경 파일: src/main/tailwind/poll.css, site.css(다시 빌드), docs/features/05-polls.md
+테스트: BoardFeaturesBrowserTest의 투표(PC의 항목 폭)
