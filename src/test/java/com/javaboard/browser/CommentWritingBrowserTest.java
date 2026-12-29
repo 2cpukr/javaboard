@@ -171,8 +171,8 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
     }
 
     /**
-     * Who may not write yet is told before writing: the comment box is closed, 답글 and 글쓰기 say so beside the button, and
-     * the box opens by itself when they may.
+     * Who may not write yet is told before writing: the comment box is closed and opens by itself when they
+     * may, 답글 of a comment and the list's 글쓰기 say so beside the button.
      */
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
@@ -196,16 +196,17 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             comment(post.comments().getFirst()).locator("button[data-reply-to]").click();
             assertThat(toast).containsText("15초에 1개까지");
             assertThat(page.locator(".comment .comment-form textarea:visible")).hasCount(0);
-            openMore();
-            page.locator("a.write-button").click();
-            assertThat(toast).containsText("가입 후 1일이 지나야 글을 쓸 수 있습니다.");
-            assertThat(page.url()).endsWith(post.path());
 
             assertThat(newComment()).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(20_000));
             assertThat(wait).hasCount(0);
             newComment().fill("기다렸다가 쓴 댓글");
             send().click();
             assertThat(page.locator("#comments")).containsText("기다렸다가 쓴 댓글");
+
+            page.navigate("/boards/" + BOARD);
+            page.locator("a[data-write-link]:visible").click();
+            assertThat(toast).containsText("가입 후 1일이 지나야 글을 쓸 수 있습니다.");
+            assertThat(page.url()).endsWith("/boards/" + BOARD);
         } finally {
             limits.restore();
         }
