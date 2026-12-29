@@ -1,0 +1,16 @@
+(봇 차단 화면 사진: 확인할 곳의 "글·댓글·쪽지·덕담 쓰기"에 동그라미)
+클라우드 플레어 체크를 하는 것인데, 글쓰기는 글쓰기 누르면 체크 되쟎아. 그러면 댓글 쓰기 창도 열리고. 이거 2개는 같은거 아님?
+이거 이외에 클라우드플레어를 걸어야 하는 곳이 있어?
+비회원 게시판만 별도로 분리할까?
+(시안을 보고 고름: A안: 새 칸만 더하기)
+
+사용자 결정:
+- Turnstile "확인할 곳"과 "Cloudflare 장애 때 통과시킬 곳"에 "비회원 상담 문의" 칸을 더함. 쓰기 칸의 이름은 그대로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 새 칸은 둘 다 켜진 채로 시작하고, 이미 저장한 사이트에도 켬(V187). Turnstile을 쓰지 않는 사이트는 달라지는 것이 없음.
+- 로그인하지 않은 방문자의 상담 문의 폼만 이 칸을 따르고, 로그인한 회원의 상담 문의는 전처럼 쓰기 칸을 따름. 한 번 통과하면 다른 곳과 같이 정한 시간(기본 24시간) 동안 다시 묻지 않음.
+
+변경 파일: TurnstilePlace, TurnstileSettings, TurnstileRequest, V187__Guest_inquiry_check.sql, docs/features/04-turnstile.md, 05-consultation-boards.md, INSTALL.md, FAQ.md, manual/blocks.md(사진 포함)
+테스트: TurnstileTest(새 테스트 1), V187GuestInquiryCheckTest, FlywayMigrationTest, GuestInquiryTest, TurnstileBrowserTest, AdminSettingsBrowserTest, BotBlockTest PASS
