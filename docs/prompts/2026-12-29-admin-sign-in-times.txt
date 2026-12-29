@@ -1,0 +1,17 @@
+관리자 닉의 위치를 바꿔줘. 중간에 있으니 잘 안보임. 그리고 아이디 옆에 로그인 했던 시간을 알려줘. 보안 경각심을 주게.
+(시안에서 고름: 3안. 둘 다, 두 줄로)
+
+사용자 결정:
+- 이름은 로그아웃 단추 바로 왼쪽. 옆에 지난번 로그인과 이번 로그인을 두 줄로.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 관리자 머리글의 이름을 GitHub 표시 뒤로 옮기고 굵게 함. 옆에 "지난 로그인"과 "이번 로그인" 시각(올해가 아니면 연도도).
+- 관리자 로그인만 셈: 새 칸 없이 보안 로그의 ADMIN_LOGIN_SUCCESS를 로그인할 때 한 번 읽어 세션에 둠. 화면마다 쿼리 없음. 최근 1년에 없으면 "지난 로그인 기록 없음".
+- 읽지 못해도 로그인은 되고, 이 기능 전에 로그인한 세션은 다시 로그인할 때까지 이름만 보임.
+- 시각은 창 너비 1280px 이상에서 보임. 휴대폰은 전처럼 이름도 숨김.
+
+재사용: LastLoginService, SecurityAuditLogRepository(idx_security_audit_logs_user), DisplayTime.
+새 공통 코드: DisplayTime.formatDayTime.
+테스트: AdminSignInTimesTest, DisplayTimeTest, AdminLayoutBrowserTest(16), AdminOtpTest, GithubSecondFactorTest, 템플릿 규칙 PASS
+함께 고친 문서: docs/features/03-admin-menus.md, docs/common-code/base.md, manual/start.md, 매뉴얼 사진 dashboard.png(다른 화면 사진의 머리글은 전 모양 그대로).

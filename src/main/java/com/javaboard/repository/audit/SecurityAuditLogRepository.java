@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface SecurityAuditLogRepository extends AuditLogRepository<SecurityAuditLog> {
 
@@ -28,6 +29,12 @@ public interface SecurityAuditLogRepository extends AuditLogRepository<SecurityA
             + "where l.user.id = :userId and l.createdAt >= :since and l.action in :actions order by l.createdAt desc")
     List<SignInRecord> findSignIns(@Param("userId") Long userId, @Param("since") Instant since,
                                    @Param("actions") List<String> actions, Limit limit);
+
+    /** When the account last did {@code action} since then ({@code idx_security_audit_logs_user}). */
+    @Query("select max(l.createdAt) from SecurityAuditLog l "
+            + "where l.user.id = :userId and l.createdAt >= :since and l.action = :action")
+    Optional<Instant> lastTime(@Param("userId") Long userId, @Param("action") String action,
+                               @Param("since") Instant since);
 
     /** One page of {@link #findSignIns}, for the full list (the caller counts with {@link #countSignIns}). */
     @Query("select new com.javaboard.repository.audit.SignInRecord(l.createdAt, l.action, l.path, l.success, "

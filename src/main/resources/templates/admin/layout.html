@@ -53,11 +53,6 @@
             <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path th:each="d : ${#strings.arraySplit(menu.icon(), '|')}" stroke-linecap="round" stroke-linejoin="round" th:attr="d=${d}"/></svg>
             <th:block th:text="${menu.label()}">메뉴 관리</th:block>
         </a>
-        <span class="user hidden items-center gap-1.5 text-sm text-slate-600 sm:flex">
-            <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
-            <span class="sr-only">로그인 계정:</span>
-            <span class="admin-name font-medium text-slate-800" th:text="${adminName}">admin</span>
-        </span>
         <!--/* The second sign-in steps (AdminSecondSteps): the one in use plain, the other struck through in gray; with
                neither, both struck through in red with "미설정". Both open the "2단계 인증" screen, GitHub at its own
                part (which tells how to set the server up when it is not). */-->
@@ -65,6 +60,17 @@
         <a th:replace="~{admin/layout :: secondStep('otp-link', 'OTP', 'otp-app', ${steps.otp()}, ${steps.none()}, true)}"></a>
         <a th:replace="~{admin/layout :: secondStep('github-link', 'GitHub', 'github-account', ${steps.github()}, ${steps.none()}, ${steps.githubReady()})}"></a>
         </th:block>
+        <!--/* The account name next to 로그아웃, where it is easy to see (user request 2026-12-29). */-->
+        <span class="user hidden items-center gap-1.5 text-sm text-slate-600 sm:flex">
+            <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+            <span class="sr-only">로그인 계정:</span>
+            <span class="admin-name font-semibold text-slate-900" th:text="${adminName}">admin</span>
+            <!--/* The admin sign-in before this one, so a time they do not remember stands out, and this one (AdminSignInTimes). */-->
+            <span th:if="${adminSignInTimes != null}" class="sign-in-times hidden flex-col whitespace-nowrap text-xs leading-tight tabular-nums text-slate-500 xl:flex">
+                <span th:text="${adminSignInTimes.previous() == null} ? '지난 로그인 기록 없음' : '지난 로그인 ' + ${adminSignInTimes.previous()}">지난 로그인 12-28 21:14</span>
+                <span th:text="'이번 로그인 ' + ${adminSignInTimes.current()}">이번 로그인 12-29 19:32</span>
+            </span>
+        </span>
         <form class="logout" method="post" th:action="@{/admin/logout}">
             <button type="submit"
                     class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:px-3">
