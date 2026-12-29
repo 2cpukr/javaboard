@@ -142,8 +142,11 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .comment-mark > i { font-style: normal; }
 .fresh-mark { @apply text-rose-500; }
 .board-mark { @apply text-slate-400; }
-/* The "i" of a notice before its title (fragments/notice-mark :: beforeTitle): a little over the letters' height, level with them. */
-.title-notice { @apply h-[1.2em] w-[1.2em] self-center; vertical-align: -0.23em; }
+/* The "i" of a notice before its title (fragments/notice-mark :: beforeTitle): a little over the letters' height, level with them.
+   It is placed from the letters' baseline and not from the middle of the line: fonts put their letters at different heights
+   in a line (맑은 고딕 lower than others), and the middle of 한글 is about .35em over the baseline in all of them. */
+.title-notice { @apply relative top-[0.25em] -mt-[0.3em] h-[1.2em] w-[1.2em] self-baseline align-baseline; }
+.article-row:not(.notice-row) .title-line:has(> .title-notice) { @apply items-baseline; }
 /* What a skin says of a post in a list (채택됨, 300P, 완료; an 1:1 문의's answer state in its own column): small and plain, at the
    right end of the title's column, so that the titles are read first and the marks stand in one line (user decision
    2026-12-27). On a phone it is on the author's line instead, left of the count of comments (.with-badge below; user decisions 2026-12-27 and 29).
@@ -196,7 +199,6 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     .title-line :is(.post-title, .secret-mark, .comment-mark):not(:last-child)::after { content: "\00a0"; }
     /* Cut so that its marks are still seen (site-ui/read-posts.js). */
     .title-line .post-title.is-cut::after { content: "…\00a0"; }
-    .title-line .title-notice { margin-block: -0.125rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge) { white-space: nowrap; vertical-align: 1px; }
     .gallery-text { min-height: calc(2.9 * 0.875rem + 1.5rem); }
 }
