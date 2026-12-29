@@ -33,6 +33,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -316,6 +317,24 @@ class PhoneTopBrowserTest extends BrowserTestSupport {
         var out = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(984, 120, BufferedImage.TYPE_INT_RGB), "png", out);
         return out.toByteArray();
+    }
+
+    /** Its tools stayed alone over the title while the name and its ground went (a phone, 2026-12-29). */
+    @Test
+    void overAPostTheToolsAndTheNameStayOrGoTogether() {
+        open(360);
+        page.navigate(TALK + "/" + post);
+        for (var part : List.of(".post-top [aria-label='목록']", ".post-top [aria-label='검색']", ".board-name-link")) {
+            page.evaluate("part => { document.activeElement.blur(); document.querySelector(part).focus({ focusVisible: true, preventScroll: true }); }", part);
+            pull(300);
+            assertThat(page.locator("#phone-bar")).hasClass(Pattern.compile("is-away"));
+            page.waitForTimeout(300); // Longer than it takes to go.
+            assertThat(page.locator(".post-top").boundingBox().y).as("the tools, " + part + " in use").isCloseTo(0, within(1.0));
+            assertThat(page.locator(".board-name-link").boundingBox().y).as("the name, " + part + " in use").isCloseTo(0, within(1.0));
+        }
+        page.evaluate("document.activeElement.blur()");
+        expectTopAt(".board-name-link", -44);
+        expectTopAt(".post-top", -44);
     }
 
     @Test
