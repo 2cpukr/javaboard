@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* A comment's photo: its small copy on phones, from 640px as large as CommentPhoto says. Pressing it opens the larger
+       copy, or the one uploaded (original) where the board offers originals to this viewer. It has a file of its own
+       because "fragments/board :: picture" (the gallery's thumbnail) also finds any <picture> element in that file. */-->
+<a th:fragment="commentPhoto(comment, postUrl, original)" th:href="${postUrl + '/comment-images/' + comment.imageId + (original ? '/original' : '')}"
+   target="_blank" th:rel="${original} ? 'nofollow noopener' : 'noopener'" th:title="${original} ? '원본 보기'"
+   class="comment-photo mt-2 block w-fit" th:with="address=${postUrl + '/comment-images/' + comment.imageId}, photo=${comment.photo}"><picture><source
+   th:if="${photo.hasLargerCopy()}" media="(min-width: 640px)" th:srcset="${photo.sources(address)}" th:sizes="|${photo.shownWidth}px|"><img th:src="${address + '?size=small'}"
+   th:width="${photo.shownWidth}" th:height="${photo.shownHeight}" th:data-width="${original ? photo.width : photo.copyWidth}"
+   alt="댓글 사진" loading="lazy" class="max-w-full rounded-lg ring-1 ring-slate-200 max-sm:max-h-80 max-sm:w-auto"></picture></a>
+</body>
+</html>
