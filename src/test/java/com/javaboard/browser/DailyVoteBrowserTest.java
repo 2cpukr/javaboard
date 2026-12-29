@@ -5,7 +5,9 @@ import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.javaboard.support.TestPictures;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.FilePayload;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,7 +15,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -102,16 +103,22 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         page.navigate("/games/vote");
         page.locator("#choiceA").fill("큰 화면");
         page.locator("#choiceB").fill("큰 화면");
-        var add = page.locator(".vote-photo-add").first();
-        var addB = page.locator(".vote-photo-add").last();
-        add.locator("input[type=file]").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
-        assertThat(add).hasClass(Pattern.compile("has-photo"));
+        var photoA = page.locator(".vote-chosen [data-side=A]");
+        var photoB = page.locator(".vote-chosen [data-side=B]");
+        assertThat(photoA).isHidden();
+        page.locator("#filesA").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
+        // Alone as large as it will hang, beside the other one cut to the same shape.
+        assertThat(photoA.locator("img")).isVisible();
+        assertThat(photoA).containsText("큰 화면");
+        Assertions.assertThat(widthOf(photoA.locator("img"))).isGreaterThan(300);
         page.locator(".vote-new-row button[type=submit]").click();
         assertThat(page.locator(".vote-error")).containsText("서로 다른 둘을");
-        assertThat(add).hasClass(Pattern.compile("has-photo"));
+        assertThat(photoA.locator("img")).isVisible();
         page.locator("#choiceB").fill("두 화면");
-        addB.locator("input[type=file]").setInputFiles(new FilePayload("b.png", "image/png", TestPictures.png(900, 900)));
-        assertThat(addB).hasClass(Pattern.compile("has-photo"));
+        page.locator("#filesB").setInputFiles(new FilePayload("b.png", "image/png", TestPictures.png(900, 1600)));
+        assertThat(photoB.locator("img")).isVisible();
+        Assertions.assertThat(widthOf(photoA.locator("img"))).isLessThan(200);
+        expectNoSidewaysScroll("daily-vote-chosen");
         page.locator(".vote-new-row button[type=submit]").click();
 
         var row = page.locator(".vote-row:has-text('큰 화면')");
@@ -124,12 +131,17 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
 
         row.locator("a.vote-small").click();
         assertThat(page.locator("#choiceB")).hasValue("두 화면");
-        assertThat(add).hasClass(Pattern.compile("has-photo"));
-        add.click();
-        assertThat(add).not().hasClass(Pattern.compile("has-photo"));
+        assertThat(photoA.locator("img")).isVisible();
+        photoA.locator("[data-remove]").click();
+        assertThat(photoA).isHidden();
+        assertThat(photoB.locator("img")).isVisible();
         page.locator(".vote-new-row button[type=submit]").click();
         assertThat(page.locator(".site-toast")).containsText("후보를 고쳤습니다.");
         assertThat(row.locator(".vote-thumb img")).hasCount(1);
         assertThat(row.locator(".vote-thumb img")).hasAttribute("alt", "큰 화면 vs 두 화면 사진");
+    }
+
+    private static double widthOf(Locator picture) {
+        return picture.boundingBox().width;
     }
 }

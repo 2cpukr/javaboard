@@ -6,9 +6,10 @@
 // (src/main/tailwind/ask-box.css).
 // askBox(anchor, message, { note, answers }) asks with a plain line under the question and buttons of its own, each
 // { label, answer }: the first is also what Escape and a press elsewhere answer, the last is the main one.
+// With { picture } (an element) it shows that between the question and the buttons.
 // With { fields } (a form) it also asks for those values, between the question and the buttons: a true answer waits until
 // the form is filled in, and its values are read from it afterwards.
-window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label: "취소", answer: false }, { label: "확인", answer: true }] } = {}) =>
+window.askBox = (anchor, message, { note = "", picture = null, fields = null, answers = [{ label: "취소", answer: false }, { label: "확인", answer: true }] } = {}) =>
     new Promise(resolve => {
     const GAP = 8;
     const EDGE = 8;
@@ -29,6 +30,7 @@ window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label
         box.classList.add("has-note");
         box.setAttribute("aria-describedby", more.id);
     }
+    box.classList.toggle("has-picture", !!picture);
     if (fields) {
         box.classList.add("has-fields");
         fields.addEventListener("submit", event => {
@@ -54,7 +56,7 @@ window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label
         return element;
     });
     const dismissed = answers[0].answer;
-    box.append(text, ...(note ? [more] : []), ...(fields ? [fields] : []), row);
+    box.append(text, ...(note ? [more] : []), ...(picture ? [picture] : []), ...(fields ? [fields] : []), row);
 
     // Under the button, or above it when it would run past the bottom of the window, its point at the button.
     const place = () => {
@@ -108,7 +110,7 @@ window.askBox = (anchor, message, { note = "", fields = null, answers = [{ label
     // The button may be partly out of the window (reached with the keyboard).
     anchor.scrollIntoView({block: "nearest"});
     box.showModal();
-    if (fields) {
+    if (fields || picture) {
         // A box this tall would cover what it asks about when above the button: the page makes room for it below.
         const at = anchor.getBoundingClientRect();
         const missing = at.bottom + GAP + box.offsetHeight + EDGE - window.innerHeight;

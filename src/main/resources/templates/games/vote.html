@@ -3,7 +3,7 @@
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="'A vs B | ' + ${@generalSiteSettings.title()}">A vs B | Javaboard</title>
-    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/swap-parts.js}"></script><script defer th:src="@{/site-ui/photo-window.js}"></script><th:block th:if="${siteMember != null}"><script defer th:src="@{/site-ui/byte-size.js}"></script><script defer th:src="@{/site-ui/picture-thumb.js}"></script><script defer th:src="@{/site-ui/photo-turn.js}"></script><script defer th:src="@{/site-ui/daily-vote.js}"></script><script defer th:src="@{/site-ui/form-errors.js}"></script><script defer th:src="@{/site-ui/upload-progress.js}"></script></th:block></th:block>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/swap-parts.js}"></script><script defer th:src="@{/site-ui/photo-window.js}"></script><th:block th:if="${siteMember != null}"><script defer th:src="@{/site-ui/byte-size.js}"></script><script defer th:src="@{/site-ui/photo-turn.js}"></script><script defer th:src="@{/site-ui/daily-vote.js}"></script><script defer th:src="@{/site-ui/form-errors.js}"></script><script defer th:src="@{/site-ui/upload-progress.js}"></script></th:block></th:block>
 </head>
 <body>
 <!--/* The daily vote (DailyVoteController): the two choices of now (the result once the viewer voted), the coming candidates with
@@ -151,6 +151,7 @@
                 </div>
                 <button type="submit" th:text="${editing} ? '저장' : '올리기'">올리기</button>
             </div>
+            <th:block th:replace="~{:: chosen}"></th:block>
             <p th:if="${#fields.hasErrors('*')}" class="vote-error" role="alert" th:text="${#fields.errors('*')[0]}">한 칸에 15자까지 적을 수 있습니다.</p>
         </form>
     </section>
@@ -173,14 +174,21 @@
     <button type="submit" class="vote-small" th:aria-label="|${words} ${closed ? '다시 열기' : '비밀로 닫기'}|" th:text="${closed} ? '다시 열기' : '비밀로'">비밀로</button>
 </form>
 
-<!--/* The picture button of one side in the form (daily-vote.js); of a candidate being changed it holds the photo that side has. */-->
-<th:block th:fragment="photoAdd(side, name)" th:with="kept=${editingPhotos != null and !form['photoGone' + side]} ? ${vote.on(editingPhotos, side)}">
-    <label class="vote-photo-add" title="사진 (선택)">
-        <input type="file" th:name="|files${side}|" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only" th:aria-label="|${name} ${editing != null ? '사진 바꾸기' : '사진 넣기 (선택)'}|"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg><img
-            alt="" width="40" height="40" hidden th:attr="data-kept=${kept != null} ? @{/games/vote/photos/{id}(id=${kept?.id()},size='small')}">
+<!--/* The picture button of one side in the form (daily-vote.js); what is chosen shows under the boxes ("chosen"). */-->
+<label th:fragment="photoAdd(side, name)" class="vote-photo-add" title="사진 (선택)">
+    <input type="file" th:id="|files${side}|" th:name="|files${side}|" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only" th:aria-label="|${name} 사진 넣기 (선택)|"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"/></svg>
+</label>
+
+<!--/* The photos of the form as they will hang, filled by daily-vote.js; of a candidate being changed also those it has. */-->
+<div th:fragment="chosen" class="vote-chosen" hidden>
+    <div th:each="side : ${ {'A', 'B'} }" hidden th:with="photo=${editingPhotos != null and !form['photoGone' + side]} ? ${vote.on(editingPhotos, side)}"
+         th:attr="data-side=${side},data-kept=${photo != null} ? @{/games/vote/photos/{id}(id=${photo?.id()})}">
+        <img alt="">
+        <p class="vote-chosen-line"><span class="vote-chosen-name" th:text="|${side} 사진|">중고 서버</span>
+            <button type="button" class="vote-small" data-change>바꾸기</button><button type="button" class="vote-small" data-remove>빼기</button></p>
         <input th:if="${editing}" type="hidden" th:name="|photoGone${side}|" data-gone th:value="${form['photoGone' + side]}">
-    </label>
-</th:block>
+    </div>
+</div>
 
 <!--/* An administrator's word beside a vote or candidate, which opens what may be done with the photo of either side: puts one
        where there is none (sent once chosen, daily-vote.js), or takes only the photo down. */-->
