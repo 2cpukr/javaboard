@@ -8,6 +8,7 @@ set -euo pipefail
 
 jar=$(realpath "${1:?usage: $0 <jar>}")
 java=${JAVA_HOME:+$JAVA_HOME/bin/}java
+jcmd=${JAVA_HOME:+$JAVA_HOME/bin/}jcmd
 work=$(mktemp -d)
 pid=
 trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$work"' EXIT
@@ -26,6 +27,7 @@ start() {
     for _ in $(seq 1 240); do
         if grep -q 'Started JavaboardApplication' log; then
             grep -o 'Started JavaboardApplication.*' log
+            started
             return
         fi
         kill -0 "$pid" 2>/dev/null || break
@@ -33,6 +35,20 @@ start() {
     done
     tail -n 60 log >&2
     fail "the jar did not start"
+}
+
+# Waits until the start is over: "Started" is logged before the work done once at every start (the initializers,
+# what listens for the application being ready), which the main thread goes on with for a few seconds on a slow
+# machine. Stopped in the middle of it, that work now and then meets a closed database and the log ends with
+# "Application run failed", an error that only the stop made. The main thread ends when all of it is done.
+started() {
+    for _ in $(seq 1 240); do
+        "$jcmd" "$pid" Thread.print 2>/dev/null > threads || { sleep 0.5; continue; }
+        grep -q '^"main" ' threads || return 0
+        sleep 0.5
+    done
+    tail -n 60 log >&2
+    fail "the jar did not finish its start"
 }
 
 stop() {
