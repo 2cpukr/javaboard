@@ -24,8 +24,8 @@ public class SimpleNode implements DocumentNode {
         this(type, feature, content, tag, List.of(), Integer.MAX_VALUE, true);
     }
 
-    private SimpleNode(String type, EditorFeature feature, Content content, String tag, List<String> childTypes,
-                       int maxChildren, boolean standalone) {
+    SimpleNode(String type, EditorFeature feature, Content content, String tag, List<String> childTypes,
+               int maxChildren, boolean standalone) {
         this.type = type;
         this.feature = feature;
         this.content = content;
@@ -43,11 +43,6 @@ public class SimpleNode implements DocumentNode {
     /** A part of another node (a list item, a table cell): always kept inside it, never on its own. */
     public static SimpleNode part(String type, Content content, String tag, String... childTypes) {
         return new SimpleNode(type, null, content, tag, List.of(childTypes), Integer.MAX_VALUE, false);
-    }
-
-    /** As {@link #part}, holding at most {@code maxChildren} of {@code childTypes}. */
-    public static SimpleNode part(String type, String tag, int maxChildren, String... childTypes) {
-        return new SimpleNode(type, null, Content.CHILDREN, tag, List.of(childTypes), maxChildren, false);
     }
 
     @Override
