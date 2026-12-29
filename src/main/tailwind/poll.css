@@ -1,6 +1,9 @@
 /* A post's poll above its text (fragments/poll.html :: panel, user decision 2026-12-29): no box round it, a line under it.
    Each option is an outlined row; after voting the same row in the same place is filled by its share. */
 .poll { margin: 0.875rem 1rem 0.25rem; padding-bottom: 1.125rem; border-bottom: 1px solid var(--jb-slate-200); font-size: var(--jb-text-size); color: var(--jb-slate-900); }
+/* On a wide screen its parts keep to the left at half the page (user decision 2026-12-29), so a name and its count stand
+   close; the line under the poll is as wide as the page. */
+.poll > * { max-width: 26rem; }
 .poll-rows { display: grid; gap: 0.375rem; margin-top: 0.625rem; }
 .poll-row { position: relative; display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding: 0.375rem 0.875rem; overflow: hidden;
     border: 1px solid var(--jb-slate-300); border-radius: 0.5rem; line-height: 1.25rem; }
