@@ -7,10 +7,12 @@ import java.util.List;
  * {@code resultsShown}; {@code mine} marks what the viewer chose even before results show.
  *
  * @param state       {@code UPCOMING}, {@code OPEN} or {@code CLOSED}
+ * @param stateLine   until when it runs ("01-05 11:00까지"), from when, or that it is over
+ * @param about       its period, how many to choose, that it is anonymous and final, and when the counts show, a line each
  * @param editLocked  members voted, so only the end may change
  */
-public record PollView(String title, String startsAt, String endsAt, String state, String stateLabel, String method,
-                       int maxChoices, String visibility, String visibilityNote, long voters, boolean resultsShown,
+public record PollView(String title, String startsAt, String endsAt, String state, String stateLabel, String stateLine,
+                       String about, int maxChoices, long voters, boolean resultsShown,
                        List<Option> options, boolean voted, boolean canVote, boolean canEdit, boolean editLocked,
                        boolean canClose, boolean canDelete) {
 

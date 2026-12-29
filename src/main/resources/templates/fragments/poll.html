@@ -1,42 +1,40 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* A post's poll (PollView) under its text: title, period, state and method; options to vote on while the viewer may,
+<!--/* A post's poll (PollView) above its text: title, end or state, and voters; options to vote on while the viewer may,
        otherwise the counts when the result setting allows (anonymous: counts only), the viewer's own choices marked;
        the author's edit, close and delete buttons. Bars are <progress> elements, so no inline styles (CSP). */-->
 <section th:fragment="panel(poll, postUrl, visitor)" id="poll" aria-labelledby="poll-title"
-         class="poll mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5 sm:p-5">
-    <header class="flex flex-wrap items-start justify-between gap-2">
-        <div class="min-w-0">
-            <p class="text-xs font-semibold text-indigo-700">투표</p>
-            <h2 id="poll-title" class="poll-title break-words text-base font-bold text-slate-900" th:text="${poll.title}">투표 제목</h2>
+         class="poll mx-4 mb-1 mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5 sm:mt-5 sm:p-5">
+    <!--/* One line: the title, and faint the end, how many to choose when more than one, and the voters. The rest stands
+           behind the question mark, none of it around the button (user decisions 2026-12-29). A poll lasts a year at most,
+           so its end needs no year. */-->
+    <header class="poll-head relative -my-2 flex flex-wrap items-center justify-between gap-x-4 sm:my-0">
+        <h2 id="poll-title" class="poll-title min-w-0 break-words text-base font-bold text-slate-900"><span class="sr-only">투표: </span><span th:text="${poll.title}">투표 제목</span></h2>
+        <div class="ml-auto flex items-center gap-x-3 text-sm text-slate-500">
+            <p class="flex flex-wrap gap-x-3">
+                <span class="poll-state" th:text="${poll.stateLine}">01-05 11:00까지</span>
+                <span th:if="${poll.maxChoices > 1}" class="poll-method" th:text="|최대 ${poll.maxChoices}개 선택|">최대 2개 선택</span>
+                <span class="poll-voters" th:text="|${poll.voters}명 참여|">0명 참여</span>
+            </p>
+            <th:block th:replace="~{fragments/form :: pressNote('poll-about', '투표', ${poll.about}, 'press-note-open')}"></th:block>
         </div>
-        <span class="poll-state shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-              th:classappend="${poll.state == 'OPEN'} ? 'bg-emerald-100 text-emerald-800' : (${poll.state == 'CLOSED'} ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800')"
-              th:text="${poll.stateLabel}">진행 중</span>
     </header>
-    <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        <div class="flex gap-1"><dt>기간</dt><dd class="poll-period" th:text="|${poll.startsAt} ~ ${poll.endsAt}|">기간</dd></div>
-        <div class="flex gap-1"><dt>방법</dt><dd class="poll-method" th:text="${poll.method}">1개 선택</dd></div>
-        <div class="flex gap-1"><dt>결과</dt><dd th:text="${poll.visibility}">투표 참여 후 공개</dd></div>
-        <div class="flex gap-1"><dt>참여</dt><dd class="poll-voters tabular-nums" th:text="|${poll.voters}명|">0명</dd></div>
-    </dl>
 
-    <form th:if="${poll.canVote}" th:action="${postUrl + '/poll/vote'}" method="post" class="poll-vote mt-4 space-y-2">
+    <form th:if="${poll.canVote}" th:action="${postUrl + '/poll/vote'}" method="post" class="poll-vote mt-3 space-y-2">
         <label th:each="option : ${poll.options}"
                class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-indigo-300">
-            <input th:type="${poll.maxChoices == 1} ? 'radio' : 'checkbox'" name="option" th:value="${option.id}"
+            <input th:type="${poll.maxChoices == 1} ? 'radio' : 'checkbox'" name="option" th:value="${option.id}" th:required="${poll.maxChoices == 1}"
                    class="h-5 w-5 shrink-0 border-slate-300 text-indigo-600 focus:ring-indigo-500"
                    th:classappend="${poll.maxChoices == 1} ? '' : 'rounded'">
             <span class="break-words" th:text="${option.label}">항목</span>
         </label>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p class="text-xs text-slate-500">무기명 투표이며 한 번 투표하면 바꿀 수 없습니다.</p>
+        <div class="flex justify-end pt-1">
             <button type="submit" class="poll-submit rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">투표하기</button>
         </div>
     </form>
 
-    <ul th:unless="${poll.canVote}" class="poll-results mt-4 space-y-2">
+    <ul th:unless="${poll.canVote}" class="poll-results mt-3 space-y-2">
         <li th:each="option : ${poll.options}" class="poll-option rounded-lg border bg-white px-3 py-2"
             th:classappend="${option.mine} ? 'border-indigo-300' : 'border-slate-200'">
             <div class="flex items-start justify-between gap-3 text-sm">
@@ -53,9 +51,6 @@
         </li>
     </ul>
 
-    <p th:if="${!poll.resultsShown and poll.visibilityNote != null}" class="poll-hidden mt-3 text-sm text-slate-600" th:text="${poll.visibilityNote}">결과는 마감 후에 공개됩니다.</p>
-    <p th:if="${poll.voted}" class="mt-2 text-sm text-indigo-700">투표에 참여했습니다.</p>
-    <p th:if="${poll.state == 'UPCOMING'}" class="mt-2 text-sm text-amber-700" th:text="|${poll.startsAt}에 시작합니다.|">시작 전</p>
     <p th:if="${visitor and poll.open()}" class="mt-2 text-sm text-slate-600">
         <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하면 투표할 수 있습니다.</p>
     <p th:if="${pollMessage}" role="status" data-toast class="poll-message mt-3 text-sm text-emerald-700" th:text="${pollMessage}">투표했습니다.</p>
