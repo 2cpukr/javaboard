@@ -506,31 +506,37 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         screenshot("phone-post-close");
     }
 
-    /** User decision 2026-12-28: 추천 and 스크랩, and the rest behind "…" on the next line. */
+    /** User decision 2026-12-29: one line of icons, 답글 and 목록 at its end, and what is rarely pressed behind "…" on the next line. */
     @Test
     void theRarerButtonsUnderAPostAreBehindTheDots() {
         openPhone(360);
         signInAs(READER, PASSWORD);
         page.navigate(TALK + "/" + posts.getFirst());
         var more = page.locator(".post-actions > .more-button");
-        var rest = List.of(page.locator(".post-actions .report-link"), page.locator(".post-actions .reply-link"));
+        var rest = page.locator(".post-actions .report-link");
+        var list = page.locator(".post-actions .list-button:visible");
         assertThat(more).hasAccessibleName("더보기");
         assertThat(page.locator(".scrap-button")).hasAccessibleName("스크랩");
-        expectOneLine("post buttons", page.locator(".post-end :is(a, button):visible"));
-        rest.forEach(each -> assertThat(each).isHidden());
-        assertThat(page.locator(".post-actions .list-button:visible")).hasCount(0);
+        var line = page.locator(".post-end :is(a, button):visible");
+        expectOneLine("post buttons", line);
+        for (var button : line.all()) {
+            assertThat(button).hasCSS("border-top-width", "0px");
+            var room = button.boundingBox();
+            assertThat(Math.min(room.width, room.height)).as("room for a finger").isGreaterThanOrEqualTo(40);
+        }
+        assertThat(page.locator(".post-actions .reply-link")).hasAccessibleName("답글");
+        assertThat(list).hasCount(1);
+        assertThat(list).hasAccessibleName("목록");
+        assertThat(list.boundingBox().x).as("at the end of the line").isGreaterThan(180);
+        assertThat(rest).isHidden();
         more.click();
         assertThat(more).hasAttribute("aria-expanded", "true");
-        for (var button : rest) {
-            assertThat(button).isVisible();
-            assertThat(button).hasCSS("border-top-width", "0px");
-            assertThat(button.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(40);
-            assertThat(middle(button)).as("under the first line").isGreaterThan(middle(more) + 20);
-        }
+        assertThat(rest).isVisible();
+        assertThat(middle(rest)).as("under the first line").isGreaterThan(middle(more) + 20);
         expectNoSidewaysScroll("post buttons");
         screenshot("phone-post-buttons");
         more.click();
-        rest.forEach(each -> assertThat(each).isHidden());
+        assertThat(rest).isHidden();
     }
 
     /** User decision 2026-12-29: a visitor has no 스크랩 and 신고, which only led to signing in, so no "…" with nothing else behind it. */
@@ -540,6 +546,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         page.navigate(TALK + "/" + posts.getFirst());
         assertThat(page.locator(".post-end .share-button:visible")).hasCount(1);
         assertThat(page.locator("#content :is(.scrap-button, .report-link, .comment-report-link)")).hasCount(0);
+        assertThat(page.locator(".post-actions .list-button:visible")).hasCount(1);
         assertThat(page.locator("#content .more-button:visible")).hasCount(0);
         screenshot("phone-post-visitor");
     }
