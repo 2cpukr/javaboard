@@ -3,7 +3,6 @@
    what there is to do at that line's end; over the lists the logo and the row of board names stand instead (phone-top.css). Three
    colours: the text, the faint tone and the main colour of names and what is picked; red only for counts of what waits.
    Ids and #content are named to win over the boxes a site's theme draws. */
-.notice-word { display: none; }
 
 @media (max-width: 1023px) {
     body.bg-slate-100 { background-color: var(--jb-page); }
@@ -105,16 +104,15 @@
     .row-badge { font-size: var(--jb-mark-size); }
     .article-row > :is(.with-badge, .with-state) > .row-badge { margin-right: -2.25rem; }
 
-    /* Notices: a line each, with their name before them. */
+    /* Notices: a line each, with their mark before them. */
     #content .notice-row { background: none; }
     .notice-row > a.grid { display: block; padding-block: 0; }
     #content .notice-row > a { padding-right: var(--row-end); }
     .notice-row .title-line { display: flex; align-items: center; height: 2.5rem; font-weight: 400; color: var(--jb-slate-500); }
-    .notice-row .title-line > span:not(.notice-word) { display: flex; min-width: 0; }
+    .notice-row .title-line > span { display: flex; min-width: 0; }
     .notice-row .title-line .post-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .article-row.notice-row :is(.comment-mark, .since-mark, .row-facts, .row-badge) { display: none; }
     .line-row > div > .row-facts { flex-wrap: wrap; row-gap: 0; min-width: 0; flex-shrink: 1; word-spacing: 0; }
-    .notice-word { display: block; flex: none; margin-right: 0.5rem; font-size: var(--jb-mark-size); color: var(--jb-slate-400); }
 }
 
 /* What stands at the end of the line of a page's name: .page-side only on a phone, .at-name in its own place on a wide screen. */

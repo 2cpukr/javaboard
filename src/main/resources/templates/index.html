@@ -75,7 +75,7 @@
                 <a th:fragment="postRow(recent, authors)" th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
                    class="grid grid-cols-1 gap-0.5 py-1.5 text-sm hover:text-indigo-700 md:flex md:items-center md:gap-2">
                     <!--/* The title first (a secret post's lock before it), then its comment count and "N", then the board's name, faint and raised like the count so that it is not read as the title's last word. */-->
-                    <span class="title-line flex min-w-0 items-baseline gap-1"><th:block th:if="${recent.article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${recent.article.title}">제목</span><th:block
+                    <span class="title-line flex min-w-0 items-baseline gap-1"><th:block th:if="${recent.article.notice}"><th:block th:replace="~{fragments/notice-mark :: beforeTitle('')}"></th:block> </th:block><th:block th:if="${recent.article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block><span class="post-title truncate text-slate-700" th:text="${recent.article.title}">제목</span><th:block
                             th:replace="~{fragments/board :: marks(${recent.article})}"></th:block></span>
                     <span class="recent-board board-mark -ml-0.5 hidden md:mr-auto md:block" th:text="${recent.boardName}">게시판</span>
                     <span class="row-author truncate text-slate-400" th:classappend="${authors} ? 'md:shrink-0' : 'md:hidden'"><span class="row-board md:hidden" th:text="${recent.boardName}">게시판</span> <span class="row-name"><th:block
