@@ -45,17 +45,12 @@ public interface MiniGameSettings extends SiteSettingDefinitions {
         return null;
     }
 
-    /** How the admin screen shows the stored value (e.g. a member by nickname); as it is stored by default. */
-    default String shown(String key, String stored) {
-        return stored;
-    }
-
-    /** What is stored for the value typed on the admin screen, the other way round of {@link #shown}; may refuse it. */
+    /** What is stored for the value typed on the admin screen; may refuse it. */
     default String stored(String key, String typed) {
         return typed;
     }
 
-    /** Whether the setting is a member typed by nickname: checked with {@link #stored} while it is typed. */
+    /** Whether the setting is a name typed in a nickname's box (e.g. the comment bot's own): checked with {@link #stored} while it is typed. */
     default boolean nickname(String key) {
         return false;
     }

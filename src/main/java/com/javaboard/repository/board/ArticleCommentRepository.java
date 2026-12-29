@@ -99,16 +99,21 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.author.id = :authorId")
     boolean hasCommented(Long boardId, Long articleId, Long authorId);
 
-    /** Of these posts, those with a comment (not deleted) by someone other than the post's author (any, on a visitor's), the site's notes aside: answered. */
+    /** Of these posts, those with a comment (not deleted) by someone other than the post's author (any, on a visitor's), the site's notes and own comments aside: answered. */
     @Query("select distinct c.article.id from ArticleComment c where c.boardId = :boardId "
-            + "and c.article.id in :articleIds and c.deleted = false and c.note = false "
+            + "and c.article.id in :articleIds and c.deleted = false and c.note = false and c.siteWriter is null "
             + "and (c.author is null or c.article.author is null or c.author.id <> c.article.author.id)")
     List<Long> findAnswered(Long boardId, Collection<Long> articleIds);
 
-    /** Comments on the post that are not deleted and not written by this member (purged authors count as others, the site's notes do not). */
+    /** Comments on the post that are not deleted and not written by this member (purged authors count as others, the site's notes and own comments do not). */
     @Query("select count(c) from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
-            + "and c.deleted = false and c.note = false and (c.author is null or c.author.id <> :memberId)")
+            + "and c.deleted = false and c.note = false and c.siteWriter is null and (c.author is null or c.author.id <> :memberId)")
     long countLiveByOthers(Long boardId, Long articleId, Long memberId);
+
+    /** Whether the site itself commented on the post ({@code SiteCommentWriter}) and the comment is not deleted. */
+    @Query("select count(c) > 0 from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
+            + "and c.deleted = false and c.siteWriter is not null")
+    boolean hasSiteComment(Long boardId, Long articleId);
 
     /** Replies first, then comments, so no row is removed while a reply still points at it (on any database). */
     @Modifying
@@ -163,8 +168,8 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("update ArticleComment c set c.secretWriterId = null, c.secretToId = null where c.boardId = :boardId and c.id = :id")
     void unshareSecret(Long boardId, Long id);
 
-    /** [comment id, title, board id and author id of its post] for each of these comments. */
-    @Query("select c.id, a.title, a.board.id, a.author.id from ArticleComment c join c.article a where c.id in :ids")
+    /** [comment id, title, board id and author id of its post, the comment's site writer or null] for each of these comments. */
+    @Query("select c.id, a.title, a.board.id, a.author.id, c.siteWriter from ArticleComment c join c.article a where c.id in :ids")
     List<Object[]> postTitles(@Param("ids") Collection<Long> ids);
 
     /** Comments written since {@code since}, deleted ones too (the admin dashboard's summary; {@code idx_article_comments_created}). */

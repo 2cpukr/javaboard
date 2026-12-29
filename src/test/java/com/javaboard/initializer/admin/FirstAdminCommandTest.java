@@ -43,7 +43,7 @@ class FirstAdminCommandTest {
     private final AccountService accounts = mock(AccountService.class);
     private final NicknameLengthLimit nicknameLength = mock(NicknameLengthLimit.class);
     private final FirstAdminService service = new FirstAdminService(admins, users, encoder, accounts, new AdminProfiles(
-            mock(UserProfileRepository.class), accounts, new MemberAccountRules(accounts, null, null, null, nicknameLength)));
+            mock(UserProfileRepository.class), accounts, new MemberAccountRules(accounts, null, null, null, nicknameLength, java.util.List.of())));
     private Scripted prompt;
 
     @BeforeEach

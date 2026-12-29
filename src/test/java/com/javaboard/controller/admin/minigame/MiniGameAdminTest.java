@@ -58,27 +58,23 @@ class MiniGameAdminTest extends WebIntegrationTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("data-game=\"snail\"", "달팽이 경주", SnailSettings.SNAILS_KEY,
                 SnailSettings.DAILY_PLAYS_KEY, "/games/snail", "data-game=\"sutda\"", "/games/sutda", "minigame.sutda.win_times", "사다리 타기", "data-game=\"comment-bot\"", "댓글 봇",
-                CommentBotSettings.MEMBER_KEY);
+                CommentBotSettings.NAME_KEY);
         assertThat(registry.page(SnailSettings.ENABLED_KEY)).hasValue("/admin/minigames");
     }
 
     @Test
-    void theCommentBotIsTypedByNicknameAndStaysWhenTheNicknameChanges() throws Exception {
+    void theCommentBotHasANameOfItsOwnThatNoMemberHas() throws Exception {
         members().member("minigame-bot", null, "미니봇");
-        var key = CommentBotSettings.MEMBER_KEY;
-        assertThat(saveBot("미니봇")).isEqualTo(204);
-        assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEqualTo("minigame-bot");
-        members().nickname("minigame-bot", "새미니봇");
-        assertThat(screen()).contains("value=\"새미니봇\"");
-        // The form asks about the nickname before it is saved, for settings that are a member only.
-        assertThat(checkedBot(key, "새미니봇")).isEqualTo("{\"refused\":null}");
-        assertThat(checkedBot(key, "minigame-bot")).contains("회원을 찾을 수 없습니다.");
-        assertThat(checkedBot(CommentBotSettings.MESSAGE_KEY, "새미니봇")).contains("이 게임의 설정이 아닙니다.");
-        assertThat(saveBot("새미니봇")).isEqualTo(204);
-        assertThat(saveBot("minigame-bot")).as("no usernames").isEqualTo(400);
-        assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEqualTo("minigame-bot");
-        assertThat(saveBot("")).isEqualTo(204);
-        assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEmpty();
+        var key = CommentBotSettings.NAME_KEY;
+        assertThat(screen()).contains("value=\"댓글봇\"");
+        assertThat(checkedBot(key, "행운봇")).isEqualTo("{\"refused\":null}");
+        assertThat(checkedBot(key, "미니 봇")).contains("회원이 쓰고 있는 닉네임입니다.");
+        assertThat(checkedBot(CommentBotSettings.MESSAGE_KEY, "행운봇")).contains("이 게임의 설정이 아닙니다.");
+        assertThat(saveBot("미니봇")).as("a member's").isEqualTo(400);
+        assertThat(saveBot("")).as("it must have one").isEqualTo(400);
+        assertThat(saveBot("행운봇")).isEqualTo(204);
+        assertThat(settings.findById(key).orElseThrow().getSettingValue()).isEqualTo("행운봇");
+        assertThat(saveBot("댓글봇")).isEqualTo(204);
     }
 
     private String checkedBot(String key, String nickname) throws Exception {
@@ -88,7 +84,7 @@ class MiniGameAdminTest extends WebIntegrationTest {
 
     private int saveBot(String nickname) throws Exception {
         return sendJson("PUT", "/api/admin/minigames/comment-bot", "minigame-admin", PASSWORD,
-                "{\"" + CommentBotSettings.MEMBER_KEY + "\":\"" + nickname + "\"}").statusCode();
+                "{\"" + CommentBotSettings.NAME_KEY + "\":\"" + nickname + "\"}").statusCode();
     }
 
     private String screen() throws Exception {

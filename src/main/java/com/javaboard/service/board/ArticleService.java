@@ -141,7 +141,7 @@ public class ArticleService {
 
     /**
      * The author or a board manager deletes a post that has no replies, with its comments. The author cannot take
-     * other members' comments with it; a board manager can.
+     * other members' comments, or the site's own, with it; a board manager can.
      */
     @Transactional
     public void delete(Board board, Long id, Long memberId, BoardPermissions permissions) {
@@ -151,6 +151,10 @@ public class ArticleService {
         requireNoReplies(article, "답글이 달린 글은 삭제할 수 없습니다.");
         if (!permissions.manage() && comments.countLiveByOthers(board.getId(), id, memberId) > 0) {
             throw new BusinessException(HttpStatus.CONFLICT, "다른 회원의 댓글이 달린 글은 삭제할 수 없습니다.");
+        }
+        // The comment bot gave points for the post: deleted and written again it would give them again.
+        if (!permissions.manage() && comments.hasSiteComment(board.getId(), id)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "봇 댓글이 달린 글은 삭제할 수 없습니다.");
         }
         remove(board, article, memberId, own);
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_DELETE, member(memberId), board.getId(), id,
