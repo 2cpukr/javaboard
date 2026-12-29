@@ -196,6 +196,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
             comment(post.comments().getFirst()).locator("button[data-reply-to]").click();
             assertThat(toast).containsText("15초에 1개까지");
             assertThat(page.locator(".comment .comment-form textarea:visible")).hasCount(0);
+            if (screen.equals("mobile")) {
+                // 댓글 쓰기 over the comments says so too, where it is pressed.
+                page.reload();
+                page.locator(".to-comment-box").click();
+                assertThat(toast).containsText("15초에 1개까지");
+            }
 
             assertThat(newComment()).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(20_000));
             assertThat(wait).hasCount(0);
@@ -586,7 +592,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         openAsWriter("mobile");
         page.navigate(path);
         var link = page.locator(".to-comment-box");
-        assertThat(link).hasText("댓글 쓰기");
+        assertThat(link).hasAccessibleName("댓글 쓰기");
         assertThat(link.boundingBox().height).as("room for a finger").isGreaterThanOrEqualTo(44);
         assertThat(newComment()).not().isInViewport();
         link.click();
@@ -895,7 +901,7 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         }
 
         // What stays on the page asks nothing.
-        page.locator("#scrap .scrap-button").click();
+        page.locator(":is(.scrap-button, .scrap-top):visible").click();
         assertThat(page.locator(".site-toast")).containsText("스크랩");
         assertThat(asked).hasCount(0);
 

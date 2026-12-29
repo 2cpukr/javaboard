@@ -24,9 +24,11 @@
         댓글 <span class="comment-count" th:text="${comments.count}">0</span>
         <span hidden data-new-comments class="ml-1 text-mark sm:hidden"><a href="#comments" data-no-prefetch class="-my-2 inline-block py-2 hover:underline">새 댓글</a></span></h2>
     <!--/* On a phone the box is many screens below a long line of comments: from their title straight to it, with the cursor
-           in it (site-ui/comments.js). In words, since a pencil is 글쓰기 (user decision 2026-12-27). */-->
+           in it (site-ui/comments.js). A speech bubble with a plus, since a pencil is 글쓰기 and 수정 (user decision 2026-12-29). */-->
     <a th:if="${canWriteComment and !comments.membersOnly and !#lists.isEmpty(comments.items)}" href="#comment-write"
-       class="to-comment-box absolute right-1.5 top-0 flex h-11 items-center px-2.5 text-sm text-slate-500 sm:top-2 lg:hidden">댓글 쓰기</a>
+       class="to-comment-box absolute top-0 flex h-11 w-11 items-center justify-center text-slate-500 sm:top-2 lg:hidden" aria-label="댓글 쓰기" title="댓글 쓰기"><svg
+            aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path
+            d="M4.5 4.5h15a1.75 1.75 0 0 1 1.75 1.75v10A1.75 1.75 0 0 1 19.5 18h-7.25L7.5 21.5V18h-3a1.75 1.75 0 0 1-1.75-1.75v-10A1.75 1.75 0 0 1 4.5 4.5ZM12 8.25v6M9 11.25h6"/></svg></a>
     <p th:if="${commentError != null and !errorAtForm}" role="alert" class="comment-error border-b border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
        th:text="${commentError}">오류</p>
     <ol th:unless="${#lists.isEmpty(comments.items)}" class="comment-list divide-y divide-slate-100">

@@ -342,7 +342,7 @@ class PhoneTopBrowserTest extends BrowserTestSupport {
         open(1280);
         for (var address : List.of("/", TALK, TALK + "/" + post)) {
             page.navigate(address);
-            for (var part : page.locator("#board-strip, .top-tools, .post-top, .share-line").all()) {
+            for (var part : page.locator("#board-strip, .top-tools, .post-top").all()) {
                 assertThat(part).isHidden();
             }
             assertThat(page.locator("#site-header")).isVisible();

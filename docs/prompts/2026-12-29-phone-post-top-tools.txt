@@ -1,0 +1,17 @@
+게시글 보기 하단에 공간 부족. 위쪽ㅊ검색버튼 왼쪽으로 이동
+(휴대폰 글 보기 사진: 글 아래 줄의 스크랩과 링크 아이콘에 동그라미)
+아아콘으로
+(같은 화면 사진: 댓글 머리의 "댓글 쓰기"에 동그라미)
+(시안을 보고 고름: 1. 말풍선에 +)
+
+사용자 결정:
+- 휴대폰 글 보기의 스크랩과 주소 복사는 맨 위 줄의 검색 왼쪽으로.
+- 댓글 머리의 "댓글 쓰기"는 글자 대신 말풍선에 + 아이콘.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 글 아래 줄에는 추천·비추천과 답글·수정(내 글)·목록·"…"만 남음. 스크랩 버튼은 위에 있어도 글 아래의 폼(#scrap)을 보내고, 거절되면 까닭을 누른 자리에 토스트로도 알림. 게시판 이름이 길면 끝이 "…"로 줄어 아이콘과 겹치지 않음. 640px 이상은 전과 같음.
+- "댓글 쓰기" 아이콘은 쓰기 제한에 걸린 회원에게도 보이고, 누르면 맨 아래로 내려가지 않고 까닭과 언제부터 쓸 수 있는지를 그 자리에서 알림. 이름은 낭독기에 "댓글 쓰기" 그대로.
+
+변경 파일: board/view.html, fragments/phone-top.html, fragments/comments.html, board.js, comments.js, phone-sheet.css, phone-top.css, site.css, docs/features/02-phone-pages.md, 05-comments.md
+테스트: PhoneBoardListBrowserTest(새 테스트 1), PhoneTopBrowserTest, BoardScreensBrowserTest, CommentWritingBrowserTest, BoardReadingBrowserTest, TemplateContentSecurityPolicyTest, ArticleScrapTest, PostShareTest PASS

@@ -40,6 +40,15 @@ function newReplyForm(button) {
     return form;
 }
 
+/** Whether the reader may not comment yet; the button they pressed then says why, as where the comment box stands. */
+window.javaboardCommentWait = button => {
+    const wait = document.querySelector("#comment-write .write-wait");
+    if (wait) {
+        window.javaboardToast?.(["span > span", ".write-wait-until"].map(part => wait.querySelector(part).textContent.replace(/\s+/g, " ").trim()), button);
+    }
+    return Boolean(wait);
+};
+
 // What cannot be done now (수정 on a post others answered) says why where it is pressed.
 for (const button of document.querySelectorAll("button[data-refused]")) {
     button.addEventListener("click", () => window.javaboardToast?.(button.dataset.refused, button));
@@ -56,10 +65,7 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     }
     button.setAttribute("aria-expanded", String(made && !target.hidden));
     button.addEventListener("click", () => {
-        const wait = !target && document.querySelector("#comment-write .write-wait");
-        if (wait) {
-            // They may not comment yet: said before they write, as where the comment box stands.
-            window.javaboardToast?.(["span > span", ".write-wait-until"].map(part => wait.querySelector(part).textContent.replace(/\s+/g, " ").trim()), button);
+        if (!target && window.javaboardCommentWait(button)) {
             return;
         }
         target ??= newReplyForm(button);
@@ -231,14 +237,14 @@ function showPressed(button, pressed) {
     });
 })();
 
-// A post's 스크랩 button (board/view.html #scrap): kept or taken back where the reader is.
+// A post's 스크랩 buttons (board/view.html #scrap, and a phone's over the post: fragments/phone-top): kept or taken back
+// where the reader is.
 (() => {
     const form = document.querySelector("#scrap[data-in-place]");
     if (!form) {
         return;
     }
-    const button = form.querySelector(".scrap-button");
-    const word = button.querySelector("[data-on]");
+    const buttons = document.querySelectorAll("#scrap .scrap-button, .scrap-top");
     const error = document.querySelector(".scrap-error");
     let busy = false;
     form.addEventListener("submit", async (event) => {
@@ -247,6 +253,7 @@ function showPressed(button, pressed) {
             return;
         }
         busy = true;
+        const pressed = event.submitter;
         const result = await sendInPlace(form);
         busy = false;
         if (!result?.message && !result?.error) {
@@ -256,10 +263,16 @@ function showPressed(button, pressed) {
         error.hidden = !result.error;
         error.textContent = result.error || "";
         if (result.message) {
-            button.dataset.scrapped = String(result.scrapped);
-            word.textContent = result.scrapped ? word.dataset.on : word.dataset.off;
+            for (const button of buttons) {
+                const word = button.querySelector("[data-on]");
+                button.dataset.scrapped = String(result.scrapped);
+                word.textContent = result.scrapped ? word.dataset.on : word.dataset.off;
+            }
             form.action = result.scrapped ? form.dataset.remove : form.dataset.add;
-            window.javaboardToast?.(result.message, button);
+            window.javaboardToast?.(result.message, pressed);
+        } else if (pressed?.matches(".scrap-top")) {
+            // The line that says so is far below.
+            window.javaboardToast?.(result.error, pressed);
         }
     });
 })();

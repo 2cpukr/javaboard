@@ -120,7 +120,10 @@
     section.querySelector(".to-comment-box")?.addEventListener("click", event => {
         const box = document.querySelector("#comment-write .comment-form:not([hidden]) textarea");
         if (!box) {
-            return;  // Closed for now: to the note that says until when.
+            if (window.javaboardCommentWait(event.currentTarget)) {
+                event.preventDefault();
+            }
+            return;
         }
         event.preventDefault();
         window.javaboardFormErrors.reveal(box, box);
