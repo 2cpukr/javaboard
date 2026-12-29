@@ -51,6 +51,10 @@ public class DailyVote {
     @Column(nullable = false)
     private boolean hidden;
 
+    /** Its days are over and who chose what is deleted (V182): it does not come back when the days are made longer. */
+    @Column(nullable = false)
+    private boolean ended;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -93,6 +97,8 @@ public class DailyVote {
     public Long getCandidateId() { return candidateId; }
 
     public boolean isHidden() { return hidden; }
+
+    public boolean isEnded() { return ended; }
 
     public Integer getStockNo() { return stockNo; }
 }
