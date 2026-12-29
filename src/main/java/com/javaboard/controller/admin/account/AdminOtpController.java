@@ -132,10 +132,10 @@ public class AdminOtpController {
         model.addAttribute("enabled", enabled);
         model.addAttribute("githubLogin", githubLogin);
         model.addAttribute("githubAvailable", github.available());
+        // How to set the server up (OTP key, GitHub app) is for a super administrator; the others are told whom to ask.
+        model.addAttribute("superAdmin", principal.getAuthorities().stream()
+                .anyMatch(granted -> AdminRole.SUPER_ADMIN.authority().equals(granted.getAuthority())));
         if (!github.available()) {
-            // How to set the server up, for the administrator who may; the others are told whom to ask.
-            model.addAttribute("githubSetup", principal.getAuthorities().stream()
-                    .anyMatch(granted -> AdminRole.SUPER_ADMIN.authority().equals(granted.getAuthority())));
             model.addAttribute("githubCallback", flows.callback(request));
             model.addAttribute("siteUrl", ServletUriComponentsBuilder.fromContextPath(request).build().toUriString());
         }
