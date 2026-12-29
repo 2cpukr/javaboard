@@ -151,7 +151,10 @@ class BoardReportTest extends BoardWebTest {
         assertThat(get(reporter, post(reporting, 999_999) + "/report").statusCode()).isEqualTo(404);
 
         var guest = browser();
-        assertThat(page(guest, post(reporting, own))).contains("report-link");
+        comment(reporter, reporting, own, "방문자가 볼 댓글");
+        assertThat(page(reporter, post(reporting, own))).contains("report-link");
+        assertThat(page(guest, post(reporting, own))).as("the post's and the comments'").contains("방문자가 볼 댓글")
+                .doesNotContain("report-link");
         assertThat(location(get(guest, post(reporting, own) + "/report"))).contains("/login");
         assertThat(postForm(guest, post(reporting, own) + "/report", Map.of("reason", "스팸·광고")).statusCode()).isIn(302, 403);
         assertThat(reports("ARTICLE", own)).isZero();

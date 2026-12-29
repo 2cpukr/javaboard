@@ -261,7 +261,10 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
         // The author cannot vote on their own post; another member recommends it, then turns it into a not-recommend.
         page.locator(".article-row a").click();
-        assertThat(page.locator("#votes .vote-up")).isDisabled();
+        assertThat(page.locator("#votes .vote-up-count")).hasText("0");
+        assertThat(page.locator("#votes button")).hasCount(0);
+        screenshot(screen + "-board-own-post");
+        expectNoSidewaysScroll(screen + "-board-own-post");
         signIn(screen, "browser-voter-" + screen);
         page.navigate("/boards/brw_" + screen);
         page.locator(".article-row a").click();
