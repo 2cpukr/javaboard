@@ -60,6 +60,10 @@
 .vote-none { padding-block: 1.5rem; text-align: center; color: var(--jb-slate-500); }
 
 .vote-new { padding-block: 0.75rem 0.875rem; border-top: 1px solid var(--jb-slate-200); }
+/* Who may not put one up yet reads that instead of the form, unless they change the one they have. */
+#vote-wait:not(:has(.write-wait)), .vote-next:has(.vote-editing) > #vote-wait, #vote-wait:has(.write-wait) + .vote-new:not(:has(.vote-editing)) { display: none; }
+#vote-wait { padding: 0.75rem 1rem 0.875rem; border-top: 1px solid var(--jb-slate-200); }
+@media (min-width: 640px) { #vote-wait { padding-inline: 1.25rem; } }
 .vote-new-row { display: flex; align-items: center; gap: 0.5rem; }
 .vote-side-new { display: flex; flex: 1; min-width: 0; height: 2.5rem; border: 1px solid var(--vote-line); border-radius: 0.25rem; }
 .vote-side-new > input { flex: 1; width: 0; min-width: 0; padding: 0 0.625rem; border-radius: 0.25rem; background-color: transparent; font-size: 1rem; }

@@ -45,7 +45,9 @@ public interface DailyVoteCandidateRepository extends JpaRepository<DailyVoteCan
     @Query("select c from DailyVoteCandidate c where c.id = :id")
     Optional<DailyVoteCandidate> findLocked(@Param("id") Long id);
 
-    boolean existsByAuthorIdAndCreatedAtAfter(Long authorId, Instant after);
+    /** When the member put up their last one, also one that was taken down; empty when none is kept. */
+    @Query("select max(c.createdAt) from DailyVoteCandidate c where c.authorId = :authorId")
+    Optional<Instant> lastPutUp(@Param("authorId") Long authorId);
 
     /** Whether the same two (either way round, letters in any case) already wait, not counting {@code but}. */
     @Query("select count(c) > 0 from DailyVoteCandidate c where c.status = :status and c.id <> :but and "
