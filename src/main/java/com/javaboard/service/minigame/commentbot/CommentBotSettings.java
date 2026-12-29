@@ -133,7 +133,8 @@ public class CommentBotSettings implements MiniGameSettings {
                 PERCENT.definition("댓글 봇 확률 (새 글마다, %)", "확률은 0~100 사이의 정수여야 합니다."),
                 MIN_POINTS.definition("댓글 봇 최소 포인트", invalidPoints()),
                 MAX_POINTS_SETTING.definition("댓글 봇 최대 포인트", invalidPoints()),
-                DAILY.definition("댓글 봇 하루 당첨 횟수 (회원마다)", "횟수는 1~" + MAX_DAILY + " 사이의 정수여야 합니다."),
+                DAILY.definition("댓글 봇 하루 당첨 횟수 (회원마다 1~" + MAX_DAILY + ", 0은 안 됨, 제한 없이 주려면 " + MAX_DAILY + ")",
+                        "횟수는 1~" + MAX_DAILY + " 사이의 정수여야 합니다. 제한 없이 주려면 " + MAX_DAILY + "을 넣어 주세요."),
                 BOARDS,
                 MESSAGE);
     }
