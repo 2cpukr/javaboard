@@ -5,8 +5,8 @@
 // them at a time: what was chosen shows below with "✕" to take it out, and the other button waits until then. A large
 // photo is made smaller first, and sent with how far it is (commentExtras of comment-send.js). The server checks
 // everything again (CommentForm).
-// While a comment is edited only its photo can change: the one it has stands there with "✕", and the camera comes when
-// there is none. The photo in the comment fades until the change is sent (.is-leaving, site.css).
+// While a comment is edited, the photo or video it has stands there with "✕", and the buttons come when there is none.
+// The one in the comment fades until the change is sent (.is-leaving, site.css).
 const videoSites = [
     [/^(?:www\.|m\.)?youtube\.com$/, (url) => /^\/shorts\//.test(url.pathname) ? "유튜브 쇼츠" : "유튜브 동영상",
         (url) => /^\/(?:shorts|live|embed)\/[\w-]{11}\/?$/.test(url.pathname) || (url.pathname === "/watch" && /^[\w-]{11}$/.test(url.searchParams.get("v") ?? ""))],
@@ -60,14 +60,17 @@ function startCommentMedia(box) {
     const name = chosen.querySelector(".comment-media-name");
     const buttons = box.querySelector(".comment-media-buttons");
     const editing = form.action.endsWith("/edit");
-    // Only in a comment that has a photo: "true" takes it off.
-    const removal = box.querySelector("input[name=removePhoto]");
+    // Only in a comment that has a photo or video: "true" takes it off.
+    const removal = box.querySelector(".comment-media-removal");
     // Not told (a site's older copy of the form): the server says.
     const maxBytes = Number(box.dataset.maxBytes) || Infinity;
     // The photo taken, and the wait until it can be sent.
     let photo = null;
     let ready = Promise.resolve();
 
+    if (box.dataset.video) {
+        name.textContent = `▶ ${videoName(box.dataset.video) ?? "동영상"}`;
+    }
     const show = (label, picture) => {
         name.textContent = label;
         thumb.removeAttribute("src");
@@ -193,7 +196,7 @@ function startCommentMedia(box) {
     chosen.querySelector(".comment-media-clear").addEventListener("click", () => {
         if (removal) {
             removal.value = "true";
-            form.closest(".comment").querySelector(".comment-photo")?.classList.add("is-leaving");
+            form.closest(".comment").querySelector(".comment-photo, .comment-video")?.classList.add("is-leaving");
         }
         empty();
         // No button where the board takes no photos any more.

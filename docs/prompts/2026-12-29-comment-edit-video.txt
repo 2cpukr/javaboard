@@ -1,0 +1,13 @@
+모바일 웹에는 사진 붙이기 링크넣기 기능 없슴?
+
+사용자 결정(시안 "시안대로 넣기"): 댓글 수정에도 동영상 링크 버튼을 넣음
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 댓글을 수정할 때도 새 댓글처럼 사진과 동영상 링크 버튼이 나옵니다(휴대폰·PC). 이미 넣은 링크는 이름과 ✕로 보이고, 지우면 버튼이 나와 다시 넣습니다. 저장해야 바뀝니다.
+- 사진은 앞 작업(2026-12-29-comment-edit-photo.txt)에서 이미 됩니다. 새 댓글은 휴대폰에도 두 버튼이 있었습니다.
+- 게시판이 동영상 링크를 껐어도 이미 넣은 링크는 지울 수 있습니다.
+- 앱 API: 댓글 수정에 videoUrl과 removeVideo를 더했습니다(없으면 그대로라 옛 앱도 됨).
+재사용한 공통 코드: fragments/board :: commentMediaInput, comment-media.js, VideoLink, CommentMedia.readShortLink
+새로 분리한 공통 코드: 없음
+테스트: CommentMediaTest, TiktokShortLinkWebTest, CommentWritingBrowserTest
+남은 일: 앱 화면(javaboard-flutter)
