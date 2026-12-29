@@ -10,7 +10,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 /**
- * The photo of one side of a daily vote ({@code daily_vote_photos}, V174, V180, V185): of a member's candidate, also while that is hung, of
+ * The photo of one side of a daily vote ({@code daily_vote_photos}, V174, V180, V186): of a member's candidate, also while that is hung, of
  * a kept question, or of a vote whose question came from there (a copy). It goes with the candidate or the question, or once the
  * vote is over.
  */
