@@ -144,25 +144,28 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         expectNotice("달팽이 경주 설정을 저장했습니다.");
     }
 
-    /** The comment bot's member goes in on Enter without saving the card, is kept, and can be taken out. */
+    /** The comment bot's name goes in on Enter without saving the card, a member's nickname is refused, and it is kept. */
     @Test
-    void theCommentBotIsAMemberPutInByNickname() {
+    void theCommentBotIsGivenANameThatNoMemberHas() {
         members().member("browser-comment-bot", PASSWORD, "댓글봇회원");
         page.navigate("/admin/minigames");
-        var bot = page.locator("form.game-form:has(input[name='minigame.comment_bot.member'])");
-        var nickname = bot.locator("input[name='minigame.comment_bot.member']");
-        nickname.fill("댓글봇회원");
-        nickname.press("Enter");
-        assertThat(bot.locator(".name-chip span")).hasText("댓글봇회원");
+        var bot = page.locator("form.game-form:has(input[name='minigame.comment_bot.name'])");
+        var name = bot.locator("input[name='minigame.comment_bot.name']");
+        assertThat(bot.locator(".name-chip span")).hasText("댓글봇");
+        bot.locator("[data-remove]").click();
+        name.fill("댓글봇회원");
+        name.press("Enter");
+        assertThat(bot).containsText("회원이 쓰고 있는 닉네임입니다.");
+        name.fill("행운봇");
+        name.press("Enter");
+        assertThat(bot.locator(".name-chip span")).hasText("행운봇");
         screenshot("admin-minigame-bot");
         bot.locator("button[type=submit]").click();
         expectNotice("댓글 봇 설정을 저장했습니다.");
-        assertThat(bot.locator(".name-chip span")).hasText("댓글봇회원");
+        assertThat(bot.locator(".name-chip span")).hasText("행운봇");
         bot.locator("[data-remove]").click();
-        saveAgain("form.game-form:has(input[name='minigame.comment_bot.member']) button[type=submit]");
-        page.navigate("/admin/minigames");
-        assertThat(nickname).hasValue("");
-        assertThat(bot.locator(".name-chip")).hasCount(0);
+        name.fill("댓글봇");
+        saveAgain("form.game-form:has(input[name='minigame.comment_bot.name']) button[type=submit]");
     }
 
     @Test

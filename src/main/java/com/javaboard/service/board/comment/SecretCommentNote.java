@@ -21,7 +21,7 @@ public class SecretCommentNote {
             if (!ownPost) {
                 others.append("글쓴이, ");
             }
-            if (to != null && !to.mine() && !to.byWriter()) {
+            if (to != null && !to.mine() && !to.byWriter() && !to.isBySite()) {
                 others.append(to.author()).append("님, ");
             }
         }

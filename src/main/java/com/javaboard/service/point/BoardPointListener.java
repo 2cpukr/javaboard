@@ -60,6 +60,9 @@ public class BoardPointListener implements OpeningCharge {
 
     @EventListener
     public void onCommentWritten(CommentWrittenEvent event) {
+        if (event.authorId() == null) {
+            return; // the site's own
+        }
         active(event.boardId())
                 .filter(rules -> rules.comment() < 0 || !settings.tooOldToEarnByComment(event.articleCreatedAt()))
                 .ifPresent(rules -> ledger.apply(PointChange.once(event.authorId(), rules.comment(),

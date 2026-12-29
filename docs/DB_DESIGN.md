@@ -43,6 +43,7 @@
 - 내 글 모음(V127): `post_collections`, `post_collection_items`, `post_collection_images`, `boards.use_collection`, 방문 수(V128) `post_collection_visit_stats`, 예전 주소(V130) `post_collection_old_addresses`
 - 사이트 모음(V129): `site_collections`, `site_collection_takedowns`(모양·글·사진은 `post_collections` 묶음)
 - 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
+- 사이트가 다는 댓글(V181): `article_comments.site_writer`
 - 댓글 닫기(V179): `articles.comments_closed`, `boards.author_closes_comments`·`close_comments_from`
 - 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`, 댓글 단 회원도 보는 비밀글(V178) `boards.secret_posts_shared`, `articles.secret_shared`, 비밀 댓글을 더 볼 수 있는 사람(V177) `boards.secret_comments_shared`, `article_comments.secret_writer_id`·`secret_to_id`
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
@@ -185,6 +186,7 @@
 - V170: 섯다에서 가기·죽기를 아직 고르지 않은 판 `sutda_rounds`(`user_id` 기본 키·FK `fk_sutda_rounds_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `round_no` INT, `bet` BIGINT, `cards` VARCHAR(20) 회원의 두 장과 컴퓨터의 두 장 번호). 고르면 지우고, 그제까지의 것은 매일 지움
 - V169: 관리자마다 늘 펼쳐 두는 왼쪽 메뉴 그룹 `admin_menu_pins`(id, `admin_user_id` FK `fk_admin_menu_pins_admin`, `group_id` FK `fk_admin_menu_pins_group`, 둘 다 ON DELETE CASCADE, UNIQUE `uk_admin_menu_pins`(admin_user_id, group_id)). 별을 켠 것만 한 줄
 - V171: A vs B. `daily_votes`(`vote_date` UNIQUE `uk_daily_votes_date`, `choice_a`·`choice_b` VARCHAR(30), `votes_a`·`votes_b`, `candidate_id` FK ON DELETE SET NULL, `stock_no` 쌓아 둔 질문의 순서), `daily_vote_candidates`(`author_id` FK CASCADE, `status` WAITING·PICKED·REMOVED, `recommends`·`reports` 수, `closed_at`), `daily_vote_marks`(후보·회원·`kind` RECOMMEND·REPORT, UNIQUE `uk_daily_vote_marks`), `daily_vote_ballots`(투표·회원·`choice`, UNIQUE `uk_daily_vote_ballots`, 날이 바뀌면 지움)
+- V181: 회원 계정 없이 사이트가 다는 댓글(댓글 봇). `article_comments.site_writer` VARCHAR(30)(쓴 쪽의 키, 예 `comment-bot`, 이때 `author_id`는 NULL; 회원 댓글은 NULL). 쓰지 않게 된 설정 `minigame.comment_bot.member`를 지움. 전에 회원 계정으로 달린 봇 댓글은 그 회원의 댓글로 남음
 - V180: A vs B의 사진을 A와 B에 하나씩. `daily_vote_photos.side` VARCHAR(10) NOT NULL DEFAULT 'A'(`A`·`B`, 전에 올린 것은 A), UNIQUE를 (`candidate_id`, `side`)와 (`vote_id`, `side`)로
 - V179: 글마다 댓글 닫기. `articles.comments_closed` VARCHAR(10)(`AUTHOR`·`MANAGER`, 열려 있으면 NULL), `boards.author_closes_comments` BOOLEAN NOT NULL DEFAULT FALSE(글쓴이도 닫을 수 있음), `boards.close_comments_from` INTEGER NOT NULL DEFAULT 10(그때 필요한 다른 회원의 댓글 수, 0은 제한 없음)
 - V178: 비밀글을 댓글 단 회원도 보기와 댓글이 달리면 수정 막기. `boards.secret_posts_shared`·`boards.lock_answered_posts`·`articles.secret_shared`(그런 게시판에서 글쓴이가 비밀로 만든 글) 모두 BOOLEAN NOT NULL DEFAULT FALSE

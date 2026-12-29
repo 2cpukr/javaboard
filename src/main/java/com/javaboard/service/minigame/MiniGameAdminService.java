@@ -71,7 +71,7 @@ public class MiniGameAdminService {
         for (var definition : definitions) {
             var value = values.get(definition.key());
             var current = current(definition);
-            if (value != null && !value.strip().equals(game.shown(definition.key(), current))) {
+            if (value != null && !value.strip().equals(current)) {
                 changes.saveIfChanged(definition.key(), current, game.stored(definition.key(), value.strip()));
             }
         }
@@ -95,7 +95,7 @@ public class MiniGameAdminService {
     private Field field(MiniGameSettings game, SiteSettingDefinition definition, String value) {
         var type = game.nickname(definition.key()) ? "NICKNAME" : definition.choices().isEmpty() ? definition.valueType() : "CHOICE";
         return new Field(definition.key(), type, definition.description(),
-                game.shown(definition.key(), value), definition.choices());
+                value, definition.choices());
     }
 
     private String current(SiteSettingDefinition definition) {

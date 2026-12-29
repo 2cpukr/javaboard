@@ -9,7 +9,8 @@ import java.time.Instant;
 /**
  * A comment on an {@link Article} ({@code article_comments}), or a reply to one: two levels only, so a reply to a
  * reply joins the same comment. A comment deleted while it has replies stays {@link #isDeleted() deleted} with its
- * text cleared. The author is {@code null} once the member is purged. Saved with only the changed columns, like
+ * text cleared. The author is {@code null} once the member is purged,
+ * and for a comment of the site's own ({@link #getSiteWriter()}). Saved with only the changed columns, like
  * {@link Article}: an edit must never write back an older copy of the secret mark or the deleted state.
  */
 @Entity
@@ -72,6 +73,10 @@ public class ArticleComment {
     @Column(name = "mcp_client_id", updatable = false)
     private Long mcpClientId;
 
+    /** What of the site's own wrote it (V181, {@code SiteCommentWriter.key()}, e.g. the comment bot); null for a member's. */
+    @Column(name = "site_writer", length = 30, updatable = false)
+    private String siteWriter;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -92,6 +97,13 @@ public class ArticleComment {
     /** A comment on the post. */
     public static ArticleComment on(Article article, User author, String content) {
         return new ArticleComment(article, null, author, content);
+    }
+
+    /** A comment on the post by the site itself, without a member ({@code SiteCommentWriter}). */
+    public static ArticleComment bySite(Article article, String siteWriter, String content) {
+        var comment = on(article, null, content);
+        comment.siteWriter = siteWriter;
+        return comment;
     }
 
     /** The site's note on the post ({@link #isNote()}), under the name of the board manager whose doing it tells of. */
@@ -119,6 +131,7 @@ public class ArticleComment {
         copy.secretToId = secretToId;
         copy.note = note;
         copy.mcpClientId = mcpClientId;
+        copy.siteWriter = siteWriter;
         copy.createdAt = createdAt;
         copy.updatedAt = updatedAt;
         return copy;
@@ -180,6 +193,8 @@ public class ArticleComment {
     public boolean isSecret() { return Boolean.TRUE.equals(secret); }
     /** Whether it is the site's note on a copied or moved post: left out where others' comments or answers count. */
     public boolean isNote() { return Boolean.TRUE.equals(note); }
+
+    public String getSiteWriter() { return siteWriter; }
 
     public Long getImageId() { return imageId; }
     public String getVideoUrl() { return videoUrl; }

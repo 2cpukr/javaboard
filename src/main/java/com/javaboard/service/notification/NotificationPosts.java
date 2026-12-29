@@ -15,8 +15,11 @@ import java.util.Set;
  */
 public interface NotificationPosts {
 
-    /** The post a notification is about: its title, board and author ({@code null} without one). */
-    record Post(String title, Long boardId, Long authorId) {
+    /**
+     * The post a notification is about: its title, board and author ({@code null} without one). {@code by}: the name to say as who
+     * did it where that is the site itself and not a member (a comment of the comment bot), else {@code null}.
+     */
+    record Post(String title, Long boardId, Long authorId, String by) {
     }
 
     /** The kinds of notification this bean names posts for. */
@@ -32,7 +35,7 @@ public interface NotificationPosts {
     static Map<Long, Post> byTarget(List<Object[]> rows) {
         var posts = new HashMap<Long, Post>();
         rows.forEach(row -> posts.put((Long) row[0],
-                new Post((String) row[1], (Long) row[2], (Long) row[3])));
+                new Post((String) row[1], (Long) row[2], (Long) row[3], null)));
         return posts;
     }
 }

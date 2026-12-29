@@ -1,0 +1,12 @@
+댓글봇이 회원 아이디가 있어야지만 가능한데, 댓글봇을 아이디 없이 동작하게 해줘.
+그리고 댓글봇의 아이디를 누르면 댓글봇의 동작원칙을 알려주고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 댓글 봇은 회원 계정 없이 관리자가 정한 이름(기본 "댓글봇")으로 댓글을 닮. 이름을 누르면 비회원에게도 지금 설정대로 동작 원칙이 뜸(웹, 앱).
+- 회원은 봇 이름과 같은 닉네임을 새로 쓸 수 없음. 봇 댓글은 신고할 수 없고 댓글 포인트가 없으며, 댓글 닫기와 수정 막기에서 다른 회원의 댓글로 세지 않음. 봇 댓글이 달린 글은 전과 같이 글쓴이가 지울 수 없음.
+- 전에 회원 계정으로 달린 봇 댓글은 그 회원의 댓글로 남음. 설정 minigame.comment_bot.member는 없어짐.
+
+변경 파일: V181__Comments_by_the_site.sql, SiteCommentWriter·SiteCommentWriters·ReservedName·CommentBotWriter(새 파일), ArticleComment, CommentView, 댓글·글 리포지토리, CommentService·CommentQueryService·ArticleService, CommentBot·CommentBotSettings·CommentBotPointPolicy, MemberAccountRules, 알림·신고·포인트의 댓글 처리, common.js, fragments/comments.html·member.html.
+함께 고친 문서: docs/features/02·05·07·11, docs/common-code/base.md·board.md, docs/DB_DESIGN.md, manual/members.md, README.md(버전).
+사이트에서 fragments/comments.html·member.html을 복사해 쓰면: 봇 이름을 보이는 부분(member.html의 site 조각과 그것을 부르는 곳)을 옮겨야 함.

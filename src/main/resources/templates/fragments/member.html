@@ -44,6 +44,13 @@
         th:unless="${menu}" th:class="${nameClass}"><th:block
         th:replace="~{:: label(${shownName}, ${shownIcon}, ${both})}"></th:block></span></th:block></th:block>
 
+<!--/* The site itself as a comment's writer, without a member account (the comment bot, CommentView.siteRules): pressing the
+       name tells how it works, one sentence a line, in the member menu's box (site-ui/common.js). For everyone, visitors
+       too: it is on the point policy page as well. */-->
+<span th:fragment="site(name, rules)" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false"
+      class="member-name cursor-pointer hover:underline" th:attr="data-member-name=${name},data-member-rules=${#strings.listJoin(rules, '&#10;')}"><th:block
+      th:replace="~{:: label(${name}, null, false)}"></th:block></span>
+
 <!--/* A plain author name (no menu), "차단한 회원" when the viewer blocked them (blockedKeys, BlockedMembersAdvice). */-->
 <span th:fragment="plain(name, key)" th:with="shown=${key != null and blockedKeys != null and blockedKeys.contains(key)} ? '차단한 회원' : ${name}"
       class="member-nick inline-block max-w-[12rem] truncate align-bottom" th:classappend="${siteMember == null} ? 'member-plain cursor-default'"

@@ -48,10 +48,12 @@ public class CommentQueryService {
     private final CommentOrder order;
     private final VisitorComments visitors;
     private final CommentReplyLimit replyLimit;
+    private final SiteCommentWriters siteWriters;
 
     public CommentQueryService(ArticleCommentRepository comments, MemberDisplayNames names, DisplayTime displayTime,
                                CommentPageSize pageSize, EditedMark editedMark, CommentOrder order, VisitorComments visitors,
-                               CommentReplyLimit replyLimit) {
+                               CommentReplyLimit replyLimit, SiteCommentWriters siteWriters) {
+        this.siteWriters = siteWriters;
         this.replyLimit = replyLimit;
         this.order = order;
         this.visitors = visitors;
@@ -131,7 +133,7 @@ public class CommentQueryService {
             return here.filter(comment -> !comment.deleted());
         }
         return comments.findOne(board.getId(), post.getId(), commentId).filter(comment -> !comment.isDeleted())
-                .map(comment -> view(comment, names.authors(List.of(comment.getAuthorId())), post.getAuthorId(), viewerId,
+                .map(comment -> view(comment, names.authors(java.util.Collections.singletonList(comment.getAuthorId())), post.getAuthorId(), viewerId,
                         permissions.moderate(), permissions, false, false, false, java.util.Set.of()));
     }
 
@@ -186,12 +188,17 @@ public class CommentQueryService {
         return comment.getParentId() == null ? comment.getId() : comment.getParentId();
     }
 
+    private MemberDisplayNames.Author author(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors) {
+        return comment.getSiteWriter() != null ? MemberDisplayNames.Author.guest(siteWriters.name(comment.getSiteWriter()))
+                : MemberDisplayNames.Author.of(authors, comment.getAuthorId());
+    }
+
     /** Each thread's authors' names (the comment's and its replies'), for a reply's leading "@닉네임". */
-    private static Map<Long, java.util.Set<String>> threadNames(List<ArticleComment> all, Map<Long, MemberDisplayNames.Author> authors) {
+    private Map<Long, java.util.Set<String>> threadNames(List<ArticleComment> all, Map<Long, MemberDisplayNames.Author> authors) {
         var names = new java.util.HashMap<Long, java.util.Set<String>>();
         all.stream().filter(comment -> !comment.isDeleted()).forEach(comment -> names
                 .computeIfAbsent(root(comment), key -> new java.util.HashSet<>())
-                .add(MemberDisplayNames.Author.of(authors, comment.getAuthorId()).name()));
+                .add(author(comment, authors).name()));
         return names;
     }
 
@@ -240,9 +247,9 @@ public class CommentQueryService {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull, null, null, null, false, false);
+                    false, false, null, false, null, false, repliesFull, null, null, null, false, false, null);
         }
-        var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
+        var author = author(comment, authors);
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
         return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatOpen(comment.getCreatedAt()),
                 fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && !repliesFull && permissions.comment(),
@@ -251,6 +258,7 @@ public class CommentQueryService {
                 hidden || comment.getParentId() == null ? null : mention(comment.getContent(), threadNames),
                 hidden ? null : comment.getImageId(),
                 hidden ? null : VideoLink.parse(comment.getVideoUrl()).orElse(null), comment.isNote(),
-                writerId != null && comment.isWrittenBy(writerId));
+                writerId != null && comment.isWrittenBy(writerId),
+                comment.getSiteWriter() == null ? null : siteWriters.rules(comment.getSiteWriter()));
     }
 }
