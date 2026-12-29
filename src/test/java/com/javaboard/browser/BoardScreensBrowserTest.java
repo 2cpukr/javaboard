@@ -183,12 +183,15 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#article-title")).containsText("답글");
         screenshot(screen + "-board-view");
         openMore();
-        // 삭제 is the first of the buttons on the right (on a phone of those behind "…"), beside the next one.
+        // 삭제 is the first of the buttons on the right beside the next one; on a phone behind "…", under the icons.
         var delete = page.locator(".delete-button").boundingBox();
         var reply = page.locator(".reply-link").boundingBox();
-        assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
-        assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제")
-                .isBetween(4.0, screen.equals("mobile") ? 20.5 : 12.0);
+        if (screen.equals("mobile")) {
+            assertThat(delete.y).as("삭제 under the icons").isGreaterThanOrEqualTo(reply.y + reply.height - 1);
+        } else {
+            assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
+            assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제").isBetween(4.0, 12.0);
+        }
         // Under the comments only "목록" is left, without a box around it, its right edge in line with the buttons above.
         var last = page.locator("#content > :last-child");
         assertThat(last.locator("a")).hasText("목록");
@@ -273,6 +276,14 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-toast")).hasText("추천했습니다.");
         assertThat(page.locator("#votes .vote-up")).hasAttribute("aria-pressed", "true");
         assertThat(page.locator("#votes .vote-up-count")).hasText("1");
+        assertThat(page.locator("#votes .vote-up")).hasAccessibleName("추천 1");
+        assertThat(page.locator("#votes .vote-up").boundingBox().height).as("as high as 비추천")
+                .isCloseTo(page.locator("#votes .vote-down").boundingBox().height, within(0.5));
+        if (screen.equals("mobile")) { // An icon with its count, without a frame (user decision 2026-12-29); a pressed one is filled.
+            assertThat(page.locator("#votes .vote-up")).hasCSS("border-top-width", "0px");
+            assertThat(page.locator("#votes .vote-up > svg")).not().hasCSS("fill", "none");
+            assertThat(page.locator("#votes .vote-down > svg")).hasCSS("fill", "none");
+        }
         screenshot(screen + "-board-votes");
         expectNoSidewaysScroll(screen + "-board-votes");
         page.locator("#votes .vote-down").click();
