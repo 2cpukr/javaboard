@@ -39,14 +39,15 @@
         <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
         <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-5">차단한 회원의 글입니다.</p>
         <th:block th:unless="${blockedPost}">
+        <!--/* The post's poll comes before its text, so that nobody misses it (user decision 2026-12-29). */-->
+        <th:block th:if="${poll != null}"><section th:replace="~{fragments/poll :: panel(${poll}, ${postUrl}, ${visitor})}"></section></th:block>
+        <p th:if="${poll == null and pollMessage != null}" id="poll" role="status" data-toast
+           class="poll-message mx-4 mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${pollMessage}">투표를 삭제했습니다.</p>
         <th:block th:if="${rewardBox == null}"><dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl></th:block>
         <th:block th:if="${skinPost != null}"><th:block th:replace="~{__${skinPost}__}"></th:block></th:block>
 
         <th:block th:replace="~{fragments/post :: text}"></th:block>
 
-        <th:block th:if="${poll != null}"><section th:replace="~{fragments/poll :: panel(${poll}, ${postUrl}, ${visitor})}"></section></th:block>
-        <p th:if="${poll == null and pollMessage != null}" id="poll" role="status" data-toast
-           class="poll-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${pollMessage}">투표를 삭제했습니다.</p>
         <th:block th:if="${giveaway != null}"><section th:replace="~{fragments/giveaway :: panel(${giveaway}, ${postUrl}, ${visitor})}"></section></th:block>
         <p th:if="${giveaway == null and giveawayMessage != null}" id="giveaway" role="status" data-toast
            class="giveaway-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${giveawayMessage}">나눔을 취소했습니다.</p>
