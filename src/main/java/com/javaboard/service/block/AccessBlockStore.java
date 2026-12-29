@@ -63,6 +63,13 @@ public class AccessBlockStore {
         return block;
     }
 
+    /** Adds new blocks of the kind at once (none of them blocked already), recorded as one action. */
+    void addAll(Kind kind, List<AccessBlock> added) {
+        blocks.saveAllAndFlush(added);
+        auditRecorder.recordAdminAction(kind.created(), null, "count=" + added.size());
+        events.publishEvent(new AccessBlocksChangedEvent());
+    }
+
     public AccessBlock update(Kind kind, Long id, String value, String reason, LocalDate expiresOn) {
         var block = find(kind, id);
         requireFree(kind, value, id);

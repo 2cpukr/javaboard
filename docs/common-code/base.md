@@ -36,7 +36,7 @@
   - 값 목록이 데이터에 따라 바뀌면 `SiteSettingDefinition.choiceOf`(목록을 그때마다 만듦, 번호 값은 이름으로 보임, 예: `home.first_page`).
   - 범위가 있는 정수 설정은 `SiteSettingDefinition.number`(검증 `wholeNumber`, 읽을 때 범위 밖 값 대체 `clampedNumber`).
   - 설정 화면에서 묶일 그룹 이름은 `SiteSettingDefinitions.settingGroup()`(기본 "기타", 코어 설정은 `service/settings/SettingGroups`의 상수에서 고름; `ORDER`가 처음 그룹 순서, 사이트 저장소의 새 그룹은 그 뒤 이름순), 한 소유자의 설정 하나만 다른 그룹에 두려면 `settingGroup(key)`(예: `ReportRules`), 설정의 그룹·순서 정하기는 `SiteSettingPlacement`. 그룹 안 처음 순서는 키 이름순이고, 그룹마다 소유자 하나가 `startingOrder()`에 키를 적으면 그 순서(같은 그룹의 다른 소유자 설정도 함께 적음, 예: `McpSettings`, `MessageSettings`).
-  - 값을 그대로 되돌리면 안 되는 설정(자기 절차로만 바꾸는 것)은 `SiteSettingDefinitions.inFile(key)`를 거짓으로 해 설정 파일(내려받기·올리기)에서 뺌. 비밀 값은 저절로 빠짐
+  - 값을 그대로 되돌리면 안 되는 설정(자기 절차로만 바꾸는 것)은 `SiteSettingDefinitions.inFile(key)`를 거짓으로 해 설정 파일(내려받기·올리기)에서 뺌. 비밀 값은 저절로 빠짐. 설정 값이 아닌 것(배치, 목록 등)을 설정 파일에 담으려면 `service/settings/SettingsFilePart` 빈(담을 내용, 올렸을 때 바뀔 것과 적용), 그룹 배치는 `GroupedLayout.arrangement`·`rearrangement`·`arrange`(`service/common/Arrangement`)
   - 최고 관리자만 보고 바꿀 설정은 `SiteSettingDefinitions.superAdminOnly(key)`(기본: 처음 그룹이 `SettingGroups.SUPER_ADMIN_ONLY`이면 참). 다른 화면에서 설정으로 보내는 링크는 `SettingLinks.tab(key)`(볼 수 없으면 `null`)
   - 화면·응답에 값을 보이지 않는 비밀 설정(키 등)은 `SiteSettingDefinition.secret`(`********`로 표시, 그 값이나 빈 값 저장은 기존 값 유지) 관리자 화면에서 여러 설정을 한 번에 저장할 때는 `service/settings/SettingChanges`(`saveIfChanged`: 값이 바뀐 것만 `SiteSettingService.updateSetting`으로 저장·감사, `CachedSetting.key()`로 키를 얻음).
 - 설정 저장 조건: 다른 준비가 있어야 켤 수 있는 설정은 `service/settings/SiteSettingChangeCheck` 구현 빈에서 거부(`SiteSettingService`가 저장 전에 모두 호출, 예: `OtpPolicy`). 막지 않고 알리기만 하면 `SiteSettingChangeWarning` 빈(설정 창의 노란 상자, `SiteSettingWarnings`, 예: `SocialLoginOffWarning`)

@@ -8,7 +8,6 @@
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/settings-ui/settings.js}"></script>
         <script defer th:src="@{/admin/settings-ui/site-pictures.js}"></script>
-        <script th:if="${settingsFile}" defer th:src="@{/admin/settings-ui/settings-file.js}"></script>
     </th:block>
 </head>
 <body>
@@ -17,14 +16,6 @@
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <h1 class="admin-title">사이트 설정 관리</h1>
             <div class="flex gap-2">
-                <!--/* The settings as a file (settings-file.js): super administrators only, as it holds what only they see. */-->
-                <th:block th:if="${settingsFile}">
-                    <a th:href="@{/api/admin/settings/file}" download id="settings-download"
-                       class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">내려받기</a>
-                    <button type="button" id="settings-upload"
-                            class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">올리기</button>
-                    <input type="file" id="settings-file" accept=".json,application/json" hidden aria-label="설정 파일">
-                </th:block>
                 <button data-manage type="button" id="new-group"
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그룹 추가</button>
             </div>
@@ -172,32 +163,6 @@
                class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"></p>
             <p id="setting-description" class="text-sm text-slate-500"></p>
             <div th:replace="~{admin/dialogs :: formActions('setting-submit', '저장')}"></div>
-        </form>
-    </dialog>
-
-    <!--/* What a chosen settings file would change; only the checked ones are (settings-file.js). */-->
-    <dialog th:if="${settingsFile}" id="settings-file-dialog" aria-labelledby="settings-file-title" class="w-full max-w-lg admin-dialog">
-        <form id="settings-file-form" method="dialog" novalidate class="p-6">
-            <h2 id="settings-file-title" class="text-lg font-semibold text-slate-900">설정 올리기</h2>
-            <p id="settings-file-note" class="mt-2 text-sm text-slate-500"></p>
-            <div th:replace="~{admin/dialogs :: errors('settings-file-errors')}"></div>
-            <div id="settings-file-changes" class="mt-4 divide-y divide-slate-200"></div>
-            <template id="settings-file-change">
-                <label class="flex cursor-pointer items-start gap-3 py-3 text-sm">
-                    <input type="checkbox" checked class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                    <span class="min-w-0 flex-1">
-                        <span data-name class="block text-slate-900"></span>
-                        <span data-key class="block break-all font-mono text-xs text-slate-500"></span>
-                        <span class="block whitespace-pre-wrap break-all"><span data-now class="text-slate-500"></span><span class="text-slate-500"> → </span><span data-value class="font-semibold text-slate-900"></span></span>
-                        <span data-warning class="block text-amber-800"></span>
-                    </span>
-                </label>
-            </template>
-            <div id="settings-file-refused" hidden class="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                <p></p>
-                <ul class="mt-1 space-y-0.5"></ul>
-            </div>
-            <div th:replace="~{admin/dialogs :: formActions('settings-file-submit', '바꾸기')}"></div>
         </form>
     </dialog>
 

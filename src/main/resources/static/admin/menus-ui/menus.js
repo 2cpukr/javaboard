@@ -224,6 +224,8 @@
     // How far the pointer moves before it is a drag, and how near the window's edge the page scrolls along.
     const DRAG_FROM = 5;
     const SCROLL_EDGE = 70;
+    // The space under the line between groups (its mb-2).
+    const LINE_GAP = 8;
 
     board.addEventListener("pointerdown", event => {
         const source = event.target.closest(".menu-row") ?? event.target.closest(".menu-card-head")?.closest(".menu-card");
@@ -262,10 +264,19 @@
         function follow() {
             ghost.style.transform = `translate(${x}px, ${y}px)`;
             const card = document.elementFromPoint(x, y)?.closest("#menu-board .menu-card") ?? null;
+            if (!card && onLine()) {
+                return;
+            }
             drop = card && (menu ? menuPlace(card) : groupPlace(card));
             if (!drop) {
                 line.remove();
             }
+        }
+
+        // The line pushes the cards down as it appears: a pointer now on the line (or the gap under it) keeps its place.
+        function onLine() {
+            const box = line.getBoundingClientRect();
+            return line.isConnected && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom + LINE_GAP;
         }
 
         const lower = element => {
