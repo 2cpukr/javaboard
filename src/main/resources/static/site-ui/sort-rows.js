@@ -2,7 +2,8 @@
 
 // A list whose rows are put in order by dragging (ol[data-sort], rows with data-id): by the row's handle (.pc-grip), or on it
 // with the arrow keys. The row's form (.pc-order) says where it goes (to=BEFORE, before=<the row after it>) and is sent without
-// loading the page; "맨 위로" moves the row the same way. Works on rows that came into the page later (swap-parts.js).
+// loading the page; "맨 위로" moves the row the same way. Works on rows that came into the page later (swap-parts.js). Rows
+// not shown yet (hidden) keep their place: the last one shown is put in front of them.
 (() => {
     /** How near the window's edge the page scrolls along. */
     const SCROLL_EDGE = 70;
@@ -41,7 +42,7 @@
         event.preventDefault();
         const row = grip.closest("[data-id]");
         const other = up ? row.previousElementSibling : row.nextElementSibling;
-        if (other) {
+        if (other && !other.hidden) {
             // The other row moves, so that the handle keeps the focus.
             row[up ? "after" : "before"](other);
             row.scrollIntoView({ block: "nearest" });
@@ -86,7 +87,7 @@
             while (row.previousElementSibling && top < middle(row.previousElementSibling)) {
                 row.after(row.previousElementSibling);
             }
-            while (row.nextElementSibling && bottom > middle(row.nextElementSibling)) {
+            while (row.nextElementSibling && !row.nextElementSibling.hidden && bottom > middle(row.nextElementSibling)) {
                 row.before(row.nextElementSibling);
             }
             row.style.transform = "";
