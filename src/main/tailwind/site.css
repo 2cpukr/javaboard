@@ -146,7 +146,7 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 .title-notice { @apply h-[1.2em] w-[1.2em] self-center; vertical-align: -0.23em; }
 /* What a skin says of a post in a list (채택됨, 300P, 완료; an 1:1 문의's answer state in its own column): small and plain, at the
    right end of the title's column, so that the titles are read first and the marks stand in one line (user decision
-   2026-12-27). On a phone it is at the right end of the author's line instead (.with-badge below; user decision 2026-12-27).
+   2026-12-27). On a phone it is on the author's line instead, left of the count of comments (.with-badge below; user decisions 2026-12-27 and 29).
    What is over is grey, what is still open brown. */
 .row-badge { @apply shrink-0 whitespace-nowrap text-mark font-normal; color: color-mix(in oklab, #854d0e 55%, var(--jb-slate-600)); }
 .row-badge.is-done { @apply text-slate-500; }
@@ -208,7 +208,7 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
    the author, date and views small and faint under it (user decision 2026-12-27). */
 @media (max-width: 767px) {
     .row-facts .member-icon { max-height: 18px; }
-    /* A row's badge, or a question's state, stands in one line at the right end, after the author, date and views, and leaves
+    /* A row's badge, or a question's state, stands in one line after the author and date, left of the count of comments, and leaves
        the title its room. */
     .article-row > :is(.with-badge, .with-state) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; }
     :is(.with-badge, .with-state) > .title-line { grid-column: 1 / -1; }

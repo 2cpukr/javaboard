@@ -1003,7 +1003,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(box.x).isGreaterThan(line.x + line.width - 100);
         assertThat(box.y).isGreaterThan(line.y);
         assertThat(box.y + box.height).isLessThan(line.y + line.height);
-        // On a phone the badge is at the right end of the author's line and takes nothing from the title.
+        // On a phone the badge is on the author's line, left of the count of comments (user decision 2026-12-29), and takes nothing from the title.
         page.setViewportSize(360, 740);
         var badge = page.locator(".article-row .row-badge:visible");
         assertThat(badge).hasText("채택됨");
@@ -1011,7 +1011,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var row = page.locator(".article-row > a").boundingBox();
         var title = page.locator(".article-row .title-line").boundingBox();
         assertThat(place.y).isGreaterThanOrEqualTo(title.y + title.height);
-        assertThat(place.x + place.width).isCloseTo(row.x + row.width - 16, within(1.5));
+        var count = page.locator(".article-row .comment-mark").boundingBox();
+        assertThat(count.x + count.width).isCloseTo(row.x + row.width - 16, within(1.5));
+        assertThat(place.x + place.width).as("clear of the count").isLessThan(count.x - 4);
     }
 
     /** On a phone and on a wide screen the stamp's round, higher than the line it stands on, does not lie on the comment. */

@@ -237,6 +237,34 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** User decision 2026-12-29: a finger aimed at the title often meets the name under it, so there the name opens the post too; its menu is on the post. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aNameInAPhonesListOpensThePost(boolean member) {
+        openPhone(360);
+        if (member) {
+            signInAs(READER, PASSWORD);
+        }
+        for (var list : List.of(TALK, "/boards/bpl_pics")) {
+            page.navigate(list);
+            var row = page.locator(".article-row:not(.notice-row)").first();
+            var name = row.locator(member ? ".member-name" : ".member-plain").boundingBox();
+            var post = row.locator("a").first().getAttribute("href");
+            page.touchscreen().tap(name.x + name.width / 2, name.y + name.height / 2);
+            page.waitForURL("**" + post);
+        }
+        if (member) {
+            page.locator(".article-author .member-name").click();
+            assertThat(page.locator(".member-menu")).isVisible();
+            openDesktop();
+            signInAs(READER, PASSWORD);
+            page.navigate(TALK);
+            page.locator(".article-row:not(.notice-row) .member-name").first().click();
+            assertThat(page.locator(".member-menu")).isVisible();
+            assertThat(page).hasURL(Pattern.compile(TALK + "$"));
+        }
+    }
+
     /** Wherever an upright tablet's line ends: an emoji is two letters to a script, and half of one shows as a broken sign. */
     @Test
     void aTitleIsNeverCutInTheMiddleOfAnEmoji() {
