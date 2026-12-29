@@ -37,6 +37,13 @@
 .sutda-go:hover { background: var(--brand-100); }
 .sutda-button:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
 .sutda-error { flex-basis: 100%; margin: 0; text-align: right; }
+/* On a PC 게임 순위 stands beside the cards (ranking.css): smaller cards, and what happened under them. */
+@media (min-width: 1024px) {
+    .game-top:has(> .game-ranking) .sutda-felt { padding: 1rem 0.75rem; }
+    .game-top:has(> .game-ranking) .sutda-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 0.25rem; }
+    .game-top:has(> .game-ranking) .sutda-say { order: 3; grid-column: 1 / -1; display: block; min-height: 1.25rem; }
+    .game-top:has(> .game-ranking) .sutda-card { width: 8.25cqw; }
+}
 /* A side a line on a phone, the member's own below: who, the cards, what they come to; then what happened. */
 @container (max-width: 560px) {
     .sutda-felt { padding: 1rem 0.75rem; }

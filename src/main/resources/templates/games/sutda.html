@@ -10,6 +10,8 @@
        hand, 가기 and 죽기. The computer's cards are on the page only once the round is over. Right after a press data-reveal
        turns the new cards over (site-ui/sutda.css). On a phone the rules open by the question mark. */-->
 <main id="content" class="relative space-y-4">
+    <!--/* On a PC 게임 순위 stands inside the first box, right of the game (ranking.css, user decision 2026-12-29). */-->
+    <div class="game-top space-y-4">
     <section class="sutda-table rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="sutda-title"
              th:with="mine=${result != null ? result.mine() : sutda.hand()}, computers=${result != null ? result.computers() : null}"
              th:attr="data-reveal=${result != null ? 'computers' : (dealt != null ? 'mine' : null)}">
@@ -78,6 +80,7 @@
     </section>
 
     <th:block th:if="${gameRanking != null}"><section th:replace="~{fragments/game-ranking :: box(${gameRanking})}"></section></th:block>
+    </div>
 
     <section id="sutda-rules" class="sutda-rules hidden rounded-2xl bg-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 sm:block sm:p-5" aria-label="게임 방법과 족보">
         <div class="grid gap-4 sm:grid-cols-2">

@@ -62,7 +62,7 @@
     .ranking-box:has([value="comments"]:checked) .ranking-lists > :not(#ranking-comments) { display: none; }
 }
 
-/* 게임 순위 under a mini game (fragments/game-ranking.html): the list of the button pressed, 1 to 5 beside 6 to 10. */
+/* 게임 순위 of a mini game (fragments/game-ranking.html): the list of the button pressed, 1 to 5 beside 6 to 10. */
 .game-ranking { font-size: var(--jb-text-size); line-height: 1.25rem; }
 .game-ranking-head { display: flex; align-items: center; }
 .game-ranking .ranking-periods > label { position: relative; cursor: pointer; }
@@ -74,3 +74,13 @@
 .game-ranking:has([value="today"]:checked) > [data-list="week"],
 .game-ranking:has([value="week"]:checked) > [data-list="today"] { display: none; }
 @media (max-width: 639px) { .game-ranking-list { display: block; } }
+/* On a PC it stands on the right half of the game's own box (.game-top holds both), beside the snails' lanes or the cards; on a
+   phone it stays a box under the game. The page keeps the phone's order: only the place on the screen differs. */
+@media (min-width: 1024px) {
+    #content > .game-top:has(> .game-ranking) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+    #content > .game-top:has(> .game-ranking) > section:not(.game-ranking) { grid-column: 1 / -1; }
+    #content > .game-top:has(> .game-ranking) > section:first-child { grid-row: 1; }
+    #content > .game-top > .game-ranking { grid-area: 1 / 2; align-self: start; margin: 3.25rem 0 0; padding: 0 1.25rem 0 0.75rem; border: 0; background: none; box-shadow: none; }
+    .game-top:has(> .game-ranking) > section:first-child > :is(#snail-track, .sutda-felt) { width: calc(100% * 5 / 11 - 1.25rem); }
+    .game-top .game-ranking-list { column-gap: 1.25rem; }
+}
