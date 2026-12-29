@@ -17,12 +17,14 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 /**
  * What the site does by itself when more people come than its database can serve (user decision 2026-12-26). It is busy
  * while requests keep waiting for a database connection ({@link SpareConnections}); then visitors are shown older copies
  * of the boards ({@code service/board/VisitorCache}) and fewer searches run at once
- * ({@code service/searchlimit/SearchRuns}), so that reading and writing posts go on. How much is up to the site settings.
+ * ({@code service/searchlimit/SearchRuns}) and new visitors may have to show they are people first
+ * ({@code security/turnstile/TurnstileGate}), so that reading and writing posts go on. How much is up to the site settings.
  */
 @Component
 public class BusyTimes implements SiteSettingDefinitions, StatusGauge {
@@ -58,9 +60,21 @@ public class BusyTimes implements SiteSettingDefinitions, StatusGauge {
         return busy;
     }
 
+    /**
+     * Whether the site was busy at some moment of the last {@code lately}, for what must not go on and off with
+     * {@link #busy()}: turning bots away ends the rush, and letting them in again at once would start it anew.
+     */
+    public boolean busyWithin(Duration lately) {
+        return ask(pool -> pool.pressedWithin(lately));
+    }
+
     private boolean pressed() {
+        return ask(SpareConnections.InTurn::pressed);
+    }
+
+    private boolean ask(Predicate<SpareConnections.InTurn> question) {
         try {
-            return dataSource.unwrap(SpareConnections.InTurn.class).pressed();
+            return question.test(dataSource.unwrap(SpareConnections.InTurn.class));
         } catch (SQLException notThePool) {
             return false;
         }

@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
 
 /**
  * The Cloudflare Turnstile settings, edited on the bot block screen: on/off, the site key, the secret key (a
- * {@code SECRET} setting, never shown again), where to check ({@link TurnstilePlace}), how long a pass lasts and the
+ * {@code SECRET} setting, never shown again), where to check ({@link TurnstilePlace}, and
+ * {@value #SITE_WHEN_BUSY_KEY} for first visits while the site is busy), how long a pass lasts and the
  * User-Agents let through the site-wide check (search engines), and what happens when Cloudflare cannot answer: the
  * places that then let visitors through with a short pass ({@value #FAIL_OPEN_PLACES_KEY}, for
  * {@value #FAIL_OPEN_MINUTES_KEY} minutes); the other places ask them to try again later. It is active only when switched on with both keys and
@@ -34,6 +35,7 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     public static final String SITE_KEY_KEY = "turnstile.site_key";
     public static final String SECRET_KEY_KEY = "turnstile.secret_key";
     public static final String PLACES_KEY = "turnstile.places";
+    public static final String SITE_WHEN_BUSY_KEY = "turnstile.site_when_busy";
     public static final String PASS_HOURS_KEY = "turnstile.pass_hours";
     public static final String EXEMPT_AGENTS_KEY = "turnstile.exempt_agents";
     public static final String FAIL_OPEN_PLACES_KEY = "turnstile.fail_open_places";
@@ -62,12 +64,16 @@ public class TurnstileSettings implements SiteSettingDefinitions {
             MIN_FAIL_OPEN_MINUTES, MAX_FAIL_OPEN_MINUTES);
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
             "Cloudflare Turnstile 사용 (관리자 > 봇 차단 화면에서 수정)");
+    private static final SiteSettingDefinition SITE_WHEN_BUSY = SiteSettingDefinition.bool(SITE_WHEN_BUSY_KEY, true,
+            "접속이 몰려 바쁠 때만 사이트 첫 방문을 Cloudflare Turnstile로 확인 (한가해지고 10분 뒤에 꺼짐. "
+                    + "turnstile.places에 SITE가 있으면 늘 확인)");
 
     private final boolean disabledOnServer;
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<String> siteKey;
     private final CachedSetting<String> secretKey;
     private final CachedSetting<Set<TurnstilePlace>> places;
+    private final CachedSetting<Boolean> siteWhenBusy;
     private final CachedSetting<Integer> passHours;
     private final CachedSetting<List<String>> exemptAgents;
     private final CachedSetting<Set<TurnstilePlace>> failOpenPlaces;
@@ -81,6 +87,7 @@ public class TurnstileSettings implements SiteSettingDefinitions {
         this.secretKey = cache.of(SECRET_KEY_KEY, TurnstileSettings::key, "");
         this.places = cache.of(PLACES_KEY, value -> Optional.of(parsePlaces(value)),
                 parsePlaces(DEFAULT_PLACES));
+        this.siteWhenBusy = cache.flag(SITE_WHEN_BUSY);
         this.passHours = cache.number(PASS_HOURS);
         this.exemptAgents = cache.of(EXEMPT_AGENTS_KEY, TurnstileSettings::parseAgents,
                 parseAgents(DEFAULT_AGENTS).orElseThrow());
@@ -111,6 +118,7 @@ public class TurnstileSettings implements SiteSettingDefinitions {
                         "Cloudflare Turnstile로 확인할 곳을 쉼표로: " + Arrays.stream(TurnstilePlace.values())
                                 .map(place -> place.name() + "(" + place.label() + ")").collect(Collectors.joining(", ")),
                         value -> Optional.of(joinPlaces(parsePlaces(value))), null),
+                SITE_WHEN_BUSY,
                 PASS_HOURS.definition(
                         "Cloudflare Turnstile을 통과한 IP+브라우저를 다시 확인할 시간(시간)", INVALID_HOURS),
                 new SiteSettingDefinition(EXEMPT_AGENTS_KEY, "STRING", DEFAULT_AGENTS,
@@ -151,6 +159,11 @@ public class TurnstileSettings implements SiteSettingDefinitions {
 
     public Set<TurnstilePlace> places() {
         return places.get();
+    }
+
+    /** Whether visitors are asked on their first visit while the site is busy, though {@link TurnstilePlace#SITE} is not chosen. */
+    public boolean siteWhenBusy() {
+        return siteWhenBusy.get();
     }
 
     public int passHours() {

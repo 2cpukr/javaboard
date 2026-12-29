@@ -12,7 +12,7 @@
     const labels = {
         enabled: "사용", siteKey: "사이트 키", secretKey: "비밀 키", places: "확인할 곳",
         passHours: "다시 확인(시간)", exemptAgents: "첫 방문 확인 없이 통과할 User-Agent",
-        failOpenPlaces: "장애 때 통과시킬 곳", failOpenMinutes: "장애 때 통과 유지(분)"
+        failOpenPlaces: "장애 때 통과시킬 곳", failOpenMinutes: "장애 때 통과 유지(분)", siteWhenBusy: "사이트 첫 방문 (바쁠 때 비회원만)"
     };
 
     window.adminApi.saveForm(form, {
@@ -28,7 +28,8 @@
                 passHours: form.elements.passHours.value,
                 exemptAgents: form.elements.exemptAgents.value,
                 failOpenPlaces: [...form.querySelectorAll(".turnstile-fail-open:checked")].map(box => box.value),
-                failOpenMinutes: form.elements.failOpenMinutes.value
+                failOpenMinutes: form.elements.failOpenMinutes.value,
+                siteWhenBusy: form.elements.siteWhenBusy.checked
             }
         }),
         done: "Cloudflare Turnstile 설정을 저장했습니다."
