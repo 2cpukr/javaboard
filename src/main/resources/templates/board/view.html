@@ -24,18 +24,18 @@
        comments, all in one box. "목록" (data-list-button) goes back to the list page and search the reader came from, 최근 게시글 included:
        site-ui/board.js knows them, or this address does on a board with its list under the post ("under"). */-->
 <main id="content" class="space-y-4"
-      th:with="base=@{/boards/{code}(code=${board.code})}, back=${search.link(page)}, postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
+      th:with="base=@{/boards/{code}(code=${board.code})}, back=${search.link(page)}, postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})},
+               blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <th:block th:replace="~{fragments/banner :: slot('ARTICLE_TOP')}"></th:block>
 
     <!--/* The board's name above the post's card, faint, a link back to its list. At the very place
            of the list page's name (board/list.html), lined up with the title, so nothing moves between the two pages. On a phone and an upright tablet it stays at the top of the screen, between "목록" and
-           검색 (fragments/phone-top). */-->
+           스크랩, URL and 검색 (fragments/phone-top). */-->
     <div th:replace="~{fragments/phone-top :: post(${base + back}, ${board.listUnderPost})}"></div>
     <a th:href="${base}" class="board-name-link box-title page-name ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
        th:text="${board.name}">게시판</a>
-    <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
-             th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
+    <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title">
         <header th:replace="~{fragments/post :: header}"></header>
         <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
         <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-5">차단한 회원의 글입니다.</p>
@@ -64,8 +64,8 @@
         <th:block th:if="${pickedComment != null}"><section th:replace="~{__${skinPicked}__}"></section></th:block>
         </th:block>
 
-        <!--/* What a reader does with the post. On a phone one line of icons: 추천, 스크랩 and URL at its start, 답글, 수정 and 목록 at its
-               end, and behind "…" the others as words (.post-end in phone-sheet.css, site-ui/board.js; user decision 2026-12-29). */-->
+        <!--/* What a reader does with the post. On a phone one line of icons: 추천 at its start, 답글, 수정 and 목록 at its end
+               (스크랩 and URL are over the post, fragments/phone-top), and behind "…" the others as words (.post-end in phone-sheet.css, site-ui/board.js; user decision 2026-12-29). */-->
         <div class="post-end">
         <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
                turns it around. Visitors are sent to sign in; administrators cannot vote. The author, who cannot either, reads
@@ -152,7 +152,7 @@
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="phone-icon sm:hidden"><svg th:replace="~{fragments/comment-actions :: reply}"></svg></span><span class="max-sm:sr-only">답글</span></a>
                 <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
-                       with no color of its own (user decision 2026-12-26); on a phone the mark is filled. Like 신고 it is not there for
+                       with no color of its own (user decision 2026-12-26). On a phone its button is over the post (fragments/phone-top). Like 신고 it is not there for
                        visitors, whom it only sent to sign in, nor on the reader's own post, which 내 글 keeps (user decision 2026-12-29). */-->
                 <form th:if="${scrapped != null and !visitor and !article.mine}" id="scrap" method="post"
                       th:with="add=${postUrl + '/scrap' + back}, remove=${postUrl + '/scrap/delete' + back}"
@@ -160,8 +160,7 @@
                       data-in-place="true" th:attr="data-add=${add},data-remove=${remove}">
                     <button type="submit" class="scrap-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:attr="data-scrapped=${scrapped}">
-                        <!--/* Heroicons (MIT) bookmark, outline; a phone's. */--><svg class="scrap-icon sm:hidden" aria-hidden="true" viewBox="0 0 24 24"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
-                        <span class="max-sm:sr-only" data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
+                        <span data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
                 </form>
                 <a th:if="${board.reports and !article.mine and siteMember != null and !siteMember.admin}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
@@ -187,8 +186,6 @@
                 <!--/* The button people press most, at both ends (user decision 2026-12-26). */-->
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
                    class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><!--/* Heroicons (MIT) list-bullet, a phone's. */--><span class="phone-icon sm:hidden"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg></span><span class="max-sm:sr-only">목록</span></a>
-                <!--/* The site's ways to share, at the head of the post on a wide screen. */-->
-                <div class="share-line sm:hidden"><div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div></div>
             </div>
             <button type="button" class="more-button sm:hidden" aria-expanded="false" aria-label="더보기" title="더보기" hidden><svg th:replace="~{fragments/comment-actions :: dots}"></svg></button>
         </footer>

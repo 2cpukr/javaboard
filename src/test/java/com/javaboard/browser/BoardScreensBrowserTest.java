@@ -310,8 +310,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         jdbcTemplate.update("UPDATE boards SET use_scrap = true WHERE code = ?", "brw_" + screen);
         page.navigate("/boards/brw_" + screen);
         page.locator(".article-row a").click();
-        page.locator("#scrap .scrap-button").click();
-        assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩 취소");
+        var scrap = page.locator(":is(.scrap-button, .scrap-top):visible");
+        scrap.click();
+        assertThat(scrap).hasText("스크랩 취소");
         expectNoSidewaysScroll(screen + "-board-scrap");
         page.navigate("/my/scraps");
         assertThat(page.locator(".activity-row")).hasCount(1);

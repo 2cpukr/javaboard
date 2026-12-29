@@ -17,10 +17,14 @@
 <nav id="board-strip" aria-label="게시판 바로 가기"><a th:each="place : ${places}" th:href="@{${place.href()}}" th:aria-current="${place.here()} ? 'page'" th:text="${place.name()}">최근</a></nav>
 </th:block>
 
-<!--/* Over a post (board/view.html), beside the board's name: back to the list the reader came from (data-list-button) and 검색. */-->
+<!--/* Over a post (board/view.html), beside the board's name: back to the list the reader came from (data-list-button) and 검색,
+       with 스크랩 (it sends the form under the post, #scrap) and the ways to share before it on a phone (user decision 2026-12-29). */-->
 <div th:fragment="post(list, under)" class="post-top">
     <a th:href="${list}" th:attr="data-list-button=${under} ? 'under' : 'true'" class="top-tool" aria-label="목록" title="목록"><!--/* Heroicons (MIT) chevron-left. */--><svg
         aria-hidden="true" viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg></a>
+    <button th:if="${scrapped != null and !visitor and !article.mine}" type="submit" form="scrap" class="top-tool scrap-top sm:hidden" th:attr="data-scrapped=${scrapped}"><!--/* Heroicons (MIT) bookmark, outline; filled once kept. */--><svg
+        aria-hidden="true" viewBox="0 0 24 24"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg><span class="sr-only" data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
+    <div class="share-top sm:hidden"><div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div></div>
     <a th:href="@{/search}" class="top-tool" aria-label="검색" title="검색"><svg th:replace="~{fragments/search-fold :: glass}"></svg></a>
 </div>
 </body>
