@@ -13,13 +13,14 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * The rules a member account follows whoever writes it, the member (sign-up, own page) or an administrator (member
  * management): username, email and nickname free (409), and a new nickname free of the nickname banned words and unlike
- * the username. Field
+ * the username and the site's own names ({@link ReservedName}). Field
  * formats are the same annotations on every form ({@code @UsernameField}, {@code @NicknameField}, {@code @EmailField}).
  * Emails members type themselves ({@link #createOwn}, {@link #changeOwn}, {@link #requireOwnEmail}: sign-up, SNS
  * sign-up, their own page) must also avoid the blocked email domains ({@link BlockedEmailDomains}); administrators'
@@ -39,9 +40,12 @@ public class MemberAccountRules {
     private final WordFilter wordFilter;
     private final BlockedEmailDomains blockedEmailDomains;
     private final NicknameLengthLimit nicknameLength;
+    private final List<ReservedName> reservedNames;
 
     public MemberAccountRules(AccountService accountService, UserProfileRepository profileRepository, WordFilter wordFilter,
-                              BlockedEmailDomains blockedEmailDomains, NicknameLengthLimit nicknameLength) {
+                              BlockedEmailDomains blockedEmailDomains, NicknameLengthLimit nicknameLength,
+                              List<ReservedName> reservedNames) {
+        this.reservedNames = reservedNames;
         this.nicknameLength = nicknameLength;
         this.accountService = accountService;
         this.profileRepository = profileRepository;
@@ -76,17 +80,26 @@ public class MemberAccountRules {
         return !blockedEmailDomains.isBlocked(email);
     }
 
-    /** Refuses (400 on {@code nickname}) a nickname longer than the site's limit, with a comma or hidden character, or with a banned word. */
+    /** Refuses (400 on {@code nickname}) a nickname longer than the site's limit, with a comma or hidden character, with a banned word, or (409) the site's own ({@link ReservedName}). */
     public void requireAllowedNickname(String nickname) {
         NicknameLook.problem(nickname).ifPresent(problem -> {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", problem);
         });
         nicknameLength.requireFits(nickname);
         wordFilter.requireAllowedNickname(nickname);
+        if (reserved(nickname)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "nickname", AccountService.NICKNAME_TAKEN);
+        }
     }
 
     public boolean allowsNickname(String nickname) {
-        return NicknameLook.problem(nickname).isEmpty() && nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty();
+        return NicknameLook.problem(nickname).isEmpty() && nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty()
+                && !reserved(nickname);
+    }
+
+    /** Whether the nickname reads the same as a name the site itself uses. */
+    private boolean reserved(String nickname) {
+        return reservedNames.stream().anyMatch(reserved -> readsTheSame(nickname, reserved.name()));
     }
 
     /** Refuses (400 on {@code nickname}) a new nickname that reads the same as the account's username. */
@@ -115,6 +128,9 @@ public class MemberAccountRules {
         }
         if (nickname.codePointCount(0, nickname.length()) < NicknameLengthLimit.MIN || !nicknameLength.fits(nickname)) {
             return Optional.of(nicknameLength.tooLong(nickname.length()));
+        }
+        if (reserved(nickname)) {
+            return Optional.of(AccountService.NICKNAME_TAKEN);
         }
         return readsTheSame(nickname, username) ? Optional.of(NICKNAME_IS_USERNAME) : Optional.empty();
     }

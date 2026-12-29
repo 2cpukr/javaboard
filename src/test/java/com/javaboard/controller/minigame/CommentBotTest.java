@@ -2,6 +2,8 @@ package com.javaboard.controller.minigame;
 
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.board.skin.OneLineBoardSkin;
 import com.javaboard.service.minigame.commentbot.CommentBotSettings;
 import com.javaboard.service.qna.QnaBoardSkin;
@@ -10,14 +12,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
+import java.net.http.HttpClient;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The comment bot (minigame.comment_bot.*): off by default, then at 100% it congratulates a new post as the bot member
- * and gives the author points within the range, once a day per member, only on the named boards; its comment keeps
- * the author from deleting the post, and once it is gone the points go back with the post. It never comments on Q&A and
+ * The comment bot (minigame.comment_bot.*): off by default, then at 100% it congratulates a new post under its own
+ * name, without a member account, and gives the author points within the range, once a day per member, only on the named
+ * boards; its comment keeps the author from deleting the post, and counts nowhere as another member's. It never comments on Q&A and
  * 한줄 boards, where that would lock the member's post. Usernames start with "cbot-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -28,14 +31,16 @@ class CommentBotTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("cbot-bot", "축하봇", "cbot-writer", "봇글쓴이", "cbot-daily", "봇하루",
-                "cbot-asker", "봇질문자"));
+        members(Map.of("cbot-keeper", "봇지기", "cbot-writer", "봇글쓴이", "cbot-daily", "봇하루",
+                "cbot-asker", "봇질문자", "cbot-editor", "봇고침이"));
         set("point.enabled", "true");
         set("point.login", "0");
         var group = openGroup("cbot_group", "봇 그룹");
         lucky = board(group, "cbot_lucky", "봇 게시판", true);
         other = board(group, "cbot_other", "봇 없는 게시판", true);
-        set(CommentBotSettings.MEMBER_KEY, "cbot-bot");
+        set(CommentBotSettings.NAME_KEY, "축하봇");
+        grantDefaults("BOARD", lucky.getId());
+        allow("BOARD", lucky.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("cbot-keeper"));
         set(CommentBotSettings.PERCENT_KEY, "100");
         set(CommentBotSettings.MIN_POINTS_KEY, "30");
         set(CommentBotSettings.MAX_POINTS_KEY, "40");
@@ -45,7 +50,7 @@ class CommentBotTest extends BoardWebTest {
     @AfterAll
     void off() {
         set(CommentBotSettings.ENABLED_KEY, "false");
-        set(CommentBotSettings.MEMBER_KEY, "");
+        set(CommentBotSettings.NAME_KEY, CommentBotSettings.DEFAULT_NAME);
         set(CommentBotSettings.PERCENT_KEY, "10");
         set(CommentBotSettings.BOARDS_KEY, "");
         set("point.enabled", "false");
@@ -61,8 +66,8 @@ class CommentBotTest extends BoardWebTest {
     }
 
     private int botComments(long article) {
-        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments c JOIN users u ON u.id = c.author_id "
-                + "WHERE c.article_id = ? AND u.username = 'cbot-bot'", Integer.class, article);
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments "
+                + "WHERE article_id = ? AND site_writer = 'comment-bot' AND author_id IS NULL", Integer.class, article);
     }
 
     @Test
@@ -84,12 +89,12 @@ class CommentBotTest extends BoardWebTest {
         long again = write(writer, lucky, "또 쓴 글", "본문");
         assertThat(botComments(again)).as("once a day").isZero();
 
-        // The bot's comment is another member's comment: the post cannot be deleted to write it again.
+        // With the bot's comment the post cannot be deleted to write it again.
         var path = "/boards/cbot_lucky/" + article;
         assertThat(submitForm(writer, path, path + "/delete", Map.of()).statusCode()).isEqualTo(409);
         assertThat(botPoints("cbot-writer")).isEqualTo(given);
         long comment = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, article);
-        submitForm(member("cbot-bot"), path, path + "/comments/" + comment + "/delete", Map.of());
+        submitForm(member("cbot-keeper"), path, path + "/comments/" + comment + "/delete", Map.of());
         assertThat(location(submitForm(writer, path, path + "/delete", Map.of()))).contains("deleted");
         assertThat(botPoints("cbot-writer")).as("stays with the author").isEqualTo(given);
     }
@@ -122,16 +127,70 @@ class CommentBotTest extends BoardWebTest {
         }
     }
 
+    /** The author hears of it by the bot's name, and pressing that name tells how the bot works, with the numbers of now. */
     @Test
-    void theBotItselfAndAZeroChanceGetNothing() throws Exception {
+    void itsNameTellsHowItWorksToEveryone() throws Exception {
         set(CommentBotSettings.ENABLED_KEY, "true");
         try {
-            long own = write(member("cbot-bot"), lucky, "봇이 쓴 글", "본문");
-            assertThat(botComments(own)).isZero();
+            var writer = member("cbot-daily");
+            long article = write(writer, lucky, "봇이 알리는 글", "본문");
+            assertThat(botComments(article)).isEqualTo(1);
+            var path = "/boards/cbot_lucky/" + article;
+            for (var reader : new HttpClient[] {writer, browser()}) {
+                assertThat(page(reader, path)).contains("data-member-name=\"축하봇\"", "100% 확률로 축하 댓글을 달고 30점~40점",
+                        "회원마다 하루 1번까지", "정해진 게시판에만");
+            }
+            assertThat(page(writer, "/notifications")).contains("축하봇").doesNotContain("탈퇴한 회원");
+            var app = appCall("GET", "/api/v1/boards/cbot_lucky/articles/" + article + "/comments", appToken("cbot-daily", PASSWORD), null).body();
+            assertThat(app).contains("\"author\":\"축하봇\"", "\"siteRules\":[").doesNotContain("authorKey");
+            // Turned off, its comments stay and say so; renamed, they show the new name.
+            set(CommentBotSettings.ENABLED_KEY, "false");
+            set(CommentBotSettings.NAME_KEY, "새축하봇");
+            assertThat(page(writer, path)).contains("data-member-name=\"새축하봇\"", "지금은 쉬고 있어");
+        } finally {
+            set(CommentBotSettings.NAME_KEY, "축하봇");
+            set(CommentBotSettings.ENABLED_KEY, "false");
+        }
+    }
+
+    /** Not another member's comment: the author may still edit where answered posts are locked; nobody earns or reports it. */
+    @Test
+    void itsCommentIsNoMembers() throws Exception {
+        jdbcTemplate.update("UPDATE boards SET lock_answered_posts = TRUE, use_report = TRUE WHERE id = ?", lucky.getId());
+        set(CommentBotSettings.ENABLED_KEY, "true");
+        try {
+            var writer = member("cbot-editor");
+            long article = write(writer, lucky, "고칠 글", "본문");
+            long comment = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, article);
+            var path = "/boards/cbot_lucky/" + article;
+            assertThat(get(writer, path + "/edit").statusCode()).isEqualTo(200);
+            assertThat(page(writer, path)).doesNotContain("/comments/" + comment + "/report");
+            assertThat(get(writer, path + "/comments/" + comment + "/report").statusCode()).isEqualTo(400);
+            // A reply to it is an ordinary comment of its writer.
+            assertThat(submitForm(member("cbot-keeper"), path, path + "/comments",
+                    Map.of("content", "축하해요", "parentId", String.valueOf(comment))).statusCode()).isEqualTo(302);
+            assertThat(get(writer, path + "/edit").statusCode()).as("a member has answered now").isEqualTo(409);
+        } finally {
+            set(CommentBotSettings.ENABLED_KEY, "false");
+            jdbcTemplate.update("UPDATE boards SET lock_answered_posts = FALSE, use_report = FALSE WHERE id = ?", lucky.getId());
+        }
+    }
+
+    @Test
+    void noMemberTakesItsName() throws Exception {
+        var refused = submitForm(browser(), "/register", "/register", signUpFields("cbot-copy", PASSWORD, "축하 봇", "cbot-copy@example.com"));
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("이미 사용 중인 닉네임입니다.");
+    }
+
+    @Test
+    void aZeroChanceGivesNothing() throws Exception {
+        set(CommentBotSettings.ENABLED_KEY, "true");
+        try {
             set(CommentBotSettings.PERCENT_KEY, "0");
-            long none = write(member("cbot-daily"), lucky, "확률 0", "본문");
+            long none = write(member("cbot-asker"), lucky, "확률 0", "본문");
             assertThat(botComments(none)).isZero();
-            assertThat(botPoints("cbot-daily")).isZero();
+            assertThat(botPoints("cbot-asker")).isZero();
         } finally {
             set(CommentBotSettings.PERCENT_KEY, "100");
             set(CommentBotSettings.ENABLED_KEY, "false");

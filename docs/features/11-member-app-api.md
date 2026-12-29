@@ -26,6 +26,7 @@
   - 값은 업무와 같은 트랜잭션에 적으므로 거절·실패한 요청은 남지 않아 같은 값으로 다시 보낼 수 있고, 동시에 온 같은 요청은 앞의 것이 끝나기를 기다립니다.
   - 남기는 것은 회원 번호, 값, 무슨 요청인지, 처음 답(새 글 번호, 포인트 결과)뿐이고 하루 뒤 지웁니다. 화면에는 나오지 않습니다.
 - 목록의 쪽은 `page`(1부터)와 `totalPages`입니다. 댓글(`ArticleComments`)은 `pages.current`·`pages.total`, 알림(`NotificationListView`)은 `nav.current`·`nav.total`도 예전 앱을 위해 그대로 줍니다. 앱이 계산할 시각을 새로 줄 때는 ISO 8601(UTC)로 합니다. 이름은 `AppAnswerNamesTest`가 지킵니다.
+- 회원 계정 없이 사이트가 단 댓글(댓글 봇)은 `CommentView.siteRules`에 동작 원칙(문장 목록)을 줍니다. 이 값이 있으면 앱은 이름을 누를 때 회원 메뉴 대신 이것을 보이고, 신고를 두지 않습니다.
 - 전송량을 줄이는 규칙(앱은 같은 요청을 아주 많이 보냄, `AppTrafficSavingTest`):
   - 글 목록의 줄(`ArticleRow`), 글(`ArticleView`), 댓글(`CommentView`), 알림(`NotificationView`), 쪽지 목록의 줄(`MessageRow`)은 빈 값(null, false, 0, 빈 글자, 빈 목록)을 보내지 않습니다(`@JsonInclude(NON_DEFAULT)`). 앱은 없는 값을 빈 값으로 읽습니다. 다른 응답은 모든 칸을 보내므로, 이 규칙을 새 응답에 쓰려면 앱이 없는 값을 받아도 되는지 먼저 봅니다.
   - 웹 화면만 쓰는 값(회원 레벨, 탈퇴 여부, 전체 공지 기간 등)은 `@JsonIgnore`로 뺍니다. 앱에서 쓰게 되면 그것만 뺍니다.

@@ -92,14 +92,14 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     /**
      * Question {@code a} waits for no answer: someone other than its author commented on it ({@code c}; anyone, on a
      * visitor's) and nobody wrote after that ({@code m}), except up to the comment a manager marked as needing none
-     * ({@code AskedAgain.SETTLED}). Deleted comments and the site's notes are no words. The question is named once more
+     * ({@code AskedAgain.SETTLED}). Deleted comments and the site's notes and own comments are no words. The question is named once more
      * beside its comment ({@code q}): PostgreSQL then joins the tables instead of looking up every comment.
      */
     String ANSWERED = " exists (select c.id from ArticleComment c join ArticleSummary q on q.id = c.article.id and q.board.id = c.boardId "
-            + "where c.boardId = :boardId and c.article.id = a.id and c.deleted = false and c.note = false "
+            + "where c.boardId = :boardId and c.article.id = a.id and c.deleted = false and c.note = false and c.siteWriter is null "
             + "and (c.author is null or q.author is null or c.author.id <> q.author.id)";
     String LAST = " and not exists (select m.id from ArticleComment m where m.boardId = :boardId and m.article.id = c.article.id "
-            + "and m.deleted = false and m.note = false and m.id > c.id and (q.extras.number2 is null or m.id > q.extras.number2)";
+            + "and m.deleted = false and m.note = false and m.siteWriter is null and m.id > c.id and (q.extras.number2 is null or m.id > q.extras.number2)";
     String UNANSWERED = " from ArticleSummary a where a.board.id = :boardId and a.notice = false and not" + ANSWERED + LAST + "))";
 
     /**
@@ -127,10 +127,10 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
 
     /** The comment its author asked the question again with: their own, the last word on it, after someone else's. */
     @Query("select c.id from ArticleComment c where c.boardId = :boardId and c.article.id = :id and c.author.id = :authorId "
-            + "and c.deleted = false and c.note = false and not exists (select m.id from ArticleComment m "
-            + "where m.boardId = :boardId and m.article.id = :id and m.deleted = false and m.note = false and m.id > c.id) "
+            + "and c.deleted = false and c.note = false and c.siteWriter is null and not exists (select m.id from ArticleComment m "
+            + "where m.boardId = :boardId and m.article.id = :id and m.deleted = false and m.note = false and m.siteWriter is null and m.id > c.id) "
             + "and exists (select o.id from ArticleComment o where o.boardId = :boardId and o.article.id = :id "
-            + "and o.deleted = false and o.note = false and (o.author is null or o.author.id <> :authorId))")
+            + "and o.deleted = false and o.note = false and o.siteWriter is null and (o.author is null or o.author.id <> :authorId))")
     Optional<Long> findAskedAgain(Long boardId, Long id, Long authorId);
 
     /** Per board (of those given), how many posts the member wrote: rows of board id and count. */

@@ -4,7 +4,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.repository.common.NewTransaction;
-import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.comment.CommentService;
 import com.javaboard.service.board.skin.BoardSkin;
@@ -23,12 +22,12 @@ import java.util.random.RandomGenerator;
 
 /**
  * The comment bot: once a member's new post is saved, with the administrator's chance it writes a congratulating
- * comment as the bot member and gives the author random points between the smallest and largest, at most so many
+ * comment under its own name, without a member account ({@link CommentBotWriter}), and gives the author random points between the smallest and largest, at most so many
  * times a member a day ({@link MiniGamePlays}). It runs after the post's transaction in its own, so it never holds
- * up or undoes a post. Its comment is another member's, so the author cannot delete the post to write it again. It
+ * up or undoes a post. The author cannot delete a post with its comment, to write it again. It
  * stays away from boards whose
  * skin takes no comments of the site's own ({@link BoardSkin#siteComments}: Q&A, 한줄). Off unless the administrator
- * turns it on, with points on and a bot member set.
+ * turns it on, with points on.
  */
 @Component
 public class CommentBot {
@@ -40,19 +39,19 @@ public class CommentBot {
     private final CommentBotSettings settings;
     private final PointSettings points;
     private final PointLedger ledger;
-    private final MemberRecords users;
+    private final CommentBotWriter writer;
     private final MiniGamePlays plays;
     private final CommentService comments;
     private final NewTransaction transaction;
     private final BoardSkins skins;
     private final RandomGenerator random = new SecureRandom();
 
-    public CommentBot(CommentBotSettings settings, PointSettings points, PointLedger ledger, MemberRecords users,
+    public CommentBot(CommentBotSettings settings, PointSettings points, PointLedger ledger, CommentBotWriter writer,
                       MiniGamePlays plays, CommentService comments, NewTransaction transaction, BoardSkins skins) {
         this.settings = settings;
         this.points = points;
         this.ledger = ledger;
-        this.users = users;
+        this.writer = writer;
         this.plays = plays;
         this.comments = comments;
         this.transaction = transaction;
@@ -80,9 +79,8 @@ public class CommentBot {
     }
 
     private void visit(ArticleSavedEvent event) {
-        var botId = users.idOfUsername(settings.member()).orElse(null);
         Long authorId = event.memberId();
-        if (botId == null || botId.equals(authorId) || plays.left(authorId, GAME, settings.daily()) == 0) {
+        if (plays.left(authorId, GAME, settings.daily()) == 0) {
             return;
         }
         plays.take(authorId, GAME, settings.daily());
@@ -90,7 +88,7 @@ public class CommentBot {
         var boardId = event.board().getId();
         if (ledger.apply(PointChange.once(authorId, given, PointReason.COMMENT_BOT, String.valueOf(event.articleId()),
                 boardId)).isPresent()) {
-            comments.writeBySite(event.board(), event.articleId(), botId, settings.message(given));
+            comments.writeBySite(event.board(), event.articleId(), writer, settings.message(given));
         }
     }
 }

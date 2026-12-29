@@ -184,7 +184,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
 
 // Clicking a member's name (fragments/member :: name) opens a small menu under it: whose it is (nickname and level), 쪽지 쓰기, 포인트 선물하기 and 차단하기 or
 // 차단 풀기 (in the message window) and 작성글 보기, from its data-member-* links, which name the member only by public id (a withdrawn member's
-// name, data-member-gone, says only "탈퇴한 회원입니다"). One menu for the
+// name, data-member-gone, says only "탈퇴한 회원입니다"). The comment bot's name, no member's, tells how the bot works instead (data-member-rules). One menu for the
 // page, closed by clicking elsewhere, Escape or scrolling. The name sits in a list row's link, so a click on it never
 // follows that link.
 (() => {
@@ -284,6 +284,20 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         menu = document.createElement("div");
         menu.className = "member-menu fixed z-50 rounded-md bg-white py-1 shadow-lg ring-1 ring-slate-200";
         menu.setAttribute("role", "menu");
+        if (name.dataset.memberRules) {
+            // Nothing to choose, only to read: a dialog, not a menu.
+            menu.setAttribute("role", "dialog");
+            menu.tabIndex = -1;
+            menu.classList.add("max-w-[16rem]");
+            const rules = document.createElement("div");
+            rules.className = "member-rules space-y-1.5 px-4 pb-2 pt-1 text-sm leading-relaxed text-slate-700";
+            for (const sentence of name.dataset.memberRules.split("\n")) {
+                const line = document.createElement("p");
+                line.textContent = sentence;
+                rules.append(line);
+            }
+            menu.append(rules);
+        }
         if (name.dataset.memberGone) {
             // A withdrawn member's name (their posts keep the nickname they had): nothing to open, only this note.
             const note = document.createElement("span");
@@ -295,7 +309,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
             menu.append(note);
         }
         if (!name.dataset.memberGone) {
-            menu.append(who(name));
+            menu.prepend(who(name));
             menu.setAttribute("aria-label", [name.dataset.memberName, name.dataset.memberLevel].filter(Boolean).join(" "));
         }
         if (name.dataset.memberMessage) {
@@ -329,7 +343,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         menu.style.left = `${Math.round(Math.min(box.left, window.innerWidth - menu.offsetWidth - 8))}px`;
         owner = name;
         owner.setAttribute("aria-expanded", "true");
-        menu.querySelector("[role=menuitem]")?.focus();
+        (menu.querySelector("[role=menuitem]") ?? menu).focus({preventScroll: true});
     };
     document.addEventListener("click", event => {
         // A visitor's name (fragments/member, member-plain) inside a row's link: clicking it does nothing.

@@ -112,6 +112,9 @@ public class BoardReportService {
                 || !SecretAccess.sees(target.comment(), memberId, permissions.manage()))) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다.");
         }
+        if (target.comment() != null && target.comment().getSiteWriter() != null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "사이트가 쓴 댓글은 신고할 수 없습니다.");
+        }
         boolean own = target.comment() == null ? article.isWrittenBy(memberId) : target.comment().isWrittenBy(memberId);
         if (own) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "내가 쓴 " + target.type().label() + "은 신고할 수 없습니다.");
