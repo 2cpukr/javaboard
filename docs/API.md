@@ -85,7 +85,6 @@
 | `GET /api/v1/boards/{code}/articles/{id}/giveaway/form` | 나눔 만들기 값 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/giveaway/withdraw` | 나눔 신청 취소 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/market-status` | 중고장터: 거래 상태 바꾸기 | 로그인 |
-| `POST /api/v1/boards/{code}/articles/{id}/poll` | 투표 만들기 | 로그인 |
 | `PUT /api/v1/boards/{code}/articles/{id}/poll` | 투표 수정 | 로그인 |
 | `DELETE /api/v1/boards/{code}/articles/{id}/poll` | 투표 삭제 | 로그인 |
 | `POST /api/v1/boards/{code}/articles/{id}/poll/close` | 투표 마감 | 로그인 |
@@ -596,6 +595,7 @@
 | `POST /boards/{code}/reports/{id}/delete` | 신고된 글·댓글 지우기 | 로그인 |
 | `POST /boards/{code}/reports/{id}/status` | 신고 처리 상태 바꾸기 | 로그인 |
 | `GET /boards/{code}/write` | 글쓰기를 열 수 없는 까닭 | 로그인 |
+| `POST /boards/{code}/write/poll` | 새 글과 함께 넣을 투표 확인(저장 안 함) | 로그인 |
 | `GET /boards/{code}/{id}` | 글을 열 수 없는 까닭 | 누구나 |
 | `GET /boards/{code}/{id}/comment-images/{imageId}` | 댓글 사진 보기 | 누구나 |
 | `GET /boards/{code}/{id}/comment-images/{imageId}/original` | 댓글 사진 원본 | 누구나 |
@@ -611,7 +611,6 @@
 | `GET /boards/{code}/{id}/files/{fileId}/original` | 첨부 사진 원본 | 누구나 |
 | `POST /boards/{code}/{id}/personal` | 문의한 사람의 연락처 보기 | 로그인 |
 | `POST /boards/{code}/{id}/poll/edit` | 투표 수정 | 로그인 |
-| `POST /boards/{code}/{id}/poll/new` | 투표 만들기 | 로그인 |
 | `GET /boards/{code}/{id}/relist` | 다시 올릴 수 없는 까닭 | 로그인 |
 | `GET /boards/{code}/{id}/reply` | 답글을 쓸 수 없는 까닭 | 로그인 |
 | `POST /boards/{code}/{id}/scrap` | 스크랩 | 로그인 |

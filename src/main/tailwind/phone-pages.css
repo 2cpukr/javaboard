@@ -29,9 +29,9 @@
     #content .post-form #title { font-weight: 400; }
     .post-form .rich-input, .post-form .text-box.field-box { min-height: max(12rem, 100dvh - 14rem); }
     .post-form .rich-input { padding-bottom: 0.75rem; }
-    .post-form .post-foot { gap: 0 1.125rem; align-items: center; padding-block: 0; }
-    #content .post-form .attachment-add { height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 400; color: var(--jb-slate-500); }
-    .post-form .attachment-add > svg { width: 1.25rem; height: 1.25rem; color: inherit; }
+    .post-form .post-foot { gap: 0 1.125rem; align-items: center; min-height: 2.75rem; padding-block: 0; }
+    #content .post-form :is(.attachment-add, .post-poll-add) { height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 400; color: var(--jb-slate-500); }
+    .post-form :is(.attachment-add, .post-poll-add) > svg { width: 1.25rem; height: 1.25rem; color: inherit; }
     .post-form .attachment-count { color: inherit; }
     .post-foot > .title-marks { min-height: 2.75rem; padding: 0; }
     .post-foot > .title-marks > .faint-choice { height: 2.75rem; font-size: var(--jb-text-size); color: var(--jb-slate-500); }

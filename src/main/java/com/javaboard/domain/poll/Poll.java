@@ -81,12 +81,20 @@ public class Poll {
 
     @PrePersist
     protected void onCreate() {
-        createdAt = updatedAt = Instant.now();
+        updatedAt = Instant.now();
+        if (createdAt == null) {
+            createdAt = updatedAt;
+        }
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = Instant.now();
+    }
+
+    /** This is the poll of a copied or moved post: made when that one was. */
+    public void copiedFrom(Poll source) {
+        createdAt = source.createdAt;
     }
 
     /** Everything but the options, which {@link #clearOptions} and {@link #addOptions} set. */
@@ -137,6 +145,10 @@ public class Poll {
     public Long getBoardId() { return boardId; }
     public String getTitle() { return title; }
     public Instant getStartsAt() { return startsAt; }
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     public Instant getEndsAt() { return endsAt; }
     public int getMaxChoices() { return maxChoices; }
     public PollResultVisibility getResultVisibility() { return resultVisibility; }

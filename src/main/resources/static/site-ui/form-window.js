@@ -1,14 +1,16 @@
 "use strict";
 
-// A post's button that opens a form (a[data-form-window]: 투표, 투표 수정) shows it in a window over the post, which stays in
+// A post's button that opens a form (a[data-form-window]: 투표 수정) shows it in a window over the post, which stays in
 // view, instead of going to the form's page. The form is that page's own (form[data-window-form], its heading #form-title),
 // which still opens in a new tab, without scripts, or when the window cannot be made. It is sent in place
 // (board.js sendInPlace): why it is refused shows above its buttons with all that was written, and once done the post is
 // loaded again at the answer's address with data-done of the link as a toast. A window that is closed keeps what was
 // written in it for the next press, but for one whose stored values were changed elsewhere by then (another mark in the
-// form's box "shown", dto/common/ShownValues): it could not be saved, and opens with those of now. Loaded after board.js
-// and the scripts of the forms.
-for (const link of document.querySelectorAll("a[data-form-window]")) {
+// form's box "shown", dto/common/ShownValues): it could not be saved, and opens with those of now. A button
+// (button[data-form-window="address"]: 투표 on the post form, post-poll.js) has no page to go to instead: it takes the form
+// itself once the server found nothing wrong with it (event "javaboard:form-taken", the form as its detail) and may fill
+// it as its window is made ("javaboard:form-opening"). Loaded after board.js and the scripts of the forms.
+for (const link of document.querySelectorAll("[data-form-window]")) {
     let dialog = null;
     let busy = false;
     link.addEventListener("click", async event => {
@@ -30,8 +32,10 @@ for (const link of document.querySelectorAll("a[data-form-window]")) {
         busy = false;
         if (dialog) {
             dialog.showModal();
-        } else {
+        } else if (link.href) {
             location.assign(link.href);
+        } else {
+            window.javaboardToast?.("창을 열지 못했습니다. 로그인되어 있는지 확인하고 다시 눌러 주세요.", link);
         }
     });
 }
@@ -39,7 +43,7 @@ for (const link of document.querySelectorAll("a[data-form-window]")) {
 /** The link's page with its form; null when it did not come. */
 async function formPage(link) {
     try {
-        const response = await fetch(link.href, {credentials: "same-origin", headers: {Accept: "text/html"}});
+        const response = await fetch(link.href ?? link.dataset.formWindow, {credentials: "same-origin", headers: {Accept: "text/html"}});
         const page = new DOMParser().parseFromString(await response.text(), "text/html");
         return page.querySelector("form[data-window-form]") ? page : null;
     } catch {
@@ -50,6 +54,17 @@ async function formPage(link) {
 /** The mark of the stored values that the form in root shows; none for a form that adds something. */
 function shownIn(root) {
     return root.querySelector("form[data-window-form] [name=shown]")?.value;
+}
+
+/** Gives the form's boxes ids of their own where the page has them already (the post form's title), or their labels name those. */
+function ownIds(form) {
+    for (const box of form.querySelectorAll("[id]")) {
+        const {id} = box;
+        if (document.getElementById(id)) {
+            form.querySelectorAll(`label[for="${id}"]`).forEach(label => { label.htmlFor = `window-${id}`; });
+            box.id = `window-${id}`;
+        }
+    }
 }
 
 /** The window with the form of the link's page. */
@@ -79,7 +94,9 @@ function formWindow(link, page) {
     const foot = form.querySelector("[data-window-foot]");
     foot.prepend(problem);
     dialog.append(head, document.adoptNode(form));
+    ownIds(form);
     document.body.append(dialog);
+    link.dispatchEvent(new CustomEvent("javaboard:form-opening", {detail: form}));
     window.javaboardWhen?.start(dialog);
     window.javaboardPollForm?.(dialog);
 
@@ -109,6 +126,12 @@ function formWindow(link, page) {
         if (!result?.address) {
             sending = false;
             say(result?.error || "보내지 못했습니다. 로그인되어 있는지 확인하고 다시 눌러 주세요.");
+            return;
+        }
+        if (!link.href) {
+            sending = false;
+            link.dispatchEvent(new CustomEvent("javaboard:form-taken", {detail: form}));
+            dialog.close();
             return;
         }
         window.dispatchEvent(new Event("javaboard:sent"));
