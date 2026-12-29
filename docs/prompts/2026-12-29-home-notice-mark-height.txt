@@ -1,0 +1,10 @@
+최근글의 공지사항 아이콘 높이가, 게시판 목록의 공지사항 아이콘처럼 높이 정렬이 안된거 같아. 게시판 목록 참조해서 수정해줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 아이콘을 줄의 가운데에 맞췄는데, 맑은 고딕은 글자가 줄 가운데보다 아래에 있어 PC에서 아이콘이 1px쯤 높았고, 휴대폰 폭에서는 반대로 2px쯤 낮았다. 이제 글자의 기준선에서 자리를 정해 글꼴과 옆의 표시([3], N)에 상관없이 한글 가운데에 맞는다.
+- 제목 앞의 표시를 쓰는 곳이 모두 같이 바뀐다: 최근 게시글, 게시판 최신글(기본·갤러리), /recent, 게시판 검색, 휴대폰 목록의 공지 줄, 한줄 스킨. 줄 높이는 그대로다. PC 게시판 목록의 번호 자리 아이콘은 그대로다.
+- 변경 파일: tailwind/site.css, tailwind/phone-sheet.css, static/site-ui/site.css(다시 만듦), PhoneBoardListBrowserTest.java, build.gradle(버전).
+- 함께 고친 문서: README.md(버전), docs/common-code/screens.md, docs/prompts/HISTORY.md.
+- 테스트(걸리는 것만): PhoneBoardListBrowserTest 34, HomeScreensBrowserTest 8, BoardScreensBrowserTest 28, AdminNoticeTest 4, TemplateContentSecurityPolicyTest 3 PASS. 새 테스트는 옛 CSS에서 실패하는 것도 확인.
+- 분류마다: 기능 없음, 성능 없음(CSS만), 화면 아이콘 높이 테스트를 폭 360·820·1280에서 더함, 보안 없음, 데이터 없음.
