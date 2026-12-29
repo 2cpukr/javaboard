@@ -3,9 +3,9 @@
 <body>
 <!--/* A post's poll (PollView) above its text: title, end or state, and voters; options to vote on while the viewer may,
        otherwise the counts when the result setting allows (anonymous: counts only), the viewer's own choices marked;
-       the author's edit, close and delete buttons. Bars are <progress> elements, so no inline styles (CSP). */-->
-<section th:fragment="panel(poll, postUrl, visitor)" id="poll" aria-labelledby="poll-title"
-         class="poll mx-4 mb-1 mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5 sm:mt-5 sm:p-5">
+       the author's edit, close and delete buttons. Bars are <progress> elements, so no inline styles (CSP). Its look:
+       src/main/tailwind/poll.css. */-->
+<section th:fragment="panel(poll, postUrl, visitor)" id="poll" aria-labelledby="poll-title" class="poll">
     <!--/* One line: the title, and faint the end, how many to choose when more than one, and the voters. The rest stands
            behind the question mark, none of it around the button (user decisions 2026-12-29). A poll lasts a year at most,
            so its end needs no year. */-->
@@ -21,33 +21,22 @@
         </div>
     </header>
 
-    <form th:if="${poll.canVote}" th:action="${postUrl + '/poll/vote'}" method="post" class="poll-vote mt-3 space-y-2">
-        <label th:each="option : ${poll.options}"
-               class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-indigo-300">
-            <input th:type="${poll.maxChoices == 1} ? 'radio' : 'checkbox'" name="option" th:value="${option.id}" th:required="${poll.maxChoices == 1}"
-                   class="h-5 w-5 shrink-0 border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                   th:classappend="${poll.maxChoices == 1} ? '' : 'rounded'">
-            <span class="break-words" th:text="${option.label}">항목</span>
-        </label>
-        <div class="flex justify-end pt-1">
-            <button type="submit" class="poll-submit rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">투표하기</button>
+    <form th:if="${poll.canVote}" th:action="${postUrl + '/poll/vote'}" method="post" class="poll-vote">
+        <div class="poll-rows">
+            <label th:each="option : ${poll.options}" class="poll-row">
+                <input th:type="${poll.maxChoices == 1} ? 'radio' : 'checkbox'" name="option" th:value="${option.id}" th:required="${poll.maxChoices == 1}">
+                <span class="poll-name" th:text="${option.label}">항목</span>
+            </label>
         </div>
+        <button type="submit" class="poll-submit">투표하기</button>
     </form>
 
-    <ul th:unless="${poll.canVote}" class="poll-results mt-3 space-y-2">
-        <li th:each="option : ${poll.options}" class="poll-option rounded-lg border bg-white px-3 py-2"
-            th:classappend="${option.mine} ? 'border-indigo-300' : 'border-slate-200'">
-            <div class="flex items-start justify-between gap-3 text-sm">
-                <span class="break-words text-slate-800">
-                    <span th:text="${option.label}">항목</span>
-                    <span th:if="${option.mine}" class="poll-mine ml-1 rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-semibold text-indigo-700">내 선택</span>
-                </span>
-                <span th:if="${poll.resultsShown}" class="poll-count shrink-0 tabular-nums text-slate-600"
-                      th:text="|${option.votes}표 (${option.percent}%)|">0표 (0%)</span>
-            </div>
+    <ul th:unless="${poll.canVote}" class="poll-results poll-rows">
+        <li th:each="option : ${poll.options}" class="poll-option poll-row" th:classappend="${option.mine} ? 'is-mine' : ''">
             <progress th:if="${poll.resultsShown}" max="100" th:value="${option.percent}"
-                      th:attr="aria-label=|${option.label} ${option.percent}%|"
-                      class="poll-bar mt-1.5 block h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-indigo-500 [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:bg-indigo-500">0%</progress>
+                      th:attr="aria-label=|${option.label} ${option.percent}%|" class="share-bar">0%</progress>
+            <span class="poll-name"><span th:text="${option.label}">항목</span><span th:if="${option.mine}" class="poll-mine">나의 선택</span></span>
+            <span th:if="${poll.resultsShown}" class="poll-count"><span th:text="|${option.votes}표|">0표</span><b th:text="|${option.percent}%|">0%</b></span>
         </li>
     </ul>
 
@@ -56,18 +45,18 @@
     <p th:if="${pollMessage}" role="status" data-toast class="poll-message mt-3 text-sm text-emerald-700" th:text="${pollMessage}">투표했습니다.</p>
     <p th:if="${pollError}" role="alert" class="poll-error mt-3 text-sm text-rose-700" th:text="${pollError}">오류</p>
 
-    <div th:if="${poll.canEdit or poll.canClose or poll.canDelete}" class="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
+    <div th:if="${poll.canEdit or poll.canClose or poll.canDelete}" class="poll-manage">
         <a th:if="${poll.canEdit}" th:href="${postUrl + '/poll/edit'}" data-form-window
            th:attr="data-done=${poll.editLocked} ? '투표 마감 일시를 바꿨습니다.' : '투표를 수정했습니다.'"
-           class="poll-edit rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+           class="poll-edit"
            th:text="${poll.editLocked} ? '마감 일시 변경' : '투표 수정'">투표 수정</a>
         <form th:if="${poll.canClose}" th:action="${postUrl + '/poll/close'}" method="post"
               data-confirm="투표를 지금 마감할까요? 마감 후에는 수정할 수 없습니다.">
-            <button type="submit" class="poll-close rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50">지금 마감</button>
+            <button type="submit" class="poll-close">지금 마감</button>
         </form>
         <form th:if="${poll.canDelete}" th:action="${postUrl + '/poll/delete'}" method="post"
               data-confirm="투표를 삭제할까요? 되돌릴 수 없고, 올린 글에는 투표를 다시 넣을 수 없습니다.">
-            <button type="submit" class="poll-delete rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">투표 삭제</button>
+            <button type="submit" class="poll-delete">투표 삭제</button>
         </form>
     </div>
 </section>
