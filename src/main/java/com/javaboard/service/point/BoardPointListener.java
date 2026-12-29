@@ -9,6 +9,7 @@ import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.OpeningCharge;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentWrittenEvent;
+import com.javaboard.service.restriction.SiteRestrictions;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -35,9 +36,11 @@ public class BoardPointListener implements OpeningCharge {
     private final PointSettings settings;
     private final BoardPointSettingsService boards;
     private final List<WritePointRule> writeRules;
+    private final SiteRestrictions restrictions;
 
     public BoardPointListener(PointLedger ledger, PointSettings settings, BoardPointSettingsService boards,
-                              List<WritePointRule> writeRules) {
+                              List<WritePointRule> writeRules, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.writeRules = writeRules;
         this.ledger = ledger;
         this.settings = settings;
@@ -77,7 +80,7 @@ public class BoardPointListener implements OpeningCharge {
 
     @Override
     public long price(Long boardId, Long articleId, Long readerId) {
-        if (readerId == null) {
+        if (readerId == null || restrictions.readOnly()) {
             return 0;
         }
         return active(boardId).filter(rules -> rules.read() < 0)
@@ -102,6 +105,10 @@ public class BoardPointListener implements OpeningCharge {
                 if (rules.read() < 0) {
                     throw new BusinessException(HttpStatus.FORBIDDEN, "로그인한 회원만 이 글을 볼 수 있습니다.");
                 }
+                return;
+            }
+            // Read-only: members' points stay as they are, so a post that costs points is read free meanwhile.
+            if (restrictions.readOnly()) {
                 return;
             }
             ledger.apply(PointChange.once(event.readerId(), rules.read(), PointReason.ARTICLE_READ,

@@ -2,11 +2,14 @@ package com.javaboard.security.app;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.exception.ProblemCode;
+import com.javaboard.security.AdminArea;
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.service.app.AppSessionService;
+import com.javaboard.service.restriction.SiteRestrictions;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +25,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -32,7 +36,8 @@ import java.util.function.Predicate;
  * {@code WWW-Authenticate: Bearer error="invalid_token"}, so the app refreshes or signs in again. Requests without a
  * token go on as visitors. The app is for members: an administrator account is refused like an invalid token.
  * Nothing is kept in a session: every request carries its token. An AI app's sign-in (MCP connector) is refused here;
- * {@link #mcpFilter} takes only those.
+ * {@link #mcpFilter} takes only those. While members may not sign in ({@link SiteRestrictions#memberSignInClosed}) a token is
+ * not looked at: the request goes on as a visitor's, and the app keeps its tokens for afterwards.
  */
 @Component
 public class AppTokenAuthentication {
@@ -44,6 +49,8 @@ public class AppTokenAuthentication {
     private static final String MCP_CLIENT_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".MCP_CLIENT";
     /** Request attribute: the member lets that AI app write too. */
     private static final String MCP_WRITE_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".MCP_WRITE";
+    /** Signing out of the app, which works while members may not sign in. */
+    private static final String SIGN_OUT = "/api/v1/auth/logout";
     static final String INVALID_TOKEN = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
 
     /** The fixed path recorded for a refused AI app token (never the raw request, which carries the token). */
@@ -52,9 +59,11 @@ public class AppTokenAuthentication {
     private final AppSessionService sessions;
     private final SecurityProblemWriter problems;
     private final SecurityFailureAuditor auditor;
+    private final SiteRestrictions restrictions;
 
     public AppTokenAuthentication(AppSessionService sessions, SecurityProblemWriter problems,
-                                  SecurityFailureAuditor auditor) {
+                                  SecurityFailureAuditor auditor, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.sessions = sessions;
         this.problems = problems;
         this.auditor = auditor;
@@ -115,6 +124,14 @@ public class AppTokenAuthentication {
                     chain.doFilter(request, response);
                     return;
                 }
+                if (restrictions.memberSignInClosed() && !SIGN_OUT.equals(AdminArea.path(request))) {
+                    if (mcp) {
+                        refuseClosed(request, response);
+                    } else {
+                        chain.doFilter(request, response);
+                    }
+                    return;
+                }
                 var signedIn = sessions.find(header.substring(BEARER.length()).strip())
                         .filter(found -> found.account().activeAdminUserId() == null && found.mcp() == mcp)
                         .map(found -> {
@@ -156,5 +173,24 @@ public class AppTokenAuthentication {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             problems.write(request, response, HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         };
+    }
+
+    /**
+     * {@code signInFirst}, but while members may not sign in ({@link SiteRestrictions#memberSignInClosed}) 403 with the
+     * notice: a 401 would have the app refresh its tokens for nothing.
+     */
+    public AuthenticationEntryPoint unlessClosed(AuthenticationEntryPoint signInFirst) {
+        return (request, response, exception) -> {
+            if (restrictions.memberSignInClosed()) {
+                refuseClosed(request, response);
+            } else {
+                signInFirst.commence(request, response, exception);
+            }
+        };
+    }
+
+    private void refuseClosed(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        problems.write(request, response, HttpStatus.FORBIDDEN, restrictions.said(SiteRestrictions.SIGN_IN_CLOSED),
+                Map.of(ProblemCode.NAME, ProblemCode.SIGN_IN_CLOSED));
     }
 }

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* What visitors are told while administrators close something for a while (관리자 > 이용 제한, SiteRestrictions). */-->
+
+<!--/* Under the header of every site page (layouts) while the site is read-only. No div: phone-top.css and phone-sheet.css take the gap off the body's. */-->
+<section th:fragment="bar" th:if="${@siteRestrictions.readOnly()}" id="read-only-bar" class="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6">
+    <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status"><strong
+            class="font-semibold">지금은 읽기만 할 수 있습니다.</strong> <th:block th:text="${@siteRestrictions.reason()}">안내 글 1월 10일 오후 6시까지 (예정)</th:block></p>
+</section>
+
+<!--/* In place of a form that is closed: what is, the administrators' notice and until when. */-->
+<div th:fragment="box(what)" class="restriction-box rounded-lg border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800" role="status"
+     th:with="notice=${@siteRestrictions.notice()}, until=${@siteRestrictions.until()}">
+    <strong class="block font-semibold" th:text="${what}">지금은 회원가입을 받지 않습니다.</strong>
+    <span th:unless="${#strings.isEmpty(notice)}" class="block whitespace-pre-line" th:text="${notice}">안내 글</span>
+    <span th:if="${until != null}" class="mt-1 block" th:text="${until}">1월 10일 오후 6시까지 (예정)</span>
+</div>
+</body>
+</html>

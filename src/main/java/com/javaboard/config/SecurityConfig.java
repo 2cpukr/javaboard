@@ -59,6 +59,7 @@ import com.javaboard.service.mcp.McpOAuthChallenge;
 import com.javaboard.security.app.AppRateLimit;
 import com.javaboard.security.app.AppHandoff;
 import com.javaboard.security.app.AppTokenAuthentication;
+import com.javaboard.security.restriction.SiteRestrictionFilter;
 import com.javaboard.security.social.FormPostCallbackBridge;
 import com.javaboard.security.social.SocialCalls;
 import com.javaboard.security.social.SocialLoginHandler;
@@ -100,6 +101,7 @@ import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter;
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
@@ -175,12 +177,15 @@ public class SecurityConfig {
     @Order(0)
     SecurityFilterChain appSecurityFilterChain(HttpSecurity http, AppTokenAuthentication tokens, AppGate gate,
                                                ProblemAccessDeniedHandler deniedHandler, SecurityFailureAuditor auditor,
-                                               UnknownAddresses unknownAddresses, AppRateLimit rateLimit) throws Exception {
-        var auditedEntryPoint = auditor.entryPoint(tokens.entryPoint());
+                                               UnknownAddresses unknownAddresses, AppRateLimit rateLimit, SiteRestrictionFilter restrictions)
+            throws Exception {
+        var auditedEntryPoint = tokens.unlessClosed(auditor.entryPoint(tokens.entryPoint()));
         return http
                 .securityMatcher("/api/v1/**")
                 .addFilterBefore(gate.filter(), SecurityContextHolderFilter.class)
                 .addFilterAfter(tokens.filter(), SecurityContextHolderFilter.class)
+                // What administrators closed for now (이용 제한): signing in, writing.
+                .addFilterAfter(restrictions.filter(), HeaderWriterFilter.class)
                 .addFilterBefore(rateLimit.filter(), AuthorizationFilter.class)
                 .addFilterBefore(unknownAddresses.filter(), AuthorizationFilter.class)
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -246,12 +251,14 @@ public class SecurityConfig {
                                               ProblemAccessDeniedHandler deniedHandler, SecurityProblemWriter problemWriter,
                                               DatabaseAdminAuthorizationManager adminAuthorization,
                                               SecurityFailureAuditor auditor, SessionAccountGuard sessionAccountGuard,
-                                              UnknownAddresses unknownAddresses, WebRateLimit webRateLimit)
+                                              UnknownAddresses unknownAddresses, WebRateLimit webRateLimit,
+                                              SiteRestrictionFilter restrictions)
             throws Exception {
         var auditedEntryPoint = auditor.entryPoint(entryPoint);
         return http
                 .securityMatcher("/api/**")
                 .addFilterAfter(sessionAccountGuard.filter(), SecurityContextHolderFilter.class)
+                .addFilterAfter(restrictions.filter(), HeaderWriterFilter.class)
                 // The site's request limit, by account once signed in (the admin API is not counted).
                 .addFilterBefore(webRateLimit.filter(), AuthorizationFilter.class)
                 // A visitor not signed in asking for an address no page has gets 404, counted per address.
@@ -341,7 +348,8 @@ public class SecurityConfig {
                                             SocialLoginHandler socialLoginHandler, SignInForms signInForms,
                                             KeepSignedIn keepSignedIn,
                                             TurnstileGate turnstile, UnknownAddresses unknownAddresses,
-                                            WebRateLimit webRateLimit, List<SitePublicPages> sitePublicPages)
+                                            WebRateLimit webRateLimit, SiteRestrictionFilter restrictions,
+                                            List<SitePublicPages> sitePublicPages)
             throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         RequestMatcher sitePublic = sitePublicPages(paths, sitePublicPages);
@@ -379,6 +387,8 @@ public class SecurityConfig {
         return http
                 // Sessions end once the account's password changes (see SessionAccountGuard).
                 .addFilterAfter(sessionAccountGuard.filter(), SecurityContextHolderFilter.class)
+                // What administrators closed for now (이용 제한): signing in, writing. Before the sign-in filters.
+                .addFilterAfter(restrictions.filter(), HeaderWriterFilter.class)
                 // The site's request limit, by account once signed in (files are not counted).
                 .addFilterBefore(webRateLimit.filter(), AuthorizationFilter.class)
                 // A visitor not signed in asking for an address no page has gets 404, counted per address.

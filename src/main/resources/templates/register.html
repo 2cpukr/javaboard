@@ -10,8 +10,15 @@
     </th:block>
 </head>
 <body>
-<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6 lg:max-w-4xl">
-    <div class="pt-6 lg:pt-4">
+<main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6" th:classappend="${closed} ? '' : 'lg:max-w-4xl'" th:with="closed=${@siteRestrictions.signupClosed()}">
+    <div th:if="${closed}" th:with="what=${T(com.javaboard.service.restriction.SiteRestrictions).SIGNUP_CLOSED}" class="pt-6">
+        <h1 class="box-title mb-4">회원가입</h1>
+        <div th:replace="~{fragments/restriction :: box(${what})}"></div>
+        <p class="mt-6 text-center text-sm text-slate-600">
+            이미 계정이 있나요? <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>
+        </p>
+    </div>
+    <div th:unless="${closed}" class="pt-6 lg:pt-4">
         <!--/* SNS sign-up comes first, as the quickest way in (on a PC beside the title); the form follows under its own heading. */-->
         <th:block th:with="providers=${@socialProviders.enabled()}">
             <div th:unless="${providers.isEmpty()}" class="mb-6 lg:mb-2">

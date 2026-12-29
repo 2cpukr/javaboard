@@ -100,6 +100,14 @@ public class DisplayTime {
         return time != null && time.equals(startOf(time.atZone(timeZone.zone()).toLocalDate()));
     }
 
+    /** The time as people say it, for a sentence: {@code 1월 10일 오후 6시}, with the minutes when there are any. */
+    public String spoken(Instant time) {
+        var at = time.atZone(timeZone.zone());
+        int hour = at.getHour() % 12 == 0 && at.getHour() > 0 ? 12 : at.getHour() % 12;
+        return at.getMonthValue() + "월 " + at.getDayOfMonth() + "일 " + (at.getHour() < 12 ? "오전 " : "오후 ") + hour + "시"
+                + (at.getMinute() == 0 ? "" : " " + at.getMinute() + "분");
+    }
+
     /** Today in the service time zone, e.g. {@code 2026-12-04}. */
     public String today() {
         return formatDate(Instant.now());

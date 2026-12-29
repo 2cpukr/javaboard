@@ -5,6 +5,7 @@ import com.javaboard.dto.app.AppSignupFormView;
 import com.javaboard.service.member.AccountBoxRules;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.policy.PolicyDocumentService;
+import com.javaboard.service.restriction.SiteRestrictions;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
@@ -26,8 +27,11 @@ public class AppSignupFormController {
     private final PolicyDocumentService policies;
     private final MemberConsentService consents;
     private final AccountBoxRules boxes;
+    private final SiteRestrictions restrictions;
 
-    public AppSignupFormController(PolicyDocumentService policies, MemberConsentService consents, AccountBoxRules boxes) {
+    public AppSignupFormController(PolicyDocumentService policies, MemberConsentService consents, AccountBoxRules boxes,
+                                   SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.policies = policies;
         this.consents = consents;
         this.boxes = boxes;
@@ -36,8 +40,10 @@ public class AppSignupFormController {
     @GetMapping(value = PATH, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "가입 화면", description = "웹 가입 화면과 같은 칸의 규칙(hints는 글, rules는 보내기 전에 볼 정규식), "
             + "약관(필수, 그다음 관리자가 켠 선택 동의)과 마케팅 정보를 받을 방법(관리자가 쓰는 것만). 아이디 가입과 SNS 가입 화면이 "
-            + "함께 씁니다. 틀린 칸이 있으면 가입 요청이 400과 함께 칸마다 이유(errors)를 줍니다.")
+            + "함께 씁니다. 틀린 칸이 있으면 가입 요청이 400과 함께 칸마다 이유(errors)를 줍니다. "
+            + "관리자가 회원가입을 막아 둔 동안은 안내 글과 함께 403(SIGNUP_CLOSED).")
     public AppSignupFormView form() {
+        restrictions.requireSignupOpen();
         var asked = policies.signupConsents().stream()
                 .map(policy -> new AppSignupFormView.Consent(policy.id(), policy.title(), policy.required(),
                         PolicyDocuments.page(policy.id())))

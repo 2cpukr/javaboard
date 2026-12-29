@@ -72,6 +72,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"word-filter", "/admin/word-filter"},
             new String[]{"policies", "/admin/policies"},
             new String[]{"mail", "/admin/mail"},
+            new String[]{"restrictions", "/admin/restrictions"},
             new String[]{"popups", "/admin/popups"},
             new String[]{"popup-new", "/admin/popups/new"},
             new String[]{"popup-stats", "/admin/popup-stats"},

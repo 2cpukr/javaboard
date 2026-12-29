@@ -58,6 +58,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             }),
             form("popups/{popup}/edit", "popup-form", "[name=name]", "다른 탭 팝업").in("popup-edit"),
             form("reports", "reasons-form", "[name=reasons]", "다른 탭 항목"),
+            form("restrictions", "restrictions-form", "[name=notice]", "다른 탭 안내"),
             form("visit-stats", "sidebar-form", "[name=show]", ANOTHER),
             form("word-filter", "word-filter-form", "[name=content]", "다른탭금지어"));
 

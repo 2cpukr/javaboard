@@ -35,6 +35,15 @@ class DisplayTimeTest {
         assertThat(displayTime.periodEnd(Instant.parse("2027-01-01T00:00:00Z"))).isEqualTo("2026-12-31");
     }
 
+    @Test
+    void aTimeInASentenceIsSaidAsPeopleDo() {
+        when(timeZone.zone()).thenReturn(ZoneId.of("Asia/Seoul"));
+        assertThat(displayTime.spoken(Instant.parse("2027-01-10T09:00:00Z"))).isEqualTo("1월 10일 오후 6시");
+        assertThat(displayTime.spoken(Instant.parse("2027-01-10T00:05:00Z"))).isEqualTo("1월 10일 오전 9시 5분");
+        assertThat(displayTime.spoken(Instant.parse("2027-01-10T03:00:00Z"))).isEqualTo("1월 10일 오후 12시");
+        assertThat(displayTime.spoken(Instant.parse("2027-01-09T15:00:00Z"))).isEqualTo("1월 10일 오전 0시");
+    }
+
     /** An open post drops the time on the same day as the lists do. */
     @Test
     void anOpenPostTellsTheTimeOnlyWhileListsDo() {

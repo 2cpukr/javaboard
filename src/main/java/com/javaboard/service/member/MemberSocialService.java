@@ -10,6 +10,7 @@ import com.javaboard.repository.member.UserOAuthAccountRepository;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.social.SocialProfile;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.restriction.SiteRestrictions;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -53,10 +54,13 @@ public class MemberSocialService {
     private final AuditRecorder auditRecorder;
     private final MemberAccountRules rules;
     private final MemberConsentService consents;
+    private final SiteRestrictions restrictions;
 
     public MemberSocialService(AccountService accountService, MemberLookup members, UserOAuthAccountRepository links,
                                UserProfileRepository profileRepository, ApplicationEventPublisher events,
-                               AuditRecorder auditRecorder, MemberAccountRules rules, MemberConsentService consents) {
+                               AuditRecorder auditRecorder, MemberAccountRules rules, MemberConsentService consents,
+                               SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.accountService = accountService;
         this.members = members;
         this.links = links;
@@ -111,6 +115,7 @@ public class MemberSocialService {
      */
     @Transactional
     public User register(SocialProfile profile, SocialSignupForm form) {
+        restrictions.requireSignupOpen();
         requireUnlinked(profile);
         rules.requireAllowedNickname(form.getNickname());
         rules.requireOwnEmail(form.getEmail());

@@ -5,6 +5,7 @@ import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.common.NewTransaction;
+import com.javaboard.service.restriction.SiteRestrictions;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -33,6 +34,7 @@ class ArticleViewsTest {
     private final ArticleRepository articles = mock(ArticleRepository.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final NewTransaction transaction = mock(NewTransaction.class);
+    private final SiteRestrictions restrictions = mock(SiteRestrictions.class);
 
     @Test
     void countsEachReaderOnceAndWritesTheViewsOfAPostInOneUpdate() {
@@ -98,8 +100,16 @@ class ArticleViewsTest {
         assertThat(views.pending(7L)).isEqualTo(1);
     }
 
+    @Test
+    void nothingIsCountedWhileTheSiteIsReadOnly() {
+        when(restrictions.readOnly()).thenReturn(true);
+        var views = views();
+        views.count("someone", post(7L, 5L), 6L);
+        assertThat(views.pending(7L)).isZero();
+    }
+
     private ArticleViews views() {
-        return new ArticleViews(articles, transaction, events, new StorageTimeZone("Asia/Seoul"), 10);
+        return new ArticleViews(articles, transaction, events, new StorageTimeZone("Asia/Seoul"), restrictions, 10);
     }
 
     private static ArticleHead post(Long id, Long authorId) {

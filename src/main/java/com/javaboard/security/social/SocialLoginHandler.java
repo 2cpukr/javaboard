@@ -9,6 +9,7 @@ import com.javaboard.security.LandingPageSuccessHandler;
 import com.javaboard.security.SessionSignIn;
 import com.javaboard.security.app.AppHandoff;
 import com.javaboard.service.member.MemberSocialService;
+import com.javaboard.service.restriction.SiteRestrictions;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -49,6 +50,8 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     public static final String LINK_PAGE = "/login/social/link";
     /** Where SNS links are made and their results show: the row "SNS 연동" of 내 정보. */
     public static final ReauthTarget LINKS = ReauthTarget.SOCIAL;
+    /** The sign-up page, which only tells why while signing up is closed ({@link SiteRestrictions}). */
+    static final String SIGNUP_CLOSED_PAGE = "/register";
     static final String FAILED = "/login?error=social";
     static final String UNAVAILABLE = "/login?error=social-unavailable";
     private static final Logger log = LoggerFactory.getLogger(SocialLoginHandler.class);
@@ -60,12 +63,14 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     private final AppHandoff appHandoff;
     private final ReauthService reauthService;
     private final SocialSignupWait signupWait;
+    private final SiteRestrictions restrictions;
     private final RedirectStrategy redirects = new DefaultRedirectStrategy();
 
     public SocialLoginHandler(SocialProviders providers, MemberSocialService memberSocialService,
                               SessionSignIn sessionSignIn, SocialSignInRecorder signIns,
                               AppHandoff appHandoff, ReauthService reauthService,
-                              SocialSignupWait signupWait) {
+                              SocialSignupWait signupWait, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.reauthService = reauthService;
         this.signupWait = signupWait;
         this.providers = providers;
@@ -123,6 +128,9 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
                           MemberSocialService.Resolution resolution, SocialProfile profile) {
         if (resolution.outcome() == MemberSocialService.Outcome.LINKED) {
             return signIn(request, response, resolution.userId(), profile);
+        }
+        if (resolution.outcome() == MemberSocialService.Outcome.NEW && restrictions.signupClosed()) {
+            return SIGNUP_CLOSED_PAGE;
         }
         SocialSession.hold(request, profile, signupWait.duration());
         // Every new member signs up on the page, which asks for the required agreements.

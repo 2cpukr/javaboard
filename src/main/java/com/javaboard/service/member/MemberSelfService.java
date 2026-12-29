@@ -10,6 +10,7 @@ import com.javaboard.dto.member.RegisterForm;
 import com.javaboard.dto.member.WithdrawForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.restriction.SiteRestrictions;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.member.reauth.ReauthProof;
@@ -43,11 +44,13 @@ public class MemberSelfService {
     private final MemberConsentService consents;
     private final NicknameChangeLimit nicknameLimit;
     private final PasswordAttempts passwordAttempts;
+    private final SiteRestrictions restrictions;
 
     public MemberSelfService(AccountService accountService, MemberLookup members, MemberAccountRules rules,
                              ApplicationEventPublisher events, AuditRecorder auditRecorder, DisplayTime displayTime,
                              MemberConsentService consents, NicknameChangeLimit nicknameLimit,
-                             PasswordAttempts passwordAttempts) {
+                             PasswordAttempts passwordAttempts, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.accountService = accountService;
         this.members = members;
         this.rules = rules;
@@ -66,6 +69,7 @@ public class MemberSelfService {
      */
     @Transactional
     public User register(RegisterForm form) {
+        restrictions.requireSignupOpen();
         accountService.requireNewSignup(form.getUsername(), form.getEmail(), form.getPassword());
         var user = createOwn(form).user();
         consents.recordSignup(user, form);

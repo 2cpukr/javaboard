@@ -16,6 +16,7 @@ import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.point.PointQueryService;
 import com.javaboard.service.point.PointSettings;
+import com.javaboard.service.restriction.SiteRestrictions;
 import com.javaboard.service.system.JobLabel;
 import jakarta.persistence.EntityManager;
 import org.slf4j.Logger;
@@ -60,10 +61,13 @@ public class GiveawayDraw {
     private final BoardDirectory boards;
     private final EntityManager entityManager;
     private final TransactionTemplate transactions;
+    private final SiteRestrictions restrictions;
 
     public GiveawayDraw(GiveawayRepository giveaways, GiveawayEntryRepository entries, PointLedger ledger,
                         PointQueryService balances, PointSettings points, NotificationService notifications,
-                        BoardDirectory boards, EntityManager entityManager, TransactionTemplate transactions) {
+                        BoardDirectory boards, EntityManager entityManager, TransactionTemplate transactions,
+                        SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.giveaways = giveaways;
         this.entries = entries;
         this.ledger = ledger;
@@ -75,10 +79,13 @@ public class GiveawayDraw {
         this.transactions = transactions;
     }
 
-    /** Draws every giveaway whose period is over, each in its own transaction. */
+    /** Draws every giveaway whose period is over, each in its own transaction; while the site is read-only they wait. */
     @Scheduled(cron = "${javaboard.giveaway.draw-cron:30 * * * * *}")
     @JobLabel(value = "추첨", frequent = true)
     public void drawDue() {
+        if (restrictions.readOnly()) {
+            return;
+        }
         for (var id : giveaways.findDue(GiveawayStatus.OPEN, Instant.now(), Limit.of(BATCH))) {
             try {
                 transactions.executeWithoutResult(status -> giveaways.lock(id).ifPresent(giveaway -> {

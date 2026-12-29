@@ -5,6 +5,7 @@ import com.javaboard.domain.point.PointReason;
 import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.service.member.MemberSignedInEvent;
 import com.javaboard.service.message.MessageSentEvent;
+import com.javaboard.service.restriction.SiteRestrictions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -21,7 +22,7 @@ import java.time.LocalDate;
  * in a transaction of its own, so a failure never blocks signing in) and sending a message (per receiver; earned
  * never for messages to oneself and only for the first {@code point.message_daily_limit} a day, while a negative score
  * is charged for every message, to oneself too, and refused when the member cannot pay, which stops the message). Off
- * with the point system.
+ * with the point system; signing in earns nothing while the site is read-only.
  */
 @Component
 public class ActivityPointListener {
@@ -32,9 +33,11 @@ public class ActivityPointListener {
     private final PointSettings settings;
     private final PointHistoryRepository histories;
     private final StorageTimeZone storageTimeZone;
+    private final SiteRestrictions restrictions;
 
     public ActivityPointListener(PointLedger ledger, PointSettings settings, PointHistoryRepository histories,
-                                 StorageTimeZone storageTimeZone) {
+                                 StorageTimeZone storageTimeZone, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.ledger = ledger;
         this.settings = settings;
         this.histories = histories;
@@ -45,7 +48,7 @@ public class ActivityPointListener {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onSignedIn(MemberSignedInEvent event) {
         try {
-            if (!settings.enabled()) {
+            if (!settings.enabled() || restrictions.readOnly()) {
                 return;
             }
             ledger.apply(PointChange.once(event.userId(), settings.login(), PointReason.LOGIN,

@@ -14,7 +14,7 @@
        No frame around the form here, at sign-up or at account recovery: the boxes have their own lines.
        SNS icons appear for the configured providers. */-->
 <main id="content" class="mx-auto w-full max-w-[25rem] px-4 sm:px-6">
-    <div class="pt-6">
+    <div class="pt-6" th:with="closed=${@siteRestrictions.memberSignInClosed()}">
         <h1 class="sr-only">로그인</h1>
 
         <div class="[&>p]:mb-3">
@@ -32,7 +32,9 @@
             </th:block>
         </div>
 
-        <form id="sign-in" th:action="@{/login}" method="post">
+        <div th:if="${closed}" th:with="what=${T(com.javaboard.service.restriction.SiteRestrictions).SIGN_IN_CLOSED}"><div th:replace="~{fragments/restriction :: box(${what})}"></div></div>
+
+        <form th:unless="${closed}" id="sign-in" th:action="@{/login}" method="post">
             <div class="sign-in-boxes mb-3"><th:block th:replace="~{fragments/form :: credentials}"></th:block></div>
             <button th:replace="~{fragments/form :: submit('로그인')}"></button>
             <div class="mt-1 flex items-center justify-between text-mark text-faint">
@@ -49,7 +51,7 @@
             </div>
         </form>
 
-        <ul th:replace="~{fragments/social :: icons('로그인')}"></ul>
+        <th:block th:unless="${closed}"><ul th:replace="~{fragments/social :: icons('로그인')}"></ul></th:block>
     </div>
 </main>
 </body>

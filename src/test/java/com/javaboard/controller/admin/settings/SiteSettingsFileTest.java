@@ -27,7 +27,7 @@ class SiteSettingsFileTest extends AdminWebTestSupport {
     private SiteSettingRegistry registry;
 
     @Test
-    void theFileHoldsEverySettingButSecretsAndPolicyTexts() throws Exception {
+    void theFileHoldsEverySettingButSecretsPolicyTextsAndRestrictions() throws Exception {
         restoreSetting("turnstile.secret_key", "file-test-secret");
         long before = downloads();
         try {
@@ -41,7 +41,9 @@ class SiteSettingsFileTest extends AdminWebTestSupport {
             Map<String, String> settings = JsonPath.read(response.body(), "$.settings");
             var leftOut = registry.all().stream().map(SiteSettingDefinition::key).filter(key -> !settings.containsKey(key)).toList();
             assertThat(leftOut).containsExactlyInAnyOrder("turnstile.secret_key", "policy.terms", "policy.privacy",
-                    "policy.email_refusal", "policy.collection", "policy.marketing", "policy.third_party", "policy.inquiry");
+                    "policy.email_refusal", "policy.collection", "policy.marketing", "policy.third_party", "policy.inquiry",
+                    "restriction.signup_closed", "restriction.read_only", "restriction.member_sign_in_closed", "restriction.notice",
+                    "restriction.ends_at", "restriction.opens_itself");
             assertThat(settings).containsKeys("policy.marketing.enabled", "mail.host", "site.title");
             assertThat(downloads()).as("who took them is recorded").isEqualTo(before + 1);
 

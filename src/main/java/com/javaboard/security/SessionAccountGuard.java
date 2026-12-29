@@ -4,6 +4,7 @@ import com.javaboard.repository.member.SessionAccount;
 
 import com.javaboard.domain.common.Sha256;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.restriction.SiteRestrictions;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,6 +41,9 @@ import java.util.stream.Stream;
  *       {@link DatabaseAdminAuthorizationManager} reads through {@link #checkedAdminAccess} instead of asking the
  *       database again.</li>
  * </ul>
+ * While members may not sign in ({@link SiteRestrictions#memberSignInClosed}) a member's request goes on as a visitor's;
+ * the session stays, so they are signed in again once it is over.
+ * <p>
  * At sign-in the session keeps a fingerprint (SHA-256) of the user's password hash; every later request made
  * with that session compares it with the current hash in the database. When they differ, the session is
  * invalidated and the request continues unauthenticated, so pages redirect to the login form and APIs answer 401.
@@ -71,8 +75,10 @@ public class SessionAccountGuard {
     private static final Logger log = LoggerFactory.getLogger(SessionAccountGuard.class);
 
     private final UserRepository userRepository;
+    private final SiteRestrictions restrictions;
 
-    public SessionAccountGuard(UserRepository userRepository) {
+    public SessionAccountGuard(UserRepository userRepository, SiteRestrictions restrictions) {
+        this.restrictions = restrictions;
         this.userRepository = userRepository;
     }
 
@@ -208,6 +214,10 @@ public class SessionAccountGuard {
         }
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof DatabaseUserPrincipal principal)) {
+            return;
+        }
+        if (principal.getAdminUserId() == null && restrictions.memberSignInClosed()) {
+            SecurityContextHolder.clearContext();
             return;
         }
         try {

@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.restriction.SiteRestrictions;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueStatus;
@@ -36,15 +37,17 @@ public class ArticleViews implements MemoryQueue {
     private final ApplicationEventPublisher events;
     private final DailyCounter<Long> counts;
     private final boolean immediate;
+    private final SiteRestrictions restrictions;
     /** The board of each post whose views wait to be written (the posts table is partitioned by board). */
     private final Map<Long, Long> boards = new ConcurrentHashMap<>();
     /** The posts written by the batch under way ({@link DailyCounter#flush} runs one batch at a time). */
     private List<Long> written;
 
     public ArticleViews(ArticleRepository articles, NewTransaction transaction, ApplicationEventPublisher events,
-                        StorageTimeZone storageTimeZone,
+                        StorageTimeZone storageTimeZone, SiteRestrictions restrictions,
                         @Value("${javaboard.board.view-flush-seconds:10}") int flushSeconds) {
         this.articles = articles;
+        this.restrictions = restrictions;
         this.transaction = transaction;
         this.events = events;
         this.immediate = flushSeconds <= 0;
@@ -54,10 +57,10 @@ public class ArticleViews implements MemoryQueue {
 
     /**
      * Counts {@code reader}'s view of the post unless they already read it today or wrote it ({@code viewerId}, the
-     * signed-in account or {@code null}; the post is already read for the page, so this needs no query).
+     * signed-in account or {@code null}; the post is already read for the page, so this needs no query). Nothing is counted while the site is read-only.
      */
     public void count(String reader, ArticleHead article, Long viewerId) {
-        if (article.isWrittenBy(viewerId)) {
+        if (article.isWrittenBy(viewerId) || restrictions.readOnly()) {
             return;
         }
         if (counts.countOnce(article.getId(), VIEWS, reader)) {
