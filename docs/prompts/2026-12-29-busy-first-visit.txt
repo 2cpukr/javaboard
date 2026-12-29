@@ -14,4 +14,5 @@
 - 새 설정 turnstile.site_when_busy(기본 true). 표에 없는 설정은 기본값을 쓰므로 마이그레이션 없음.
 
 재사용: BusyTimes, ConnectionPressure, TurnstileGate, 장애 때 짧은 통과.
-함께 고친 문서: docs/features/01-busy-times.md, 04-turnstile.md, manual/blocks.md, manual/site.md, FAQ.md, INSTALL.md, README.md.
+테스트: TurnstileTest, ConnectionPressureTest, BusyTimesTest, BotBlockTest, FlywayMigrationTest, AdminSettingsBrowserTest, TurnstileBrowserTest, AdminOlderTabBrowserTest PASS
+함께 고친 문서: docs/features/01-busy-times.md, 04-turnstile.md, manual/blocks.md(사진 포함), manual/site.md, FAQ.md, INSTALL.md, README.md.
