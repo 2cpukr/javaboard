@@ -12,9 +12,13 @@ ai는 가격이 싼 deepseek 쓰려고
 링크 변환하면, 그거 히스터리도 남겨줘.
 주소아래 새로줄로 해줘. 그게 덜 헷갈릴듯
 링크밑에 줄이 있고 그러면 사람들이 링크 누르고 내용은 밑네 읽고, 의식구분이 확실하게 될거 같아
+api 가성비가 좋은 것 추천해줘
+ooen ai, deepseek 2개를 기본으로 돌려서 쓰던지 해야 하겠네
+사용방식은 관리자가 정하게 해줘. deepseek 만 쓸수도 있고, open ai 만 쓸수도 있고, 안되면 다른거 쓸수도 있고 그러니
+그리고 클로드도 채쿠 해봐줘
 
 사용자 결정:
-- 출처 → 제목 → 짧은 요약. AI는 바꿔 쓸 수 있게, 기본 DeepSeek. 관리자 설정으로 켜고 기본은 끔.
+- 출처 → 제목 → 짧은 요약. AI는 OpenAI, DeepSeek, Claude를 두고 쓰는 방식을 관리자가 정함(하나만, 안 되면 다른 것). 관리자 설정으로 켜고 기본은 끔.
 - 비회원도 읽을 수 있는 글의 링크만. 같은 주소는 한 번만 요약해 함께 씀.
 - 모양은 파란 주소 아래 세로줄. 주소는 누르고 요약은 읽기만(처음 고른 "주소 대신 상자"는 바꿈). 새 시안 승인.
 - 글쓴이가 자기 글의 요약을 × 로 지울 수 있음.
@@ -27,14 +31,14 @@ ai는 가격이 싼 deepseek 쓰려고
 변경 내용
 - 저장: `CoreAddress`가 알려진 추적·제휴 이름만 떼고, `ProductLinks`가 짧은 제휴 링크를 상품 주소로 바꿈. 바꾼 것은 게시판 감사 로그 `ARTICLE_LINK_CHANGE`·`COMMENT_LINK_CHANGE`.
 - 화면: 긴 주소는 "…"으로 줄여 보임(복사·링크는 전체). 홀로 있는 링크 아래에 세로줄 요약, 글쓴이에게만 ×.
-- 요약: 저장 뒤 큐에서 페이지를 읽고 AI에 물어 `link_summaries`에 한 번만 저장. 설정 `link_summary.enabled`·`daily_limit`·`excluded_hosts`.
-- 키·주소·모델은 `.env`에만(`JAVABOARD_AI_*`). 관리자 화면에서 주소를 바꿀 수 있으면 키가 그리로 갈 수 있어서.
+- 요약: 저장 뒤 큐에서 페이지를 읽고 AI에 물어 `link_summaries`에 한 번만 저장. 설정 `link_summary.enabled`·`daily_limit`·`excluded_hosts`, 먼저 쓸 AI `ai.first`(기본 OpenAI)와 안 될 때 대신 쓸 AI `ai.second`(기본 DeepSeek).
+- 키·주소·모델은 `.env`에만(`JAVABOARD_OPENAI_*`, `JAVABOARD_DEEPSEEK_*`, `JAVABOARD_CLAUDE_*`). 관리자 화면에서 주소를 바꿀 수 있으면 키가 그리로 갈 수 있어서.
 - 마이그레이션 V188(`link_summaries`, `link_summary_removals`).
 - 템플릿을 복사해 쓰는 사이트가 옮길 것: `fragments/post.html`(`article.shownHtml()`, 숨은 폼 `link-remove`), `fragments/linked-text.html`(`.short-address`, 요약).
 
 새로 분리한 공통 코드: `PublicAddresses`(MCP 연결 앱 정보 읽기에서 꺼냄), `AiChat`, `CoreAddress`, `ProductLinks`.
 
-테스트: `CoreAddressTest`, `CoreAddressWebTest`, `ProductLinksTest`, `PageReaderTest`, `PageTextTest`, `AiChatTest`, `LinkBoxesTest`, `LinkSummaryWebTest`와 걸리는 기존 테스트를 돌림. 전체는 PR의 검사.
+테스트: `CoreAddressTest`, `CoreAddressWebTest`, `ProductLinksTest`, `PageReaderTest`, `PageTextTest`, `AiChatTest`, `AiServiceTest`, `LinkBoxesTest`, `LinkSummaryWebTest`와 걸리는 기존 테스트를 돌림. 전체는 PR의 검사.
 
 분류별 개선사항
 - 기능: 요약·지우기·주소 정리·기록 테스트 더함.
@@ -43,4 +47,4 @@ ai는 가격이 싼 deepseek 쓰려고
 - 보안: 내부 주소 막기(옮겨 갈 때마다), 요약은 글자로만, 비밀글의 주소는 열거나 기록하지 않음.
 - 데이터: 글을 지우면 지운 요약 표시도 지움.
 
-확인하지 못한 것: 실제 DeepSeek 답과 비용, 실제 쿠팡·알리·아마존의 짧은 링크(개발 환경에서 막혀 가짜 상점으로 시험). 앱 화면은 따로 함.
+확인하지 못한 것: 실제 AI의 답과 비용, 실제 쿠팡·알리·아마존의 짧은 링크(개발 환경에서 막혀 가짜 상점으로 시험). 앱 화면은 따로 함.

@@ -1,125 +1,145 @@
 package com.javaboard.service.ai;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.SiteSettingChangeWarning;
+import com.javaboard.service.settings.SiteSettingDefinition;
+import com.javaboard.service.settings.SiteSettingDefinition.Choice;
+import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.system.AdminAlerts;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
- * Asks an AI one question and gets JSON back. It speaks the "chat completions" form of OpenAI, which DeepSeek (the
- * default) takes too, so another AI is a change of {@code JAVABOARD_AI_URL}, {@code JAVABOARD_AI_MODEL} and
- * {@code JAVABOARD_AI_API_KEY}. All three come from the environment, never the database: whoever could change the
- * address on an admin screen would be sent the key. The key and what was asked are never written to a log.
- * Uses no database: call it outside a transaction.
+ * Asks an AI one question and gets JSON back. The site knows OpenAI, DeepSeek and Claude, and an administrator says
+ * which is asked ({@value #FIRST_KEY}) and which one, if any, stands in when it does not answer ({@value #SECOND_KEY},
+ * user decision 2026-12-29). An AI without a key is passed over. Keys, addresses and models come from the
+ * environment, never the database: whoever could change the address on an admin screen would be sent the key.
+ * Uses no database for the question itself: call it outside a transaction.
  */
 @Component
-public class AiChat {
+public class AiChat implements SiteSettingDefinitions, SiteSettingChangeWarning {
 
-    /** The AI cannot answer now (busy, down, not reached): the same question may be asked again later. */
+    /** No AI can answer now (busy, down, not reached): the same question may be asked again later. */
     public static class Unavailable extends RuntimeException {
         Unavailable(String reason) {
             super(reason);
         }
     }
 
-    /** The AI refuses the site itself (key, balance, model name): asking again changes nothing until someone acts. */
+    /** Every AI refuses the site itself (key, balance, model name): asking again changes nothing until someone acts. */
     public static class Refused extends RuntimeException {
         Refused(int status) {
             super("HTTP " + status);
         }
     }
 
-    static final int TIMEOUT_SECONDS = 40;
-    private static final int MAX_BYTES = 256 * 1024;
-    private static final Logger log = LoggerFactory.getLogger(AiChat.class);
+    public static final String FIRST_KEY = "ai.first";
+    public static final String SECOND_KEY = "ai.second";
+    static final String ALERT = "AI_REFUSED";
+    private static final String NONE = "none";
+    private static final Choice OPENAI = new Choice("openai", "OpenAI");
+    private static final Choice DEEPSEEK = new Choice("deepseek", "DeepSeek");
+    private static final Choice CLAUDE = new Choice("claude", "Claude");
+    private static final SiteSettingDefinition FIRST = SiteSettingDefinition.choice(FIRST_KEY, OPENAI.value(),
+            "먼저 쓸 AI (링크 AI 요약에 씀. 키는 서버 .env에 두고, 키가 없는 AI는 건너뜀)", List.of(OPENAI, DEEPSEEK, CLAUDE));
+    private static final SiteSettingDefinition SECOND = SiteSettingDefinition.choice(SECOND_KEY, DEEPSEEK.value(),
+            "안 될 때 대신 쓸 AI (먼저 쓸 AI가 답하지 않거나 거절할 때. 하나만 쓰려면 \"쓰지 않음\")",
+            List.of(new Choice(NONE, "쓰지 않음"), OPENAI, DEEPSEEK, CLAUDE));
 
-    private final String url;
-    private final String model;
-    private final String key;
-    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
-            .connectTimeout(Duration.ofSeconds(5)).build();
-    private final JsonMapper json = JsonMapper.builder().build();
+    private final List<AiService> services;
+    private final CachedSetting<String> first;
+    private final CachedSetting<String> second;
+    private final AdminAlerts alerts;
 
-    public AiChat(@Value("${javaboard.ai.url:https://api.deepseek.com}") String url,
-                  @Value("${javaboard.ai.model:deepseek-flash}") String model,
-                  @Value("${javaboard.ai.api-key:}") String key) {
-        this.url = url.strip().replaceFirst("/+$", "");
-        this.model = model.strip();
-        this.key = key.strip();
+    @Autowired
+    public AiChat(SettingCache settings, AdminAlerts alerts,
+                  @Value("${javaboard.ai.openai.url:https://api.openai.com/v1}") String openAiUrl,
+                  @Value("${javaboard.ai.openai.model:gpt-6-luna}") String openAiModel,
+                  @Value("${javaboard.ai.openai.api-key:}") String openAiKey,
+                  @Value("${javaboard.ai.deepseek.url:https://api.deepseek.com}") String deepSeekUrl,
+                  @Value("${javaboard.ai.deepseek.model:deepseek-flash}") String deepSeekModel,
+                  @Value("${javaboard.ai.deepseek.api-key:}") String deepSeekKey,
+                  @Value("${javaboard.ai.claude.url:https://api.anthropic.com/v1}") String claudeUrl,
+                  @Value("${javaboard.ai.claude.model:claude-haiku-5-5}") String claudeModel,
+                  @Value("${javaboard.ai.claude.api-key:}") String claudeKey) {
+        this(settings.text(FIRST), settings.text(SECOND), alerts, List.of(
+                new AiService(OPENAI.value(), OPENAI.label(), openAiUrl, openAiModel, openAiKey),
+                new AiService(DEEPSEEK.value(), DEEPSEEK.label(), deepSeekUrl, deepSeekModel, deepSeekKey),
+                new AiService(CLAUDE.value(), CLAUDE.label(), claudeUrl, claudeModel, claudeKey)));
     }
 
-    /** Whether a key is set. */
+    AiChat(CachedSetting<String> first, CachedSetting<String> second, AdminAlerts alerts, List<AiService> services) {
+        this.first = first;
+        this.second = second;
+        this.alerts = alerts;
+        this.services = services;
+    }
+
+    @Override
+    public String settingGroup() {
+        return SettingGroups.BOARD;
+    }
+
+    @Override
+    public boolean superAdminOnly(String key) {
+        return true;
+    }
+
+    @Override
+    public List<SiteSettingDefinition> siteSettings() {
+        return List.of(FIRST, SECOND);
+    }
+
+    /** The AI just chosen has no key. */
+    @Override
+    public Optional<String> warning(String key, String value) {
+        return !FIRST_KEY.equals(key) && !SECOND_KEY.equals(key) ? Optional.empty()
+                : named(value).filter(service -> !service.configured()).findFirst().map(service -> "서버 .env에 "
+                        + service.keyName() + "가 없어서 이 AI는 쓰지 않습니다. 키를 넣고 다시 시작하세요.");
+    }
+
+    /** Whether an AI the administrator chose has its key. */
     public boolean configured() {
-        return !key.isEmpty();
+        return !chosen().isEmpty();
     }
 
     /**
      * The AI's answer as a JSON object; an empty object when it wrote something else. {@code rules} must ask for JSON.
+     * An AI that refuses the site is reported to the administrators even when the other answered.
      *
      * @param maxTokens the longest answer paid for
      */
     public JsonNode ask(String rules, String question, int maxTokens) {
-        var response = send(body(rules, question, maxTokens));
-        int status = response.statusCode();
-        if (status == 429 || status >= 500) {
-            throw new Unavailable("HTTP " + status);
-        }
-        if (status != 200) {
-            log.warn("The AI refused a question: HTTP {}", status);
-            throw new Refused(status);
-        }
-        try {
-            var answer = json.readTree(json.readTree(response.body()).path("choices").path(0).path("message")
-                    .path("content").asString(""));
-            return answer != null && answer.isObject() ? answer : json.createObjectNode();
-        } catch (JacksonException e) {
-            return json.createObjectNode();
-        }
-    }
-
-    private String body(String rules, String question, int maxTokens) {
-        var body = json.createObjectNode();
-        body.put("model", model);
-        var messages = body.putArray("messages");
-        messages.addObject().put("role", "system").put("content", rules);
-        messages.addObject().put("role", "user").put("content", question);
-        body.putObject("response_format").put("type", "json_object");
-        // The one place the forms differ: DeepSeek and OpenAI think (and are paid for it, out of the same limit) unless told not to.
-        if (url.contains("deepseek")) {
-            body.put("max_tokens", maxTokens);
-            body.putObject("thinking").put("type", "disabled");
-        } else {
-            body.put("max_completion_tokens", maxTokens);
-            if (url.contains("openai.com")) {
-                body.put("reasoning_effort", "none");
+        RuntimeException failure = new Unavailable("no AI is set");
+        boolean busy = false;
+        for (var service : chosen()) {
+            try {
+                return service.ask(rules, question, maxTokens);
+            } catch (Unavailable e) {
+                busy = true;
+                failure = e;
+            } catch (Refused e) {
+                alerts.raise(ALERT, service.id(), service.name() + "가 요청을 거부함", "AI 서비스가 요청을 거부했습니다("
+                        + e.getMessage() + "). .env의 " + service.keyName() + "와 모델 이름, 그 서비스의 남은 금액을 확인하세요.");
+                failure = busy ? failure : e;
             }
         }
-        return json.writeValueAsString(body);
+        throw failure;
     }
 
-    private HttpResponse<String> send(String body) {
-        try {
-            return http.send(HttpRequest.newBuilder(URI.create(url + "/chat/completions"))
-                            .timeout(Duration.ofSeconds(TIMEOUT_SECONDS))
-                            .header("Content-Type", "application/json").header("Authorization", "Bearer " + key)
-                            .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
-                    HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), MAX_BYTES));
-        } catch (IOException e) {
-            throw new Unavailable(e.getClass().getSimpleName());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new Unavailable("interrupted");
-        }
+    private List<AiService> chosen() {
+        return Stream.of(first.get(), second.get()).distinct().flatMap(this::named).filter(AiService::configured).toList();
+    }
+
+    private Stream<AiService> named(String id) {
+        return services.stream().filter(service -> service.id().equals(id));
     }
 }

@@ -163,11 +163,21 @@ javaboard:
   # without it no emergency alert is sent. Recipients and alert kinds are set on the admin screen 긴급 알림.
   telegram:
     bot-token: ${JAVABOARD_TELEGRAM_BOT_TOKEN:}
-  # The AI that summarises links in posts (site setting link_summary.enabled): any that takes OpenAI's chat completions.
+  # The AIs that summarise links in posts (site setting link_summary.enabled); which of them is asked,
+  # and which stands in for it, are the site settings ai.first and ai.second. The openai address may be any service that takes OpenAI's chat completions.
   ai:
-    url: ${JAVABOARD_AI_URL:https://api.deepseek.com}
-    model: ${JAVABOARD_AI_MODEL:deepseek-flash}
-    api-key: ${JAVABOARD_AI_API_KEY:}
+    openai:
+      url: ${JAVABOARD_OPENAI_URL:https://api.openai.com/v1}
+      model: ${JAVABOARD_OPENAI_MODEL:gpt-6-luna}
+      api-key: ${JAVABOARD_OPENAI_API_KEY:}
+    deepseek:
+      url: ${JAVABOARD_DEEPSEEK_URL:https://api.deepseek.com}
+      model: ${JAVABOARD_DEEPSEEK_MODEL:deepseek-flash}
+      api-key: ${JAVABOARD_DEEPSEEK_API_KEY:}
+    claude:
+      url: ${JAVABOARD_CLAUDE_URL:https://api.anthropic.com/v1}
+      model: ${JAVABOARD_CLAUDE_MODEL:claude-haiku-5-5}
+      api-key: ${JAVABOARD_CLAUDE_API_KEY:}
   presence:
     # Where current visitors are kept: db (the current_visitors table, default) or redis (spring.data.redis.*, for
     # many servers or heavy traffic). The counting window is the site setting presence.window_minutes.

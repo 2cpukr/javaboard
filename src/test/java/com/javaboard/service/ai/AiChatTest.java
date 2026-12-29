@@ -1,89 +1,106 @@
 package com.javaboard.service.ai;
 
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterEach;
+import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.system.AdminAlerts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-/** What an AI is sent and how its answers are taken (a stand-in here). */
+/** The administrator says which AI is asked, and what happens when it does not answer. */
 class AiChatTest {
 
-    private final JsonMapper json = JsonMapper.builder().build();
-    private HttpServer server;
-    private volatile int status = 200;
-    private volatile String content = "{\"title\":\"제목\"}";
-    private volatile JsonNode asked;
-    private volatile String key;
+    private final AiService openAi = service("openai");
+    private final AiService deepSeek = service("deepseek");
+    private final AdminAlerts alerts = mock();
+    @SuppressWarnings("unchecked")
+    private final CachedSetting<String> first = mock(CachedSetting.class);
+    @SuppressWarnings("unchecked")
+    private final CachedSetting<String> second = mock(CachedSetting.class);
+    private final AiChat ai = new AiChat(first, second, alerts, List.of(openAi, deepSeek));
+
+    private static AiService service(String id) {
+        AiService service = mock();
+        when(service.id()).thenReturn(id);
+        when(service.name()).thenReturn(id);
+        when(service.keyName()).thenReturn("KEY_OF_" + id);
+        return service;
+    }
 
     @BeforeEach
-    void start() throws IOException {
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            asked = json.readTree(exchange.getRequestBody().readAllBytes());
-            key = exchange.getRequestHeaders().getFirst("Authorization");
-            var body = json.createObjectNode();
-            body.putArray("choices").addObject().putObject("message").put("content", content);
-            var bytes = json.writeValueAsString(body).getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(exchange.getRequestURI().getPath().endsWith("/chat/completions") ? status : 404, bytes.length);
-            exchange.getResponseBody().write(bytes);
-            exchange.close();
-        });
-        server.start();
-    }
-
-    @AfterEach
-    void stop() {
-        server.stop(0);
-    }
-
-    private AiChat ai(String path) {
-        return new AiChat("http://127.0.0.1:" + server.getAddress().getPort() + path, "small-model", "test-key");
-    }
-
-    @Test
-    void deepseekIsToldNotToThinkAndOthersAreAskedTheirWay() {
-        assertThat(ai("/deepseek/").ask("규칙", "질문", 300).path("title").asString()).isEqualTo("제목");
-        assertThat(key).isEqualTo("Bearer test-key");
-        assertThat(asked.path("model").asString()).isEqualTo("small-model");
-        assertThat(asked.path("messages").path(1).path("content").asString()).isEqualTo("질문");
-        assertThat(asked.path("thinking").path("type").asString()).isEqualTo("disabled");
-        assertThat(asked.path("max_tokens").asInt()).isEqualTo(300);
-        ai("/v1").ask("규칙", "질문", 300);
-        assertThat(asked.has("thinking")).isFalse();
-        assertThat(asked.path("max_completion_tokens").asInt()).isEqualTo(300);
-        assertThat(asked.has("reasoning_effort")).isFalse();
-        ai("/api.openai.com/v1").ask("규칙", "질문", 300);
-        assertThat(asked.path("reasoning_effort").asString()).isEqualTo("none");
-    }
-
-    @Test
-    void anAnswerThatIsNoObjectIsEmpty() {
-        for (var written : new String[]{"미안하지만", "[1]", "", "   "}) {
-            content = written;
-            assertThat(ai("/v1").ask("규칙", "질문", 300).isEmpty()).as(written).isTrue();
+    void bothAnswer() {
+        for (var service : List.of(openAi, deepSeek)) {
+            when(service.configured()).thenReturn(true);
+            var answer = JsonMapper.builder().build().createObjectNode().put("by", service.id());
+            when(service.ask(any(), any(), anyInt())).thenReturn(answer);
         }
     }
 
+    private void choose(String one, String other) {
+        when(first.get()).thenReturn(one);
+        when(second.get()).thenReturn(other);
+    }
+
+    private String answeredBy(String one, String other) {
+        choose(one, other);
+        return ai.ask("규칙", "질문", 100).path("by").asString();
+    }
+
     @Test
-    void askingAgainLaterOnlyHelpsWhenTheAiIsBusy() {
-        for (int busy : new int[]{429, 500, 503}) {
-            status = busy;
-            assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", 300)).isInstanceOf(AiChat.Unavailable.class);
-        }
-        for (int refused : new int[]{400, 401, 402}) {
-            status = refused;
-            assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", 300)).isInstanceOf(AiChat.Refused.class);
-        }
-        server.stop(0);
-        assertThatThrownBy(() -> ai("/v1").ask("규칙", "질문", 300)).isInstanceOf(AiChat.Unavailable.class);
+    void onlyTheFirstIsAskedWhileItAnswers() {
+        assertThat(answeredBy("openai", "deepseek")).isEqualTo("openai");
+        assertThat(answeredBy("deepseek", "openai")).isEqualTo("deepseek");
+        assertThat(answeredBy("deepseek", "none")).isEqualTo("deepseek");
+        verify(openAi, times(1)).ask(any(), any(), anyInt());
+    }
+
+    @Test
+    void theOtherStandsInOnlyWhereItIsAllowed() {
+        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 503"));
+        assertThat(answeredBy("openai", "deepseek")).isEqualTo("deepseek");
+        assertThatThrownBy(() -> answeredBy("openai", "none")).isInstanceOf(AiChat.Unavailable.class);
+        verify(alerts, never()).raise(any(), any(), any(), any());
+    }
+
+    @Test
+    void aRefusalIsReportedEvenWhenTheOtherAnswered() {
+        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Refused(401));
+        assertThat(answeredBy("openai", "deepseek")).isEqualTo("deepseek");
+        verify(alerts).raise(eq(AiChat.ALERT), eq("openai"), any(), contains("KEY_OF_openai"));
+        assertThatThrownBy(() -> answeredBy("openai", "none")).isInstanceOf(AiChat.Refused.class);
+    }
+
+    @Test
+    void itIsAskedAgainLaterWhenOneOfThemWasOnlyBusy() {
+        when(openAi.ask(any(), any(), anyInt())).thenThrow(new AiChat.Refused(402));
+        when(deepSeek.ask(any(), any(), anyInt())).thenThrow(new AiChat.Unavailable("HTTP 429"));
+        assertThatThrownBy(() -> answeredBy("openai", "deepseek")).isInstanceOf(AiChat.Unavailable.class);
+        assertThatThrownBy(() -> answeredBy("deepseek", "openai")).isInstanceOf(AiChat.Unavailable.class);
+    }
+
+    @Test
+    void anAiWithoutAKeyIsPassedOverAndNamedOnTheSettingsScreen() {
+        when(openAi.configured()).thenReturn(false);
+        assertThat(answeredBy("openai", "deepseek")).isEqualTo("deepseek");
+        assertThat(ai.configured()).isTrue();
+        choose("openai", "none");
+        assertThat(ai.configured()).isFalse();
+        assertThat(ai.warning(AiChat.FIRST_KEY, "openai")).get().asString().contains("KEY_OF_openai");
+        assertThat(ai.warning(AiChat.SECOND_KEY, "deepseek")).isEmpty();
+        assertThat(ai.warning(AiChat.SECOND_KEY, "none")).isEmpty();
+        assertThat(ai.warning("link_summary.enabled", "true")).isEmpty();
     }
 }

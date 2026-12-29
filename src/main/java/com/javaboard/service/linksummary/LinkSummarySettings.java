@@ -26,7 +26,7 @@ public class LinkSummarySettings implements SiteSettingDefinitions, SiteSettingC
     public static final String ENABLED_KEY = "link_summary.enabled";
     public static final String LIMIT_KEY = "link_summary.daily_limit";
     public static final String EXCLUDED_KEY = "link_summary.excluded_hosts";
-    static final String NO_KEY = "서버 .env에 JAVABOARD_AI_API_KEY가 없어서 켜도 요약하지 않습니다. 키를 넣고 다시 시작하세요.";
+    static final String NO_KEY = "서버 .env에 고른 AI(ai.first, ai.second)의 키가 없어서 켜도 요약하지 않습니다. 키를 넣고 다시 시작하세요.";
     private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, false,
             "링크 AI 요약 (한 줄에 링크만 있으면 주소 아래에 출처·제목·짧은 요약을 보여 줌. 켠 뒤에 올리거나 고친 글부터, "
                     + "비회원도 볼 수 있는 글만. 링크가 가리키는 페이지의 글을 바깥 AI로 보냄)");
