@@ -27,7 +27,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -63,9 +62,8 @@ public class GiveawayController {
 
     /** The form of a giveaway, or a ladder, that goes with a new post, for the window over the post form (site-ui/post-part.js). */
     @GetMapping("/boards/{code}/write/giveaway")
-    public String newForm(@PathVariable String code, @RequestParam(defaultValue = "false") boolean ladder,
-                          Authentication authentication, Model model) {
-        return form(model, access.openWritable(code, authentication), null, GiveawayForm.starting(ladder));
+    public String newForm(@PathVariable String code, Authentication authentication, Model model) {
+        return form(model, access.openWritable(code, authentication), null, new GiveawayForm());
     }
 
     /** Checks it; nothing is stored, the post form keeps it until the post is sent. */
@@ -184,6 +182,7 @@ public class GiveawayController {
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", form);
         }
+        model.addAttribute("firstLanes", GiveawayForm.FIRST_LANES);
         model.addAttribute("maxWinners", GiveawayForm.MAX_WINNERS);
         model.addAttribute("pointsOn", points.enabled());
         model.addAttribute("feePercent", settings.feePercent());
