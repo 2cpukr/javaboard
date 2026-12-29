@@ -1047,4 +1047,5 @@
 - [x] 휴대폰 글 보기의 뒤로 가기·돋보기가 제목과 겹치던 것 고치기 (2026-12-29-phone-post-top-line.txt)
 - [x] 글의 투표와 본문 사이의 선 지우기 (2026-12-29-poll-no-line.txt)
 - [x] 나눔·사다리 창에서 방식을 탭으로 고르기 (2026-12-29-giveaway-tabs.txt)
+- [x] PC에서 댓글 사진을 크게(기본 480px), 크기는 사이트 설정으로 (2026-12-29-comment-photo-size.txt)
 - [x] 댓글을 수정할 때 사진을 지우고 다시 고르기 (2026-12-29-comment-edit-photo.txt)

@@ -690,6 +690,12 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         }
         var window = page.locator("dialog.photo-window");
         var photos = page.locator(".comment-photo");
+        // A wide screen shows the board-width copy up to the site's size, a phone the small one.
+        var shown = photos.first().locator("img");
+        shown.scrollIntoViewIfNeeded();
+        page.waitForFunction("() => document.querySelector('.comment-photo img').naturalWidth === 1600");
+        assertThat(shown.boundingBox().width).isEqualTo(480);
+        assertThat(shown.boundingBox().height).isEqualTo(300);
         // Shown whole: nothing to open.
         assertThat(photos.last()).not().hasAttribute("href", Pattern.compile(".*"));
         photos.last().click();
@@ -707,6 +713,13 @@ class CommentWritingBrowserTest extends BrowserTestSupport {
         page.mouse().click(5, 340);
         assertThat(window).isHidden();
         assertThat(page.context().pages()).as("no new tab").hasSize(1);
+
+        page.setViewportSize(390, 800);
+        page.navigate(path);
+        photos.first().scrollIntoViewIfNeeded();
+        page.waitForFunction("() => document.querySelector('.comment-photo img').naturalWidth === 400");
+        assertThat(shown.boundingBox().height).isLessThanOrEqualTo(320);
+        expectNoSidewaysScroll("comment-photo-phone");
     }
 
     @Test

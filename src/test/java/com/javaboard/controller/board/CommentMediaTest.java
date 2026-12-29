@@ -137,6 +137,7 @@ class CommentMediaTest extends BoardWebTest {
         var delete = submitForm(writer, post(media, article), post(media, article) + "/comments/" + id + "/delete", Map.of());
         assertThat(delete.statusCode()).isEqualTo(302);
         assertThat(images.findById(imageId)).isEmpty();
+        assertThat(page(writer, post(media, article))).doesNotContain("alt=\"댓글 사진\"");
         assertThat(get(browser(), address).statusCode()).isEqualTo(404);
     }
 
