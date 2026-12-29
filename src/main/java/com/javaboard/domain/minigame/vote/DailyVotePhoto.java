@@ -4,17 +4,19 @@ import com.javaboard.domain.attachment.StoredFile;
 import com.javaboard.domain.attachment.StoredPicture;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 /**
- * The one photo of a daily vote ({@code daily_vote_photos}, V174): of a member's candidate, also while that is hung, or of
+ * The photo of one side of a daily vote ({@code daily_vote_photos}, V174, V180): of a member's candidate, also while that is hung, or of
  * a vote whose question came from the stock. It goes with the candidate, or once the vote is over.
  */
 @Entity
 @Table(name = "daily_vote_photos", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_daily_vote_photos_candidate", columnNames = "candidate_id"),
-        @UniqueConstraint(name = "uk_daily_vote_photos_vote", columnNames = "vote_id"),
+        @UniqueConstraint(name = "uk_daily_vote_photos_candidate", columnNames = {"candidate_id", "side"}),
+        @UniqueConstraint(name = "uk_daily_vote_photos_vote", columnNames = {"vote_id", "side"}),
         @UniqueConstraint(name = "uk_daily_vote_photos_stored", columnNames = "stored_name")})
 public class DailyVotePhoto extends StoredPicture {
 
@@ -24,6 +26,10 @@ public class DailyVotePhoto extends StoredPicture {
     @Column(name = "vote_id", updatable = false)
     private Long voteId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false, length = 10)
+    private VoteChoice side;
+
     /** Put up by the candidate's member, who gets more points for it; false: added by an administrator. */
     @Column(name = "by_author", nullable = false, updatable = false)
     private Boolean byAuthor;
@@ -31,25 +37,28 @@ public class DailyVotePhoto extends StoredPicture {
     protected DailyVotePhoto() {
     }
 
-    private DailyVotePhoto(Long candidateId, Long voteId, boolean byAuthor, StoredFile file) {
+    private DailyVotePhoto(Long candidateId, Long voteId, VoteChoice side, boolean byAuthor, StoredFile file) {
         super(file);
         this.candidateId = candidateId;
         this.voteId = voteId;
+        this.side = side;
         this.byAuthor = byAuthor;
     }
 
     /** {@code file} is a stored image whose type and size are known. */
-    public static DailyVotePhoto ofCandidate(Long candidateId, boolean byAuthor, StoredFile file) {
-        return new DailyVotePhoto(candidateId, null, byAuthor, file);
+    public static DailyVotePhoto ofCandidate(Long candidateId, VoteChoice side, boolean byAuthor, StoredFile file) {
+        return new DailyVotePhoto(candidateId, null, side, byAuthor, file);
     }
 
-    public static DailyVotePhoto ofStockVote(Long voteId, StoredFile file) {
-        return new DailyVotePhoto(null, voteId, false, file);
+    public static DailyVotePhoto ofStockVote(Long voteId, VoteChoice side, StoredFile file) {
+        return new DailyVotePhoto(null, voteId, side, false, file);
     }
 
     public Long getCandidateId() { return candidateId; }
 
     public Long getVoteId() { return voteId; }
+
+    public VoteChoice getSide() { return side; }
 
     public boolean isByAuthor() { return Boolean.TRUE.equals(byAuthor); }
 }

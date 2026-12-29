@@ -84,7 +84,7 @@ public class DailyVoteController {
                       RedirectAttributes redirect) {
         if (!result.hasErrors()) {
             try {
-                candidates.add(principal.getUserId(), form.getChoiceA(), form.getChoiceB(), form.getFiles());
+                candidates.add(principal.getUserId(), form.getChoiceA(), form.getChoiceB(), form.photos());
                 redirect.addFlashAttribute("voteNotice", "후보를 올렸습니다.");
                 return BACK;
             } catch (BusinessException e) {
@@ -117,7 +117,7 @@ public class DailyVoteController {
 
     private String editPage(Long id, Authentication authentication, DatabaseUserPrincipal principal, Model model) {
         model.addAttribute("editing", id);
-        model.addAttribute("editingPhoto", query.photoOf(id));
+        model.addAttribute("editingPhotos", query.photosOf(id));
         return page(TOP, authentication, principal, model);
     }
 
@@ -127,7 +127,7 @@ public class DailyVoteController {
                        RedirectAttributes redirect) {
         if (!result.hasErrors()) {
             try {
-                candidates.edit(principal.getUserId(), id, form.getChoiceA(), form.getChoiceB(), form.getFiles(), form.isPhotoGone());
+                candidates.edit(principal.getUserId(), id, form.getChoiceA(), form.getChoiceB(), form.photos());
                 redirect.addFlashAttribute("voteNotice", "후보를 고쳤습니다.");
                 return BACK;
             } catch (BusinessException e) {

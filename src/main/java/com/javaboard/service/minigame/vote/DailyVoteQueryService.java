@@ -24,6 +24,7 @@ import com.javaboard.service.settings.DisplayTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -117,42 +118,47 @@ public class DailyVoteQueryService {
     }
 
     /** The photos on the page by candidate; the one of a vote from the stock by {@code null}. */
-    private Map<Long, DailyVotePhoto> photos(DailyVote today, Page<DailyVoteCandidate> rows) {
+    private Map<Long, List<DailyVotePhoto>> photos(DailyVote today, Page<DailyVoteCandidate> rows) {
         var ids = new HashSet<>(rows.map(DailyVoteCandidate::getId).toList());
         if (today.getCandidateId() != null) {
             ids.add(today.getCandidateId());
         }
-        var found = new HashMap<Long, DailyVotePhoto>();
-        photos.shown(today, ids).forEach(photo -> found.put(photo.getCandidateId(), photo));
+        var found = new HashMap<Long, List<DailyVotePhoto>>();
+        photos.shown(today, ids).forEach(photo -> found.computeIfAbsent(photo.getCandidateId(), id -> new ArrayList<>()).add(photo));
         return found;
     }
 
-    private DailyVotePage.Photo photo(DailyVotePhoto photo, boolean hung) {
-        return photo == null ? null : new DailyVotePage.Photo(photo.getId(), photo.getImageWidth(), photo.getImageHeight(),
-                hung && photo.isByAuthor() && points.forPhoto() > 0);
+    /** A first, then B; {@code found}: {@code null} for none. */
+    private List<DailyVotePage.Photo> photos(List<DailyVotePhoto> found, boolean hung) {
+        if (found == null) {
+            return List.of();
+        }
+        boolean pays = hung && points.forPhoto() > 0 && found.stream().filter(DailyVotePhoto::isByAuthor).count() == 1;
+        return found.stream().sorted(Comparator.comparing(DailyVotePhoto::getSide)).map(photo -> new DailyVotePage.Photo(photo.getId(),
+                photo.getSide(), photo.getImageWidth(), photo.getImageHeight(), pays && photo.isByAuthor())).toList();
     }
 
-    /** The photo of a candidate being changed; {@code null} for none. */
-    public DailyVotePage.Photo photoOf(Long candidateId) {
-        return photo(photos.ofCandidate(candidateId).orElse(null), false);
+    /** The photos of a candidate being changed. */
+    public List<DailyVotePage.Photo> photosOf(Long candidateId) {
+        return photos(photos.ofCandidate(candidateId), false);
     }
 
     /** To who may not see it: only the days it hangs. */
     private DailyVotePage.Today closed(DailyVote vote) {
-        return new DailyVotePage.Today(vote.getId(), term(vote), null, null, 0, 0, null, null, null, null, true);
+        return new DailyVotePage.Today(vote.getId(), term(vote), null, null, 0, 0, null, null, null, List.of(), true);
     }
 
     private DailyVotePage.Today today(Long userId, boolean administrator, DailyVote vote, Long authorId, String author,
-                                      Map<Long, DailyVotePhoto> shownPhotos) {
+                                      Map<Long, List<DailyVotePhoto>> shownPhotos) {
         VoteChoice mine = userId == null ? null
                 : ballots.findByVoteIdAndUserId(vote.getId(), userId).map(DailyVoteBallot::getChoice).orElse(null);
         Long reportable = userId == null || authorId == null || (authorId.equals(userId) || vote.isHidden()) && !administrator ? null : vote.getCandidateId();
         return new DailyVotePage.Today(vote.getId(), term(vote), vote.getChoiceA(), vote.getChoiceB(),
-                vote.getVotesA(), vote.getVotesB(), mine, author, reportable, photo(shownPhotos.get(vote.getCandidateId()), true), vote.isHidden());
+                vote.getVotesA(), vote.getVotesB(), mine, author, reportable, photos(shownPhotos.get(vote.getCandidateId()), true), vote.isHidden());
     }
 
     private List<DailyVotePage.Row> rows(Long userId, Page<DailyVoteCandidate> found, Map<Long, Author> authors,
-                                          Map<Long, DailyVotePhoto> shownPhotos) {
+                                          Map<Long, List<DailyVotePhoto>> shownPhotos) {
         var ids = found.map(DailyVoteCandidate::getId).toList();
         Set<Long> recommended = userId == null || ids.isEmpty() ? Set.of() : marks.markedBy(userId, Kind.RECOMMEND, ids);
         int rank = found.getNumber() * CANDIDATES;
@@ -164,7 +170,7 @@ public class DailyVoteQueryService {
                     candidate.getRecommends(), Author.of(authors, candidate.getAuthorId()).name(),
                     candidate.getAuthorId().equals(userId), recommended.contains(candidate.getId()),
                     waiting && rank == 1 && candidate.getRecommends() >= settings.minRecommends(),
-                    photo(shownPhotos.get(candidate.getId()), false),
+                    photos(shownPhotos.get(candidate.getId()), false),
                     waiting && candidate.getAuthorId().equals(userId) && candidate.getRecommends() == 0, candidate.getEdits(),
                     candidate.isHidden(), candidate.isWaiting() ? null : displayTime.formatDate(candidate.getCreatedAt()).substring("yyyy-".length())));
         }

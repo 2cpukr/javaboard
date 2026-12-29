@@ -2,6 +2,7 @@ package com.javaboard.service.minigame.vote;
 
 import com.javaboard.domain.minigame.vote.DailyVote;
 import com.javaboard.domain.minigame.vote.DailyVotePhoto;
+import com.javaboard.domain.minigame.vote.VoteChoice;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVotePhotoRepository;
@@ -27,7 +28,7 @@ public class DailyVotePhotos {
 
     /** The {@code ThumbnailQueue} kind of these photos. */
     public static final String THUMBNAILS = "VOTE";
-    /** The form's box, where a refusal is told. */
+    /** The form's box, where a refusal is told, before the side: {@code filesA}, {@code filesB}. */
     static final String FIELD = "files";
     private static final long MAX_BYTES = 10L * 1024 * 1024;
     private static final int MAX_WIDTH = 1200;
@@ -62,13 +63,13 @@ public class DailyVotePhotos {
 
     /** {@code uploaderId}: whose daily upload quota it counts against. */
     @Transactional(propagation = Propagation.MANDATORY)
-    void putOnCandidate(Long candidateId, Long uploaderId, boolean byAuthor, MultipartFile file) {
-        keep(DailyVotePhoto.ofCandidate(candidateId, byAuthor, uploads.store(file, uploaderId, maxBytes(), FIELD)));
+    void putOnCandidate(Long candidateId, VoteChoice side, Long uploaderId, boolean byAuthor, MultipartFile file) {
+        keep(DailyVotePhoto.ofCandidate(candidateId, side, byAuthor, uploads.store(file, uploaderId, maxBytes(), FIELD + side)));
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    void putOnStockVote(Long voteId, Long uploaderId, MultipartFile file) {
-        keep(DailyVotePhoto.ofStockVote(voteId, uploads.store(file, uploaderId, maxBytes(), FIELD)));
+    void putOnStockVote(Long voteId, VoteChoice side, Long uploaderId, MultipartFile file) {
+        keep(DailyVotePhoto.ofStockVote(voteId, side, uploads.store(file, uploaderId, maxBytes(), FIELD + side)));
     }
 
     private void keep(DailyVotePhoto photo) {
@@ -84,18 +85,19 @@ public class DailyVotePhotos {
         return photos.findById(id);
     }
 
-    Optional<DailyVotePhoto> ofCandidate(Long candidateId) {
-        return photos.findByCandidateId(candidateId).stream().findFirst();
+    List<DailyVotePhoto> ofCandidate(Long candidateId) {
+        return photos.findByCandidateId(candidateId);
     }
 
-    boolean onCandidate(Long candidateId) {
-        return photos.existsByCandidateId(candidateId);
+    boolean onCandidate(Long candidateId, VoteChoice side) {
+        return photos.existsByCandidateIdAndSide(candidateId, side);
     }
 
-    boolean onVote(Long voteId) {
-        return photos.existsByVoteId(voteId);
+    boolean onVote(Long voteId, VoteChoice side) {
+        return photos.existsByVoteIdAndSide(voteId, side);
     }
 
+    /** Whether its member put up either one. */
     boolean byAuthor(Long candidateId) {
         return photos.existsByCandidateIdAndByAuthorTrue(candidateId);
     }
@@ -120,6 +122,10 @@ public class DailyVotePhotos {
 
     void deleteOf(Long candidateId) {
         files.delete(photos, photos.findByCandidateId(candidateId));
+    }
+
+    void deleteOf(Long candidateId, VoteChoice side) {
+        files.delete(photos, photos.findByCandidateIdAndSide(candidateId, side));
     }
 
     @EventListener

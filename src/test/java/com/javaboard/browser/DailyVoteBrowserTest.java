@@ -102,20 +102,23 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         page.navigate("/games/vote");
         page.locator("#choiceA").fill("큰 화면");
         page.locator("#choiceB").fill("큰 화면");
-        var add = page.locator(".vote-photo-add");
-        add.locator("input").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
+        var add = page.locator(".vote-photo-add").first();
+        var addB = page.locator(".vote-photo-add").last();
+        add.locator("input[type=file]").setInputFiles(new FilePayload("a.png", "image/png", TestPictures.png(1600, 900)));
         assertThat(add).hasClass(Pattern.compile("has-photo"));
         page.locator(".vote-new-row button[type=submit]").click();
         assertThat(page.locator(".vote-error")).containsText("서로 다른 둘을");
         assertThat(add).hasClass(Pattern.compile("has-photo"));
         page.locator("#choiceB").fill("두 화면");
+        addB.locator("input[type=file]").setInputFiles(new FilePayload("b.png", "image/png", TestPictures.png(900, 900)));
+        assertThat(addB).hasClass(Pattern.compile("has-photo"));
         page.locator(".vote-new-row button[type=submit]").click();
 
         var row = page.locator(".vote-row:has-text('큰 화면')");
-        assertThat(row.locator(".vote-thumb img")).isVisible();
+        assertThat(row.locator(".vote-thumb img")).hasCount(2);
         expectNoSidewaysScroll("daily-vote-photo");
         // Its script has seen the picture once it has loaded.
-        row.locator(".vote-thumb[data-href]").click();
+        row.locator(".vote-thumb[data-href]").first().click();
         assertThat(page.locator("dialog.photo-window[open]")).isVisible();
         page.keyboard().press("Escape");
 
@@ -126,6 +129,7 @@ class DailyVoteBrowserTest extends BrowserTestSupport {
         assertThat(add).not().hasClass(Pattern.compile("has-photo"));
         page.locator(".vote-new-row button[type=submit]").click();
         assertThat(page.locator(".site-toast")).containsText("후보를 고쳤습니다.");
-        assertThat(row.locator(".vote-thumb")).hasCount(0);
+        assertThat(row.locator(".vote-thumb img")).hasCount(1);
+        assertThat(row.locator(".vote-thumb img")).hasAttribute("alt", "큰 화면 vs 두 화면 사진");
     }
 }

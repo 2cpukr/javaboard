@@ -1,6 +1,7 @@
 package com.javaboard.repository.minigame.vote;
 
 import com.javaboard.domain.minigame.vote.DailyVotePhoto;
+import com.javaboard.domain.minigame.vote.VoteChoice;
 import com.javaboard.repository.attachment.StoredFileRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,9 +13,11 @@ public interface DailyVotePhotoRepository extends StoredFileRepository<DailyVote
 
     List<DailyVotePhoto> findByCandidateId(Long candidateId);
 
-    boolean existsByCandidateId(Long candidateId);
+    List<DailyVotePhoto> findByCandidateIdAndSide(Long candidateId, VoteChoice side);
 
-    boolean existsByVoteId(Long voteId);
+    boolean existsByCandidateIdAndSide(Long candidateId, VoteChoice side);
+
+    boolean existsByVoteIdAndSide(Long voteId, VoteChoice side);
 
     boolean existsByCandidateIdAndByAuthorTrue(Long candidateId);
 

@@ -5,6 +5,7 @@ import com.javaboard.controller.board.FileResponses;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SitePublicPages;
+import com.javaboard.domain.minigame.vote.VoteChoice;
 import com.javaboard.service.attachment.ThumbnailQueue;
 import com.javaboard.service.minigame.vote.DailyVotePhotoDesk;
 import com.javaboard.service.minigame.vote.DailyVotePhotos;
@@ -51,17 +52,17 @@ public class DailyVotePhotoController implements SitePublicPages {
                 administrators.are(authentication)));
     }
 
-    /** On a candidate, or else on the vote of now. */
+    /** On a side of a candidate, or else on the vote of now. */
     @PostMapping("/games/vote/photos")
     public String put(@RequestParam(required = false) Long candidate, @RequestParam(required = false) Long vote,
-                      @RequestParam MultipartFile files, DailyVoteBack at, Authentication authentication,
+                      @RequestParam VoteChoice side, @RequestParam MultipartFile files, DailyVoteBack at, Authentication authentication,
                       @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
         administrators.require(authentication);
         return DailyVoteController.act(at, redirect, () -> {
             if (candidate != null) {
-                desk.putOnCandidate(principal.getUserId(), candidate, files);
+                desk.putOnCandidate(principal.getUserId(), candidate, side, files);
             } else {
-                desk.putOnVote(principal.getUserId(), vote, files);
+                desk.putOnVote(principal.getUserId(), vote, side, files);
             }
             return "사진을 넣었습니다.";
         });

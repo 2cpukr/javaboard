@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate;
 import com.javaboard.domain.minigame.vote.DailyVoteCandidate.Status;
 import com.javaboard.domain.report.ReportTarget;
+import com.javaboard.dto.minigame.vote.DailyVotePhotoChange;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.minigame.vote.DailyVoteCandidateRepository;
 import com.javaboard.repository.minigame.vote.DailyVoteMarkRepository;
@@ -15,7 +16,6 @@ import com.javaboard.service.report.KindReports;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -59,9 +59,8 @@ public class DailyVoteCandidates {
         this.photos = photos;
     }
 
-    /** {@code photo}: {@code null} or empty for none. */
     @Transactional
-    public void add(Long userId, String typedA, String typedB, MultipartFile photo) {
+    public void add(Long userId, String typedA, String typedB, List<DailyVotePhotoChange> photoChanges) {
         game.requireOn();
         var words = Words.of(typedA, typedB);
         requireNotNew(userId);
@@ -71,9 +70,7 @@ public class DailyVoteCandidates {
         }
         requireNew(words, 0L);
         var saved = candidates.save(new DailyVoteCandidate(userId, words.a(), words.b()));
-        if (photo != null && !photo.isEmpty()) {
-            photos.putOnCandidate(saved.getId(), userId, true, photo);
-        }
+        change(saved.getId(), userId, photoChanges);
     }
 
     /** The two choices as they are kept; 400 when they cannot be. */
@@ -103,23 +100,27 @@ public class DailyVoteCandidates {
     }
 
     /**
-     * The member changes the words and the photo ({@code photo}: a new one, {@code photoGone}: none any more) while nobody
-     * has recommended or reported the candidate.
+     * The member changes the words and the photos while nobody has recommended or reported the candidate.
      */
     @Transactional
-    public void edit(Long userId, Long id, String typedA, String typedB, MultipartFile photo, boolean photoGone) {
+    public void edit(Long userId, Long id, String typedA, String typedB, List<DailyVotePhotoChange> photoChanges) {
         game.requireOn();
         var words = Words.of(typedA, typedB);
         gate.hold(userId);
         var candidate = editable(candidates.findLocked(id), userId);
         requireNew(words, id);
         candidate.edit(words.a(), words.b());
-        boolean newPhoto = photo != null && !photo.isEmpty();
-        if (newPhoto || photoGone) {
-            photos.deleteOf(id);
-        }
-        if (newPhoto) {
-            photos.putOnCandidate(id, userId, true, photo);
+        change(id, userId, photoChanges);
+    }
+
+    private void change(Long id, Long userId, List<DailyVotePhotoChange> photoChanges) {
+        for (var photo : photoChanges) {
+            if (photo.isNew() || photo.gone()) {
+                photos.deleteOf(id, photo.side());
+            }
+            if (photo.isNew()) {
+                photos.putOnCandidate(id, photo.side(), userId, true, photo.file());
+            }
         }
     }
 
@@ -153,7 +154,7 @@ public class DailyVoteCandidates {
         auditRecorder.recordMemberAction(AuditAction.DAILY_VOTE_DELETE, members.reference(userId), "id=" + id);
     }
 
-    /** What goes with a candidate that is taken back or down: its marks and its photo. */
+    /** What goes with a candidate that is taken back or down: its marks and its photos. */
     void forget(Long id) {
         marks.deleteOf(id);
         photos.deleteOf(id);
