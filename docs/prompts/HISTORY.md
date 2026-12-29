@@ -1069,3 +1069,4 @@
 - [x] 관리자 "이용 제한": 회원가입 중단, 읽기 전용, 회원 로그인 막기를 따로 켜고 끔 (2026-12-29-site-restrictions.txt)
 - [x] 최근글의 공지 아이콘 높이를 제목 글자에 맞추기 (2026-12-29-home-notice-mark-height.txt)
 - [x] 워드·엑셀 붙여넣기: 목록, 제목 1, 사진, 합친 칸, 칸 맞춤이 들어가고 숨긴 줄·칸은 빠짐 (2026-12-29-paste-word-excel.txt)
+- [x] 편집기 번들(editor.js·code-view.js·phone-picker.js) 맨 윗줄에 저작권자 이름, 전문은 BUNDLED-NOTICES.txt (2026-12-29-editor-bundle-copyright.txt)

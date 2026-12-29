@@ -28,4 +28,6 @@ javaboard 자체는 [Apache License 2.0](../LICENSE)이고, 저작권 표시는 
 | `com.github.usefulness:webp-imageio` 안 `native/*` | libwebp (WebP 저장) | BSD-3-Clause + Google 특허 허락 |
 | `static/site-ui/icons/` (사이트 아이콘) | javaboard용으로 만든 것 | Apache-2.0 |
 
+압축한 세 번들(`editor.js`, `code-view.js`, `phone-picker.js`)은 맨 윗줄에 들어간 코드의 저작권자와 라이선스를 적고 전문은 `BUNDLED-NOTICES.txt`를 가리킵니다(`scripts/build-editor.sh`의 `--banner`). 들어간 코드를 바꾸면 그 줄도 함께 고칩니다.
+
 글꼴 파일은 넣지 않았습니다(방문자 기기의 글꼴을 씀).

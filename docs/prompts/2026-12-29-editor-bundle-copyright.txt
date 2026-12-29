@@ -1,0 +1,16 @@
+저작권 문구는 어디에 들어 있어?
+(Tiptap 편집기. 답: BUNDLED-NOTICES.txt에는 있고, 브라우저로 내려가는 editor.js에는 "Tiptap and ProseMirror (MIT licensed)"만 있음)
+ㅇㅇ. 수정해줘
+tiptap의 저작권에 대한 것도 faq에 넣어줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+- 압축한 세 번들 맨 윗줄(esbuild --banner, scripts/build-editor.sh)에 들어간 코드의 저작권자와 라이선스를 적고, 전문은 jar의 META-INF/BUNDLED-NOTICES.txt를 가리키게 함.
+  - static/site-ui/editor.js: Tiptap GmbH, Marijn Haverbeke(ProseMirror), Nick Frasser(linkifyjs), Lucide, Feather(Cole Bemis)
+  - static/site-ui/code-view.js: Ivan Sagalaev(highlight.js), Lucide
+  - static/admin/editor-ui/phone-picker.js: Lucide, Feather
+- 원래 라이선스 주석을 끝에 남기는 설정(--legal-comments=eof)은 있었지만 이 패키지들의 배포본에 그런 주석이 없어 아무것도 남지 않았음.
+- 다시 빌드해 세 파일 모두 첫 줄만 바뀐 것을 확인함(코드·화면은 같음).
+- FAQ에 "라이선스" 묶음과 질문 하나: Tiptap은 MIT라 회사에서도 무료, 저작권 문구를 지우지 말 것, 문구 자리 세 곳, 돈이 드는 것은 Tiptap 유료 확장·클라우드(javaboard는 안 씀, 금액 대신 가격 페이지 링크).
+함께 고친 문서: docs/LICENSES.md, FAQ.md, README.md(문서 표의 FAQ 설명).
+테스트: 첫 줄 주석만 바뀌어 따로 돌리지 않음(PR의 CI가 전체를 돌림).
