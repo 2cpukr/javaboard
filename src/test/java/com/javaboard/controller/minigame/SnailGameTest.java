@@ -84,7 +84,9 @@ class SnailGameTest extends BoardWebTest {
     void theBetIsTakenAndThePlacePaysBack() throws Exception {
         points("snail-player", 10_000);
         var player = member("snail-player");
-        assertThat(page(player, "/games/snail")).contains("snail-form", "남은 판 20<");
+        assertThat(page(player, "/games/snail")).contains("snail-form", "남은 판 20<")
+                .as("the least bet waits in the box").containsPattern("id=\"bet\"[^>]*value=\"200\"")
+                .containsPattern("aria-pressed=\"true\"[^>]*data-bet=\"200\"").containsPattern("aria-pressed=\"false\"[^>]*data-bet=\"300\"");
         var result = bet(player, 2, 300);
         var order = result.replaceAll("(?s).*data-order=\"([0-9,]+)\".*", "$1");
         assertThat(order.split(",")).hasSize(5).containsExactlyInAnyOrder("1", "2", "3", "4", "5");
