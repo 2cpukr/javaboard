@@ -195,12 +195,12 @@ public class RichDocuments {
             kept.set("attrs", attrs);
         }
         if (!leaf) {
-            var arranged = arrange(handler, content);
+            var arranged = handler.arranged(arrange(handler, content));
             if (arranged.isEmpty() && handler.content() == Content.BLOCKS && !handler.standalone()) {
                 // An empty table cell or list item keeps its place (as an empty paragraph, as the editor makes it).
                 arranged = List.of(NODES.objectNode().put("type", Paragraph.TYPE));
             }
-            if (arranged.isEmpty() && handler.content() != Content.INLINE) {
+            if (arranged.isEmpty() && handler.content() != Content.INLINE && !handler.keptEmpty()) {
                 return List.of();
             }
             if (!arranged.isEmpty()) {

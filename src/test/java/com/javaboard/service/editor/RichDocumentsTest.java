@@ -250,7 +250,7 @@ class RichDocumentsTest {
     }
 
     private static String cell(String type, String content) {
-        return "{\"type\":\"" + type + "\",\"attrs\":{\"colspan\":2,\"colwidth\":[300]},\"content\":[" + content + "]}";
+        return "{\"type\":\"" + type + "\",\"attrs\":{\"colspan\":\"2\",\"colwidth\":[300]},\"content\":[" + content + "]}";
     }
 
     private static String row(String... cells) {
@@ -258,7 +258,7 @@ class RichDocumentsTest {
     }
 
     @Test
-    void tablesKeepRowsOfCellsWithoutMergesOrWidthsAndPartsOutsideATableGiveUpTheirText() {
+    void tablesKeepRowsOfCellsWithoutWidthsAndPartsOutsideATableGiveUpTheirText() {
         var html = html(doc("{\"type\":\"table\",\"content\":["
                 + row(cell("tableHeader", paragraph(text("부품"))), cell("tableCell", paragraph(text("가격")))) + ","
                 + paragraph(text("떠돌이")) + ","
@@ -288,6 +288,30 @@ class RichDocumentsTest {
                 + row(cell("tableCell", paragraph(text("가"))), cell("tableCell", paragraph(text("나")))) + "]}")).json();
         allowed.remove("table");
         assertThat(documents.render(stored, RenderContext.NONE)).isEqualTo("<p>가</p><p>나</p>");
+    }
+
+    private static String merged(int columns, int rows, String words) {
+        return "{\"type\":\"tableCell\",\"attrs\":{\"colspan\":" + columns + ",\"rowspan\":" + rows + "},\"content\":[" + paragraph(text(words)) + "]}";
+    }
+
+    @Test
+    void mergedCellsStayMergedWithinTheirTable() {
+        assertThat(html(doc("{\"type\":\"table\",\"content\":["
+                + row(merged(2, 1, "제목")) + "," + row(merged(1, 2, "가"), merged(1, 1, "나")) + "," + row(merged(1, 1, "다")) + "]}")))
+                .isEqualTo("<div class=\"rich-table\"><table><tbody><tr><td colspan=\"2\"><p>제목</p></td></tr>"
+                        + "<tr><td rowspan=\"2\"><p>가</p></td><td><p>나</p></td></tr><tr><td><p>다</p></td></tr></tbody></table></div>");
+        // Larger than the table, over another cell, and a row all taken from above.
+        assertThat(html(doc("{\"type\":\"table\",\"content\":["
+                + row(merged(1, 1, "가"), merged(1, 2, "나"), merged(1_000_000, -3, "다")) + ","
+                + row(merged(5, 1_000_000, "라")) + "]}")))
+                .isEqualTo("<div class=\"rich-table\"><table><tbody>"
+                        + "<tr><td><p>가</p></td><td rowspan=\"2\"><p>나</p></td><td colspan=\"8\"><p>다</p></td></tr>"
+                        + "<tr><td><p>라</p></td></tr></tbody></table></div>");
+        assertThat(html(doc("{\"type\":\"table\",\"content\":["
+                + row(merged(2, 3, "모두")) + "," + row() + "," + row() + "," + row(merged(1, 1, "끝")) + "]}")))
+                .isEqualTo("<div class=\"rich-table\"><table><tbody><tr><td colspan=\"2\"><p>모두</p></td></tr>"
+                        + "<tr><td><p>끝</p></td></tr></tbody></table></div>");
+        assertThat(html(doc("{\"type\":\"table\",\"content\":[" + row() + "]}," + paragraph(text("뒤"))))).isEqualTo("<p>뒤</p>");
     }
 
     @Test

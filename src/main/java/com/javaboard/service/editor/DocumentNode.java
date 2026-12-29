@@ -39,6 +39,16 @@ public interface DocumentNode extends DocumentPart {
         return Integer.MAX_VALUE;
     }
 
+    /** Its checked children as it keeps them together (a table's rows with their merged cells). */
+    default List<ObjectNode> arranged(List<ObjectNode> children) {
+        return children;
+    }
+
+    /** Whether it stays with nothing in it, for its parent to decide ({@link #arranged}). */
+    default boolean keptEmpty() {
+        return false;
+    }
+
     /** False for a node that only makes sense inside its parent (a list item, a table row or cell): found elsewhere it
      *  gives up its content. */
     default boolean standalone() {

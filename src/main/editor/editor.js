@@ -11,6 +11,7 @@
 import { Editor, Extension, getHTMLFromFragment, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { NodeSelection, Selection } from '@tiptap/pm/state';
+import { TableMap } from '@tiptap/pm/tables';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
 import Highlight from '@tiptap/extension-highlight';
@@ -20,7 +21,8 @@ import { documentOf, WriteAbove, writeAbove } from './above.js';
 import { endOf, isBlank, ROW, writeBelow, WriteBelow } from './below.js';
 import { joinLines } from './code-lines.js';
 import { icon, logo } from './icons.js';
-import { inPage, linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
+import { linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
+import { copied, readable } from './office.js';
 import { phoneTools } from './phone-tools.js';
 import { Arriving, putIn, putInPictures, putInPlaceOf } from './pictures.js';
 import { IMAGE_TYPES, pictureSender, refusals } from './sending.js';
@@ -298,11 +300,16 @@ function start(box, host = null) {
 
     /** Sends the pictures and puts them in as they arrive, then says which ones were not taken. */
     async function addPictures(files, droppedAt) {
-        const send = picturesFor(files);
         const notTaken = [];
-        await putInPictures(editor.view, files, {
+        await putInPictures(editor.view, files, { droppedAt, ...arriving(files, notTaken) });
+        if (notTaken.length) tell(refusals(notTaken));
+    }
+
+    /** How the pictures go in; the ones that are refused are added to {@code notTaken}. */
+    function arriving(files, notTaken) {
+        const send = picturesFor(files);
+        return {
             type: editor.schema.nodes.image,
-            droppedAt,
             box: () => {
                 const place = document.createElement('div');
                 place.className = 'rich-arriving-one';
@@ -318,8 +325,29 @@ function start(box, host = null) {
                 turns.set(String(picture.id), { file: picture.file, quarters: 0, pictures: [picture] });
                 return imageNode(picture, file.name);
             },
-        });
-        if (notTaken.length) tell(refusals(notTaken));
+        };
+    }
+
+    /** The pictures of the text that is about to be put in go where it has their marks. */
+    function expectPictures(along, left) {
+        const notTaken = [];
+        editor.storage.arriving.pasting = {
+            files: along,
+            ...arriving([...along.values()], notTaken),
+            done: (work) => track(work.then(() => {
+                if (notTaken.length) tell([left, refusals(notTaken)].filter(Boolean).join('\n'));
+            })),
+        };
+    }
+
+    /** What is being pasted (office.js), while it is. */
+    let pasting = null;
+    function startPaste(clipboard) {
+        // The app sends its pictures itself.
+        pasting = clipboard ? copied(clipboard.getData('text/html'), clipboard.getData('text/rtf'), has('image') && !host) : null;
+        // One picture alone is there as it is.
+        if (pasting && !pasting.words && clipboard.files.length && pasting.files.size < 2) pasting = { ...pasting, page: null, files: new Map() };
+        setTimeout(() => { pasting = null; });
     }
 
     const imageNode = ({ id, width, height }, fileName) => editor.schema.nodes.image.create({
@@ -455,17 +483,29 @@ function start(box, host = null) {
             scrollThreshold: besideTools,
             attributes: { class: 'rich-content rich-input', 'aria-label': '본문', role: 'textbox', 'aria-multiline': 'true' },
             clipboardTextParser: linesOf,
+            transformPastedHTML: (html) => readable(html, pasting?.page, { h1: has('heading'), ol: has('orderedList'), ul: has('bulletList') }),
             transformPasted: plainTables,
+            handleDOMEvents: {
+                paste: (view, event) => {
+                    startPaste(event.clipboardData);
+                    return false;
+                },
+            },
             handlePaste: (view, event) => {
                 const files = filesOf(event.clipboardData);
-                const { words, pictures } = inPage(event.clipboardData?.getData('text/html') || '');
+                const { words = false, files: along = new Map(), missing = 0 } = pasting || {};
                 // Excel and Word give a picture of the cells or words along with them.
-                if (files.length && !words) {
+                if (files.length && !words && !along.size) {
                     addFiles(files);
                     return true;
                 }
-                tell(pictures && has('image') ? `붙여 넣은 글의 사진 ${pictures}장은 들어가지 않았습니다. 이미지 버튼으로 넣어 주세요.` : '');
+                const left = missing && has('image') ? `붙여 넣은 글의 사진 ${missing}장은 들어가지 않았습니다. 이미지 버튼으로 넣어 주세요.` : '';
+                tell(left);
                 writeBelow(view);
+                if (along.size) {
+                    expectPictures(along, left);
+                    return false;
+                }
                 return pasteVideo(view, event.clipboardData?.getData('text/plain').trim() || '');
             },
             handleDrop: (view, event, slice, moved) => {
@@ -729,7 +769,10 @@ function start(box, host = null) {
             const { $from } = editor.state.selection;
             for (let depth = $from.depth; depth > 0; depth--) {
                 const node = $from.node(depth);
-                if (node.type.name === 'table') return { rows: node.childCount, columns: node.firstChild ? node.firstChild.childCount : 0 };
+                if (node.type.name === 'table') {
+                    const { height, width } = TableMap.get(node);
+                    return { rows: height, columns: width };
+                }
             }
             return null;
         };
