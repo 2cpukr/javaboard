@@ -6,6 +6,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.traffic.BusyTimes;
 import com.javaboard.support.FakeTurnstileServer;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
@@ -16,20 +17,24 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import java.net.CookieManager;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 /**
  * Cloudflare Turnstile: off until switched on with both keys; then the chosen places (the whole site on a first visit,
  * sign-in, writing) send an IP and browser without a pass to /challenge, which asks Cloudflare (here a stand-in
  * server), gives a pass cookie and goes back; refused tokens are asked again; an unreachable Cloudflare lets the
  * visitor through with a short pass where administrators allow it and asks to try again later elsewhere (sign-up and
- * administrator sign-in by default), all recorded; search engines go through the site-wide check; the secret key never leaves the
+ * administrator sign-in by default), all recorded; search engines go through the site-wide check; while the
+ * site is busy first visits are checked without being chosen; the secret key never leaves the
  * server. Usernames start with "tsl-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -41,6 +46,9 @@ class TurnstileTest extends BoardWebTest {
 
     @Autowired
     private AdminUserRepository adminUserRepository;
+
+    @MockitoSpyBean
+    private BusyTimes busyTimes;
 
     private Board board;
 
@@ -63,6 +71,7 @@ class TurnstileTest extends BoardWebTest {
         set(TurnstileSettings.SITE_KEY_KEY, "test-site-key");
         set(TurnstileSettings.SECRET_KEY_KEY, SECRET);
         siteSettings().keep(TurnstileSettings.ENABLED_KEY, TurnstileSettings.PLACES_KEY, TurnstileSettings.PASS_HOURS_KEY,
+                TurnstileSettings.SITE_WHEN_BUSY_KEY,
                 TurnstileSettings.EXEMPT_AGENTS_KEY, TurnstileSettings.FAIL_OPEN_PLACES_KEY, TurnstileSettings.FAIL_OPEN_MINUTES_KEY);
     }
 
@@ -132,6 +141,49 @@ class TurnstileTest extends BoardWebTest {
         } finally {
             off();
         }
+    }
+
+    @Test
+    void visitorsAreCheckedByThemselvesWhileTheSiteIsBusy() throws Exception {
+        try {
+            on("LOGIN");
+            var member = browser();
+            assertThat(location(challenge(member, "/login", "good"))).isEqualTo("/login");
+            submitLogin(member, "tsl-writer", PASSWORD);
+            member = withoutPass(member);
+            assertThat(get(browser(), "/").statusCode()).as("not busy").isEqualTo(200);
+
+            when(busyTimes.busyWithin(TurnstileGate.AFTER_BUSY)).thenReturn(true);
+            var visitor = browser();
+            assertThat(location(get(visitor, "/boards/tsl_board"))).isEqualTo("/challenge?next=/boards/tsl_board");
+            assertThat(location(challenge(visitor, "/boards/tsl_board", "good"))).isEqualTo("/boards/tsl_board");
+            assertThat(get(visitor, "/boards/tsl_board").statusCode()).as("asked once").isEqualTo(200);
+            assertThat(get(member, "/boards/tsl_board").statusCode()).as("a member is not asked").isEqualTo(200);
+            assertThat(getAs(browser(), "/", "Mozilla/5.0 (compatible; Googlebot/2.1)").statusCode()).as("search engine").isEqualTo(200);
+            assertThat(get(browser(), "/robots.txt").statusCode()).isEqualTo(200);
+            var outage = browser();
+            assertThat(location(challenge(outage, "/", "down"))).isEqualTo("/");
+            assertThat(get(outage, "/").statusCode()).as("Cloudflare unreachable: the short pass").isEqualTo(200);
+
+            on("SITE");
+            assertThat(location(get(member, "/"))).as("chosen for good: everyone").startsWith("/challenge");
+            on("LOGIN");
+            set(TurnstileSettings.SITE_WHEN_BUSY_KEY, "false");
+            assertThat(get(browser(), "/").statusCode()).as("switched off").isEqualTo(200);
+            set(TurnstileSettings.SITE_WHEN_BUSY_KEY, "true");
+            off();
+            assertThat(get(browser(), "/").statusCode()).as("Turnstile off").isEqualTo(200);
+        } finally {
+            off();
+        }
+    }
+
+    /** The same signed-in browser once its pass is gone. */
+    private static HttpClient withoutPass(HttpClient client) {
+        ((CookieManager) client.cookieHandler().orElseThrow()).getCookieStore().getCookies().stream()
+                .filter(cookie -> TurnstilePass.COOKIE.equals(cookie.getName())).toList()
+                .forEach(cookie -> ((CookieManager) client.cookieHandler().orElseThrow()).getCookieStore().remove(null, cookie));
+        return client;
     }
 
     @Test
@@ -248,6 +300,12 @@ class TurnstileTest extends BoardWebTest {
                     .isEqualTo(TurnstileSettings.DEFAULT_FAIL_OPEN_PLACES);
             assertThat(page(adminClient(), "/admin/bot-block")).contains("id=\"turnstile-fail-open-minutes\"", "turnstile-fail-open");
 
+            assertThat(JsonPath.<Boolean>read(saved.body(), "$.siteWhenBusy")).as("on by default, left out here").isTrue();
+            var calm = sendJson("PUT", "/api/admin/bot-block/turnstile", ADMIN, PASSWORD,
+                    body.formatted("").replace("\"Googlebot\"", "\"Googlebot\",\"siteWhenBusy\":false"));
+            assertThat(JsonPath.<Boolean>read(calm.body(), "$.siteWhenBusy")).as(calm.body()).isFalse();
+            assertThat(setting(TurnstileSettings.SITE_WHEN_BUSY_KEY)).isEqualTo("false");
+
             var outage = body.formatted("").replace("\"Googlebot\"", "\"Googlebot\",\"failOpenPlaces\":[\"WRITE\"],\"failOpenMinutes\":30");
             var savedOutage = sendJson("PUT", "/api/admin/bot-block/turnstile", ADMIN, PASSWORD, outage);
             assertThat(savedOutage.statusCode()).as(savedOutage.body()).isEqualTo(200);
@@ -284,6 +342,7 @@ class TurnstileTest extends BoardWebTest {
             assertThat(badHours.statusCode()).isEqualTo(400);
         } finally {
             off();
+            set(TurnstileSettings.SITE_WHEN_BUSY_KEY, "true");
             set(TurnstileSettings.SITE_KEY_KEY, "test-site-key");
             set(TurnstileSettings.SECRET_KEY_KEY, SECRET);
             set(TurnstileSettings.FAIL_OPEN_PLACES_KEY, TurnstileSettings.DEFAULT_FAIL_OPEN_PLACES);

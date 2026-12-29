@@ -108,11 +108,19 @@
                     <fieldset>
                         <legend class="text-sm font-medium text-slate-700">확인할 곳</legend>
                         <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                            <label th:each="place : ${turnstile.places()}" class="flex items-center gap-2 text-sm text-slate-700">
-                                <input type="checkbox" name="places" th:value="${place.id()}" th:checked="${place.checked()}"
-                                       class="turnstile-place h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                                <span th:text="${place.label()}">회원가입</span>
-                            </label>
+                            <th:block th:each="place : ${turnstile.places()}">
+                                <label class="flex items-center gap-2 text-sm text-slate-700">
+                                    <input type="checkbox" name="places" th:value="${place.id()}" th:checked="${place.checked()}"
+                                           class="turnstile-place h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span th:text="${place.label()}">회원가입</span>
+                                </label>
+                                <!--/* A setting of its own, next to the first visit: only while the site is busy (BusyTimes). */-->
+                                <label th:if="${place.id() == 'SITE'}" class="flex items-center gap-2 text-sm text-slate-700">
+                                    <input id="turnstile-site-when-busy" type="checkbox" name="siteWhenBusy" th:checked="${turnstile.siteWhenBusy()}"
+                                           class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span th:text="|${place.label()} (바쁠 때만)|">사이트 첫 방문 (바쁠 때만)</span>
+                                </label>
+                            </th:block>
                         </div>
                     </fieldset>
                     <!--/* Where Cloudflare being unreachable still lets visitors through, with a short pass; the rest

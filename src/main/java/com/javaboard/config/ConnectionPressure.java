@@ -17,6 +17,7 @@ final class ConnectionPressure {
     private boolean waiting;
     private long since;
     private boolean pressed;
+    private boolean everPressed;
     private long last;
 
     /** A thread found no connection and waits for one. */
@@ -39,9 +40,16 @@ final class ConnectionPressure {
         return pressed;
     }
 
+    /** Whether it was pressed at some moment of the last {@code lately}. */
+    synchronized boolean pressedWithin(Duration lately, long now) {
+        look(now);
+        return everPressed && now - last < lately.toNanos();
+    }
+
     private void look(long now) {
         if (waiting && now - since >= SETTLE.toNanos()) {
             pressed = true;
+            everPressed = true;
             last = now;
         } else if (pressed && now - last >= HOLD.toNanos()) {
             pressed = false;

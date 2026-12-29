@@ -9,9 +9,11 @@ import java.util.List;
  * @param active           whether the check is working (on, both keys, not turned off on the server)
  * @param disabledOnServer turned off with {@code JAVABOARD_TURNSTILE_DISABLED}
  * @param failOpenMinutes  how long the short pass given while Cloudflare cannot answer lasts
+ * @param siteWhenBusy     whether first visits are checked while the site is busy, though that place is not chosen
  */
 public record TurnstileView(boolean enabled, String siteKey, boolean hasSecretKey, List<Place> places, int passHours,
-                            String exemptAgents, boolean active, boolean disabledOnServer, int failOpenMinutes) {
+                            String exemptAgents, boolean active, boolean disabledOnServer, int failOpenMinutes,
+                            boolean siteWhenBusy) {
 
     /**
      * A place the check can be asked for.

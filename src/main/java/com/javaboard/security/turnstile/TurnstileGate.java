@@ -2,6 +2,7 @@ package com.javaboard.security.turnstile;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.security.SecurityFailureAuditor;
+import com.javaboard.service.traffic.BusyTimes;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +18,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Collection;
 
 /**
@@ -33,15 +35,20 @@ import java.util.Collection;
 public class TurnstileGate {
 
     public static final String CHALLENGE = "/challenge";
+    /** How long first visits stay checked after the site was last busy ({@link TurnstileSettings#siteWhenBusy()}). */
+    static final Duration AFTER_BUSY = Duration.ofMinutes(10);
 
     private final TurnstileSettings settings;
     private final TurnstileVerifier verifier;
     private final SecurityFailureAuditor audit;
+    private final BusyTimes busyTimes;
 
-    public TurnstileGate(TurnstileSettings settings, TurnstileVerifier verifier, SecurityFailureAuditor audit) {
+    public TurnstileGate(TurnstileSettings settings, TurnstileVerifier verifier, SecurityFailureAuditor audit,
+                         BusyTimes busyTimes) {
         this.settings = settings;
         this.verifier = verifier;
         this.audit = audit;
+        this.busyTimes = busyTimes;
     }
 
     public boolean active() {
@@ -51,6 +58,16 @@ public class TurnstileGate {
     /** Whether the check is on for the place (active and chosen). */
     public boolean checks(TurnstilePlace place) {
         return settings.active() && settings.places().contains(place);
+    }
+
+    /**
+     * Whether this request for a site page is checked as a first visit: always when administrators chose
+     * {@link TurnstilePlace#SITE}, otherwise while the site is busy or was within {@link #AFTER_BUSY}, and then only
+     * visitors (a member who is signed in goes on undisturbed).
+     */
+    boolean checksFirstVisit(HttpServletRequest request) {
+        return checks(TurnstilePlace.SITE) || settings.active() && settings.siteWhenBusy()
+                && busyTimes.busyWithin(AFTER_BUSY) && request.getUserPrincipal() == null;
     }
 
     /** Whether the place takes only a real pass (it does not let visitors through while Cloudflare cannot answer). */

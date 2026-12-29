@@ -27,6 +27,8 @@ public record TurnstileRequest(
                 + "보내지 않으면 저장된 값을 그대로 둡니다.", example = "[\"SITE\",\"LOGIN\",\"FIND_ACCOUNT\",\"WRITE\"]")
         List<String> failOpenPlaces,
         @Schema(description = "장애 때 준 통과를 다시 확인할 시간(1~180분). 보내지 않으면 저장된 값을 그대로 둡니다.", example = "10")
-        Integer failOpenMinutes
+        Integer failOpenMinutes,
+        @Schema(description = "접속이 몰려 바쁠 때만 사이트 첫 방문 확인. 보내지 않으면 저장된 값을 그대로 둡니다.", example = "true")
+        Boolean siteWhenBusy
 ) {
 }
