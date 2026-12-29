@@ -499,7 +499,7 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
         .faint-check { appearance: auto; }
         .faint-check::before { content: none !important; }
     }
-    /* Such a box with its words, for what few posts and comments are (비밀글, 공지로 올리기): small and in that tone
+    /* Such a box with its words, for what few posts and comments are (비밀글, 공지): small and in that tone
        beside what everyone fills in (user request 2026-12-27), dark under the mouse and once ticked. */
     .faint-choice { @apply flex items-center gap-1.5 text-mark text-faint; }
     .faint-choice > .faint-check { width: 13px; height: 13px; }

@@ -58,7 +58,7 @@
                     <p th:if="${board.secretMode.name() == 'ALWAYS'}" class="secret-always faint-choice">비밀글로 올라갑니다.</p>
                     <label th:if="${canNotice}" class="notice-choice faint-choice" title="목록 맨 위에 보입니다.">
                         <input type="checkbox" th:field="*{notice}" class="faint-check">
-                        공지로 올리기
+                        공지
                     </label>
                     <label th:if="${board.secretMode.authorChooses()}" class="secret-choice faint-choice">
                         <input type="checkbox" th:field="*{secret}" class="peer faint-check"><span class="shrink-0">비밀글</span>
