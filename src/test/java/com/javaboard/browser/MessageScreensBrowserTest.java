@@ -62,9 +62,9 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
-            var group = new BoardGroup("brm_group", "쪽지 화면 그룹", 0, true);
+            var group = new BoardGroup("brmsg_group", "쪽지 화면 그룹", 0, true);
             entityManager.persist(group);
-            var board = new Board(group, "brm_scraps", new BoardSettings("스크랩 되는 곳", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true));
+            var board = new Board(group, "brmsg_scraps", new BoardSettings("스크랩 되는 곳", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true));
             entityManager.persist(board);
             entityManager.createQuery("update Board b set b.useScrap = true where b.id = :id").setParameter("id", board.getId()).executeUpdate();
             entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), AclPermission.LIST, AclSubjectType.LEVEL, "2"));
