@@ -3,6 +3,23 @@
 // The snail race page (templates/games/snail.html). After a bet the track carries the finishing order the server drew
 // (data-order, winner first): each snail crawls to the finish line at an uneven pace, the winner first, then every
 // lane shows its place and the result appears. With reduced motion the snails jump straight to the line.
+// A points button fills the box, and the button of the points in the box is the pressed one.
+(() => {
+    const box = document.getElementById("bet");
+    const buttons = document.querySelectorAll(".snail-bet");
+    const mark = () => buttons.forEach(button =>
+        button.setAttribute("aria-pressed", String(Number(box.value) === Number(button.dataset.bet))));
+    buttons.forEach(button => button.addEventListener("click", () => {
+        box.value = button.dataset.bet;
+        mark();
+    }));
+    if (box) {
+        box.addEventListener("input", mark);
+        // The browser may put back what was in the box on the way back to the page.
+        window.addEventListener("pageshow", mark);
+    }
+})();
+
 (() => {
     const track = document.getElementById("snail-track");
     const order = track?.dataset.order?.split(",").map(Number);
