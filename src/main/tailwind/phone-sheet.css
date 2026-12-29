@@ -173,6 +173,7 @@
     #content .post-end #votes button > svg, .scrap-icon { width: 1.375rem; height: 1.375rem; stroke-width: 1.5; }
     #content .post-end #votes button[aria-pressed="true"] { border-color: var(--brand-800); font-weight: 700; color: var(--brand-800); }
     .post-end #votes form { gap: 0; }
+    .post-end .own-votes { min-height: 2.75rem; margin-right: 0.25rem; }
     .scrap-icon { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
     #content .more-button:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; margin: 0; color: var(--jb-slate-500); }
     .share-line > .post-share { margin: 0; gap: 0; }
