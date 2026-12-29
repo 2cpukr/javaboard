@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /** Site settings, the features' own settings screens and the policy documents. */
 @BrowserTest
@@ -264,6 +265,38 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#delete-confirm").click();
         expectNotice("브라우저 운영자을(를) 삭제했습니다.");
         assertThat(row).hasCount(0);
+    }
+
+    @Test
+    void aSettingSavedFromASearchLeavesTheSearchWhereItWas() {
+        siteSettings().keep("message.page_size");
+        page.navigate("/admin/settings");
+        var query = page.locator("#setting-query");
+        query.fill("쪽지");
+        var found = page.locator("#setting-found").textContent();
+        var row = page.locator("tr.setting-row[data-key='message.page_size']");
+        row.evaluate("row => row.scrollIntoView({ block: 'center' })");
+        var top = ((Number) page.evaluate("Math.round(scrollY)")).intValue();
+        assertThat(top).isPositive();
+        row.locator(".edit-setting").click();
+        page.locator("#settingValue").fill("17");
+        page.locator("#setting-submit").click();
+        expectNotice("설정 'message.page_size'을(를) 저장했습니다.");
+
+        assertThat(query).hasValue("쪽지");
+        assertThat(page.locator("#setting-found")).hasText(found);
+        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isHidden();
+        assertThat(row.locator(".setting-value")).hasText("17");
+        assertThat(((Number) page.evaluate("Math.round(scrollY)")).intValue()).as("where it was").isCloseTo(top, within(2));
+
+        // Another screen and Back: still searched. The search ended by a tab stays ended.
+        page.navigate("/admin/dashboard");
+        page.goBack();
+        assertThat(query).hasValue("쪽지");
+        page.locator("#setting-tabs .setting-tab").first().click();
+        page.reload();
+        assertThat(query).hasValue("");
+        assertThat(page.locator("section.setting-group:visible")).hasCount(1);
     }
 
     @Test

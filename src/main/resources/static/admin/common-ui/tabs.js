@@ -24,7 +24,7 @@ window.adminTabs = {
 
         // Keeps the given tab for the next load (after a save the page reloads).
         function keep(id) {
-            history.replaceState(null, "", "#tab-" + (id || "none"));
+            history.replaceState(history.state, "", "#tab-" + (id || "none"));
         }
 
         if (tabs.length > 0) {
