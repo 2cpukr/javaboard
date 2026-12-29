@@ -34,7 +34,7 @@
             th:data-known="${comment.mine or comment.deleted} ? 'true'"
             th:classappend="${comment.reply} ? 'comment-reply'">
             <p th:if="${comment.deleted}" class="comment-deleted py-1 text-sm text-slate-400">삭제된 댓글입니다.</p>
-            <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.bySite and !comment.mine and !comment.hidden and (visitor or (siteMember != null and !siteMember.admin))},
+            <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.bySite and !comment.mine and !comment.hidden and siteMember != null and !siteMember.admin},
                      secretToggle=${comment.mine and board.secretMode.authorChooses() or canLock},
                      blockedComment=${comment.authorKey != null and blockedKeys != null and blockedKeys.contains(comment.authorKey)}">
                 <div class="flex items-start gap-2">

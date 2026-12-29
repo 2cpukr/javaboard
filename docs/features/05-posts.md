@@ -61,7 +61,7 @@
   - 같은 버튼을 다시 누르면 취소, 다른 버튼이면 바뀜(`voteMessage`/`voteError` 플래시, `#votes`로).
   - 회원의 글 화면은 `site-ui/board.js`가 같은 폼을 `Accept: application/json`으로 보내 새로고침 없이 버튼 모양(`data-on`/`data-off`)·`aria-pressed`·수를 바꾸고 결과는 토스트, 거절은 버튼 아래(`voteInPlace`, 답 `{message, votes, error}`, 거절은 409; 같은 회원의 다른 요청이 먼저 처리된 409에는 지금 버튼 상태 `votes`도 담아 화면이 맞는 수를 보임).
   - 화면은 답을 받기 전의 클릭을 무시합니다.
-  - 비로그인은 수만 보임.
+  - 비로그인은 누르면 로그인으로 가고, 글쓴이에게는 버튼 없이 수만 글자로 보임(`.own-votes`, 사용자 결정 2026-12-29).
   - 감사 없음(테이블이 기록).
   - 글을 지우면 투표도 지우고, 완전 삭제된 회원의 것은 지우며 수를 줄입니다(`ArticleVoteMemberCleaner`).
 - 동시 변경: 글 수정은 글 행을 잠그고 읽어(`ArticleQueryService.lock`, 비회원 상담 문의 수정·삭제도) 수정하는 사이에 들어온 추천·조회수, Q&A 채택, 장터 거래 완료를 기다렸다가 읽고, 글은 바뀐 칸만 저장합니다(`Article`의 `@DynamicUpdate`; 수·채택·거래 상태를 옛 값으로 덮지 않음, `ConcurrentEditTest`).

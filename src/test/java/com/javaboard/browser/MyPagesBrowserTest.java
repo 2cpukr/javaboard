@@ -64,9 +64,10 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         signInAs("brm-member", PASSWORD);
         for (int post = 1; post <= 4; post++) {
             write("brm_open", "마이페이지 글 " + post, null);
-            page.locator("#scrap .scrap-button").click();
-            assertThat(page.locator("#scrap .scrap-button")).hasText("스크랩 취소");
         }
+        // One's own post has no 스크랩 button; which posts were kept does not matter here.
+        jdbcTemplate.update("INSERT INTO article_scraps (user_id, board_id, article_id, created_at) "
+                + "SELECT author_id, board_id, id, created_at FROM articles WHERE author_id = ? ORDER BY id", member.getId());
         closePageAndCheckTheConsole();
 
         // Two comments on posts with a short and a long title; the older one shows its whole date.

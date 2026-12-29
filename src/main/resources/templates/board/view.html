@@ -67,7 +67,8 @@
                phone-sheet.css, site-ui/board.js; user decision 2026-12-28). */-->
         <div class="post-end">
         <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
-               turns it around. Visitors are sent to sign in; the author and administrators cannot vote. */-->
+               turns it around. Visitors are sent to sign in; administrators cannot vote. The author, who cannot either, reads
+               the counts as words, without a button (user decision 2026-12-29). */-->
         <!--/* A member's vote is sent by site-ui/board.js without loading the page again (data-in-place): it swaps each
                button between the pressed and unpressed classes below (data-on / data-off), sets the counts and shows the
                message as a toast or the error under the buttons. Visitors post the form and are sent to sign in. */-->
@@ -77,11 +78,14 @@
                           upOff='border-indigo-300 text-indigo-700 hover:bg-indigo-50',
                           downOn='border-rose-600 bg-rose-600 text-white hover:bg-rose-500',
                           downOff='border-rose-300 text-rose-700 hover:bg-rose-50'">
-            <form th:action="${postUrl + '/vote' + back}" method="post" class="flex flex-wrap justify-center gap-3"
+            <p th:if="${article.mine}" class="own-votes flex items-center gap-3 text-sm text-slate-500">
+                <span th:if="${votes.recommend()}">추천 <span class="vote-up-count tabular-nums" th:text="${votes.recommends()}">0</span></span>
+                <span th:if="${votes.disrecommend()}">비추천 <span class="vote-down-count tabular-nums" th:text="${votes.disrecommends()}">0</span></span></p>
+            <form th:unless="${article.mine}" th:action="${postUrl + '/vote' + back}" method="post" class="flex flex-wrap justify-center gap-3"
                   th:attr="data-in-place=${visitor} ? null : 'true'">
                 <button th:if="${votes.recommend()}" type="submit" name="type" value="UP"
                         th:aria-pressed="${votes.mine() != null and votes.mine().name() == 'UP'}" th:disabled="${voteBlocked}"
-                        th:title="${voteBlocked} ? (${article.mine} ? '내 글에는 추천할 수 없습니다.' : '회원만 추천할 수 있습니다.') : null"
+                        th:title="${voteBlocked} ? '회원만 추천할 수 있습니다.' : null"
                         class="vote-up inline-flex min-w-[6.5rem] items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                         th:attr="data-on=${upOn},data-off=${upOff}"
                         th:classappend="${votes.mine() != null and votes.mine().name() == 'UP'} ? ${upOn} : ${upOff}">
@@ -90,7 +94,7 @@
                 </button>
                 <button th:if="${votes.disrecommend()}" type="submit" name="type" value="DOWN"
                         th:aria-pressed="${votes.mine() != null and votes.mine().name() == 'DOWN'}" th:disabled="${voteBlocked}"
-                        th:title="${voteBlocked} ? (${article.mine} ? '내 글에는 비추천할 수 없습니다.' : '회원만 비추천할 수 있습니다.') : null"
+                        th:title="${voteBlocked} ? '회원만 비추천할 수 있습니다.' : null"
                         class="vote-down inline-flex min-w-[6.5rem] items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                         th:attr="data-on=${downOn},data-off=${downOff}"
                         th:classappend="${votes.mine() != null and votes.mine().name() == 'DOWN'} ? ${downOn} : ${downOff}">
@@ -169,17 +173,18 @@
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">답글</a>
                 <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
-                       with no color of its own (user decision 2026-12-26); on a phone the mark is filled. */-->
-                <form th:if="${scrapped != null}" id="scrap" method="post"
+                       with no color of its own (user decision 2026-12-26); on a phone the mark is filled. Like 신고 it is not there for
+                       visitors, whom it only sent to sign in, nor on the reader's own post, which 내 글 keeps (user decision 2026-12-29). */-->
+                <form th:if="${scrapped != null and !visitor and !article.mine}" id="scrap" method="post"
                       th:with="add=${postUrl + '/scrap' + back}, remove=${postUrl + '/scrap/delete' + back}"
                       th:action="${scrapped ? remove : add}"
-                      th:attr="data-in-place=${visitor} ? null : 'true',data-add=${add},data-remove=${remove}">
+                      data-in-place="true" th:attr="data-add=${add},data-remove=${remove}">
                     <button type="submit" class="scrap-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:attr="data-scrapped=${scrapped}">
                         <!--/* Heroicons (MIT) bookmark, outline; a phone's. */--><svg class="scrap-icon sm:hidden" aria-hidden="true" viewBox="0 0 24 24"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
                         <span class="max-sm:sr-only" data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
                 </form>
-                <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
+                <a th:if="${board.reports and !article.mine and siteMember != null and !siteMember.admin}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
                 <a th:if="${board.polls and article.mine and poll == null}" th:href="${postUrl + '/poll/new'}" data-form-window data-done="투표를 만들었습니다."
                    class="poll-new-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">투표</a>
