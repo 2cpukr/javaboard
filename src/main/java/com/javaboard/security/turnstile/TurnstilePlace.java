@@ -24,9 +24,11 @@ public enum TurnstilePlace {
             path(HttpMethod.GET, "/boards/*/*/reply"), path(HttpMethod.POST, "/boards/*/*/reply"),
             path(HttpMethod.GET, "/boards/*/*/relist"), path(HttpMethod.POST, "/boards/*/*/relist"),
             path(HttpMethod.POST, "/boards/*/*/comments"), path(HttpMethod.POST, "/boards/*/lines"),
-            path(HttpMethod.GET, "/boards/*/contact"), path(HttpMethod.POST, "/boards/*/contact"),
+            signedIn(true, any("/boards/*/contact")),
             path(HttpMethod.GET, "/messages/write"), path(HttpMethod.POST, "/messages/write"),
-            path(HttpMethod.POST, "/attendance")));
+            path(HttpMethod.POST, "/attendance"))),
+    /** The 상담 문의 form of who is not signed in; a signed-in member's is {@link #WRITE}. */
+    GUEST_INQUIRY("비회원 상담 문의", signedIn(false, any("/boards/*/contact")));
 
     private final String label;
     private final RequestMatcher matcher;
@@ -43,6 +45,10 @@ public enum TurnstilePlace {
     /** Whether the request is one of this place's pages or submissions; never for {@link #SITE}. */
     public boolean matches(HttpServletRequest request) {
         return matcher != null && matcher.matches(request);
+    }
+
+    private static RequestMatcher signedIn(boolean expected, RequestMatcher pages) {
+        return request -> pages.matches(request) && (request.getUserPrincipal() != null) == expected;
     }
 
     private static RequestMatcher any(String... paths) {

@@ -48,9 +48,9 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     public static final int MAX_KEY_LENGTH = 200;
     public static final int MAX_AGENTS = 50;
     public static final int MAX_AGENT_LENGTH = 100;
-    static final String DEFAULT_PLACES = "REGISTER,LOGIN,FIND_ACCOUNT";
+    static final String DEFAULT_PLACES = "REGISTER,LOGIN,FIND_ACCOUNT,GUEST_INQUIRY";
     /** Sign-up and administrator sign-in are not let through while Cloudflare cannot answer. */
-    static final String DEFAULT_FAIL_OPEN_PLACES = "SITE,LOGIN,FIND_ACCOUNT,WRITE";
+    static final String DEFAULT_FAIL_OPEN_PLACES = "SITE,LOGIN,FIND_ACCOUNT,WRITE,GUEST_INQUIRY";
     static final String DEFAULT_AGENTS = "Googlebot\nbingbot\nYeti\nDaumoa\nDuckDuckBot";
     public static final String INVALID_HOURS = "다시 확인할 시간은 " + MIN_HOURS + "~" + MAX_HOURS + "시간이어야 합니다.";
     public static final String INVALID_FAIL_OPEN_MINUTES = "장애 때 통과를 유지할 시간은 " + MIN_FAIL_OPEN_MINUTES + "~"
