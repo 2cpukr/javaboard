@@ -4,6 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
+| 2026-12-29 | [기능 간 상호작용과 정책 충돌 검토](2026-12-29-feature-interactions.md) | 교차 검토 대기 |
 | 2026-12-28 | [데이터 정합성·수집·보관·파기 검토](2026-12-28-data-integrity-lifecycle.md) | 구현 완료([#816](https://github.com/2cpukr/javaboard/pull/816). D03·D04·D05·D06·D09는 보류 또는 안 함) |
 | 2026-12-28 | [코드 구조와 중복 재검토](2026-12-28-structure-duplication.md) | 구현 완료([#809](https://github.com/2cpukr/javaboard/pull/809). R05·R07·R09는 안 함, 리뷰 PR #804는 닫음) |
 | 2026-12-28 | [보안과 개인정보 보호 재검토](2026-12-28-security-privacy-followup.md) | 구현 완료([#799](https://github.com/2cpukr/javaboard/pull/799). S02·S07은 안 함, 리뷰 PR #793은 닫음) |
