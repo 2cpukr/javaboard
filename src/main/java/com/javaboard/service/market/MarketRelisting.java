@@ -57,7 +57,7 @@ public class MarketRelisting {
     public String note(Board board, Long articleId) {
         return "지난 글의 제목·내용·사진을 가져왔습니다. 고칠 것만 고쳐 올리세요."
                 + (MarketBoardSkin.status(articles.find(board, articleId)).closed() ? ""
-                : " 올리면 지난 글은 비밀글이 되어 글쓴이와 댓글을 단 회원만 볼 수 있고, 되돌릴 수 없습니다.")
+                : " 올리면 지난 글은 비밀글이 되어 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있고, 되돌릴 수 없습니다.")
                 + points.note(board);
     }
 
@@ -81,7 +81,7 @@ public class MarketRelisting {
 
     private void require(Board board, Article old, Long memberId) {
         BoardAccess.require(old.isWrittenBy(memberId), "직접 쓴 글만 다시 올릴 수 있습니다.");
-        BoardAccess.require(skin.mayRelist(board, memberId), "이 게시판에서 정한 회원그룹만 다시 올릴 수 있습니다.");
+        BoardAccess.require(skin.isDealer(board, memberId), "이 게시판에서 정한 회원그룹만 다시 올릴 수 있습니다.");
         var relist = skin.relist(board, old);
         if (!relist.now()) {
             throw new BusinessException(HttpStatus.CONFLICT, relist.refusal());

@@ -16,9 +16,9 @@ import java.util.Set;
 
 /**
  * Whether a 중고장터 post may be put up again (다시 올리기): once, so its author does not fill the list from one old
- * post (again when the new post is gone), and no sooner than the board's interval after it was written. A board that
- * names a member group lets only its members, and them also while the post is on sale; elsewhere everyone may once it
- * is closed. The number of the new post is kept in the old one's {@link #RELISTED} column.
+ * post (again when the new post is gone), and no sooner than the board's interval after it was written. Only members of
+ * the group the board names may, while the post is on sale too; the others get points back instead ({@link MarketRefunds};
+ * user decision 2026-12-30). The number of the new post is kept in the old one's {@link #RELISTED} column.
  */
 @Component
 public class MarketRelists {
@@ -37,13 +37,8 @@ public class MarketRelists {
         this.displayTime = displayTime;
     }
 
-    /** A board's settings: days from writing a post, and the id of the member group that alone may ({@code 0}: everyone). */
+    /** A board's settings: days from writing a post, and the id of the member group that alone may ({@code 0}: nobody). */
     record Rule(long days, long group) {
-
-        /** Whether a post in this state may be put up again. */
-        boolean takes(MarketStatus status) {
-            return status.closed() || group != 0;
-        }
     }
 
     /**
@@ -60,14 +55,14 @@ public class MarketRelists {
         /** Why it cannot be put up again now. */
         String refusal() {
             return postId != null ? "이미 다시 올린 글입니다."
-                    : from != null ? from + "부터 다시 올릴 수 있습니다." : "거래가 끝난 글만 다시 올릴 수 있습니다.";
+                    : from + "부터 다시 올릴 수 있습니다.";
         }
     }
 
     /** Whether the member may put their posts up again at all. */
     boolean allows(Rule rule, Long memberId) {
-        return rule.group() == 0
-                || memberId != null && groups.of(memberId).stream().anyMatch(group -> group.id() == rule.group());
+        return rule.group() != 0 && memberId != null
+                && groups.of(memberId).stream().anyMatch(group -> group.id() == rule.group());
     }
 
     /** The post this one was put up again as, the last one when that was put up again too; {@link Relist#NONE} for none. */
@@ -90,7 +85,7 @@ public class MarketRelists {
         if (again != Relist.NONE) {
             return again;
         }
-        if (!rule.takes(MarketBoardSkin.status(article)) || !allows(rule, article.getAuthorId())) {
+        if (!allows(rule, article.getAuthorId())) {
             return Relist.NONE;
         }
         var from = from(article, rule.days());
@@ -101,7 +96,7 @@ public class MarketRelists {
     /** Of these posts, the ones that may be put up again now. */
     Set<Long> open(Collection<? extends ArticleHead> posts, Rule rule) {
         var now = Instant.now();
-        var may = posts.stream().filter(post -> rule.takes(MarketBoardSkin.status(post)) && !now.isBefore(from(post, rule.days()))
+        var may = posts.stream().filter(post -> !now.isBefore(from(post, rule.days()))
                         && allows(rule, post.getAuthorId()))
                 .toList();
         var again = may.stream().map(MarketRelists::newPost).filter(id -> id != null).toList();

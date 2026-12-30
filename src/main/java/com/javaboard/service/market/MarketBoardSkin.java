@@ -23,8 +23,8 @@ import java.util.Set;
 
 /**
  * 중고장터: posts in the basic list marked with their trade status; the author (or a board manager) switches it on the
- * post's page (service/board/market). 보류 pauses the trade; 완료 and 미판매 close it: the post turns secret,
- * seen only by its author, the board's managers and members who commented on it, until it is put back on sale
+ * post's page (service/board/market). 보류 pauses the trade; 완료 and 미판매 end it for good: the post turns secret,
+ * seen only by its author, the board's managers and members who commented on it
  * ({@link MarketTrades}; docs/FEATURES.md "중고장터 boards").
  * A post may be put up again as a new one ({@link MarketRelisting}), and lists narrow to the posts on sale.
  * The status is the post's {@link #STATUS} column, which the form never sets.
@@ -39,8 +39,11 @@ public class MarketBoardSkin implements BoardSkin {
     public static final String RELIST_PERCENT = "relistPercent";
     /** Days from writing a post until it may be put up again; 0: at once. */
     public static final String RELIST_DAYS = "relistDays";
-    /** The member group that alone may put posts up again, those still on sale too; 0: everyone, closed posts only. */
+    /** The member group that alone may put posts up again, those still on sale too; 0: nobody. */
     public static final String RELIST_GROUP = "relistGroup";
+
+    /** What ending a trade gives back to those who may not put posts up again, as a share of what the post took. */
+    public static final String REFUND_PERCENT = "refundPercent";
 
     private static final List<PostState> STATES = List.of(
             new PostState("selling", MarketStatus.SELLING.label(), STATUS, Set.of(MarketStatus.SELLING.name()), true),
@@ -50,31 +53,29 @@ public class MarketBoardSkin implements BoardSkin {
     private final ArticleCommentRepository comments;
     private final MarketRelists relists;
     private final MarketRules rules;
+    private final MarketRefunds refunds;
 
     public MarketBoardSkin(ArticleCommentRepository comments, MarketRelists relists,
-                           MarketRules rules) {
+                           MarketRules rules, MarketRefunds refunds) {
+        this.refunds = refunds;
         this.rules = rules;
         this.relists = relists;
         this.comments = comments;
     }
 
     /**
-     * A trade on its page: its status, whether the viewer wrote it, whether it is closed but may go back on sale, whether
+     * A trade on its page: its status, whether the viewer wrote it, whether
      * its seller is of the board's seller group ({@code dealer}) or has counts to ask for ({@code counted},
      * {@link MarketSales}; neither once the seller is gone) and what the seller may do to put it
-     * up again (the others: the post it was put up again as), with the board's rules for the viewer ({@link MarketRules}).
+     * up again (the others: the post it was put up again as), with the board's rules for the viewer ({@link MarketRules})
+     * and what ending the trade asks first, with the points it gives the seller back.
      */
-    public record Trade(MarketStatus status, boolean seller, boolean reopens, boolean dealer, boolean counted, MarketRelists.Relist relist,
-                        List<String> rules) {
+    public record Trade(MarketStatus status, boolean seller, boolean dealer, boolean counted, MarketRelists.Relist relist,
+                        List<String> rules, String closingQuestion) {
 
         /** The states an open trade may be switched between, in the order they are shown. */
         public List<MarketStatus> choices() {
             return List.of(MarketStatus.SELLING, MarketStatus.HOLD, MarketStatus.SOLD, MarketStatus.UNSOLD);
-        }
-
-        /** What closing the trade asks first. */
-        public String closingQuestion() {
-            return "거래를 마감할까요? 글이 비밀글이 되어 글쓴이와 댓글을 단 회원만 볼 수 있습니다.";
         }
     }
 
@@ -100,10 +101,11 @@ public class MarketBoardSkin implements BoardSkin {
 
     @Override
     public List<SkinOption> options() {
-        return List.of(SkinOption.number(RELIST_PERCENT, "재등록 포인트(새 글의 %)", 0, 1000, 100),
+        return List.of(SkinOption.number(REFUND_PERCENT, "끝낼 때 돌려줄 포인트(낸 포인트의 %)", 0, 100, 20),
+                SkinOption.number(RELIST_PERCENT, "재등록 포인트(새 글의 %)", 0, 1000, 100),
                 SkinOption.number(RELIST_DAYS, "재등록 간격(일)", 0, 365, 0),
-                SkinOption.group(RELIST_GROUP, "다시 올릴 수 있는 회원그룹", "모든 회원 (끝난 글만)",
-                        "그룹을 고르면 그 회원만 다시 올릴 수 있고, 판매 중인 글도 됩니다. 올리면 지난 글은 비밀글로 닫힙니다."));
+                SkinOption.group(RELIST_GROUP, "다시 올릴 수 있는 회원그룹", "없음",
+                        "고른 그룹의 회원만 다시 올릴 수 있고, 올리면 지난 글은 비밀글로 닫힙니다. 이 회원은 끝낼 때 포인트를 돌려받지 않습니다."));
     }
 
     @Override
@@ -125,9 +127,10 @@ public class MarketBoardSkin implements BoardSkin {
         boolean dealer = article.getAuthorId() != null && isDealer(board, article.getAuthorId());
         var status = status(article);
         var relist = seller ? relist(board, article) : relists.again(article);
-        return Map.of("trade", new Trade(status, seller, status.reopens() && relist.postId() == null, dealer,
+        return Map.of("trade", new Trade(status, seller, dealer,
                 article.getAuthorId() != null && !dealer, relist,
-                rules.of(board, seller, viewerId != null)));
+                rules.of(board, seller, seller ? refundPercent(board, viewerId) : 0, viewerId != null),
+                closingQuestion(seller && !status.closed() ? refunds.of(article, refundPercent(board, viewerId)) : 0)));
     }
 
     @Override
@@ -176,12 +179,18 @@ public class MarketBoardSkin implements BoardSkin {
 
     /** Whether the member is of the group the board names as its sellers; nobody where it names none. */
     boolean isDealer(Board board, Long memberId) {
-        var rule = rule(board);
-        return rule.group() != 0 && relists.allows(rule, memberId);
+        return relists.allows(rule(board), memberId);
     }
 
-    boolean mayRelist(Board board, Long memberId) {
-        return relists.allows(rule(board), memberId);
+    /** What a member gets back of a post's price for ending its trade; those who may put it up again nothing. */
+    long refundPercent(Board board, Long memberId) {
+        return isDealer(board, memberId) ? 0 : optionValues(board).number(REFUND_PERCENT);
+    }
+
+    private static String closingQuestion(long refund) {
+        return "거래를 끝낼까요? 되돌릴 수 없습니다. 글이 닫혀 글쓴이, 댓글을 단 회원, 관리자만 볼 수 있습니다."
+                + " 아직 거래 중이면 보류를 쓰세요."
+                + (refund > 0 ? String.format(" 끝내면 %,d점을 돌려받습니다.", refund) : "");
     }
 
     private MarketRelists.Rule rule(Board board) {

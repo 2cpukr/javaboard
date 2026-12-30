@@ -2,9 +2,9 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The 중고장터 skin's part of a post's page (MarketBoardSkin.postFragment): the trade's status and, for its author or
-       a board manager while it is open, the box that switches it (MarketController). 완료 and 미판매 close it,
-       confirmed first (site-ui/common.js), until it goes back on sale; the seller then puts the post up again
-       (MarketRelistController), once, or while it is on sale where the board names their member group; who sees the old post finds the new one here. The rules for
+       a board manager while it is open, the box that switches it (MarketController). 완료 and 미판매 end it for good,
+       confirmed first (site-ui/common.js). A seller of the member group the board names puts the post up again
+       (MarketRelistController), once, while it is on sale too; who sees the old post finds the new one here. The rules for
        whoever looks are behind the question mark beside the status (MarketRules). At the end stands what the seller sold here (counts). Uses trade (MarketBoardSkin.Trade),
        permissions, postUrl and marketError. */-->
 <section th:fragment="post" class="market-trade flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:px-5"
@@ -26,10 +26,6 @@
               th:classappend="${status.closed()} ? 'is-over'" th:text="${status.label()}">판매중</span>
         <th:block th:replace="~{fragments/form :: pressNotes('market-rules', '장터 규칙', ${trade.rules()}, 'press-note-open')}"></th:block>
     </div>
-    <form th:if="${trade.reopens() and (trade.seller() or permissions.manage)}" th:action="${postUrl + '/market-status'}" method="post">
-        <input type="hidden" name="status" value="SELLING">
-        <button type="submit" class="market-reopen market-action">판매중으로 되돌리기</button>
-    </form>
     <th:block th:if="${trade.seller()}" th:with="relist=${trade.relist()}">
         <a th:if="${relist.now() and permissions.write}" th:href="@{${postUrl + '/relist'}}" data-write-link
            class="market-relist market-action">다시 올리기</a>
@@ -55,7 +51,7 @@
         <span>완료 <b th:text="${#numbers.formatInteger(counts.sold(), 1, 'COMMA')}">9</b></span>
         <span>보류 <b th:text="${#numbers.formatInteger(counts.held(), 1, 'COMMA')}">1</b></span>
         <span>미판매 <b th:text="${#numbers.formatInteger(counts.unsold(), 1, 'COMMA')}">2</b></span></p>
-    <p class="market-counts-note">이 게시판에 올린 판매 글 수입니다. 판매자가 직접 표시한 것이라 거래를 보증하지 않습니다.</p>
+    <p class="market-counts-note">이 게시판에 올린 판매 글 수이고, 지운 글도 셉니다. 판매자가 직접 표시한 것이라 거래를 보증하지 않습니다.</p>
 </th:block>
 </body>
 </html>

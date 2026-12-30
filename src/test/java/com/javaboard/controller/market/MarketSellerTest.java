@@ -55,6 +55,8 @@ class MarketSellerTest extends BoardWebTest {
     private UserGroupMemberRepository memberships;
 
     private Board market;
+    /** The members who may put posts up again where a test names them (relistGroup). */
+    private long dealers;
 
     @BeforeAll
     void seed() {
@@ -62,6 +64,9 @@ class MarketSellerTest extends BoardWebTest {
         members(Map.of("mks-seller", "단골판매자", "mks-lister", "목록판매자", "mks-iconed", "그림판매자", "mks-buyer", "단골구매자", "mks-gone", "떠난구매자",
                 "mks-other", "단골구경꾼", "mks-manager", "단골지기", "mks-dealer", "단골업자"));
         menuAdmin(ADMIN, PASSWORD);
+        var group = userGroups.save(new UserGroup("MKS_DEALERS", "단골 다시올림", null));
+        memberships.save(new UserGroupMember(userRepository.findById(Long.valueOf(userId("mks-seller"))).orElseThrow(), group));
+        dealers = group.getId();
         market = boardRepository.save(new Board(openGroup("mks_group", "단골 그룹"), "mks_market", new BoardSettings("단골장터",
                 null, 20, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
                 new BoardAttachments(true, 2, 100, "txt", false, ImagePosition.BOTTOM, 800, false),
@@ -113,15 +118,14 @@ class MarketSellerTest extends BoardWebTest {
 
     @Test
     void aClosedPostIsPutUpAgainOnceWithItsPicturesAndFiles() throws Exception {
+        options("relistGroup=" + dealers);
         var seller = member("mks-seller");
         long image = editorImage(seller, market, png(4, 4));
         long old = postId(submitMultipart(seller, LIST + "/write", LIST + "/write", pictureFields("서버 여러 대 팝니다", image),
                 List.of(new Part("files", "사양.txt", "text/plain", "사양".getBytes(StandardCharsets.UTF_8)))));
-        assertThat(page(seller, post(old))).doesNotContain("market-relist");
-        assertThat(get(seller, relist(old)).statusCode()).as("still on sale").isEqualTo(409);
         status(seller, old, "SOLD");
 
-        assertThat(page(seller, post(old))).contains(relist(old), "다시 올리기", post(old) + "/seller-counts");
+        assertThat(page(seller, post(old))).contains(relist(old), "다시 올리기");
         assertThat(page(member("mks-manager"), post(old))).as("the seller's alone").doesNotContain("market-relist");
         assertThat(get(member("mks-manager"), relist(old)).statusCode()).isEqualTo(403);
         assertThat(get(browser(), relist(old)).statusCode()).isEqualTo(302);
@@ -150,6 +154,7 @@ class MarketSellerTest extends BoardWebTest {
 
     @Test
     void aFileTakenOffTheFormIsNotCopiedAndTheNewPostsEndOpensTheOldOneAgain() throws Exception {
+        options("relistGroup=" + dealers);
         var seller = member("mks-seller");
         long old = postId(submitMultipart(seller, LIST + "/write", LIST + "/write", fields("케이블 팝니다", "길이 여러 가지", false),
                 List.of(new Part("files", "길이.txt", "text/plain", "1m".getBytes(StandardCharsets.UTF_8)))));
@@ -171,7 +176,7 @@ class MarketSellerTest extends BoardWebTest {
         var seller = member("mks-seller");
         long old = write(seller, market, "모니터 팝니다", "24인치 두 대");
         status(seller, old, "UNSOLD");
-        options("relistPercent=30\nrelistDays=7");
+        options("relistPercent=30\nrelistDays=7\nrelistGroup=" + dealers);
         assertThat(page(seller, post(old))).contains("부터 다시 올릴 수 있습니다.").doesNotContain(relist(old));
         assertThat(get(seller, relist(old)).body()).contains("부터 다시 올릴 수 있습니다.");
 
@@ -181,9 +186,9 @@ class MarketSellerTest extends BoardWebTest {
         long again = postId(submitForm(seller, relist(old), relist(old), fields("모니터 또 팝니다", "24인치 두 대", false)));
         assertThat(balance("mks-seller")).isEqualTo(before - 30);
         status(seller, again, "SOLD");
-        assertThat(balance("mks-seller")).as("nothing comes back").isEqualTo(before - 30);
+        assertThat(balance("mks-seller")).as("nothing back for those who may put up again").isEqualTo(before - 30);
 
-        options("relistPercent=0");
+        options("relistPercent=0\nrelistGroup=" + dealers);
         assertThat(page(seller, relist(again))).contains("고칠 것만 고쳐 올리세요.").doesNotContain("점을 씁니다");
     }
 
@@ -221,7 +226,7 @@ class MarketSellerTest extends BoardWebTest {
         assertThat(refused.statusCode()).isEqualTo(403);
         assertThat(refused.body()).contains("다시 올려서 닫힌 글입니다.").doesNotContain("다섯 대");
         assertThat(page(member("mks-other"), LIST + "?state=selling")).contains(post(second)).doesNotContain(post(first) + "\"");
-        assertThat(page(dealer, post(first))).doesNotContain("market-reopen", relist(first));
+        assertThat(page(dealer, post(first))).doesNotContain(relist(first));
         assertThat(submitForm(dealer, post(first), post(first) + "/market-status", Map.of("status", "SELLING")).statusCode())
                 .isEqualTo(302);
         assertThat(jdbcTemplate.queryForObject("SELECT extra_1 FROM articles WHERE id = ?", String.class, first))
@@ -287,8 +292,21 @@ class MarketSellerTest extends BoardWebTest {
         status(seller, held, "HOLD");
         status(seller, unsold, "UNSOLD");
         assertThat(counts(open)).isEqualTo("판매 4 완료 1 보류 1 미판매 1");
-        postId(submitForm(seller, relist(unsold), relist(unsold), fields("못 판 글 다시", "내용", false)));
+        long again = write(seller, market, "못 판 글 다시", "내용");
+        jdbcTemplate.update("UPDATE articles SET extra_2 = ? WHERE id = ?", String.valueOf(again), unsold);
         assertThat(counts(open)).as("put up again: once").isEqualTo("판매 4 완료 1 보류 1 미판매 0");
+        jdbcTemplate.update("UPDATE articles SET extra_2 = NULL WHERE id = ?", unsold);
+
+        for (long gone : List.of(sold, unsold, held, before, notice)) {
+            submitForm(seller, post(open), post(gone) + "/delete", Map.of());
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE author_id = ?", Integer.class,
+                Long.valueOf(userId("mks-counted")))).isEqualTo(2);
+        assertThat(counts(open)).as("deleted by the seller: still counted").isEqualTo("판매 5 완료 1 보류 0 미판매 1");
+        submitForm(member("mks-manager"), post(open), post(again) + "/delete", Map.of());
+        assertThat(counts(open)).as("taken away by a manager: not a sale").isEqualTo("판매 4 완료 1 보류 0 미판매 1");
+        sold = write(seller, market, "또 팔린 글", "내용");
+        status(seller, sold, "SOLD");
 
         assertThat(page(browser(), post(open))).as("counted only when asked for").contains("data-fold-src=\"" + post(open) + "/seller-counts\"")
                 .doesNotContain("market-counts-note");
@@ -303,11 +321,14 @@ class MarketSellerTest extends BoardWebTest {
     void theRulesBesideTheStatusFitWhoeverLooks() throws Exception {
         var seller = member("mks-seller");
         long id = write(seller, market, "규칙을 볼 노트북", "한 대");
-        assertThat(page(seller, post(id))).satisfies(inOrder("market-status", "market-sold", "장터 규칙 설명", "보류는 글이 그대로", "판매중으로 되돌릴 수 있습니다.",
-                "낸 포인트는"));
+        assertThat(page(seller, post(id))).satisfies(inOrder("market-status", "market-sold", "장터 규칙 설명", "거래 중이면 보류로", "되돌릴 수 없습니다.",
+                "낸 포인트의 20%를 돌려받습니다."));
+        options("relistGroup=" + dealers);
+        assertThat(page(seller, post(id))).contains("끝나거나 글을 지워도 돌려받지 않습니다.").doesNotContain("를 돌려받습니다.");
+        options(null);
         var buyer = member("mks-other");
-        assertThat(page(buyer, post(id))).contains("댓글을 단 회원만 계속 볼 수 있습니다.", "거래가 끝날 때 알림을 받습니다.")
-                .contains("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.").doesNotContain("보류는 글이 그대로");
+        assertThat(page(buyer, post(id))).contains("글쓴이, 댓글을 단 회원, 관리자만 볼 수 있습니다.", "거래가 끝날 때 알림을 받습니다.")
+                .contains("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.").doesNotContain("거래 중이면 보류로");
         assertThat(page(browser(), post(id))).as("a visitor blocks no one").contains("거래가 끝날 때 알림을 받습니다.")
                 .doesNotContain("차단할 수 있습니다");
         siteSettings().put("block.enabled", "false");
@@ -320,8 +341,8 @@ class MarketSellerTest extends BoardWebTest {
         var path = "/api/admin/boards/" + market.getId() + "/skin-options";
         long group = userGroups.save(new UserGroup("MKS_PICKED", "고른 그룹", null)).getId();
         assertThat(sendJson("GET", path, ADMIN, PASSWORD, "").body())
-                .contains("모든 회원 (끝난 글만)", "고른 그룹", "\"value\":" + group).doesNotContain("refundPercent");
-        var values = "{\"values\":{\"relistPercent\":100,\"relistDays\":0,\"relistGroup\":%d}}";
+                .contains("\"없음\"", "고른 그룹", "\"value\":" + group, "refundPercent");
+        var values = "{\"values\":{\"refundPercent\":20,\"relistPercent\":100,\"relistDays\":0,\"relistGroup\":%d}}";
         assertThat(sendJson("PUT", path, ADMIN, PASSWORD, values.formatted(999_999)).body())
                 .contains("다시 올릴 수 있는 회원그룹을(를) 고르세요.");
         assertThat(sendJson("PUT", path, ADMIN, PASSWORD, values.formatted(group)).statusCode()).isEqualTo(200);
@@ -334,15 +355,12 @@ class MarketSellerTest extends BoardWebTest {
     }
 
     @Test
-    void aSoldPostPutUpAgainDoesNotGoBackOnSale() throws Exception {
+    void withoutAGroupNobodyPutsUpAgain() throws Exception {
         var seller = member("mks-seller");
         long old = write(seller, market, "팔린 스위치", "한 대");
         status(seller, old, "SOLD");
-        assertThat(page(seller, post(old))).contains("market-reopen");
-        long again = postId(submitForm(seller, relist(old), relist(old), fields("스위치 또", "한 대", false)));
-        assertThat(page(seller, post(old))).doesNotContain("market-reopen");
-        assertThat(page(seller, location(submitForm(seller, post(old), post(old) + "/market-status", Map.of("status", "SELLING")))))
-                .contains("다시 올린 글이 있어 판매중으로 바꿀 수 없습니다.", post(again));
+        assertThat(page(seller, post(old))).doesNotContain(relist(old));
+        assertThat(get(seller, relist(old)).statusCode()).isEqualTo(403);
     }
 
     @Test
@@ -372,8 +390,8 @@ class MarketSellerTest extends BoardWebTest {
         assertThat(page(other, post(selling) + "?state=selling")).contains("파는중인 랜카드").doesNotContain("보류된 랜카드");
 
         var mine = "/my/articles?board=" + market.getId();
-        assertThat(page(seller, mine)).contains("판매중 2", "보류 1", "끝남 1", "data-tone=\"PAUSED\"", relist(sold))
-                .doesNotContain(relist(held));
+        assertThat(page(seller, mine)).contains("판매중 2", "보류 1", "끝남 1", "data-tone=\"PAUSED\"")
+                .doesNotContain(relist(sold));
         assertThat(page(seller, "/my/articles")).as("every board").contains("activity-state").doesNotContain("끝남 1");
         assertThat(page(seller, mine + "&state=selling")).as("newest first")
                 .satisfies(inOrder("도로 파는 랜카드", "파는중인 랜카드")).doesNotContain("보류된 랜카드");

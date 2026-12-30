@@ -147,6 +147,11 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
             + "group by a.extras.text1")
     List<Object[]> countTrades(Long boardId, Long authorId);
 
+    /** The trade status of a post {@link #countTrades} counts, on a board with this skin; empty for any other. */
+    @Query("select a.extras.text1 from ArticleSummary a where a.board.id = :boardId and a.id = :id and a.board.skin = :skin "
+            + "and a.extras.text1 is not null and a.notice = false and (a.extras.text2 is null or a.extras.text1 = 'SOLD')")
+    Optional<String> findTrade(Long boardId, Long id, String skin);
+
     /** Of these numbers, those of posts there are. */
     @Query("select a.id from ArticleSummary a where a.id in :ids")
     List<Long> findExistingIds(Collection<Long> ids);
