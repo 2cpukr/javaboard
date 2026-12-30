@@ -1,5 +1,6 @@
 package com.javaboard.repository.member;
 
+import com.javaboard.domain.member.MyBoardsShape;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.repository.query.Param;
 import java.time.Instant;
@@ -141,6 +142,21 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Modifying
     @Query("update UserProfile p set p.oneAdsense = :one where p.userId = :userId")
     int updateOneAdsense(Long userId, boolean one);
+
+    @Query("select p.myBoards from UserProfile p where p.userId = :userId")
+    Optional<String> findMyBoards(Long userId);
+
+    /** Only {@code MyBoards}. */
+    @Modifying
+    @Query("update UserProfile p set p.myBoards = :boards where p.userId = :userId")
+    int updateMyBoards(Long userId, String boards);
+
+    @Query("select p.myBoardsShape from UserProfile p where p.userId = :userId")
+    Optional<MyBoardsShape> findMyBoardsShape(Long userId);
+
+    @Modifying
+    @Query("update UserProfile p set p.myBoardsShape = :shape where p.userId = :userId")
+    int updateMyBoardsShape(Long userId, MyBoardsShape shape);
 
     /** Active members (accounts with a profile), for the admin dashboard's summary. */
     @Query("select count(p) from UserProfile p where p.user.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
