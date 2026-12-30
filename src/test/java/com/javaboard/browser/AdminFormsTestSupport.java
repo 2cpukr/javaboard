@@ -5,6 +5,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.support.TestPictures;
 import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -49,6 +50,7 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("board-groups", "group-dialog", ".edit-group[data-id='{boardGroup}']", "[name=name]").storing("다른 탭 그룹"),
             dialog("banners", "banner-dialog", ".edit-banner[data-id='{banner}']", "[name=name]").storing("다른 탭 배너"),
             dialog("banner-groups", "group-dialog", ".edit-group[data-id='{bannerGroup}']", "[name=description]").storing("다른 탭 메모"),
+            dialog("site-logos", "logo-dialog", ".edit-logo[data-id='{logo}']", "[name=name]").storing("다른 탭 로고"),
             dialog("policies", "publish-dialog", ".policy-publish", "[name=when][value=day]"),
             dialog("members", "create-dialog", "#open-create", "[name=nickname]"),
             dialog("members", "info-dialog", ".edit-info[data-id='{member}']", "[name=nickname]").storing("다른탭회원"),
@@ -160,6 +162,9 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
                 + "\"slots\":[\"ARTICLE_TOP:PC\"],\"active\":false}");
         make("banner", "banners", "{\"groupId\":" + rows.get("bannerGroup") + ",\"name\":\"창 시험\",\"type\":\"ADSENSE\","
                 + "\"adsenseClient\":\"ca-pub-1234567890123456\",\"adsenseSlot\":\"1234567890\",\"sortOrder\":0,\"active\":false}");
+        var picture = uploadFile("/api/admin/site-logos/images", SUPER_ADMIN, PASSWORD, "logo.png", "image/png", TestPictures.png(90, 30));
+        make("logo", "site-logos", "{\"name\":\"창 시험\",\"imageFile\":\""
+                + JsonPath.<String>read(picture.body(), "$.imageFile") + "\",\"active\":false}");
     }
 
     private Long board(String letter, String name) {
