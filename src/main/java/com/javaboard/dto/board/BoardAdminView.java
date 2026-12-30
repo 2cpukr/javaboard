@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
  * @param useGiveaway authors may add a giveaway (추첨) to their posts
  * @param listUnderPost a post's page shows the board's list under it
  * @param photoFilter the list offers "사진 글만"
+ * @param findAds an AI looks for advertisements among its new posts
  * @param commentPhotos members may put a photo in a comment
  * @param commentVideos members may put a video link in a comment
  * @param secretCommentsShared a post's author and whoever a reply answers see new secret comments too
@@ -37,7 +38,7 @@ public record BoardAdminView(Long id, Long groupId, String groupName, String cod
                              boolean useRecommend, boolean useDisrecommend, boolean showVotesInList, boolean useReport,
                              boolean usePoll, boolean useScrap, SecretMode secretMode, ListScope listScope, BoardAttachments attachments, BoardEditor editor, NewMark newMark,
                              String skin, String latestSkin, BoardPopular popular, boolean ownRules, String createdAt,
-                             boolean showGlobalNotices, boolean useGiveaway, boolean listUnderPost, boolean photoFilter,
+                             boolean showGlobalNotices, boolean useGiveaway, boolean listUnderPost, boolean photoFilter, boolean findAds,
                              boolean commentPhotos, boolean commentVideos, boolean secretCommentsShared, boolean secretPostsShared, boolean lockAnsweredPosts, boolean authorClosesComments, int closeCommentsFrom, boolean useCollection,
                              CategoryMode categoryMode, List<CategoryView> categories) {
 

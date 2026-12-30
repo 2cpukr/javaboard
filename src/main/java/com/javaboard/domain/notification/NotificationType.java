@@ -50,7 +50,11 @@ public enum NotificationType {
     /** A 중고장터 trade the member commented on ended (V158; target: the post, summary: 완료 or 미판매, actor: the seller). */
     TRADE_CLOSED("거래", "님이 거래를 마쳤습니다."),
     /** An AI app wrote for the member (V160; target: the post, summary: the app's name and what it wrote). */
-    AI_WRITE("AI 앱", "AI 앱", "이 내 이름으로 글이나 댓글을 올렸습니다. 내가 시킨 일이 아니면 지우고 마이페이지에서 연결을 끊으세요.");
+    AI_WRITE("AI 앱", "AI 앱", "이 내 이름으로 글이나 댓글을 올렸습니다. 내가 시킨 일이 아니면 지우고 마이페이지에서 연결을 끊으세요."),
+    /** The site's AI took the member's post for an advertisement and closed it as secret (V190; target: the post). */
+    POST_CLOSED("안내", "내 글", "을 AI가 광고로 보고 비밀글로 바꿨습니다. AI의 평가라 틀릴 수 있으니, 광고가 아니면 글에서 알려 주세요."),
+    /** A post closed that way was looked at and opened again (V190; target: the post). */
+    POST_REOPENED("안내", "내 글", "을 관리자가 확인하고 다시 공개했습니다.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
     private static final class Site {

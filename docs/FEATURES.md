@@ -94,6 +94,7 @@
 - [복사·이동 (Copy and move)](features/05-copy-and-move.md)
 - [인기글 (Popular posts)](features/05-popular-posts.md)
 - [신고 (Reports)](features/05-reports.md)
+- [AI로 광고 글 찾기 (Ad check)](features/05-ad-check.md)
 - [투표 (Polls)](features/05-polls.md)
 - [추첨 (Giveaways)](features/05-giveaways.md)
 - [첨부 파일 (Attachments)](features/05-attachments.md)

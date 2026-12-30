@@ -103,6 +103,11 @@ public class Board {
     @Column(name = "photo_filter", nullable = false)
     private Boolean photoFilter = false;
 
+    /** An AI looks for advertisements among its new posts (게시판 설정 "AI로 광고 글 찾기", V190). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "find_ads", nullable = false)
+    private Boolean findAds = false;
+
     /** New secret comments are also for the post's author and whoever a reply answers (게시판 설정 "비밀 댓글을 볼 수 있는 사람", V177). */
     @org.hibernate.annotations.ColumnDefault("false")
     @Column(name = "secret_comments_shared", nullable = false)
@@ -352,6 +357,8 @@ public class Board {
     public void changeListUnderPost(boolean show) { this.listUnderPost = show; }
     public boolean offersPhotoFilter() { return Boolean.TRUE.equals(photoFilter); }
     public void changePhotoFilter(boolean offer) { this.photoFilter = offer; }
+    public boolean findsAds() { return Boolean.TRUE.equals(findAds); }
+    public void changeFindAds(boolean find) { this.findAds = find; }
     public boolean sharesSecretComments() { return Boolean.TRUE.equals(secretCommentsShared); }
     /** For comments written from now on: who reads one is noted when it is written. */
     public void changeSecretCommentsShared(boolean shared) { this.secretCommentsShared = shared; }

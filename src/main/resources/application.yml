@@ -163,7 +163,7 @@ javaboard:
   # without it no emergency alert is sent. Recipients and alert kinds are set on the admin screen 긴급 알림.
   telegram:
     bot-token: ${JAVABOARD_TELEGRAM_BOT_TOKEN:}
-  # The AIs that summarise links in posts (site setting link_summary.enabled); which of them is asked,
+  # The AIs that summarise links in posts (site setting link_summary.enabled) and look for advertisements (Board.findAds); which of them is asked,
   # and which stands in for it, are the site settings ai.first and ai.second. The openai address may be any service that takes OpenAI's chat completions.
   ai:
     openai:

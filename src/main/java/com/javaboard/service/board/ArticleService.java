@@ -249,6 +249,22 @@ public class ArticleService {
                 "board=" + board.getCode() + ", secret=" + secret);
     }
 
+    /**
+     * The site itself closes a post as secret, or opens it again because {@code memberId} decided so ({@code null}: nobody
+     * did, an AI took it for an advertisement). {@code why} goes to the board's log.
+     */
+    @Transactional
+    public void markSecretBySite(Board board, Long id, Long memberId, boolean secret, String why) {
+        articles.markSecret(board.getId(), id, secret, false);
+        events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
+        var detail = "board=" + board.getCode() + ", secret=" + secret + ", " + why;
+        if (memberId == null) {
+            auditRecorder.recordBoardSystemAction(AuditAction.ARTICLE_SECRET, board.getId(), id, detail);
+        } else {
+            auditRecorder.recordBoardAction(AuditAction.ARTICLE_SECRET, member(memberId), board.getId(), id, detail);
+        }
+    }
+
     private User member(Long id) {
         return users.find(id).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 글을 쓸 수 있습니다."));
     }

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
  * What a board's pages show about the board itself.
  *
  * @param reports members may report its posts and comments
+ * @param findsAds an AI reports its posts that look like advertisements; only for the web's link to them
  * @param polls   authors may add a poll to their posts
  * @param giveaways authors may add a giveaway (추첨) to their posts
  * @param listUnderPost a post's page shows the board's list under it
@@ -26,7 +27,13 @@ public record BoardSummary(Long id, String code, String name, String description
                            BoardVoting voting, boolean reports, boolean polls, SecretMode secretMode,
                            ListScope listScope, boolean giveaways, boolean listUnderPost,
                            boolean commentPhotos, boolean commentVideos, boolean secretCommentsShared, boolean secretPostsShared, @JsonIgnore boolean originalView,
-                           @JsonIgnore long fileMaxBytes) {
+                           @JsonIgnore long fileMaxBytes, @JsonIgnore boolean findsAds) {
+
+    /** Its managers have a list of reports: members' or the AI's. */
+    @JsonIgnore
+    public boolean reportList() {
+        return reports || findsAds;
+    }
 
     /** New comments may carry a photo or a video link: the comment form is sent as a file upload. */
     public boolean commentMedia() {
@@ -40,6 +47,6 @@ public record BoardSummary(Long id, String code, String name, String description
                 board.isReportable(), board.allowsPolls(), board.getSecretMode(), board.getListScope(),
                 board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos(),
                 board.sharesSecretComments(), board.sharesSecretPosts(),
-                board.getAttachments().originalView(), board.getAttachments().maxBytes());
+                board.getAttachments().originalView(), board.getAttachments().maxBytes(), board.findsAds());
     }
 }
