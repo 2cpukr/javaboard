@@ -4,8 +4,10 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.settings.SiteSettingResponse;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
+import com.javaboard.dto.settings.SiteSettingValuesRequest;
 import com.javaboard.service.settings.SettingScreenAccess;
 import com.javaboard.service.settings.SiteSettingService;
+import com.javaboard.service.settings.SiteSettingValuesService;
 import com.javaboard.service.settings.SiteSettingWarnings;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -35,12 +39,14 @@ public class SiteSettingAdminController {
     private final SiteSettingService service;
     private final SiteSettingWarnings warnings;
     private final SettingScreenAccess screens;
+    private final SiteSettingValuesService values;
 
     public SiteSettingAdminController(SiteSettingService service, SiteSettingWarnings warnings,
-                                      SettingScreenAccess screens) {
+                                      SettingScreenAccess screens, SiteSettingValuesService values) {
         this.service = service;
         this.warnings = warnings;
         this.screens = screens;
+        this.values = values;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -90,5 +96,18 @@ public class SiteSettingAdminController {
     public SiteSettingResponse updateSetting(@Valid @RequestBody SiteSettingUpdateRequest request) {
         screens.requireChange(request.settingKey());
         return service.updateSetting(request);
+    }
+
+    @PutMapping(path = "/values", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "여러 설정 값을 한 번에 저장",
+            description = "설정 화면의 저장 단추. 하나라도 저장할 수 없으면 모두 저장하지 않고, 그 이유를 errors의 settings[순서].settingValue로 알려 줍니다. "
+                    + "권한은 하나씩 저장할 때와 같습니다.")
+    @ApiResponse(responseCode = "204", description = "모두 저장함")
+    @ApiResponse(responseCode = "400", description = "저장할 수 없는 값이 있음(아무것도 저장하지 않음)",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public void saveValues(@Valid @RequestBody SiteSettingValuesRequest request) {
+        values.save(request.settings());
     }
 }

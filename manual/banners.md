@@ -107,7 +107,7 @@ nav_order: 8
 `ads.txt`는 이 사이트의 광고를 팔 수 있는 광고 계정이 누구인지 알리는 파일입니다. 구글이 두기를 권합니다. 파일을 서버에 올릴 필요 없이 사이트 설정에 붙여 넣습니다.
 
 1. 애드센스에서 내 사이트의 ads.txt 한 줄을 복사합니다. `google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0` 모양이고 숫자는 내 게시자 ID입니다. 배너에 넣는 게시자 ID와 달리 `ca-` 없이 `pub-`로 시작합니다.
-2. **사이트 설정**의 "배너" 그룹에서 `banner.ads_txt`의 **수정**을 누르고 붙여 넣은 뒤 저장합니다. 다른 광고 회사가 준 줄이 있으면 한 줄에 하나씩 더합니다.
+2. **사이트 설정**의 "배너" 그룹에서 ads.txt(`banner.ads_txt`)에 붙여 넣은 뒤 저장합니다. 다른 광고 회사가 준 줄이 있으면 한 줄에 하나씩 더합니다.
 3. 브라우저에서 `https://내 주소/ads.txt`를 열어 붙여 넣은 줄이 보이는지 봅니다.
 
 - 구글은 `www` 같은 앞부분이 없는 주소(`example.com/ads.txt`)부터 봅니다. 사이트 주소가 `www.example.com`이면 `example.com`이 `www.example.com`으로 넘어가게 되어 있어야 합니다([INSTALL.md](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md) 8.4).

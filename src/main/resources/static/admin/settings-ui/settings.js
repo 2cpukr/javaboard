@@ -1,339 +1,282 @@
 "use strict";
 
-// The settings screen (admin/site-settings.html): a setting's value is edited in a dialog (the settings are the ones
-// the code declares; there is no adding or deleting). A setting changed on another screen (its 수정 is a link) has a 그룹
-// button that opens the same dialog without the value, to move it to another group. Groups and moving with ▲▼ are common-ui/groups.js.
-const request = window.adminApi.client("../api/admin/settings");
+// The settings screen (admin/site-settings.html, admin/setting-values.html): every value is changed where it stands, in any
+// group, and all that was changed is saved together by the bar at the bottom, or nothing when one is refused. The settings are
+// the ones the code declares; there is no adding or deleting. Groups and their order: settings-order.js.
+// window.adminSettings: request; tabs (the shown group); find() looks again at what is searched; mayLeave(button) asks about
+// what is not saved; nameOf(row) and titleOf(row) are what a setting is called and the title it stands under.
+window.adminSettings = (() => {
+    const request = window.adminApi.client("../api/admin/settings");
+    const screen = document.querySelector(".opt-page");
+    const form = document.querySelector("#settings-form");
+    const groups = [...form.querySelectorAll(".setting-group")];
+    const nav = document.querySelector("#setting-tabs");
+    const pick = document.querySelector("#setting-pick");
+    const picked = pick.querySelector("select");
+    const rows = [...form.querySelectorAll(".setting-row")];
+    const nameOf = row => row.querySelector(".opt-name > :first-child").textContent;
+    const titleOf = row => row.closest(".setting-card").querySelector(".opt-title:not(:has(a))")?.textContent ?? "";
+    /** The name with the title it stands under, for where the two are apart: "댓글 · 최대". */
+    const fullName = row => [titleOf(row), nameOf(row)].filter(Boolean).join(" · ");
 
-// The group tabs: only the chosen group shows, and a save stays on the setting's group.
-const settingTabNav = document.querySelector("#setting-tabs");
-const settingTabs = window.adminTabs.attach({
-    nav: settingTabNav,
-    sections: document.querySelectorAll(".setting-group"),
-    idOf: section => section.dataset.groupId,
-    address: true
-});
+    // The groups: only the chosen one shows, and a save stays on it. On a phone they are picked from a list.
+    const tabs = window.adminTabs.attach({ nav, sections: groups, idOf: section => section.dataset.groupId, address: true });
 
-// 설정 찾기: while something is typed, every group shows only its settings that hold all the words (in the key, the
-// description or the group's name), without the buttons that arrange groups. The tabs stay: none is chosen meanwhile, and
-// choosing one (or emptying the box) ends the search and shows that group.
-// What is typed is kept with this place in the tab's history, so a page loaded again after a save, or on Back, still shows it.
-const settingSearch = document.querySelector("#setting-search");
-const settingQuery = document.querySelector("#setting-query");
-const settingFound = document.querySelector("#setting-found");
-const arranging = document.querySelectorAll(".move-group, .rename-group, .delete-group, .move-item, .move-setting");
+    function tellPlace() {
+        picked.value = tabs.current();
+        document.querySelector("#setting-place").textContent = `${picked.selectedIndex + 1} / ${picked.length}`;
+        pick.querySelector("[data-step='-1']").disabled = picked.selectedIndex <= 0;
+        pick.querySelector("[data-step='1']").disabled = picked.selectedIndex >= picked.length - 1;
+    }
 
-function findSettings() {
-    const words = settingQuery.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const searching = words.length > 0;
-    let found = 0;
-    for (const group of document.querySelectorAll(".setting-group")) {
-        let matches = 0;
-        for (const row of group.querySelectorAll(".setting-row")) {
-            const text = `${row.dataset.key} ${row.querySelector(".setting-note").textContent} ${group.dataset.groupName ?? ""}`
-                .toLowerCase();
-            row.hidden = !words.every(word => text.includes(word));
-            matches += row.hidden ? 0 : 1;
+    function showGroup(id) {
+        tabs.show(id);
+        tabs.keep(id);
+        tellPlace();
+    }
+
+    // 설정 찾기: while something is typed, every group shows only its settings that hold all the words (in the name, the title
+    // above it, the key, the explanation or the group's name). No group is chosen meanwhile, and choosing one (or emptying the
+    // box) ends the search. What is typed is kept with this place in the tab's history, so a page loaded again after a save, or
+    // on Back, still shows it.
+    const query = document.querySelector("#setting-query");
+    const foundNote = document.querySelector("#setting-found");
+    const words = new Map(rows.map(row => [row, [nameOf(row), row.querySelector(".opt-more").textContent,
+        row.closest(".setting-card").querySelector(".opt-title")?.textContent, row.closest(".setting-group").dataset.groupName]
+        .join(" ").toLowerCase()]));
+
+    function find() {
+        const wanted = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+        const searching = wanted.length > 0;
+        let found = 0;
+        for (const row of rows) {
+            row.hidden = searching && !wanted.every(word => words.get(row).includes(word));
+            found += row.hidden ? 0 : 1;
         }
-        group.hidden = matches === 0;
-        found += matches;
-    }
-    for (const button of arranging) {
-        button.hidden = searching;
-    }
-    settingFound.hidden = !searching;
-    settingFound.textContent = found > 0 ? `${found}개를 찾았습니다.` : "찾는 설정이 없습니다.";
-    if (searching) {
-        settingTabNav.querySelectorAll("[data-tab]").forEach(tab => tab.setAttribute("aria-pressed", "false"));
-    } else {
-        settingTabs.show(settingTabs.current());
-    }
-    history.replaceState({ ...history.state, settingQuery: settingQuery.value }, "");
-}
-
-settingQuery.addEventListener("input", findSettings);
-settingTabNav.addEventListener("click", event => {
-    if (settingQuery.value && event.target.closest("[data-tab]")) {
-        settingQuery.value = "";
-        findSettings();
-    }
-});
-settingSearch.hidden = false;
-settingQuery.value = history.state?.settingQuery ?? "";
-if (settingQuery.value) {
-    findSettings();
-}
-const settingTitle = document.querySelector("#setting-title");
-const settingDialog = document.querySelector("#setting-dialog");
-const settingForm = document.querySelector("#setting-form");
-const fields = settingForm.elements;
-const settingErrors = document.querySelector("#setting-errors");
-const settingSubmit = document.querySelector("#setting-submit");
-const textValue = document.querySelector("#text-value");
-const booleanValue = document.querySelector("#boolean-value");
-const booleanRadios = [...booleanValue.querySelectorAll("input[type=radio]")];
-const limitValue = document.querySelector("#limit-value");
-const limitRows = document.querySelector("#limit-rows");
-const limitTemplate = document.querySelector("#limit-row");
-const limitAdd = document.querySelector("#limit-add");
-const choiceValue = document.querySelector("#choice-value");
-const choiceOptions = document.querySelector("#choice-options");
-// One radio of the true/false pair, copied for each fixed value of a choice setting (same look).
-const choiceTemplate = booleanRadios[0].closest("label");
-const settingDescription = document.querySelector("#setting-description");
-const settingWarning = document.querySelector("#setting-warning");
-const fieldLabels = { settingKey: "설정 키", settingValue: "값", groupId: "그룹" };
-let editing = null;
-let editingGroup = "";
-let groupOnly = false;
-let warningAsked = 0;
-
-function checkedBoolean() {
-    return booleanRadios.find(radio => radio.checked)?.value ?? null;
-}
-
-function checkedChoice() {
-    return choiceOptions.querySelector("input:checked")?.value ?? null;
-}
-
-// A setting with fixed values (setting.choices) shows one radio per value, named "value (label)"; a value that is only a number by its
-// label alone.
-function showChoices(choices, value) {
-    const normalized = String(value ?? "").trim().toLowerCase();
-    choiceOptions.replaceChildren(...choices.map(choice => {
-        const label = choiceTemplate.cloneNode(true);
-        const radio = label.querySelector("input");
-        radio.name = "settingValueChoice";
-        radio.value = choice.value;
-        radio.disabled = false;
-        radio.checked = choice.value === normalized;
-        const [code, name] = label.querySelectorAll("span > span");
-        const numbered = /^\d+$/.test(choice.value);
-        code.textContent = numbered ? choice.label : choice.value;
-        name.textContent = numbered ? "" : `(${choice.label})`;
-        return label;
-    }));
-}
-
-// A request limit ("1분 120" or, not told of, "1분 120 알림 없음" on a line) is edited row by row; the hidden text area holds
-// the lines as they are saved. A row left empty is no line.
-const SILENT = " 알림 없음";
-
-function addLimit(length = "", unit = "분", max = "", alerts = true) {
-    const row = limitTemplate.content.firstElementChild.cloneNode(true);
-    row.querySelector(".limit-length").value = length;
-    row.querySelector(".limit-unit").value = unit;
-    row.querySelector(".limit-max").value = max;
-    row.querySelector(".limit-alerts").checked = alerts;
-    limitRows.append(row);
-    return row;
-}
-
-function writeLimits() {
-    fields.settingValue.value = [...limitRows.children].map(row => {
-        const length = row.querySelector(".limit-length").value.trim();
-        const max = row.querySelector(".limit-max").value.replaceAll(",", "").trim();
-        return length || max ? `${length}${row.querySelector(".limit-unit").value} ${max}`
-            + (row.querySelector(".limit-alerts").checked ? "" : SILENT) : "";
-    }).filter(Boolean).join("\n");
-}
-
-/** Shows the lines as rows; false when one is not of that form (then the text area shows it). */
-function showLimits(value) {
-    const lines = value.split("\n").filter(line => line.trim())
-        .map(line => /^(\d+)\s*(초|분|시간|일) (\d+)( 알림 없음)?$/.exec(line.trim()));
-    limitRows.replaceChildren();
-    if (lines.includes(null)) {
-        return false;
-    }
-    lines.forEach(([, length, unit, max, silent]) => addLimit(length, unit, max, !silent));
-    return true;
-}
-
-for (const type of ["input", "change"]) {
-    limitRows.addEventListener(type, writeLimits);
-}
-limitRows.addEventListener("click", event => {
-    const row = event.target.closest(".limit-remove")?.closest(".limit-row");
-    if (row) {
-        const next = row.nextElementSibling ?? row.previousElementSibling;
-        row.remove();
-        (next?.querySelector(".limit-remove") ?? limitAdd).focus();
-        limitRows.dispatchEvent(new Event("change", { bubbles: true })); // The dialog looks whether it is unsaved.
-    }
-});
-limitAdd.addEventListener("click", () => {
-    addLimit().querySelector(".limit-length").focus();
-    limitRows.dispatchEvent(new Event("change", { bubbles: true }));
-});
-
-// BOOLEAN values use the true/false radios, settings with fixed values their own radios, request limits their rows, other
-// types the text area; only the visible input is enabled (the rows' text area too, which holds what is saved).
-function showValueInput(isBoolean, value, choices = [], isLimit = false) {
-    const isChoice = choices.length > 0;
-    choiceValue.hidden = !isChoice;
-    showChoices(choices, value);
-    limitValue.hidden = !(isLimit && showLimits(value));
-    if (limitValue.hidden) {
-        limitRows.replaceChildren();
-    }
-    textValue.hidden = isBoolean || isChoice || !limitValue.hidden;
-    booleanValue.hidden = !isBoolean;
-    fields.settingValue.disabled = isBoolean || isChoice;
-    const normalized = String(value ?? "").trim().toLowerCase();
-    for (const radio of booleanRadios) {
-        radio.disabled = !isBoolean;
-        radio.checked = isBoolean && radio.value === normalized;
-    }
-    if (!isBoolean && !isChoice) {
-        fields.settingValue.value = value ?? "";
-    }
-}
-
-// A setting warns what the chosen value would do (e.g. members who could no longer sign in); only the answer
-// to the latest choice is shown.
-async function showWarning() {
-    const asked = ++warningAsked;
-    settingWarning.hidden = true;
-    const value = !choiceValue.hidden ? checkedChoice() : booleanValue.hidden ? null : checkedBoolean();
-    if (!editing || value === null || value === String(editing.settingValue ?? "").trim().toLowerCase()) {
-        return;
-    }
-    try {
-        const query = new URLSearchParams({ key: editing.settingKey, value });
-        const warnings = await request(`warnings?${query}`);
-        if (asked === warningAsked && warnings?.length) {
-            settingWarning.textContent = warnings.join(" ");
-            settingWarning.hidden = false;
+        for (const box of form.querySelectorAll(".opt-under, .opt-part, .setting-card")) {
+            box.hidden = !box.querySelector(".setting-row:not([hidden])");
         }
-    } catch {
-        // A warning is only a help: saving still says what is wrong.
+        screen.classList.toggle("opt-finding", searching);
+        form.classList.toggle("opt-all", searching);
+        foundNote.hidden = !searching;
+        foundNote.textContent = found > 0 ? `${found}개를 찾았습니다.` : "찾는 설정이 없습니다.";
+        if (searching) {
+            groups.forEach(group => { group.hidden = !group.querySelector(".setting-row:not([hidden])"); });
+            nav.querySelectorAll("[data-tab]").forEach(tab => tab.setAttribute("aria-pressed", "false"));
+        } else {
+            tabs.show(tabs.current());
+        }
+        history.replaceState({ ...history.state, settingQuery: query.value }, "");
     }
-}
 
-booleanValue.addEventListener("change", showWarning);
-choiceOptions.addEventListener("change", showWarning);
-
-// Fills in what both uses of the dialog show: the setting's key, group and description.
-function prepareDialog(setting, groupId, title) {
-    editing = setting;
-    editingGroup = groupId ?? "";
-    settingTitle.textContent = title;
-    settingForm.reset();
-    settingErrors.hidden = true;
-    settingWarning.hidden = true;
-    warningAsked++;
-    fields.settingKey.value = setting.settingKey;
-    fields.groupId.value = groupId ?? "";
-    settingDescription.textContent = setting.description ?? "";
-}
-
-// Typing starts in the value (after what it holds), not in the key, which cannot be changed.
-function focusValue() {
-    if (!limitValue.hidden) {
-        (limitRows.querySelector(".limit-length") ?? limitAdd).focus();
-        return;
+    function endSearch() {
+        if (query.value) {
+            query.value = "";
+            find();
+        }
     }
-    const radios = !choiceValue.hidden ? [...choiceOptions.querySelectorAll("input")] : booleanValue.hidden ? [] : booleanRadios;
-    if (radios.length > 0) {
-        (radios.find(radio => radio.checked) ?? radios[0]).focus();
-        return;
-    }
-    const end = fields.settingValue.value.length;
-    fields.settingValue.focus();
-    fields.settingValue.setSelectionRange(end, end);
-}
 
-// The dialog with the setting's value in the input its type needs.
-function openSetting(setting, groupId) {
-    prepareDialog(setting, groupId, "설정 수정");
-    groupOnly = false;
-    showValueInput(setting.valueType === "BOOLEAN", setting.settingValue ?? "", setting.choices ?? [],
-        setting.valueType === "REQUEST_LIMITS");
-    window.adminDialogs.open(settingDialog);
-    focusValue();
-}
-
-// The dialog with the group alone, for a setting whose value is changed on another screen.
-function openGroup(setting, groupId) {
-    prepareDialog(setting, groupId, "그룹 옮기기");
-    groupOnly = true;
-    showValueInput(false, "");
-    textValue.hidden = true;
-    fields.settingValue.disabled = true;
-    window.adminDialogs.open(settingDialog);
-    fields.groupId.focus();
-}
-
-for (const button of document.querySelectorAll(".move-setting")) {
-    button.addEventListener("click", () => {
-        const row = button.closest(".setting-row");
-        openGroup({ settingKey: row.dataset.key, description: row.querySelector(".setting-note").textContent },
-            button.closest(".setting-group").dataset.groupId);
+    query.addEventListener("input", find);
+    nav.addEventListener("click", ({ target }) => {
+        if (target.closest("[data-tab]")) {
+            endSearch();
+            tellPlace();
+        }
     });
-}
+    picked.addEventListener("change", () => {
+        const id = picked.value;
+        endSearch();
+        showGroup(id);
+    });
+    pick.addEventListener("click", ({ target }) => {
+        const step = Number(target.closest("[data-step]")?.dataset.step);
+        const next = step && picked.options[picked.selectedIndex + step];
+        if (next) {
+            endSearch();
+            showGroup(next.value);
+        }
+    });
+    document.querySelector("#setting-search").hidden = false;
+    pick.hidden = false;
+    tellPlace();
+    query.value = history.state?.settingQuery ?? "";
+    if (query.value) {
+        find();
+    }
 
-for (const button of document.querySelectorAll(".edit-setting")) {
-    button.addEventListener("click", async () => {
-        const row = button.closest(".setting-row");
+    // What each setting holds, as it is saved, and what is stored of it: what the server put in the box.
+    const valueBox = row => row.querySelector("[data-value]");
+    const isOn = box => box.type === "checkbox";
+
+    function held(row, stored) {
+        const box = valueBox(row);
+        if (isOn(box)) {
+            return String(stored ? box.defaultChecked : box.checked);
+        }
+        if (box.matches(".opt-choice")) {
+            return [...box.querySelectorAll("input")].find(one => stored ? one.defaultChecked : one.checked)?.value ?? null;
+        }
+        if (box.options) {
+            return stored ? [...box.options].find(option => option.defaultSelected)?.value : box.value;
+        }
+        return stored ? box.defaultValue : box.value;
+    }
+
+    const changeable = rows.filter(valueBox);
+    const changedRows = () => changeable.filter(row => held(row, false) !== null && held(row, false) !== held(row, true));
+
+    const bar = document.querySelector("#settings-bar");
+    const errors = document.querySelector("#settings-errors");
+    const submit = document.querySelector("#settings-submit");
+    let saved = false;
+
+    function tell() {
+        const changed = changedRows();
+        changeable.forEach(row => row.classList.toggle("opt-changed", changed.includes(row)));
+        bar.hidden = changed.length === 0;
+        bar.querySelector("[data-unsaved]").textContent = `바꾼 설정 ${changed.length}개, 아직 저장 안 됨`;
+    }
+
+    /** A line of its own under a setting: what a value would do, or why it was refused. */
+    function say(row, kind, text) {
+        row.querySelector(`.${kind}`)?.remove();
+        if (text) {
+            const line = document.createElement("p");
+            line.className = kind;
+            line.setAttribute("role", kind === "opt-refused" ? "alert" : "status");
+            line.textContent = text;
+            row.append(line);
+        }
+    }
+
+    // A setting picked from a few warns what the chosen value would do (e.g. members who could no longer sign in); only the
+    // answer to the latest choice is shown. Saving still works.
+    const asked = new Map();
+
+    async function warn(row) {
+        const turn = (asked.get(row) ?? 0) + 1;
+        asked.set(row, turn);
+        say(row, "opt-warned", "");
+        const value = held(row, false);
+        if (value === held(row, true)) {
+            return;
+        }
         try {
-            const settings = await window.adminDialogs.readFor(button, () => request());
-            const setting = settings?.find(candidate => candidate.settingKey === row.dataset.key);
-            if (setting) {
-                openSetting(setting, button.closest(".setting-group").dataset.groupId);
-            } else if (settings) {
-                window.adminNotice.reloadWith(`설정 '${row.dataset.key}'을(를) 찾을 수 없습니다.`);
+            const warnings = await request(`warnings?${new URLSearchParams({ key: row.dataset.key, value })}`);
+            if (asked.get(row) === turn && warnings?.length) {
+                say(row, "opt-warned", warnings.join(" "));
             }
-        } catch (error) {
-            window.adminNotice.failed(error);
+        } catch {
+            // A warning is only a help: saving still says what is wrong.
+        }
+    }
+
+    form.addEventListener("input", tell);
+    form.addEventListener("change", ({ target }) => {
+        tell();
+        const row = target.closest(".setting-row");
+        if (row && target.matches("[type=checkbox][data-value], .opt-choice input, select[data-value]")) {
+            warn(row);
+        }
+        if (row) {
+            say(row, "opt-refused", "");
         }
     });
-}
-
-settingForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const key = editing.settingKey;
-    const value = !choiceValue.hidden ? checkedChoice() : booleanValue.hidden ? fields.settingValue.value : checkedBoolean();
-    const groupId = fields.groupId.value ? Number(fields.groupId.value) : null;
-    const moved = String(groupId ?? "") !== editingGroup;
-    if (groupOnly && !moved) {
-        settingDialog.close();
-        return;
-    }
-    settingSubmit.disabled = true;
-    try {
-        if (!groupOnly) {
-            const now = (await request()).find(setting => setting.settingKey === key);
-            window.adminApi.requireSame(editing.settingValue, now?.settingValue, { dialog: settingDialog });
-            editing = await request("", {
-                method: "PUT",
-                json: { settingKey: key, settingValue: value }
-            });
+    form.addEventListener("reset", () => setTimeout(() => {
+        window.adminRequestLimits.draw();
+        for (const row of changeable) {
+            asked.set(row, (asked.get(row) ?? 0) + 1);
+            say(row, "opt-warned", "");
+            say(row, "opt-refused", "");
         }
-        // The group changes through its own request.
-        if (moved) {
-            window.adminDialogs.outdated(settingDialog);
-            await window.adminGroups.place(request, key, { groupId });
+        errors.hidden = true;
+        tell();
+    }));
+
+    /** Brings a setting into sight, though its group or the switch above it is closed, and puts the cursor in its value. */
+    function go(row) {
+        if (row.closest(".setting-group").hidden) {
+            endSearch();
+            showGroup(row.closest(".setting-group").dataset.groupId);
         }
-        settingTabs.keep(String(groupId ?? ""));
-        window.adminDialogs.finish(settingDialog, groupOnly
-            ? `설정 '${key}'을(를) '${fields.groupId.selectedOptions[0].textContent}' 그룹으로 옮겼습니다.`
-            : `설정 '${key}'을(를) 저장했습니다.`);
-    } catch (error) {
-        window.adminApi.showErrors(settingErrors, error, fieldLabels);
-    } finally {
-        settingSubmit.disabled = false;
+        row.closest(".opt-under")?.closest(".opt-part").classList.add("opt-all");
+        row.scrollIntoView({ block: "center" });
+        const box = valueBox(row);
+        if (!box) {
+            row.querySelector("a")?.focus({ preventScroll: true });
+        } else if (row.querySelector("[data-limits]")) {
+            window.adminRequestLimits.focus(row);
+        } else if (box.matches(".opt-choice")) {
+            (box.querySelector("input:checked") ?? box.querySelector("input")).focus({ preventScroll: true });
+        } else {
+            box.focus({ preventScroll: true });
+            if (!isOn(box) && !box.options) {
+                box.setSelectionRange(box.value.length, box.value.length);
+            }
+        }
     }
-});
 
-window.adminGroups.attach(request, "미분류");
-
-// A link from another screen (신고 관리) opens a setting: #setting-<key>.
-window.adminDialogs.fromAddress("setting-", key => {
-    const row = document.querySelector(`.setting-row[data-key="${CSS.escape(key)}"]`);
-    if (row) {
-        settingTabs.show(row.closest(".setting-group").dataset.groupId);
-        settingTabs.keep(settingTabs.current());
-        row.querySelector(".edit-setting")?.click();
+    // One refused says why under its own row.
+    function refused(error, changed) {
+        const reasons = Object.entries(error.fields ?? {}).map(([field, texts]) =>
+            [changed[/^settings\[(\d+)]/.exec(field)?.[1]], [texts].flat().join(" ")]).filter(([row]) => row);
+        if (reasons.length === 0) {
+            window.adminApi.showErrors(errors, error);
+            return;
+        }
+        reasons.forEach(([row, text]) => say(row, "opt-refused", text));
+        window.adminApi.showErrors(errors, { status: 400,
+            message: `저장하지 않았습니다. 고칠 설정: ${reasons.map(([row]) => fullName(row)).join(", ")}` });
+        go(reasons[0][0]);
     }
-});
+
+    /** Resolves to what to tell once saved, or to "" when it was not. */
+    async function save() {
+        const changed = changedRows();
+        submit.disabled = true;
+        errors.hidden = true;
+        changed.forEach(row => say(row, "opt-refused", ""));
+        try {
+            const now = new Map((await request()).map(setting => [setting.settingKey, setting.settingValue ?? ""]));
+            const lines = text => text?.replaceAll("\r\n", "\n");
+            for (const row of changed.filter(row => held(row, true) !== undefined)) {
+                const stored = lines(now.get(row.dataset.key));
+                window.adminApi.requireSame(held(row, true), isOn(valueBox(row)) ? String(stored?.toLowerCase() === "true") : stored);
+            }
+            await request("values", { method: "PUT",
+                json: { settings: changed.map(row => ({ settingKey: row.dataset.key, settingValue: held(row, false) })) } });
+            saved = true;
+            return changed.length === 1 ? `'${fullName(changed[0])}' 설정을 저장했습니다.` : `설정 ${changed.length}개를 저장했습니다.`;
+        } catch (error) {
+            refused(error, changed);
+            return "";
+        } finally {
+            submit.disabled = false;
+        }
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const message = changedRows().length > 0 && await save();
+        if (message) {
+            window.adminNotice.reloadWith(message);
+        }
+    });
+
+    const mayLeave = window.adminDialogs.leaving({
+        unsaved: () => !saved && changedRows().length > 0,
+        question: () => "바꾼 설정을 저장할까요?",
+        save
+    });
+
+    // A link from another screen (신고 관리) opens a setting: #setting-<key>.
+    window.adminDialogs.fromAddress("setting-", key => {
+        const row = rows.find(one => one.dataset.key === key);
+        if (row) {
+            go(row);
+            row.classList.add("opt-wanted");
+        }
+    });
+
+    return { request, tabs, find, mayLeave, nameOf, titleOf };
+})();

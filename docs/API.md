@@ -485,6 +485,7 @@
 | `DELETE /api/admin/settings/groups/{id}` | 그룹 삭제 |
 | `POST /api/admin/settings/share-picture` | 공유 그림 올리기 |
 | `POST /api/admin/settings/site-icon` | 사이트 아이콘 올리기 |
+| `PUT /api/admin/settings/values` | 여러 설정 한 번에 저장 |
 | `GET /api/admin/settings/warnings` | 설정 값 경고 조회 |
 | `PATCH /api/admin/settings/{key}/place` | 위치 변경 |
 

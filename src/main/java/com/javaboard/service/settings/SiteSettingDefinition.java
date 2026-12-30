@@ -14,14 +14,8 @@ public record SiteSettingDefinition(String key, String valueType, String default
                                     Function<String, Optional<String>> normalizer, String invalidMessage,
                                     Supplier<List<Choice>> offered) {
 
-    /** One allowed value of a {@link #choice} setting and its name on the settings screen (radio buttons). */
+    /** One allowed value of a {@link #choice} setting and its name on the settings screen. */
     public record Choice(String value, String label) {
-
-        /** The value is only a number (an id): screens show the label alone. */
-        public boolean named() {
-            return !value.isEmpty() && value.chars().allMatch(Character::isDigit);
-        }
-
     }
 
     /** A setting without fixed choices: the screen shows a text box (or true/false radios for BOOLEAN). */

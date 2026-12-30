@@ -97,14 +97,19 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
 
         page.navigate("/admin/settings");
         page.locator("#setting-query").fill(SiteCollectionFirstPage.KEY);
-        var row = page.locator("tr.setting-row[data-key='" + SiteCollectionFirstPage.KEY + "']");
-        row.locator(".edit-setting").click();
-        assertThat(page.locator("#choice-options label", new Page.LocatorOptions().setHasText("올해의 구축기"))).hasCount(1);
+        var row = page.locator(".setting-row[data-key='" + SiteCollectionFirstPage.KEY + "']");
+        var choice = row.locator("[data-value]");
+        assertThat(choice).containsText("올해의 구축기");
         page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/browser-screenshots/site-collection-first-page-setting.png")));
-        page.locator("#choice-options label", new Page.LocatorOptions().setHasText("올해의 구축기")).click();
-        page.locator("#setting-submit").click();
+        if (choice.evaluate("box => box.matches('select')").equals(true)) {
+            choice.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("올해의 구축기"));
+        } else {
+            choice.getByLabel("올해의 구축기").check();
+        }
+        page.locator("#settings-submit").click();
         page.waitForLoadState();
-        assertThat(row.locator(".setting-value")).hasText("올해의 구축기");
+        assertThat(page.locator("#settings-bar")).isHidden();
+        assertThat(row.locator("option[selected], label:has([checked])")).containsText("올해의 구축기");
     }
 
     private void fillsIt() throws Exception {

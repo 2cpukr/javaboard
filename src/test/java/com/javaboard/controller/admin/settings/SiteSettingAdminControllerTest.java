@@ -82,11 +82,10 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         assertThat((Object) json.read("$[" + keys.indexOf("board.count_cache_minutes") + "].page")).isNull();
 
         var page = send(request(PAGE, "test-super-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).body();
-        assertThat(page).contains("href=\"/admin/editor\" class=\"setting-page", "editor.features 수정 (설정 화면으로)",
-                        "href=\"/admin/reports#reasons-form\" class=\"setting-page", "href=\"/admin/mail\" class=\"setting-page",
-                        "aria-label=\"editor.features 그룹 옮기기\"")
-                .doesNotContain("aria-label=\"editor.features 수정\"", "aria-label=\"board.count_cache_minutes 그룹 옮기기\"")
-                .contains("aria-label=\"board.count_cache_minutes 수정\"", "aria-label=\"mail.daily_alert 수정\"");
+        assertThat(page).contains("href=\"/admin/editor\" class=\"setting-page", "href=\"/admin/reports#reasons-form\" class=\"setting-page",
+                        "href=\"/admin/mail\" class=\"setting-page", "data-key=\"editor.features\"", "신고 관리 화면의 설정")
+                .doesNotContain("name=\"editor.features\"", "name=\"report.reasons\"")
+                .contains("name=\"board.count_cache_minutes\"", "name=\"mail.daily_alert\"");
     }
 
     @Test
@@ -105,9 +104,8 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                     assertThat(value).startsWith(MediaType.TEXT_HTML_VALUE));
             assertThat(unversioned(page.body())).contains("사이트 설정 관리", "settings-ui/settings.js",
                     "<link rel=\"stylesheet\" href=\"/admin/common-ui/admin.css\">",
-                    "id=\"settingKey\"", "id=\"settingValue\"",
-                    "name=\"settingValueBoolean\" value=\"true\"", "name=\"settingValueBoolean\" value=\"false\"");
-            assertThat(page.body()).satisfies(inOrder("<aside class=\"sidebar ", "id=\"content\"", "id=\"setting-form\""))
+                    "id=\"value-site.title\" name=\"site.title\"", "설정 키: <code>site.title</code>");
+            assertThat(page.body()).satisfies(inOrder("<aside class=\"sidebar ", "id=\"content\"", "id=\"settings-form\""))
                     .doesNotContain("id=\"valueType\"", "id=\"description\"", "id=\"new-setting\"", "delete-setting");
 
             var script = client.send(request("/admin/settings-ui/settings.js", null).build(),
@@ -316,6 +314,33 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         } finally {
             restoreSetting(key, "");
         }
+    }
+
+    /** The settings screen's one save: all of it with an audit row each, or nothing with the reason for each refused. */
+    @Test
+    void severalValuesAreSavedTogetherOrNotAtAll() throws Exception {
+        siteSettings().keep(TEST_KEY, "message.page_size", "comment.page_size");
+        String body = """
+                {"settings":[{"settingKey":"footer.text","settingValue":"%s"},{"settingKey":"message.page_size","settingValue":"%s"},
+                 {"settingKey":"comment.page_size","settingValue":"%s"}]}""";
+        int before = auditLogsFor(TEST_KEY).size();
+        var refused = sendValues("test-admin", body.formatted("모두 아니면 아무것도", "4", "many"));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        var errors = JsonPath.parse(refused.body());
+        assertThat((List<String>) errors.read("$.errors['settings[1].settingValue']")).singleElement().asString().contains("5~50");
+        assertThat((List<String>) errors.read("$.errors['settings[2].settingValue']")).hasSize(1);
+        assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isNotEqualTo("모두 아니면 아무것도");
+        assertThat(auditLogsFor(TEST_KEY)).hasSize(before);
+
+        assertThat(sendValues("test-admin", body.formatted("모두 아니면 아무것도", "12", " 40 ")).statusCode()).isEqualTo(204);
+        assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isEqualTo("모두 아니면 아무것도");
+        assertThat(repository.findById("comment.page_size").orElseThrow().getSettingValue()).isEqualTo("40");
+        assertThat(auditLogsFor(TEST_KEY)).hasSize(before + 1);
+        assertThat(sendValues("test-admin", "{\"settings\":[]}").statusCode()).isEqualTo(400);
+    }
+
+    private HttpResponse<String> sendValues(String username, String body) throws Exception {
+        return sendJson("PUT", PATH + "/values", username, "test-password", body);
     }
 
     @Test

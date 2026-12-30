@@ -76,7 +76,7 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         screenshot("admin-mcp");
         page.locator(".mcp-settings-link").first().click();
         page.waitForURL("**/admin/settings#tab-*");
-        assertThat(page.locator("#setting-tabs .setting-tab[aria-pressed=true]")).containsText("MCP");
+        assertThat(page.locator("#setting-tabs [data-tab][aria-pressed=true]")).containsText("MCP");
     }
 
     @Test
@@ -390,26 +390,25 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         var query = page.locator("#setting-query");
         query.fill("쪽지");
         var found = page.locator("#setting-found").textContent();
-        var row = page.locator("tr.setting-row[data-key='message.page_size']");
+        var row = page.locator(".setting-row[data-key='message.page_size']");
         row.evaluate("row => row.scrollIntoView({ block: 'center' })");
         var top = ((Number) page.evaluate("Math.round(scrollY)")).intValue();
         assertThat(top).isPositive();
-        row.locator(".edit-setting").click();
-        page.locator("#settingValue").fill("17");
-        page.locator("#setting-submit").click();
-        expectNotice("설정 'message.page_size'을(를) 저장했습니다.");
+        row.locator("[data-value]").fill("17");
+        page.locator("#settings-submit").click();
+        expectNotice("'쪽지함 · 한 쪽에 보이는 쪽지' 설정을 저장했습니다.");
 
         assertThat(query).hasValue("쪽지");
         assertThat(page.locator("#setting-found")).hasText(found);
-        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isHidden();
-        assertThat(row.locator(".setting-value")).hasText("17");
+        assertThat(page.locator(".setting-row[data-key='site.title']")).isHidden();
+        assertThat(row.locator("[data-value]")).hasValue("17");
         assertThat(((Number) page.evaluate("Math.round(scrollY)")).intValue()).as("where it was").isCloseTo(top, within(2));
 
         // Another screen and Back: still searched. The search ended by a tab stays ended.
         page.navigate("/admin/dashboard");
         page.goBack();
         assertThat(query).hasValue("쪽지");
-        page.locator("#setting-tabs .setting-tab").first().click();
+        page.locator("#setting-tabs [data-tab]").first().click();
         page.reload();
         assertThat(query).hasValue("");
         assertThat(page.locator("section.setting-group:visible")).hasCount(1);
@@ -422,25 +421,25 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         var query = page.locator("#setting-query");
         query.fill("쪽지");
         // The tabs stay, none chosen while the settings of every group are searched.
-        var tabs = page.locator("#setting-tabs .setting-tab");
+        var tabs = page.locator("#setting-tabs [data-tab]");
         assertThat(tabs.first()).isVisible();
         assertThat(page.locator("#setting-tabs [aria-pressed='true']")).hasCount(0);
-        assertThat(page.locator("tr.setting-row[data-key='message.page_size']")).isVisible();
-        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isHidden();
-        var found = page.locator("tr.setting-row:visible").count();
+        assertThat(page.locator(".setting-row[data-key='message.page_size']")).isVisible();
+        assertThat(page.locator(".setting-row[data-key='site.title']")).isHidden();
+        var found = page.locator(".setting-row:visible").count();
         assertThat(page.locator("#setting-found")).hasText(found + "개를 찾았습니다.");
-        // Arranging is for the whole list; a setting found is still changed.
+        // Each group found is named, without what arranges it; one under a switch that is off is found too.
+        assertThat(page.locator("#group-form, .group-name:visible").getByText("쪽지", new Locator.GetByTextOptions().setExact(true))).isVisible();
         assertThat(page.locator(".move-item:visible, .move-group:visible, .delete-group:visible")).hasCount(0);
-        assertThat(page.locator("tr.setting-row[data-key='message.page_size'] .edit-setting")).isVisible();
         screenshot("admin-settings-found");
         expectNoSidewaysScroll("admin-settings-found");
 
         query.fill("MESSAGE page_SIZE");
-        assertThat(page.locator("tr.setting-row:visible")).hasCount(1);
+        assertThat(page.locator(".setting-row:visible")).hasCount(1);
         assertThat(groups).hasCount(1);
-        page.locator("tr.setting-row[data-key='message.page_size'] .edit-setting").click();
-        assertThat(page.locator("#settingKey")).hasValue("message.page_size");
-        page.keyboard().press("Escape");
+        assertThat(page.locator(".setting-row[data-key='message.page_size'] [data-value]")).isEditable();
+        query.fill("signature_max");
+        assertThat(page.locator(".setting-row[data-key='member.signature_max_length']")).isVisible();
 
         query.fill("없는설정이름");
         assertThat(page.locator("#setting-found")).hasText("찾는 설정이 없습니다.");
@@ -449,23 +448,22 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#setting-found")).isHidden();
         assertThat(tabs.first()).hasAttribute("aria-pressed", "true");
         assertThat(groups).hasCount(1);
-        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isVisible();
-        assertThat(page.locator("section.setting-group:visible .move-group").first()).isVisible();
+        assertThat(page.locator(".setting-row[data-key='site.title']")).isVisible();
 
         // A tab chosen while searching ends the search.
         query.fill("쪽지");
-        tabs.filter(new Locator.FilterOptions().setHasText("포인트")).click();
+        tabs.filter(new Locator.FilterOptions().setHasText(Pattern.compile("^포인트$"))).click();
         assertThat(query).hasValue("");
         assertThat(groups).hasCount(1);
         assertThat(groups).hasAttribute("data-group-name", "포인트");
-        assertThat(page.locator("tr.setting-row[data-key='point.enabled']")).isVisible();
+        assertThat(page.locator(".setting-row[data-key='point.enabled']")).isVisible();
     }
 
-    /** The key cannot be changed, so the cursor waits in the value: after its text, or on the radio chosen now. */
+    /** A link to a setting shows it in its group, the switch above it on or not, with the cursor in its value. */
     @Test
-    void editingASettingStartsInItsValue() {
+    void aLinkToASettingStartsInItsValue() {
         page.navigate("/admin/settings#setting-site.title");
-        var value = page.locator("#settingValue");
+        var value = page.locator("[name='site.title']");
         assertThat(value).isFocused();
         var title = value.inputValue();
         page.keyboard().type("!");
@@ -473,12 +471,97 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
 
         page.navigate("/admin/dashboard");
         expectTheBrowserAsked();
-        page.navigate("/admin/settings#setting-member.signature_enabled");
-        assertThat(page.locator("#boolean-value input:checked")).isFocused();
+        page.navigate("/admin/settings#setting-member.signature_max_length");
+        assertThat(page.locator("[name='member.signature_enabled']")).not().isChecked();
+        assertThat(page.locator("[name='member.signature_max_length']")).isFocused();
+        assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "회원");
 
         page.navigate("/admin/dashboard");
         page.navigate("/admin/settings#setting-comment.order");
-        assertThat(page.locator("#choice-options input:checked")).isFocused();
+        assertThat(page.locator("[name='comment.order']:checked")).isFocused();
+    }
+
+    /** What was changed in any group is saved at once, or nothing: the ones refused say why and the others wait. */
+    @Test
+    void changesInSeveralGroupsAreSavedTogetherOrNotAtAll() {
+        siteSettings().keep("site.description", "message.page_size", "member.show_level");
+        page.navigate("/admin/settings");
+        var bar = page.locator("#settings-bar");
+        assertThat(bar).isHidden();
+        page.locator("[name='site.description']").fill("한 번에 저장");
+        assertThat(bar).containsText("바꾼 설정 1개, 아직 저장 안 됨");
+        tab("회원").click();
+        page.locator("[name='member.show_level']").uncheck();
+        tab("쪽지").click();
+        var size = page.locator("[name='message.page_size']");
+        size.fill("4");
+        assertThat(bar).containsText("바꾼 설정 3개");
+        tab("포인트").click();
+        expectStatus(400);
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText("저장하지 않았습니다. 고칠 설정: 쪽지함 · 한 쪽에 보이는 쪽지");
+        assertThat(size).isFocused();
+        assertThat(page.locator(".setting-row[data-key='message.page_size'] .opt-refused")).containsText("5~50");
+        screenshot("admin-settings-refused");
+        assertThat(settingRepository.findById("site.description").orElseThrow().getSettingValue()).isNotEqualTo("한 번에 저장");
+
+        // Leaving asks first, and what is put back is not saved.
+        page.locator("aside a[href='/admin/settings-file']").click();
+        page.locator(".ask-box button", new com.microsoft.playwright.Page.LocatorOptions().setHasText("계속 고치기")).click();
+        size.fill("12");
+        assertThat(page.locator(".setting-row[data-key='message.page_size'] .opt-refused")).hasCount(1);
+        page.locator("#settings-submit").click();
+        expectNotice("설정 3개를 저장했습니다.");
+        assertThat(size).hasValue("12");
+        assertThat(bar).isHidden();
+        assertThat(settingRepository.findById("site.description").orElseThrow().getSettingValue()).isEqualTo("한 번에 저장");
+        assertThat(settingRepository.findById("member.show_level").orElseThrow().getSettingValue()).isEqualTo("false");
+
+        size.fill("20");
+        page.locator("#settings-bar [type=reset]").click();
+        assertThat(size).hasValue("12");
+        assertThat(bar).isHidden();
+
+        // Changed elsewhere meanwhile: not saved over.
+        size.fill("20");
+        var stored = settingRepository.findById("message.page_size").orElseThrow();
+        stored.setSettingValue("30");
+        settingRepository.save(stored);
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText("그사이 다른 창에서 값이 바뀌어 저장하지 않았습니다.");
+        assertThat(settingRepository.findById("message.page_size").orElseThrow().getSettingValue()).isEqualTo("30");
+        page.locator("#settings-bar [type=reset]").click();
+    }
+
+    /** Explanations wait behind the question marks, and on a phone the groups are picked from a list. */
+    @Test
+    void theSettingsFitAPhoneAndExplainThemselvesWhenAsked() {
+        page.setViewportSize(390, 844);
+        page.navigate("/admin/settings");
+        assertThat(page.locator("#setting-tabs")).isHidden();
+        var groups = page.locator("#setting-pick select");
+        groups.selectOption(new SelectOption().setLabel("쪽지"));
+        var row = page.locator(".setting-row[data-key='message.max_length']");
+        assertThat(row.locator(".opt-more")).isHidden();
+        row.locator(".opt-ask").click();
+        assertThat(row.locator(".opt-more")).containsText("설정 키: message.max_length");
+        var place = page.locator("#setting-place").textContent();
+        page.locator("#setting-pick [data-step='1']").click();
+        assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "포인트");
+        assertThat(page.locator("#setting-place")).not().hasText(place);
+        page.reload();
+        assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "포인트");
+        for (int width : new int[]{390, 1280}) {
+            page.setViewportSize(width, 844);
+            for (var group : page.locator("#setting-pick option").all()) {
+                page.locator("#setting-tabs [data-tab='" + group.getAttribute("value") + "']").dispatchEvent("click");
+                expectNoSidewaysScroll("settings " + group.textContent() + " " + width);
+            }
+        }
+    }
+
+    private Locator tab(String group) {
+        return page.locator("#setting-tabs button", new com.microsoft.playwright.Page.LocatorOptions().setHasText(Pattern.compile("^" + group + "$")));
     }
 
     /** User decision 2026-12-28: a request limit is edited line by line, each with a box saying whether to alert. */
@@ -492,27 +575,28 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         settingRepository.save(stored);
         try {
             page.navigate("/admin/settings#setting-" + key);
-            var rows = page.locator("#limit-rows .limit-row");
+            var box = page.locator(".setting-row[data-key='" + key + "']");
+            var rows = box.locator(".limit-row");
             assertThat(rows).hasCount(2);
-            assertThat(page.locator("#settingValue")).isHidden();
+            assertThat(box.locator("textarea")).isHidden();
             assertThat(rows.first().locator(".limit-length")).isFocused();
             assertThat(rows.first().locator(".limit-length")).hasValue("1");
             assertThat(rows.first().locator(".limit-max")).hasValue("100");
-            assertThat(page.locator(".limit-alerts:checked")).hasCount(2); // Told of until unchecked.
+            assertThat(box.locator(".limit-alerts:checked")).hasCount(2); // Told of until unchecked.
             rows.nth(0).locator(".limit-alerts").uncheck();
             rows.nth(1).locator(".limit-alerts").uncheck();
-            page.locator("#limit-add").click();
+            box.locator(".limit-add").click();
             assertThat(rows.nth(2).locator(".limit-length")).isFocused();
             rows.nth(2).locator(".limit-length").fill("1");
             rows.nth(2).locator(".limit-unit").selectOption("시간");
             rows.nth(2).locator(".limit-max").fill("많이");
-            page.locator("#setting-submit").click();
-            assertThat(page.locator("#setting-dialog [role=alert]").first()).containsText("숫자로 적으세요");
+            page.locator("#settings-submit").click();
+            assertThat(box.locator(".opt-refused")).containsText("숫자로 적으세요");
             rows.nth(2).locator(".limit-max").fill("2,000");
-            page.locator("#limit-add").click(); // Left empty: no line.
+            box.locator(".limit-add").click(); // Left empty: no line.
             screenshot("admin-settings-request-limit");
-            page.locator("#setting-submit").click();
-            expectNotice("설정 '" + key + "'을(를) 저장했습니다.");
+            page.locator("#settings-submit").click();
+            expectNotice("'앱 · 모든 요청' 설정을 저장했습니다.");
             assertThat(settingRepository.findById(key).orElseThrow().getSettingValue())
                     .isEqualTo("1분 100 알림 없음\n10분 300 알림 없음\n1시간 2000");
 
@@ -527,9 +611,9 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             for (int left = 3; left > 0; left--) {
                 rows.first().locator(".limit-remove").click();
             }
-            assertThat(page.locator("#limit-add")).isFocused();
-            page.locator("#setting-submit").click();
-            expectNotice("설정 '" + key + "'을(를) 저장했습니다.");
+            assertThat(box.locator(".limit-add")).isFocused();
+            page.locator("#settings-submit").click();
+            expectNotice("'앱 · 모든 요청' 설정을 저장했습니다.");
             assertThat(settingRepository.findById(key).orElseThrow().getSettingValue()).isEmpty();
         } finally {
             var changed = settingRepository.findById(key).orElseThrow();
@@ -545,21 +629,21 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         try {
             page.navigate("/admin/settings");
             // Group tabs: the first group (사이트 기본) shows alone until another tab is chosen.
-            var tabs = page.locator("#setting-tabs .setting-tab");
+            var tabs = page.locator("#setting-tabs [data-tab]");
             assertThat(tabs.first()).hasAttribute("aria-pressed", "true");
             assertThat(page.locator("section.setting-group:visible")).hasCount(1);
             // 미분류 gets a tab only when it holds settings.
             assertThat(tabs.filter(new Locator.FilterOptions().setHasText("미분류"))).hasCount(0);
-            // The site icon is a row of that group: it shows the picture, and 수정 opens the upload dialog.
-            var iconRow = page.locator("tr.setting-row[data-key='site.icon']");
-            assertThat(iconRow.locator(".setting-value img")).isVisible();
+            // The site icon is a row of that group: it shows the picture, and 그림 바꾸기 opens the upload dialog.
+            var iconRow = page.locator(".setting-row[data-key='site.icon']");
+            assertThat(iconRow.locator(".opt-picture img")).isVisible();
             iconRow.locator(".setting-page").click();
             assertThat(page.locator("#site-icon")).isVisible();
             assertThat(page.locator("#site-icon-preview")).isVisible();
             page.locator("#site-icon [data-close]").click();
             assertThat(page.locator("#site-icon")).isHidden();
-            var shareRow = page.locator("tr.setting-row[data-key='site.share_picture']");
-            assertThat(shareRow.locator(".setting-value img")).isVisible();
+            var shareRow = page.locator(".setting-row[data-key='site.share_picture']");
+            assertThat(shareRow.locator(".opt-picture img")).isVisible();
             screenshot("admin-settings-share-row");
             shareRow.locator(".setting-page").click();
             assertThat(page.locator("#share-picture-preview")).isVisible();
@@ -572,54 +656,45 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
             screenshot("admin-settings-tabs");
             page.reload();
             assertThat(messageTab).hasAttribute("aria-pressed", "true");
-            assertThat(page.locator("section.setting-group[data-group-name='쪽지'] tr.setting-row[data-key='message.page_size']")).isVisible();
+            assertThat(page.locator("section.setting-group[data-group-name='쪽지'] .setting-row[data-key='message.page_size']")).isVisible();
 
+            assertThat(page.locator("#new-group")).isHidden();
+            page.locator("#arrange-settings").click();
             page.locator("#new-group").click();
             page.locator("#group-form input[name=name]").fill("브라우저 그룹");
             page.locator("#group-submit").click();
             expectNotice("그룹 '브라우저 그룹'을(를) 추가했습니다.");
 
-            // A setting's value is edited in the dialog (no type or description to change), and it may change group.
-            var key = "member.signature_enabled";
-            var group = page.locator("tr.setting-row[data-key='" + key + "']").locator("xpath=ancestor::section").getAttribute("data-group-name");
-            // "회원" is not "새 회원".
-            tabs.filter(new Locator.FilterOptions().setHasText(Pattern.compile("^\\s*" + group))).click();
-            page.locator("tr.setting-row[data-key='" + key + "'] .edit-setting").click();
-            assertThat(page.locator("#setting-dialog")).isVisible();
-            assertThat(page.locator("#settingKey")).hasValue(key);
-            assertThat(page.locator("#settingKey")).hasAttribute("readonly", "");
-            assertThat(page.locator("#valueType")).hasCount(0);
-            assertThat(page.locator("#description")).hasCount(0);
-            // A BOOLEAN value shows true/false radios instead of the text area.
-            assertThat(page.locator("#text-value")).isHidden();
-            page.locator("#groupId").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 그룹"));
-            page.locator("#boolean-value input[value=true]").check();
-            page.locator("#setting-submit").click();
-            expectNotice("설정 '" + key + "'을(를) 저장했습니다.");
-            // The page comes back on the setting's new group.
-            var row = page.locator("section[data-group-name='브라우저 그룹'] tr.setting-row[data-key='" + key + "']");
-            assertThat(row).isVisible();
-            assertThat(row).containsText("true");
-            assertThat(settingRepository.findById(key)).hasValueSatisfying(setting ->
-                    assertThat(setting.getSettingValue()).isEqualTo("true"));
-
-            // A setting changed on another screen (수정 is a link there) moves with 그룹: the dialog without the value.
-            tabs.filter(new Locator.FilterOptions().setHasText("봇 차단")).click();
-            page.locator("tr.setting-row[data-key='seo.robots_txt'] .move-setting").click();
-            assertThat(page.locator("#setting-title")).hasText("그룹 옮기기");
-            assertThat(page.locator("#settingKey")).hasValue("seo.robots_txt");
-            assertThat(page.locator("#text-value")).isHidden();
-            assertThat(page.locator("#boolean-value")).isHidden();
-            assertThat(page.locator("#choice-value")).isHidden();
-            assertThat(page.locator("#groupId")).isFocused();
-            screenshot("admin-settings-move-group");
-            page.locator("#groupId").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 그룹"));
-            page.locator("#setting-submit").click();
-            expectNotice("설정 'seo.robots_txt'을(를) '브라우저 그룹' 그룹으로 옮겼습니다.");
-            assertThat(page.locator("section[data-group-name='브라우저 그룹'] tr.setting-row[data-key='seo.robots_txt']")).isVisible();
+            // Arranging goes on through each step: the settings are listed without their values, those of other screens too.
+            for (var moved : new String[][]{{"member.signature_enabled", "회원", "서명"}, {"seo.robots_txt", "봇 차단", "/robots.txt 내용"}}) {
+                tab(moved[1]).click();
+                page.locator(".setting-order[data-key='" + moved[0] + "'] .move-setting").click();
+                assertThat(page.locator("#setting-group")).isFocused();
+                screenshot("admin-settings-move-group");
+                page.locator("#setting-group").selectOption(new SelectOption().setLabel("브라우저 그룹"));
+                page.locator("#setting-group-submit").click();
+                expectNotice("'" + moved[2] + "' 설정을 '브라우저 그룹' 그룹으로 옮겼습니다.");
+                assertThat(page.locator("section[data-group-name='브라우저 그룹'] .setting-order[data-key='" + moved[0] + "']")).isVisible();
+            }
+            var order = page.locator("section[data-group-name='브라우저 그룹'] .setting-order");
+            order.last().locator(".move-item[data-direction=UP]").click();
+            assertThat(order.first()).hasAttribute("data-key", "seo.robots_txt");
+            screenshot("admin-settings-arrange");
             assertThat(settingRepository.findById("seo.robots_txt")).hasValueSatisfying(setting ->
                     assertThat(setting.getSettingValue()).isEqualTo(robots.getSettingValue()));
 
+            // Moved, a setting is changed there as before.
+            page.locator("#arrange-settings").click();
+            var signed = page.locator("section[data-group-name='브라우저 그룹'] [name='member.signature_enabled']");
+            assertThat(signed).isVisible();
+            signed.check();
+            page.locator("#settings-submit").click();
+            expectNotice("'자기소개와 서명 · 서명' 설정을 저장했습니다.");
+            assertThat(signed).isChecked();
+            assertThat(settingRepository.findById("member.signature_enabled")).hasValueSatisfying(setting ->
+                    assertThat(setting.getSettingValue()).isEqualTo("true"));
+
+            page.locator("#arrange-settings").click();
             page.locator("section[data-group-name='브라우저 그룹'] .delete-group").click();
             agree();
             expectNotice("그룹 '브라우저 그룹'을(를) 삭제했습니다.");

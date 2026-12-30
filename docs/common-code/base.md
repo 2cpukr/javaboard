@@ -26,20 +26,20 @@
 - 본 트랜잭션과 따로 커밋하는 기록·카운터(방문·검색·다운로드 기록, 접속자, 인기글 선정, "수정 후 없으면 추가")는 `repository/common/NewTransaction`(`run(작업)`·`get(작업)`, `REQUIRES_NEW`)을 주입받아 씁니다(`TransactionTemplate`을 클래스마다 만들지 않음 — 같은 트랜잭션 묶음은 스프링의 `TransactionTemplate` 빈을 주입, `ModuleBoundaryTest`)
   - 바깥 트랜잭션이나 방금 커밋한 트랜잭션이 연결을 쥐고 있는 동안 두 번째 DB 연결을 씁니다. 그 몫은 `config/SpareConnections`가 연결 풀에서 늘 남겨 두지만 한 요청에 둘까지이므로, `NewTransaction` 안에서 또 `NewTransaction`을 열지 않습니다.
 - 설정: 한 줄에 하나인 목록 설정(신고 항목·차단 User-Agent 등)의 읽기·검사는 `service/settings/SettingLines.parse`(최대 개수·길이, 같은 항목 판단), 첫 화면 상자 사이의 줄(코드 + 글 수, `banner:그룹코드`와 `:pc`·`:phone`)은 `service/board/home/HomeLine`, 호스트 이름 목록 설정(한 줄에 하나, 하위 도메인 포함 맞춤)은 `service/settings/HostList`(`parse`·`covers`; 이미지 핫링크 허용 도메인, 허용할 AI 앱).
-  - 새 설정은 `SiteSettingDefinitions`를 구현해 `SiteSettingDefinition`(키·유형·기본값·설명·검증)으로 선언하면 시드·저장 검증이 연결됨.
+  - 새 설정은 `SiteSettingDefinitions`를 구현해 `SiteSettingDefinition`(키·유형·기본값·설명·검증)으로 선언하면 시드·저장 검증이 연결됨. 설정 화면에 보일 짧은 이름·작은 제목·단위·"위 스위치를 켜야 보임"은 `src/main/resources/setting-names/core.txt`에 한 줄로 더함(사이트 저장소는 그 폴더의 자기 파일, 코어에서 빠지면 `SettingNamesTest` 실패).
   - 값 읽기는 `SettingCache` 빈으로 만든 `CachedSetting`(TTL 캐시, 시간은 `javaboard.settings.cache-ttl` 하나라 기능마다 `@Value`로 받지 않음; `of(key, 파서, 대체값)`, 정수는 `NumberSetting`(키·기본값·범위를 한 번만 적고 `definition(설명, 오류 문구)`로 선언·`number(설정)`로 읽음. 캐시 없이 지금 값을 읽는 정리 작업은 `StoredSettings.number(설정)`), 소수 첫째 자리까지의 수는 같은 모양의 `DecimalSetting`·`decimal(설정)`(`BigDecimal`), 참/거짓은 `flag(선언)`(기본값을 `parseBoolean`과 함께 다시 적지 않음), 글자는 `text(선언)`, 예: `SnailSettings`·`CommentBotSettings`·`AppSettings`).
   - 저장 후 캐시 비우기는 `SettingCache`가 `SiteSettingChangedEvent`로 한 번에 하므로 기능마다 리스너를 두지 않음(설정이 바뀔 때 다른 것도 비워야 할 때만, 예: `HomeCache`).
   - 캐시 없이 지금 저장된 값이 필요하면(예약 작업·관리자 화면) `service/settings/StoredSettings`(`value(키)`·`values(키 목록)`·`rows`), 설정 저장소(`SiteSettingRepository`)는 settings 모듈 밖에서 쓰지 않음.
   - 다른 관리자 화면에서 사이트 설정의 그 그룹 탭을 바로 여는 링크: `@{/admin/settings}` 뒤에 `service/settings/SettingLinks.tab(키)`
   - `new CachedSetting`을 직접 만들지 않고(`ModuleBoundaryTest`), 값이 없을 때 읽는 값은 선언한 기본값과 같아야 함(`SettingDefaultsTest`).
-  - 정해진 값 중 고르는 설정은 `SiteSettingDefinition.choice`(값과 이름 `Choice` 목록, 응답 `choices`, 설정 화면은 라디오 버튼, 예: `attendance.mode`).
+  - 정해진 값 중 고르는 설정은 `SiteSettingDefinition.choice`(값과 이름 `Choice` 목록, 응답 `choices`, 설정 화면은 짧은 셋까지 붙은 단추, 아니면 선택 상자, 예: `attendance.mode`).
   - 값 목록이 데이터에 따라 바뀌면 `SiteSettingDefinition.choiceOf`(목록을 그때마다 만듦, 번호 값은 이름으로 보임, 예: `home.first_page`).
   - 범위가 있는 정수 설정은 `SiteSettingDefinition.number`(검증 `wholeNumber`, 읽을 때 범위 밖 값 대체 `clampedNumber`).
   - 설정 화면에서 묶일 그룹 이름은 `SiteSettingDefinitions.settingGroup()`(기본 "기타", 코어 설정은 `service/settings/SettingGroups`의 상수에서 고름; `ORDER`가 처음 그룹 순서, 사이트 저장소의 새 그룹은 그 뒤 이름순), 한 소유자의 설정 하나만 다른 그룹에 두려면 `settingGroup(key)`(예: `ReportRules`), 설정의 그룹·순서 정하기는 `SiteSettingPlacement`. 그룹 안 처음 순서는 키 이름순이고, 그룹마다 소유자 하나가 `startingOrder()`에 키를 적으면 그 순서(같은 그룹의 다른 소유자 설정도 함께 적음, 예: `McpSettings`, `MessageSettings`).
   - 값을 그대로 되돌리면 안 되는 설정(자기 절차로만 바꾸는 것)은 `SiteSettingDefinitions.inFile(key)`를 거짓으로 해 설정 파일(내려받기·올리기)에서 뺌. 비밀 값은 저절로 빠짐. 설정 값이 아닌 것(배치, 목록 등)을 설정 파일에 담으려면 `service/settings/SettingsFilePart` 빈(담을 내용, 올렸을 때 바뀔 것과 적용), 그룹 배치는 `GroupedLayout.arrangement`·`rearrangement`·`arrange`(`service/common/Arrangement`)
   - 최고 관리자만 보고 바꿀 설정은 `SiteSettingDefinitions.superAdminOnly(key)`(기본: 처음 그룹이 `SettingGroups.SUPER_ADMIN_ONLY`이면 참). 다른 화면에서 설정으로 보내는 링크는 `SettingLinks.tab(key)`(볼 수 없으면 `null`)
   - 화면·응답에 값을 보이지 않는 비밀 설정(키 등)은 `SiteSettingDefinition.secret`(`********`로 표시, 그 값이나 빈 값 저장은 기존 값 유지) 관리자 화면에서 여러 설정을 한 번에 저장할 때는 `service/settings/SettingChanges`(`saveIfChanged`: 값이 바뀐 것만 `SiteSettingService.updateSetting`으로 저장·감사, `CachedSetting.key()`로 키를 얻음).
-- 설정 저장 조건: 다른 준비가 있어야 켤 수 있는 설정은 `service/settings/SiteSettingChangeCheck` 구현 빈에서 거부(`SiteSettingService`가 저장 전에 모두 호출, 예: `OtpPolicy`). 막지 않고 알리기만 하면 `SiteSettingChangeWarning` 빈(설정 창의 노란 상자, `SiteSettingWarnings`, 예: `SocialLoginOffWarning`)
+- 설정 저장 조건: 다른 준비가 있어야 켤 수 있는 설정은 `service/settings/SiteSettingChangeCheck` 구현 빈에서 거부(`SiteSettingService`가 저장 전에 모두 호출, 예: `OtpPolicy`). 막지 않고 알리기만 하면 `SiteSettingChangeWarning` 빈(설정 화면의 그 줄 아래, `SiteSettingWarnings`, 예: `SocialLoginOffWarning`)
 - 입력 규칙 애너테이션(공개·회원 폼과 관리자 API 요청): `@UsernameField`, `@PasswordField`(꼭 넣는 새 비밀번호), `@NewPasswordField`(비우면 그대로 두는 새 비밀번호), `@NicknameField`, `@EmailField`(`dto/common`, 한국어 메시지 포함), 사람이 입력하는 글(제목·본문·댓글 등)의 제어 문자 거부는 `@PlainText`(`multiline = true`면 줄바꿈·탭 허용), 꼭 넣는 글은 `@NotBlank` 대신 `@VisibleText`(보이지 않는 글자만이면 빈 것).
   - 보이지 않는 글자 판단은 `dto/common/HiddenCharacters`(`hidden`, `showsNothing`; 닉네임도 사용).
   - `@PlainText`를 거치지 않는 글(스킨 칸 등)에서 글자 순서를 뒤집는 문자와 한 글자에 잔뜩 겹친 기호는 `dto/common/MisleadingText`(`refusal`: 거부하는 까닭, `without`: 뺀 글; 파일 이름·편집기 글).
