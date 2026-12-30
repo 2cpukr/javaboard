@@ -107,10 +107,12 @@ public class GiveawayDraw {
         }
     }
 
-    /** Calls a locked, open giveaway off: its applications go and nothing is charged; in the caller's transaction. */
+    /**
+     * Calls a locked, open giveaway off: nothing is charged, and its applications stay so the post shows it as it was; in
+     * the caller's transaction.
+     */
     @Transactional
     public void callOff(Giveaway giveaway) {
-        entries.deleteByGiveaway(giveaway.getId());
         giveaway.cancel();
     }
 

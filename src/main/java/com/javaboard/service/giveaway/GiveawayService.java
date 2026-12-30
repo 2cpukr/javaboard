@@ -169,8 +169,8 @@ public class GiveawayService {
     }
 
     /**
-     * Calls the giveaway off before its draw. It stays on the post, so readers see what it was and that it was
-     * called off (user decision 2026-12-30); its applications go.
+     * Calls the giveaway off before its draw. It stays on the post, as it was with a mark that it was called off (user
+     * decision 2026-12-30).
      */
     @Transactional
     public void cancel(Board board, Long articleId, Long memberId) {

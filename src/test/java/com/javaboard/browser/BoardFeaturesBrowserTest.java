@@ -326,10 +326,17 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("ladder-mobile");
 
         // Called off, the post still says what it was.
-        jdbcTemplate.update("UPDATE giveaways SET status = 'CANCELED' WHERE method = 'LADDER'");
+        jdbcTemplate.update("UPDATE giveaways SET status = 'CANCELED', ladder_rungs = NULL WHERE method = 'LADDER'");
         page.navigate(post);
-        assertThat(page.locator("#giveaway")).containsText("추첨이 취소되었습니다.");
+        assertThat(page.locator("#giveaway .canceled-stamp")).isVisible();
+        assertThat(page.locator("#giveaway button:visible, #giveaway a:visible")).hasCount(0);
         screenshot("ladder-canceled");
+        jdbcTemplate.update("UPDATE giveaways SET method = 'RANDOM' WHERE method = 'LADDER'");
+        page.navigate(post);
+        screenshot("draw-canceled-phone");
+        open("browser-feat-reader", false);
+        page.navigate(post);
+        screenshot("draw-canceled");
     }
 
     @Test

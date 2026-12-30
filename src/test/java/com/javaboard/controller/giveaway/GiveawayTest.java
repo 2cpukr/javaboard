@@ -297,9 +297,11 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(writer, post(giving, article))).contains("추첨을 취소했습니다.", "추첨이 취소되었습니다.")
                 .doesNotContain("giveaway-apply");
         long climbing = postWith("ga-writer", "취소할 사다리", ladder(3, "커피"));
+        applyAt(member("ga-a"), climbing, 1);
         act(writer, climbing, "cancel");
         assertThat(page(writer, post(giving, climbing))).as("what it was, and that it was called off")
-                .contains("사다리 3명", "커피, 꽝, 꽝", "가입 30일 이상", "취소됨", "추첨이 취소되었습니다.").doesNotContain("ladder-seat");
+                .contains("사다리 3명", ">커피<", "신청가", "1명", "가입 30일 이상", "canceled-stamp", "추첨이 취소되었습니다.")
+                .doesNotContain("name=\"lane\"", "giveaway-cancel", "giveaway-edit");
         long applied = postWithGiveaway("RANDOM", 1, 0);
         var a = member("ga-a");
         act(a, applied, "apply");
