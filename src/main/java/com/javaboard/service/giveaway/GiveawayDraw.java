@@ -43,7 +43,7 @@ import java.util.stream.IntStream;
  * minute); nobody may draw again. A winner must still hold what the giveaway costs, or the next applicant takes the
  * place. Then the points move (user decision 2026-12-19): each winner pays the cost, which is gone; each other
  * applicant of a random one pays the fee fixed on the giveaway (what they still hold at most), and the author earns
- * what was paid; first come, the others pay nothing.
+ * what was paid; first come, the winners paid when applying ({@link GiveawayPoints}) and the others pay nothing.
  * Winners get a notification; the post shows their names. A ladder (사다리) instead gives every entrant one of its
  * results by a ladder drawn here, without points, and tells every entrant. Members who withdrew or were blocked after
  * applying are left out: they win nothing and pay nothing. When its author has withdrawn or is blocked,
@@ -67,11 +67,13 @@ public class GiveawayDraw {
     private final EntityManager entityManager;
     private final TransactionTemplate transactions;
     private final SiteRestrictions restrictions;
+    private final GiveawayPoints payments;
 
     public GiveawayDraw(GiveawayRepository giveaways, GiveawayEntryRepository entries, PointLedger ledger,
                         PointQueryService balances, PointSettings points, NotificationService notifications,
                         BoardDirectory boards, EntityManager entityManager, TransactionTemplate transactions,
-                        SiteRestrictions restrictions) {
+                        SiteRestrictions restrictions, GiveawayPoints payments) {
+        this.payments = payments;
         this.restrictions = restrictions;
         this.giveaways = giveaways;
         this.entries = entries;
@@ -110,13 +112,14 @@ public class GiveawayDraw {
     }
 
     /**
-     * Calls a locked, open giveaway off: nothing is charged, its applications stay so the post shows it as it was, and
+     * Calls a locked, open giveaway off: nothing is charged, what was paid when applying is given back, its applications stay so the post shows it as it was, and
      * those who applied are told (user decision 2026-12-30), without the title and the address of a post that became
      * secret; in the caller's transaction.
      */
     @Transactional
     public void callOff(Giveaway giveaway) {
         giveaway.cancel();
+        payments.refund(giveaway, entries.findByGiveawayIdOrderByIdAsc(giveaway.getId()));
         var post = post(giveaway);
         var link = post.secret() ? "/boards/" + post.boardCode() : post.link();
         var about = post.secret() ? "글이 비밀글로 바뀌었습니다." : post.title();
@@ -144,7 +147,7 @@ public class GiveawayDraw {
         var others = new ArrayList<GiveawayEntry>();
         for (var entry : order) {
             long cost = giveaway.getCostPoints();
-            boolean canPay = !charging || cost == 0 || held.getOrDefault(entry.getUserId(), 0L) >= cost;
+            boolean canPay = !charging || cost == 0 || entry.getPaidPoints() > 0 || held.getOrDefault(entry.getUserId(), 0L) >= cost;
             if (winners.size() < giveaway.getWinners() && canPay) {
                 winners.add(entry);
             } else {
@@ -152,11 +155,17 @@ public class GiveawayDraw {
             }
         }
         winners.forEach(GiveawayEntry::win);
+        // Paid when applying but left out: blocked since.
+        payments.refund(giveaway, entries.findByGiveawayIdOrderByIdAsc(giveaway.getId()).stream()
+                .filter(entry -> !entry.isWinner()).toList());
         giveaway.drawn(now);
         if (charging) {
             var refId = String.valueOf(giveaway.getArticleId());
             var changes = new ArrayList<PointChange>();
             for (var winner : winners) {
+                if (winner.getPaidPoints() > 0) {
+                    continue;
+                }
                 changes.add(new PointChange(winner.getUserId(), PointEntryType.USE, -giveaway.getCostPoints(),
                         PointReason.GIVEAWAY_WIN, refId, giveaway.getBoardId(), null, false, false));
             }

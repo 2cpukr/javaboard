@@ -38,7 +38,7 @@ class ReadOnlyWaitsTest {
     @Test
     void giveawaysAreNotDrawn() {
         var giveaways = mock(GiveawayRepository.class);
-        waits(new GiveawayDraw(giveaways, null, null, null, null, null, null, null, null, restrictions)::drawDue, giveaways);
+        waits(new GiveawayDraw(giveaways, null, null, null, null, null, null, null, null, restrictions, null)::drawDue, giveaways);
     }
 
     @Test

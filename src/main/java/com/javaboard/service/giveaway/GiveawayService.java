@@ -35,9 +35,9 @@ import java.util.List;
  * Making, changing and calling off a post's giveaway or ladder (추첨). It is made with the post only (user decision
  * 2026-12-29), on boards that allow it: {@link ArticleForm#getGiveaway} of a new post, in its transaction. Its author
  * changes it for a while ({@link PostPartEditTime}) and while nobody applied; afterwards its rules stay, and it may
- * only be called off before it is drawn. Nothing was charged by then, since points move only at the draw. Deleting the post
- * deletes the giveaway with its applications and refunds nothing (user decision 2026-12-19: after the draw the items
- * were given). Not audited: the giveaway, its applications and the point history are the record.
+ * only be called off before it is drawn. What first come applicants paid by then comes back ({@link GiveawayPoints}), also when the
+ * post is deleted with the giveaway and its applications; after the draw nothing does (user decision 2026-12-19: the
+ * items were given). Not audited: the giveaway, its applications and the point history are the record.
  */
 @Service
 public class GiveawayService {
@@ -54,10 +54,12 @@ public class GiveawayService {
     private final GiveawayDraw draw;
     private final PostPartEditTime editTime;
     private final DisplayTime displayTime;
+    private final GiveawayPoints payments;
 
     public GiveawayService(GiveawayRepository giveaways, GiveawayEntryRepository entries, ArticleQueryService articles,
                            InputPeriods periods, PointSettings points, GiveawaySettings settings, GiveawayDraw draw,
-                           PostPartEditTime editTime, DisplayTime displayTime) {
+                           PostPartEditTime editTime, DisplayTime displayTime, GiveawayPoints payments) {
+        this.payments = payments;
         this.editTime = editTime;
         this.displayTime = displayTime;
         this.draw = draw;
@@ -189,10 +191,14 @@ public class GiveawayService {
         draw.callOff(giveaway);
     }
 
-    /** A deleted post takes its giveaway and applications; nothing is refunded. */
+    /** A deleted post takes its giveaway and applications; what was paid for one not drawn yet comes back. */
     @EventListener
     public void onArticleDeleting(ArticleDeletingEvent event) {
         giveaways.findByArticleId(event.articleId()).ifPresent(giveaway -> {
+            if (giveaway.getStatus() == GiveawayStatus.OPEN) {
+                payments.refund(giveaway, entries.findByGiveawayIdOrderByIdAsc(giveaway.getId()));
+                entries.flush();
+            }
             entries.deleteByGiveaway(giveaway.getId());
             giveaways.delete(giveaway);
             giveaways.flush();

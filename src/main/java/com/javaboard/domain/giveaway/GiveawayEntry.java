@@ -34,6 +34,10 @@ public class GiveawayEntry {
     @Column(nullable = false)
     private Boolean winner = false;
 
+    /** What the entrant paid when applying (V194, first come), given back should the application or the giveaway be called off. */
+    @Column(name = "paid_points", nullable = false)
+    private Long paidPoints = 0L;
+
     /** On a ladder (V79): the lane (0-based) the entrant chose when applying, and once drawn the result it ends at. */
     @Column(name = "ladder_lane")
     private Integer ladderLane;
@@ -57,6 +61,10 @@ public class GiveawayEntry {
         createdAt = Instant.now();
     }
 
+    public void paid(long points) {
+        paidPoints = points;
+    }
+
     public void win() {
         winner = true;
     }
@@ -77,6 +85,7 @@ public class GiveawayEntry {
     public Long getUserId() { return userId; }
     public boolean isWinner() { return Boolean.TRUE.equals(winner); }
     public Instant getCreatedAt() { return createdAt; }
+    public long getPaidPoints() { return paidPoints; }
     public Integer getLadderLane() { return ladderLane; }
     public Integer getLadderResult() { return ladderResult; }
 }

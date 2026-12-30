@@ -1,6 +1,7 @@
 package com.javaboard.service.giveaway;
 
 import com.javaboard.domain.giveaway.Giveaway;
+import com.javaboard.domain.giveaway.GiveawayMethod;
 import com.javaboard.dto.giveaway.GiveawayView;
 import com.javaboard.service.point.PointQueryService;
 import jakarta.persistence.EntityManager;
@@ -83,7 +84,8 @@ public class GiveawayEligibility {
         if (chargesPoints && giveaway.getCostPoints() > 0) {
             long held = held(memberId);
             if (held < giveaway.getCostPoints()) {
-                return Optional.of("포인트가 부족합니다. 당첨되면 " + giveaway.getCostPoints() + "점이 빠집니다. (보유 " + held + "점)");
+                return Optional.of("포인트가 부족합니다. " + (giveaway.getMethod() == GiveawayMethod.FIRST_COME ? "신청할 때 " : "당첨되면 ")
+                        + giveaway.getCostPoints() + "점이 빠집니다. (보유 " + held + "점)");
             }
         }
         return Optional.empty();
