@@ -18,6 +18,8 @@ public interface GiveawayEntryRepository extends JpaRepository<GiveawayEntry, Lo
     /** Every application in the order they came (a drawn ladder's lanes). */
     List<GiveawayEntry> findByGiveawayIdOrderByIdAsc(Long giveawayId);
 
+    List<GiveawayEntry> findByGiveawayIdAndLadderLane(Long giveawayId, Integer ladderLane);
+
     /**
      * The applications of members who are still ACTIVE, in the order they came (the draw): one who withdrew or was
      * blocked since takes no place and pays nothing.

@@ -15,7 +15,7 @@
             <script defer th:if="${giveawayForm}" th:src="@{/site-ui/ladder-form.js}"></script>
             <script defer th:if="${pollForm or giveawayForm}" th:src="@{/site-ui/form-window.js}"></script>
         </th:block>
-        <script defer th:if="${giveaway != null and giveaway.ladder != null and giveaway.ladder.drawn()}" th:src="@{/site-ui/ladder.js}"></script>
+        <script defer th:if="${giveaway != null and giveaway.ladder != null}" th:src="@{/site-ui/ladder.js}"></script>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>
 </head>

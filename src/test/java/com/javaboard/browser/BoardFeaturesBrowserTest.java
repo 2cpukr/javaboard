@@ -259,6 +259,21 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             expectNoSidewaysScroll("ladder-window");
             screenshot(name.formatted("window"));
             var window = page.locator("dialog.form-window[open]");
+            // Looked at first, as the post will show it: nothing to press in it, and back at what was written.
+            window.locator("button:text-is('미리보기')").click();
+            assertThat(window.locator("h2").first()).hasText("미리보기");
+            assertThat(window.locator(".giveaway .ladder-prize")).hasText(new String[]{"커피", "치킨", "꽝", "꽝", "꽝"});
+            assertThat(window.locator(".giveaway button:enabled, .giveaway input:enabled")).hasCount(0);
+            assertThat(window.locator("[name=winners]")).isHidden();
+            expectNoSidewaysScroll("ladder-preview");
+            screenshot(name.formatted("preview"));
+            window.locator("button:text-is('돌아가기')").click();
+            assertThat(window.locator("[name=winners]")).hasValue("5");
+            window.locator("[name=winners]").fill("1");
+            window.locator("button:text-is('미리보기')").click();
+            assertThat(window.locator(".form-window-problem")).hasText("사다리 인원은 2~10명으로 입력하세요.");
+            window.locator("[name=winners]").fill("5");
+            window.locator("button:text-is('미리보기')").click();
             window.locator("button[type=submit]").click();
             assertThat(window).hasCount(0);
             assertThat(page.locator(".post-part-title")).hasText("추첨: 사다리(커피, 치킨, 꽝 3개)");
@@ -290,6 +305,10 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             }
             chooseTab("랜덤");
             assertThat(window.locator("[name=winners]")).hasValue("3");
+            window.locator("button:text-is('미리보기')").click();
+            assertThat(window.locator(".giveaway-title")).hasText("랜덤 3명");
+            screenshot(name.formatted("preview-random"));
+            window.locator("button:text-is('돌아가기')").click();
             chooseTab("사다리");
             assertThat(window.locator("[name=winners]")).hasValue("5");
             screenshot(name.formatted("tabs"));
@@ -309,24 +328,45 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             window.locator("[name=ladderResults]").fill("커피");
             screenshot(name.formatted("edit"));
             window.locator("button[type=submit]").click();
-            assertThat(page.locator(".giveaway-ladder-results")).containsText("커피, 꽝, 꽝");
+            assertThat(page.locator(".ladder-prize")).hasText(new String[]{"커피", "꽝", "꽝"});
         }
 
         open("browser-feat-reader", true);
         page.navigate(post);
+        assertThat(page.locator(".giveaway-apply")).isDisabled();
+        page.locator(".ladder-seat").nth(1).click();
+        assertThat(page.locator(".giveaway-apply")).hasText("2번으로 신청");
+        page.locator(".ladder-note button").click();
+        assertThat(page.locator("#ladder-about")).isVisible();
+        expectNoSidewaysScroll("ladder-choose-phone");
+        screenshot("ladder-choose-phone");
         page.locator(".giveaway-apply").click();
         page.waitForURL("**" + post + "**");
-        assertThat(page.locator(".giveaway-applied")).isVisible();
+        assertThat(page.locator(".ladder-seat.is-mine")).containsText("2");
+        screenshot("ladder-mine-phone");
         // The period ends with one of three lanes taken: the next draw runs the ladder with whoever joined.
         jdbcTemplate.update("UPDATE giveaways SET ends_at = ? WHERE method = 'LADDER'",
                 java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(1)));
         giveawayDraw.drawDue();
         page.navigate(post);
-        assertThat(page.locator(".ladder-board svg")).isVisible();
+        assertThat(page.locator(".ladder-lines svg")).isVisible();
         assertThat(page.locator(".ladder-mine")).containsText("내 결과: ");
         page.waitForTimeout(2000);
         expectNoSidewaysScroll("ladder-mobile");
         screenshot("ladder-mobile");
+
+        // Called off, the post still says what it was.
+        jdbcTemplate.update("UPDATE giveaways SET status = 'CANCELED', ladder_rungs = NULL WHERE method = 'LADDER'");
+        page.navigate(post);
+        assertThat(page.locator("#giveaway .canceled-stamp")).isVisible();
+        assertThat(page.locator("#giveaway button:visible, #giveaway a:visible")).hasCount(0);
+        screenshot("ladder-canceled");
+        jdbcTemplate.update("UPDATE giveaways SET method = 'RANDOM' WHERE method = 'LADDER'");
+        page.navigate(post);
+        screenshot("draw-canceled-phone");
+        open("browser-feat-reader", false);
+        page.navigate(post);
+        screenshot("draw-canceled");
     }
 
     @Test

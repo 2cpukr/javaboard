@@ -13,7 +13,8 @@ import java.time.Instant;
 
 /**
  * A member's application to a giveaway (V77 {@code giveaway_entries}): once per member (UNIQUE giveaway+member),
- * deleted when withdrawn, marked {@code winner} by the draw. Never shown by name except a winner's.
+ * deleted when withdrawn, marked {@code winner} by the draw. Never shown by name except a winner's and, on a ladder,
+ * the entrant's at the lane they chose.
  */
 @Entity
 @Table(name = "giveaway_entries", uniqueConstraints =
@@ -33,7 +34,7 @@ public class GiveawayEntry {
     @Column(nullable = false)
     private Boolean winner = false;
 
-    /** On a drawn ladder (V79): the entrant's lane (0-based) and the result it ends at. */
+    /** On a ladder (V79): the lane (0-based) the entrant chose when applying, and once drawn the result it ends at. */
     @Column(name = "ladder_lane")
     private Integer ladderLane;
 
@@ -58,6 +59,11 @@ public class GiveawayEntry {
 
     public void win() {
         winner = true;
+    }
+
+    /** The lane the entrant starts from, or {@code null} when it went to another while they were blocked. */
+    public void startAt(Integer lane) {
+        ladderLane = lane;
     }
 
     /** Where the entrant starts on the drawn ladder and which result they reach. */

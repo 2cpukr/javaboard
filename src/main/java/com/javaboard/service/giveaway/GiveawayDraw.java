@@ -29,9 +29,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 /**
  * Deciding a giveaway's winners, once, with its row locked. First come: the earliest applicants (drawn as soon as it is
@@ -105,10 +108,12 @@ public class GiveawayDraw {
         }
     }
 
-    /** Calls a locked, open giveaway off: its applications go and nothing is charged; in the caller's transaction. */
+    /**
+     * Calls a locked, open giveaway off: nothing is charged, and its applications stay so the post shows it as it was; in
+     * the caller's transaction.
+     */
     @Transactional
     public void callOff(Giveaway giveaway) {
-        entries.deleteByGiveaway(giveaway.getId());
         giveaway.cancel();
     }
 
@@ -165,25 +170,35 @@ public class GiveawayDraw {
     }
 
     /**
-     * A ladder: the entrants take random lanes, the ladder is drawn once with as many lanes as results, and each
-     * entrant gets the result their lane ends at. No points move; every entrant is told.
+     * A ladder: drawn once with as many lanes as results, only now, so nobody could know where a lane ends when
+     * choosing it; each entrant gets the result their lane ends at. An entrant without a lane gets one of those left.
+     * No points move; every entrant is told.
      */
-    private void drawLadder(Giveaway giveaway, java.util.List<GiveawayEntry> applied, Instant now) {
+    private void drawLadder(Giveaway giveaway, List<GiveawayEntry> applied, Instant now) {
         int lanes = giveaway.ladderResultList().size();
         var ladder = Ladder.draw(lanes, random);
-        var order = new ArrayList<Integer>(java.util.stream.IntStream.range(0, lanes).boxed().toList());
-        Collections.shuffle(order, random);
-        for (int i = 0; i < applied.size() && i < lanes; i++) {
-            int lane = order.get(i);
-            applied.get(i).ladder(lane, ladder.follow(lane));
+        var left = freeLanes(applied, lanes);
+        for (var entry : applied) {
+            var lane = entry.getLadderLane() != null ? entry.getLadderLane() : left.poll();
+            if (lane != null) {
+                entry.ladder(lane, ladder.follow(lane));
+            }
         }
         giveaway.ladderDrawn(ladder);
         giveaway.drawn(now);
         notifyAll(giveaway, applied);
     }
 
+    /** The lanes of a ladder that none of these entrants chose, in random order. */
+    ArrayDeque<Integer> freeLanes(List<GiveawayEntry> entrants, int lanes) {
+        var free = new ArrayList<>(IntStream.range(0, lanes).boxed().toList());
+        entrants.forEach(entry -> free.remove(entry.getLadderLane()));
+        Collections.shuffle(free, random);
+        return new ArrayDeque<>(free);
+    }
+
     /** Tells the members (winners, or a ladder's entrants) that the post's giveaway was drawn. */
-    private void notifyAll(Giveaway giveaway, java.util.List<GiveawayEntry> told) {
+    private void notifyAll(Giveaway giveaway, List<GiveawayEntry> told) {
         var title = entityManager.createQuery("select a.title from Article a where a.id = :id", String.class)
                 .setParameter("id", giveaway.getArticleId()).getResultStream().findFirst().orElse("");
         var code = boards.byId(giveaway.getBoardId()).map(board -> board.code()).orElse("");

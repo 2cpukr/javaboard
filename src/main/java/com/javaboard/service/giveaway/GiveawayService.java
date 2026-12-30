@@ -94,6 +94,11 @@ public class GiveawayService {
         rules(form, Instant.now());
     }
 
+    /** The giveaway these values would make, stored nowhere; refused as making it would be. */
+    Giveaway unsaved(Board board, GiveawayForm form, Instant now) {
+        return new Giveaway(board.getId(), null, null, rules(form, now));
+    }
+
     private static void requireAllowed(Board board) {
         if (!board.allowsGiveaways()) {
             throw new BusinessException(HttpStatus.CONFLICT, "이 게시판은 추첨을 쓰지 않습니다.");
@@ -169,8 +174,8 @@ public class GiveawayService {
     }
 
     /**
-     * Calls the giveaway off before its draw. With no applications it is deleted; otherwise it
-     * stays as called off and its applications go.
+     * Calls the giveaway off before its draw. It stays on the post, as it was with a mark that it was called off (user
+     * decision 2026-12-30).
      */
     @Transactional
     public void cancel(Board board, Long articleId, Long memberId) {
@@ -180,10 +185,6 @@ public class GiveawayService {
         if (giveaway.getStatus() != GiveawayStatus.OPEN) {
             throw new BusinessException(HttpStatus.CONFLICT, giveaway.getStatus() == GiveawayStatus.DRAWN
                     ? "당첨자가 정해진 추첨은 취소할 수 없습니다." : "이미 취소한 추첨입니다.");
-        }
-        if (entries.countByGiveawayId(giveaway.getId()) == 0) {
-            giveaways.delete(giveaway);
-            return;
         }
         draw.callOff(giveaway);
     }
