@@ -78,6 +78,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"ad-check", "/admin/ad-check"},
             new String[]{"ai-usage", "/admin/ai-usage"},
             new String[]{"restrictions", "/admin/restrictions"},
+            new String[]{"site-logos", "/admin/site-logos"},
             new String[]{"popups", "/admin/popups"},
             new String[]{"popup-new", "/admin/popups/new"},
             new String[]{"popup-stats", "/admin/popup-stats"},
@@ -194,6 +195,13 @@ class AdminManualScreenshots extends BrowserTestSupport {
                 {"address":"203.0.113.0/24","reason":"광고 글 반복","expiresOn":null}""");
         api("POST", "/api/admin/email-domain-blocks", """
                 {"domains":"mailinator.com\\ntempmail.example","reason":"일회용 메일","expiresOn":null}""");
+        for (var logo : List.of(List.of("가을", "", "", "AUTUMN"), List.of("설날", "2099-01-21T00:00", "2099-01-25T00:00", "NEW YEAR"))) {
+            var picture = uploadFile("/api/admin/site-logos/images", ADMIN, PASSWORD, "logo.png", "image/png",
+                    picture(logo.get(3), Color.WHITE, new Color(194, 65, 12), 300, 24));
+            api("POST", "/api/admin/site-logos", """
+                    {"name":"%s","imageFile":"%s","startsAt":"%s","endsAt":"%s"}""".formatted(logo.get(0),
+                    JsonPath.parse(picture.body()).read("$.imageFile", String.class), logo.get(1), logo.get(2)));
+        }
         api("POST", "/api/admin/popups", """
                 {"name":"서비스 점검 안내","type":"LAYER","placement":"HOME","audience":"ALL","width":400,"height":300,
                  "contentFormat":"TEXT","content":"12월 20일 새벽 2시부터 4시까지 점검합니다.","hideDays":1}""");
@@ -545,14 +553,18 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
     /** A 728×90 banner with a colour and a line of text, so the banner list shows a real picture. */
     private static byte[] bannerImage() throws IOException {
-        var image = new BufferedImage(728, 90, BufferedImage.TYPE_INT_RGB);
+        return picture("JOIN EVENT", new Color(79, 70, 229), Color.WHITE, 728, 260);
+    }
+
+    private static byte[] picture(String text, Color background, Color ink, int width, int textX) throws IOException {
+        var image = new BufferedImage(width, 90, BufferedImage.TYPE_INT_RGB);
         var g = image.createGraphics();
-        g.setColor(new Color(79, 70, 229));
-        g.fillRect(0, 0, 728, 90);
-        g.setColor(Color.WHITE);
+        g.setColor(background);
+        g.fillRect(0, 0, width, 90);
+        g.setColor(ink);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 32));
-        g.drawString("JOIN EVENT", 260, 58);
+        g.drawString(text, textX, 58);
         g.dispose();
         var out = new ByteArrayOutputStream();
         ImageIO.write(image, "png", out);

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'site-logos')}">
+<head>
+    <title th:text="'로고 관리 | ' + ${@generalSiteSettings.title()}">로고 관리 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+        <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/site-ui/moments.js}"></script>
+        <script defer th:src="@{/admin/common-ui/period.js}"></script>
+        <script defer th:src="@{/admin/site-logos-ui/site-logos.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* Logos that take the place of the site's own for a period (SiteLogoAdminService); the last row is the site's own. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <h1 class="admin-title">로고 관리</h1>
+            <button data-manage type="button" id="open-create"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                로고 등록
+            </button>
+        </header>
+
+        <section class="admin-card" aria-label="로고 목록">
+            <p class="break-keep border-b border-slate-200 px-5 py-3 text-sm text-slate-500">기간이 되면 저절로 바뀌고, 끝나면 기본 로고로 돌아옵니다. 기간이 겹치면 나중에 시작한 로고가 보입니다.</p>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="로고 목록 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head">
+                    <tr>
+                        <th scope="col" class="py-3 pl-5 pr-2">로고</th>
+                        <th scope="col" class="px-2 py-3">이름</th>
+                        <th scope="col" class="px-2 py-3">기간</th>
+                        <th scope="col" class="px-2 py-3">상태</th>
+                        <th scope="col" class="py-3 pl-2 pr-4 text-right">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody id="logos" class="divide-y divide-slate-100">
+                    <tr th:each="logo : ${logos}" class="logo-row" th:attr="data-id=${logo.id}">
+                        <td class="py-3 pl-5 pr-2"><img th:src="@{${logo.imageUrl}}" alt="" class="h-10 w-auto max-w-[15rem] object-contain object-left"></td>
+                        <td class="break-keep px-2 py-3 font-medium text-slate-900" th:text="${logo.name}">설날</td>
+                        <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">
+                            <th:block th:replace="~{admin/period :: shown(${logo.startsAt}, ${logo.endsAt})}"></th:block>
+                        </td>
+                        <td class="px-2 py-3 whitespace-nowrap">
+                            <div th:replace="~{admin/badges :: state(${logo.name}, ${logo.active}, ${logo.status}, ${logo.hidden})}"></div>
+                        </td>
+                        <td class="py-3 pl-2 pr-4 whitespace-nowrap">
+                            <div class="flex justify-end gap-1">
+                                <button data-manage type="button" class="edit-logo inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        th:attr="data-id=${logo.id},data-name=${logo.name},data-image-file=${logo.imageFile},data-image-url=${logo.imageUrl},
+                                                 data-starts-at=${logo.startsAtInput},data-ends-at=${logo.endsAtInput},data-active=${logo.active}">수정</button>
+                                <button data-manage type="button" title="이름과 그림이 같은 새 로고를 만듭니다. 날짜는 새로 정합니다." class="copy-logo inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">복사</button>
+                                <button data-manage type="button" class="delete-logo inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        th:attr="data-id=${logo.id},data-name=${logo.name}">삭제</button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr id="own-logo">
+                        <td class="py-3 pl-5 pr-2" th:with="own=${@siteLogos.ownUrl()}">
+                            <img th:if="${own}" th:src="@{${own}}" alt="" class="h-10 w-auto max-w-[15rem] object-contain object-left">
+                            <span th:unless="${own}" class="font-semibold text-slate-900" th:text="${@generalSiteSettings.title()}">Javaboard</span>
+                        </td>
+                        <td class="whitespace-nowrap px-2 py-3 font-medium text-slate-900">기본 로고</td>
+                        <td class="px-2 py-3 whitespace-nowrap text-xs text-slate-600">다른 로고가 없을 때</td>
+                        <td class="px-2 py-3"></td>
+                        <td class="py-3 pl-2 pr-4"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="logo-dialog" aria-labelledby="logo-title" class="w-full max-w-xl admin-dialog">
+        <form id="logo-form" method="dialog" novalidate th:with="now=${@displayTime.nowInput()}" th:attr="data-now=${now}" class="p-6">
+            <h2 id="logo-title" class="text-lg font-semibold text-slate-900">로고 등록</h2>
+            <div th:replace="~{admin/dialogs :: errors('logo-errors')}"></div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <label class="block sm:col-span-2">
+                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="name" required autocomplete="off" maxlength="100" class="admin-input">
+                </label>
+                <div class="sm:col-span-2">
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">그림<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="imageUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required
+                               data-sends="imageFile" th:attr="data-max-bytes=${maxImageBytes}"
+                               class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
+                    </label>
+                    <input type="hidden" name="imageFile">
+                    <span id="logo-status" role="status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP. 바탕이 투명한 PNG가 가장 잘 보입니다. 움직이는 그림은 첫 장면만 보입니다.</span>
+                </div>
+                <div th:replace="~{admin/period :: fields('나옵니다')}"></div>
+                <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
+                    <span><span class="font-medium text-slate-700">사이트에 보이기</span>
+                        <span class="block text-xs text-slate-500">끄면 기간과 상관없이 보이지 않습니다.</span></span>
+                </label>
+                <!--/* As tall as the site's header draws it (site-logos.js). */-->
+                <div class="sm:col-span-2">
+                    <p class="text-sm font-medium text-slate-700">미리보기</p>
+                    <div th:with="height=${@siteLogos.height()}, phoneHeight=${@siteLogos.phoneHeight()}" class="mt-1 grid gap-4 sm:grid-cols-2">
+                        <div class="rounded-md border border-slate-200 p-4">
+                            <p class="mb-2 text-xs text-slate-500">PC</p>
+                            <img id="logo-preview" hidden alt="PC에서 보이는 로고" th:attr="data-height=${height}" class="max-w-full object-contain object-left">
+                        </div>
+                        <div class="rounded-md border border-slate-200 p-4">
+                            <p class="mb-2 text-xs text-slate-500">휴대폰</p>
+                            <img id="logo-preview-phone" hidden alt="휴대폰에서 보이는 로고" th:attr="data-height=${phoneHeight}" class="max-w-full object-contain object-left">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div th:replace="~{admin/dialogs :: sayingActions('logo-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">로고 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 로고를 삭제할까요? 되돌릴 수 없습니다. 잠깐 내리려면 삭제하지 말고 목록에서 스위치를 끄세요.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>
