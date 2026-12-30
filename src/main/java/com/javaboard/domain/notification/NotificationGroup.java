@@ -14,8 +14,9 @@ public enum NotificationGroup {
             NotificationType.COMMENT, NotificationType.COMMENT_REPLY, NotificationType.ARTICLE_REPLY, NotificationType.ANSWER_CHOSEN,
             NotificationType.POST_CLOSED, NotificationType.POST_REOPENED),
     MESSAGES("쪽지", "회원이나 사이트가 보낸 쪽지", Announced.BY_CHOICE, NotificationType.MESSAGE, NotificationType.SITE_MESSAGE),
-    JOINED("참여한 일", "추첨 결과, 투표 마감, 거래 종료", Announced.BY_CHOICE,
-            NotificationType.GIVEAWAY, NotificationType.LADDER, NotificationType.POLL_CLOSED, NotificationType.TRADE_CLOSED),
+    JOINED("참여한 일", "추첨 결과와 취소, 투표 마감, 거래 종료", Announced.BY_CHOICE,
+            NotificationType.GIVEAWAY, NotificationType.LADDER, NotificationType.GIVEAWAY_CANCELED,
+            NotificationType.POLL_CLOSED, NotificationType.TRADE_CLOSED),
     SITE_NEWS("사이트 소식", "공지, 소식, 안내", Announced.BY_CHOICE,
             NotificationType.NOTICE, NotificationType.MARKETING, NotificationType.MARKETING_CONSENT),
     /** Offered to members who manage a board. */

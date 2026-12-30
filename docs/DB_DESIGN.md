@@ -32,6 +32,7 @@
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
 - 글 속 링크의 AI 요약(V188): `link_summaries`, `link_summary_removals`, 해외 링크의 자세히 보기(V193): `link_details`
 - AI 사용 통계(V189): `ai_usage_days`
+- 추첨 취소 알림(V192): `ck_notifications_type`에 GIVEAWAY_CANCELED
 - AI로 광고 글 찾기(V190): `ad_check_days`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
 - 보낼 메일·푸시(V59), 요약할 링크: `outbox_jobs`
 - AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`, 글·댓글을 쓴 AI 앱(V159) `articles`·`article_comments`·`board_audit_logs`의 `mcp_client_id`, `mcp_clients.has_written`, AI 앱의 쓰기 허락(V160) `mcp_auth_codes.write_allowed`·`app_sessions.mcp_write`·`boards.mcp_writable`
