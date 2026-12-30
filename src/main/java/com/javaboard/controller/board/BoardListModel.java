@@ -5,6 +5,7 @@ import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryView;
 import com.javaboard.exception.SearchBusyException;
+import com.javaboard.service.answer.BoardAnswers;
 import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.member.icon.MemberIconSettings;
@@ -32,9 +33,11 @@ public class BoardListModel {
     private final BoardSkins skins;
     private final MemberIconSettings iconSettings;
     private final WritePlaces writePlaces;
+    private final BoardAnswers answers;
 
     public BoardListModel(PostLister lister, SearchQueries searchQueries, GlobalNotices globalNotices,
-                          BoardSkins skins, MemberIconSettings iconSettings, WritePlaces writePlaces) {
+                          BoardSkins skins, MemberIconSettings iconSettings, WritePlaces writePlaces, BoardAnswers answers) {
+        this.answers = answers;
         this.writePlaces = writePlaces;
         this.lister = lister;
         this.searchQueries = searchQueries;
@@ -79,6 +82,7 @@ public class BoardListModel {
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
         // A visitor's 글쓰기 leads to the sign-in page and on to writing.
         model.addAttribute("signInToWrite", writePlaces.afterSignIn(board, permissions, viewerId));
+        model.addAttribute("answerOffer", answers.offer(board, permissions, listed, viewerId).orElse(null));
         model.addAllAttributes(skin.listExtras(board, list, permissions));
         return listed;
     }

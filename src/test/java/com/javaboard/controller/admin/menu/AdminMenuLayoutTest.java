@@ -168,11 +168,11 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     /** Menus of a kind the site did not have come in a group of their own (user request 2026-12-29: AI). */
     @Test
     void aWholeNewGroupComesWithAnUpdateAsAGroup() throws Exception {
-        assertThat(keysIn(groupOf("ai"))).containsExactly("ai", "link-summary", "ad-check", "ai-usage");
-        jdbcTemplate.update("DELETE FROM admin_menu_positions WHERE menu_key IN ('ai', 'link-summary', 'ad-check', 'ai-usage')");
+        assertThat(keysIn(groupOf("ai"))).containsExactly("ai", "link-summary", "ad-check", "ai-answers", "ai-usage");
+        jdbcTemplate.update("DELETE FROM admin_menu_positions WHERE menu_key IN ('ai', 'link-summary', 'ad-check', 'ai-answers', 'ai-usage')");
         transactions.executeWithoutResult(status -> placement.placeMissing());
         events.publishEvent(new AdminMenuLayoutChangedEvent());
-        assertThat(keysIn(groupOf("ai"))).containsExactly("ai", "link-summary", "ad-check", "ai-usage");
+        assertThat(keysIn(groupOf("ai"))).containsExactly("ai", "link-summary", "ad-check", "ai-answers", "ai-usage");
         assertThat(sidebar("layout-super")).doesNotContain(">미분류</span>").contains(">AI</span>");
     }
 

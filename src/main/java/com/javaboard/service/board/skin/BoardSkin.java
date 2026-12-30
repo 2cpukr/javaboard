@@ -271,6 +271,11 @@ public interface BoardSkin extends Skin {
         return List.of();
     }
 
+    /** What stands beside "AI 답 보기" over a searched list, before and after it is asked ({@code service/answer}). */
+    default AnswerNotes answerNotes() {
+        return AnswerNotes.ANY;
+    }
+
     /** One of {@link #states()} by key; empty for none or another. */
     default Optional<PostState> state(String key) {
         return states().stream().filter(state -> state.key().equals(key)).findFirst();

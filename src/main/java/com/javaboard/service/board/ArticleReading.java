@@ -10,9 +10,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.function.SingletonSupplier;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Opening a post that the reader may READ: its page and its files go through here, so what other modules require
@@ -75,6 +78,17 @@ public class ArticleReading {
     public boolean showsText(Board board, ArticleHead post, Long readerId, BoardPermissions permissions) {
         return permissions.read() && !covered(readerId, post)
                 && (exempt(post, readerId, permissions, false) || price(board, post.getId(), readerId) <= 0);
+    }
+
+    /**
+     * Which of these posts of the board {@link #showsText} shows the reader, secret ones and those closed to others aside,
+     * whoever asks: for reading several at once on their behalf without opening any.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> shown(Board board, Collection<Long> ids, Long readerId, BoardPermissions permissions) {
+        return ids.isEmpty() ? Set.of() : summaries.findOnBoard(board.getId(), ids).stream()
+                .filter(post -> !post.isSecret() && secretReaders.sees(board, post, readerId, false)
+                        && showsText(board, post, readerId, permissions)).map(ArticleHead::getId).collect(Collectors.toSet());
     }
 
     private long price(Board board, Long id, Long readerId) {

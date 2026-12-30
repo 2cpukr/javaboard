@@ -75,6 +75,8 @@
 - 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책, `allowAnalytics`를 표시한 화면은 그 정책에 구글 애널리틱스 주소를 더함 `withAnalytics`)
 - 회원이 적은 주소를 서버가 열기 전에: `service/web/PublicAddresses`(이름 주소인지 `namesHost`, 공인 IP뿐인지 `callable`; 옮겨 갈 때마다 다시). 웹 페이지 읽기는 `service/linksummary/PageReader`·`PageText`
 - AI에 묻기: `service/ai/AiChat.ask(AI마다의 규칙, 질문, 길이)`(JSON 답, 트랜잭션 밖, 다시 물을 `Unavailable`과 손봐야 할 `Refused`; 먼저 쓸 AI와 대신 쓸 AI는 설정 `ai.first`·`ai.second`가 정함, 한 AI에만 물으려면 `askOne`). 호출·토큰·비용은 `AiUsage`가 저절로 셈
+- 회원이 쓴 글을 바깥 AI로 보낼 때: `service/ai/SentText.withoutPersonalData(글)`로 전화번호·이메일·주민등록번호·카드·계좌·주소를 지우고, 앞부분만 보낼 때는 `opening(글, 길이)`(DB에서 `MARGIN`만큼 더 읽음).
+- 글의 뜻을 숫자로: `service/ai/AiEmbedding.of(글들)`(1,024개, 트랜잭션 밖). AI 회사에 보내는 HTTP는 `AiHttp`(상태 코드를 `Unavailable`·`Refused`로).
 - AI마다의 프롬프트와 시험: `service/ai/AiPrompts`(기능마다 상속해 설정 앞부분·바꿀 수 없는 규칙·처음 프롬프트만 줌), `service/ai/AiTryOut`(키가 있는 AI 모두에게 함께 묻기, 한 번에 하나), 화면은 조각 `admin/ai-prompts :: prompts(목록)`과 `static/admin/ai-ui/ai-prompts.js`(`aiPrompts.attach`)
 - 커밋 뒤 뒤에서 할 바깥 일(메일·푸시·AI에 묻기): `service/outbox/OutboxHandler` 빈과 `OutboxQueue.add(종류, 내용)`(나중에 할 것은 `addLater`; 실패하면 다시, 버릴 때 관리자 알림에 `advice`)
 - 오류 응답: `BusinessException`(ProblemDetail로 변환, 입력 항목이 있으면 `field`; 앱이 구분해야 하는 거절이면 `getCode`를 바꾼 하위 클래스로, 이름은 `exception/ProblemCode`; 여러 칸이면 `InvalidFieldsException`), 서버 렌더링 폼에서는 `controller/FormErrors`로 항목 옆에 표시

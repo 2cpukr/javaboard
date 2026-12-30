@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* "AI 답 보기" at the top of a searched list's box (board/list-box): offer is an AnswerOffer (service/answer), address the
+       list's own query string at /answer. site-ui/list-answer.js asks when the button is pressed and fills the second part.
+       The notes stand open on a wide screen and behind a question mark on a phone. */-->
+<form th:fragment="row(offer, address)" class="list-answer" method="post" th:action="${address}">
+    <div class="list-answer-line" data-answer-ask>
+        <button type="submit" class="list-answer-button">AI 답 보기</button>
+        <th:block th:replace="~{fragments/form :: pressNote('answer-about', 'AI 답 보기', ${offer.about()}, 'sm:block')}"></th:block>
+        <span class="list-answer-left">오늘 <span data-answer-left th:text="${offer.left()}">5</span>번 남음</span>
+    </div>
+    <p data-answer-wait role="status" class="list-answer-wait"></p>
+    <div data-answer hidden>
+        <div class="list-answer-line">
+            <h2 class="list-answer-name" tabindex="-1">AI 답</h2>
+            <th:block th:replace="~{fragments/form :: pressNote('answer-warning', 'AI 답', ${offer.warning()}, 'sm:block')}"></th:block>
+            <span class="list-answer-left">오늘 <span data-answer-left th:text="${offer.left()}">5</span>번 남음</span>
+        </div>
+        <div data-answer-text class="list-answer-text"></div>
+        <p data-answer-scope class="list-answer-scope"></p>
+        <ol data-answer-sources class="list-answer-sources"></ol>
+    </div>
+</form>
+</body>
+</html>

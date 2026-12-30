@@ -27,6 +27,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 - [부록 B. 관리자 주소 숨기기와 허용 IP](#부록-b-관리자-주소-숨기기와-허용-ip)
 - [부록 C. 두 글자 검색 (pg_bigm, 선택)](#부록-c-두-글자-검색-pg_bigm-선택)
 - [부록 D. Cloudflare 뒤에서 방문자 IP 받기](#부록-d-cloudflare-뒤에서-방문자-ip-받기)
+- [부록 E. 뜻이 가까운 글 찾기 (pgvector, 선택)](#부록-e-뜻이-가까운-글-찾기-pgvector-선택)
 - [부록 E. SNS 로그인](#부록-e-sns-로그인-네이버카카오구글애플)
 
 ### 빠른 순서
@@ -424,8 +425,9 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_MAIL_PASSWORD` | | SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
 | `JAVABOARD_EMAIL_DOMAIN_CHECK` | `true` | 가입하거나 이메일을 바꿀 때 `@` 뒤 도메인이 메일을 받는 곳인지 서버의 DNS로 확인합니다. DNS가 답하지 않으면 통과시킵니다. 서버의 DNS가 바깥 도메인을 모르는 폐쇄망이면 `false`로 끕니다(그대로 두면 가입이 막힘) |
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
-| `JAVABOARD_OPENAI_API_KEY`, `JAVABOARD_DEEPSEEK_API_KEY`, `JAVABOARD_CLAUDE_API_KEY` | | 링크 AI 요약과 광고 글 찾기에 쓰는 AI의 키. 쓸 것만 넣고 **여기에만** 둡니다. 관리자 "링크 요약" 화면이나 게시판 설정의 "AI로 광고 글 찾기"를 켜야 쓰고, 먼저 쓸 AI와 대신 쓸 AI는 "AI 설정" 화면에서 고릅니다. 켜면 글에 올라온 링크가 가리키는 페이지의 글(광고 글 찾기는 게시글)이 그 AI로 갑니다 |
+| `JAVABOARD_OPENAI_API_KEY`, `JAVABOARD_DEEPSEEK_API_KEY`, `JAVABOARD_CLAUDE_API_KEY` | | 링크 AI 요약, 광고 글 찾기, AI 답 보기에 쓰는 AI의 키. 쓸 것만 넣고 **여기에만** 둡니다. 관리자 "링크 요약" 화면이나 게시판 설정의 "AI로 광고 글 찾기"를 켜야 쓰고, 먼저 쓸 AI와 대신 쓸 AI는 "AI 설정" 화면에서 고릅니다. 켜면 글에 올라온 링크가 가리키는 페이지의 글(광고 글 찾기와 AI 답 보기는 게시글)이 그 AI로 갑니다 |
 | `JAVABOARD_OPENAI_MODEL`, `JAVABOARD_OPENAI_URL`, `JAVABOARD_DEEPSEEK_MODEL`, `JAVABOARD_DEEPSEEK_URL`, `JAVABOARD_CLAUDE_MODEL`, `JAVABOARD_CLAUDE_URL` | `gpt-6-luna`, `deepseek-flash`, `claude-haiku-5-5`와 각 회사 주소 | 모델이나 주소를 바꿀 때만 넣습니다. OpenAI 주소에는 같은 방식(chat completions)을 받는 다른 AI도 됩니다 |
+| `JAVABOARD_EMBEDDING_MODEL`, `JAVABOARD_EMBEDDING_URL`, `JAVABOARD_EMBEDDING_API_KEY`, `JAVABOARD_EMBEDDING_PRICE` | `text-embedding-3-small`, OpenAI 주소, `JAVABOARD_OPENAI_API_KEY`의 값, `0.02` | "AI 답 보기"가 글의 뜻을 숫자로 바꾸는 데 쓰는 모델(부록 E). 다른 것으로 바꿀 때만 넣습니다. OpenAI가 아니면 숫자 1,024개를 주는 모델이어야 하고, 모델을 바꾸면 켠 게시판의 글을 모두 다시 보냅니다. 값은 100만 토큰에 몇 달러인지(어림에만 씀) |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
 | `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 쓸 수 없고, 관리자 화면 위의 **GitHub**를 누르면 최고 관리자에게 설정 순서가 나옵니다 |
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다(GitHub 확인도). 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 최고 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
@@ -1057,6 +1059,12 @@ sudo -u postgres psql -c "CREATE DATABASE app_db OWNER app_user ENCODING 'UTF8' 
 sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
 ```
 
+뜻이 가까운 글 찾기(`pgvector`, 부록 E)를 쓰는 사이트도 똑같이 확장을 먼저 만듭니다. 빼먹으면 벡터 표가 빠진 채 복원됩니다. 그때는 부록 E의 3번을 실행하면 사이트가 벡터를 처음부터 다시 만듭니다(글은 잃지 않습니다). `must be owner of extension vector` 오류는 무시해도 됩니다.
+
+```bash
+sudo -u postgres psql -d app_db -c "CREATE EXTENSION vector;"
+```
+
 ```bash
 sudo cat /var/backups/javaboard/app_db-날짜.dump | sudo -u postgres pg_restore --no-owner --role=app_user -d app_db
 ```
@@ -1670,3 +1678,27 @@ JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXX
 - 가짜로 가입한 회원도 개발 DB에 실제로 저장됩니다.
 - 포트는 `JAVABOARD_FAKE_SNS_PORT`(기본 8089)로 바꿀 수 있습니다.
 - 개발 전용입니다. 누구든 입력한 사람으로 로그인되므로 운영(`prod` 프로필)에서는 시작을 거부하고, 운영용 jar에는 들어가지 않습니다.
+
+## 부록 E. 뜻이 가까운 글 찾기 (pgvector, 선택)
+
+> 실행 계정: **[관리자]**
+
+관리자 **AI 답 보기**를 켠 게시판에서, 낱말이 달라도 뜻이 가까운 글("8TB 하드"와 "8테라 HDD")을 함께 찾게 합니다. PostgreSQL 확장 `pgvector`(0.7 이상)가 필요합니다. 없어도 사이트와 AI 답 보기는 그대로 돌고, 낱말로만 찾습니다.
+
+1. DB 서버에 pgvector를 설치합니다(숫자는 PostgreSQL 버전).
+   ```bash
+   sudo apt install -y postgresql-18-pgvector
+   ```
+   PostgreSQL 공식 저장소(PGDG)의 19를 쓰면 `postgresql-19-pgvector`입니다. 클라우드 DB는 지원하는지 확인합니다.
+2. 슈퍼유저로 javaboard가 쓰는 데이터베이스(3장에서 만든 `app_db`)에 확장을 만듭니다:
+   ```bash
+   sudo -u postgres psql -d app_db -c "CREATE EXTENSION IF NOT EXISTS vector;"
+   ```
+3. 이제 javaboard를 처음 켜거나 이 기능이 든 버전으로 처음 올리면 마이그레이션(V198)이 표를 만듭니다. **그 뒤에 설치했다면** V198은 이미 지나갔으므로 한 번 실행합니다(소스 폴더의 SQL 파일을 `sudo`로 읽어 넘김). 다시 실행해도 됩니다:
+   ```bash
+   sudo cat /home/javaboard/javaboard/src/main/resources/db/vendor/postgresql/V198__Post_vectors.sql | sudo -u postgres psql -d app_db
+   ```
+4. `.env`에 `JAVABOARD_OPENAI_API_KEY`를 넣고 사이트를 다시 켭니다. 서버가 `api.openai.com`(443)으로 나갈 수 있어야 합니다.
+5. 관리자 **AI > AI 답 보기**의 "준비 상태"에 pgvector가 "설치됨"으로 나오면 쓸 게시판을 고릅니다. 글은 뒤에서 1분에 2,000개까지 저절로 채워지고, 키를 나중에 넣거나 옛 글을 나중에 옮겨 와도 그때부터 채워집니다. 비용은 작은 모델로 글 10만 개에 약 1달러입니다(2026-12 값, 글 하나 500토큰 어림).
+
+켠 게시판의 글은 비밀글까지 OpenAI로 갑니다(비밀글은 답에 나오지 않음). 전화번호·이메일·주민등록번호·카드·계좌번호·자세한 주소는 지우고 보내지만 글에 적힌 이름은 남을 수 있으므로, 켜기 전에 [개인정보처리방침](docs/policies/privacy.md)에 적습니다.

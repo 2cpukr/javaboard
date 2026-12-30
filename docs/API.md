@@ -355,6 +355,15 @@
 | `PUT /api/admin/ad-check/prompts/{ai}` | 그 AI의 광고로 보는 기준 저장 |
 | `POST /api/admin/ad-check/try` | 붙여 넣은 글을 키가 있는 AI마다 물어보기 |
 
+### AI 답 보기 (`ai-answers`, 최고 관리자만)
+
+| 주소 | 하는 일 |
+|---|---|
+| `PUT /api/admin/ai-answers/boards` | 게시판마다 볼 사람(`OFF`, `ADMINS`, `MEMBERS`) 저장 |
+| `PUT /api/admin/ai-answers/limits` | 회원의 하루 횟수와 사이트의 하루 한도 저장 |
+| `POST /api/admin/ai-answers/rebuild` | 글의 벡터를 지우고 처음부터 다시 만들기 |
+| `POST /api/admin/ai-answers/try` | 고른 게시판에서 찾아 답해 보기 |
+
 ### 메일 설정 (`mail`, 최고 관리자만)
 
 | 주소 | 하는 일 |
@@ -655,6 +664,7 @@
 
 | 주소 | 하는 일 | 권한 |
 |---|---|---|
+| `POST /boards/{code}/answer` | 검색 결과의 글을 AI가 읽고 답하기(AI 답 보기) | 로그인 |
 | `POST /boards/{code}/images` | 본문 이미지 올리기 | 로그인 |
 | `GET /boards/{code}/images/{imageId}` | 본문 이미지 보기 | 누구나 |
 | `GET /boards/{code}/images/{imageId}/original` | 본문 이미지 원본 | 누구나 |

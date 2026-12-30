@@ -186,6 +186,13 @@ javaboard:
       url: ${JAVABOARD_CLAUDE_URL:https://api.anthropic.com/v1}
       model: ${JAVABOARD_CLAUDE_MODEL:claude-haiku-5-5}
       api-key: ${JAVABOARD_CLAUDE_API_KEY:}
+    # What posts mean, as numbers ("AI 답 보기", AiEmbedding): any service that takes OpenAI's embeddings and gives 1024 numbers.
+    # price: dollars for a million tokens, only for the estimate.
+    embedding:
+      url: ${JAVABOARD_EMBEDDING_URL:https://api.openai.com/v1}
+      model: ${JAVABOARD_EMBEDDING_MODEL:text-embedding-3-small}
+      api-key: ${JAVABOARD_EMBEDDING_API_KEY:${JAVABOARD_OPENAI_API_KEY:}}
+      price: ${JAVABOARD_EMBEDDING_PRICE:0.02}
   presence:
     # Where current visitors are kept: db (the current_visitors table, default) or redis (spring.data.redis.*, for
     # many servers or heavy traffic). The counting window is the site setting presence.window_minutes.

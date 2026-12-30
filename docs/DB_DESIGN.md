@@ -35,6 +35,7 @@
 - 선착순 신청 때 낸 포인트(V194): `giveaway_entries.paid_points`
 - 추첨 취소 알림(V192): `ck_notifications_type`에 GIVEAWAY_CANCELED
 - AI로 광고 글 찾기(V190): `ad_check_days`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
+- AI 답 보기(V197, V198): `answer_boards`, `answer_uses`, `post_vectors`(pgvector가 있을 때만)
 - 보낼 메일·푸시(V59), 요약할 링크: `outbox_jobs`
 - AI 연결 MCP(V63, V64 PostgreSQL 파티션): `mcp_clients`, `mcp_auth_codes`, `mcp_usage`, `boards.mcp_open`, `app_sessions.mcp_client_id`, `user_profiles.mcp_hidden`, 글·댓글을 쓴 AI 앱(V159) `articles`·`article_comments`·`board_audit_logs`의 `mcp_client_id`, `mcp_clients.has_written`, AI 앱의 쓰기 허락(V160) `mcp_auth_codes.write_allowed`·`app_sessions.mcp_write`·`boards.mcp_writable`
 - 웹편집기(V23): `editor_images`, `boards.content_editor`·`editor_image_max_kb`, `articles.content_format`·`content_doc`
@@ -198,6 +199,8 @@
 - V191: 사이트가 다는 댓글(`article_comments.site_writer`, 댓글 봇)을 `articles.comment_count`에서 뺌. 그런 댓글이 있는 글만 다시 셈
 - V193: 해외 링크의 "한국어로 자세히 보기". `link_summaries.foreign_page` BOOLEAN NOT NULL DEFAULT FALSE(한국어가 아닌 페이지), `link_details`(id, `address_key` VARCHAR(64) 주소의 SHA-256, UNIQUE `uk_link_details_address`, `detail` VARCHAR(4000) 한 줄에 한 문장(읽지 못했으면 NULL), `tried_at`, 인덱스 `idx_link_details_tried` 하루 한도)
 - V195: 기간마다 바뀌는 로고. `site_logos`(`name`, 배너 이미지 폴더의 파일 이름 `image_file`(복사한 로고끼리 같은 파일을 쓸 수 있어 UNIQUE 아님), 기간 `starts_at`·`ends_at`(NULL이면 열림), `is_active`). 테이블 1개 추가
+- V197: AI 답 보기. `answer_boards`(`board_id` UNIQUE `uk_answer_boards`, 게시판을 지우면 함께 지워짐, `audience` VARCHAR(10) `ADMINS`·`MEMBERS`, 줄이 없으면 쓰지 않음), `answer_uses`(`user_id` UNIQUE, `use_date`, `asked` 그날 본 답의 수). 테이블 2개 추가
+- V198(PostgreSQL 전용): 글의 뜻을 숫자로. pgvector 0.7 이상이 있을 때만 `post_vectors`(`article_id` PK, `board_id`, `model`, `post_updated_at` 보낼 때의 글 수정 시각, `meaning` halfvec(1024))를 만들고, 없으면 아무것도 하지 않음. 나중에 설치하면 이 파일을 슈퍼유저로 한 번 실행(INSTALL 부록 E)
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음
 - V184: A vs B에 미리 넣어 둔 질문 `daily_vote_questions`(`choice_a`·`choice_b` VARCHAR(30), UNIQUE `uk_daily_vote_questions_choices`, `position` 걸리는 순서, `used_on` DATE 걸린 날, NULL이면 아직 안 씀). 처음 질문은 서버가 켜질 때 파일에서 넣음. `daily_votes.stock_no` 삭제
