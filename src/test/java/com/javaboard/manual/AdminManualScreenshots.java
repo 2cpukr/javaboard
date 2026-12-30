@@ -389,7 +389,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         go("/admin/settings");
         for (var tab : List.of(new String[]{"회원", "settings-member"}, new String[]{"스로틀링", "settings-rate-limits"},
                 new String[]{"앱", "settings-app"})) {
-            page.locator(".setting-tab[data-name='" + tab[0] + "']").click();
+            page.locator("#setting-tabs button:text-is('" + tab[0] + "')").click();
             page.evaluate("window.scrollTo(0, 0)");
             shoot(tab[1]);
         }

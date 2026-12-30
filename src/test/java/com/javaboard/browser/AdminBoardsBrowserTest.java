@@ -748,7 +748,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(board.locator(".board-setting-group[data-group=files]")).containsText("의 한도 20MB까지만 받습니다.");
         screenshot("admin-board-file-limit");
         var settings = page.waitForPopup(link::click);
-        assertThat(settings.locator("dialog[open] #settingKey")).hasValue("attachment.max_file_mb");
+        assertThat(settings.locator("[name='attachment.max_file_mb']")).isFocused();
         settings.close();
         assertThat(board.locator("input[name=code]")).hasValue("limit_note");
     }
@@ -781,13 +781,11 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.navigate("/admin/reports");
         assertThat(page.locator("#report-places")).not().containsText("신고 받는 게시판");
         page.locator(".report-place:has-text('받은 쪽지 신고')").click();
-        assertThat(page.locator("#setting-dialog")).isVisible();
-        assertThat(page.locator("#settingKey")).hasValue("report.messages");
+        assertThat(page.locator("[name='report.messages']")).isFocused();
         assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
-        page.locator("#setting-dialog [data-close]").click();
         page.reload();
         assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
-        assertThat(page.locator("#setting-dialog")).isHidden();
+        assertThat(page.locator("[name='report.messages']")).not().isFocused();
     }
 
     @Test

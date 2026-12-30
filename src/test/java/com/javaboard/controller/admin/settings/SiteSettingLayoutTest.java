@@ -104,7 +104,7 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(html).satisfies(inOrder(com.javaboard.service.settings.SettingGroups.ORDER.stream()
                 .map(name -> ">" + name + "</h2>").toList()));
         var siteRow = html.substring(html.indexOf("data-key=\"site.title\""));
-        assertThat(siteRow.substring(0, siteRow.indexOf("</tr>"))).contains("class=\"edit-setting ");
+        assertThat(siteRow.substring(0, siteRow.indexOf("설정 키:"))).contains("name=\"site.title\"", ">사이트 제목</label>");
     }
 
     /** A site seeded before a description was reworded shows the new words (nobody can edit a description). */

@@ -56,6 +56,9 @@ class SecuritySettingPermissionSecurityTest extends WebIntegrationTest {
         assertThat(change(SUPER_ADMIN, key, usual)).isEqualTo(200);
 
         assertThat(change(ADMIN, key, refused)).isEqualTo(403);
+        assertThat(sendJson("PUT", "/api/admin/settings/values", ADMIN, PASSWORD, """
+                {"settings":[{"settingKey":"footer.text","settingValue":""},{"settingKey":"%s","settingValue":"%s"}]}"""
+                .formatted(key, refused)).statusCode()).as("among others").isEqualTo(403);
 
         assertThat(saved(key)).containsExactly(usual);
     }

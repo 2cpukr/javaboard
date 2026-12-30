@@ -70,9 +70,9 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
             dialog("email-domain-blocks", "block-dialog", ".edit-block[data-id='{domainBlock}']", "[name=reason]").storing("다른 탭 이유"),
             dialog("emergency-alerts", "recipient-dialog", ".edit-recipient[data-id='{recipient}']", "[name=name]").storing("다른 탭 이름"),
             dialog("site-collections", "collection-dialog", "#new-collection", "[name=title]"),
-            dialog("settings", "setting-dialog", "[data-key='site.title'] .edit-setting", "[name=settingValue]").in("site-settings")
-                    .storing("다른 탭 제목"),
-            dialog("settings", "group-dialog", "#new-group", "[name=name]").in("groups"),
+            dialog("settings", "setting-group-dialog", null, "[name=groupId]").in("site-settings")
+                    .openedBy(tab -> arranging(tab, ".setting-order[data-key='site.title'] .move-setting")),
+            dialog("settings", "group-dialog", null, "[name=name]").in("groups").openedBy(tab -> arranging(tab, "#new-group")),
             dialog("menus", "group-dialog", null, "[name=name]").in("groups").openedBy(AdminFormsTestSupport::addAGroupOfMenus));
 
     /**
@@ -101,6 +101,13 @@ abstract class AdminFormsTestSupport extends AdminBrowserTestSupport {
 
     private static Form dialog(String screen, String id, String button, String box) {
         return new Form(screen, id, screen, button, null, box, null);
+    }
+
+    private static void arranging(Page tab, String button) {
+        if (tab.locator("#new-group").isHidden()) {
+            tab.locator("#arrange-settings").click();
+        }
+        tab.locator(button).click();
     }
 
     private static void lowerTheHighestLevel(Page tab) {

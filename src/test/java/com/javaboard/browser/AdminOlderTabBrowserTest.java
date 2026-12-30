@@ -82,6 +82,7 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
             Map.entry("minigame-vote-questions#", "refused as the others are: DailyVoteQuestionsTest.aWaitingOneIsChangedUnlessItSaysSomethingElseByNow"),
             Map.entry("badges#", "one switch"),
             Map.entry("banner-slots#", "one choice each, saved at once"),
+            Map.entry("site-settings#settings-form", "refused as the others are: onlyASettingChangedHereCanBeOlder"),
             Map.entry("editor#phone-tools-form", "refused as the others are: aPhonesToolsChosenElsewhereStay"));
 
     private static Form form(String screen, String id, String box, String stores) {
@@ -176,6 +177,27 @@ class AdminOlderTabBrowserTest extends AdminFormsTestSupport {
         save(tab, form);
         tab.close();
         return saved;
+    }
+
+    /** The settings screen saves only what was changed on it, whatever else was changed elsewhere. */
+    @Test
+    void onlyASettingChangedHereCanBeOlder() throws Exception {
+        siteSettings().keep("site.title", "site.description");
+        page.navigate("/admin/settings#setting-site.title");
+        page.locator("[name='site.title']").fill("이 창 제목");
+        call("PUT", "settings", "{\"settingKey\":\"site.description\",\"settingValue\":\"다른 창 설명\"}");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-bar")).isHidden();
+        assertThat(page.locator("[name='site.title']")).hasValue("이 창 제목");
+        assertThat(page.locator("[name='site.description']")).hasValue("다른 창 설명");
+
+        page.locator("[name='site.title']").fill("늦은 제목");
+        call("PUT", "settings", "{\"settingKey\":\"site.title\",\"settingValue\":\"다른 창 제목\"}");
+        page.locator("#settings-submit").click();
+        assertThat(page.locator("#settings-errors")).containsText(REFUSED);
+        page.locator("#settings-bar button[type=reset]").click();
+        leaveAndLoadAgain(page::reload);
+        assertThat(page.locator("[name='site.title']")).hasValue("다른 창 제목");
     }
 
     /** It has buttons that move the tools instead of a box to write in. */

@@ -6,6 +6,9 @@
 // and hides their submit buttons. The server refuses the change (403) either way.
 for (const form of document.querySelectorAll("main form:not([action])")) {
     for (const element of form.elements) {
+        if (element.matches(".opt-ask")) {
+            continue; // What a setting means may still be read.
+        }
         if (element.type === "submit") {
             element.hidden = true;
         }

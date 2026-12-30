@@ -1,0 +1,327 @@
+# How the site settings screen shows the settings it changes itself (service/settings/SettingNames).
+#   [title]            the small title the settings below it stand under, in their group
+#   key = name | unit  what the row is called, and what its number counts; "lines" for a box of several lines
+#   > key = ...        shows only while the switch above it is on
+# A setting that is not here is called by the first words of its description, under no title.
+
+[]
+site.icon = 사이트 아이콘
+site.share_picture = 사이트 공유 그림
+site.title = 사이트 제목
+site.description = 사이트 설명
+site.language = 문서 언어
+site.time_zone = 시간대
+site.theme = 사이트 테마
+admin.page_size = 관리자 목록 한 쪽 | 건
+[검색엔진 확인]
+seo.google_verification = 구글 서치 콘솔
+seo.naver_verification = 네이버 서치어드바이저
+
+[]
+analytics.script = 구글 애널리틱스 코드 | lines
+analytics.app_enabled = 앱에서도 쓰기
+[글 제목 보내기]
+analytics.public_titles = 공개 게시판
+analytics.member_titles = 회원 전용 게시판
+
+[바닥글]
+footer.links = 링크 | lines
+footer.text = 글자 | lines
+footer.top = 맨 윗줄 항목 | lines
+[첫 화면]
+home.rows = 배치 | lines
+home.cache_minutes = 최신글을 기억해 두는 시간 | 분
+[사이드바]
+site.menu = 메뉴바 | lines
+presence.window_minutes = 현재 접속자로 셀 시간 | 분
+[글 열기]
+site.prefetch_posts = 글 미리 받기
+
+[광고 계정]
+banner.ads_txt = /ads.txt 내용 | lines
+banner.app_ads_txt = /app-ads.txt 내용 | lines
+
+[모음]
+member.collection_enabled = 내 글 모음
+site.collection_enabled = 사이트 모음
+[처음 들어왔을 때]
+home.first_page = 보일 화면
+home.first_page_for = 사이트 모음을 볼 사람
+
+[게시글]
+article.max_content_length = 본문 최대 | 자
+article.min_content_length = 본문 최소 | 자
+article.min_title_length = 제목 최소 | 자
+board.edited_mark_days = "수정됨" 보이는 기간 | 일
+poll.edit_minutes = 투표·추첨을 고칠 수 있는 시간 | 분
+board.copy_move_comment = 복사·이동하면 댓글 남기기
+board.count_cache_minutes = 전체 글 수를 다시 세는 간격 | 분
+[댓글]
+comment.max_length = 최대 | 자
+comment.min_length = 최소 | 자
+comment.max_replies = 댓글 하나에 답글 | 개
+comment.page_size = 한 쪽에 보이는 댓글 | 개
+comment.order = 정렬
+comment.photo_max_size = PC에서 사진 최대 크기 | px
+[상담 문의]
+board.inquiry_lookup_failures = 찾기 비밀번호를 틀리면 잠그기 | 번
+board.inquiry_lookup_lock_minutes = 연락처를 잠그는 시간 | 분
+board.inquiry_views_per_hour = 개인정보 보기, 1시간에 | 건
+board.inquiry_views_per_day = 개인정보 보기, 하루에 | 건
+[검색]
+search.bigram_enabled = 두 글자 검색
+search.concurrent_limit = 동시에 돌릴 검색 | 개
+search.count_limit = 게시판마다 셀 결과 | 개
+search.max_results = 볼 수 있는 결과 최대 | 개
+search.popular_size = 인기 검색어 | 개
+
+[AI 답 보기 프롬프트]
+ai_answer.prompt.claude = Claude | lines
+ai_answer.prompt.openai = OpenAI | lines
+ai_answer.prompt.deepseek = DeepSeek | lines
+
+[크기]
+attachment.max_file_mb = 파일 1개 | MB
+attachment.max_request_mb = 한 번에 올리는 전체 | MB
+[회원 한 명이 하루에]
+attachment.daily_upload_count = 올리는 파일 | 개
+attachment.daily_upload_mb = 올리는 용량 | MB
+attachment.daily_download_count = 받는 파일 | 개
+attachment.daily_download_mb = 받는 용량 | MB
+[이미지]
+image.hotlink_block = 외부 사이트에서 붙여 쓰기 막기
+> image.hotlink_allowed_hosts = 붙여 써도 되는 사이트 | lines
+attachment.thumbnail_concurrency = 작은 사본을 동시에 만들기 | 개
+
+[글 쓰기 제한]
+posting.article_limits = 회원 | lines
+posting.article_visitor_limits = 비회원 IP마다 | lines
+posting.article_visitor_total_limits = 비회원 전체 합계 | lines
+[댓글 쓰기 제한]
+posting.comment_limits = 회원 | lines
+posting.comment_visitor_limits = 비회원 IP마다 | lines
+posting.comment_visitor_total_limits = 비회원 전체 합계 | lines
+
+[가입하고 기다리는 기간]
+posting.article_wait = 글 쓰기
+posting.comment_wait = 댓글 쓰기
+posting.message_wait = 쪽지 쓰기
+report.member_days = 신고 | 일
+block.member_days = 회원 차단 | 일
+[새 회원일 때]
+posting.new_member_days = 새 회원으로 볼 기간 | 일
+posting.article_new_member_limits = 글 쓰기 제한 | lines
+posting.comment_new_member_limits = 댓글 쓰기 제한 | lines
+posting.new_member_message_daily_limit = 하루에 보낼 수 있는 쪽지 | 통
+
+[회원 차단]
+block.enabled = 회원 차단
+> block.max_blocks = 차단 목록 최대 | 명
+> block.min_level = 필요한 레벨 | 이상
+> block.min_points = 필요한 포인트 | 이상
+> block.points = 차단할 때 내는 포인트 | 점
+> block.period_days = 횟수를 세는 기간 | 일
+> block.period_limit = 세는 기간에 차단할 수 있는 횟수 | 번
+[신고]
+report.messages = 받은 쪽지 신고
+report.daily_limit = 하루에 신고 | 번
+report.same_member_days = 같은 회원은 한 번만 | 일
+report.min_points = 필요한 포인트 | 이상
+report.false_limit = 허위신고로 막기 | 번
+report.false_days = 허위신고를 세는 기간 | 일
+report.reported_days = 신고받으면 신고 막기 | 일
+
+[닉네임]
+member.nickname_max_length = 최대 글자 수 | 자
+member.nickname_change_wait = 다시 바꾸기까지
+member.show_level = 옆에 회원 레벨 보이기
+member.icon_enabled = 닉네임 아이콘
+> member.icon_height = 아이콘 높이 | px
+> member.icon_max_width = 아이콘 최대 너비 | px
+[자기소개와 서명]
+member.bio_enabled = 자기소개
+> member.bio_max_length = 자기소개 최대 | 자
+member.signature_enabled = 서명
+> member.signature_max_length = 서명 최대 | 자
+[가입과 탈퇴]
+member.signup_limits = IP마다 가입 제출 제한 | lines
+member.purge_after_days = 탈퇴한 회원 완전 삭제 | 일 뒤
+member.unverified_purge_days = 이메일 인증 안 한 가입 취소 | 일 뒤
+[회원순위]
+ranking.size = 보일 인원 | 명
+
+[보내기]
+message.daily_send_limit = 하루에 보낼 수 있는 쪽지 | 통
+message.max_length = 쪽지 글자 수 | 자까지
+message.compose_notice = 쓰기 창 안내 문구 | lines
+[사진]
+message.photo_enabled = 사진 첨부
+> message.photo_max_count = 한 통에 | 장까지
+> message.photo_max_mb = 한 장에 | MB까지
+[쪽지함]
+message.page_size = 한 쪽에 보이는 쪽지 | 통
+message.retention_months = 보관 기간 | 개월
+message.keep_limit = 보관할 수 있는 쪽지 | 통
+
+[]
+point.enabled = 포인트 시스템
+point.expire_days = 유효기간 | 일
+[주고받기]
+point.login = 로그인 | 점
+point.message_send = 쪽지 보내기 | 점
+point.message_daily_limit = 포인트를 주는 하루 쪽지 | 통
+point.comment_article_days = 댓글 포인트를 주는 글의 나이 | 일까지
+[선물하기]
+point.gift_enabled = 포인트 선물하기
+> point.gift_min = 한 번에 최소 | 점
+> point.gift_max = 한 번에 최대 | 점
+> point.gift_fee_percent = 수수료 | %
+> point.gift_min_level = 필요한 레벨 | 이상
+> point.gift_limit_days = 횟수를 세는 기간 | 일
+> point.gift_limit_count = 세는 기간에 선물할 수 있는 횟수 | 번
+[추첨]
+giveaway.max_cost_points = 차감 포인트 상한 | 점
+giveaway.loser_fee_percent = 떨어진 신청자가 내는 비율 | %
+
+[]
+attendance.mode = 출석 방식
+attendance.hours = 출석할 수 있는 시간
+attendance.ip_once = 한 IP에서 하루 한 번만
+[덕담]
+attendance.rps.min_length = 최소 | 자
+attendance.rps.max_length = 최대 | 자
+attendance.rps.phrases = 가위바위보 덕담 보기 | lines
+[가위바위보 포인트]
+attendance.rps.win_points = 이겼을 때
+attendance.rps.draw_points = 비겼을 때
+attendance.rps.lose_points = 졌을 때
+[가위바위보 부가 포인트]
+attendance.rps.win_bonus = 연승
+attendance.rps.draw_bonus = 연무
+attendance.rps.lose_bonus = 연패
+
+[로그인 실패]
+login.failure_window_minutes = 실패를 세는 시간 | 분
+login.max_failures_per_account_ip = 한 IP가 한 아이디로 | 번까지
+login.max_failures_per_ip = 한 IP가 여러 아이디로 | 번까지
+login.max_failures_per_account = 여러 IP가 한 아이디로 | 번까지
+login.lock_minutes = 차단하는 시간 | 분
+[로그인 화면]
+login.keep_enabled = "로그인 유지" 보이기
+> login.keep_days = 로그인 유지 기간 | 일
+login.password_reveal = 비밀번호 보기 아이콘
+[아이디 바꾸기, "이미 사용 중"이 나온 횟수]
+login.username_taken_minutes = 횟수를 세는 시간 | 분
+login.username_taken_max = 세는 시간 안에 | 번이면 막기
+login.username_taken_daily_max = 하루에 | 번이면 막기
+login.username_taken_lock_hours = 막는 시간 | 시간
+[SNS 로그인]
+social.naver.enabled = 네이버
+social.kakao.enabled = 카카오
+social.google.enabled = 구글
+social.apple.enabled = 애플
+social.signup_wait_minutes = 가입을 마칠 때까지 기다리기 | 분
+[관리자]
+security.admin_otp_required = 2단계 인증 필수
+
+[회원 한 명에게 하루에]
+mail.verification_member_limit = 가입 인증 메일 | 통
+mail.reauth_member_limit = 본인 확인 코드 | 통
+mail.find_username_member_limit = 아이디 찾기 | 통
+mail.password_reset_member_limit = 비밀번호 재설정 | 통
+[보내기]
+mail.resend_wait_minutes = 다시 보내기까지 | 분
+mail.daily_alert = 하루에 이만큼 보내면 알림 | 통
+[유효 시간]
+mail.reauth_minutes = 본인 확인 코드 | 분
+mail.password_reset_hours = 비밀번호 재설정 링크 | 시간
+
+[AI에게 소개]
+seo.llms_txt = /llms.txt 내용 | lines
+
+[웹]
+web.rate_limits = 모든 요청
+web.write_rate_limits = 쓰기
+web.not_found_limits = 없는 주소(404)
+web.rate_block_minutes = 넘으면 막는 시간 | 분
+[앱]
+app.rate_limits = 모든 요청
+app.write_rate_limits = 쓰기
+app.rate_block_minutes = 넘으면 막는 시간 | 분
+[MCP]
+mcp.guest_rate_limits = 비회원
+mcp.member_rate_limits = 회원
+mcp.member_write_rate_limits = 회원 쓰기
+mcp.rate_block_minutes = 넘으면 막는 시간 | 분
+[보안 실패와 알림]
+security.failure_cooldown_minutes = 보안 실패가 많은 IP 막기 | 분
+security.rate_limit_alert_minutes = 다시 알리기까지 | 분
+[접속이 몰릴 때]
+traffic.visitor_cache_seconds = 평소에 비회원 화면을 기억하기 | 초
+traffic.busy_visitor_cache_seconds = 바쁠 때 비회원 화면을 기억하기 | 초
+traffic.busy_concurrent_searches = 바쁠 때 동시에 돌릴 검색 | 개
+
+[점검]
+app.maintenance = 앱 점검 중
+> app.maintenance_message = 점검 안내문 | lines
+[로그인]
+app.login_keep_days = 로그인 유지 기간 | 일
+app.access_token_minutes = 접근 토큰 유효 시간 | 분
+app.sign_in_callback = SNS 로그인 뒤 돌아갈 주소
+[안드로이드]
+app.android_min_version = 최소 버전
+app.android_latest_version = 최신 버전
+app.android_store_url = 업데이트 주소
+app.android_package = 패키지 이름
+[iOS]
+app.ios_min_version = 최소 버전
+app.ios_latest_version = 최신 버전
+app.ios_store_url = 업데이트 주소
+
+[]
+mcp.guest_enabled = 비회원 읽기
+mcp.member_enabled = 회원 읽기
+> mcp.member_write_enabled = 회원 쓰기
+[한 번에 주는 양]
+mcp.comment_max = 댓글 | 개
+mcp.content_max_chars = 글 본문 | 자
+[AI 앱]
+mcp.allowed_app_hosts = 연결할 수 있는 앱 | lines
+mcp.blocked_app_hosts = 막을 앱 | lines
+mcp.member_write_app_hosts = 쓰기를 허락할 수 있는 앱 | lines
+
+[알리는 기준]
+alert.db_pool_wait_seconds = DB 연결을 기다리는 시간 | 초
+alert.disk_min_free_percent = 디스크에 남은 공간 | % 미만
+alert.sign_in_failures = 10분 동안 로그인 실패 | 번
+
+[접속과 작업]
+log.access_retention_months = 접속 로그 | 개월
+log.admin_retention_months = 관리자 접속·작업 | 개월
+log.audit_retention_months = 회원 작업(감사 로그) | 개월
+log.point_retention_months = 포인트 내역 | 개월
+log.attendance_retention_months = 출석 기록 | 개월
+log.download_retention_months = 첨부 파일 다운로드 | 개월
+log.upload_usage_retention_months = 하루 업로드 사용량 | 개월
+log.mail_request_retention_months = 메일 요청 | 개월
+[오류와 제한]
+log.error_retention_months = 오류 기록 | 개월
+log.rate_limit_retention_months = 스로틀링 기록 | 개월
+log.slow_query_retention_months = 느린 쿼리 | 개월
+[통계]
+log.banner_stats_retention_months = 배너 통계 | 개월
+log.popup_stats_retention_months = 팝업 통계 | 개월
+log.mcp_usage_retention_months = AI 연결(MCP) 통계 | 개월
+log.search_retention_months = 게시판 검색 기록 | 개월
+log.search_stats_retention_months = 날짜별 검색어 | 개월
+agent_stats.retention_days = User-Agent 통계 | 일
+agent_stats.ip_retention_days = User-Agent마다 온 IP | 일
+
+[]
+notification.retention_days = 알림 보관 기간 | 일
+member.unread_sync_hours = 안 읽은 수를 다시 맞추기 | 시간마다
+
+[시간 제한]
+db.slow_query_seconds = 느린 쿼리로 남기는 기준 | 초
+db.lock_timeout_seconds = 잠금을 기다리는 시간 | 초
+db.statement_timeout_seconds = 쿼리 하나의 시간 | 초

@@ -1424,7 +1424,7 @@ sudo systemctl restart javaboard
 
 ### 4단계: 모든 관리자에게 강제 (선택)
 
-**사이트 설정**(`/admin/settings`)의 **로그인** 그룹에서 `security.admin_otp_required`를 `true`로 저장합니다.
+**사이트 설정**(`/admin/settings`)의 **로그인·계정 보안** 그룹에서 **2단계 인증 필수**(`security.admin_otp_required`)를 켜고 저장합니다.
 
 - 서버에 키가 없으면 "서버에 OTP 암호화 키(JAVABOARD_OTP_ENCRYPTION_KEY)가 없습니다."로 거부됩니다.
 - 저장하는 관리자 본인 2단계 인증(OTP나 GitHub)이 없으면 "먼저 본인 2단계 인증(OTP나 GitHub)을 등록하세요."로 거부됩니다(혼자 켜서 모두 잠기는 일을 막기 위함).

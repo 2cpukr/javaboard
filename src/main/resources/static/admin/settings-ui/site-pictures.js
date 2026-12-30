@@ -1,7 +1,7 @@
 "use strict";
 
 // The site icon and the site's share picture (templates/admin/site-settings.html #site-icon, #share-picture): the
-// setting's row shows the picture, and its 수정 (a link to the setting's page, the dialog's #id) opens the dialog.
+// setting's row shows the picture, and its 그림 바꾸기 (a link to the setting's page, the dialog's #id) opens the dialog.
 // Choosing a file uploads it at once (the server redraws it) and reloads the page. There is no way back to the bundled
 // picture: a new upload replaces the old one.
 (() => {
@@ -11,7 +11,7 @@
         const dialog = document.querySelector(`#${id}`);
         const errors = document.querySelector(`#${id}-errors`);
         const file = document.querySelector(`#${id}-file`);
-        const row = document.querySelector(`tr.setting-row[data-key='${key}']`);
+        const row = document.querySelector(`.setting-row[data-key='${key}']`);
 
         function open(event) {
             event?.preventDefault();
@@ -20,11 +20,10 @@
         }
 
         if (row) {
-            // The stored value is a file name; the row shows the picture instead.
             const picture = document.querySelector(`#${id}-preview`).cloneNode();
             picture.removeAttribute("id");
             picture.className = rowClass;
-            row.querySelector(".setting-value").replaceChildren(picture);
+            row.querySelector(".opt-picture").prepend(picture);
             row.querySelector(".setting-page")?.addEventListener("click", open);
         }
         if (window.location.hash === `#${id}`) {
