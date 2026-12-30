@@ -160,7 +160,7 @@
                         class="comments-close-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named('closeComments', '댓글 닫기')}"></th:block></button>
                 <th:block th:if="${article.mine and article.canCloseComments and own?.closeRefusal == null}"><form th:replace="~{fragments/post-admin :: closeComments('rounded-lg border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50')}"></form></th:block>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
-                   class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="phone-icon sm:hidden"><svg th:replace="~{fragments/comment-actions :: reply}"></svg></span><span class="max-sm:sr-only">답글</span></a>
+                   class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named('newReply', '답글')}"></th:block></a>
                 <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. The word alone tells a kept post,
                        with no color of its own (user decision 2026-12-26). On a phone its button is over the post (fragments/phone-top). Like 신고 it is not there for
                        visitors, whom it only sent to sign in, nor on the reader's own post, which 내 글 keeps (user decision 2026-12-29). */-->

@@ -488,7 +488,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".article-row").last().boundingBox().height).isLessThan(60);
     }
 
-    /** 이전 and 다음 keep their places while pages are turned. */
+    /** User decision 2026-12-30: close together, and 이전 and 다음 are arrows that keep their places while pages are turned. */
     @ParameterizedTest
     @ValueSource(ints = {320, 412})
     void thePageLinksTakeOneLineAndStayInTheirPlaces(int width) {
@@ -505,6 +505,18 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             expectNoSidewaysScroll("page links " + width);
         }
         assertThat(next).allSatisfy(x -> assertThat(x).isCloseTo(next.getFirst(), within(0.5)));
+        // The last page looked at is in the middle: its two arrows are links that a reader hears by name, as wide as a finger.
+        for (String rel : List.of("prev", "next")) {
+            var arrow = page.locator(".board-pagination [rel=" + rel + "]");
+            assertThat(arrow).hasAccessibleName(rel.equals("prev") ? "이전" : "다음");
+            assertThat(arrow.locator("span").boundingBox().width).as("the word is not seen").isLessThanOrEqualTo(1);
+            assertThat(arrow.boundingBox().height).isGreaterThanOrEqualTo(44);
+            assertThat(arrow.boundingBox().width).isGreaterThanOrEqualTo(width == 320 ? 40 : 44);
+        }
+        // On the first page there is no link back, only its faint arrow, and the next one stands where it always does.
+        page.navigate("/boards/bpl_pages");
+        assertThat(page.locator(".board-pagination [rel=prev]")).hasCount(0);
+        assertThat(page.locator(".board-pagination [rel=next]").boundingBox().x).isCloseTo(next.getFirst(), within(0.5));
         screenshot("phone-page-links-" + width);
     }
 
@@ -574,7 +586,11 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
             assertThat(room.height).as("room for a finger").isGreaterThanOrEqualTo(40);
             assertThat(room.width).as("room for a finger").isGreaterThanOrEqualTo(30);
         }
-        assertThat(page.locator(".post-actions .reply-link")).hasAccessibleName("답글");
+        // A reply to the post is another post: a sheet of paper, not the arrow of a reply to a comment.
+        var reply = page.locator(".post-actions .reply-link");
+        assertThat(reply).hasAccessibleName("답글");
+        assertThat(reply.locator("svg")).isVisible();
+        assertThat(reply.locator("svg path").getAttribute("d")).endsWith("m3-3H9");
         var report = page.locator(".post-actions .report-link");
         assertThat(report).hasAccessibleName("신고");
         assertThat(report.locator("svg")).isVisible();
