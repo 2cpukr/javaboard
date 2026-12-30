@@ -35,7 +35,6 @@
                 radio.checked = false;
             }
         }
-        document.querySelector("#notice-hint").hidden = !notice;
         document.querySelector("#marketing-hint").hidden = notice;
         document.querySelector("#footer-note").hidden = notice;
         document.querySelector("#expires-field").hidden = !notice;

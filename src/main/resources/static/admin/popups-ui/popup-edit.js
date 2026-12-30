@@ -31,7 +31,6 @@ showFormat();
 function showFrame() {
     const strip = form.elements.type.value === "TOP_BAR";
     document.querySelector("#popup-frame").hidden = strip;
-    document.querySelector("#popup-strip-note").hidden = !strip;
 }
 
 for (const radio of form.elements.type) {

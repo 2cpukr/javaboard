@@ -36,7 +36,7 @@
             box.hidden = !picture;
             // Moved only from elsewhere: a button in it that is pressed would lose the focus.
             if (picture === background && box.parentElement !== tools) {
-                tools.prepend(box);
+                tools.append(box);
             } else if (picture && picture !== background && box.previousElementSibling !== editor) {
                 editor.after(box);
             }

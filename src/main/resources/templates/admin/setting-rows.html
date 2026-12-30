@@ -37,6 +37,18 @@
     <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
 </div>
 
+<!--/* The same of an enum's constants, by their labels. */-->
+<div th:fragment="pick(name, label, options, chosen, more)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, null, ${label}, ${more != null})}"></div>
+    <div class="opt-choice" role="radiogroup" th:aria-labelledby="|${name}-name|">
+        <label th:each="option : ${options}">
+            <input type="radio" th:name="${name}" th:value="${option.name()}" th:checked="${option.name() == chosen}">
+            <span th:text="${option.label()}">모두</span>
+        </label>
+    </div>
+    <th:block th:if="${more}"><p th:replace="~{admin/setting-rows :: more(${more})}"></p></th:block>
+</div>
+
 <!--/* A number and what it counts. */-->
 <div th:fragment="number(name, label, unit, min, max, value, more)" class="opt-row">
     <div th:replace="~{admin/setting-rows :: name(${name}, |setting-${name}|, ${label}, ${more != null})}"></div>

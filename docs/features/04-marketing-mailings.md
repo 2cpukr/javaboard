@@ -42,3 +42,4 @@
   - 문구는 관리자가 목록 화면 맨 아래 "마케팅 동의 2년 안내"에서 씀(`MarketingConsentNotice`, 설정 `marketing.consent_notice_subject`·`_body`, `PUT /api/admin/marketing/consent-notice` — `MarketingConsentNoticeAdmin`, `SITE_SETTING_UPDATE`): 치환어 `{사이트이름}`·`{동의날짜}`(필수, `DisplayTime.formatDate`)·`{받는방법}`·`{그만받는곳}`(필수, "마이페이지 > 내 정보").
   - 미리보기(사용자 요청 2026-12-24): `POST /api/admin/marketing/consent-notice/preview`가 지금 칸의 제목·본문(저장 전이어도, 저장과 같은 규칙)에 예시 값(오늘부터 2년 전, "알림, 쪽지")을 넣어 돌려주고, 창이 알림 목록에 보이는 줄과 본문을 보여 줌. 저장·발송·감사 기록 없음.
 - 감사(같은 트랜잭션): `MARKETING_CREATE`(상세 `kind=`, `channel=`, `audience=`; 유효기간이 지나 지우는 것은 서버 작업이라 감사 없음), `MARKETING_CANCEL`, `MARKETING_STOP`, `MARKETING_RECALL`, `MARKETING_DELETE`.
+- 새 발송 화면(`admin/marketing-edit.html`)은 설정 줄(`admin/setting-rows`, 사용자 결정 2026-12-31)이고, 언제 몇 명에게 가는지 말하는 문장은 단추와 함께 화면 아래 막대에 늘 보입니다.
