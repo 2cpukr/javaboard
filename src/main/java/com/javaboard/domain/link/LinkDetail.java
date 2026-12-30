@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * What an AI wrote at length in Korean about the foreign page behind a link (V192 {@code link_details}), apart from
+ * What an AI wrote at length in Korean about the foreign page behind a link (V193 {@code link_details}), apart from
  * {@link LinkSummary} since a post shows it only when somebody opens it. Without a detail the page could not be read.
  */
 @Entity
