@@ -225,7 +225,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
                 new Page.LocatorOptions().setHasText(method)).click();
     }
 
-    /** The ladder's form in a window over the post form: only its own boxes, and a sentence with the misses that fill it up. */
+    /** The ladder's form in a window over the post form: only its own boxes, and a word when there are too many results. */
     private void fillLadder() {
         var window = page.locator("dialog.form-window[open]");
         assertThat(window.locator("#form-window-title")).hasText("추첨 넣기");
@@ -238,7 +238,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(window.locator(".ladder-says")).hasText("결과가 3개로 인원 2명보다 많습니다.");
         window.locator("[name=winners]").fill("5");
         window.locator("[name=ladderResults]").fill("커피\n치킨");
-        assertThat(window.locator(".ladder-says")).hasText("5명이 나눠 갖는 결과: 커피, 치킨, 꽝 3개");
+        assertThat(window.locator(".ladder-says")).isHidden();
         window.getByLabel("가입한 지 며칠 이상").fill("1");
     }
 
@@ -277,7 +277,18 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             // What every method has stays from tab to tab, and each kind keeps its own number.
             assertThat(window.getByLabel("가입한 지 며칠 이상")).hasValue("1");
             window.locator("[name=winners]").fill("3");
-            chooseTab("무작위");
+            expectNoSidewaysScroll("giveaway-window");
+            screenshot(name.formatted("first-come"));
+            // An explanation is behind its question mark, and what the others pay is said of a random one only.
+            window.locator(".giveaway-row:has([name=costPoints]) .press-note-ask:visible").click();
+            assertThat(window.locator(".press-note:visible")).containsText("당첨된 사람에게서만 빠지는");
+            assertThat(window.locator(".press-note:visible")).isInViewport(new com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions().setRatio(1));
+            screenshot(name.formatted("note"));
+            page.keyboard().press("Escape");
+            if (window.count() == 0) {
+                page.locator(".post-part-add:has-text('추첨')").click();
+            }
+            chooseTab("랜덤");
             assertThat(window.locator("[name=winners]")).hasValue("3");
             chooseTab("사다리");
             assertThat(window.locator("[name=winners]")).hasValue("5");

@@ -1,7 +1,7 @@
 "use strict";
 
 // The form of a giveaway or a ladder (board/giveaway.html), whose tabs are its methods, and a ladder in words for its line on
-// the post form too (post-part.js): what is written, one a line, and how many of its places are left and get 꽝, as the server
+// the post form (post-part.js): what is written, one a line, and how many of its places are left and get 꽝, as the server
 // fills them (service/giveaway/GiveawayService). window.javaboardLadder.words(results, entrants) is that part of the sentence,
 // start(root) starts the form in root (form-window.js puts it on the page).
 window.javaboardLadder = (() => {
@@ -37,10 +37,8 @@ window.javaboardLadder = (() => {
             const count = lines(results.value).length;
             const places = Number(entrants.value);
             const tooMany = places > 0 && count > places;
-            says.hidden = count === 0 || !places;
-            says.classList.toggle("is-wrong", tooMany);
-            says.textContent = tooMany ? `결과가 ${count}개로 인원 ${places}명보다 많습니다.`
-                : `${places}명이 나눠 갖는 결과: ${words(results.value, places)}`;
+            says.hidden = !tooMany;
+            says.textContent = tooMany ? `결과가 ${count}개로 인원 ${places}명보다 많습니다.` : "";
         }
         form.addEventListener("input", say);
         say();

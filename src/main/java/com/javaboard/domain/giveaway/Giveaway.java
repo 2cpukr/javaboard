@@ -179,7 +179,8 @@ public class Giveaway {
     public Instant getStartsAt() { return startsAt; }
     public Instant getEndsAt() { return endsAt; }
     public long getCostPoints() { return costPoints; }
-    public long getLoserFee() { return loserFee; }
+    /** What each applicant who did not win pays: nothing where the first to come win (user decision 2026-12-30). */
+    public long getLoserFee() { return method == GiveawayMethod.FIRST_COME ? 0 : loserFee; }
     public Integer getMinJoinDays() { return minJoinDays; }
     public Long getMinPoints() { return minPoints; }
     public Integer getMinArticles() { return minArticles; }

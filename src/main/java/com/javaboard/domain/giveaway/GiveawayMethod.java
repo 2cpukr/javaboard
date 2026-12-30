@@ -5,7 +5,7 @@ public enum GiveawayMethod {
     /** The first applicants win; it closes as soon as it is full. */
     FIRST_COME("선착순"),
     /** Winners are drawn at random from the applicants when it ends. */
-    RANDOM("무작위"),
+    RANDOM("랜덤"),
     /** 사다리: every entrant gets one of the author's results by a ladder the server draws (no points). */
     LADDER("사다리");
 
