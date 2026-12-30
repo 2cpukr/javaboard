@@ -1,0 +1,29 @@
+월요일부터 작업한 웹의 내용을 잘 보고, 모바일 웹도 반영을 시켜줘. 빠진거 없이
+
+플루터 앱도
+
+(시안을 보고) 모두 이대로 만들기
+
+모바일웹 공지사항도 아래 게시글 목록과 같게 해줘. 누가 올린건지 등등 있어야 알기 쉬워
+
+모바일웹 첫화면 최근 게시글 밑에 더보기 누르면 목록 몇개 더 나오고 패이징이 되. 그냥 다 보여주고 페이징하는게 더 좋지 않을까? 이렇게 한 이유가 뭐야?
+
+(시안을 보고) 둘 다 바꾸기
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+휴대폰 웹(360px에서 월요일부터 바뀐 화면을 모두 열어 보고 어색한 것만 고침):
+- 사다리 5명이 옆으로 밀지 않아도 상자 안에 다 들어옴.
+- 질문 글의 채택 포인트를 제목 아래 줄로 내려 제목이 폭을 다 씀.
+- 달팽이 경주의 게임 방법을 섯다처럼 이름 옆 물음표 안으로. 두 게임의 이름 줄 높이도 같게 하고, 팝업이 화면 폭을 다 씀. 공통 모양은 ranking.css의 .game-name·.game-rules.
+- 공지 줄이 다른 글과 같은 두 줄(글쓴이·시각·댓글 수). 제목 앞 i 표시만 다름.
+- 첫 화면의 "더보기" 대신 최근 게시글과 같은 쪽 번호(RecentPosts.navigation). 첫 화면이 짧게 끝나라고 넣은 버튼이었음.
+
+앱이 쓸 서버 API:
+- A vs B(AppDailyVoteController, AppDailyVoteView): 보기, 투표, 올리기·고치기·지우기, 추천, 신고, 사진. 웹과 같은 서비스와 문구, 결과 숫자는 고른 뒤에만. DailyVoteGame은 이제 앱 목록에도 나옴.
+- 글 보기의 heldAd와 not-ad(AI가 비밀글로 바꾼 글의 안내와 "광고가 아닙니다").
+- GET /api/v1/app의 readOnly·readOnlyReason(읽기 전용 안내 줄).
+
+일부러 뺀 것: 섯다의 앱 화면(웹에만), PC 전용 모양, 관리자 기능.
+
+테스트: AppDailyVoteTest(새로), AdCheckWebTest, SiteRestrictionTest, RecentPostsTest, ApiListTest, SiteFeaturesBrowserTest·BoardFeaturesBrowserTest·PhoneBoardListBrowserTest·HomeScreensBrowserTest의 해당 부분 통과. 전체는 PR의 검사에서.

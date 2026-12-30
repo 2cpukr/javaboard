@@ -81,11 +81,3 @@
 .sutda-rules table { width: 100%; border-collapse: collapse; }
 .sutda-rules th, .sutda-rules td { padding: 3px 0; text-align: left; vertical-align: top; }
 .sutda-rules th { padding-right: 12px; font-weight: 600; white-space: nowrap; }
-/* On a phone the rules are the box the question mark by the name opens (user rule 2026-12-27: explanations behind one). Its
-   look goes before that of the phone's pages, which have no boxes (phone-sheet.css). */
-@media (max-width: 639px) {
-    #content > #sutda-rules { position: absolute; z-index: 20; top: 3.25rem; left: 0; right: 0; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.875rem;
-        border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.5rem; background-color: var(--jb-page, #fff); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2);
-        word-break: keep-all; }
-}
-@media (max-width: 639px) and (scripting: none) { #content > #sutda-rules { display: block; position: static; max-height: none; } }

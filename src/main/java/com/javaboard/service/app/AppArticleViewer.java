@@ -13,6 +13,7 @@ import com.javaboard.service.post.PostPanels;
 import com.javaboard.service.post.PostReader;
 import com.javaboard.service.posting.PostingKind;
 import com.javaboard.service.posting.PostingLimits;
+import com.javaboard.service.report.AiHeldPosts;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -33,9 +34,11 @@ public class AppArticleViewer {
     private final PostingLimits limits;
     private final AppAnalytics analytics;
     private final OwnPosts ownPosts;
+    private final AiHeldPosts held;
 
     public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins, PostingLimits limits,
-                            AppAnalytics analytics, OwnPosts ownPosts) {
+                            AppAnalytics analytics, OwnPosts ownPosts, AiHeldPosts held) {
+        this.held = held;
         this.ownPosts = ownPosts;
         this.analytics = analytics;
         this.limits = limits;
@@ -70,7 +73,8 @@ public class AppArticleViewer {
         return new AppArticleView(article, permissions, shown.comments(), shown.attachments(), shown.votes(),
                 shown.scrapped(), shown.poll(), shown.giveaway(), skinState(board, opened, viewerId),
                 PostNotice.of(board), commentWait(viewerId, permissions), analytics.title(board, article),
-                ownPosts.of(board, opened.post().head(), viewerId, permissions));
+                ownPosts.of(board, opened.post().head(), viewerId, permissions),
+                article.mine() && article.secret() ? held.note(id) : null);
     }
 
     private AppWait commentWait(Long viewerId, BoardPermissions permissions) {

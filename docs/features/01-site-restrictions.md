@@ -18,6 +18,7 @@
 - 화면을 달라는 요청은 안내 화면(403)이나 로그인 화면으로, 나머지는 안내 글과 함께 403 JSON으로 답합니다. 코드는 `READ_ONLY`, `SIGNUP_CLOSED`, `SIGN_IN_CLOSED`.
 - 가입은 계정을 만드는 서비스(`MemberSelfService`, `MemberSocialService`)가 `requireSignupOpen()`으로 막고, 화면은 이유만 보입니다. 이미 연동한 SNS는 로그인됩니다.
 - 회원 로그인을 막으면 이미 로그인한 회원의 요청은 비회원의 것으로 처리합니다(`SessionAccountGuard`, `AppTokenAuthentication`). 세션과 앱 토큰은 지우지 않아 풀면 로그인된 채로 돌아옵니다. 앱에는 401 대신 403을 주어 토큰을 버리지 않게 합니다.
+- 앱: `GET /api/v1/app`의 `readOnly`와 `readOnlyReason`(적어 둔 까닭)으로 앱 첫 화면 위에 안내를 보입니다.
 - AI 앱(MCP): 읽기 전용이면 쓰는 도구가 없어지고, 회원 로그인을 막으면 회원 주소(`/mcp/member`)가 403입니다.
 
 ## 읽기 전용 동안 저절로 하는 일

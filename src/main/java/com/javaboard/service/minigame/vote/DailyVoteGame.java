@@ -50,12 +50,6 @@ public class DailyVoteGame implements MiniGame {
         return settings.enabled();
     }
 
-    /** No screen in the app yet. */
-    @Override
-    public boolean inApp() {
-        return false;
-    }
-
     @Override
     public int order() {
         return -10;

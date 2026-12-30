@@ -84,3 +84,14 @@
     .game-top .game-ranking-list { display: block; }
     .game-top .game-ranking-none { word-break: keep-all; }
 }
+
+/* On a phone a game's rules are the box the question mark by its name opens (user rule 2026-12-27: explanations behind one). #site-columns: before the look
+   of the phone's pages, which have no boxes (phone-sheet.css). The name stands as high as on other pages. */
+@media (max-width: 639px) {
+    #content section:has(> .game-name) { padding-top: 0; }
+    #site-columns #content .game-name > .page-name { margin-inline: 0; }
+    #site-columns #content > .game-rules { position: absolute; z-index: 20; top: 2.75rem; left: 0; right: 0; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.875rem;
+        border: 1px solid var(--jb-slate-300); border-radius: 0.5rem; background-color: var(--jb-page); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2);
+        word-break: keep-all; }
+}
+@media (max-width: 639px) and (scripting: none) { #site-columns #content > .game-rules { display: block; position: static; max-height: none; } }

@@ -106,6 +106,10 @@ class RecentPostsTest extends BoardWebTest {
                 .satisfies(inOrder("이어 보는 글 5번", "이어 보는 글 1번", "새 글 셋")).doesNotContain("이어 보는 글 6번");
         assertThat(page(reader, "/recent?page=9999")).as("past the end: the last page").contains("class=\"article-row\"");
         assertThat(page(browser(), "/recent?page=0")).contains("이어 보는 글 25번");
+        // A phone's home page is the first of them, with the same links under it.
+        var phone = send(request("/").setHeader("User-Agent", "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) "
+                + "Chrome/140.0.0.0 Mobile Safari/537.36").setHeader("Accept", "text/html").GET()).body();
+        assertThat(phone).satisfies(inOrder("id=\"phone-posts\"", "aria-current=\"page\"", "href=\"/recent?page=2\"", ">다음</a>"));
     }
 
     @Test

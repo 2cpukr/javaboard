@@ -90,7 +90,9 @@ class SiteRestrictionTest extends BoardWebTest {
         var member = member("rstr-writer");
         var form = filledIn(member, LIST + "/write", fields("읽기 전용 때의 글", "본문", false));
         var token = appToken("rstr-writer", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"readOnly\":false", "\"readOnlyReason\":null");
         close(SiteRestrictions.READ_ONLY_KEY);
+        assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"readOnly\":true", "점검하고 있습니다. 곧 다시 엽니다.");
         int before = posts();
 
         assertThat(page(member, LIST + "/" + post)).contains("id=\"read-only-bar\"", "점검하고 있습니다. 곧 다시 엽니다.", "막기 전의 글");
