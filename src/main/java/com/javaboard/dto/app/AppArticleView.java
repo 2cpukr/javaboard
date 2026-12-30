@@ -10,6 +10,7 @@ import com.javaboard.dto.board.OwnPost;
 import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.giveaway.GiveawayView;
 import com.javaboard.dto.poll.PollView;
+import com.javaboard.service.report.AiHeldPosts;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.Map;
@@ -39,5 +40,8 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                              @Schema(description = "구글 애널리틱스에 보낼 화면 이름: 글 제목, 사이트가 제목을 보내지 않으면 게시판 이름. "
                                      + "없으면(비밀글, 내 문의, 앱의 애널리틱스를 끔) 이 화면을 보내지 않음")
                              String analyticsTitle,
-                             @Schema(description = "내 글이면 할 수 있는 것(남의 글이면 null)") OwnPost own) {
+                             @Schema(description = "내 글이면 할 수 있는 것(남의 글이면 null)") OwnPost own,
+                             @Schema(description = "AI가 광고로 보고 비밀글로 바꾼 내 글이면(아니면 null): CLOSED 바꿈(\"광고가 아닙니다\"를 보낼 수 있음), "
+                                     + "OBJECTED 광고가 아니라고 알림, CONFIRMED 관리자가 광고로 확인함")
+                             AiHeldPosts.Note heldAd) {
 }

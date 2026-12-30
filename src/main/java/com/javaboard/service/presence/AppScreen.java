@@ -26,7 +26,7 @@ public enum AppScreen {
     SEARCH("검색", "/api/v1/search"),
     ATTENDANCE("출석체크", "/api/v1/attendance"),
     RANKINGS("회원순위", "/api/v1/rankings"),
-    GAMES("미니 게임", "/api/v1/games", "/api/v1/games/snail");
+    GAMES("미니 게임", "/api/v1/games", "/api/v1/games/snail", "/api/v1/games/vote");
 
     private static final Map<String, AppScreen> BY_PATTERN = Arrays.stream(values())
             .flatMap(screen -> screen.patterns.stream().map(pattern -> Map.entry(pattern, screen)))

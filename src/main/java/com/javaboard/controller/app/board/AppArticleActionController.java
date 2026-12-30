@@ -12,6 +12,7 @@ import com.javaboard.service.board.ArticleVoteService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentClosing;
 import com.javaboard.service.linksummary.RemovedLinkSummaries;
+import com.javaboard.service.report.AiHeldPosts;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,6 +25,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,9 +50,12 @@ public class AppArticleActionController {
     private final OwnPosts ownPosts;
     private final CommentClosing closing;
     private final RemovedLinkSummaries linkSummaries;
+    private final AiHeldPosts held;
 
     public AppArticleActionController(BoardAccess access, ArticleVoteService votes, ArticleScrapService scraps,
-                                     OwnPosts ownPosts, CommentClosing closing, RemovedLinkSummaries linkSummaries) {
+                                     OwnPosts ownPosts, CommentClosing closing, RemovedLinkSummaries linkSummaries,
+                                     AiHeldPosts held) {
+        this.held = held;
         this.linkSummaries = linkSummaries;
         this.ownPosts = ownPosts;
         this.closing = closing;
@@ -67,6 +72,15 @@ public class AppArticleActionController {
         var board = access.openReadable(code, authentication);
         ownPosts.markSecret(board, id, principal.getUserId(), body.secret(), access.permissions(authentication, board, id));
         return body;
+    }
+
+    @PostMapping("/not-ad")
+    @Operation(summary = "광고가 아닙니다", description = "AI가 광고로 보고 비밀글로 바꾼 내 글(글 보기의 heldAd가 CLOSED)이 광고가 아니라고 게시판 관리자에게 알림. "
+            + "state는 새 heldAd. 관리자가 이미 확인했으면 409, 내 글이 아니면 404")
+    public AppDone<AiHeldPosts.Note> notAd(@PathVariable String code, @PathVariable Long id,
+                                           @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        held.object(access.open(code), id, principal.getUserId());
+        return new AppDone<>(null, held.note(id));
     }
 
     /** {@code type}: {@code UP} (추천) or {@code DOWN} (비추천). */

@@ -239,6 +239,7 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(rules()).isHidden();
             page.locator("[aria-controls=sutda-rules]").click();
             assertThat(rules()).isVisible();
+            assertThat(style(rules(), "backgroundColor")).as("a box over the table").isNotEqualTo("rgba(0, 0, 0, 0)");
             screenshot("sutda-rules-mobile");
             page.keyboard().press("Escape");
             assertThat(rules()).isHidden();
@@ -308,6 +309,17 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
             signIn("/login", "browser-site-member", ":" + port + "/");
             openPhoneMenu();
             page.locator("#quick-icons [data-game=snail]").click();
+            // The rules wait behind the question mark by the name, which stands where 섯다's does.
+            var how = page.locator("#snail-rules");
+            assertThat(how).isHidden();
+            page.locator("[aria-controls=snail-rules]").click();
+            assertThat(how).isVisible();
+            assertThat(style(how, "backgroundColor")).as("a box over the race").isNotEqualTo("rgba(0, 0, 0, 0)");
+            expectNoSidewaysScroll("snail-rules-mobile");
+            screenshot("snail-rules-mobile");
+            page.keyboard().press("Escape");
+            assertThat(how).isHidden();
+            assertThat(page.locator("#snail-title").boundingBox().x).isCloseTo(page.locator(".snail-form").boundingBox().x, within(1.0));
             page.locator(".snail-pick").nth(2).click();
             assertThat(style(page.locator(".snail-pick").nth(2), "backgroundColor")).as("the picked number is tinted")
                     .isNotEqualTo(style(page.locator(".snail-pick").first(), "backgroundColor"));

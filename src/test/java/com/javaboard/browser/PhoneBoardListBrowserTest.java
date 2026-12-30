@@ -198,7 +198,7 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                             seen: marks.every(mark => mark.bottom <= room.bottom + 1 && mark.right <= end)
                         };
                     })""");
-            // The cards of a picture board, and every row on a tablet; a phone's are as high as their titles need, a notice a line.
+            // The cards of a picture board, and every row on a tablet; a phone's are as high as their titles need.
             for (var card : width < 768 ? List.of(true) : List.of(false, true)) {
                 var heights = rows.stream().filter(row -> row.get("card").equals(card))
                         .map(row -> ((Number) row.get("height")).doubleValue()).toList();
@@ -208,8 +208,8 @@ class PhoneBoardListBrowserTest extends BrowserTestSupport {
                     .isNotEmpty().allSatisfy(row -> assertThat(row).containsEntry("marks", width < 768 ? 1 : 2).containsEntry("seen", true));
             if (width < 768) {
                 assertThat(rows).as(name).filteredOn(row -> row.get("notice").equals(true))
-                        .allSatisfy(row -> assertThat(((Number) row.get("height")).doubleValue()).isCloseTo(40, within(1.0)))
-                        .as("the mark, not a word").allSatisfy(row -> assertThat(row).containsEntry("sign", true));
+                        .allSatisfy(row -> assertThat(((Number) row.get("height")).doubleValue()).isGreaterThan(50))
+                        .as("two lines like the others, and the mark, not a word").allSatisfy(row -> assertThat(row).containsEntry("sign", true));
             }
             // Cut or not, the whole title is there to be read out.
             assertThat(rows).as(name).extracting(row -> row.get("title").toString()).anyMatch(title -> title.endsWith(LONG));

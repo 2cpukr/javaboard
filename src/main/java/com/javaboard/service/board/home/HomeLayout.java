@@ -188,10 +188,9 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     /**
      * A phone's home page (user decision 2026-12-28): one list of the newest posts, with the first banner group placed
-     * for a phone after its {@code first} posts and the others ({@code banners}) after the {@code rest}; {@code more}
-     * when there may be more posts than these.
+     * for a phone after its {@code first} posts and the others ({@code banners}) after the {@code rest}.
      */
-    public record PhoneHome(List<RecentArticle> first, List<String> banners, List<RecentArticle> rest, boolean more) {
+    public record PhoneHome(List<RecentArticle> first, List<String> banners, List<RecentArticle> rest) {
     }
 
     /** The phone's home page; null when the administrator placed boxes without the newest posts: they show as placed. */
@@ -205,8 +204,7 @@ public class HomeLayout implements SiteSettingDefinitions {
                 .map(HomeLine::code).toList();
         var posts = first(home.recent(), BoardHomeService.PHONE_RECENT);
         var above = first(posts, BoardHomeService.PHONE_ABOVE_BANNER);
-        return new PhoneHome(above, banner, posts.subList(above.size(), posts.size()),
-                posts.size() == BoardHomeService.PHONE_RECENT);
+        return new PhoneHome(above, banner, posts.subList(above.size(), posts.size()));
     }
 
     private static List<Cell> leftFirst(Section row) {

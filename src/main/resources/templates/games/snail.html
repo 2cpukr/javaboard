@@ -9,12 +9,16 @@
 <!--/* The snail race (SnailController, SnailGame): the track, the bet form and the rules. The server draws the finishing
        order when the member bets; after the bet the track carries it (data-order, winner first) and site-ui/snail.js
        shows the snails running, then reveals the places (invisible, so the lanes keep their width) and the result
-       (hidden until then). */-->
-<main id="content" class="space-y-4">
+       (hidden until then). On a phone the rules open by the question mark. */-->
+<main id="content" class="relative space-y-4">
     <!--/* On a PC 게임 순위 stands beside the game (ranking.css, user decision 2026-12-29). */-->
     <div class="game-top space-y-4">
     <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-title">
-        <h1 id="snail-title" class="page-name box-title">달팽이 경주</h1>
+        <div class="game-name flex items-center gap-2">
+            <h1 id="snail-title" class="page-name box-title">달팽이 경주</h1>
+            <button type="button" data-fold-toggle data-fold-away aria-controls="snail-rules" aria-expanded="false" hidden
+                    class="list-tool sm:hidden" aria-label="게임 방법" title="게임 방법"><svg th:replace="~{fragments/form :: question}"></svg></button>
+        </div>
 
         <ol id="snail-track" class="mt-4 space-y-2" th:attr="data-order=${race != null ? race.orderText() : null}">
             <li th:each="number : ${snail.numbers()}" class="snail-lane flex items-center gap-2" th:attr="data-snail=${number}">
@@ -91,9 +95,9 @@
     <th:block th:if="${gameRanking != null}"><section th:replace="~{fragments/game-ranking :: box(${gameRanking})}"></section></th:block>
     </div>
 
-    <section class="snail-rules rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-rules-title">
-        <h2 id="snail-rules-title" class="box-title">게임 방법</h2>
-        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+    <section id="snail-rules" class="snail-rules game-rules hidden rounded-2xl bg-white p-4 text-sm text-slate-700 shadow-sm ring-1 ring-slate-200 sm:block sm:p-5" aria-label="게임 방법">
+        <h2 class="box-title hidden sm:block">게임 방법</h2>
+        <ul class="space-y-1 sm:mt-2 sm:list-disc sm:pl-5">
             <li th:text="|달팽이 ${snail.snails()}마리 중 한 마리를 골라 ${snail.minBet()}~${snail.maxBet()}점을 걸어요.|">달팽이 5마리</li>
             <li th:each="pay : ${snail.pays()}" th:text="${pay.even()} ? |${pay.place()}등이면 입력한 포인트를 그대로 돌려받아요.| : |${pay.place()}등이면 입력한 포인트의 ${pay.times().toPlainString()}배를 ${pay.part() ? '돌려받아요' : '받아요'}.|">1등이면 2.5배</li>
             <li>그 밖의 등수면 입력한 포인트를 잃어요.</li>

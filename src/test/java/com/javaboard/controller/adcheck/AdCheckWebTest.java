@@ -210,6 +210,26 @@ class AdCheckWebTest extends BoardWebTest {
         assertThat(page(honest, "/my/reports")).doesNotContain("잘못 본 글");
     }
 
+    @Test
+    void theAppTellsTheAuthorAndTakesTheirAnswer() throws Exception {
+        answer(SURE);
+        long article = post(member("adchk-writer"), on, "앱에서 보는 광고", "본문");
+        var post = "/api/v1/boards/adchk_on/articles/" + article;
+        var token = appToken("adchk-writer", PASSWORD);
+        assertThat(appCall("GET", post, token, null).body()).contains("\"heldAd\":\"CLOSED\"");
+        assertThat(appCall("POST", post + "/not-ad", null, null).statusCode()).isEqualTo(401);
+        assertThat(appCall("POST", post + "/not-ad", appToken("adchk-reader", PASSWORD), null).statusCode()).isEqualTo(404);
+        var answered = appCall("POST", post + "/not-ad", token, null);
+        assertThat(answered.statusCode()).as(answered.body()).isEqualTo(200);
+        assertThat(answered.body()).contains("\"state\":\"OBJECTED\"");
+        assertThat(appCall("GET", post, token, null).body()).contains("\"heldAd\":\"OBJECTED\"");
+
+        // The managers read the post, but it says so to its author only.
+        var managers = appCall("GET", post, appToken("adchk-manager", PASSWORD), null);
+        assertThat(managers.statusCode()).isEqualTo(200);
+        assertThat(managers.body()).doesNotContain("heldAd");
+    }
+
     private boolean secret(long article) {
         return jdbcTemplate.queryForObject("SELECT is_secret FROM articles WHERE id = ?", Boolean.class, article);
     }

@@ -23,7 +23,7 @@
         <ul class="recent-list"><li th:each="recent : ${one.first()}"><a th:replace="~{index :: postRow(${recent}, true)}"></a></li></ul>
         <th:block th:each="group, at : ${one.banners()}" th:if="${at.first}"><th:block th:insert="~{fragments/banner :: group(${group})}"></th:block></th:block>
         <ul th:unless="${one.rest().isEmpty()}" class="recent-list"><li th:each="recent : ${one.rest()}"><a th:replace="~{index :: postRow(${recent}, true)}"></a></li></ul>
-        <a th:if="${one.more()}" th:href="@{/recent(page=2)}" class="recent-more" aria-label="최근 게시글 더보기">더보기</a>
+        <nav th:replace="~{fragments/board :: pagination(${recentPages}, @{/recent}, ${pageLinks})}"></nav>
         <p th:if="${one.first().isEmpty()}" class="py-14 text-center text-slate-500">아직 게시글이 없습니다.</p>
         <th:block th:each="group, at : ${one.banners()}" th:unless="${at.first}"><th:block th:insert="~{fragments/banner :: group(${group})}"></th:block></th:block>
     </section>

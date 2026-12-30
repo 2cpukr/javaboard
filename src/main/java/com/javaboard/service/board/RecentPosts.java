@@ -82,8 +82,7 @@ public class RecentPosts {
     /** Page {@code page} (1-based; past the end shows the last page) for this viewer ({@code null}: a visitor). */
     @Transactional(readOnly = true)
     public Listed page(Authentication authentication, Long viewerId, int page) {
-        var boards = access.menu(authentication).stream().flatMap(group -> group.boards().stream())
-                .filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
+        var boards = boards(authentication);
         if (boards.isEmpty()) {
             return Listed.NONE;
         }
@@ -91,6 +90,18 @@ public class RecentPosts {
         var kept = viewerId == null ? visitorCache.get("recent", () -> read(boards, asked), boards, asked)
                 : pages.get(boards, asked, () -> read(boards, asked));
         return kept.forViewer(viewerId);
+    }
+
+    /** The page links from the first page, under the first posts of them on a phone's home page. */
+    @Transactional(readOnly = true)
+    public PageNavigation navigation(Authentication authentication) {
+        var boards = boards(authentication);
+        return boards.isEmpty() ? Listed.NONE.navigation() : PageNavigation.of(1, lastPage(boards));
+    }
+
+    private List<Long> boards(Authentication authentication) {
+        return access.menu(authentication).stream().flatMap(group -> group.boards().stream())
+                .filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
     }
 
     private Kept read(List<Long> boards, int page) {

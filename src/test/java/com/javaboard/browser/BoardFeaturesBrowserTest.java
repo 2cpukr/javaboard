@@ -271,6 +271,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(window.locator(".giveaway button:enabled, .giveaway input:enabled")).hasCount(0);
             assertThat(window.locator("[name=winners]")).isHidden();
             expectNoSidewaysScroll("ladder-preview");
+            assertThat(page.evaluate("""
+                    () => { const box = document.querySelector("dialog[open] .ladder-scroll"); return box.scrollWidth - box.clientWidth; }"""))
+                    .as("five lanes stand in the box").isEqualTo(0);
             screenshot(name.formatted("preview"));
             window.locator("button:text-is('돌아가기')").click();
             assertThat(window.locator("[name=winners]")).hasValue("5");
