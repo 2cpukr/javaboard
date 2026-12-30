@@ -87,7 +87,8 @@ jobs:
     services:
       postgres:
         # Only for the data kind; an empty image starts no service. The database lives only in this job.
-        image: ${{ matrix.kind == 'data' && 'postgres:19' || '' }}
+        # With pgvector (PostgresPostVectorsTest); 18 below has none, as a site without it.
+        image: ${{ matrix.kind == 'data' && 'pgvector/pgvector:pg19' || '' }}
         env:
           POSTGRES_DB: app_db
           POSTGRES_USER: ci

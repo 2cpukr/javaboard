@@ -38,6 +38,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     List<Long> findIdsIn(@Param("ids") Collection<Long> ids);
 
 
+    /** How the text of each of these posts of the board begins, {@code length} characters at most. */
+    @Query("select new com.javaboard.repository.board.PostOpening(a.id, substring(a.content, 1, :length)) from Article a "
+            + "where a.board.id = :boardId and a.id in :ids")
+    List<PostOpening> openings(Long boardId, Collection<Long> ids, int length);
+
     boolean existsByBoard_Id(Long boardId);
 
     /**

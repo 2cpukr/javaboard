@@ -1,0 +1,56 @@
+package com.javaboard.browser;
+
+import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Route;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+/** AI > "AI 답 보기" in headless Chromium: who sees it on a board, a try (its answer is a stand-in) and the limits. */
+@BrowserTest
+class AdminAiAnswersBrowserTest extends AdminBrowserTestSupport {
+
+    @BeforeAll
+    void aBoard() {
+        boardForVisitors("aians_market", "답 시험 장터");
+    }
+
+    @Test
+    void aBoardIsChosenTriedAndLimited() {
+        openFromMenu("ai-answers");
+        var audience = page.getByLabel("답 시험 장터에서 볼 사람");
+        assertThat(audience).hasValue("OFF");
+        audience.selectOption("ADMINS");
+        page.locator("#boards-form button[type=submit]").click();
+        expectNotice("쓸 게시판을 저장했습니다. 글은 1분마다 조금씩 준비합니다.");
+        page.reload();
+        assertThat(audience).hasValue("ADMINS");
+
+        assertThat(page.locator("#try-result")).isHidden();
+        page.route("**/ai-answers/try", route -> route.fulfill(new Route.FulfillOptions().setContentType("application/json").setBody("""
+                {"found":[{"number":1,"title":"시게이트 <b>8TB</b> 하드 2개","address":"/boards/aians_market/1","how":"낱말, 뜻","nearness":"0.71"},
+                {"number":2,"title":"WD 레드 8테라 HDD 4개 일괄","address":"/boards/aians_market/2","how":"뜻","nearness":"0.66"}],
+                "sentences":[{"text":"두 개면 개당 13만 원입니다.","sources":[1]}],"problem":null}""")));
+        page.locator("#try-form select").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("답 시험 장터"));
+        page.locator("#try-form input").fill("8TB 하드");
+        page.locator("#try-form button").click();
+        assertThat(page.locator("#try-found tbody tr")).hasCount(2);
+        assertThat(page.locator("#try-found")).containsText("시게이트 <b>8TB</b> 하드 2개");
+        assertThat(page.locator("#try-answer")).hasText("두 개면 개당 13만 원입니다. 1");
+        screenshot("admin-ai-answers");
+
+        var limit = page.locator("input[name=memberLimit]");
+        limit.fill("7");
+        page.locator("#limits-form button[type=submit]").click();
+        expectNotice("하루 한도를 저장했습니다.");
+        page.reload();
+        assertThat(limit).hasValue("7");
+        limit.fill("5");
+        page.locator("#limits-form button[type=submit]").click();
+        expectNotice("하루 한도를 저장했습니다.");
+        audience.selectOption("OFF");
+        page.locator("#boards-form button[type=submit]").click();
+        expectNotice("쓸 게시판을 저장했습니다. 글은 1분마다 조금씩 준비합니다.");
+    }
+}

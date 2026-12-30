@@ -261,6 +261,11 @@ public enum AuditAction implements AuditActionType {
     POPUP_DELETE("DELETE", "/api/admin/popups/{id}", "POPUP"),
 
     /** Logos shown for a period; detail {@code active=true|false} when only switched on or off. */
+    /** To whom a board offers "AI 답 보기" (target: the board; detail {@code audience=OFF|ADMINS|MEMBERS}). */
+    AI_ANSWER_BOARD_UPDATE("PUT", "/api/admin/ai-answers/boards", "BOARD"),
+    /** Every post vector thrown away, to be made again; no target. */
+    AI_ANSWER_REBUILD("POST", "/api/admin/ai-answers/rebuild", null),
+
     SITE_LOGO_CREATE("POST", "/api/admin/site-logos", "SITE_LOGO"),
     SITE_LOGO_UPDATE("PUT", "/api/admin/site-logos/{id}", "SITE_LOGO"),
     SITE_LOGO_DELETE("DELETE", "/api/admin/site-logos/{id}", "SITE_LOGO"),

@@ -48,6 +48,8 @@
 @import "./post-form.css";
 @import "./press-note.css";
 @import "./market.css";
+/* An AI's answer over a searched list. */
+@import "./list-answer.css";
 /* A phone's and an upright tablet's pages: one sheet without boxes. */
 @import "./phone-sheet.css";
 @import "./phone-top.css";
