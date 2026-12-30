@@ -24,6 +24,10 @@ public class GiveawayForm {
     public static final String MISS = "꽝";
     /** The entrants a new ladder's form starts with. */
     public static final int FIRST_LANES = 5;
+    /** The winners a new giveaway's form starts with, first come and random, and what a winner of the first pays. */
+    public static final int FIRST_COME_WINNERS = 2;
+    public static final int RANDOM_WINNERS = 1;
+    private static final long FIRST_COME_COST = 10;
 
     @NotNull(message = "추첨 방식을 선택하세요.")
     private GiveawayMethod method = GiveawayMethod.FIRST_COME;
@@ -61,6 +65,21 @@ public class GiveawayForm {
     private Integer minComments;
 
     private String shown;
+
+    /**
+     * A new giveaway's form, at first come, with the values it starts with (user decision 2026-12-30). Not the fields'
+     * own values: a condition left out of what is sent is none.
+     */
+    public static GiveawayForm fresh(long maxCost) {
+        var form = new GiveawayForm();
+        form.winners = FIRST_COME_WINNERS;
+        form.costPoints = Math.min(FIRST_COME_COST, maxCost);
+        form.minJoinDays = 7;
+        form.minPoints = 1L;
+        form.minArticles = 1;
+        form.minComments = 1;
+        return form;
+    }
 
     public boolean isLadder() { return method == GiveawayMethod.LADDER; }
 

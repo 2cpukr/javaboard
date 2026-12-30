@@ -23,11 +23,18 @@ window.javaboardLadder = (() => {
         const isLadder = () => form.elements.method.value === "LADDER";
         let ladder = isLadder();
         // How many it is for the kind not shown: a ladder begins with more than one.
-        let others = ladder ? "1" : form.querySelector("[data-lanes]").dataset.lanes;
+        const starts = box => box.closest(".giveaway-row").dataset;
+        let others = ladder ? starts(entrants).first ?? "1" : starts(entrants).lanes;
+        // A new one's first come and random start with their own numbers, until the writer changes one: then it stays.
+        const starting = new Set([entrants, cost].filter(box => box && starts(box).first
+            && (ladder || box.value === starts(box).first)));
         function say() {
             if (isLadder() !== ladder) {
                 ladder = !ladder;
                 [entrants.value, others] = [others, entrants.value];
+            }
+            if (!ladder) {
+                starting.forEach(box => { box.value = form.elements.method.value === "RANDOM" ? starts(box).random : starts(box).first; });
             }
             // Kept for coming back to the tab, but not sent with the other's.
             results.disabled = !ladder;
@@ -40,7 +47,12 @@ window.javaboardLadder = (() => {
             says.hidden = !tooMany;
             says.textContent = tooMany ? `결과가 ${count}개로 인원 ${places}명보다 많습니다.` : "";
         }
-        form.addEventListener("input", say);
+        form.addEventListener("input", event => {
+            if (!(ladder && event.target === entrants)) {
+                starting.delete(event.target);
+            }
+            say();
+        });
         say();
     }
 

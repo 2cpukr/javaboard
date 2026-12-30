@@ -36,7 +36,7 @@
                 <label><input type="radio" th:field="*{method}" value="LADDER"><span>사다리</span></label>
             </fieldset>
             <div class="giveaway-rows">
-                <div class="giveaway-row" th:attr="data-lanes=${firstLanes}">
+                <div class="giveaway-row" th:attr="data-lanes=${firstLanes},data-first=${editing} ? null : *{winners},data-random=${editing} ? null : ${randomWinners}">
                     <label for="winners" class="giveaway-name">인원<span th:replace="~{fragments/form :: requiredMark}"></span></label>
                     <div>
                         <div class="giveaway-ask">
@@ -65,7 +65,7 @@
                     <div th:replace="~{fragments/form :: field('startsAt', '시작', 'datetime-local', 'off', false, '비우면 지금부터 신청을 받습니다.')}"></div>
                     <div th:replace="~{fragments/form :: field('endsAt', '끝', 'datetime-local', 'off', true, '기간은 최대 1년입니다.')}"></div>
                 </div>
-                <div th:if="${pointsOn}" class="for-giveaway giveaway-row">
+                <div th:if="${pointsOn}" class="for-giveaway giveaway-row" th:attr="data-first=${editing} ? null : *{costPoints},data-random=${editing} ? null : '0'">
                     <label for="costPoints" class="giveaway-name">차감 포인트</label>
                     <div>
                         <div class="giveaway-ask">

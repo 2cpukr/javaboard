@@ -26,6 +26,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -346,6 +347,34 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(a, "/notifications")).contains("신청한 추첨", "이 취소되었습니다.");
         assertThat(page(a, post(giving, applied))).contains("추첨이 취소되었습니다.")
                 .doesNotContain("giveaway-apply");
+    }
+
+    /** A new one's window starts filled; an empty condition is none, and what is stored comes back as it is. */
+    @Test
+    void aNewOneStartsFilledAndWhatIsStoredComesBackAsItIs() throws Exception {
+        var writer = member("ga-writer");
+        var write = "/boards/ga_on/write";
+        assertThat(conditions(page(writer, write + "/giveaway"))).containsExactly("7", "1", "1", "1");
+        assertThat(page(writer, write + "/giveaway")).contains("data-first=\"2\" data-random=\"1\"",
+                "data-first=\"10\" data-random=\"0\"");
+
+        var fields = ladder(2, "커피");
+        fields.put("minJoinDays", "3");
+        fields.put("minPoints", "0");
+        assertThat(submitInPlace(writer, write, write + "/giveaway", fields).body()).contains("포인트 조건은 1 이상으로 입력하세요.");
+
+        fields.put("minPoints", "");
+        long article = postWith("ga-writer", "포인트 조건이 없는 사다리", fields);
+        assertThat(conditions(page(writer, post(giving, article) + "/giveaway/edit"))).containsExactly("3", "", "", "");
+        assertThat(page(writer, post(giving, article) + "/giveaway/edit")).doesNotContain("data-first", "data-random");
+    }
+
+    /** What the four boxes of the conditions hold, in their order. */
+    private static List<String> conditions(String html) {
+        return Pattern.compile("<input[^>]* name=\"min[^>]*>").matcher(html).results().map(box -> {
+            var value = Pattern.compile(" value=\"([^\"]*)\"").matcher(box.group());
+            return value.find() ? value.group(1) : "";
+        }).toList();
     }
 
     /** Only with a new post: its form checks it, and a refused one keeps the post from going up. */
