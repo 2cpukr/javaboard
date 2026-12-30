@@ -56,7 +56,7 @@ class GiveawayTest extends BoardWebTest {
                 "ga-poor", "포인트없음", "ga-blocked", "차단됨", "ga-quiet", "조용한회원"));
         members(Map.of("ga-leaver", "떠날글쓴이", "ga-gone", "떠난신청"));
         siteSettings().set("point.enabled", true);
-        jdbcTemplate.update("UPDATE users SET points = 1000, created_at = ? WHERE username LIKE 'ga-%' AND username <> 'ga-new'",
+        jdbcTemplate.update("UPDATE users SET points = 5000, created_at = ? WHERE username LIKE 'ga-%' AND username <> 'ga-new'",
                 Instant.now().minus(Duration.ofDays(40)));
         jdbcTemplate.update("UPDATE users SET points = 10 WHERE username = 'ga-poor'");
         var group = openGroup("ga_group", "추첨 그룹");
@@ -148,7 +148,10 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(a, post(giving, article))).contains("id=\"giveaway\"", "선착순 2명", "신청 조건", ">30일 이상<", "giveaway-apply");
 
         act(a, article, "apply");
-        assertThat(page(a, post(giving, article))).contains("추첨에 신청했습니다.", "giveaway-withdraw", "1명");
+        assertThat(page(a, post(giving, article))).contains(">신청가<", "내 자리", "giveaway-withdraw", "1명");
+        assertThat(page(browser(), post(giving, article))).as("who applied is seen at once").contains(">신청가<")
+                .doesNotContain("내 자리");
+        assertThat(points("ga-a")).as("paid at once").isEqualTo(before - 100);
         var fresh = member("ga-new");
         act(fresh, article, "apply");
         assertThat(page(fresh, post(giving, article))).contains("가입한 지 30일이 지난 회원만");
@@ -165,15 +168,15 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(a, post(giving, article))).contains("당첨되었습니다!");
     }
 
-    /** One who no longer holds the points when it is drawn wins nothing, and first come that costs nothing either. */
+    /** The place is theirs from applying: spending the rest of the points since changes nothing. */
     @Test
     void firstComeChargesNobodyButTheWinners() throws Exception {
         long article = postWithGiveaway("FIRST_COME", 2, 100);
         var a = member("ga-a");
-        assertThat(page(a, post(giving, article))).contains("당첨 시 100점 차감", "당첨되면 100점이 빠집니다.")
+        assertThat(page(a, post(giving, article))).contains(">신청할 때 100점<", "100점이 바로 빠지고, 신청을 취소하면 돌려받습니다.")
                 .doesNotContain("미당첨", "안 되면");
         long random = postWithGiveaway("RANDOM", 2, 100);
-        assertThat(page(a, post(giving, random))).contains("당첨 시 100점 차감, 미당첨 시 20점", "당첨되면 100점, 안 되면 20점이 빠집니다.");
+        assertThat(page(a, post(giving, random))).contains(">당첨되면 100점, 안 되면 20점<", "당첨되면 100점, 안 되면 20점이 빠집니다.");
         act(a, article, "apply");
         long before = points("ga-a");
         long writer = points("ga-writer");
@@ -181,10 +184,47 @@ class GiveawayTest extends BoardWebTest {
         try {
             endNow(article);
             assertThat(points("ga-a")).isEqualTo(50);
+            assertThat(winners(article)).containsExactly("ga-a");
             assertThat(points("ga-writer")).isEqualTo(writer);
         } finally {
             jdbcTemplate.update("UPDATE users SET points = ? WHERE username = 'ga-a'", before);
         }
+    }
+
+    /** What was paid when applying comes back when the application, the giveaway or the post goes before it is full. */
+    @Test
+    void whatFirstComeApplicantsPaidComesBack() throws Exception {
+        var a = member("ga-a");
+        var writer = member("ga-writer");
+        long before = points("ga-a");
+        long withdrawn = postWithGiveaway("FIRST_COME", 2, 100);
+        act(a, withdrawn, "apply");
+        act(a, withdrawn, "withdraw");
+        assertThat(points("ga-a")).isEqualTo(before);
+        assertThat(page(a, post(giving, withdrawn))).doesNotContain("내 자리");
+        act(a, withdrawn, "apply");
+        assertThat(points("ga-a")).as("applying again").isEqualTo(before - 100);
+        act(writer, withdrawn, "cancel");
+        assertThat(points("ga-a")).as("called off").isEqualTo(before);
+        assertThat(page(a, post(giving, withdrawn))).contains(">신청가<", "추첨이 취소되었습니다.");
+
+        long deleted = postWithGiveaway("FIRST_COME", 2, 100);
+        act(a, deleted, "apply");
+        submitForm(writer, post(giving, deleted), post(giving, deleted) + "/delete", Map.of());
+        assertThat(points("ga-a")).as("the post deleted").isEqualTo(before);
+
+        long drawn = postWithGiveaway("FIRST_COME", 1, 100);
+        act(a, drawn, "apply");
+        submitForm(writer, post(giving, drawn), post(giving, drawn) + "/delete", Map.of());
+        assertThat(points("ga-a")).as("nothing comes back after the draw").isEqualTo(before - 100);
+    }
+
+    @Test
+    void moreThanTwentyPlacesAreFolded() throws Exception {
+        long article = postWithGiveaway("FIRST_COME", 25, 0);
+        act(member("ga-a"), article, "apply");
+        assertThat(page(browser(), post(giving, article))).contains("나머지 5자리 보기 (신청 0명)", ">신청가<", "<b>25</b>")
+                .doesNotContain("<b>26</b>");
     }
 
     @Test
@@ -279,7 +319,8 @@ class GiveawayTest extends BoardWebTest {
             try {
                 var a = member("ga-a");
                 var b = member("ga-b");
-                long held = points("ga-gone");
+                // First come, a blocked one gets back what they paid when it is drawn; one who left has no points to hold.
+                long held = points("ga-gone") + ("BLOCKED".equals(status) ? 200 : 0);
                 long writers = points("ga-writer");
                 for (long article : List.of(over, random, filling, climbing)) {
                     act(a, article, "apply");
@@ -426,7 +467,7 @@ class GiveawayTest extends BoardWebTest {
         assertThat(ladder.body()).startsWith("<section").contains("사다리 3명", ">커피<", ">꽝<", "신청 중", "0명", "자리를 고르세요")
                 .doesNotContain("<html", "giveaway-cancel");
         assertThat(submitInPlace(writer, write, write + "/giveaway/preview", form("RANDOM", 2, 100)).body())
-                .contains("랜덤 2명", "당첨 시 100점 차감", ">신청</button>");
+                .contains("랜덤 2명", ">당첨되면 100점, 안 되면 20점<", ">신청</button>");
         var refused = submitInPlace(writer, write, write + "/giveaway/preview", ladder(1, "커피"));
         assertThat(refused.statusCode()).isEqualTo(409);
         assertThat(refused.body()).contains("\"error\":\"사다리 인원은");

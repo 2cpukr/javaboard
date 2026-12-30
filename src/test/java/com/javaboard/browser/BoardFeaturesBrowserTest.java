@@ -310,7 +310,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             screenshot(name.formatted("first-come"));
             // An explanation is behind its question mark, and what the others pay is said of a random one only.
             window.locator(".giveaway-row:has([name=costPoints]) .press-note-ask:visible").click();
-            assertThat(window.locator(".press-note:visible")).containsText("당첨된 사람에게서만 빠지는");
+            assertThat(window.locator(".press-note:visible")).containsText("신청하는 순간 빠지는");
             assertThat(window.locator(".press-note:visible")).isInViewport(new com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions().setRatio(1));
             screenshot(name.formatted("note"));
             page.keyboard().press("Escape");
@@ -320,8 +320,15 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             chooseTab("랜덤");
             assertThat(window.locator("[name=winners]")).hasValue("3");
             window.locator("button:text-is('미리보기')").click();
-            assertThat(window.locator(".giveaway-title")).hasText("랜덤 3명");
+            assertThat(window.locator(".giveaway-title")).hasText("추첨 랜덤 3명");
             screenshot(name.formatted("preview-random"));
+            window.locator("button:text-is('돌아가기')").click();
+            // First come: numbered places as wide as a poll at most, whatever the window is.
+            chooseTab("선착순");
+            window.locator("button:text-is('미리보기')").click();
+            assertThat(window.locator(".giveaway-places .ladder-seat")).hasCount(3);
+            org.assertj.core.api.Assertions.assertThat(window.locator(".giveaway").boundingBox().width).isLessThanOrEqualTo(26 * 16 + 1);
+            screenshot(name.formatted("preview-first-come"));
             window.locator("button:text-is('돌아가기')").click();
             chooseTab("사다리");
             assertThat(window.locator("[name=winners]")).hasValue("5");

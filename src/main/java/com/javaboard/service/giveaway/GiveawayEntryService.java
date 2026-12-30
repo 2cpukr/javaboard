@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Applying to a post's giveaway and withdrawing while it takes applications. A signed-in member who may read the post
@@ -36,18 +37,20 @@ public class GiveawayEntryService {
     private final MemberLevelGuard levels;
     private final MessageBlockService blocks;
     private final GiveawayEligibility eligibility;
+    private final GiveawayPoints payments;
     private final GiveawayDraw draw;
     private final PointSettings points;
 
     public GiveawayEntryService(GiveawayRepository giveaways, GiveawayEntryRepository entries,
                                 ArticleQueryService articles, MemberLevelGuard levels, MessageBlockService blocks,
-                                GiveawayEligibility eligibility, GiveawayDraw draw, PointSettings points) {
+                                GiveawayEligibility eligibility, GiveawayPoints payments, GiveawayDraw draw, PointSettings points) {
         this.giveaways = giveaways;
         this.entries = entries;
         this.articles = articles;
         this.levels = levels;
         this.blocks = blocks;
         this.eligibility = eligibility;
+        this.payments = payments;
         this.draw = draw;
         this.points = points;
     }
@@ -80,6 +83,7 @@ public class GiveawayEntryService {
         if (giveaway.getMethod() == GiveawayMethod.LADDER) {
             entry.startAt(freeLane(giveaway, lane));
         }
+        payments.charge(giveaway, entry);
         entries.saveAndFlush(entry);
         if (giveaway.getMethod().drawnWhenFull()
                 && entries.countActive(giveaway.getId()) >= giveaway.getWinners()) {
@@ -122,6 +126,7 @@ public class GiveawayEntryService {
         var giveaway = taking(board, articleId, memberId, permissions);
         var entry = entries.findByGiveawayIdAndUserId(giveaway.getId(), memberId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "신청하지 않은 추첨입니다."));
+        payments.refund(giveaway, List.of(entry));
         entries.delete(entry);
         return "신청을 취소했습니다.";
     }

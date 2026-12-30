@@ -32,6 +32,7 @@
 - 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
 - 글 속 링크의 AI 요약(V188): `link_summaries`, `link_summary_removals`, 해외 링크의 자세히 보기(V193): `link_details`
 - AI 사용 통계(V189): `ai_usage_days`
+- 선착순 신청 때 낸 포인트(V194): `giveaway_entries.paid_points`
 - 추첨 취소 알림(V192): `ck_notifications_type`에 GIVEAWAY_CANCELED
 - AI로 광고 글 찾기(V190): `ad_check_days`, `boards.find_ads`, `board_reports.by_ai`·`holds_post`·`objected_at`
 - 보낼 메일·푸시(V59), 요약할 링크: `outbox_jobs`

@@ -2,33 +2,31 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A post's giveaway (GiveawayView) under its text: method, how many, period, what a winner pays, the conditions and
-       how many applied (never who); the apply or withdraw button while it takes applications; once drawn the winners'
+       how many applied (who, only first come and on a ladder); the apply or withdraw button while it takes applications; once drawn the winners'
        names; the author's button to call it off before the draw. A ladder (사다리, giveaway.ladder) shows its
        starts, with the names of those who took them, and its results; an entrant chooses a free start. Once drawn
        site-ui/ladder.js draws the rungs (data-rungs) and traces the ways down, over the list of who reached what. */-->
 <section th:fragment="panel(giveaway, postUrl, visitor)" id="giveaway" aria-labelledby="giveaway-title"
          th:classappend="${giveaway.state == 'CANCELED'} ? 'is-canceled'"
+         th:attr="data-lanes=${giveaway.ladder == null ? null : #lists.size(giveaway.ladder.results)}"
          class="giveaway mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-5 sm:p-5">
-    <header class="flex flex-wrap items-start justify-between gap-2">
-        <div class="min-w-0">
-            <p class="text-xs font-semibold text-indigo-700">추첨</p>
-            <h2 id="giveaway-title" class="box-title giveaway-title"
-                th:text="|${giveaway.methodLabel} ${giveaway.winners}명|">선착순 1명</h2>
-        </div>
+    <header class="flex items-center justify-between gap-2">
+        <h2 id="giveaway-title" class="box-title giveaway-title min-w-0"><span class="text-indigo-700">추첨</span>
+            <span th:text="|${giveaway.methodLabel} ${giveaway.winners}명|">선착순 1명</span></h2>
         <span class="giveaway-state shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
               th:classappend="${giveaway.state == 'OPEN'} ? 'bg-emerald-100 text-emerald-800' : (${giveaway.state == 'UPCOMING'} ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700')"
               th:text="${giveaway.stateLabel}">신청 중</span>
     </header>
-    <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        <div class="flex gap-1"><dt class="shrink-0">기간</dt><dd class="giveaway-period" th:text="|${giveaway.startsAt} ~ ${giveaway.endsAt}|">기간</dd></div>
-        <div class="flex gap-1"><dt>신청</dt><dd class="giveaway-applicants tabular-nums" th:text="|${giveaway.applicants}명|">0명</dd></div>
-        <div th:if="${giveaway.costPoints > 0}" class="flex gap-1"><dt>포인트</dt>
-            <dd class="giveaway-points" th:text="|당첨 시 ${giveaway.costPoints}점 차감${giveaway.loserFee > 0 ? ', 미당첨 시 ' + giveaway.loserFee + '점' : ''}|">당첨 시 100점</dd></div>
-    </dl>
+    <div class="giveaway-tables mt-3 text-sm text-slate-700">
+    <ul class="giveaway-facts rounded-lg border border-slate-200">
+        <li><span>마감</span> <b class="giveaway-period" th:text="${giveaway.endsAt}">마감 일시</b></li>
+        <li><span>신청</span> <b class="giveaway-applicants tabular-nums" th:text="|${giveaway.applicants}명|">0명</b></li>
+        <li th:if="${giveaway.costText != null}"><span>포인트</span> <b class="giveaway-points" th:text="${giveaway.costText}">신청할 때 100점</b></li>
+    </ul>
     <!--/* A line a condition; a member who could apply sees beside each how much they have (user decision 2026-12-30). */-->
-    <div th:if="${!giveaway.checks.isEmpty()}" class="giveaway-conditions mt-3 text-sm text-slate-700">
+    <div th:if="${!giveaway.checks.isEmpty()}" class="giveaway-conditions mt-3">
         <p id="giveaway-conditions-title" class="font-medium">신청 조건</p>
-        <ul aria-labelledby="giveaway-conditions-title" class="mt-1 rounded-lg border border-slate-200 bg-white">
+        <ul aria-labelledby="giveaway-conditions-title" class="mt-1 rounded-lg border border-slate-200">
             <li th:each="check : ${giveaway.checks}"><span th:text="${check.label()}">가입</span>
                 <b th:text="${check.need()}">30일 이상</b>
                 <th:block th:if="${check.met() != null}">
@@ -37,6 +35,17 @@
                     <span class="sr-only" th:text="${check.met()} ? '채움' : '모자람'">채움</span>
                 </th:block></li>
         </ul>
+    </div>
+    </div>
+
+    <!--/* First come: a numbered place each, filled in the order they applied with the names of who did, at once. */-->
+    <div th:if="${giveaway.places != null}" class="giveaway-places mt-3">
+        <div class="ladder-row"><th:block th:each="at : ${#numbers.sequence(0, giveaway.placesShown() - 1)}"><span th:replace="~{fragments/giveaway :: place(${at}, ${giveaway.place(at)})}"></span></th:block></div>
+        <details th:if="${giveaway.winners > giveaway.placesShown()}">
+            <summary class="font-medium text-indigo-600"
+                     th:text="|나머지 ${giveaway.winners - giveaway.placesShown()}자리 보기 (신청 ${#lists.size(giveaway.places) > giveaway.placesShown() ? #lists.size(giveaway.places) - giveaway.placesShown() : 0}명)|">나머지 80자리 보기</summary>
+            <div class="ladder-row"><th:block th:each="at : ${#numbers.sequence(giveaway.placesShown(), giveaway.winners - 1)}"><span th:replace="~{fragments/giveaway :: place(${at}, ${giveaway.place(at)})}"></span></th:block></div>
+        </details>
     </div>
 
     <!--/* The lanes: a start on top each, chosen by pressing it (a radio button of the form below), the results at the
@@ -78,8 +87,8 @@
         </th:block>
     </div>
     <div th:if="${giveaway.drawn() and giveaway.ladder == null}" class="giveaway-winners mt-3">
-        <p class="text-sm font-medium text-slate-800">당첨자</p>
-        <ul th:if="${!giveaway.winnerList.isEmpty()}" class="mt-1 flex flex-wrap gap-2">
+        <p th:if="${giveaway.places == null}" class="text-sm font-medium text-slate-800">당첨자</p>
+        <ul th:if="${giveaway.places == null and !giveaway.winnerList.isEmpty()}" class="mt-1 flex flex-wrap gap-2">
             <li th:each="winner : ${giveaway.winnerList}" th:title="${winner.name}" class="giveaway-winner max-w-[12rem] truncate rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
                 th:text="${winner.name}">닉네임</li>
         </ul>
@@ -91,7 +100,7 @@
     <p th:if="${giveaway.state == 'CANCELED'}" class="sr-only">추첨이 취소되었습니다.</p>
     <span th:if="${giveaway.state == 'CANCELED' and giveaway.ladder == null}" class="canceled-stamp" aria-hidden="true">취소</span>
     <p th:if="${giveaway.state == 'UPCOMING'}" class="mt-2 text-sm text-amber-700" th:text="|${giveaway.startsAt}부터 신청을 받습니다.|">시작 전</p>
-    <p th:if="${giveaway.applied and !giveaway.drawn() and giveaway.state != 'CANCELED' and giveaway.ladder == null}" class="giveaway-applied mt-2 text-sm text-indigo-700">추첨에 신청했습니다.</p>
+    <p th:if="${giveaway.applied and !giveaway.drawn() and giveaway.state != 'CANCELED' and giveaway.ladder == null and giveaway.places == null}" class="giveaway-applied mt-2 text-sm text-indigo-700">추첨에 신청했습니다.</p>
     <p th:if="${visitor and giveaway.open()}" class="mt-2 text-sm text-slate-600">
         <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하면 신청할 수 있습니다.</p>
     <p th:if="${giveawayMessage}" role="status" data-toast class="giveaway-message mt-3 text-sm text-emerald-700" th:text="${giveawayMessage}">신청했습니다.</p>
@@ -101,7 +110,7 @@
     <div th:if="${acts or waiting}" class="relative mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-3" th:classappend="${acts} ? '' : 'sm:hidden'">
         <div th:if="${waiting}" class="ladder-note mr-auto sm:hidden"><th:block th:replace="~{fragments/form :: pressNote('ladder-about', '사다리', '빈 번호를 골라 신청하세요. 가로줄은 신청이 끝나면 나옵니다.', '')}"></th:block></div>
         <form th:if="${giveaway.canApply}" id="giveaway-apply" th:action="${postUrl + '/giveaway/apply'}" method="post"
-              th:attr="data-confirm=${giveaway.costPoints > 0} ? |추첨에 신청할까요? 당첨되면 ${giveaway.costPoints}점${giveaway.loserFee > 0 ? ', 안 되면 ' + giveaway.loserFee + '점' : ''}이 빠집니다.| : null">
+              th:attr="data-confirm=${giveaway.confirmation}">
             <button type="submit" class="giveaway-apply rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
                     th:classappend="${preview != null and giveaway.ladder != null} ? 'opacity-60'"
                     th:text="${preview != null and giveaway.ladder != null} ? '자리를 고르세요' : '신청'">신청</button>
@@ -120,6 +129,10 @@
     </div>
     </th:block>
 </section>
+
+<span th:fragment="place(at, who)" class="ladder-seat" th:classappend="${who == null} ? '' : (${who.mine()} ? 'is-mine' : 'is-taken')" th:title="${who?.name()}">
+    <span th:if="${who != null}" class="ladder-name" th:text="${who.name()}">닉네임</span><span th:if="${who != null and who.mine()}" class="sr-only">내 자리</span>
+    <b th:text="${at + 1}">1</b></span>
 
 <svg th:fragment="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7.5h18V11H3zM12 7.5v13M12 7.5C10.5 3.5 6.5 3 6.5 5.5c0 1.5 2 2 5.5 2 3.5 0 5.5-.5 5.5-2 0-2.5-4-2-5.5 2z"/></svg>
 
