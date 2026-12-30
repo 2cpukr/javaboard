@@ -141,7 +141,7 @@ class DailyVoteTest extends DailyVoteWebTest {
         long second = candidate("산");
         assertThat(recommend("vote-author", first, true)).contains("내 vs는 추천할 수 없습니다.");
         assertThat(recommend("vote-one", second, true)).satisfies(TextOrder.inOrder("산 vs 바다", "공랭 vs 수랭"))
-                .contains("aria-pressed=\"true\"");
+                .contains("aria-pressed=\"true\"", ">추천 1</span>", ">추천 0</span>", "다음 vs").doesNotContain("후보");
         recommend("vote-one", second, true);
         assertThat(number("SELECT recommends FROM daily_vote_candidates WHERE id = ?", second)).isEqualTo(1);
         set(DailyVoteSettings.DAILY_RECOMMENDS_KEY, "1");
