@@ -17,7 +17,8 @@
               th:classappend="${giveaway.state == 'OPEN'} ? 'bg-emerald-100 text-emerald-800' : (${giveaway.state == 'UPCOMING'} ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700')"
               th:text="${giveaway.stateLabel}">신청 중</span>
     </header>
-    <div class="giveaway-tables mt-3 text-sm text-slate-700">
+    <div class="relative mt-3">
+    <div class="giveaway-tables text-sm text-slate-700">
     <ul class="giveaway-facts rounded-lg border border-slate-200">
         <li><span>마감</span> <b class="giveaway-period" th:text="${giveaway.endsAt}">마감 일시</b></li>
         <li><span>신청</span> <b class="giveaway-applicants tabular-nums" th:text="|${giveaway.applicants}명|">0명</b></li>
@@ -36,6 +37,9 @@
                 </th:block></li>
         </ul>
     </div>
+    </div>
+    <!--/* The member's own application, stamped beside the tables (user request 2026-12-30). */-->
+    <p th:if="${giveaway.applied and !giveaway.drawn() and giveaway.state != 'CANCELED'}" class="applied-stamp text-indigo-700">신청 완료!</p>
     </div>
 
     <!--/* First come: a numbered place each, filled in the order they applied with the names of who did, at once. */-->
@@ -100,7 +104,6 @@
     <p th:if="${giveaway.state == 'CANCELED'}" class="sr-only">추첨이 취소되었습니다.</p>
     <span th:if="${giveaway.state == 'CANCELED' and giveaway.ladder == null}" class="canceled-stamp" aria-hidden="true">취소</span>
     <p th:if="${giveaway.state == 'UPCOMING'}" class="mt-2 text-sm text-amber-700" th:text="|${giveaway.startsAt}부터 신청을 받습니다.|">시작 전</p>
-    <p th:if="${giveaway.applied and !giveaway.drawn() and giveaway.state != 'CANCELED' and giveaway.ladder == null and giveaway.places == null}" class="giveaway-applied mt-2 text-sm text-indigo-700">추첨에 신청했습니다.</p>
     <p th:if="${visitor and giveaway.open()}" class="mt-2 text-sm text-slate-600">
         <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하면 신청할 수 있습니다.</p>
     <p th:if="${giveawayMessage}" role="status" data-toast class="giveaway-message mt-3 text-sm text-emerald-700" th:text="${giveawayMessage}">신청했습니다.</p>
