@@ -42,8 +42,10 @@ esac
 # root would run files that the site's account can change.
 [ "$(id -u)" != 0 ] || refuse "root나 sudo로 실행하지 마세요. 사이트를 켜는 계정으로 실행합니다."
 
+. "$core/deploy/build-lock.sh"
 # Sets jar: what update-build.sh made, and only that.
 check_build() {
+    lock_build || refuse "지금 새 버전을 만드는 중입니다(auto-build.sh나 update-build.sh). 1~2분 뒤 끝나면 다시 실행하세요. 바꾼 것은 없습니다."
     [ -f build/update-ready ] || refuse "만들어 둔 새 버전이 없습니다. 먼저 ./update-build.sh를 실행하세요."
     jar=$(cut -d ' ' -f 3- build/update-ready)
     [ "$(cksum "$jar" 2> /dev/null)" = "$(cat build/update-ready)" ] || refuse "update-build.sh 뒤에 jar가 바뀌었습니다. ./update-build.sh를 다시 실행하세요."

@@ -223,6 +223,25 @@ class UpdateScriptsTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
+    void itDoesNotSwitchWhileANewVersionIsBeingBuiltAndTheSiteKeepsNoLock() throws Exception {
+        notInstalled();
+        Files.writeString(source.resolve(".env"), DATABASE + "SERVER_PORT=8123\n");
+        run(0, "update-build.sh");
+        var lock = source.resolve("build/update.lock").toString();
+        var build = new ProcessBuilder("flock", lock, "sh", "-c", "echo held; read x").start();
+        try {
+            assertThat(build.getInputStream().read()).isPositive();
+            assertThat(run(1, "update-switch.sh")).contains("새 버전을 만드는 중입니다");
+        } finally {
+            build.getOutputStream().close();
+            build.waitFor();
+        }
+        run(0, "update-switch.sh");
+        assertThat(new ProcessBuilder("flock", "-n", lock, "true").start().waitFor()).as("free while the site runs").isZero();
+    }
+
+    @Test
     void itStopsBeforeTouchingTheSiteWhenSomethingIsMissing() throws Exception {
         assertThat(run(1, "update-switch.sh")).contains("먼저 ./update-build.sh");
 

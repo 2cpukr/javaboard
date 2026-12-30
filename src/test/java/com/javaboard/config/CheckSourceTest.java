@@ -16,7 +16,7 @@ import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@code update-build.sh} with {@code deploy/check-source.sh}: a git folder whose GitHub is a folder beside it, a curl
+ * {@code update-build.sh} and {@code auto-build.sh} with {@code deploy/check-source.sh}: a git folder whose GitHub is a folder beside it, a curl
  * that answers what the test wrote as GitHub's API, and a Gradle that only notes that it ran.
  */
 @EnabledOnOs({OS.LINUX, OS.MAC})
@@ -45,6 +45,7 @@ class CheckSourceTest {
                 elif [ -f "$answer" ]; then cp "$answer" "$out"; printf 200
                 else echo '{}' > "$out"; printf 404; fi
                 """);
+        executable(tools.resolve("id"), "#!/bin/sh\necho 1000\n");
         github = Files.createDirectory(temp.resolve("github"));
         git(github, "init", "-q", "-b", "main");
         executable(github.resolve("gradlew"), """
@@ -53,7 +54,9 @@ class CheckSourceTest {
                 mkdir -p build/libs && echo jar > build/libs/site.jar
                 """);
         Files.createDirectory(github.resolve("deploy"));
-        Files.copy(Path.of("update-build.sh"), github.resolve("update-build.sh"));
+        for (var script : List.of("update-build.sh", "auto-build.sh", "deploy/build-lock.sh")) {
+            executable(github.resolve(script), Files.readString(Path.of(script)));
+        }
         executable(github.resolve("deploy/check-source.sh"), Files.readString(Path.of("deploy/check-source.sh")));
         Files.writeString(github.resolve(".gitignore"), "build/\n");
         Files.writeString(github.resolve("create-admin.sh"), "#!/bin/sh\n");
@@ -225,6 +228,62 @@ class CheckSourceTest {
         assertThat(build(1, "--any")).contains("사용법");
     }
 
+    @Test
+    void theAutomaticBuildTakesNewCodeOnceAndIsSilentWithoutAny() throws Exception {
+        assertThat(autoBuild(0)).as("built by hand before").contains("새 jar를 만들었습니다");
+        assertThat(autoBuild(0)).isEmpty();
+        assertThat(builds()).isEqualTo(2);
+
+        mergePullRequest(7, "Good title");
+        assertThat(autoBuild(0)).containsPattern("\\[\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d]")
+                .satisfies(inOrder("#7 Good title", "새 jar를 만들었습니다", "update-switch.sh"));
+        assertThat(git(source, "rev-parse", "HEAD")).isEqualTo(git(github, "rev-parse", "HEAD"));
+        assertThat(autoBuild(0)).isEmpty();
+        assertThat(builds()).isEqualTo(3);
+
+        Files.delete(source.resolve("build/update-ready"));
+        assertThat(autoBuild(0)).as("what was built is gone").contains("새 jar를 만들었습니다");
+    }
+
+    @Test
+    void theAutomaticBuildWaitsForTheTestsAndSaysWhatStopsItOnce() throws Exception {
+        autoBuild(0);
+        mergePullRequest(7, "Good title");
+        tests("failure");
+        assertThat(autoBuild(1)).contains("GitHub 테스트가 실패했습니다");
+        assertThat(autoBuild(1)).as("the same again").isEmpty();
+        answer(testsOf(git(github, "rev-parse", "HEAD")), "{\"workflow_runs\": [{\"conclusion\": null}]}");
+        assertThat(autoBuild(1)).contains("다음번에 만듭니다").doesNotContain("--anyway");
+        assertThat(builds()).isEqualTo(2);
+        assertThat(source.resolve("build/update-ready")).as("the version built before can still be switched to").exists();
+
+        tests("success");
+        assertThat(autoBuild(0)).contains("#7 Good title", "새 jar를 만들었습니다");
+
+        git(source, "checkout", "-q", "HEAD~1");
+        assertThat(autoBuild(1)).as("put back to an older version by hand").contains("새 코드를 받지 못했습니다", "git -C " + source + " pull");
+        assertThat(autoBuild(1)).isEmpty();
+        assertThat(builds()).isEqualTo(3);
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void onlyOneBuildAtATime() throws Exception {
+        mergePullRequest(7, "Good title");
+        var other = new ProcessBuilder("flock", source.resolve("build/update.lock").toString(), "sh", "-c", "echo held; read x").start();
+        try {
+            assertThat(other.getInputStream().read()).isPositive();
+            assertThat(autoBuild(0)).isEmpty();
+            assertThat(git(source, "log", "--format=%s")).as("no pull under a running build").doesNotContain("#7");
+            assertThat(build(1)).contains("다른 빌드");
+            assertThat(source.resolve("build/update-ready")).exists();
+        } finally {
+            other.getOutputStream().close();
+            other.waitFor();
+        }
+        assertThat(autoBuild(0)).contains("#7 Good title");
+    }
+
     private void mergePullRequest(int number, String title) throws Exception {
         git(github, "checkout", "-q", "-b", "pr" + number);
         commit("work of " + number);
@@ -286,6 +345,11 @@ class CheckSourceTest {
         var command = new ArrayList<>(List.of("sh", source.resolve("update-build.sh").toString()));
         command.addAll(List.of(options));
         return run(expectedExit, temp, command);
+    }
+
+    /** As cron runs it: without a terminal. */
+    private String autoBuild(int expectedExit) throws Exception {
+        return run(expectedExit, temp, List.of("sh", source.resolve("auto-build.sh").toString()));
     }
 
     private String run(int expectedExit, Path folder, List<String> command) throws Exception {

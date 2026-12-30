@@ -4,6 +4,7 @@
 #
 #   ./update-build.sh            check the code (deploy/check-source.sh), then build
 #   ./update-build.sh --anyway   build also when the check finds something: after looking at it, or without internet
+#   ./update-build.sh --auto     for auto-build.sh, which holds the lock: code whose tests on GitHub still run is not built yet
 #
 # It makes the jar and, for a site that the server's administrator installed (JAVABOARD_HOME, /opt/javaboard), its
 # start-up cache in app.next/, so that the first start is already fast. The running site, its database and its .env are not touched.
@@ -15,24 +16,35 @@ core=$(cd "$(dirname "$0")" && pwd)
 site=${JAVABOARD_SITE_DIR:-$core}
 home=${JAVABOARD_HOME:-/opt/javaboard}
 anyway=
+auto=
 case ${1:-} in
     '') ;;
     --anyway) anyway=yes ;;
+    --auto) auto=yes ;;
     *) echo "사용법: $0 [--anyway]" >&2; exit 1 ;;
 esac
 cd "$site"
 
-# update-switch.sh takes only the jar noted here, so never one of a build that failed.
-rm -f build/update-ready
+. "$core/deploy/build-lock.sh"
+if [ -z "$auto" ]; then
+    lock_build || { echo "다른 빌드(auto-build.sh)나 교체가 진행 중입니다. 끝난 뒤 다시 실행하세요." >&2; exit 1; }
+    # update-switch.sh takes only the jar noted here, so never one of a build that failed. By hand it is the next command,
+    # which must not find an older version when this one stops below.
+    rm -f build/update-ready
+fi
 
 # Before Gradle runs any of it. The core and the site are one folder without a site repository.
 if [ "$core" = "$(pwd)" ]; then set -- "$core"; else set -- "$core" "$(pwd)"; fi
 echo "== 빌드할 코드를 GitHub와 견주어 봅니다."
 found=0
-"$core/deploy/check-source.sh" "$@" || found=$?
+"$core/deploy/check-source.sh" ${auto:+--tested} "$@" 9>&- || found=$?
 if [ "$found" != 0 ]; then
     echo
     if [ -z "$anyway" ]; then
+        if [ "$found" = 3 ]; then
+            echo "아직 빌드하지 않았습니다. GitHub 테스트가 끝나면 다음번에 만듭니다."
+            exit 1
+        fi
         if [ "$found" = 2 ]; then
             echo "빌드하지 않았습니다. 새 코드를 받지 않아서입니다. 위의 git pull을 한 뒤 다시 실행하세요: $site/update-build.sh" >&2
             exit 1
@@ -48,7 +60,8 @@ fi
 # Said first: Gradle prints nothing for a minute or more and looked as if it had stopped.
 echo
 echo "== 새 jar를 만듭니다. 보통 1분 안에 끝나고, 처음이면 더 걸립니다. 화면이 멈춘 듯해도 진행 중이니 기다려 주세요."
-JAVABOARD_DIR=$core ./gradlew --no-configuration-cache bootJar
+rm -f build/update-ready
+JAVABOARD_DIR=$core ./gradlew --no-configuration-cache bootJar 9>&-
 # shellcheck disable=SC2012
 jar=$(ls -t build/libs/*.jar | grep -v -e '-plain\.jar$' -e '-test-fixtures\.jar$' | head -n 1)
 cksum "$jar" > build/update-ready

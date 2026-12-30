@@ -3,8 +3,10 @@
 # on GitHub has, that GitHub's tests passed on it, and which pull requests came in since the last build. Exits with 1
 # when somebody should look first: code that is not on main, code that came in without a pull request, failed tests, or
 # GitHub not answering. Exits with 2 when git pull is all it takes: the tests failed on this code, but newer code is there.
+# Exits with 3 only with --tested: nothing is wrong, but the tests on GitHub have not ended.
 #
 #   deploy/check-source.sh <folder>...           check
+#   deploy/check-source.sh --tested <folder>...  the same for a build that nobody watches (auto-build.sh)
 #   deploy/check-source.sh --built <folder>...   note that what was checked is built; the next check starts there
 #
 # Only git, curl and what anyone may read on GitHub, without signing in: at most a few of the 60 requests an hour
@@ -192,6 +194,9 @@ check() {
         fi
     fi
 
+    # Like above, the pull requests are listed by the build that comes later.
+    if [ "$result" = null ] && [ -n "$tested" ] && [ "$problem" = 0 ]; then return 3; fi
+
     if [ -n "$since" ] && [ -n "$new" ] && [ -z "$cut" ]; then
         if [ -n "$uses_pr" ] && [ -n "$direct" ]; then
             new=$(echo "$new" | grep -vxF -e "$(printf '%s\n' $direct)")
@@ -218,6 +223,11 @@ if [ "${1:-}" = --built ]; then
     exit 0
 fi
 
+tested=
+if [ "${1:-}" = --tested ]; then
+    shift
+    tested=yes
+fi
 answer=$(mktemp) || exit 1
 trap 'rm -f "$answer"' EXIT
 trap 'exit 1' HUP INT TERM
@@ -228,6 +238,7 @@ for dir; do
     case $? in
         0) ;;
         2) [ "$failed" = 1 ] || failed=2 ;;
+        3) [ "$failed" != 0 ] || failed=3 ;;
         *) failed=1 ;;
     esac
 done

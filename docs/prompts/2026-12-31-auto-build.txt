@@ -1,0 +1,21 @@
+서버에서 새 코드를 자동으로 받고 빌드하기
+
+깃헙에 등록된 것을 서버에서 자동 pull 하고 build 까지 하려면 어떻게 해야 해?
+(cron이 10분마다 받기와 빌드만 하고 교체는 손으로 하는 방법을 안내)
+ㅇㅇ 교체는 운영자 판단이니
+(시험해서 javaboard에 넣을지 물음)
+시험해서 설치 문서에도 넣어줘
+
+사용자 결정:
+- 자동은 받기와 빌드까지만. 교체(update-switch.sh)는 운영자가 정해 손으로 함.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- auto-build.sh(cron용): 두 폴더를 git pull 하고 아직 빌드하지 않은 코드가 있을 때만 update-build.sh를 부름. 켜져 있는 사이트는 그대로. 새 코드가 없으면 아무것도 출력하지 않고, 멈춘 까닭은 달라졌을 때만 한 번 출력함. root는 거부.
+- GitHub 테스트가 아직 돌면 미루고 다음번에 빌드함(update-build.sh --auto, check-source.sh --tested, 종료 코드 3). 손으로 하는 update-build.sh는 전처럼 알리고 빌드함.
+- 자동 빌드가 Gradle 전에 멈추면 전에 만들어 둔 버전을 지우지 않아 update-switch.sh로 바꿀 수 있음.
+- 새로 분리한 공통 코드: deploy/build-lock.sh. 받기·빌드·교체를 한 번에 하나만 함. 빌드하는 중에 교체하면 만들다 만 jar가 올라갈 수 있어 막음. 사이트와 Gradle은 잠금을 물려받지 않음. flock이 없는 macOS에서는 잠그지 않음.
+- 2cpu-custom에는 이것을 부르는 짧은 같은 이름 스크립트.
+- 문서: INSTALL 8.0 "자동으로 받고 빌드하기", 10.1(교체 뒤 위치 적기), README, FAQ, DEVELOPMENT, docs/features/01-first-response.md.
+- 테스트: CheckSourceTest와 UpdateScriptsTest에 넷을 더해 모두 PASS. 실제 GitHub의 javaboard와 2cpu-custom을 받은 폴더에서 일반 계정의 cron으로 확인: 새 코드 받기와 빌드, 새 코드가 없을 때 조용함, 사이트를 켜 둔 채 새 코드 받기, 테스트가 도는 코드 미루기, 그동안 전에 만든 버전으로 교체(PostgreSQL 16).
+- 확인하지 못한 것: 사용자의 서버, /opt/javaboard에 설치된 사이트에서의 cron.
