@@ -1,0 +1,13 @@
+팝업 배너 므케팅 등록화면은 왜 뺀거야?
+아니. 3곳도 이쁘게 ux를 다시 만들어줘 구성은 그대로 두고
+(시안을 보고) 10곳 모두 이대로
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 팝업 등록, 배너 등록 창, 마케팅 새 발송을 다른 설정 화면과 같은 모양(한 줄에 하나, 이름 왼쪽, 값 오른쪽)으로 다시 그림. 칸의 순서와 묶음, 미리보기 자리, 저장 단추 위 문장은 그대로.
+- 설명은 물음표 뒤로 옮기고, 그림은 작게 보이며 옆의 단추로 바꿈. 켜고 끄기는 스위치.
+- 새 발송의 "언제 몇 명에게" 문장을 단추와 함께 화면 아래 막대에 늘 보이게 함.
+- 휴대폰에서 팝업 등록의 아래 막대는 글을 위에, 단추를 아래에 둠.
+
+함께 고친 문서: docs/features(04-banners, 04-popup-notices, 04-marketing-mailings), docs/common-code/screens.md, manual/banners.md(사진 popup-new, banner-new).
+테스트: 브라우저 AdminMailAndBanners·AdminBannerValues·AdminAds·AdminOlderTab·AllScreens, PopupTest, NoticeMailingTest, MarketingAdminTest, 템플릿 규칙 PASS. 폭 375와 1280에서 세 화면을 열어 옆으로 넘치지 않는 것을 확인.

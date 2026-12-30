@@ -189,7 +189,7 @@ class PopupTest extends BoardWebTest {
         var tag = home.substring(home.lastIndexOf("<", start), start);
         assertThat(tag).startsWith("<div").contains("site-popup-top", "hidden");
         assertThat(home).contains("data-type=\"TOP_BAR\"", "zqpopbar 내용", "site-ui/popup");
-        assertThat(page(admin(), "/admin/popups/new")).contains("value=\"TOP_BAR\"", "사이트 맨 위 띠");
+        assertThat(page(admin(), "/admin/popups/new")).contains("value=\"TOP_BAR\"", "맨 위 띠");
         assertThat(page(admin(), "/admin/popups")).contains("사이트 맨 위 띠");
     }
 

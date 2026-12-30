@@ -689,13 +689,16 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         form.locator("input[name=type][value=TOP_BAR]").check();
         assertThat(page.locator("#popup-size")).isHidden();
         assertThat(page.locator("#popup-position")).isHidden();
-        assertThat(page.locator("#popup-strip-note")).isVisible();
         form.locator("input[name=type][value=" + type + "]").check();
         assertThat(page.locator("#popup-size")).isVisible();
         form.locator("input[name=positionTop]").fill("30");
         form.locator("input[name=offsetX]").fill("-400");
+        // The button's words lie under the file box, and say whether there is a picture already.
+        assertThat(page.getByText("그림 고르기")).isVisible();
         form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("bg.png", "image/png", ONE_PIXEL_PNG));
         assertThat(page.locator("#background-preview")).isVisible();
+        assertThat(page.getByText("그림 고르기")).isHidden();
+        assertThat(page.getByText("다른 그림")).isVisible();
         aDraftIsSeenOnAPhoneAndAPcBeforeItIsSaved(form);
         screenshot("admin-popup-create");
         page.locator("#popup-submit").click();
@@ -911,6 +914,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         form.locator("input[name=kind][value=MARKETING]").check();
         assertThat(form.locator("input[name=channel][value=EMAIL]")).isDisabled();
         assertThat(form.locator("input[name=channel][value=SMS]")).isDisabled();
+        form.locator("button[aria-label='보낼 방법 설명']").click();
         assertThat(page.locator("#sender-field")).isVisible();
         assertThat(page.locator("#sender-field")).containsText("사이트 이름");
         form.locator("input[name=channel][value=NOTIFICATION]").check();
@@ -961,11 +965,9 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         var form = page.locator("#marketing-form");
         form.locator("input[name=kind][value=MARKETING]").check();
         assertThat(page.locator("#expires-field")).isHidden();
-        assertThat(page.locator("#notice-hint")).isHidden();
         assertThat(page.locator("#footer-note")).isVisible();
         form.locator("input[name=kind][value=NOTICE]").check();
         assertThat(page.locator("#expires-field")).isVisible();
-        assertThat(page.locator("#notice-hint")).isVisible();
         assertThat(page.locator("#footer-note")).isHidden();
         assertThat(form.locator("input[name=channel][value=EMAIL]")).isHidden();
         assertThat(form.locator("input[name=channel][value=MESSAGE]")).isVisible();

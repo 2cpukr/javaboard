@@ -9,6 +9,7 @@
         <th:block th:replace="~{fragments/editor :: scripts}"></th:block>
         <script defer th:src="@{/site-ui/photo-turn.js}"></script>
         <script defer th:src="@{/admin/common-ui/form-check.js}"></script>
+        <script defer th:src="@{/admin/common-ui/setting-rows.js}"></script>
         <script defer th:src="@{/site-ui/moments.js}"></script>
         <script defer th:src="@{/admin/common-ui/period.js}"></script>
         <script defer th:src="@{/admin/common-ui/site-page.js}"></script>
@@ -31,143 +32,118 @@
 
         <div class="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_400px]">
         <form id="popup-form" novalidate th:attr="data-id=${popup.id},data-api=@{/api/admin/popups},data-list=@{/admin/popups},data-home=@{/},data-now=${now},data-starts-at=${popup.startsAtInput},data-ends-at=${popup.endsAtInput}"
-              class="admin-form space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-              th:with="now=${@displayTime.nowInput()},
-                       field='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-                       number='mt-1 block w-32 max-w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-                       check='mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500',
-                       radio='h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500',
-                       label='text-sm font-medium text-slate-700'">
+              class="admin-form rounded-xl border border-slate-200 bg-white shadow-sm"
+              th:with="now=${@displayTime.nowInput()}">
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-            <div th:replace="~{admin/dialogs :: errors('popup-errors')}"></div>
-
-            <label class="block">
-                <span th:class="${label}">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                <input name="name" required autocomplete="off" maxlength="100" th:value="${popup.name}" th:class="${field}">
-            </label>
-
-            <div>
-                <label class="block">
-                    <span th:class="${label}">그림</span>
-                    <input name="backgroundUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
-                           data-sends="backgroundImage" th:attr="data-max-bytes=${maxImageBytes}"
-                           class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                </label>
-                <input type="hidden" name="backgroundImage" th:value="${popup.backgroundImage}">
-                <span id="background-status" role="status" class="mt-1 block text-xs text-slate-500">PNG, JPEG, GIF, WebP. 고르면 바로 올라가고, 큰 그림은 줄여서 올립니다.</span>
-                <div class="flex items-start gap-4">
-                    <img id="background-preview" th:hidden="${popup.backgroundUrl == null}" th:src="${popup.backgroundUrl}"
-                         alt="올린 그림" class="mt-2 max-h-40 max-w-[45%] shrink-0 rounded border border-slate-200 bg-slate-50 object-contain">
-                    <div id="background-tools">
-                        <!--/* Shown while the popup has a picture; under the web editor when it is the editor's (popups-ui/popup-fit.js). */-->
-                        <div id="popup-fit" hidden class="mt-2">
-                            <p class="text-xs text-slate-500">글자가 든 그림이면 "팝업을 이미지 비율로"를 누르세요.</p>
-                            <div class="mt-2 flex flex-wrap gap-2">
-                                <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
-                                        class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
-                                <button type="button" id="popup-ratio"
-                                        class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
+            <div class="opt-cards">
+                <div th:replace="~{admin/dialogs :: errors('popup-errors')}"></div>
+                <div class="setting-card">
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="popup-name">이름</label><span th:replace="~{fragments/form :: requiredMark}"></span></div>
+                            <input id="popup-name" name="name" required autocomplete="off" maxlength="100" th:value="${popup.name}" class="admin-input">
+                        </div>
+                        <div class="opt-row opt-tall">
+                            <div class="opt-name"><label for="popup-picture">그림</label><button th:replace="~{admin/setting-rows :: ask('그림')}"></button></div>
+                            <div class="opt-file-row">
+                                <img id="background-preview" th:hidden="${popup.backgroundUrl == null}" th:src="${popup.backgroundUrl}" alt="올린 그림">
+                                <div id="background-tools" class="opt-file-tools">
+                                    <span class="opt-file"><input id="popup-picture" name="backgroundUpload" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
+                                            data-sends="backgroundImage" th:attr="data-max-bytes=${maxImageBytes}"><span aria-hidden="true">그림 고르기</span><span aria-hidden="true">다른 그림</span></span>
+                                    <button type="button" id="background-remove" th:hidden="${popup.backgroundUrl == null}"
+                                            class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그림 없애기</button>
+                                    <!--/* Shown while the popup has a picture; under the web editor when it is the editor's (popups-ui/popup-fit.js). */-->
+                                    <div id="popup-fit" hidden class="opt-file-more">
+                                        <button type="button" id="popup-fill" th:aria-pressed="${popup.imageFill}"
+                                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">이미지를 팝업에 채우기</button>
+                                        <button type="button" id="popup-ratio"
+                                                class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">팝업을 이미지 비율로</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="backgroundImage" th:value="${popup.backgroundImage}">
+                            <span id="background-status" role="status"></span>
+                            <p class="opt-more">PNG, JPEG, GIF, WebP. 고르면 바로 올라가고, 큰 그림은 줄여서 올립니다. 글자가 든 그림이면 "팝업을 이미지 비율로"를 누르세요.</p>
+                        </div>
+                        <div class="opt-row">
+                            <div class="opt-name"><span id="popup-text-name">글</span><button th:replace="~{admin/setting-rows :: ask('글')}"></button></div>
+                            <div class="opt-choice" role="radiogroup" aria-labelledby="popup-text-name">
+                                <label><input type="radio" name="contentFormat" value="TEXT" th:checked="${popup.contentFormat == 'TEXT'}"><span>텍스트</span></label>
+                                <label><input type="radio" name="contentFormat" value="RICH" th:checked="${popup.contentFormat == 'RICH'}"><span>웹편집기</span></label>
+                            </div>
+                            <p class="opt-more">그림 위에 겹쳐 보입니다.</p>
+                            <!--/* The hidden attribute sits on wrappers without a display class, which would override it. */-->
+                            <div id="text-fields" class="basis-full">
+                                <textarea name="plainText" rows="6" maxlength="10000" aria-label="글" th:text="${popup.text}" class="admin-input"></textarea>
+                            </div>
+                            <div id="rich-fields" class="min-w-0 basis-full">
+                                <div th:replace="~{fragments/editor :: box(${popup.editor})}"></div>
+                                <textarea name="content" hidden aria-label="글" th:text="${popup.text}"></textarea>
                             </div>
                         </div>
-                        <button type="button" id="background-remove" th:hidden="${popup.backgroundUrl == null}"
-                                class="mt-2 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그림 없애기</button>
                     </div>
                 </div>
-            </div>
-
-            <fieldset>
-                <legend th:class="${label}">글 (그림 위에 겹쳐 보입니다)</legend>
-                <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                    <label class="flex items-center gap-2"><input type="radio" name="contentFormat" value="TEXT"
-                            th:checked="${popup.contentFormat == 'TEXT'}" th:class="${radio}"><span th:class="${label}">텍스트</span></label>
-                    <label class="flex items-center gap-2"><input type="radio" name="contentFormat" value="RICH"
-                            th:checked="${popup.contentFormat == 'RICH'}" th:class="${radio}"><span th:class="${label}">웹편집기</span></label>
-                </div>
-                <!--/* The hidden attribute sits on wrappers without a display class, which would override it. */-->
-                <div id="text-fields" class="mt-3">
-                    <textarea name="plainText" rows="10" maxlength="10000" aria-label="글" th:text="${popup.text}"
-                              th:class="${field}"></textarea>
-                </div>
-                <div id="rich-fields" class="mt-3">
-                    <div th:replace="~{fragments/editor :: box(${popup.editor})}"></div>
-                    <textarea name="content" hidden aria-label="글" th:text="${popup.text}"></textarea>
-                </div>
-            </fieldset>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div th:replace="~{admin/period :: fields('뜹니다')}"></div>
-                <fieldset class="block">
-                    <legend th:class="${label}">보일 곳</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <th:block th:each="place : ${placements}"><label th:replace="~{fragments/form :: adminRadio('placement', ${place.name()}, ${place.label()}, ${place.name() == popup.placement})}"></label></th:block>
+                <div class="setting-card">
+                    <h2 class="opt-title">언제</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/period :: rows('뜹니다')}"></div>
                     </div>
-                </fieldset>
-                <fieldset class="block">
-                    <legend th:class="${label}">보일 사람</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <th:block th:each="audience : ${audiences}"><label th:replace="~{fragments/form :: adminRadio('audience', ${audience.name()}, ${audience.label()}, ${audience.name() == popup.audience})}"></label></th:block>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">어디에, 누구에게</h2>
+                    <div class="opt-card">
+                        <div th:replace="~{admin/setting-rows :: pick('placement', '보일 곳', ${placements}, ${popup.placement}, null)}"></div>
+                        <div th:replace="~{admin/setting-rows :: pick('audience', '보일 사람', ${audiences}, ${popup.audience}, null)}"></div>
+                        <div th:replace="~{admin/setting-rows :: choice('type', '여는 방식', ${ {'WINDOW': '새 창', 'LAYER': '화면 안', 'TOP_BAR': '맨 위 띠'} }, ${popup.type}, '화면 안은 보던 화면 위에 뜨는 창이고, 맨 위 띠는 사이트 맨 위에 가로를 가득 채우며 높이는 내용만큼입니다.', null, null)}"></div>
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="popup-hide-days">다시 보지 않기</label><span th:replace="~{fragments/form :: requiredMark}"></span><button th:replace="~{admin/setting-rows :: ask('다시 보지 않기')}"></button></div>
+                            <div class="opt-number"><input id="popup-hide-days" name="hideDays" type="number" required min="0" max="365" th:value="${popup.hideDays}"><span>일</span></div>
+                            <p class="opt-more">팝업에 "다시 보지 않기"를 보이고, 누르면 이만큼 다시 뜨지 않습니다. 0이면 보이지 않고, 1이면 오늘 하루입니다.</p>
+                        </div>
                     </div>
-                </fieldset>
-                <fieldset>
-                    <legend th:class="${label}">여는 방식</legend>
-                    <div class="mt-2 flex flex-wrap gap-4 text-sm">
-                        <label th:each="type : ${types}" class="flex items-center gap-2">
-                            <input type="radio" name="type" th:value="${type.name()}" th:checked="${type.name() == popup.type}" th:class="${radio}">
-                            <span th:class="${label}" th:text="${type.label()}">화면 안에 뜨는 창</span></label>
+                </div>
+                <!--/* A strip on top of the site uses neither (popups-ui/popup-edit.js). */-->
+                <div id="popup-frame">
+                    <div id="popup-size" class="setting-card">
+                        <h2 class="opt-title">크기</h2>
+                        <div class="opt-card">
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="popup-width">너비</label><span th:replace="~{fragments/form :: requiredMark}"></span></div>
+                                <div class="opt-number"><input id="popup-width" name="width" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.width}"><span>px</span></div>
+                            </div>
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="popup-height">높이</label><span th:replace="~{fragments/form :: requiredMark}"></span></div>
+                                <div class="opt-number"><input id="popup-height" name="height" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.height}"><span>px</span></div>
+                            </div>
+                        </div>
                     </div>
-                </fieldset>
-                <label class="block">
-                    <span th:class="${label}">다시 보지 않기(일)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="hideDays" type="number" required min="0" max="365" th:value="${popup.hideDays}" th:class="${number}">
-                    <span class="mt-1 block text-xs text-slate-500">0: 없음, 1: 오늘 하루</span>
-                </label>
-            </div>
-
-            <!--/* A strip on top of the site uses neither (popups-ui/popup-edit.js). */-->
-            <p id="popup-strip-note" hidden class="text-xs text-slate-500">"사이트 맨 위 띠"는 가로를 가득 채우고 높이는 내용만큼입니다.</p>
-            <div id="popup-frame" class="space-y-4">
-                <fieldset id="popup-size" class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
-                    <legend class="px-1 text-sm font-semibold text-slate-900">크기(px)</legend>
-                    <label class="block">
-                        <span th:class="${label}">너비<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input name="width" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.width}" th:class="${number}">
-                    </label>
-                    <label class="block">
-                        <span th:class="${label}">높이<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input name="height" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.height}" th:class="${number}">
-                    </label>
-                </fieldset>
-                <fieldset id="popup-position" class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
-                    <legend class="px-1 text-sm font-semibold text-slate-900">위치(px)</legend>
-                    <label class="block">
-                        <span th:class="${label}">위에서</span>
-                        <input name="positionTop" type="number" min="0" th:max="${maxPosition}" th:value="${popup.positionTop}"
-                               placeholder="가운데" th:class="${number}">
-                    </label>
-                    <label class="block">
-                        <span th:class="${label}">가운데에서 옆으로</span>
-                        <input name="offsetX" type="number" th:min="${-maxPosition}" th:max="${maxPosition}" th:value="${popup.offsetX}"
-                               placeholder="가운데" th:class="${number}">
-                    </label>
-                    <p class="text-xs text-slate-500 sm:col-span-2">왼쪽은 -, 오른쪽은 +. 휴대폰에서는 늘 한가운데에 뜹니다.</p>
-                </fieldset>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <label class="block sm:col-span-2">
-                    <span th:class="${label}">링크 주소</span>
-                    <input name="linkUrl" type="url" autocomplete="off" maxlength="500" placeholder="https://"
-                           th:value="${popup.linkUrl}" th:class="${field}">
-                </label>
-                <label class="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="openInNewWindow" th:checked="${popup.openInNewWindow}" th:class="${check}">
-                    <span th:class="${label}">링크를 새 창으로 열기</span>
-                </label>
-                <label class="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="active" th:checked="${popup.active}" th:class="${check}">
-                    <span><span th:class="${label}">사이트에 보이기</span>
-                        <span class="block text-xs text-slate-500">끄면 기간과 상관없이 보이지 않습니다.</span></span>
-                </label>
+                    <div id="popup-position" class="setting-card">
+                        <h2 class="opt-title">위치</h2>
+                        <div class="opt-card">
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="popup-top">위에서</label><button th:replace="~{admin/setting-rows :: ask('위에서')}"></button></div>
+                                <div class="opt-number"><input id="popup-top" name="positionTop" type="number" min="0" th:max="${maxPosition}" th:value="${popup.positionTop}" placeholder="가운데"><span>px</span></div>
+                                <p class="opt-more">비우면 가운데입니다. 휴대폰에서는 늘 한가운데에 뜹니다.</p>
+                            </div>
+                            <div class="opt-row">
+                                <div class="opt-name"><label for="popup-offset">가운데에서 옆으로</label><button th:replace="~{admin/setting-rows :: ask('가운데에서 옆으로')}"></button></div>
+                                <div class="opt-number"><input id="popup-offset" name="offsetX" type="number" th:min="${-maxPosition}" th:max="${maxPosition}" th:value="${popup.offsetX}" placeholder="가운데"><span>px</span></div>
+                                <p class="opt-more">왼쪽은 -, 오른쪽은 +. 비우면 가운데이고, 휴대폰에서는 늘 한가운데에 뜹니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-card">
+                    <h2 class="opt-title">링크와 보이기</h2>
+                    <div class="opt-card">
+                        <div class="opt-row">
+                            <div class="opt-name"><label for="popup-link">링크 주소</label></div>
+                            <input id="popup-link" name="linkUrl" type="url" autocomplete="off" maxlength="500" placeholder="https://" th:value="${popup.linkUrl}" class="admin-input">
+                        </div>
+                        <div th:replace="~{admin/setting-rows :: onOff('openInNewWindow', '링크를 새 창으로 열기', ${popup.openInNewWindow}, null, false)}"></div>
+                        <div th:replace="~{admin/setting-rows :: onOff('active', '사이트에 보이기', ${popup.active}, '끄면 기간과 상관없이 보이지 않습니다.', false)}"></div>
+                    </div>
+                </div>
             </div>
         </form>
 

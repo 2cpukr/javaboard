@@ -23,6 +23,8 @@
 .opt-row > .password-reveal { flex: 0 1 60%; min-width: 0; }
 .opt-row > .password-reveal > input { margin: 0; }
 .opt-row > select { background: var(--jb-page); }
+.opt-row > .opt-wide { flex-basis: 75%; }
+.opt-row > :is([type="date"], [type="time"]).admin-input { flex: none; width: 11rem; }
 .opt-number { display: flex; flex: none; align-items: center; gap: 0.5rem; min-width: 8.625rem; color: var(--jb-slate-600); }
 .opt-number > input { width: 5rem; padding: 0.3125rem 0.5rem; border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; background: var(--jb-page); color: var(--jb-slate-900); text-align: right; }
 .opt-number > input:focus { border-color: var(--brand-500); outline: 1px solid var(--brand-500); }
@@ -32,9 +34,36 @@
 .opt-choice > label { position: relative; }
 .opt-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .opt-choice span { display: block; padding: 0.3125rem 0.625rem; border-radius: 0.25rem; color: var(--jb-slate-600); font-weight: 500; }
-.opt-choice input:hover + span { background: var(--jb-slate-100); }
+.opt-choice input:disabled { cursor: not-allowed; }
+.opt-choice input:disabled + span { opacity: 0.6; }
+.opt-choice input:hover:enabled + span { background: var(--jb-slate-100); }
 .opt-choice input:checked + span { background: var(--brand-600); color: #fff; }
 .opt-choice input:focus-visible + span { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+
+/* A picture: how it looks, and beside or under it the button that picks another (the file box lies unseen over it). */
+.opt-file-row { display: flex; flex: 1 0 100%; align-items: center; gap: 0.75rem; }
+.opt-file-wide { flex-wrap: wrap; }
+.opt-file-row > img { flex: none; max-width: 9rem; max-height: 10rem; border: 1px solid var(--jb-slate-200); border-radius: 0.375rem; background: var(--jb-slate-50); object-fit: contain; }
+.opt-file-wide > img { max-width: 100%; }
+.opt-file-tools { display: flex; flex: 1; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+.opt-file-more:not([hidden]) { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 0.5rem; }
+.opt-file-tools > .opt-file-more:not([hidden]) { display: contents; }
+.opt-file { position: relative; }
+.opt-file > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.opt-file > input::file-selector-button { cursor: pointer; }
+.opt-file > span { display: block; padding: 0.25rem 0.625rem; border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; background: var(--jb-page); color: var(--jb-slate-700); font-size: var(--jb-mark-size); font-weight: 500; }
+.opt-file > input:hover ~ span { background: var(--jb-slate-50); }
+.opt-file > input:focus-visible ~ span { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+.opt-file > .admin-invalid ~ span { @apply border-rose-500; }
+.opt-file-row:has(> img[hidden]) .opt-file > span:last-child, .opt-file-row:not(:has(> img[hidden])) .opt-file > span:not(:last-child) { display: none; }
+
+/* Two choices that say what each is. */
+.opt-boxes { display: grid; flex: 1 0 100%; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.opt-boxes > label { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--jb-slate-300); border-radius: 0.375rem; cursor: pointer; word-break: keep-all; }
+.opt-boxes > label:has(:checked) { border-color: var(--brand-500); background: var(--brand-50); }
+.opt-boxes input { margin-top: 0.1875rem; accent-color: var(--brand-600); }
+.opt-boxes strong { display: block; color: var(--jb-slate-800); font-weight: 600; }
+.opt-boxes strong + span { color: var(--jb-slate-500); font-size: var(--jb-mark-size); }
 
 /* The dialog keeps one size whatever group is shown; only the group scrolls. */
 .opt-dialog { overflow: hidden; }
@@ -54,9 +83,14 @@
 
 @media (max-width: 639px) {
     .opt-row > :is(.admin-input, .password-reveal, .opt-with-button, .name-box) { flex-basis: 100%; }
-    .opt-row:has(> :is(.opt-number, .admin-switch)) > .opt-name { display: flex; flex: 1 1 0; align-items: center; gap: 0.25rem; min-width: 0; }
+    .opt-row:has(> :is(.opt-number, .admin-switch, [type="date"], [type="time"])) > .opt-name { display: flex; flex: 1 1 0; align-items: center; gap: 0.25rem; min-width: 0; }
     .opt-number { min-width: 7.25rem; }
-    .opt-number > input { width: 4.25rem; }
+    .opt-number > input { width: 4.25rem; padding-inline: 0.25rem; }
+    .opt-row > :is([type="date"], [type="time"]).admin-input { width: 9.25rem; padding-inline: 0.5rem; }
+    .opt-row:has(> :is([type="date"], [type="time"])) { column-gap: 0.375rem; }
+    .opt-choice { flex-wrap: wrap; }
+    .opt-choice span { white-space: nowrap; }
+    .admin-page-actions:has([data-says]) { flex-direction: column; align-items: stretch; }
     .opt-dialog-head { padding: 0.75rem 1rem; }
     .opt-dialog-says { padding: 0 1rem; }
     .opt-dialog-groups { padding: 0.875rem 1rem; }
@@ -78,6 +112,7 @@
 .order-title { color: var(--jb-slate-500); font-weight: 400; }
 .order-title:not(:empty)::after { content: " · "; }
 .opt-cards { max-width: 47.5rem; padding: 1.25rem 1.5rem 1.75rem; }
+.opt-cards > [role="alert"][hidden] + * { margin-top: 0; }
 .opt-cards > * + *, .setting-card + .setting-card { margin-top: 1.25rem; }
 .setting-card > .opt-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .setting-card .setting-page { color: var(--brand-600); font-weight: 500; }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The days something is shown, across a form of two columns (banners, popups): it asks for days only, and for times
+<!--/* The days something is shown, across a form of two columns (site logos): it asks for days only, and for times
        once "시각까지 정하기" is pressed. common-ui/period.js fills and reads it. verb: what the thing does then
        ("나옵니다", "뜹니다"). */-->
 <div th:fragment="fields(verb)" data-period class="grid gap-4 sm:col-span-2 sm:grid-cols-2">
@@ -12,6 +12,28 @@
                 class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">시각까지 정하기</button>
     </div>
 </div>
+
+<!--/* The same as rows of a form (admin/setting-rows.html), in one card with others or alone. */-->
+<div th:fragment="rows(verb)" data-period class="opt-part">
+    <div th:replace="~{admin/period :: dayRow('starts', '시작하는', |비우면 저장하자마자 ${verb}.|)}"></div>
+    <div th:replace="~{admin/period :: timeRow('starts', '시작하는', |비우면 0시부터 ${verb}.|)}"></div>
+    <div th:replace="~{admin/period :: dayRow('ends', '끝나는', |이날까지 ${verb}. 비우면 끌 때까지 계속 ${verb}.|)}"></div>
+    <div th:replace="~{admin/period :: timeRow('ends', '끝나는', |이 시각까지 ${verb}. 비우면 그날이 끝날 때까지 ${verb}.|)}"></div>
+    <div class="opt-row">
+        <button type="button" data-period-times aria-expanded="false"
+                class="ml-auto rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">시각까지 정하기</button>
+    </div>
+</div>
+<div th:fragment="dayRow(name, word, hint)" class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, |${name}-day|, |${word} 날|, true)}"></div>
+    <input type="date" th:id="|${name}-day|" th:name="|${name}Day|" min="2000-01-01" max="9998-12-31" class="admin-input">
+    <p th:replace="~{admin/setting-rows :: more(${hint})}"></p>
+</div>
+<div th:fragment="timeRow(name, word, hint)" data-period-time hidden><div class="opt-row">
+    <div th:replace="~{admin/setting-rows :: name(${name}, |${name}-time|, |${word} 시각|, true)}"></div>
+    <input type="time" th:id="|${name}-time|" th:name="|${name}Time|" class="admin-input">
+    <p th:replace="~{admin/setting-rows :: more(${hint})}"></p>
+</div></div>
 
 <!--/* The period in a list's row (DisplayTime.periodStart, periodEnd; null: open). */-->
 <th:block th:fragment="shown(startsAt, endsAt)">
