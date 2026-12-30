@@ -1099,3 +1099,4 @@
 - [x] 중고장터 글의 거래 상태 옆 물음표로 장터 규칙 안내 (2026-12-30-market-rules-and-general-check.txt)
 - [x] 중고장터 목록의 "일반판매" 체크 버튼과 회원별로 기억하는 체크 버튼 (2026-12-30-market-rules-and-general-check.txt)
 - [x] 휴대폰 쪽 번호를 가운데로 모으고 이전과 다음은 화살표로, 글의 답글은 종이 아이콘으로 (2026-12-30-phone-page-numbers-and-reply-icon.txt)
+- [x] 중고장터 글의 거래 상태를 한 칸에 모으고, 목록의 지나간 글은 흐리게 제목 앞에 글자 상자 (2026-12-30-market-status-look.txt)

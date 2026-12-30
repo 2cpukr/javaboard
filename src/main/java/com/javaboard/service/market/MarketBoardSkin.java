@@ -68,6 +68,11 @@ public class MarketBoardSkin implements BoardSkin {
     public record Trade(MarketStatus status, boolean seller, boolean reopens, Long completed, MarketRelists.Relist relist,
                         List<String> rules) {
 
+        /** The states an open trade may be switched between, in the order they are shown. */
+        public List<MarketStatus> choices() {
+            return List.of(MarketStatus.SELLING, MarketStatus.HOLD, MarketStatus.SOLD, MarketStatus.UNSOLD);
+        }
+
         /** What closing the trade asks first. */
         public String closingQuestion() {
             return "거래를 마감할까요? 글이 비밀글이 되어 글쓴이와 댓글을 단 회원만 볼 수 있습니다.";
@@ -108,7 +113,7 @@ public class MarketBoardSkin implements BoardSkin {
         for (var article : posts) {
             var status = status(article);
             if (status != MarketStatus.SELLING) {
-                badges.put(article.getId(), new RowBadge(status.label(), status.closed()));
+                badges.put(article.getId(), new RowBadge(status.label(), status.closed(), status.letter()));
             }
         }
         return badges;

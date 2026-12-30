@@ -40,7 +40,7 @@
   - 게시판 목록 제목 뒤 표시는 `BoardSkin.badges(게시판, 글들)`(`RowBadge`; 목록이 읽은 글로 줄과 함께 만들어 쿼리가 없음. 글에 없는 값이 필요할 때만 `rowBadges`를 직접 구현), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`(댓글 아래)·`commentActionFragment()`(답글·신고 아이콘 앞의 버튼이나 표시)와 `postExtras`, 댓글 하나를 글 아래에 한 번 더 보이려면 `pickedComment`·`pickedCommentFragment`(내용은 `fragments/comments :: said`), 글이 주는 포인트를 제목 오른쪽 끝의 작은 상자로 보이려면 `rewardBox`(`RewardBox`, `fragments/post :: header`; 제목 아래 값 줄은 없어짐), 답글(답변 글)을 두지 않으려면 `replyPosts()`를 false로, 글 수정이 아닌 스킨 값 저장은 `Article.noteExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
   - 포인트 한 사유·대상의 합계는 `PointLedger.total`.
   - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`, 글 폼에서 이름을 안에 적은 좁은 칸과 옆의 작은 안내(휴대폰은 물음표)로 두려면 `SkinField.explained(안내)`.
-  - 목록의 짧은 표시(제목 칸 오른쪽 끝, 휴대폰은 글쓴이 줄의 댓글 수 왼쪽(`with-badge`), 1:1 문의의 상태 칸)는 `row-badge`, 끝난 것은 `is-done`(site.css). 글이 주는 포인트처럼 기본 목록의 맨 오른쪽 칸에 글 보기와 같은 상자(`row-reward`)로 두려면 스킨의 `BoardSkin.rewardColumn`이 칸 이름을 줌.
+  - 목록의 짧은 표시(제목 칸 오른쪽 끝, 휴대폰은 글쓴이 줄의 댓글 수 왼쪽(`with-badge`), 1:1 문의의 상태 칸)는 `row-badge`, 끝난 것은 `is-done`(site.css). 지나간 글로 보이려면(줄 전체를 흐리게, 제목 앞에 글자 하나의 상자, `is-past`·`past-box`) `RowBadge`에 `letter`를 줌. 글이 주는 포인트처럼 기본 목록의 맨 오른쪽 칸에 글 보기와 같은 상자(`row-reward`)로 두려면 스킨의 `BoardSkin.rewardColumn`이 칸 이름을 줌.
   - 개인정보인 칸은 `SkinField.personal(가리는 함수)`: 글쓴이 말고는 가린 값만 나가고, 전체 값은 `SkinFields.personal`(부르는 쪽이 감사 로그를 남김).
   - 사람 없이 글을 지울 때(보관 기간) `ArticleService.purge`.
   - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)

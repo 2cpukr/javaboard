@@ -275,8 +275,8 @@ class MarketSellerTest extends BoardWebTest {
     void theRulesBesideTheStatusFitWhoeverLooks() throws Exception {
         var seller = member("mks-seller");
         long id = write(seller, market, "규칙을 볼 노트북", "한 대");
-        assertThat(page(seller, post(id))).satisfies(inOrder("market-status", "장터 규칙 설명", "보류는 글이 그대로", "판매중으로 되돌릴 수 있습니다.",
-                "낸 포인트는", "market-sold")).doesNotContain("거래를 보증하지 않습니다");
+        assertThat(page(seller, post(id))).satisfies(inOrder("market-status", "market-sold", "장터 규칙 설명", "보류는 글이 그대로", "판매중으로 되돌릴 수 있습니다.",
+                "낸 포인트는")).doesNotContain("거래를 보증하지 않습니다");
         var buyer = member("mks-other");
         assertThat(page(buyer, post(id))).contains("댓글을 단 회원만 계속 볼 수 있습니다.", "거래가 끝날 때 알림을 받습니다.", "거래를 보증하지 않습니다.")
                 .contains("마음에 들지 않는 판매자는 이름을 눌러 차단할 수 있습니다.").doesNotContain("보류는 글이 그대로");
