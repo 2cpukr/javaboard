@@ -145,7 +145,7 @@ class GiveawayTest extends BoardWebTest {
         long before = points("ga-a");
         long beforeB = points("ga-b");
         int noticesBefore = giveawayNotices("ga-a");
-        assertThat(page(a, post(giving, article))).contains("id=\"giveaway\"", "선착순 2명", "가입 30일 이상", "giveaway-apply");
+        assertThat(page(a, post(giving, article))).contains("id=\"giveaway\"", "선착순 2명", "신청 조건", ">30일 이상<", "giveaway-apply");
 
         act(a, article, "apply");
         assertThat(page(a, post(giving, article))).contains("추첨에 신청했습니다.", "giveaway-withdraw", "1명");
@@ -332,7 +332,7 @@ class GiveawayTest extends BoardWebTest {
         applyAt(member("ga-a"), climbing, 1);
         act(writer, climbing, "cancel");
         assertThat(page(writer, post(giving, climbing))).as("what it was, and that it was called off")
-                .contains("사다리 3명", ">커피<", "신청가", "1명", "가입 30일 이상", "canceled-stamp", "추첨이 취소되었습니다.")
+                .contains("사다리 3명", ">커피<", "신청가", "1명", "신청 조건", ">30일 이상<", "canceled-stamp", "추첨이 취소되었습니다.")
                 .doesNotContain("name=\"lane\"", "giveaway-cancel", "giveaway-edit");
         long applied = postWithGiveaway("RANDOM", 1, 0);
         var a = member("ga-a");
@@ -604,7 +604,18 @@ class GiveawayTest extends BoardWebTest {
 
         // ga-poor holds 10 points; ga-quiet has the points but has written nothing yet.
         var poor = member("ga-poor");
-        assertThat(page(poor, post(giving, article))).contains("포인트 500점 이상", "게시글 1개 이상", "댓글 1개 이상");
+        assertThat(page(poor, post(giving, article))).contains(">500점 이상<", "나는 " + points("ga-poor") + "점", "나는 0개", "모자람", "조건이 모자랍니다")
+                .doesNotContain("giveaway-apply\"");
+        assertThat(page(browser(), post(giving, article))).as("a visitor sees only what is asked")
+                .contains(">500점 이상<").doesNotContain("giveaway-mine", "조건이 모자랍니다");
+        assertThat(page(member("ga-writer"), post(giving, article))).contains(">500점 이상<").doesNotContain("giveaway-mine");
+        var seen = appCall("GET", "/api/v1/boards/" + giving.getCode() + "/articles/" + article, appToken("ga-poor", PASSWORD), null).body();
+        assertThat((Boolean) JsonPath.read(seen, "$.giveaway.short")).isTrue();
+        assertThat((Boolean) JsonPath.read(seen, "$.giveaway.canApply")).isFalse();
+        assertThat((String) JsonPath.read(seen, "$.giveaway.conditions[0]")).isEqualTo("포인트 500점 이상");
+        assertThat((String) JsonPath.read(seen, "$.giveaway.checks[0].need")).isEqualTo("500점 이상");
+        assertThat((String) JsonPath.read(seen, "$.giveaway.checks[0].mine")).isEqualTo(points("ga-poor") + "점");
+        assertThat((Boolean) JsonPath.read(seen, "$.giveaway.checks[0].met")).isFalse();
         act(poor, article, "apply");
         assertThat(page(poor, post(giving, article))).contains("포인트가 500점 이상인 회원만 신청할 수 있습니다.");
         var quiet = member("ga-quiet");
@@ -614,6 +625,8 @@ class GiveawayTest extends BoardWebTest {
         act(quiet, article, "apply");
         assertThat(page(quiet, post(giving, article))).contains("댓글을 1개 이상 쓴 회원만 신청할 수 있습니다.");
         submitForm(quiet, post(giving, article), post(giving, article) + "/comments", Map.of("content", "신청하려고 쓴 댓글"));
+        assertThat(page(quiet, post(giving, article))).as("all met").contains("giveaway-apply", "나는 1개", "채움")
+                .doesNotContain("모자람", "조건이 모자랍니다");
         act(quiet, article, "apply");
         assertThat(page(quiet, post(giving, article))).contains("추첨에 신청했습니다.", "giveaway-withdraw");
     }
@@ -669,7 +682,7 @@ class GiveawayTest extends BoardWebTest {
         assertThat(applyAt(b, article, 2)).contains("다른 회원이 먼저 고른 자리입니다.");
         assertThat(applyAt(b, article, 3)).contains("없는 자리입니다.");
         assertThat(applyAt(b, article, 0)).as("who starts where is seen, not where it leads")
-                .contains("신청가", ">나<", "2명").doesNotContain("aria-label=\"1번 자리\"", "data-rungs");
+                .contains("신청가", ">신청나<", "내 자리", "2명").doesNotContain("aria-label=\"1번 자리\"", "data-rungs");
         // An app from before lanes were chosen gets the one left.
         assertThat(location(act(member("ga-c"), article, "apply"))).contains("#giveaway");
         assertThat(lanes(article)).containsExactlyInAnyOrderEntriesOf(Map.of("ga-a", 2, "ga-b", 0, "ga-c", 1));
