@@ -78,6 +78,9 @@ class CoreTableDescriptions implements TableDescriptions {
             link_details=해외 링크의 "한국어로 자세히 보기"
             link_summary_removals=글쓴이가 자기 글에서 지운 링크 요약
             ad_check_days=날짜마다 AI에게 광고인지 물은 글 수
+            answer_boards=AI 답 보기를 쓰는 게시판과 볼 사람
+            answer_uses=회원마다 그날 AI 답을 본 횟수
+            post_vectors=AI 답 보기가 뜻으로 찾는 글의 벡터(pgvector가 있을 때)
             ai_usage_days=날짜와 AI마다 부른 횟수·토큰·추정 비용
             mail_request_logs=메일 요청 기록
             post_collections=내 모음
