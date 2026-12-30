@@ -45,7 +45,7 @@ public class GiveawaySettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(FEE.definition(
-                "추첨에 당첨되지 않은 신청자가 내는 포인트 (당첨자 차감 포인트의 %, 글쓴이에게 감, 이미 만든 추첨은 그대로, 기본 "
+                "랜덤 추첨에 당첨되지 않은 신청자가 내는 포인트 (당첨자 차감 포인트의 %, 글쓴이에게 감, 이미 만든 추첨은 그대로, 기본 "
                         + DEFAULT_FEE_PERCENT + ")",
                 "추첨 미당첨 비율은 0~100 사이의 정수로 입력하세요."),
                 MAX_COST.definition(

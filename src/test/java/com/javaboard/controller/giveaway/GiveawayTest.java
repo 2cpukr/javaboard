@@ -158,6 +158,28 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(a, post(giving, article))).contains("당첨되었습니다!");
     }
 
+    /** One who no longer holds the points when it is drawn wins nothing, and first come that costs nothing either. */
+    @Test
+    void firstComeChargesNobodyButTheWinners() throws Exception {
+        long article = postWithGiveaway("FIRST_COME", 2, 100);
+        var a = member("ga-a");
+        assertThat(page(a, post(giving, article))).contains("당첨 시 100점 차감", "당첨되면 100점이 빠집니다.")
+                .doesNotContain("미당첨", "안 되면");
+        long random = postWithGiveaway("RANDOM", 2, 100);
+        assertThat(page(a, post(giving, random))).contains("당첨 시 100점 차감, 미당첨 시 20점", "당첨되면 100점, 안 되면 20점이 빠집니다.");
+        act(a, article, "apply");
+        long before = points("ga-a");
+        long writer = points("ga-writer");
+        jdbcTemplate.update("UPDATE users SET points = 50 WHERE username = 'ga-a'");
+        try {
+            endNow(article);
+            assertThat(points("ga-a")).isEqualTo(50);
+            assertThat(points("ga-writer")).isEqualTo(writer);
+        } finally {
+            jdbcTemplate.update("UPDATE users SET points = ? WHERE username = 'ga-a'", before);
+        }
+    }
+
     @Test
     void randomIsDrawnAtTheEndAndTheOthersPayTheAuthor() throws Exception {
         long article = postWithGiveaway("RANDOM", 1, 100);
