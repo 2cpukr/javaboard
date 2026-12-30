@@ -110,7 +110,7 @@ public class DailyVoteQueryService {
         var shownPhotos = photos(today, rows);
         return new View(new DailyVotePage(!seen.test(today) ? closed(today)
                 : today(userId, administrator, today, hung.get(today.getCandidateId()), author.apply(today), shownPhotos),
-                rows(userId, rows, authors, shownPhotos), past.stream().limit(shown).map(vote -> seen.test(vote) ? past(vote, author.apply(vote), administrator)
+                rows(userId, administrator, rows, authors, shownPhotos), past.stream().limit(shown).map(vote -> seen.test(vote) ? past(vote, author.apply(vote), administrator)
                 : new DailyVotePage.Past(MONTH_DAY.format(vote.getVoteDate()), null, null, null, null, null, true, null)).toList(),
                 !morePast && past.size() > shown, Stream.concat(rules().stream(), limits().stream()).toList(),
                 administrator, administrator ? 0 : points.forReporting(), settings.reportDays(), photos.maxBytes(), missed),
@@ -133,14 +133,9 @@ public class DailyVoteQueryService {
         if (found == null) {
             return List.of();
         }
-        boolean pays = hung && points.forPhoto() > 0 && found.stream().filter(DailyVotePhoto::isByAuthor).count() == 1;
+        boolean pays = hung && points.forPhoto() > 0;
         return found.stream().sorted(Comparator.comparing(DailyVotePhoto::getSide)).map(photo -> new DailyVotePage.Photo(photo.getId(),
                 photo.getSide(), photo.getImageWidth(), photo.getImageHeight(), pays && photo.isByAuthor())).toList();
-    }
-
-    /** The photos of a candidate being changed. */
-    public List<DailyVotePage.Photo> photosOf(Long candidateId) {
-        return photos(photos.ofCandidate(candidateId), false);
     }
 
     /** To who may not see it: only the days it hangs. */
@@ -157,7 +152,7 @@ public class DailyVoteQueryService {
                 vote.getVotesA(), vote.getVotesB(), mine, author, reportable, photos(shownPhotos.get(vote.getCandidateId()), true), vote.isHidden());
     }
 
-    private List<DailyVotePage.Row> rows(Long userId, Page<DailyVoteCandidate> found, Map<Long, Author> authors,
+    private List<DailyVotePage.Row> rows(Long userId, boolean administrator, Page<DailyVoteCandidate> found, Map<Long, Author> authors,
                                           Map<Long, List<DailyVotePhoto>> shownPhotos) {
         var ids = found.map(DailyVoteCandidate::getId).toList();
         Set<Long> recommended = userId == null || ids.isEmpty() ? Set.of() : marks.markedBy(userId, Kind.RECOMMEND, ids);
@@ -171,10 +166,15 @@ public class DailyVoteQueryService {
                     candidate.getAuthorId().equals(userId), recommended.contains(candidate.getId()),
                     waiting && rank == 1 && candidate.getRecommends() >= settings.minRecommends(),
                     photos(shownPhotos.get(candidate.getId()), false),
-                    waiting && candidate.getAuthorId().equals(userId) && candidate.getRecommends() == 0, candidate.getEdits(),
+                    candidate.getAuthorId().equals(userId) && editable(candidate, administrator), candidate.getEdits(),
                     candidate.isHidden(), candidate.isWaiting() ? null : displayTime.formatDate(candidate.getCreatedAt()).substring("yyyy-".length())));
         }
         return rows;
+    }
+
+    /** To its member: one that was reported looks as if it could still be changed, and is refused then; an administrator may know. */
+    private static boolean editable(DailyVoteCandidate candidate, boolean administrator) {
+        return candidate.isEditable() || !administrator && candidate.isWaiting() && !candidate.isHidden() && candidate.getRecommends() == 0;
     }
 
     private static DailyVotePage.Past past(DailyVote vote, String author, boolean administrator) {

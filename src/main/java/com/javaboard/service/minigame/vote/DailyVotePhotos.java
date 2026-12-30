@@ -113,24 +113,16 @@ public class DailyVotePhotos {
         return photos.shown(vote.getId(), candidateIds);
     }
 
-    Optional<DailyVotePhoto> find(Long id) {
-        return photos.findById(id);
-    }
-
-    List<DailyVotePhoto> ofCandidate(Long candidateId) {
-        return photos.findByCandidateId(candidateId);
-    }
-
     List<DailyVotePhoto> ofQuestions() {
         return photos.findByQuestionIdIsNotNull();
     }
 
-    boolean onCandidate(Long candidateId, VoteChoice side) {
-        return photos.existsByCandidateIdAndSide(candidateId, side);
+    Optional<DailyVotePhoto> onCandidate(Long candidateId, VoteChoice side) {
+        return photos.findByCandidateIdAndSide(candidateId, side).stream().findFirst();
     }
 
-    boolean onVote(Long voteId, VoteChoice side) {
-        return photos.existsByVoteIdAndSide(voteId, side);
+    Optional<DailyVotePhoto> onVote(Long voteId, VoteChoice side) {
+        return photos.findByVoteIdAndSide(voteId, side).stream().findFirst();
     }
 
     /** Whether its member put up either one. */

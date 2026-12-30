@@ -28,6 +28,10 @@ public class DailyVoteForm {
     private boolean photoGoneA;
     private boolean photoGoneB;
 
+    /** The photo of that side an administrator saw when they opened the form. */
+    private Long seenA;
+    private Long seenB;
+
     public String getChoiceA() { return choiceA; }
 
     public void setChoiceA(String choiceA) { this.choiceA = choiceA; }
@@ -52,8 +56,16 @@ public class DailyVoteForm {
 
     public void setPhotoGoneB(boolean photoGoneB) { this.photoGoneB = photoGoneB; }
 
+    public Long getSeenA() { return seenA; }
+
+    public void setSeenA(Long seenA) { this.seenA = seenA; }
+
+    public Long getSeenB() { return seenB; }
+
+    public void setSeenB(Long seenB) { this.seenB = seenB; }
+
     /** What is to be done with the photo of either side. */
     public List<DailyVotePhotoChange> photos() {
-        return List.of(new DailyVotePhotoChange(VoteChoice.A, filesA, photoGoneA), new DailyVotePhotoChange(VoteChoice.B, filesB, photoGoneB));
+        return List.of(new DailyVotePhotoChange(VoteChoice.A, filesA, photoGoneA, seenA), new DailyVotePhotoChange(VoteChoice.B, filesB, photoGoneB, seenB));
     }
 }

@@ -16,7 +16,7 @@
             <h1 class="admin-title">신고 관리</h1>
             <p class="mt-1 text-sm text-slate-500">회원이 신고했거나 AI가 광고로 의심한 글·댓글입니다. 회원의 신고만으로 숨겨지지는 않고, 글을 열어 삭제하면 신고도 처리 완료가 됩니다.
                 게시판 관리자도 자기 게시판의 신고를 게시판 화면에서 처리할 수 있습니다.
-                A vs B의 후보는 "내리기"를 누르면 바로 내려갑니다.</p>
+                A vs B의 후보는 "삭제"를 누르면 바로 삭제됩니다.</p>
         </header>
 
         <!--/* Where members may report. A board opens its settings on 게시판 관리 and 받은 쪽지 신고 its setting on 사이트 설정
@@ -144,7 +144,7 @@
                                 <button th:if="${report.toConfirm()}" type="button" data-closed="true"
                                         class="report-close-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">비밀로 두기</button>
                                 <button th:each="choice : ${report.choices()}" type="button" th:with="down=${choice.name() == 'DONE' and report.takesDown()}"
-                                        th:attr="data-status=${choice.name()},data-down=${down} ? 'true' : null" th:text="${down} ? '내리기' : ${choice.label()}"
+                                        th:attr="data-status=${choice.name()},data-down=${down} ? 'true' : null" th:text="${down} ? '삭제' : ${choice.label()}"
                                         class="report-status-button rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">처리 완료</button>
                             </div>
                         </td>

@@ -1,28 +1,34 @@
 package com.javaboard.controller.minigame;
 
+import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.board.AttachmentController;
 import com.javaboard.controller.board.FileResponses;
 import com.javaboard.controller.site.SitePage;
+import com.javaboard.dto.minigame.vote.DailyVoteForm;
+import com.javaboard.dto.minigame.vote.DailyVotePage;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SitePublicPages;
-import com.javaboard.domain.minigame.vote.VoteChoice;
 import com.javaboard.service.attachment.ThumbnailQueue;
 import com.javaboard.service.minigame.vote.DailyVotePhotoDesk;
 import com.javaboard.service.minigame.vote.DailyVotePhotos;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
-/** The daily votes' photos: shown to who may see the vote, put up and taken down by administrators ({@link DailyVoteAdministrators}). */
+/** The daily votes' photos: shown to who may see the vote, changed by administrators ({@link DailyVoteAdministrators}). */
 @SitePage
 public class DailyVotePhotoController implements SitePublicPages {
 
@@ -30,13 +36,15 @@ public class DailyVotePhotoController implements SitePublicPages {
     private final DailyVotePhotoDesk desk;
     private final ThumbnailQueue thumbnails;
     private final DailyVoteAdministrators administrators;
+    private final DailyVoteScreen screen;
 
     public DailyVotePhotoController(DailyVotePhotos photos, DailyVotePhotoDesk desk, ThumbnailQueue thumbnails,
-                                    DailyVoteAdministrators administrators) {
+                                    DailyVoteAdministrators administrators, DailyVoteScreen screen) {
         this.photos = photos;
         this.desk = desk;
         this.thumbnails = thumbnails;
         this.administrators = administrators;
+        this.screen = screen;
     }
 
     @Override
@@ -52,29 +60,34 @@ public class DailyVotePhotoController implements SitePublicPages {
                 administrators.are(authentication)));
     }
 
-    /** On a side of a candidate, or else on the vote of now. */
-    @PostMapping("/games/vote/photos")
-    public String put(@RequestParam(required = false) Long candidate, @RequestParam(required = false) Long vote,
-                      @RequestParam VoteChoice side, @RequestParam MultipartFile files, DailyVoteBack at, Authentication authentication,
-                      @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes redirect) {
+    /** The page with an administrator's form for the photos of a candidate, in its row, or else of the vote of now, under it. */
+    @GetMapping("/games/vote/photos")
+    public String editForm(@RequestParam(required = false) Long candidate, DailyVoteBack at, Authentication authentication,
+                           @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model, RedirectAttributes redirect) {
         administrators.require(authentication);
-        return DailyVoteController.act(at, redirect, () -> {
-            if (candidate != null) {
-                desk.putOnCandidate(principal.getUserId(), candidate, side, files);
-            } else {
-                desk.putOnVote(principal.getUserId(), vote, side, files);
-            }
-            return "사진을 넣었습니다.";
-        });
+        return screen.edit(new DailyVotePage.Editing(candidate, false), at, authentication, principal, model, redirect);
     }
 
-    @PostMapping("/games/vote/photos/{id}/remove")
-    public String remove(@PathVariable Long id, DailyVoteBack at, Authentication authentication,
-                         RedirectAttributes redirect) {
+    @PostMapping("/games/vote/photos")
+    public String edit(@RequestParam(required = false) Long candidate, @RequestParam(required = false) Long vote,
+                       @ModelAttribute("form") DailyVoteForm form, BindingResult result, DailyVoteBack at, Authentication authentication,
+                       @AuthenticationPrincipal DatabaseUserPrincipal principal, Model model, RedirectAttributes redirect) {
         administrators.require(authentication);
-        return DailyVoteController.act(at, redirect, () -> {
-            desk.remove(id);
-            return "사진을 내렸습니다.";
-        });
+        if (!result.hasErrors()) {
+            try {
+                if (candidate != null) {
+                    desk.changeOfCandidate(principal.getUserId(), candidate, form.photos());
+                } else {
+                    desk.changeOfVote(principal.getUserId(), vote, form.photos());
+                }
+                return DailyVoteController.act(at, redirect, () -> "사진을 고쳤습니다.");
+            } catch (BusinessException e) {
+                if (e.getStatus() == HttpStatus.NOT_FOUND) {
+                    throw e;
+                }
+                FormErrors.reject(result, e);
+            }
+        }
+        return screen.edit(new DailyVotePage.Editing(candidate, false), at, authentication, principal, model, redirect);
     }
 }

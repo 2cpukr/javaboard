@@ -134,8 +134,8 @@ public enum AuditAction implements AuditActionType {
     DAILY_VOTE_ADMIN_OPEN("POST", "/games/vote/candidates/{id}/open", "DAILY_VOTE"),
     /** An administrator put a photo on a candidate or on the vote of now ({@code candidate=<id>}, {@code vote=<id>}). */
     DAILY_VOTE_ADMIN_PHOTO("POST", "/games/vote/photos", "DAILY_VOTE"),
-    /** An administrator took only the photo down. */
-    DAILY_VOTE_ADMIN_PHOTO_REMOVE("POST", "/games/vote/photos/{id}/remove", "DAILY_VOTE"),
+    /** An administrator took a photo away or put another in its place. */
+    DAILY_VOTE_ADMIN_PHOTO_REMOVE("POST", "/games/vote/photos", "DAILY_VOTE"),
     /** The kept questions of the daily vote: one added, changed (words or photos), deleted, put in another place, or a used one put back. */
     DAILY_VOTE_QUESTION_CREATE("POST", "/api/admin/minigames/vote/questions", "DAILY_VOTE_QUESTION"),
     DAILY_VOTE_QUESTION_UPDATE("POST", "/api/admin/minigames/vote/questions/{id}", "DAILY_VOTE_QUESTION"),

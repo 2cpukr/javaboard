@@ -73,8 +73,8 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         recommend("votec-one", id, true);
         var admin = admin();
         assertThat(page(admin, PAGE)).contains("비밀로 닫을까요?", ">비밀로</button>");
-        assertThat(press(admin, id, "close")).contains("비밀로 닫았습니다.", LOCK, "공랭 vs 수랭", ">다시 열기</button>", ">내리기</button>")
-                .doesNotContain(">비밀로</button>", "공랭 vs 수랭 사진 내리기", "data-rank=\"1\"");
+        assertThat(press(admin, id, "close")).contains("비밀로 닫았습니다.", LOCK, "공랭 vs 수랭", ">다시 열기</button>", ">삭제</button>")
+                .doesNotContain(">비밀로</button>", "photos?candidate=", "data-rank=\"1\"");
         assertThat(lastAudit("DAILY_VOTE_ADMIN_CLOSE")).containsEntry("target_id", String.valueOf(id));
 
         assertThat(page(member("votec-author"), PAGE)).contains(LOCK, "공랭 vs 수랭", ">삭제</button>").doesNotContain("다시 열기");
@@ -127,6 +127,23 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         assertThat(points("votec-one")).isZero();
     }
 
+    /** One 삭제 in each row; an administrator's own that is closed goes as an administrator's. */
+    @Test
+    void anAdministratorDeletesTheirOwnLikeAMemberUntilItIsClosed() throws Exception {
+        var admin = admin();
+        add(admin, "공랭", "수랭");
+        long id = candidate("공랭");
+        var delete = PAGE + "/candidates/" + id + "/delete";
+        var down = PAGE + "/candidates/" + id + "/report";
+        assertThat(page(admin, PAGE)).contains(delete).doesNotContain(down);
+        give("votec-one", 100);
+        report("votec-one", id);
+        press(admin, id, "close");
+        assertThat(page(admin, PAGE)).contains(down).doesNotContain(delete);
+        assertThat(press(admin, id, "report")).contains("삭제했습니다.");
+        assertThat(points("votec-one")).isEqualTo(100);
+    }
+
     @Test
     void takingAClosedOneDownPaysItsReportersBackWithinTheirDays() throws Exception {
         add(member("votec-author"), "공랭", "수랭");
@@ -140,7 +157,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
                 Timestamp.from(Instant.now().minus(8, ChronoUnit.DAYS)), id("votec-one"));
         var admin = admin();
         assertThat(press(admin, id, "close")).as("left closed").contains("비밀로 닫았습니다.");
-        assertThat(press(admin, id, "report")).contains("후보를 내렸습니다.");
+        assertThat(press(admin, id, "report")).contains("삭제했습니다.");
         assertThat(points("votec-one")).as("too late").isZero();
         assertThat(points("votec-two")).isEqualTo(100);
         assertThat(points("votec-three")).isEqualTo(100);
@@ -162,12 +179,12 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
             give(member, 100);
             report(member, id);
         }
-        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("다음 후보", ">비밀로 닫기</button>", ">내리기</button>", ">조치 불필요</button>"))
+        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder("다음 후보", ">비밀로 닫기</button>", ">삭제</button>", ">조치 불필요</button>"))
                 .doesNotContain("비밀로 두기");
         closedOnReports(id, true, 200);
         assertThat(page(browser(), PAGE)).doesNotContain("공랭");
         var row = page(admin, "/admin/reports?status=done").split("class=\"report-row ")[1];
-        assertThat(row).as("the newest of all reports done").satisfies(TextOrder.inOrder(">비밀</span>", "공랭 vs 수랭", "처리 완료", ">다시 열기</button>", ">내리기</button>"))
+        assertThat(row).as("the newest of all reports done").satisfies(TextOrder.inOrder(">비밀</span>", "공랭 vs 수랭", "처리 완료", ">다시 열기</button>", ">삭제</button>"))
                 .doesNotContain(">조치 불필요</button>");
 
         closedOnReports(id, false, 200);
@@ -189,7 +206,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
             report(member, id);
         }
         var admin = admin();
-        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder(">비밀</span>", ">다시 열기</button>", ">비밀로 두기</button>", ">내리기</button>"));
+        assertThat(page(admin, "/admin/reports")).satisfies(TextOrder.inOrder(">비밀</span>", ">다시 열기</button>", ">비밀로 두기</button>", ">삭제</button>"));
         closedOnReports(id, true, 200);
         assertThat(page(admin, "/admin/reports?status=done")).contains("다시 열기").doesNotContain("비밀로 두기");
     }
@@ -225,7 +242,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         jdbcTemplate.update("UPDATE daily_votes SET vote_date = ?", java.sql.Date.valueOf(today().minusDays(7)));
         picker.nightly();
         assertThat(page(browser(), PAGE)).contains("비밀로 닫힌 vs</p>", "vote-pick").doesNotContain("공랭");
-        assertThat(page(admin, PAGE)).contains(">공랭</span>", "공랭 vs 수랭 다시 열기", "지난 vs를 내릴까요?");
+        assertThat(page(admin, PAGE)).contains(">공랭</span>", "공랭 vs 수랭 다시 열기", "지난 vs를 삭제할까요?");
         assertThat(press(admin, id, "open")).contains("다시 열었습니다.");
         assertThat(page(browser(), PAGE)).contains(">공랭</span>").doesNotContain("비밀로 닫힌 vs");
         assertThat(press(admin, id, "report")).as("over").contains("이미 걸렸거나 없어진 후보");
@@ -277,7 +294,7 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
 
         assertThat(page(browser(), PAGE)).contains("href=\"" + PAGE + "?missed=true\"", "추천 많은 순").doesNotContain("공랭 vs 수랭");
         assertThat(page(member("votec-one"), PAGE + "?missed=true")).satisfies(TextOrder.inOrder("최근 순", "공랭 vs 수랭", "닫힌올린이"))
-                .contains("공랭 vs 수랭 사진", ">추천 1<").doesNotContain("vote-new-row", "공랭 vs 수랭 신고", "/recommend\"");
+                .contains("공랭 사진", ">추천 1<").doesNotContain("vote-new-row", "공랭 vs 수랭 신고", "/recommend\"");
         assertThat(recommend("votec-one", id, true)).contains("이미 걸렸거나 없어진 후보");
         assertThat(report("votec-one", id)).contains("이미 걸렸거나 없어진 후보");
         assertThat(add(member("votec-three"), "공랭", "수랭")).as("the same again").contains("후보를 올렸습니다.");
@@ -300,6 +317,6 @@ class DailyVoteClosedTest extends DailyVoteWebTest {
         assertThat(page(member("votec-author"), missed)).contains(LOCK, "공랭 vs 수랭", ">삭제</button>");
         assertThat(send(admin, PAGE + "/candidates/" + id + "/open", Map.of("missed", "true"))).contains("다시 열었습니다.", "최근 순", ">비밀로</button>");
         assertThat(page(browser(), missed)).contains("공랭 vs 수랭");
-        assertThat(send(admin, PAGE + "/candidates/" + id + "/report", Map.of("missed", "true"))).contains("후보를 내렸습니다.", "미진행 vs가 없습니다.");
+        assertThat(send(admin, PAGE + "/candidates/" + id + "/report", Map.of("missed", "true"))).contains("삭제했습니다.", "미진행 vs가 없습니다.");
     }
 }

@@ -3,6 +3,7 @@
 // Forms marked data-in-parts are sent where the reader is: the page the server answers with is not opened, only its parts
 // marked data-part (each with an id) take the place of those here, and its data-toast is shown. What is typed elsewhere
 // on the page and how far it is scrolled stay. The server does the same as without this script: it saves and leads to a page.
+// A part marked data-keep, or something in a part that is so marked and has an id, stays as it is here: a form being filled in.
 // An answer that is no such page (signed out, refused) loads this page again.
 (() => {
     /** The last form sent, so that several picked quickly are saved in that order and only the last one's page is shown. */
@@ -32,7 +33,13 @@
         }
         const focused = document.activeElement;
         here.forEach((part, id) => {
+            if (part.hasAttribute("data-keep")) {
+                return;
+            }
             const next = document.importNode(fresh.get(id), true);
+            for (const kept of part.querySelectorAll("[data-keep][id]")) {
+                next.querySelector(`#${CSS.escape(kept.id)}`)?.replaceWith(kept);
+            }
             part.replaceWith(next);
             window.javaboardAskFirst?.(next);
         });

@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * Something outside the boards that members report and an administrator takes down right on the reports screen. A bean of
- * this kind gives its rows there their place and link, and does the taking down when 내리기 is pressed. Its reports are
+ * this kind gives its rows there their place and link, and does the taking down when 삭제 is pressed. Its reports are
  * made and counted through {@link KindReports}.
  */
 public interface ReportedKind {

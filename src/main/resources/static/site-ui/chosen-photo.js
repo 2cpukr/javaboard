@@ -2,11 +2,8 @@
 
 // Photos chosen for the two sides of an A vs B before they are sent: on its page (daily-vote.js) and among the questions
 // kept for it on the admin screen (admin/minigames-ui/vote-questions.js). Loaded after byte-size.js and photo-turn.js.
-// window.javaboardChosenPhoto:
-// - ready(file, maxBytes) makes a large photo smaller; the server checks everything again.
-// - put(input, file) leaves the file (null: none) in the input; address(file) is its address for an img.
-// - draw(img, src) shows it.
-// - box(box, input, shown) ties an input to the box that shows what it chose, or the photo there is already (data-kept):
+// A large photo is made smaller first; the server checks everything again.
+// window.javaboardChosenPhoto.box(box, input, shown) ties an input to the box that shows what it chose, or the photo there is already (data-kept):
 //   an img, [data-change] and [data-remove] buttons and, when that one may go, a hidden input [data-gone]. shown(there)
 //   is called as it comes and goes. input.javaboardReady() resolves, before sending, to whether the photo could be taken.
 (() => {
@@ -106,5 +103,5 @@
         }
     }
 
-    window.javaboardChosenPhoto = { ready, put, address, draw, box };
+    window.javaboardChosenPhoto = { box };
 })();

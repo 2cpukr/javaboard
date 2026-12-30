@@ -177,10 +177,10 @@ class DailyVoteQuestionsTest extends DailyVoteWebTest {
         assertThat(hang()).isEqualTo("여름");
         var hung = jdbcTemplate.queryForList("SELECT id FROM daily_vote_photos WHERE vote_id IS NOT NULL ORDER BY side", Long.class);
         assertThat(hung).hasSize(2);
-        assertThat(page(browser(), PAGE)).contains("is-two", PAGE + "/photos/" + hung.get(0) + "\"", PAGE + "/photos/" + hung.get(1) + "\"");
+        assertThat(page(browser(), PAGE)).contains(PAGE + "/photos/" + hung.get(0) + "\"", PAGE + "/photos/" + hung.get(1) + "\"");
         assertThat(get(browser(), PAGE + "/photos/" + hung.getFirst()).statusCode()).isEqualTo(200);
         assertThat(photoStatus(hung.getFirst())).as("only of questions").isEqualTo(404);
-        send(admin, PAGE + "/photos/" + hung.getFirst() + "/remove", Map.of());
+        send(admin, PAGE + "/photos", Map.of("vote", number("SELECT max(id) FROM daily_votes"), "photoGoneA", "true", "seenA", hung.getFirst()));
         assertThat(number("SELECT count(*) FROM daily_vote_photos WHERE vote_id IS NOT NULL")).isEqualTo(1);
         var copy = fileOf(hung.get(1));
 
