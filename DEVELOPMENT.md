@@ -158,7 +158,7 @@ javaboard:
 
 사이트 이름은 관리자 > 사이트 설정의 "사이트 제목"(`site.title`)입니다. 탭 제목, 기본 머리글의 로고 글자와 이름, 바닥글 저작권 줄에 쓰입니다. 내 템플릿에서는 `${@generalSiteSettings.title()}`로 읽습니다(탭 제목은 `<title th:text="'화면 이름 | ' + ${@generalSiteSettings.title()}">`).
 
-로고는 관리자 > 로고 관리에서 기간을 정해 바꿀 수 있습니다(기간이 끝나면 사이트의 로고로 돌아옴). 기본 머리글에는 이미 들어 있고, 내 `fragments/header.html`에서는 `<img th:src="@{${@siteLogos.url()} ?: '/site-ui/logo.svg'}" ...>`처럼 `@siteLogos.url()`을 먼저 씁니다. 그 화면의 "기본 로고" 줄과 미리보기 높이는 내 `application.yml`에 적습니다.
+로고는 관리자 > 로고 관리에서 기간을 정해 바꿀 수 있습니다(기간이 끝나면 사이트의 로고로 돌아옴). 기본 머리글에는 이미 들어 있고, 내 `fragments/header.html`에서는 `<a th:with="logo=${@siteLogos.url() ?: '/site-ui/logo.svg'}" ...><img th:src="@{${logo}}" ...></a>`처럼 `@siteLogos.url()`을 먼저 씁니다. 그 화면의 "기본 로고" 줄과 미리보기 높이는 내 `application.yml`에 적습니다.
 
 ```yaml
 javaboard:
