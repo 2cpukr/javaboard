@@ -207,13 +207,13 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#article-title")).containsText("답글");
         screenshot(screen + "-board-view");
         openMore();
-        // 삭제 is the first of the buttons on the right beside the next one; on a phone behind "…", under the icons.
+        // 삭제 is the first of the buttons on the right beside the next one; on a phone too, all of them icons.
         var delete = page.locator(".delete-button").boundingBox();
         var reply = page.locator(".reply-link").boundingBox();
+        assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
         if (screen.equals("mobile")) {
-            assertThat(delete.y).as("삭제 under the icons").isGreaterThanOrEqualTo(reply.y + reply.height - 1);
+            assertThat(reply.x).as("삭제 before the others").isGreaterThanOrEqualTo(delete.x + delete.width - 1);
         } else {
-            assertThat(reply.y).as("삭제 on the line of the others").isCloseTo(delete.y, within(1.0));
             assertThat(reply.x - (delete.x + delete.width)).as("the gap after 삭제").isBetween(4.0, 12.0);
         }
         // Under the comments only "목록" is left, without a box around it, its right edge in line with the buttons above.
@@ -1028,7 +1028,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(box.x).isGreaterThan(line.x + line.width - 100);
         assertThat(box.y).isGreaterThan(line.y);
         assertThat(box.y + box.height).isLessThan(line.y + line.height);
-        // On a phone the badge is on the author's line, left of the count of comments (user decision 2026-12-29), and takes nothing from the title.
+        // On a phone the badge is at the end of the author's line (user decision 2026-12-29), and takes nothing from the title.
         page.setViewportSize(360, 740);
         var badge = page.locator(".article-row .row-badge:visible");
         assertThat(badge).hasText("채택됨");
@@ -1036,9 +1036,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var row = page.locator(".article-row > a").boundingBox();
         var title = page.locator(".article-row .title-line").boundingBox();
         assertThat(place.y).isGreaterThanOrEqualTo(title.y + title.height);
+        assertThat(place.x + place.width).isCloseTo(row.x + row.width - 16, within(1.5));
         var count = page.locator(".article-row .comment-mark").boundingBox();
-        assertThat(count.x + count.width).isCloseTo(row.x + row.width - 16, within(1.5));
-        assertThat(place.x + place.width).as("clear of the count").isLessThan(count.x - 4);
+        assertThat(count.y).as("the count after the title").isLessThan(title.y + title.height);
     }
 
     /** On a phone and on a wide screen the stamp's round, higher than the line it stands on, does not lie on the comment. */
@@ -1090,7 +1090,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".job-status")).hasText("모집중");
         page.locator(".job-close").click();
         agree();
-        assertThat(page.locator(".job-status")).hasText("마감");
+        assertThat(page.locator(".job-status")).hasText("마감됨");
         assertThat(page.locator(".job-close")).hasCount(0);
 
         signIn("desktop", "browser-voter-desktop");

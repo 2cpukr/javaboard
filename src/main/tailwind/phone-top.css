@@ -20,8 +20,8 @@
     #site-top:has(> #board-strip) > #site-header > div { height: 3rem; padding-block: 0; }
     #site-top:has(> #board-strip) :is(.site-search, .header-slots) { display: none; }
     .top-tools { display: flex; align-self: flex-end; height: 3rem; margin: -3rem max(0.3125rem, 50vw - 35.5rem) 0 0; padding-top: 0.125rem; }
-    .top-tool { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; color: var(--jb-slate-700); }
-    .top-tool > svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .top-tool { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; color: var(--jb-slate-500); }
+    .top-tool > svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .top-tool:focus-visible, #board-strip > a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
 
     #board-strip { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-inline: 0.375rem; border-bottom: 1px solid var(--jb-slate-300); }
@@ -42,14 +42,15 @@
     #content:has(> .post-top) > .site-slot[data-slot="ARTICLE_TOP"] { order: -3; margin: 0.75rem 0 0.25rem; }
     #site-columns .post-top { order: -2; position: sticky; top: 0; z-index: 11; display: flex; justify-content: space-between; height: 0; margin: 0 -0.6875rem 0 -0.875rem; }
     #site-columns .post-top + .board-name-link { position: sticky; top: 0; z-index: 10; align-self: stretch; display: block; max-width: none; overflow: hidden; margin-inline: -1rem; padding: 0 3.0625rem 0 2.5rem; line-height: 2.75rem; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--jb-slate-300); background: var(--jb-page); }
-    #site-columns .post-top > :first-child { margin-right: auto; }
+    #site-columns .post-top > :first-child { margin-right: auto; color: var(--jb-slate-700); }
+    #site-columns .post-top > :first-child > svg { width: 1.375rem; height: 1.375rem; }
 }
 /* On a phone 스크랩 and the ways to share stand before 검색; the name leaves room for each. */
 @media (max-width: 639px) {
     #site-columns .post-top + .board-name-link { padding-right: calc(3.0625rem + 2.75rem * var(--more-tools, 1)); }
     #site-columns .post-top:has(> .scrap-top) + .board-name-link { --more-tools: 2; }
     .share-top > .post-share { margin: 0; gap: 0; }
-    #content .share-top .share-button { display: flex; align-items: center; justify-content: center; min-width: 2.75rem; height: 2.75rem; padding: 0; border: 0; color: var(--jb-slate-700); }
-    .share-top svg { width: 1.375rem; height: 1.375rem; }
+    #content .share-top .share-button { display: flex; align-items: center; justify-content: center; min-width: 2.75rem; height: 2.75rem; padding: 0; border: 0; color: var(--jb-slate-500); }
+    .share-top svg { width: 1.25rem; height: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { #site-header, .top-tools, #board-strip, .post-top, .post-top + .board-name-link { transition: none !important; } }

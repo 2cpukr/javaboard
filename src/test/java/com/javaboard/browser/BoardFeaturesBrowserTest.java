@@ -331,6 +331,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             window.locator("button:text-is('미리보기')").click();
             assertThat(window.locator(".giveaway-places .ladder-seat")).hasCount(3);
             org.assertj.core.api.Assertions.assertThat(window.locator(".giveaway").boundingBox().width).isLessThanOrEqualTo(26 * 16 + 1);
+            assertThat(window.locator(".giveaway")).hasCSS("border-top-width", "0px");
             screenshot(name.formatted("preview-first-come"));
             window.locator("button:text-is('돌아가기')").click();
             chooseTab("사다리");

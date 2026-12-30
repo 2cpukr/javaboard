@@ -54,12 +54,12 @@
         <th:block th:if="${poll != null}"><section th:replace="~{fragments/poll :: panel(${poll}, ${postUrl}, ${visitor})}"></section></th:block>
         <p th:if="${poll == null and pollMessage != null}" id="poll" role="status" data-toast
            class="poll-message mx-4 mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${pollMessage}">투표를 삭제했습니다.</p>
-        <th:block th:if="${rewardBox == null}"><dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl></th:block>
+        <th:block th:if="${rewardBox == null and job == null}"><dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl></th:block>
         <th:block th:if="${skinPost != null}"><th:block th:replace="~{__${skinPost}__}"></th:block></th:block>
 
         <th:block th:replace="~{fragments/post :: text}"></th:block>
 
-        <th:block th:if="${giveaway != null}"><section th:replace="~{fragments/giveaway :: panel(${giveaway}, ${postUrl}, ${visitor})}"></section></th:block>
+        <th:block th:if="${giveaway != null}"><hr class="giveaway-line"><section th:replace="~{fragments/giveaway :: panel(${giveaway}, ${postUrl}, ${visitor})}"></section></th:block>
         <p th:if="${giveaway == null and giveawayMessage != null}" id="giveaway" role="status" data-toast
            class="giveaway-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-5" th:text="${giveawayMessage}">추첨을 취소했습니다.</p>
 
@@ -157,7 +157,7 @@
                 <th:block th:if="${article.mine}"><form th:replace="~{fragments/post-admin :: delete('rounded-lg border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50')}"></form></th:block>
                 <!--/* Ends a quarrel under one post: its author's or a moderator's (CommentClosing). */-->
                 <button th:if="${own?.closeRefusal != null}" type="button" th:data-refused="${own.closeRefusal}"
-                        class="comments-close-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">댓글 닫기</button>
+                        class="comments-close-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named('closeComments', '댓글 닫기')}"></th:block></button>
                 <th:block th:if="${article.mine and article.canCloseComments and own?.closeRefusal == null}"><form th:replace="~{fragments/post-admin :: closeComments('rounded-lg border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50')}"></form></th:block>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}" data-write-link
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="phone-icon sm:hidden"><svg th:replace="~{fragments/comment-actions :: reply}"></svg></span><span class="max-sm:sr-only">답글</span></a>
@@ -173,21 +173,19 @@
                         <span data-on="스크랩 취소" data-off="스크랩" th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span></button>
                 </form>
                 <a th:if="${board.reports and !article.mine and siteMember != null and !siteMember.admin}" th:href="${postUrl + '/report'}"
-                   class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
+                   class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named('flag', '신고')}"></th:block></a>
                 <th:block th:if="${article.mine and siteMember != null and !siteMember.admin}"
                           th:with="inCollection=${@collectionButton.state(board.code, article.id, article.secret)}">
                 <form th:if="${inCollection != null}" id="collection-button" method="post"
                       th:action="@{${inCollection ? '/my/collection/posts/remove' : '/my/collection/posts'}}">
                     <input type="hidden" name="board" th:value="${board.code}"><input type="hidden" name="id" th:value="${article.id}">
-                    <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span
-                            th:text="${inCollection} ? '모음빼기' : '모음넣기'">모음넣기</span></button>
+                    <button type="submit" class="collection-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named(${inCollection ? 'folderMinus' : 'folderPlus'}, ${inCollection ? '모음빼기' : '모음넣기'})}"></th:block></button>
                 </form>
                 </th:block>
                 <!--/* A post its author may no longer edit (OwnPosts): pressing 수정 says why, and it is made secret from here. */-->
                 <form th:if="${own?.secretAsk}" th:action="${postUrl + '/secret'}" method="post" th:data-confirm="${own.secretAsk}">
                     <input type="hidden" name="secret" th:value="${!article.secret}">
-                    <button type="submit" class="own-secret-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                            th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</button>
+                    <button type="submit" class="own-secret-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/post-icons :: named(${article.secret ? 'unlock' : 'lock'}, ${article.secret ? '비밀글 해제' : '비밀글로'})}"></th:block></button>
                 </form>
                 <button th:if="${postForm and own?.editRefusal != null}" type="button" th:data-refused="${own.editRefusal}"
                         class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><span class="phone-icon sm:hidden"><svg th:replace="~{fragments/comment-actions :: edit}"></svg></span><span class="max-sm:sr-only">수정</span></button>
@@ -197,7 +195,6 @@
                 <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? 'under' : 'true'"
                    class="list-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><!--/* Heroicons (MIT) list-bullet, a phone's. */--><span class="phone-icon sm:hidden"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg></span><span class="max-sm:sr-only">목록</span></a>
             </div>
-            <button type="button" class="more-button sm:hidden" aria-expanded="false" aria-label="더보기" title="더보기" hidden><svg th:replace="~{fragments/comment-actions :: dots}"></svg></button>
         </footer>
         <!--/* What only the board's managers and administrators may do, on a line of its own (user decision 2026-12-29). */-->
         <th:block th:if="${canLock or permissions.manage or (article.canCloseComments and !article.mine) or (article.firstPost and !noticeScopes.isEmpty())}"><section th:replace="~{fragments/post-admin :: line}"></section></th:block>

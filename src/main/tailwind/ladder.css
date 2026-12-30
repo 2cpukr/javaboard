@@ -5,8 +5,13 @@
 .ladder { min-width: calc(var(--lanes) * 3.75rem); }
 /* On a phone five lanes stand in the box without moving it. */
 @media (max-width: 639px) { .ladder { min-width: calc(var(--lanes) * 3rem); } }
-/* The box is as wide as a post's poll (poll.css); only a ladder's grows with its lanes, all ten filling a PC's post. */
-.giveaway { --lanes: 2; max-width: max(26rem, var(--lanes) * 7.25rem + 2.625rem); }
+/* The giveaway has no box of its own (user decision 2026-12-30): its tables, places and buttons end at one right edge, the whole
+   width on a phone. Only a ladder grows with its lanes, all ten filling a PC's post. */
+.giveaway { --lanes: 2; }
+/* A thin, pale line, clear of the letters on both sides, between the text and it. */
+.giveaway-line { height: 0; margin: 0.875rem 1rem 1.125rem; border: 0; border-top: 1px dashed var(--jb-slate-200); }
+@media (min-width: 640px) { .giveaway-line { margin: 0.75rem 1.25rem 1.25rem; } }
+@media (min-width: 640px) { .giveaway { max-width: max(22rem, var(--lanes) * 7.25rem); } }
 .giveaway[data-lanes="3"] { --lanes: 3; }
 .giveaway[data-lanes="4"] { --lanes: 4; }
 .giveaway[data-lanes="5"] { --lanes: 5; }
@@ -50,9 +55,9 @@
 .giveaway-places summary { margin-top: 0.5rem; padding: 0.625rem; text-align: center; cursor: pointer; list-style: none; }
 .giveaway-places summary::-webkit-details-marker { display: none; }
 .giveaway-places details[open] > summary { display: none; }
-/* The facts, and what applying asks for, a line each: name, how much, and at the right how much the member has. No wider
-   than what they say, however wide the box is (user request 2026-12-30). */
-.giveaway-tables { width: fit-content; max-width: 100%; }
+/* The facts, and what applying asks for, a line each: name, how much, and at the right how much the member has. On a
+   PC they stay narrow beside a wide ladder (user request 2026-12-30). */
+@media (min-width: 640px) { .giveaway-tables { max-width: 22rem; } }
 :is(.giveaway-facts, .giveaway-conditions) li { display: flex; align-items: center; gap: 0.625rem; padding: 0.25rem 0.75rem; }
 :is(.giveaway-facts, .giveaway-conditions) li + li { border-top: 1px solid var(--jb-slate-200); }
 :is(.giveaway-facts, .giveaway-conditions) li > :first-child { flex: none; width: 3.5rem; color: var(--jb-slate-500); }

@@ -241,13 +241,12 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
                     const words = [...row.querySelector(".post-title").getClientRects()];
                     const first = words[0], last = words.at(-1), lock = row.querySelector(".secret-mark").getBoundingClientRect();
                     const marks = [...row.querySelectorAll(".comment-mark, .fresh-mark")].map(mark => mark.getBoundingClientRect());
-                    // On a phone the count stands at the end of the row, clear of every word, and there is no N.
-                    const phone = innerWidth < 768, count = marks[0];
+                    // On a phone too the count follows the last word (user decision 2026-12-30), and there is no N.
+                    const seen = marks.filter(mark => mark.width > 0);
                     return {
                         title: line.textContent, lines: words.length, cut: line.scrollHeight > line.clientHeight + 1,
-                        beside: marks.length === 2 && lock.top < first.bottom && lock.bottom > first.top && lock.right <= first.left + 1
-                            && (phone ? marks[1].width === 0 && count.top > first.top && words.every(word => word.right <= count.left)
-                                : marks.every(mark => mark.top < last.bottom && mark.bottom > last.top && mark.left > last.left))
+                        beside: seen.length === (innerWidth < 768 ? 1 : 2) && lock.top < first.bottom && lock.bottom > first.top && lock.right <= first.left + 1
+                            && seen.every(mark => mark.top < last.bottom && mark.bottom > last.top && mark.left > last.left)
                     };
                 })""");
         assertThat(rows).hasSize(14).allSatisfy(row -> assertThat(row).containsEntry("cut", false).containsEntry("beside", true))

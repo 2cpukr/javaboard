@@ -190,9 +190,9 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 /* The lock before a title that runs on over lines: its space does not break, so that it stays with the first word. In the
    lists: .title-line below; on a wide screen the gap does it. */
 :is(#article-title, .search-result) .secret-mark::after { content: "\00a0"; }
-/* On a phone or an upright tablet a long title goes on to a second line, instead of being cut after some twenty letters. On
-   the tablet its comment count and "N" follow a space that does not break, so they stay with the last word, never alone on
-   a line; a phone has them at the end of the row (phone-sheet.css). */
+/* On a phone or an upright tablet a long title goes on to a second line, instead of being cut after some twenty letters. Its
+   comment count and, on the tablet, "N" follow a space that does not break, so they stay with the last word, never alone on
+   a line. */
 @media (max-width: 1023px) {
     .title-line {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -249,6 +249,17 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
 }
 /* A post the member keeps: the mark on its button (a phone's) is filled. */
 .scrap-top[data-scrapped="true"] > svg { fill: currentColor; }
+/* A job's line under its title (board/skins/jobs.html). */
+.job-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 3.25rem; margin-inline: 1rem; border-bottom: 1px solid var(--jb-slate-200); font-size: var(--jb-text-size, 0.875rem); }
+@media (min-width: 640px) { .job-state { margin-inline: 1.25rem; } }
+.job-state > dl { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.job-state > dl > div { display: flex; gap: 0.75rem; }
+.job-state dt { color: var(--jb-slate-500); }
+.job-state dd { color: var(--jb-slate-800); }
+.job-status { color: var(--jb-slate-500); }
+.job-status.is-open { @apply text-emerald-700; }
+.job-state > form { margin-left: auto; padding-block: 0.25rem; }
+.job-close { min-height: 2.25rem; }
 /* A comment's box has the edge, the text fills it down to the count in its corner, so that long text never runs under the
    count. It starts at --comment-box and grows with what is written, up to most of the screen, so it is not pulled by hand;
    the button beside it keeps the first height at the bottom. Browsers without field-sizing: site-ui/board.js. */
@@ -263,7 +274,13 @@ h2.text-lg, h2.text-xl, h2.text-base { line-height: 1.5; font-weight: 700; }
     flex: none; align-self: flex-start; width: var(--arrow); height: var(--arrow); margin: calc((1.25rem - var(--arrow)) / 2) -2px 0 calc(-6px - var(--arrow));
     fill: none; stroke: var(--jb-slate-300); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round;
 }
-@media (min-width: 640px) { .comment.comment-reply { padding-left: 4.375rem; } }
+/* The same drawing is the button that answers a comment, in the tone of the buttons beside it; the box to write in starts where the
+   answer will, so that it is not taken for the one of a new comment (user decisions 2026-12-30). */
+.comment-reply-button > svg { width: 22px; height: 22px; stroke-width: 1.3; }
+@media (min-width: 640px) {
+    .comment.comment-reply { padding-left: 4.375rem; }
+    .comment:not(.comment-reply) .is-reply { margin-left: 3.125rem; }
+}
 /* What kind of comment it is, as near to the box as "댓글 0" is, and in its line when that comes right before the box. The area to
    press reaches up. */
 .comment-marks { display: flex; justify-content: flex-end; height: 1.25rem; margin-bottom: 0.625rem; }
@@ -466,7 +483,11 @@ body:has(:is(.post-form, .message-write)) > .phone-bar { display: none; }
     /* A small icon button without a box that stays in the background (a comment's actions, a post's URL copy, the
        profile card's buttons): the one faint tone the pages use, dark under the mouse or the keyboard focus. */
     .faint-icon {
-        @apply text-faint hover:bg-slate-100 hover:text-slate-700 focus-visible:text-slate-700;
+        @apply text-faint focus-visible:text-slate-700;
+    }
+    /* Not under a finger, where the mark of the mouse would stay after the press. */
+    @media (hover: hover) {
+        .faint-icon:hover { @apply bg-slate-100 text-slate-700; }
     }
     /* An icon in the head of a board's list on a phone (board/list-box): the faint tone as well, in the main colour while it is
        on (사진 글만, the notices hidden, the description open). 글쓰기 stands out a little, since it is what is looked for. The
