@@ -36,7 +36,7 @@
                 <label><input type="radio" th:field="*{method}" value="LADDER"><span>사다리</span></label>
             </fieldset>
             <div class="giveaway-rows">
-                <div class="giveaway-row" th:attr="data-lanes=${firstLanes}">
+                <div class="giveaway-row" th:attr="data-lanes=${firstLanes},data-first=${editing} ? null : *{winners},data-random=${editing} ? null : ${randomWinners}">
                     <label for="winners" class="giveaway-name">인원<span th:replace="~{fragments/form :: requiredMark}"></span></label>
                     <div>
                         <div class="giveaway-ask">
@@ -65,7 +65,7 @@
                     <div th:replace="~{fragments/form :: field('startsAt', '시작', 'datetime-local', 'off', false, '비우면 지금부터 신청을 받습니다.')}"></div>
                     <div th:replace="~{fragments/form :: field('endsAt', '끝', 'datetime-local', 'off', true, '기간은 최대 1년입니다.')}"></div>
                 </div>
-                <div th:if="${pointsOn}" class="for-giveaway giveaway-row">
+                <div th:if="${pointsOn}" class="for-giveaway giveaway-row" th:attr="data-first=${editing} ? null : *{costPoints},data-random=${editing} ? null : '0'">
                     <label for="costPoints" class="giveaway-name">차감 포인트</label>
                     <div>
                         <div class="giveaway-ask">
@@ -91,8 +91,8 @@
                 <div class="giveaway-last giveaway-hint">
                     <p th:text="${editTime == null} ? '글을 올린 뒤에는 수정할 수 없고 취소만 할 수 있습니다.'
                         : |신청한 회원이 생기거나 ${editTime}이 지나면 수정할 수 없습니다.|">신청한 회원이 생기거나 1시간이 지나면 수정할 수 없습니다.</p>
-                    <span class="for-giveaway"><th:block th:replace="~{fragments/form :: pressNote('after-note', '올린 뒤', '올린 추첨은 수정할 수 없게 된 뒤에도 취소할 수 있습니다. 누가 신청했는지는 아무에게도 보이지 않고, 당첨자만 글에 닉네임이 보이고 알림을 받습니다. 주소 같은 정보는 쪽지로 주고받으세요. 신청 조건은 하나 이상 넣고, 빈 칸이나 0은 조건이 아닙니다.', 'press-note-open')}"></th:block></span>
-                    <span class="for-ladder"><th:block th:replace="~{fragments/form :: pressNote('after-ladder-note', '올린 뒤', '올린 추첨은 수정할 수 없게 된 뒤에도 취소할 수 있습니다. 신청한 사람의 닉네임은 고른 자리에 바로 보이고, 결과는 사다리를 탄 뒤에 보입니다. 신청 조건은 하나 이상 넣고, 빈 칸이나 0은 조건이 아닙니다.', 'press-note-open')}"></th:block></span>
+                    <span class="for-giveaway"><th:block th:replace="~{fragments/form :: pressNote('after-note', '올린 뒤', '올린 추첨은 수정할 수 없게 된 뒤에도 취소할 수 있습니다. 누가 신청했는지는 아무에게도 보이지 않고, 당첨자만 글에 닉네임이 보이고 알림을 받습니다. 주소 같은 정보는 쪽지로 주고받으세요. 신청 조건은 하나 이상 넣고, 빈 칸은 조건이 아닙니다.', 'press-note-open')}"></th:block></span>
+                    <span class="for-ladder"><th:block th:replace="~{fragments/form :: pressNote('after-ladder-note', '올린 뒤', '올린 추첨은 수정할 수 없게 된 뒤에도 취소할 수 있습니다. 신청한 사람의 닉네임은 고른 자리에 바로 보이고, 결과는 사다리를 탄 뒤에 보입니다. 신청 조건은 하나 이상 넣고, 빈 칸은 조건이 아닙니다.', 'press-note-open')}"></th:block></span>
                 </div>
             </div>
 

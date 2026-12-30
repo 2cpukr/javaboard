@@ -349,29 +349,24 @@ class GiveawayTest extends BoardWebTest {
                 .doesNotContain("giveaway-apply");
     }
 
-    /** A new one's window starts with conditions; 0 is none, and what is stored comes back as it is. */
+    /** A new one's window starts filled; an empty condition is none, and what is stored comes back as it is. */
     @Test
-    void theConditionsStartFilledAndZeroIsNone() throws Exception {
+    void aNewOneStartsFilledAndWhatIsStoredComesBackAsItIs() throws Exception {
         var writer = member("ga-writer");
         var write = "/boards/ga_on/write";
-        assertThat(conditions(page(writer, write + "/giveaway"))).containsExactly("7", "0", "1", "1");
+        assertThat(conditions(page(writer, write + "/giveaway"))).containsExactly("7", "1", "1", "1");
+        assertThat(page(writer, write + "/giveaway")).contains("data-first=\"2\" data-random=\"1\"",
+                "data-first=\"10\" data-random=\"0\"");
 
-        var fields = form("LADDER", 2, 0);
-        fields.put("ladderResults", "커피");
-        for (var name : List.of("minJoinDays", "minPoints", "minArticles", "minComments")) {
-            fields.put(name, "0");
-        }
-        var none = submitInPlace(writer, write, write + "/giveaway", fields);
-        assertThat(none.statusCode()).isEqualTo(409);
-        assertThat(none.body()).contains("신청 조건");
-        fields.put("minPoints", "-1");
-        assertThat(submitInPlace(writer, write, write + "/giveaway", fields).body()).contains("포인트 조건은 0 이상으로 입력하세요.");
-
-        fields.put("minPoints", "0");
+        var fields = ladder(2, "커피");
         fields.put("minJoinDays", "3");
-        long article = postWith("ga-writer", "포인트 조건이 0인 사다리", fields);
-        assertThat(page(writer, post(giving, article))).contains("가입 3일 이상").doesNotContain("0점 이상", "0개 이상");
+        fields.put("minPoints", "0");
+        assertThat(submitInPlace(writer, write, write + "/giveaway", fields).body()).contains("포인트 조건은 1 이상으로 입력하세요.");
+
+        fields.put("minPoints", "");
+        long article = postWith("ga-writer", "포인트 조건이 없는 사다리", fields);
         assertThat(conditions(page(writer, post(giving, article) + "/giveaway/edit"))).containsExactly("3", "", "", "");
+        assertThat(page(writer, post(giving, article) + "/giveaway/edit")).doesNotContain("data-first", "data-random");
     }
 
     /** What the four boxes of the conditions hold, in their order. */

@@ -218,23 +218,19 @@ public class GiveawayService {
             throw new BusinessException(HttpStatus.CONFLICT, "costPoints",
                     "차감 포인트는 " + settings.maxCost() + "점 이하로 입력하세요.");
         }
-        if (GiveawayForm.set(form.getMinPoints()) != null && !points.enabled()) {
+        if (form.getMinPoints() != null && !points.enabled()) {
             throw new BusinessException(HttpStatus.CONFLICT, "minPoints", "포인트를 쓰지 않는 사이트라 포인트 조건을 넣을 수 없습니다.");
         }
-        var minJoinDays = GiveawayForm.set(form.getMinJoinDays());
-        var minPoints = GiveawayForm.set(form.getMinPoints());
-        var minArticles = GiveawayForm.set(form.getMinArticles());
-        var minComments = GiveawayForm.set(form.getMinComments());
         if (form.getMethod() == GiveawayMethod.LADDER) {
             if (cost > 0) {
                 throw new BusinessException(HttpStatus.CONFLICT, "costPoints", "사다리는 포인트를 쓰지 않습니다. 차감 포인트를 비우세요.");
             }
             var results = ladderResults(form.getWinners(), form.getLadderResults());
-            return new GiveawayRules(GiveawayMethod.LADDER, results.size(), start, end, 0, 0, minJoinDays,
-                    minPoints, minArticles, minComments, String.join("\n", results));
+            return new GiveawayRules(GiveawayMethod.LADDER, results.size(), start, end, 0, 0, form.getMinJoinDays(),
+                    form.getMinPoints(), form.getMinArticles(), form.getMinComments(), String.join("\n", results));
         }
         return new GiveawayRules(form.getMethod(), form.getWinners(), start, end, cost, settings.loserFee(cost),
-                minJoinDays, minPoints, minArticles, minComments, null);
+                form.getMinJoinDays(), form.getMinPoints(), form.getMinArticles(), form.getMinComments(), null);
     }
 
     /** A ladder's results, one for each entrant: the author's, one per line of plain text, then misses. */
