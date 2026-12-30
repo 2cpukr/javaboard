@@ -99,8 +99,8 @@ public class CommentService {
 
     /**
      * A comment the site itself writes on a post, without a member (e.g. the comment bot): no board permission or
-     * posting limit applies and nobody earns points for it, otherwise it is an ordinary comment (audited, counted,
-     * notified). Returns its id.
+     * posting limit applies and nobody earns points for it, and the post's comment count leaves it out;
+     * otherwise it is an ordinary comment (audited, notified). Returns its id.
      */
     @Transactional
     public Long writeBySite(Board board, Long articleId, SiteCommentWriter writer, String content) {
@@ -116,7 +116,9 @@ public class CommentService {
             // The post (or the comment answered) was deleted while this comment was being written.
             throw new BusinessException(HttpStatus.CONFLICT, "글이 지워지거나 다른 게시판으로 옮겨져 댓글을 달 수 없습니다.");
         }
-        posts.addComments(board.getId(), article.getId(), 1);
+        if (comment.isCounted()) {
+            posts.addComments(board.getId(), article.getId(), 1);
+        }
         auditRecorder.recordBoardAction(AuditAction.COMMENT_CREATE, author, board.getId(), comment.getId(), detail(board, article.getId())
                 + (comment.getParentId() == null ? "" : ", parent=" + comment.getParentId())
                 + (comment.getSiteWriter() == null ? "" : ", by=" + comment.getSiteWriter()));
@@ -178,7 +180,9 @@ public class CommentService {
         events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(),
                 memberId, own && !comment.isNote())); // the site's note earned and costs its manager nothing
         boolean kept = comments.hasReplies(board.getId(), commentId);
-        posts.addComments(board.getId(), articleId, -1); // a parent removed below was deleted already: not counted
+        if (comment.isCounted()) {
+            posts.addComments(board.getId(), articleId, -1); // a parent removed below was deleted already: not counted
+        }
         var photo = comment.getImageId();
         if (kept) {
             comment.markDeleted();

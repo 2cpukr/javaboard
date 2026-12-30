@@ -110,10 +110,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.commentCount = a.commentCount + :delta where a.board.id = :boardId and a.id = :id")
     void addComments(Long boardId, Long id, int delta);
 
-    /** Counts the post's comments that are not deleted again (a post just copied with its comments). */
+    /** Counts the post's comments that are not deleted again, the site's own aside (a post just copied with its comments). */
     @Modifying(flushAutomatically = true)
     @Query("update Article a set a.commentCount = (select count(c) from ArticleComment c where c.boardId = :boardId "
-            + "and c.article.id = :id and c.deleted = false) where a.board.id = :boardId and a.id = :id")
+            + "and c.article.id = :id and c.deleted = false and c.siteWriter is null) where a.board.id = :boardId and a.id = :id")
     void recountComments(Long boardId, Long id);
 
     /** Whether the post has a reply (at any depth) by someone else than its author. */

@@ -10,7 +10,7 @@ import java.util.List;
  * One page of the comments shown under a post: comments (site setting {@code comment.page_size} of them) each with
  * all its replies.
  *
- * @param count comments that are not deleted, on every page
+ * @param count comments that are not deleted, on every page, but for the site's own (the comment bot's)
  * @param pages the comment pages ({@code current}, {@code total})
  * @param membersOnly there are comments, but this visitor must sign in to see them ({@code items} is empty)
  * @param last  the id of the last comment written, on whichever page (0: none yet), {@code null} where it was not read:

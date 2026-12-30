@@ -4,6 +4,9 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.repository.board.ArticleCommentRepository;
+import com.javaboard.service.board.ArticleCopyService;
 import com.javaboard.service.board.skin.OneLineBoardSkin;
 import com.javaboard.service.minigame.commentbot.CommentBotSettings;
 import com.javaboard.service.qna.QnaBoardSkin;
@@ -11,8 +14,10 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
+import java.util.EnumSet;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,13 +31,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CommentBotTest extends BoardWebTest {
 
+    @Autowired
+    private ArticleCommentRepository comments;
+    @Autowired
+    private ArticleCopyService copies;
+
     private Board lucky;
     private Board other;
 
     @BeforeAll
     void seed() {
         members(Map.of("cbot-keeper", "봇지기", "cbot-writer", "봇글쓴이", "cbot-daily", "봇하루",
-                "cbot-asker", "봇질문자", "cbot-editor", "봇고침이"));
+                "cbot-asker", "봇질문자", "cbot-editor", "봇고침이", "cbot-counted", "봇댓글수"));
         set("point.enabled", "true");
         set("point.login", "0");
         var group = openGroup("cbot_group", "봇 그룹");
@@ -174,6 +184,45 @@ class CommentBotTest extends BoardWebTest {
             set(CommentBotSettings.ENABLED_KEY, "false");
             jdbcTemplate.update("UPDATE boards SET lock_answered_posts = FALSE, use_report = FALSE WHERE id = ?", lucky.getId());
         }
+    }
+
+    /** The number is the same everywhere: the list's, the post's, the app's, a visitor's; a copy and a deletion keep it. */
+    @Test
+    void itsCommentIsNotInTheCommentCount() throws Exception {
+        set(CommentBotSettings.ENABLED_KEY, "true");
+        try {
+            var writer = member("cbot-counted");
+            long article = write(writer, lucky, "봇만 댓글 단 글", "본문");
+            assertThat(botComments(article)).isEqualTo(1);
+            var path = "/boards/cbot_lucky/" + article;
+            assertThat(page(writer, path)).contains("축하봇", "data-count=\"0\"");
+            assertThat(countOf(article)).isZero();
+
+            var keeper = member("cbot-keeper");
+            submitForm(keeper, path, path + "/comments", Map.of("content", "사람이 단 댓글"));
+            assertThat(countOf(article)).isEqualTo(1);
+            assertThat(page(writer, path)).contains("data-count=\"1\"");
+            var app = appCall("GET", "/api/v1/boards/cbot_lucky/articles/" + article + "/comments", appToken("cbot-counted", PASSWORD), null).body();
+            assertThat(app).contains("\"count\":1");
+            assertThat(comments.countLiveOf(lucky.getId(), article)).isEqualTo(1);
+            var live = comments.findLiveOf(lucky.getId(), article);
+            assertThat(live.count()).isEqualTo(1);
+            var manage = BoardPermissions.of(EnumSet.allOf(AclPermission.class));
+            assertThat(countOf(copies.copy(lucky, article, other, Long.valueOf(userId("cbot-keeper")), manage, manage, false)))
+                    .as("the member's comment and the copy note").isEqualTo(2);
+
+            long bots = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ? AND site_writer IS NOT NULL",
+                    Long.class, article);
+            submitForm(keeper, path, path + "/comments/" + bots + "/delete", Map.of());
+            assertThat(botComments(article)).isZero();
+            assertThat(countOf(article)).as("was not in it").isEqualTo(1);
+        } finally {
+            set(CommentBotSettings.ENABLED_KEY, "false");
+        }
+    }
+
+    private int countOf(long article) {
+        return jdbcTemplate.queryForObject("SELECT comment_count FROM articles WHERE id = ?", Integer.class, article);
     }
 
     @Test

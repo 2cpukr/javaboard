@@ -54,13 +54,13 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.parent.id in :parentIds order by c.id")
     List<ArticleComment> findReplies(Long boardId, Long articleId, Collection<Long> parentIds);
 
-    /** Comments of the post that are not deleted. */
+    /** Comments of the post that are not deleted, the site's own ({@code SiteCommentWriter}) aside. */
     @Query("select count(c) from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
-            + "and c.deleted = false")
+            + "and c.deleted = false and c.siteWriter is null")
     long countLiveOf(Long boardId, Long articleId);
 
-    /** {@link #countLiveOf} with the id of the last of them. */
-    @Query("select new com.javaboard.repository.board.LiveComments(count(c), max(c.id)) from ArticleComment c "
+    /** {@link #countLiveOf} with the id of the last one, the site's own too. */
+    @Query("select new com.javaboard.repository.board.LiveComments(count(case when c.siteWriter is null then 1 end), max(c.id)) from ArticleComment c "
             + "where c.boardId = :boardId and c.article.id = :articleId and c.deleted = false")
     LiveComments findLiveOf(Long boardId, Long articleId);
 
