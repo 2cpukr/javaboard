@@ -203,6 +203,7 @@
 - V196: 회원이 게시판 목록에 켜 둔 체크 버튼. `board_list_choices`(`user_id`, `board_id`, 상태 `post_state`(NULL이면 끔), `general_only`, `uk_board_list_choices_user_board`; 회원이나 게시판을 지우면 함께 삭제). 테이블 1개 추가
 - V197: AI 답 보기. `answer_boards`(`board_id` UNIQUE `uk_answer_boards`, 게시판을 지우면 함께 지워짐, `audience` VARCHAR(10) `ADMINS`·`MEMBERS`, 줄이 없으면 쓰지 않음), `answer_uses`(`user_id` UNIQUE, `use_date`, `asked` 그날 본 답의 수). 테이블 2개 추가
 - V198(PostgreSQL 전용): 글의 뜻을 숫자로. pgvector 0.7 이상이 있을 때만 `post_vectors`(`article_id` PK, `board_id`, `model`, `post_updated_at` 보낼 때의 글 수정 시각, `meaning` halfvec(1024))를 만들고, 없으면 아무것도 하지 않음. 나중에 설치하면 이 파일을 슈퍼유저로 한 번 실행(INSTALL 부록 E)
+- V199: 내 게시판. `user_profiles.my_boards` VARCHAR(255)(별로 고른 게시판 번호를 순서대로 쉼표로, 10개까지, 없으면 NULL), `user_profiles.my_boards_shape` VARCHAR(10)(넓은 화면의 모양 `TOP`·`FOLD`·`ROW`, NULL이면 `TOP`). 회원 완전 삭제 때 둘 다 비움
 - V186: A vs B에 미리 넣어 둔 질문의 사진. `daily_vote_photos.question_id` BIGINT(외래 키 없음), UNIQUE `uk_daily_vote_photos_question`(`question_id`, `side`). 걸릴 때 `vote_id`의 것으로 복사
 - V185: 매분 도는 세 작업(약관 예약 게시, 투표 마감 알림, 추첨)이 `job_runs`에 남긴 성공 기록 삭제. 이제 실패만 남김. 표는 바뀌지 않음
 - V184: A vs B에 미리 넣어 둔 질문 `daily_vote_questions`(`choice_a`·`choice_b` VARCHAR(30), UNIQUE `uk_daily_vote_questions_choices`, `position` 걸리는 순서, `used_on` DATE 걸린 날, NULL이면 아직 안 씀). 처음 질문은 서버가 켜질 때 파일에서 넣음. `daily_votes.stock_no` 삭제

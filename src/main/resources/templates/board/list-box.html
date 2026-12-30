@@ -20,6 +20,15 @@
         <!--/* A link to the list's first page without search or category, as a board's name is on every page. */-->
         <h1 th:unless="${underPost}" th:id="${titleId}" class="board-list-name box-title max-lg:py-2.5"><a th:href="${base}" class="hover:text-indigo-700 hover:underline" th:text="${board.name}">게시판</a></h1>
         <h2 th:if="${underPost}" th:id="${titleId}" class="board-list-name box-title max-lg:py-2.5"><a th:href="${base}" class="hover:text-indigo-700 hover:underline" th:text="${board.name}">게시판</a></h2>
+        <!--/* The star that puts the board into 내 게시판 and takes it out (user decision 2026-12-30, MyBoards), for a signed-in member. On
+               a phone it stands before 검색 on the logo's line and sends this form (fragments/phone-top). */-->
+        <form th:if="${!underPost and siteMember != null and siteMember.myBoards != null}" id="my-board" class="contents" method="post"
+              th:action="@{/boards/{code}/my-board(code=${board.code})}" th:with="mine=${siteMember.myBoards.contains(board.id)}">
+            <input th:unless="${mine}" type="hidden" name="mine" value="true">
+            <input th:if="${list.navigation.current > 1}" type="hidden" name="page" th:value="${list.navigation.current}">
+            <th:block th:replace="~{board/list-box :: narrowed}"></th:block>
+            <button th:replace="~{fragments/phone-top :: star(${mine}, 'list-tool max-lg:hidden')}"></button>
+        </form>
         <!--/* The number of posts, faint, beside the name and smaller than it (user decision 2026-12-27), and
                on a wide screen what the board is for, cut short when it is long. A searched list says there what was found instead. */-->
         <div class="board-list-count flex min-h-10 min-w-0 items-center gap-x-1 lg:min-h-0 lg:flex-1 lg:px-2">
@@ -78,6 +87,7 @@
             <form th:replace="~{board/list-answer :: row(${answerOffer}, ${base + '/answer' + list.search.link(1)})}"></form>
             <script defer th:src="@{/site-ui/list-answer.js}"></script>
         </th:block>
+        <p th:if="${myBoardRefusal}" role="status" data-toast class="board-notice border-b border-amber-100 bg-amber-50 px-5 py-2.5 text-sm text-amber-800" th:text="${myBoardRefusal}">내 게시판은 10개까지 넣을 수 있습니다.</p>
         <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
 
         <!--/* The skin's list body (BoardSkin.listFragment, a fragment name set in code only). */-->
@@ -95,14 +105,18 @@
     <form th:if="${keepsChecks}" th:action="@{/boards/{code}/list-choice(code=${board.code})}" method="post" class="contents">
         <input th:if="${pressed.state() != null}" type="hidden" name="state" th:value="${pressed.state()}">
         <input th:if="${pressed.general()}" type="hidden" name="general" value="true">
-        <input th:if="${list.search.category() != null}" type="hidden" name="category" th:value="${list.search.category()}">
-        <input th:if="${list.search.photos()}" type="hidden" name="photos" value="true">
-        <th:block th:if="${list.search.active()}"><input type="hidden" name="field" th:value="${list.search.field().name()}"><input
-                type="hidden" name="q" th:value="${list.search.query()}"></th:block>
+        <th:block th:replace="~{board/list-box :: narrowed}"></th:block>
         <button type="submit" class="list-check list-tool" th:aria-pressed="${on}" th:title="${on} ? '전체 글 보기' : ${about}" th:text="${label}">일반판매</button>
     </form>
     <a th:unless="${keepsChecks}" th:href="${link}" rel="nofollow" th:aria-current="${on} ? 'true'" class="list-check list-tool"
        th:title="${on} ? '전체 글 보기' : ${about}" th:text="${label}">일반판매</a>
+</th:block>
+<!--/* The category, 사진 글만 and the search of the list, for a form that leads back to it. */-->
+<th:block th:fragment="narrowed">
+    <input th:if="${list.search.category() != null}" type="hidden" name="category" th:value="${list.search.category()}">
+    <input th:if="${list.search.photos()}" type="hidden" name="photos" value="true">
+    <th:block th:if="${list.search.active()}"><input type="hidden" name="field" th:value="${list.search.field().name()}"><input
+            type="hidden" name="q" th:value="${list.search.query()}"></th:block>
 </th:block>
 </body>
 </html>

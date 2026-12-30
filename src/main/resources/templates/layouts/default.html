@@ -14,7 +14,7 @@
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased"
-      th:with="stripPlaces=${@boardStrip.places(siteBoards)},underLogo=${bannerSlot != null and !stripPlaces.isEmpty() and @phoneRequest.phone()}">
+      th:with="stripPlaces=${@boardStrip.places(siteBoards, siteMember)},underLogo=${bannerSlot != null and !stripPlaces.isEmpty() and @phoneRequest.phone()}">
 <!--/* On a phone's lists the header and the row of board names stay at the top of the screen and the banner between them is
        read past (fragments/phone-top); this is no box of its own (phone-top.css). */-->
 <div id="site-top">
@@ -23,6 +23,7 @@
 </div>
 <section th:replace="~{fragments/restriction :: bar}"></section>
 <div class="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6">
+    <th:block th:replace="~{fragments/sidebar-parts :: myRow}"></th:block>
     <div id="site-columns" class="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <div id="site-main-column" class="min-w-0 lg:col-span-3">
             <main id="content" th:replace="${content}"></main>

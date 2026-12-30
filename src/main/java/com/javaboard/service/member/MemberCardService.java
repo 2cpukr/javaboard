@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.domain.member.MyBoardsShape;
 import com.javaboard.dto.member.MemberCardView;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
@@ -43,12 +44,24 @@ public class MemberCardService {
                         Boolean.TRUE.equals(user.getTotpEnabled()), user.githubLinked())));
         return account.map(found -> new MemberCardView(found.username(),
                 found.nickname() == null ? found.username() : found.nickname(), activeGroups.of(userId), admin,
-                admin ? levels.highest() : found.memberLevel(), icons.largeUrl(iconFile(found)), oneAdsense(found)));
+                admin ? levels.highest() : found.memberLevel(), icons.largeUrl(iconFile(found)), oneAdsense(found),
+                found.nickname() == null ? null : UserProfile.boardIds(myBoards(found)), myBoardsShape(found)));
     }
 
     private String iconFile(CheckedAccount account) {
         return account.counters() == null ? profileRepository.findIconFile(account.userId()).orElse(null)
                 : account.counters().iconFile();
+    }
+
+    private String myBoards(CheckedAccount account) {
+        return account.counters() == null ? profileRepository.findMyBoards(account.userId()).orElse(null)
+                : account.counters().myBoards();
+    }
+
+    private MyBoardsShape myBoardsShape(CheckedAccount account) {
+        var chosen = account.counters() == null ? profileRepository.findMyBoardsShape(account.userId()).orElse(null)
+                : account.counters().myBoardsShape();
+        return chosen == null ? MyBoardsShape.TOP : chosen;
     }
 
     private boolean oneAdsense(CheckedAccount account) {
